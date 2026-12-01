@@ -1,6 +1,10 @@
 name: build-apk
 
 on:
+  # 打 tag 即出包（push tag 只需要 Contents 权限，无需 Actions:write）
+  #   git tag v0.1.1 && git push origin v0.1.1
+  push:
+    tags: ['v*']
   workflow_dispatch:
     inputs:
       flutter_version:
