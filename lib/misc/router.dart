@@ -10,6 +10,7 @@ import 'package:masiro/ui/screens/favorites/favorites_screen.dart';
 import 'package:masiro/ui/screens/license/license_screen.dart';
 import 'package:masiro/ui/screens/licenses/licenses_screen.dart';
 import 'package:masiro/ui/screens/login/login_screen.dart';
+import 'package:masiro/ui/screens/logs/logs_screen.dart';
 import 'package:masiro/ui/screens/novel/novel_screen.dart';
 import 'package:masiro/ui/screens/reader/reader_screen.dart';
 import 'package:masiro/ui/screens/search/search_screen.dart';
@@ -29,6 +30,7 @@ class RoutePath {
   static const String license = '/license';
   static const String about = '/about';
   static const String comments = '/comments';
+  static const String logs = '/logs';
 }
 
 final GlobalKey<NavigatorState> _rootNavigatorKey =
@@ -85,6 +87,12 @@ final routerConfig = GoRouter(
       path: RoutePath.about,
       builder: (context, state) {
         return const AboutScreen();
+      },
+    ),
+    GoRoute(
+      path: RoutePath.logs,
+      builder: (context, state) {
+        return const LogsScreen();
       },
     ),
     GoRoute(

@@ -8,6 +8,7 @@ import 'package:masiro/misc/easy_refresh.dart';
 import 'package:masiro/ui/screens/settings/about_card.dart';
 import 'package:masiro/ui/screens/settings/accounts_card.dart';
 import 'package:masiro/ui/screens/settings/logout_card.dart';
+import 'package:masiro/ui/screens/settings/logs_card.dart';
 import 'package:masiro/ui/screens/settings/profile_card.dart';
 import 'package:masiro/ui/screens/settings/sign_in_card.dart';
 import 'package:masiro/ui/screens/settings/theme_color_card.dart';
@@ -58,6 +59,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
           const ThemeModeCard(),
           const ThemeColorCard(),
           const AboutCard(),
+          const LogsCard(),
           const SizedBox(height: 20),
           const LogoutCard(),
         ],

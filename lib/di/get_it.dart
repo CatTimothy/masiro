@@ -3,13 +3,16 @@ import 'dart:io';
 import 'package:dio/dio.dart';
 import 'package:dio_cache_interceptor/dio_cache_interceptor.dart';
 import 'package:dio_cache_interceptor_isar_store/dio_cache_interceptor_isar_store.dart';
+import 'package:flutter/foundation.dart';
 import 'package:get_it/get_it.dart';
 import 'package:isar/isar.dart';
 import 'package:logger/logger.dart';
 import 'package:masiro/data/database/core.dart';
 import 'package:masiro/di/injectable.dart';
 import 'package:masiro/misc/cookie.dart';
+import 'package:masiro/misc/log.dart';
 import 'package:masiro/misc/url.dart';
+import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 
 // TODO(qixiao): Configurable user-agent header
@@ -19,12 +22,20 @@ const _userAgent =
 final getIt = GetIt.instance;
 
 Future<void> setupGetIt() async {
-  // Register logger
-  final logger = Logger();
+  final supportDir = await getApplicationSupportDirectory();
+
+  // Register logger, writing to both the console and a daily rotated file
+  final logDirectory = Directory(p.join(supportDir.path, 'logs'));
+  await logDirectory.create(recursive: true);
+  final logStore = LogStore(logDirectory);
+  final logger = Logger(
+    level: kReleaseMode ? Level.info : Level.debug,
+    output: MultiOutput([ConsoleOutput(), logStore]),
+  );
   getIt.registerSingleton(logger);
+  getIt.registerSingleton(logStore);
 
   // Register dio
-  final supportDir = await getApplicationSupportDirectory();
   final options = CacheOptions(
     store: IsarCacheStore(supportDir.path),
     policy: CachePolicy.request,
@@ -32,7 +43,16 @@ Future<void> setupGetIt() async {
   );
   final dio = Dio(BaseOptions(baseUrl: MasiroUrl.baseUrl))
     ..interceptors.add(DioCacheInterceptor(options: options))
-    ..interceptors.add(LogInterceptor(responseBody: false))
+    // Never log headers or bodies: they contain cookies and CSRF tokens.
+    ..interceptors.add(
+      LogInterceptor(
+        requestHeader: false,
+        requestBody: false,
+        responseHeader: false,
+        responseBody: false,
+        logPrint: (object) => logger.d(object),
+      ),
+    )
     ..options.headers[HttpHeaders.userAgentHeader] = _userAgent
     ..options.followRedirects = false
     ..options.validateStatus =

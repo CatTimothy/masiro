@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart';
 import 'package:masiro/data/repository/model/comment.dart';
 import 'package:masiro/misc/context.dart';
 
@@ -49,7 +48,11 @@ class CommentCardHeader extends StatelessWidget {
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
               ),
-              Text(DateFormat.yMd().format(comment.createdAt)),
+              Text(
+                MaterialLocalizations.of(context).formatCompactDate(
+                  comment.createdAt,
+                ),
+              ),
               if (replyTarget != null) replyTarget,
             ],
           ),

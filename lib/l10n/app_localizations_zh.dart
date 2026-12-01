@@ -36,7 +36,8 @@ class AppLocalizationsZh extends AppLocalizations {
   String get mobilePhoneLoginTip => '请在网页中登录，登录成功后点击右上角按钮关闭当前页面';
 
   @override
-  String get desktopLoginTip => '点击下面按钮将打开本地安装的 Chrome 或 Chromium 浏览器，请手动输入帐号密码进行登录，本软件在检测到登录成功后会自动关闭浏览器';
+  String get desktopLoginTip =>
+      '点击下面按钮将打开本地安装的 Chrome 或 Chromium 浏览器，请手动输入帐号密码进行登录，本软件在检测到登录成功后会自动关闭浏览器';
 
   @override
   String get chromePath => 'Chrome 或 Chromium 安装位置:';
@@ -258,11 +259,26 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get jumpTo => '跳转到';
+
+  @override
+  String get logs => '日志';
+
+  @override
+  String get copyLogs => '复制日志';
+
+  @override
+  String get clearLogs => '清空日志';
+
+  @override
+  String get logsCleared => '日志已清空';
+
+  @override
+  String get noLogs => '暂无日志';
 }
 
 /// The translations for Chinese, as used in Hong Kong, using the Han script (`zh_Hant_HK`).
 class AppLocalizationsZhHantHk extends AppLocalizationsZh {
-  AppLocalizationsZhHantHk(): super('zh_Hant_HK');
+  AppLocalizationsZhHantHk() : super('zh_Hant_HK');
 
   @override
   String get home => '首页';
@@ -292,7 +308,8 @@ class AppLocalizationsZhHantHk extends AppLocalizationsZh {
   String get mobilePhoneLoginTip => '请在网页中登录，登录成功后点击右上角按钮关闭当前页面';
 
   @override
-  String get desktopLoginTip => '点击下面按钮将打开本地安装的 Chrome 或 Chromium 浏览器，请手动输入帐号密码进行登录，本软件在检测到登录成功后会自动关闭浏览器';
+  String get desktopLoginTip =>
+      '点击下面按钮将打开本地安装的 Chrome 或 Chromium 浏览器，请手动输入帐号密码进行登录，本软件在检测到登录成功后会自动关闭浏览器';
 
   @override
   String get chromePath => 'Chrome 或 Chromium 安装位置:';
@@ -514,11 +531,26 @@ class AppLocalizationsZhHantHk extends AppLocalizationsZh {
 
   @override
   String get jumpTo => '跳转到';
+
+  @override
+  String get logs => '日志';
+
+  @override
+  String get copyLogs => '复制日志';
+
+  @override
+  String get clearLogs => '清空日志';
+
+  @override
+  String get logsCleared => '日志已清空';
+
+  @override
+  String get noLogs => '暂无日志';
 }
 
 /// The translations for Chinese, as used in Taiwan, using the Han script (`zh_Hant_TW`).
 class AppLocalizationsZhHantTw extends AppLocalizationsZh {
-  AppLocalizationsZhHantTw(): super('zh_Hant_TW');
+  AppLocalizationsZhHantTw() : super('zh_Hant_TW');
 
   @override
   String get home => '首页';
@@ -548,7 +580,8 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
   String get mobilePhoneLoginTip => '请在网页中登录，登录成功后点击右上角按钮关闭当前页面';
 
   @override
-  String get desktopLoginTip => '点击下面按钮将打开本地安装的 Chrome 或 Chromium 浏览器，请手动输入帐号密码进行登录，本软件在检测到登录成功后会自动关闭浏览器';
+  String get desktopLoginTip =>
+      '点击下面按钮将打开本地安装的 Chrome 或 Chromium 浏览器，请手动输入帐号密码进行登录，本软件在检测到登录成功后会自动关闭浏览器';
 
   @override
   String get chromePath => 'Chrome 或 Chromium 安装位置:';
@@ -770,4 +803,19 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
 
   @override
   String get jumpTo => '跳转到';
+
+  @override
+  String get logs => '日志';
+
+  @override
+  String get copyLogs => '复制日志';
+
+  @override
+  String get clearLogs => '清空日志';
+
+  @override
+  String get logsCleared => '日志已清空';
+
+  @override
+  String get noLogs => '暂无日志';
 }

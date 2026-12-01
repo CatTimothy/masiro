@@ -6,6 +6,7 @@ import 'package:masiro/bloc/global/app_theme_cubit.dart';
 import 'package:masiro/bloc/global/user/user_bloc.dart';
 import 'package:masiro/bloc/global/user/user_event.dart';
 import 'package:masiro/l10n/app_localizations.dart';
+import 'package:masiro/misc/constant.dart';
 import 'package:masiro/misc/router.dart';
 import 'package:masiro/misc/tray_icon.dart';
 import 'package:tray_manager/tray_manager.dart';
@@ -65,7 +66,7 @@ class _AppState extends State<App> with WindowListener, TrayListener {
           final themeColor = appThemeData.themeColor;
 
           return MaterialApp.router(
-            title: 'masiro',
+            title: appName,
             themeMode: themeMode,
             theme: ThemeData(
               useMaterial3: true,

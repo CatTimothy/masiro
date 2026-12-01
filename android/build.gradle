@@ -13,11 +13,14 @@ subprojects {
     //  fix for verifyReleaseResources, see: https://github.com/isar/isar/issues/1654
     // ============
     afterEvaluate { project ->
-        if (project.plugins.hasPlugin("com.android.application") ||
-                project.plugins.hasPlugin("com.android.library")) {
+        // `isar_flutter_libs` ships resources that reference `android:attr/lStar`,
+        // which requires a recent compileSdk. Bump it only for isar so we don't
+        // override the compileSdk of unrelated plugins.
+        // See https://github.com/isar/isar/issues/1654
+        if (project.name.startsWith("isar") && project.hasProperty("android")) {
             project.android {
-                compileSdkVersion 34
-                buildToolsVersion "34.0.0"
+                compileSdkVersion 35
+                buildToolsVersion "35.0.0"
             }
         }
         if (project.hasProperty("android")) {
