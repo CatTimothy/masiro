@@ -61,5 +61,8 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: l10n-generated
-          path: lib/l10n
+          # 同时带上 pubspec.lock：新增依赖后需要 CI 解析出锁文件再同步回仓库
+          path: |
+            lib/l10n
+            pubspec.lock
           retention-days: 7
