@@ -10,7 +10,9 @@ on:
       flutter_version:
         description: 'Flutter 版本（留空用默认）'
         required: false
-        default: '3.41.4'
+        # 3.41.x 要求 Gradle >= 9.3.1，本项目仍是 8.12，只能在 3.29 上出包。
+        # 升级 Gradle/AGP 后可改回 3.41.4。
+        default: '3.29.0'
         type: string
 
 jobs:
@@ -28,7 +30,8 @@ jobs:
       - name: Set up Flutter
         uses: subosito/flutter-action@v2
         with:
-          flutter-version: ${{ inputs.flutter_version }}
+          # tag 触发时 inputs 为空，用默认值兜底
+          flutter-version: ${{ inputs.flutter_version || '3.29.0' }}
           channel: stable
           cache: true
 
