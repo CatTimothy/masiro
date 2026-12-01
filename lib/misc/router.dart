@@ -14,6 +14,7 @@ import 'package:masiro/ui/screens/logs/logs_screen.dart';
 import 'package:masiro/ui/screens/more/more_screen.dart';
 import 'package:masiro/ui/screens/novel/novel_screen.dart';
 import 'package:masiro/ui/screens/reader/reader_screen.dart';
+import 'package:masiro/ui/screens/search/search_input_screen.dart';
 import 'package:masiro/ui/screens/search/search_screen.dart';
 import 'package:masiro/ui/screens/settings/settings_screen.dart';
 import 'package:masiro/ui/screens/settings/theme_screen.dart';
@@ -29,6 +30,7 @@ class RoutePath {
   static const String reader = '/reader';
   static const String error = '/error';
   static const String search = '/search';
+  static const String searchInput = '/searchInput';
   static const String licenses = '/licenses';
   static const String license = '/license';
   static const String about = '/about';
@@ -91,6 +93,12 @@ final routerConfig = GoRouter(
       path: RoutePath.about,
       builder: (context, state) {
         return const AboutScreen();
+      },
+    ),
+    GoRoute(
+      path: RoutePath.searchInput,
+      builder: (context, state) {
+        return const SearchInputScreen();
       },
     ),
     GoRoute(

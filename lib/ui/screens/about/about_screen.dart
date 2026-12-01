@@ -37,45 +37,47 @@ class _AboutScreenState extends State<AboutScreen> {
         ),
         title: Text(localizations.about),
       ),
-      body: ListView(
-        padding: const EdgeInsets.symmetric(horizontal: 20),
-        children: [
-          const Padding(
-            padding: EdgeInsets.only(bottom: 30),
-            child: Image(
-              width: 200,
-              height: 200,
-              image: AssetImage('assets/icon/icon.png'),
+      body: SafeArea(
+        child: ListView(
+          padding: const EdgeInsets.symmetric(horizontal: 20),
+          children: [
+            const Padding(
+              padding: EdgeInsets.only(bottom: 30),
+              child: Image(
+                width: 200,
+                height: 200,
+                image: AssetImage('assets/icon/icon.png'),
+              ),
             ),
-          ),
-          const Divider(),
-          if (version != null)
+            const Divider(),
+            if (version != null)
+              ListTile(
+                leading: const Icon(Icons.numbers_rounded),
+                title: Text(localizations.currentVersion),
+                subtitle: Text(version!),
+                onTap: () => _copy(context, version!),
+              ),
             ListTile(
-              leading: const Icon(Icons.numbers_rounded),
-              title: Text(localizations.currentVersion),
-              subtitle: Text(version!),
-              onTap: () => _copy(context, version!),
+              leading: const Icon(Icons.home_outlined),
+              title: Text(localizations.projectHomepage),
+              subtitle: const Text(projectHomepage),
+              onTap: () => _open(context, projectHomepage),
+              onLongPress: () => _copy(context, projectHomepage),
             ),
-          ListTile(
-            leading: const Icon(Icons.home_outlined),
-            title: Text(localizations.projectHomepage),
-            subtitle: const Text(projectHomepage),
-            onTap: () => _open(context, projectHomepage),
-            onLongPress: () => _copy(context, projectHomepage),
-          ),
-          ListTile(
-            leading: const Icon(Icons.home_work_outlined),
-            title: Text(localizations.websiteHomepage),
-            subtitle: const Text(MasiroUrl.baseUrlWithoutSlash),
-            onTap: () => _open(context, MasiroUrl.baseUrlWithoutSlash),
-            onLongPress: () => _copy(context, MasiroUrl.baseUrlWithoutSlash),
-          ),
-          ListTile(
-            leading: const Icon(Icons.code_rounded),
-            title: Text(localizations.license),
-            onTap: () => context.push(RoutePath.licenses),
-          ),
-        ],
+            ListTile(
+              leading: const Icon(Icons.home_work_outlined),
+              title: Text(localizations.websiteHomepage),
+              subtitle: const Text(MasiroUrl.baseUrlWithoutSlash),
+              onTap: () => _open(context, MasiroUrl.baseUrlWithoutSlash),
+              onLongPress: () => _copy(context, MasiroUrl.baseUrlWithoutSlash),
+            ),
+            ListTile(
+              leading: const Icon(Icons.code_rounded),
+              title: Text(localizations.license),
+              onTap: () => context.push(RoutePath.licenses),
+            ),
+          ],
+        ),
       ),
     );
   }

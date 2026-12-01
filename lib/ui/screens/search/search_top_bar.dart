@@ -1,72 +1,59 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:go_router/go_router.dart';
 import 'package:masiro/bloc/screen/search/search_screen_bloc.dart';
 import 'package:masiro/bloc/screen/search/search_screen_event.dart';
+import 'package:masiro/misc/context.dart';
+import 'package:masiro/misc/router.dart';
 
-const searchBarHeight = 72.0;
-
-class SearchTopBar extends StatefulWidget {
+/// 首页顶部的「假搜索框」：点击后进入全屏输入页 [SearchInputScreen]。
+///
+/// 这里不用 `SearchBar`/`SearchAnchor`，避免它在宽屏下把搜索视图停靠成半屏。
+class SearchTopBar extends StatelessWidget {
   const SearchTopBar({super.key});
 
   @override
-  State<SearchTopBar> createState() => _SearchTopBarState();
-}
-
-class _SearchTopBarState extends State<SearchTopBar> {
-  late final FocusNode _searchBarFocusNode;
-  late final SearchController _searchController;
-
-  @override
-  void initState() {
-    super.initState();
-    _searchBarFocusNode = FocusNode(debugLabel: 'Search Bar');
-    _searchController = SearchController();
-  }
-
-  @override
-  void dispose() {
-    _searchBarFocusNode.dispose();
-    _searchController.dispose();
-    super.dispose();
-  }
-
-  @override
   Widget build(BuildContext context) {
+    final localizations = context.localizations();
     final bloc = context.read<SearchScreenBloc>();
+    final colorScheme = context.colorScheme();
+    final textTheme = context.textTheme();
+
     return Padding(
-      padding: const EdgeInsets.all(8.0),
-      child: SearchAnchor(
-        searchController: _searchController,
-        // 默认在宽屏（手机横屏）下会把搜索视图停靠成半屏侧栏，
-        // 表现为"输入状态只占半页、另一半还是原页面"。强制全屏。
-        isFullScreen: true,
-        viewOnSubmitted: (keyword) {
-          bloc.add(SearchScreenSearched(keyword: keyword));
-          _searchController.closeView(keyword);
-          _searchBarFocusNode.unfocus();
-        },
-        builder: (BuildContext context, SearchController controller) {
-          return SearchBar(
-            padding: const WidgetStatePropertyAll<EdgeInsets>(
-              EdgeInsets.symmetric(horizontal: 16.0),
+      padding: const EdgeInsets.all(8),
+      child: Material(
+        color: colorScheme.surfaceContainerHigh,
+        borderRadius: BorderRadius.circular(28),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: () async {
+            final keyword = await context.push<String>(RoutePath.searchInput);
+            if (keyword != null && keyword.isNotEmpty) {
+              bloc.add(SearchScreenSearched(keyword: keyword));
+            }
+          },
+          child: SizedBox(
+            height: 56,
+            child: Row(
+              children: [
+                const SizedBox(width: 16),
+                const Icon(Icons.search),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Text(
+                    localizations.searchHint,
+                    style: textTheme.bodyLarge,
+                  ),
+                ),
+                const IconButton(
+                  icon: Icon(Icons.filter_list_rounded),
+                  onPressed: null,
+                ),
+                const SizedBox(width: 4),
+              ],
             ),
-            focusNode: _searchBarFocusNode,
-            controller: controller,
-            leading: const Icon(Icons.search),
-            trailing: const [
-              // TODO(qixiao): Implement functionality to allow user to set filter options
-              IconButton(
-                icon: Icon(Icons.filter_list_rounded),
-                onPressed: null,
-              ),
-            ],
-            onTap: () => controller.openView(),
-          );
-        },
-        suggestionsBuilder: (context, controller) {
-          // Don't display any suggestions for now.
-          return List.empty(growable: false);
-        },
+          ),
+        ),
       ),
     );
   }
