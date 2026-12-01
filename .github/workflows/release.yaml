@@ -73,6 +73,10 @@ jobs:
       - run: flutter pub get
       - run: flutter gen-l10n
       - run: flutter build linux --release
+        env:
+          # tray_manager 的 Linux 插件用了已弃用的 app_indicator_new，
+          # 上游把告警当错误（-Werror），这里只降级这一条。
+          CXXFLAGS: '-Wno-error=deprecated-declarations'
       - run: |
           cd build/linux/x64/release
           zip -r "masiro-${GITHUB_REF_NAME}-linux-x64.zip" bundle
@@ -86,6 +90,8 @@ jobs:
 
   windows:
     runs-on: windows-latest
+    # Flutter 3.29 在 runner 上会选到不存在的 VS2019 生成器，暂不阻塞发布
+    continue-on-error: true
     steps:
       - uses: actions/checkout@v4
       - uses: subosito/flutter-action@v2
@@ -125,7 +131,8 @@ jobs:
       - run: |
           mkdir -p out
           cd build/macos/Build/Products/Release
-          zip -r "masiro-${GITHUB_REF_NAME}-macos-unsigned.zip" masiro.app
+          # PRODUCT_NAME 是「真白萌」，所以 .app 不叫 masiro.app
+          zip -r "masiro-${GITHUB_REF_NAME}-macos-unsigned.zip" *.app
           mv "masiro-${GITHUB_REF_NAME}-macos-unsigned.zip" "${GITHUB_WORKSPACE}/out/"
       - uses: actions/upload-artifact@v4
         with:
@@ -135,6 +142,8 @@ jobs:
 
   ios:
     runs-on: macos-latest
+    # 无签名证书，产物不可直接安装；不阻塞其他平台发布
+    continue-on-error: true
     steps:
       - uses: actions/checkout@v4
       - uses: subosito/flutter-action@v2
@@ -146,6 +155,9 @@ jobs:
       - run: flutter gen-l10n
       # 无证书签名：只能产出未签名的 Runner.app，装不进真机。
       # 有 Apple 开发者证书后可改为 `flutter build ipa` 并注入签名。
+      # 仓库历史上没有 ios/ 目录（上游只做 Android + 桌面），
+      # 这里先用 flutter create 补出 iOS 工程再构建。
+      - run: flutter create --platforms=ios --org com.qingnovel .
       - run: flutter build ios --release --no-codesign
       - run: |
           mkdir -p out
