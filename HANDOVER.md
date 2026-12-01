@@ -194,7 +194,12 @@ flutter build linux
 - `android/build.gradle`：去掉全局强制 compileSdk 34，改为**仅 isar 子工程** compileSdk 35（修 `android:attr/lStar not found`，isar #1654）
 - `android/gradle.properties`：`kotlin.incremental=false`（pub 缓存与工程跨盘时增量缓存会报错）
 
-> 该套配置对 Flutter 3.29 和 3.41 都应可用，但**只在 3.41 上验证过**。
+> 该套配置对 Flutter 3.29 可用，但**并非对 3.41 可用**（原文此处判断有误，已修正）。
+> 2026-12-01 实测：Flutter 3.41.4 要求 **Gradle ≥ 9.3.1**，本项目仍是 8.12.0，
+> `flutter build apk` 会在 `Build APK` 步骤直接失败：
+> `Your project's Gradle version (8.12.0) is lower than Flutter's minimum supported version of 9.3.1`。
+> 因此在 Gradle/AGP 升级完成前，**出包固定使用 Flutter 3.29.0**
+> （见 `.github/workflows/build-apk.yaml`）。
 
 ### 8.2 仍存在的工具链风险
 

@@ -56,6 +56,7 @@
 | **P0** | **git 分支依赖** | `webview_cookie_manager` 指向 GitHub `master`（且该包已 discontinued） | 改为不可变 `tag`/`commit`，或迁到维护中的替代方案 |
 | **P0** | **`any` 版本约束** | `intl: any`、`build_runner: any` | 固定 caret/精确版本，保证可复现构建 |
 | **P0** | **Flutter 版本漂移** | CI Android 固定 3.29.0，Linux 用 `stable`，本地可能更高 | 用 FVM + `.fvmrc` 统一；CI 矩阵显式 pin 版本 |
+| **P0** | **Gradle 版本低于 Flutter 3.41 要求** | 项目 Gradle 8.12.0，Flutter 3.41.4 要求 ≥ **9.3.1**，`flutter build apk` 直接失败（2026-12-01 实测） | 升级 Gradle 9.3.1 + 对应 AGP 后切回 3.41；完成前出包固定 3.29.0（`build-apk.yaml`），CI 静态分析仍用 3.41 以提前暴露 deprecation |
 | **P1** | **Deprecation 堆积** | 3.41 下 18 条（`withOpacity`、`Radio.groupValue/onChanged`、`Color.value`、`empty_catches`） | 升级 Flutter 时集中修复并清零基线，之后 CI 才能设 `--fatal-infos` |
 | **P1** | **l10n 配置弃用** | `l10n.yaml` 的 `synthetic-package: false` 已失效告警 | 移除该字段，确认生成路径仍正确 |
 | **P1** | **Isar 3.1.0 偏旧** | 社区版 isar，后续 Flutter 兼容性风险 | 评估升级 isar_community 或制定迁移方案 |
