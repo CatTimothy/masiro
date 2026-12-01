@@ -1,0 +1,55 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  analyze-and-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup JDK
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          # 与本地验证过的版本保持一致（见 HANDOVER.md 第 5 节）。
+          # 若该版本号在 channel 中不可用，先临时改成 channel: stable。
+          flutter-version: 3.41.4
+          channel: stable
+          cache: true
+
+      - run: flutter --version
+      - run: flutter pub get
+
+      # 仓库提交了生成代码（l10n / isar / injectable）。改动 ARB 后必须重新生成，
+      # 而手机/轻量环境跑不了生成器，因此统一在 CI 里生成，保证分析与构建一致。
+      - name: Generate l10n
+        run: flutter gen-l10n
+
+      # 基线存在 18 条 info/warning（见 docs/ROADMAP.md），暂不视为失败；
+      # 清空基线后删掉这两个 --no-fatal-* 即可开启严格门禁。
+      - name: Analyze
+        run: flutter analyze --no-fatal-infos --no-fatal-warnings
+
+      - name: Test
+        run: flutter test
+
+      # CI 生成的 l10n 与仓库里的不一致时，把差异打出来（不阻断），
+      # 便于把重新生成的结果提交回仓库。
+      - name: Show generated code diff
+        if: always()
+        run: |
+          git status --porcelain lib/l10n
+          git --no-pager diff --stat lib/l10n

@@ -30,6 +30,7 @@ migrate_working_dir/
 .pub-cache/
 .pub/
 /build/
+/dist/
 
 # Symbolication related
 app.*.symbols
@@ -42,3 +43,6 @@ app.*.map.json
 /android/app/profile
 /android/app/release
 android/app/.cxx/
+
+# 交接包里的构建产物（APK/桌面包），不入库，避免仓库膨胀
+/artifacts/

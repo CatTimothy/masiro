@@ -43,10 +43,12 @@ dependencies:
   isar: *isar_version
   isar_flutter_libs: *isar_version
   webview_flutter: ^4.9.0
+  # 固定在具体 commit：上游包已停止维护，跟随 master 会导致构建不可复现
+  # （见 docs/ROADMAP.md 第 3 节 P0）。升级时改成新的 commit 并单独提交。
   webview_cookie_manager:
     git:
       url: https://github.com/fryette/webview_cookie_manager
-      ref: master
+      ref: 23d7475d9b9ac29f3cc92e91ac8a78ecb733a54d
   flex_color_picker: ^3.6.0
   scrollable_positioned_list: ^0.3.8
   flutter_widget_from_html_core: ^0.15.2
@@ -57,7 +59,7 @@ dev_dependencies:
     sdk: flutter
 
   flutter_lints: ^4.0.0
-  build_runner: any
+  build_runner: ^2.4.11
   injectable_generator: ^2.4.2
   isar_generator: *isar_version
   flutter_launcher_icons: ^0.14.0
