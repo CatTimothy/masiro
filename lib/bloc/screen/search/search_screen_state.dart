@@ -21,6 +21,9 @@ class SearchScreenErrorState extends SearchScreenState {
 class SearchScreenLoadedState extends SearchScreenState {
   final String keyword;
 
+  /// 当前筛选：null = 不限，true = 原作，false = 译作。
+  final bool? isOriginal;
+
   /// Stores the search results of novels
   final List<Novel> novels;
 
@@ -36,6 +39,7 @@ class SearchScreenLoadedState extends SearchScreenState {
 
   SearchScreenLoadedState({
     this.keyword = '',
+    this.isOriginal,
     this.novels = const [],
     this.page = 1,
     this.totalCount = 0,
@@ -45,6 +49,7 @@ class SearchScreenLoadedState extends SearchScreenState {
 
   SearchScreenLoadedState copyWith({
     String? keyword,
+    bool? isOriginal,
     List<Novel>? novels,
     int? page,
     int? totalCount,
@@ -53,6 +58,7 @@ class SearchScreenLoadedState extends SearchScreenState {
   }) {
     return SearchScreenLoadedState(
       keyword: keyword ?? this.keyword,
+      isOriginal: isOriginal ?? this.isOriginal,
       novels: novels ?? this.novels,
       page: page ?? this.page,
       totalCount: totalCount ?? this.totalCount,
@@ -64,6 +70,7 @@ class SearchScreenLoadedState extends SearchScreenState {
   @override
   List<Object?> get props => [
         keyword,
+        isOriginal,
         novels,
         page,
         totalCount,

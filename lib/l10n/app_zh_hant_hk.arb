@@ -116,5 +116,8 @@
   "languageSystem": "跟隨系統",
   "languageZh": "简体中文",
   "languageZhHant": "繁體中文",
-  "languageEn": "English"
+  "languageEn": "English",
+  "filterOptions": "篩選",
+  "filterAll": "全部",
+  "translatedWork": "譯作"
 }

@@ -8,10 +8,13 @@ sealed class SearchScreenEvent extends Equatable {
 final class SearchScreenSearched extends SearchScreenEvent {
   final String keyword;
 
-  SearchScreenSearched({required this.keyword});
+  /// null = 不限；true = 只看原作；false = 只看译作。
+  final bool? isOriginal;
+
+  SearchScreenSearched({required this.keyword, this.isOriginal});
 
   @override
-  List<Object> get props => [keyword];
+  List<Object> get props => [keyword, isOriginal];
 }
 
 final class SearchScreenBottomReached extends SearchScreenEvent {}

@@ -23,10 +23,12 @@ class SearchScreenBloc extends Bloc<SearchScreenEvent, SearchScreenState> {
       final result = await masiroRepository.searchNovels(
         keyword: keyword,
         page: 1,
+        isOriginal: event.isOriginal,
       );
       emit(
         SearchScreenLoadedState(
           keyword: keyword,
+          isOriginal: event.isOriginal,
           novels: result.data,
           page: 1,
           totalCount: result.totalCount,
@@ -61,6 +63,7 @@ class SearchScreenBloc extends Bloc<SearchScreenEvent, SearchScreenState> {
       final result = await masiroRepository.searchNovels(
         keyword: loadedState.keyword,
         page: nextPage,
+        isOriginal: loadedState.isOriginal,
       );
       final novels = loadedState.novels..addAll(result.data);
       emit(
