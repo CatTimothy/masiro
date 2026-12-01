@@ -634,6 +634,12 @@ abstract class AppLocalizations {
   /// **'跳转到'**
   String get jumpTo;
 
+  /// No description provided for @theme.
+  ///
+  /// In zh, this message translates to:
+  /// **'主题'**
+  String get theme;
+
   /// No description provided for @logs.
   ///
   /// In zh, this message translates to:
@@ -663,6 +669,84 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'暂无日志'**
   String get noLogs;
+
+  /// No description provided for @logsCurrentRun.
+  ///
+  /// In zh, this message translates to:
+  /// **'本次运行'**
+  String get logsCurrentRun;
+
+  /// No description provided for @logsHistory.
+  ///
+  /// In zh, this message translates to:
+  /// **'历史日志'**
+  String get logsHistory;
+
+  /// No description provided for @logsSelectedCount.
+  ///
+  /// In zh, this message translates to:
+  /// **'已选 {count} 项'**
+  String logsSelectedCount(Object count);
+
+  /// No description provided for @selectAllLogs.
+  ///
+  /// In zh, this message translates to:
+  /// **'全选'**
+  String get selectAllLogs;
+
+  /// No description provided for @deleteLogs.
+  ///
+  /// In zh, this message translates to:
+  /// **'删除'**
+  String get deleteLogs;
+
+  /// No description provided for @deleteLogsConfirm.
+  ///
+  /// In zh, this message translates to:
+  /// **'将删除选中的 {count} 天日志，确定吗？'**
+  String deleteLogsConfirm(Object count);
+
+  /// No description provided for @shareLogs.
+  ///
+  /// In zh, this message translates to:
+  /// **'分享'**
+  String get shareLogs;
+
+  /// No description provided for @exportLogs.
+  ///
+  /// In zh, this message translates to:
+  /// **'导出'**
+  String get exportLogs;
+
+  /// No description provided for @clearAllLogs.
+  ///
+  /// In zh, this message translates to:
+  /// **'清空所有日志'**
+  String get clearAllLogs;
+
+  /// No description provided for @clearAllLogsConfirm.
+  ///
+  /// In zh, this message translates to:
+  /// **'将删除历史日志和本次运行的日志，此操作不可恢复，确定吗？'**
+  String get clearAllLogsConfirm;
+
+  /// No description provided for @noHistoryLogs.
+  ///
+  /// In zh, this message translates to:
+  /// **'暂无历史日志'**
+  String get noHistoryLogs;
+
+  /// No description provided for @logsDeleted.
+  ///
+  /// In zh, this message translates to:
+  /// **'已删除选中的日志'**
+  String get logsDeleted;
+
+  /// No description provided for @logFileSubject.
+  ///
+  /// In zh, this message translates to:
+  /// **'真白萌日志'**
+  String get logFileSubject;
 }
 
 class _AppLocalizationsDelegate

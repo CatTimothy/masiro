@@ -285,6 +285,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get jumpTo => '跳转到';
 
   @override
+  String get theme => '主题';
+
+  @override
   String get logs => '日志';
 
   @override
@@ -298,6 +301,49 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get noLogs => '暂无日志';
+
+  @override
+  String get logsCurrentRun => '本次运行';
+
+  @override
+  String get logsHistory => '历史日志';
+
+  @override
+  String logsSelectedCount(Object count) {
+    return '已选 $count 项';
+  }
+
+  @override
+  String get selectAllLogs => '全选';
+
+  @override
+  String get deleteLogs => '删除';
+
+  @override
+  String deleteLogsConfirm(Object count) {
+    return '将删除选中的 $count 天日志，确定吗？';
+  }
+
+  @override
+  String get shareLogs => '分享';
+
+  @override
+  String get exportLogs => '导出';
+
+  @override
+  String get clearAllLogs => '清空所有日志';
+
+  @override
+  String get clearAllLogsConfirm => '将删除历史日志和本次运行的日志，此操作不可恢复，确定吗？';
+
+  @override
+  String get noHistoryLogs => '暂无历史日志';
+
+  @override
+  String get logsDeleted => '已删除选中的日志';
+
+  @override
+  String get logFileSubject => '真白萌日志';
 }
 
 /// The translations for Chinese, as used in Hong Kong, using the Han script (`zh_Hant_HK`).
@@ -581,6 +627,9 @@ class AppLocalizationsZhHantHk extends AppLocalizationsZh {
   String get jumpTo => '跳转到';
 
   @override
+  String get theme => '主题';
+
+  @override
   String get logs => '日志';
 
   @override
@@ -594,6 +643,49 @@ class AppLocalizationsZhHantHk extends AppLocalizationsZh {
 
   @override
   String get noLogs => '暂无日志';
+
+  @override
+  String get logsCurrentRun => '本次运行';
+
+  @override
+  String get logsHistory => '历史日志';
+
+  @override
+  String logsSelectedCount(Object count) {
+    return '已选 $count 项';
+  }
+
+  @override
+  String get selectAllLogs => '全选';
+
+  @override
+  String get deleteLogs => '删除';
+
+  @override
+  String deleteLogsConfirm(Object count) {
+    return '将删除选中的 $count 天日志，确定吗？';
+  }
+
+  @override
+  String get shareLogs => '分享';
+
+  @override
+  String get exportLogs => '导出';
+
+  @override
+  String get clearAllLogs => '清空所有日志';
+
+  @override
+  String get clearAllLogsConfirm => '将删除历史日志和本次运行的日志，此操作不可恢复，确定吗？';
+
+  @override
+  String get noHistoryLogs => '暂无历史日志';
+
+  @override
+  String get logsDeleted => '已删除选中的日志';
+
+  @override
+  String get logFileSubject => '真白萌日志';
 }
 
 /// The translations for Chinese, as used in Taiwan, using the Han script (`zh_Hant_TW`).
@@ -877,6 +969,9 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
   String get jumpTo => '跳转到';
 
   @override
+  String get theme => '主题';
+
+  @override
   String get logs => '日志';
 
   @override
@@ -890,4 +985,47 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
 
   @override
   String get noLogs => '暂无日志';
+
+  @override
+  String get logsCurrentRun => '本次运行';
+
+  @override
+  String get logsHistory => '历史日志';
+
+  @override
+  String logsSelectedCount(Object count) {
+    return '已选 $count 项';
+  }
+
+  @override
+  String get selectAllLogs => '全选';
+
+  @override
+  String get deleteLogs => '删除';
+
+  @override
+  String deleteLogsConfirm(Object count) {
+    return '将删除选中的 $count 天日志，确定吗？';
+  }
+
+  @override
+  String get shareLogs => '分享';
+
+  @override
+  String get exportLogs => '导出';
+
+  @override
+  String get clearAllLogs => '清空所有日志';
+
+  @override
+  String get clearAllLogsConfirm => '将删除历史日志和本次运行的日志，此操作不可恢复，确定吗？';
+
+  @override
+  String get noHistoryLogs => '暂无历史日志';
+
+  @override
+  String get logsDeleted => '已删除选中的日志';
+
+  @override
+  String get logFileSubject => '真白萌日志';
 }
