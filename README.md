@@ -17,8 +17,8 @@
 - [x] Linux：支持
 - [x] Windows：未测试
 - [x] macOS：未测试，无签名
-- [x] Android: 支持
-- [x] iOS: 未测试，无签名
+- [x] Android：支持
+- [x] iOS：未测试，无签名
 
 ## 致谢
 
