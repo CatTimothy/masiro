@@ -74,7 +74,7 @@ class LogDay {
 /// 不用 `PrettyPrinter`：它默认会画 ┌│└ 的边框，一条日志占七八行横线，
 /// 在手机上几乎全是噪音。
 class PlainLogPrinter extends LogPrinter {
-  const PlainLogPrinter();
+  PlainLogPrinter();
 
   static const _levelLabels = <Level, String>{
     Level.trace: 'V',
@@ -83,11 +83,10 @@ class PlainLogPrinter extends LogPrinter {
     Level.warning: 'W',
     Level.error: 'E',
     Level.fatal: 'F',
-    Level.wtf: 'X',
   };
 
   @override
-  List<String> format(LogEvent event) {
+  List<String> log(LogEvent event) {
     final time = event.time;
     final stamp = '${_twoDigits(time.hour)}:${_twoDigits(time.minute)}'
         ':${_twoDigits(time.second)}.'
@@ -129,7 +128,7 @@ Logger createAppLogger({
     // 关掉 ANSI 颜色：否则颜色码会被原样写进日志文件，
     // 显示成 "[38;5;12m" 和一串方块（ESC 控制字符）。
     // 打开时间戳，并去掉每个事件的调用栈，日志才可读。
-    printer: const PlainLogPrinter(),
+    printer: PlainLogPrinter(),
     output: MultiOutput([ConsoleOutput(), fileOutput]),
   );
 }
