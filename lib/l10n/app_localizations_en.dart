@@ -1,0 +1,382 @@
+// ignore: unused_import
+import 'package:intl/intl.dart' as intl;
+import 'app_localizations.dart';
+
+// ignore_for_file: type=lint
+
+/// The translations for English (`en`).
+class AppLocalizationsEn extends AppLocalizations {
+  AppLocalizationsEn([String locale = 'en']) : super(locale);
+
+  @override
+  String get home => 'Home';
+
+  @override
+  String get favorites => 'Favorites';
+
+  @override
+  String get settings => 'Settings';
+
+  @override
+  String get more => 'More';
+
+  @override
+  String get showWindow => 'Show window';
+
+  @override
+  String get hideWindow => 'Hide window';
+
+  @override
+  String get exit => 'Exit';
+
+  @override
+  String get login => 'Log in';
+
+  @override
+  String get mobilePhoneLoginTip =>
+      'Log in on the web page, then tap the button in the top-right corner to close it';
+
+  @override
+  String get desktopLoginTip =>
+      'Tapping the button below opens your local Chrome or Chromium. Sign in there manually; the app detects success and closes the browser automatically';
+
+  @override
+  String get chromePath => 'Chrome or Chromium location:';
+
+  @override
+  String get chromeNotFound => 'Chrome or Chromium not found';
+
+  @override
+  String get author => 'Author';
+
+  @override
+  String get translator => 'Translator';
+
+  @override
+  String get status => 'Status';
+
+  @override
+  String get originalBook => 'Original';
+
+  @override
+  String get lastUpdated => 'Last updated';
+
+  @override
+  String get brief => 'Synopsis';
+
+  @override
+  String get errorTip => 'Something went wrong';
+
+  @override
+  String get errorNetwork =>
+      'Network error. Check your connection and try again';
+
+  @override
+  String get errorTimeout => 'Request timed out. Try again later';
+
+  @override
+  String get errorUnauthorized => 'Session expired. Please log in again';
+
+  @override
+  String get errorForbidden => 'No permission';
+
+  @override
+  String get errorNotFound => 'Content not found or removed';
+
+  @override
+  String get errorServer => 'Server error. Try again later';
+
+  @override
+  String get errorParse =>
+      'Failed to parse the page; the site may have changed';
+
+  @override
+  String get errorUnknown => 'Unexpected error. Try again later';
+
+  @override
+  String get previousPage => 'Previous';
+
+  @override
+  String get nextPage => 'Next';
+
+  @override
+  String get menu => 'Menu';
+
+  @override
+  String get detail => 'Details';
+
+  @override
+  String get noContentMessage => '- Nothing here -';
+
+  @override
+  String get noMoreContentTip => 'That\'s all';
+
+  @override
+  String levelLimitMessage(Object level) {
+    return 'Requires level $level or above';
+  }
+
+  @override
+  String levelLimitAndCostMessage(Object cost, Object level) {
+    return 'Requires level $level or above and costs ${cost}G';
+  }
+
+  @override
+  String get easyRefreshDragText => 'Pull to refresh';
+
+  @override
+  String get easyRefreshArmedText => 'Release to refresh';
+
+  @override
+  String get easyRefreshReadyText => 'Refreshing...';
+
+  @override
+  String get easyRefreshProcessingText => 'Refreshing...';
+
+  @override
+  String get easyRefreshProcessedText => 'Refreshed';
+
+  @override
+  String get easyRefreshNoMoreText => 'No more';
+
+  @override
+  String get easyRefreshFailedText => 'Refresh failed';
+
+  @override
+  String get easyRefreshMessageText => 'Last refreshed: %T';
+
+  @override
+  String get easyRefreshFooterDragText => 'Pull up to load more';
+
+  @override
+  String get easyRefreshFooterArmedText => 'Release to load more';
+
+  @override
+  String get easyRefreshFooterReadyText => 'Loading...';
+
+  @override
+  String get easyRefreshFooterProcessingText => 'Loading...';
+
+  @override
+  String get easyRefreshFooterProcessedText => 'Loaded';
+
+  @override
+  String get easyRefreshFooterNoMoreText => 'No more';
+
+  @override
+  String get easyRefreshFooterFailedText => 'Load failed';
+
+  @override
+  String get easyRefreshFooterMessageText => 'Last loaded: %T';
+
+  @override
+  String get startReading => 'Start reading';
+
+  @override
+  String costMessage(Object cost) {
+    return 'Buying this chapter costs ${cost}G';
+  }
+
+  @override
+  String get pay => 'Pay';
+
+  @override
+  String get isPaying => 'Paying...';
+
+  @override
+  String get coin => 'Coins';
+
+  @override
+  String get fan => 'Fans';
+
+  @override
+  String get id => 'ID';
+
+  @override
+  String get signIn => 'Check in';
+
+  @override
+  String get hasSignedIn => 'Checked in';
+
+  @override
+  String get license => 'Open-source licenses';
+
+  @override
+  String get close => 'Close';
+
+  @override
+  String get cancel => 'Cancel';
+
+  @override
+  String get confirm => 'Confirm';
+
+  @override
+  String get themeMode => 'Theme mode';
+
+  @override
+  String get lightMode => 'Light';
+
+  @override
+  String get dartMode => 'Dark';
+
+  @override
+  String get systemMode => 'Follow system';
+
+  @override
+  String get themeColor => 'Theme color';
+
+  @override
+  String get primaryColor => 'Palette';
+
+  @override
+  String get wheelColor => 'Custom';
+
+  @override
+  String get reset => 'Reset';
+
+  @override
+  String get collapse => 'Collapse';
+
+  @override
+  String get expand => 'Expand';
+
+  @override
+  String get logout => 'Log out';
+
+  @override
+  String get logoutPrompt =>
+      'Local data will be cleared, including login state and reading history. Log out?';
+
+  @override
+  String get about => 'About';
+
+  @override
+  String get currentVersion => 'Version';
+
+  @override
+  String get projectHomepage => 'Project';
+
+  @override
+  String get websiteHomepage => 'Website';
+
+  @override
+  String get copied => 'Copied';
+
+  @override
+  String get fontSize => 'Font size';
+
+  @override
+  String get switchAccounts => 'Switch account';
+
+  @override
+  String get addAnAccount => 'Add account';
+
+  @override
+  String get novelComments => 'Novel comments';
+
+  @override
+  String get chapterComments => 'Chapter comments';
+
+  @override
+  String get reply => 'Reply';
+
+  @override
+  String viewMoreReplies(Object count) {
+    return 'View more replies ($count)';
+  }
+
+  @override
+  String get jumpTo => 'Jump to';
+
+  @override
+  String get theme => 'Theme';
+
+  @override
+  String get logs => 'Logs';
+
+  @override
+  String get copyLogs => 'Copy logs';
+
+  @override
+  String get clearLogs => 'Clear logs';
+
+  @override
+  String get logsCleared => 'Logs cleared';
+
+  @override
+  String get noLogs => 'No logs yet';
+
+  @override
+  String get logsCurrentRun => 'This run';
+
+  @override
+  String get logsHistory => 'History';
+
+  @override
+  String logsSelectedCount(Object count) {
+    return '$count selected';
+  }
+
+  @override
+  String get selectAllLogs => 'Select all';
+
+  @override
+  String get deleteLogs => 'Delete';
+
+  @override
+  String deleteLogsConfirm(Object count) {
+    return 'Delete logs of $count day(s)?';
+  }
+
+  @override
+  String get shareLogs => 'Share';
+
+  @override
+  String get exportLogs => 'Export';
+
+  @override
+  String get clearAllLogs => 'Clear all logs';
+
+  @override
+  String get clearAllLogsConfirm =>
+      'History and this run\'s logs will be deleted permanently. Continue?';
+
+  @override
+  String get noHistoryLogs => 'No history logs';
+
+  @override
+  String get logsDeleted => 'Selected logs deleted';
+
+  @override
+  String get logFileSubject => 'Masiro logs';
+
+  @override
+  String get logSaved => 'Logs saved';
+
+  @override
+  String get searchHint => 'Search novels';
+
+  @override
+  String get initialPage => 'Start page';
+
+  @override
+  String get initialPageHint => 'Saved. Takes effect next launch';
+
+  @override
+  String get hexColor => 'Color code';
+
+  @override
+  String get language => 'Language';
+
+  @override
+  String get languageSystem => 'Follow system';
+
+  @override
+  String get languageZh => '简体中文';
+
+  @override
+  String get languageZhHant => '繁體中文';
+
+  @override
+  String get languageEn => 'English';
+}
