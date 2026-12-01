@@ -747,6 +747,12 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'真白萌日志'**
   String get logFileSubject;
+
+  /// No description provided for @logSavedTo.
+  ///
+  /// In zh, this message translates to:
+  /// **'已保存到 {path}'**
+  String logSavedTo(Object path);
 }
 
 class _AppLocalizationsDelegate
