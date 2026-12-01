@@ -28,7 +28,7 @@ class SettingsScreen extends StatelessWidget {
           padding: const EdgeInsets.all(20),
           children: const [
             ThemeCard(),
-            const InitialRouteCard(),
+            InitialRouteCard(),
             LogsCard(),
           ],
         ),
