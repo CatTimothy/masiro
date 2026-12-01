@@ -53,3 +53,13 @@ jobs:
         run: |
           git status --porcelain lib/l10n
           git --no-pager diff --stat lib/l10n
+
+      # 把生成结果打包上传：无法运行 flutter gen-l10n 的环境（如手机）
+      # 可以下载它把 lib/l10n 同步回仓库，避免生成物与源码长期不一致。
+      - name: Upload regenerated l10n
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: l10n-generated
+          path: lib/l10n
+          retention-days: 7
