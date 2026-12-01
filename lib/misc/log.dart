@@ -45,6 +45,14 @@ bool _isSameDay(DateTime a, DateTime b) {
   return a.year == b.year && a.month == b.month && a.day == b.day;
 }
 
+/// 去掉 ANSI 颜色/控制转义序列。
+///
+/// 旧版本把带颜色的输出原样写进了文件，历史日志里会残留 `ESC[38;5;12m`
+/// 这类片段（在手机上显示成方框）。读取与导出时统一清掉。
+String stripAnsi(String input) {
+  return input.replaceAll(RegExp(r'\x1B\[[0-9;]*[A-Za-z]'), '');
+}
+
 /// One day of logs, as listed in the log history page.
 class LogDay {
   const LogDay({
@@ -78,6 +86,16 @@ Logger createAppLogger({
   return Logger(
     filter: appLogFilter(),
     level: verbose ? Level.debug : Level.info,
+    // 关掉 ANSI 颜色：否则颜色码会被原样写进日志文件，
+    // 显示成 "[38;5;12m" 和一串方块（ESC 控制字符）。
+    // 打开时间戳，并去掉每个事件的调用栈，日志才可读。
+    printer: PrettyPrinter(
+      colors: false,
+      methodCount: 0,
+      errorMethodCount: 8,
+      lineLength: 100,
+      dateTimeFormat: DateTimeFormat.onlyTime,
+    ),
     output: MultiOutput([ConsoleOutput(), fileOutput]),
   );
 }
@@ -192,7 +210,7 @@ class LogStore extends LogOutput {
     if (!file.existsSync()) {
       return '';
     }
-    return file.readAsStringSync();
+    return stripAnsi(file.readAsStringSync());
   }
 
   /// Paths of all log files, in chronological order.
@@ -206,7 +224,7 @@ class LogStore extends LogOutput {
     for (final file in _listFiles()) {
       buffer.write(file.readAsStringSync());
     }
-    final content = buffer.toString();
+    final content = stripAnsi(buffer.toString());
     if (content.length <= maxBytes) {
       return content;
     }

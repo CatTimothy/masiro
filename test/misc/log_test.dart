@@ -103,4 +103,24 @@ void main() {
     expect(appLogFilter(), isA<ProductionFilter>());
     expect(store.readDay(DateTime.now()), contains('release line'));
   });
+
+  test('日志文件里不带 ANSI 颜色码，且带时间戳', () async {
+    final store = LogStore(directory);
+    final logger = createAppLogger(fileOutput: store, verbose: false);
+
+    logger.i('clean line');
+
+    final content = store.sessionLog;
+    expect(content, contains('clean line'));
+    // ESC 控制字符不能出现（否则手机上显示成方框 / [38;5;12m）
+    expect(content.contains('\x1B'), isFalse);
+    expect(content, isNot(contains('[38;5;')));
+    // 必须有 HH:mm:ss 形式的时间戳
+    expect(RegExp(r'\d{2}:\d{2}:\d{2}').hasMatch(content), isTrue);
+  });
+
+  test('stripAnsi 能清掉历史日志里的颜色码', () {
+    const raw = '\x1B[38;5;12m│ hello\x1B[0m';
+    expect(stripAnsi(raw), '│ hello');
+  });
 }

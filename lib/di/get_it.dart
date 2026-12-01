@@ -51,7 +51,8 @@ Future<void> setupGetIt() async {
         requestBody: false,
         responseHeader: false,
         responseBody: false,
-        logPrint: (object) => logger.d(object),
+        // 用 info 级别：debug 在 release 下会被过滤，导致日志页几乎空白
+        logPrint: (object) => logger.i(object),
       ),
     )
     ..options.headers[HttpHeaders.userAgentHeader] = _userAgent
