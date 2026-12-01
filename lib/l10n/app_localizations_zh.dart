@@ -67,6 +67,30 @@ class AppLocalizationsZh extends AppLocalizations {
   String get errorTip => '出错啦~';
 
   @override
+  String get errorNetwork => '网络连接失败，请检查网络后重试';
+
+  @override
+  String get errorTimeout => '请求超时，请稍后重试';
+
+  @override
+  String get errorUnauthorized => '登录状态已失效，请重新登录';
+
+  @override
+  String get errorForbidden => '没有访问权限';
+
+  @override
+  String get errorNotFound => '内容不存在或已被删除';
+
+  @override
+  String get errorServer => '服务器出错了，请稍后重试';
+
+  @override
+  String get errorParse => '页面解析失败，站点可能已改版';
+
+  @override
+  String get errorUnknown => '发生未知错误，请稍后重试';
+
+  @override
   String get previousPage => '上一页';
 
   @override
@@ -339,6 +363,30 @@ class AppLocalizationsZhHantHk extends AppLocalizationsZh {
   String get errorTip => '出错啦~';
 
   @override
+  String get errorNetwork => '网络连接失败，请检查网络后重试';
+
+  @override
+  String get errorTimeout => '请求超时，请稍后重试';
+
+  @override
+  String get errorUnauthorized => '登录状态已失效，请重新登录';
+
+  @override
+  String get errorForbidden => '没有访问权限';
+
+  @override
+  String get errorNotFound => '内容不存在或已被删除';
+
+  @override
+  String get errorServer => '服务器出错了，请稍后重试';
+
+  @override
+  String get errorParse => '页面解析失败，站点可能已改版';
+
+  @override
+  String get errorUnknown => '发生未知错误，请稍后重试';
+
+  @override
   String get previousPage => '上一页';
 
   @override
@@ -609,6 +657,30 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
 
   @override
   String get errorTip => '出错啦~';
+
+  @override
+  String get errorNetwork => '网络连接失败，请检查网络后重试';
+
+  @override
+  String get errorTimeout => '请求超时，请稍后重试';
+
+  @override
+  String get errorUnauthorized => '登录状态已失效，请重新登录';
+
+  @override
+  String get errorForbidden => '没有访问权限';
+
+  @override
+  String get errorNotFound => '内容不存在或已被删除';
+
+  @override
+  String get errorServer => '服务器出错了，请稍后重试';
+
+  @override
+  String get errorParse => '页面解析失败，站点可能已改版';
+
+  @override
+  String get errorUnknown => '发生未知错误，请稍后重试';
 
   @override
   String get previousPage => '上一页';

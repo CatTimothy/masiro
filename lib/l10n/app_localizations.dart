@@ -214,6 +214,54 @@ abstract class AppLocalizations {
   /// **'出错啦~'**
   String get errorTip;
 
+  /// No description provided for @errorNetwork.
+  ///
+  /// In zh, this message translates to:
+  /// **'网络连接失败，请检查网络后重试'**
+  String get errorNetwork;
+
+  /// No description provided for @errorTimeout.
+  ///
+  /// In zh, this message translates to:
+  /// **'请求超时，请稍后重试'**
+  String get errorTimeout;
+
+  /// No description provided for @errorUnauthorized.
+  ///
+  /// In zh, this message translates to:
+  /// **'登录状态已失效，请重新登录'**
+  String get errorUnauthorized;
+
+  /// No description provided for @errorForbidden.
+  ///
+  /// In zh, this message translates to:
+  /// **'没有访问权限'**
+  String get errorForbidden;
+
+  /// No description provided for @errorNotFound.
+  ///
+  /// In zh, this message translates to:
+  /// **'内容不存在或已被删除'**
+  String get errorNotFound;
+
+  /// No description provided for @errorServer.
+  ///
+  /// In zh, this message translates to:
+  /// **'服务器出错了，请稍后重试'**
+  String get errorServer;
+
+  /// No description provided for @errorParse.
+  ///
+  /// In zh, this message translates to:
+  /// **'页面解析失败，站点可能已改版'**
+  String get errorParse;
+
+  /// No description provided for @errorUnknown.
+  ///
+  /// In zh, this message translates to:
+  /// **'发生未知错误，请稍后重试'**
+  String get errorUnknown;
+
   /// No description provided for @previousPage.
   ///
   /// In zh, this message translates to:
