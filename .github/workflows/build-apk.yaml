@@ -1,0 +1,52 @@
+name: build-apk
+
+on:
+  workflow_dispatch:
+    inputs:
+      flutter_version:
+        description: 'Flutter 版本（留空用默认）'
+        required: false
+        default: '3.41.4'
+        type: string
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup JDK
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ inputs.flutter_version }}
+          channel: stable
+          cache: true
+
+      - run: flutter pub get
+      - name: Generate l10n
+        run: flutter gen-l10n
+
+      # release 包目前沿用 android/app/build.gradle 里的 signingConfigs.debug，
+      # 可直接侧载安装；但**不能覆盖升级**正式签名的版本，上架前必须换成
+      # 真实 keystore（见 HANDOVER.md 第 9 节）。
+      - name: Build APK
+        run: flutter build apk --release --no-tree-shake-icons
+
+      - name: Show APK info
+        run: |
+          APK=build/app/outputs/flutter-apk/app-release.apk
+          ls -lh "$APK"
+          echo "SHA256: $(sha256sum "$APK" | cut -d' ' -f1)"
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: masiro-apk-${{ github.sha }}
+          path: build/app/outputs/flutter-apk/app-release.apk
+          retention-days: 14
