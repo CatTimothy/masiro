@@ -1,65 +1,32 @@
-import 'package:easy_refresh/easy_refresh.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:masiro/bloc/screen/settings/settings_screen_bloc.dart';
-import 'package:masiro/bloc/screen/settings/settings_screen_event.dart';
-import 'package:masiro/bloc/screen/settings/settings_screen_state.dart';
-import 'package:masiro/misc/easy_refresh.dart';
-import 'package:masiro/ui/screens/settings/about_card.dart';
-import 'package:masiro/ui/screens/settings/accounts_card.dart';
-import 'package:masiro/ui/screens/settings/logout_card.dart';
+import 'package:go_router/go_router.dart';
+import 'package:masiro/misc/context.dart';
 import 'package:masiro/ui/screens/settings/logs_card.dart';
-import 'package:masiro/ui/screens/settings/profile_card.dart';
-import 'package:masiro/ui/screens/settings/sign_in_card.dart';
 import 'package:masiro/ui/screens/settings/theme_card.dart';
 
-class SettingsScreen extends StatefulWidget {
+/// 设置页：偏好相关的入口（主题、日志等）。
+///
+/// 从「更多」页进入，属于二级页面，因此自带返回按钮。
+class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key});
 
   @override
-  State<SettingsScreen> createState() => _SettingsScreenState();
-}
-
-class _SettingsScreenState extends State<SettingsScreen> {
-  @override
   Widget build(BuildContext context) {
-    return Material(
-      child: SafeArea(
-        child: BlocProvider<SettingsScreenBloc>(
-          create: (_) => SettingsScreenBloc()
-            ..add(SettingsScreenInitialized())
-            ..add(SettingsScreenProfileRequested()),
-          child: BlocBuilder<SettingsScreenBloc, SettingsScreenState>(
-            builder: (context, state) {
-              return buildScreen(context, state);
-            },
-          ),
+    final localizations = context.localizations();
+
+    return Scaffold(
+      appBar: AppBar(
+        leading: IconButton(
+          onPressed: () => context.pop(),
+          icon: const Icon(Icons.arrow_back_rounded),
         ),
+        title: Text(localizations.settings),
       ),
-    );
-  }
-
-  Widget buildScreen(BuildContext context, SettingsScreenState state) {
-    final bloc = context.read<SettingsScreenBloc>();
-    const spacing = 20.0;
-
-    return EasyRefresh(
-      header: classicHeader(context),
-      onRefresh: () async {
-        bloc.add(SettingsScreenProfileRefreshed());
-      },
-      child: ListView(
+      body: ListView(
         padding: const EdgeInsets.all(20),
-        children: [
-          ProfileCard(profile: state.profile),
-          const SizedBox(height: spacing),
-          const SignInCard(),
-          const AccountsCard(),
-          const ThemeCard(),
-          const AboutCard(),
-          const LogsCard(),
-          const SizedBox(height: 20),
-          const LogoutCard(),
+        children: const [
+          ThemeCard(),
+          LogsCard(),
         ],
       ),
     );

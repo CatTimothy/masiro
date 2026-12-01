@@ -90,4 +90,17 @@ void main() {
     expect(store.sessionLog, isEmpty);
     expect(store.days(), isEmpty);
   });
+
+  test('release 包也会写日志（logger 必须用 ProductionFilter）', () async {
+    final store = LogStore(directory);
+    final logger = createAppLogger(fileOutput: store, verbose: false);
+
+    logger.i('release line');
+
+    expect(store.sessionLog, contains('release line'));
+    // logger 默认的 DevelopmentFilter 在 release 下会丢弃全部日志，
+    // 这里把实现锁死，避免日志页在正式包里又变空。
+    expect(appLogFilter(), isA<ProductionFilter>());
+    expect(store.readDay(DateTime.now()), contains('release line'));
+  });
 }

@@ -19,7 +19,7 @@ class _NavBarState extends State<NavBar> {
       case 1:
         context.go(RoutePath.favorites);
       case 2:
-        context.go(RoutePath.settings);
+        context.go(RoutePath.more);
     }
   }
 
@@ -31,7 +31,7 @@ class _NavBarState extends State<NavBar> {
     if (location.startsWith(RoutePath.favorites)) {
       return 1;
     }
-    if (location.startsWith(RoutePath.settings)) {
+    if (location.startsWith(RoutePath.more)) {
       return 2;
     }
     return null;

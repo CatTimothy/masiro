@@ -14,6 +14,7 @@ import 'package:masiro/ui/screens/logs/logs_screen.dart';
 import 'package:masiro/ui/screens/novel/novel_screen.dart';
 import 'package:masiro/ui/screens/reader/reader_screen.dart';
 import 'package:masiro/ui/screens/search/search_screen.dart';
+import 'package:masiro/ui/screens/more/more_screen.dart';
 import 'package:masiro/ui/screens/settings/settings_screen.dart';
 import 'package:masiro/ui/screens/settings/theme_screen.dart';
 import 'package:masiro/ui/widgets/router_outlet_with_nav_bar.dart';
@@ -21,6 +22,7 @@ import 'package:masiro/ui/widgets/router_outlet_with_nav_bar.dart';
 class RoutePath {
   static const String home = '/home';
   static const String favorites = '/favorites';
+  static const String more = '/more';
   static const String settings = '/settings';
   static const String login = '/login';
   static const String novel = '/novel';
@@ -92,6 +94,12 @@ final routerConfig = GoRouter(
       },
     ),
     GoRoute(
+      path: RoutePath.settings,
+      builder: (context, state) {
+        return const SettingsScreen();
+      },
+    ),
+    GoRoute(
       path: RoutePath.logs,
       builder: (context, state) {
         return const LogsScreen();
@@ -142,8 +150,8 @@ final _applicationShellRoutes = ShellRoute(
       },
     ),
     GoRoute(
-      path: RoutePath.settings,
-      builder: (context, state) => const SettingsScreen(),
+      path: RoutePath.more,
+      builder: (context, state) => const MoreScreen(),
     ),
     if (isDesktop) ...[
       _novelScreenRoute,

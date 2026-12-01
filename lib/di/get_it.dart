@@ -6,7 +6,6 @@ import 'package:dio_cache_interceptor_isar_store/dio_cache_interceptor_isar_stor
 import 'package:flutter/foundation.dart';
 import 'package:get_it/get_it.dart';
 import 'package:isar/isar.dart';
-import 'package:logger/logger.dart';
 import 'package:masiro/data/database/core.dart';
 import 'package:masiro/di/injectable.dart';
 import 'package:masiro/misc/cookie.dart';
@@ -28,9 +27,11 @@ Future<void> setupGetIt() async {
   final logDirectory = Directory(p.join(supportDir.path, 'logs'));
   await logDirectory.create(recursive: true);
   final logStore = LogStore(logDirectory);
-  final logger = Logger(
-    level: kReleaseMode ? Level.info : Level.debug,
-    output: MultiOutput([ConsoleOutput(), logStore]),
+  // 注意：必须走 createAppLogger，它固定 ProductionFilter，
+  // 否则 release 包里一行日志都不会写。
+  final logger = createAppLogger(
+    fileOutput: logStore,
+    verbose: !kReleaseMode,
   );
   getIt.registerSingleton(logger);
   getIt.registerSingleton(logStore);

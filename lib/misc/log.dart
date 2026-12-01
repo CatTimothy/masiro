@@ -61,6 +61,27 @@ class LogDay {
   String get id => formatLogDate(date);
 }
 
+/// 应用日志的过滤器。
+///
+/// **必须用 [ProductionFilter]**：`logger` 默认的 `DevelopmentFilter` 只在
+/// debug 下放行，release 包里会丢弃**全部**日志（见其源码注释
+/// "In release mode ALL logs are omitted"），表现就是正式版日志页永远空白。
+LogFilter appLogFilter() => ProductionFilter();
+
+/// 构建应用使用的 [Logger]：控制台 + 按天文件双输出。
+///
+/// [verbose] 为 true 时输出 debug 级别（开发期），否则从 info 起。
+Logger createAppLogger({
+  required LogOutput fileOutput,
+  required bool verbose,
+}) {
+  return Logger(
+    filter: appLogFilter(),
+    level: verbose ? Level.debug : Level.info,
+    output: MultiOutput([ConsoleOutput(), fileOutput]),
+  );
+}
+
 /// Writes log events to a daily rotated file and keeps the current run in
 /// memory, so users can export logs and attach them to bug reports.
 ///
