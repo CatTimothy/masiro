@@ -346,9 +346,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get logFileSubject => '真白萌日志';
 
   @override
-  String logSavedTo(Object path) {
-    return '已保存到 $path';
-  }
+  String get logSaved => '日志已保存';
 }
 
 /// The translations for Chinese, as used in Hong Kong, using the Han script (`zh_Hant_HK`).
@@ -693,9 +691,7 @@ class AppLocalizationsZhHantHk extends AppLocalizationsZh {
   String get logFileSubject => '真白萌日志';
 
   @override
-  String logSavedTo(Object path) {
-    return '已保存到 $path';
-  }
+  String get logSaved => '日志已保存';
 }
 
 /// The translations for Chinese, as used in Taiwan, using the Han script (`zh_Hant_TW`).
@@ -1040,7 +1036,5 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
   String get logFileSubject => '真白萌日志';
 
   @override
-  String logSavedTo(Object path) {
-    return '已保存到 $path';
-  }
+  String get logSaved => '日志已保存';
 }
