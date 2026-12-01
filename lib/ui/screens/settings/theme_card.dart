@@ -3,7 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:masiro/misc/context.dart';
 import 'package:masiro/misc/router.dart';
 
-/// 设置页里的「主题」入口，点进去是 [ThemeScreen]。
+/// 设置页里的「主题」入口，点击后进入主题设置页。
 class ThemeCard extends StatelessWidget {
   const ThemeCard({super.key});
 
