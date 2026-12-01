@@ -47,7 +47,7 @@ class _SearchInputScreenState extends State<SearchInputScreen> {
         ),
         titleSpacing: 0,
         title: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 8),
+          padding: const EdgeInsets.fromLTRB(4, 8, 12, 8),
           child: Material(
             color: colorScheme.surfaceContainerHigh,
             borderRadius: BorderRadius.circular(28),

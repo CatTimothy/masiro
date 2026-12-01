@@ -60,6 +60,10 @@ class _ThemeColorDialogState extends State<_ThemeColorDialog> {
   late Color pickerColor;
   late final TextEditingController _hexController;
 
+  /// 每次通过代码输入颜色时自增，用作 ColorPicker 的 key：
+  /// 强制它按新颜色重新初始化内部 HSV 状态（否则可能仍停在旧色相）。
+  int _pickerEpoch = 0;
+
   @override
   void initState() {
     super.initState();
@@ -96,6 +100,7 @@ class _ThemeColorDialogState extends State<_ThemeColorDialog> {
     setState(() {
       pickerColor = Color(argb);
       _hexController.text = _toHex(argb);
+      _pickerEpoch++;
     });
     widget.onThemeColorChanged(argb);
   }
@@ -115,6 +120,7 @@ class _ThemeColorDialogState extends State<_ThemeColorDialog> {
             mainAxisSize: MainAxisSize.min,
             children: [
               ColorPicker(
+                key: ValueKey<int>(_pickerEpoch),
                 color: pickerColor,
                 padding: const EdgeInsets.only(top: 16),
                 enableShadesSelection: false,
