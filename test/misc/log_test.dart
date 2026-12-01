@@ -50,4 +50,44 @@ void main() {
 
     expect(oldFile.existsSync(), isFalse);
   });
+
+  test('本次运行缓冲包含刚写入的日志', () async {
+    final store = LogStore(directory);
+    final logger = Logger(output: MultiOutput([store]));
+
+    logger.i('session line');
+
+    expect(store.sessionLog, contains('session line'));
+    expect(store.sessionLineCount, greaterThan(0));
+  });
+
+  test('按天删除只删除选中的日期', () async {
+    final store = LogStore(directory);
+    final logger = Logger(output: MultiOutput([store]));
+    logger.i('today');
+
+    final yesterday = DateTime.now().subtract(const Duration(days: 1));
+    final yesterdayFile = File(
+      p.join(directory.path, 'app-${formatLogDate(yesterday)}.log'),
+    );
+    await yesterdayFile.writeAsString('yesterday');
+
+    expect(store.days().length, 2);
+    await store.deleteDays([yesterday]);
+
+    expect(store.days().length, 1);
+    expect(yesterdayFile.existsSync(), isFalse);
+    expect(store.sessionLog, contains('today'));
+  });
+
+  test('清空所有日志会同时清掉本次运行缓冲', () async {
+    final store = LogStore(directory);
+    final logger = Logger(output: MultiOutput([store]));
+    logger.i('before clear all');
+
+    await store.clearAll();
+
+    expect(store.sessionLog, isEmpty);
+    expect(store.days(), isEmpty);
+  });
 }

@@ -1,4 +1,3 @@
-import 'dart:async';
 import 'dart:io';
 
 import 'package:logger/logger.dart';
@@ -69,25 +68,26 @@ class LogDay {
 /// [logRetentionDays] are deleted when the store is created and whenever the
 /// current day changes.
 ///
-/// Every event is flushed immediately: if the app crashes, the file already
-/// contains everything logged up to the crash.
+/// Each event is appended and the file handle closed synchronously, so a crash
+/// cannot lose the lines logged right before it. Opening a file per event is
+/// fine here because application logs are low volume.
 class LogStore extends LogOutput {
   LogStore(this.directory) {
-    _ensureSink(DateTime.now());
+    _currentDate = DateTime.now();
+    _deleteExpiredFiles(_currentDate!);
   }
 
   /// Directory that holds the log files.
   final Directory directory;
 
-  IOSink? _sink;
-  DateTime? _sinkDate;
+  DateTime? _currentDate;
 
   final List<String> _sessionLines = [];
 
   /// Everything logged since this process started, newest line last.
   ///
   /// This is what the "current run" tab shows; it survives even when the
-  /// process dies before the sink is closed.
+  /// process dies while writing to disk.
   String get sessionLog => _sessionLines.join('\n');
 
   /// Number of lines logged in this run.
@@ -96,36 +96,28 @@ class LogStore extends LogOutput {
   @override
   void output(OutputEvent event) {
     final now = DateTime.now();
-    _ensureSink(now);
+    final currentDate = _currentDate;
+    if (currentDate == null || !_isSameDay(currentDate, now)) {
+      _currentDate = now;
+      _deleteExpiredFiles(now);
+    }
+
     for (final line in event.lines) {
       _sessionLines.add(line);
       if (_sessionLines.length > maxSessionLogLines) {
         _sessionLines.removeAt(0);
       }
     }
-    final sink = _sink;
-    if (sink == null) {
-      return;
-    }
-    for (final line in event.lines) {
-      sink.writeln(line);
-    }
-    // Flush eagerly so a crash cannot lose the lines right before it.
-    unawaited(sink.flush());
-  }
 
-  void _ensureSink(DateTime date) {
-    final sinkDate = _sinkDate;
-    if (_sink != null && sinkDate != null && _isSameDay(sinkDate, date)) {
-      return;
+    // 同步追加（不 fsync）：进程崩溃不会丢，只有断电才可能丢。
+    try {
+      File(p.join(directory.path, _logFileName(now))).writeAsStringSync(
+        '${event.lines.join('\n')}\n',
+        mode: FileMode.append,
+      );
+    } catch (_) {
+      // 日志写不进去也不能让应用崩溃。
     }
-    final previous = _sink;
-    _sinkDate = date;
-    _sink = File(p.join(directory.path, _logFileName(date))).openWrite(
-      mode: FileMode.append,
-    );
-    unawaited(previous?.close());
-    _deleteExpiredFiles(date);
   }
 
   void _deleteExpiredFiles(DateTime now) {
@@ -214,24 +206,15 @@ class LogStore extends LogOutput {
     return buffer.toString();
   }
 
-  /// Deletes the given days. The day currently being written is recreated
-  /// right away so logging keeps working.
+  /// Deletes the given days. Logging keeps working afterwards because the next
+  /// event simply appends to a fresh file.
   Future<void> deleteDays(Iterable<DateTime> dates) async {
     final targets = dates.map(_logFileName).toSet();
     for (final file in _listFiles()) {
-      final name = p.basename(file.path);
-      if (!targets.contains(name)) {
+      if (!targets.contains(p.basename(file.path))) {
         continue;
       }
-      final sinkDate = _sinkDate;
-      if (sinkDate != null && name == _logFileName(sinkDate)) {
-        await _sink?.close();
-        _sink = null;
-        await _deleteQuietly(file);
-        _ensureSink(DateTime.now());
-      } else {
-        await _deleteQuietly(file);
-      }
+      await _deleteQuietly(file);
     }
   }
 
@@ -241,11 +224,9 @@ class LogStore extends LogOutput {
     _sessionLines.clear();
   }
 
-  /// Deletes every log file. The next log line starts a fresh file.
+  /// Deletes every log file.
   Future<void> clear() async {
-    await _sink?.close();
-    _sink = null;
-    _sinkDate = null;
+    _currentDate = DateTime.now();
     for (final file in _listFiles()) {
       await _deleteQuietly(file);
     }
@@ -259,10 +240,7 @@ class LogStore extends LogOutput {
     }
   }
 
-  /// Flushes and closes the current log file.
-  Future<void> dispose() async {
-    await _sink?.close();
-    _sink = null;
-    _sinkDate = null;
-  }
+  /// Kept for API compatibility; writes are synchronous so there is nothing to
+  /// flush here.
+  Future<void> dispose() async {}
 }
