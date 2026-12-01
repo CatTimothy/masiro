@@ -1,4 +1,5 @@
 import 'package:equatable/equatable.dart';
+import 'package:masiro/data/repository/model/failure.dart';
 import 'package:masiro/data/repository/model/novel.dart';
 
 sealed class SearchScreenState extends Equatable {
@@ -9,12 +10,12 @@ sealed class SearchScreenState extends Equatable {
 class SearchScreenLoadingState extends SearchScreenState {}
 
 class SearchScreenErrorState extends SearchScreenState {
-  final String? message;
+  final Failure? failure;
 
-  SearchScreenErrorState({this.message});
+  SearchScreenErrorState({this.failure});
 
   @override
-  List<Object?> get props => [message];
+  List<Object?> get props => [failure];
 }
 
 class SearchScreenLoadedState extends SearchScreenState {

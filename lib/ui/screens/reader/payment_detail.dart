@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:masiro/bloc/screen/reader/reader_screen_bloc.dart';
+import 'package:masiro/data/network/failure_mapper.dart';
 import 'package:masiro/data/repository/model/chapter_detail.dart';
 import 'package:masiro/misc/context.dart';
+import 'package:masiro/misc/failure_message.dart';
 import 'package:masiro/misc/toast.dart';
 
 class PaymentDetail extends StatefulWidget {
@@ -46,7 +48,9 @@ class _PaymentDetailState extends State<PaymentDetail> {
       final result = await bloc.purchasePaidChapter(widget.paymentInfo);
       result.toast();
     } catch (e) {
-      e.toString().toast();
+      if (context.mounted) {
+        toFailure(e).localizedMessage(context.localizations()).toast();
+      }
     } finally {
       setState(() => isPaying = false);
     }

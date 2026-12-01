@@ -4,7 +4,9 @@ import 'package:masiro/bloc/global/user/user_bloc.dart';
 import 'package:masiro/bloc/global/user/user_state.dart';
 import 'package:masiro/bloc/screen/settings/settings_screen_bloc.dart';
 import 'package:masiro/bloc/screen/settings/settings_screen_event.dart';
+import 'package:masiro/data/network/failure_mapper.dart';
 import 'package:masiro/misc/context.dart';
+import 'package:masiro/misc/failure_message.dart';
 import 'package:masiro/misc/time.dart';
 import 'package:masiro/misc/toast.dart';
 
@@ -27,7 +29,7 @@ class SignInCard extends StatelessWidget {
           child: ListTile(
             onTap: hasSignedIn
                 ? null
-                : () => _signIn(userBloc, settingsScreenBloc),
+                : () => _signIn(context, userBloc, settingsScreenBloc),
             leading: hasSignedIn
                 ? const Icon(Icons.lightbulb_rounded)
                 : const Icon(Icons.lightbulb_outline_rounded),
@@ -41,16 +43,20 @@ class SignInCard extends StatelessWidget {
   }
 
   Future<void> _signIn(
+    BuildContext context,
     UserBloc userBloc,
     SettingsScreenBloc settingsScreenBloc,
   ) async {
-    String msg;
     try {
-      msg = await userBloc.signIn();
+      final msg = await userBloc.signIn();
       settingsScreenBloc.add(SettingsScreenProfileRefreshed());
+      if (context.mounted) {
+        msg.toast();
+      }
     } catch (e) {
-      msg = e.toString();
+      if (context.mounted) {
+        toFailure(e).localizedMessage(context.localizations()).toast();
+      }
     }
-    msg.toast();
   }
 }

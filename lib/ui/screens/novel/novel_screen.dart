@@ -41,7 +41,7 @@ class _NovelScreenState extends State<NovelScreen> {
                 case NovelScreenInitialState():
                   return const Column(children: [LinearProgressIndicator()]);
                 case NovelScreenErrorState():
-                  return ErrorMessage(message: state.message);
+                  return ErrorMessage(failure: state.failure);
                 case NovelScreenLoadedState():
                   return buildLoadedScreen(context, state);
               }

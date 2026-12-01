@@ -54,7 +54,7 @@ class _ReaderScreenState extends State<ReaderScreen> {
                   case ReaderScreenInitialState():
                     return const Column(children: [LinearProgressIndicator()]);
                   case ReaderScreenErrorState():
-                    return ErrorMessage(message: state.message);
+                    return ErrorMessage(failure: state.failure);
                   case ReaderScreenLoadedState():
                     return buildLoadedScreen(context, state);
                 }

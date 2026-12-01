@@ -3,15 +3,16 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:logger/logger.dart';
 import 'package:masiro/bloc/global/user/user_event.dart';
 import 'package:masiro/bloc/global/user/user_state.dart';
+import 'package:masiro/data/network/failure_mapper.dart';
 import 'package:masiro/data/repository/favorites_repository.dart';
 import 'package:masiro/data/repository/masiro_repository.dart';
+import 'package:masiro/data/repository/model/failure.dart';
 import 'package:masiro/data/repository/model/user.dart';
 import 'package:masiro/data/repository/profile_repository.dart';
 import 'package:masiro/data/repository/user_repository.dart';
 import 'package:masiro/di/get_it.dart';
 import 'package:masiro/misc/cookie.dart';
 import 'package:masiro/misc/platform.dart';
-import 'package:masiro/misc/toast.dart';
 
 class UserBloc extends Bloc<UserEvent, UserState> {
   final _logger = getIt<Logger>();
@@ -131,14 +132,20 @@ class UserBloc extends Bloc<UserEvent, UserState> {
     add(UserSwitched(user: user));
   }
 
-  Future<void> saveCurrentCookieAndUser(List<Cookie> cookies) async {
+  /// 保存登录 Cookie 与用户信息。
+  ///
+  /// 成功返回 `null`，失败返回归一化后的 [Failure]，由调用方（登录页）
+  /// 负责按当前语言提示，Bloc 层不产生用户可见文案。
+  Future<Failure?> saveCurrentCookieAndUser(List<Cookie> cookies) async {
     try {
       await _userRepository.saveCurrentCookieAndUser(cookies);
       _favoritesRepository.setNeedsRefresh(true);
       _profileRepository.setNeedsRefresh(true);
       add(UserInitialized());
+      return null;
     } catch (e) {
-      e.toString().toast();
+      _logger.e('Failed to save cookies and user.', error: e);
+      return toFailure(e);
     }
   }
 }

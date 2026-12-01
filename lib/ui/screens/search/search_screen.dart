@@ -44,7 +44,7 @@ class _SearchScreenState extends State<SearchScreen> {
               ),
             );
           case SearchScreenErrorState():
-            return ErrorMessage(message: state.message);
+            return ErrorMessage(failure: state.failure);
           case SearchScreenLoadedState():
             return NovelList(
               novels: state.novels,

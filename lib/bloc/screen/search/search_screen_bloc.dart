@@ -1,6 +1,7 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:masiro/bloc/screen/search/search_screen_event.dart';
 import 'package:masiro/bloc/screen/search/search_screen_state.dart';
+import 'package:masiro/data/network/failure_mapper.dart';
 import 'package:masiro/data/repository/masiro_repository.dart';
 import 'package:masiro/di/get_it.dart';
 
@@ -34,7 +35,7 @@ class SearchScreenBloc extends Bloc<SearchScreenEvent, SearchScreenState> {
         ),
       );
     } catch (e) {
-      emit(SearchScreenErrorState(message: e.toString()));
+      emit(SearchScreenErrorState(failure: toFailure(e)));
     }
   }
 

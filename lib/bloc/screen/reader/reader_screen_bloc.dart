@@ -3,6 +3,7 @@ import 'package:isar/isar.dart';
 import 'package:masiro/bloc/screen/reader/reader_screen_event.dart';
 import 'package:masiro/bloc/screen/reader/reader_screen_state.dart';
 import 'package:masiro/bloc/util/event_transformer.dart';
+import 'package:masiro/data/network/failure_mapper.dart';
 import 'package:masiro/data/repository/app_configuration_repository.dart';
 import 'package:masiro/data/repository/masiro_repository.dart';
 import 'package:masiro/data/repository/model/chapter_detail.dart';
@@ -60,7 +61,7 @@ class ReaderScreenBloc extends Bloc<ReaderScreenEvent, ReaderScreenState> {
         ),
       );
     } catch (e) {
-      emit(ReaderScreenErrorState(message: e.toString()));
+      emit(ReaderScreenErrorState(failure: toFailure(e)));
     }
   }
 

@@ -18,6 +18,14 @@
   "lastUpdated": "最近更新",
   "brief": "简介",
   "errorTip": "出错啦~",
+  "errorNetwork": "网络连接失败，请检查网络后重试",
+  "errorTimeout": "请求超时，请稍后重试",
+  "errorUnauthorized": "登录状态已失效，请重新登录",
+  "errorForbidden": "没有访问权限",
+  "errorNotFound": "内容不存在或已被删除",
+  "errorServer": "服务器出错了，请稍后重试",
+  "errorParse": "页面解析失败，站点可能已改版",
+  "errorUnknown": "发生未知错误，请稍后重试",
   "previousPage": "上一页",
   "nextPage": "下一页",
   "menu": "菜单",
@@ -79,5 +87,10 @@
   "chapterComments": "章节评论",
   "reply": "回复",
   "viewMoreReplies": "查看更多回复 ({count})",
-  "jumpTo": "跳转到"
+  "jumpTo": "跳转到",
+  "logs": "日志",
+  "copyLogs": "复制日志",
+  "clearLogs": "清空日志",
+  "logsCleared": "日志已清空",
+  "noLogs": "暂无日志"
 }

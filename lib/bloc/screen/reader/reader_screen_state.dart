@@ -1,5 +1,6 @@
 import 'package:equatable/equatable.dart';
 import 'package:masiro/data/repository/model/chapter_detail.dart';
+import 'package:masiro/data/repository/model/failure.dart';
 import 'package:masiro/data/repository/model/loading_status.dart';
 import 'package:masiro/data/repository/model/read_position.dart';
 import 'package:masiro/data/repository/model/reading_mode.dart';
@@ -12,12 +13,12 @@ sealed class ReaderScreenState extends Equatable {
 class ReaderScreenInitialState extends ReaderScreenState {}
 
 class ReaderScreenErrorState extends ReaderScreenState {
-  final String? message;
+  final Failure? failure;
 
-  ReaderScreenErrorState({this.message});
+  ReaderScreenErrorState({this.failure});
 
   @override
-  List<Object?> get props => [message];
+  List<Object?> get props => [failure];
 }
 
 class ReaderScreenLoadedState extends ReaderScreenState {

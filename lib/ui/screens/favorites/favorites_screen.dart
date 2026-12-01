@@ -48,12 +48,40 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
                 case FavoritesScreenInitialState():
                   return const Column(children: [LinearProgressIndicator()]);
                 case FavoritesScreenErrorState():
-                  return ErrorMessage(message: state.message);
+                  return buildErrorBody(context, state);
                 case FavoritesScreenLoadedState():
                   return buildBody(context, state);
               }
             },
           ),
+        ),
+      ),
+    );
+  }
+
+  /// Displays the error while still allowing the user to pull down to refresh.
+  /// Without this, a failed load would leave the screen with no way to retry
+  /// except by switching tabs or restarting the app.
+  Widget buildErrorBody(
+    BuildContext context,
+    FavoritesScreenErrorState state,
+  ) {
+    final bloc = context.read<FavoritesScreenBloc>();
+    return EasyRefresh(
+      controller: _easyRefreshController,
+      header: classicHeader(context),
+      onRefresh: () {
+        bloc.add(FavoritesScreenRefreshed());
+      },
+      child: LayoutBuilder(
+        builder: (context, constraints) => ListView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          children: [
+            Container(
+              constraints: BoxConstraints(minHeight: constraints.maxHeight),
+              child: ErrorMessage(failure: state.failure),
+            ),
+          ],
         ),
       ),
     );

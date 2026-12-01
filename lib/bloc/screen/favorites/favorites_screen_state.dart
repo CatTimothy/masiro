@@ -1,4 +1,5 @@
 import 'package:equatable/equatable.dart';
+import 'package:masiro/data/repository/model/failure.dart';
 import 'package:masiro/data/repository/model/novel.dart';
 
 sealed class FavoritesScreenState extends Equatable {
@@ -9,12 +10,12 @@ sealed class FavoritesScreenState extends Equatable {
 class FavoritesScreenInitialState extends FavoritesScreenState {}
 
 class FavoritesScreenErrorState extends FavoritesScreenState {
-  final String? message;
+  final Failure? failure;
 
-  FavoritesScreenErrorState({this.message});
+  FavoritesScreenErrorState({this.failure});
 
   @override
-  List<Object?> get props => [message];
+  List<Object?> get props => [failure];
 }
 
 class FavoritesScreenLoadedState extends FavoritesScreenState {

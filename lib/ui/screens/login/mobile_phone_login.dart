@@ -4,7 +4,9 @@ import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:go_router/go_router.dart';
 import 'package:masiro/bloc/global/user/user_bloc.dart';
 import 'package:masiro/misc/context.dart';
+import 'package:masiro/misc/failure_message.dart';
 import 'package:masiro/misc/router.dart';
+import 'package:masiro/misc/toast.dart';
 import 'package:masiro/misc/url.dart';
 import 'package:webview_cookie_manager/webview_cookie_manager.dart';
 import 'package:webview_flutter/webview_flutter.dart';
@@ -98,12 +100,18 @@ class _MobilePhoneLoginState extends State<MobilePhoneLogin> {
     final cookieManager = WebviewCookieManager();
     const baseUrlWithoutSlash = MasiroUrl.baseUrlWithoutSlash;
     final cookies = await cookieManager.getCookies(baseUrlWithoutSlash);
-    if (context.mounted) {
-      final bloc = context.read<UserBloc>();
-      await bloc.saveCurrentCookieAndUser(cookies);
+    if (!context.mounted) {
+      return;
     }
-    if (context.mounted) {
-      GoRouter.of(context).go(RoutePath.favorites);
+    final bloc = context.read<UserBloc>();
+    final failure = await bloc.saveCurrentCookieAndUser(cookies);
+    if (!context.mounted) {
+      return;
     }
+    if (failure != null) {
+      failure.localizedMessage(context.localizations()).toast();
+      return;
+    }
+    GoRouter.of(context).go(RoutePath.favorites);
   }
 }

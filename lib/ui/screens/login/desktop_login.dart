@@ -3,12 +3,15 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:logger/logger.dart';
 import 'package:masiro/bloc/global/user/user_bloc.dart';
+import 'package:masiro/data/repository/model/failure.dart';
 import 'package:masiro/di/get_it.dart';
 import 'package:masiro/misc/chrome.dart';
 import 'package:masiro/misc/context.dart';
 import 'package:masiro/misc/cookie.dart';
+import 'package:masiro/misc/failure_message.dart';
 import 'package:masiro/misc/platform.dart';
 import 'package:masiro/misc/router.dart';
+import 'package:masiro/misc/toast.dart';
 import 'package:masiro/misc/url.dart';
 import 'package:puppeteer/plugins/stealth.dart';
 import 'package:puppeteer/puppeteer.dart';
@@ -92,15 +95,22 @@ class _DesktopLoginState extends State<DesktopLogin> {
     final result = await page.devTools.client.send('Storage.getCookies', {});
     final cookieObjets = result['cookies'] as List<dynamic>;
     final cookies = cookieObjets.map((o) => fromCookieObject(o)).toList();
+    Failure? failure;
     if (context.mounted) {
       final bloc = context.read<UserBloc>();
-      await bloc.saveCurrentCookieAndUser(cookies);
+      failure = await bloc.saveCurrentCookieAndUser(cookies);
     }
 
     _logger.d('Closing browser...');
     await browser.close();
-    if (context.mounted) {
-      GoRouter.of(context).go(RoutePath.favorites);
+
+    if (!context.mounted) {
+      return;
     }
+    if (failure != null) {
+      failure.localizedMessage(context.localizations()).toast();
+      return;
+    }
+    GoRouter.of(context).go(RoutePath.favorites);
   }
 }
