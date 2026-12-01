@@ -93,5 +93,18 @@
   "copyLogs": "复制日志",
   "clearLogs": "清空日志",
   "logsCleared": "日志已清空",
-  "noLogs": "暂无日志"
+  "noLogs": "暂无日志",
+  "logsCurrentRun": "本次运行",
+  "logsHistory": "历史日志",
+  "logsSelectedCount": "已选 {count} 项",
+  "selectAllLogs": "全选",
+  "deleteLogs": "删除",
+  "deleteLogsConfirm": "将删除选中的 {count} 天日志，确定吗？",
+  "shareLogs": "分享",
+  "exportLogs": "导出",
+  "clearAllLogs": "清空所有日志",
+  "clearAllLogsConfirm": "将删除历史日志和本次运行的日志，此操作不可恢复，确定吗？",
+  "noHistoryLogs": "暂无历史日志",
+  "logsDeleted": "已删除选中的日志",
+  "logFileSubject": "真白萌日志"
 }
