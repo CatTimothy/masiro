@@ -759,6 +759,24 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'搜索小说'**
   String get searchHint;
+
+  /// No description provided for @initialPage.
+  ///
+  /// In zh, this message translates to:
+  /// **'初始页面'**
+  String get initialPage;
+
+  /// No description provided for @initialPageHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'已保存，下次启动生效'**
+  String get initialPageHint;
+
+  /// No description provided for @hexColor.
+  ///
+  /// In zh, this message translates to:
+  /// **'颜色代码'**
+  String get hexColor;
 }
 
 class _AppLocalizationsDelegate

@@ -350,6 +350,15 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get searchHint => '搜索小说';
+
+  @override
+  String get initialPage => '初始页面';
+
+  @override
+  String get initialPageHint => '已保存，下次启动生效';
+
+  @override
+  String get hexColor => '颜色代码';
 }
 
 /// The translations for Chinese, as used in Hong Kong, using the Han script (`zh_Hant_HK`).
@@ -698,6 +707,15 @@ class AppLocalizationsZhHantHk extends AppLocalizationsZh {
 
   @override
   String get searchHint => '搜索小说';
+
+  @override
+  String get initialPage => '初始页面';
+
+  @override
+  String get initialPageHint => '已保存，下次启动生效';
+
+  @override
+  String get hexColor => '颜色代码';
 }
 
 /// The translations for Chinese, as used in Taiwan, using the Han script (`zh_Hant_TW`).
@@ -1046,4 +1064,13 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
 
   @override
   String get searchHint => '搜索小说';
+
+  @override
+  String get initialPage => '初始页面';
+
+  @override
+  String get initialPageHint => '已保存，下次启动生效';
+
+  @override
+  String get hexColor => '颜色代码';
 }
