@@ -1,0 +1,159 @@
+name: release
+
+# 打 tag 或手动触发时，构建五个平台的产物。
+# macOS / iOS 为**未签名**版本：macOS 可本地运行但会被 Gatekeeper 提示；
+# iOS 的 .app 无法直接装真机，需要 Apple 开发者证书再做签名。
+on:
+  workflow_dispatch:
+  push:
+    tags: ['v*']
+
+env:
+  FLUTTER_VERSION: '3.29.0'
+
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - run: flutter gen-l10n
+      - name: Prepare signing
+        env:
+          SIGNING_KEY: ${{ secrets.SIGNING_KEY }}
+          KEY_STORE_PASSWORD: ${{ secrets.KEY_STORE_PASSWORD }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ALIAS }}
+        run: |
+          if [ -z "$SIGNING_KEY" ]; then
+            echo "::warning::未配置 SIGNING_KEY，使用 debug 签名"
+            exit 0
+          fi
+          echo "$SIGNING_KEY" | base64 -d > android/app/key.jks
+          {
+            echo "storePassword=$KEY_STORE_PASSWORD"
+            echo "keyPassword=$KEY_PASSWORD"
+            echo "keyAlias=$KEY_ALIAS"
+            echo "storeFile=key.jks"
+          } > android/key.properties
+      - run: flutter build apk --release --no-tree-shake-icons
+      - run: |
+          mkdir -p out
+          cp build/app/outputs/flutter-apk/app-release.apk \
+            "out/masiro-${GITHUB_REF_NAME}-android-universal.apk"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: masiro-android
+          path: out/*.apk
+          retention-days: 14
+
+  linux:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          sudo apt-get update
+          sudo apt-get install -y curl unzip zip xz-utils libglu1-mesa clang cmake \
+            ninja-build pkg-config libayatana-appindicator3-dev libgtk-3-dev \
+            liblzma-dev libstdc++-12-dev
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - run: flutter gen-l10n
+      - run: flutter build linux --release
+      - run: |
+          cd build/linux/x64/release
+          zip -r "masiro-${GITHUB_REF_NAME}-linux-x64.zip" bundle
+          mkdir -p "${GITHUB_WORKSPACE}/out"
+          mv "masiro-${GITHUB_REF_NAME}-linux-x64.zip" "${GITHUB_WORKSPACE}/out/"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: masiro-linux
+          path: out/*.zip
+          retention-days: 14
+
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - run: flutter gen-l10n
+      - run: flutter build windows --release
+      - name: Package
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path out | Out-Null
+          Compress-Archive -Path build/windows/x64/runner/Release/* `
+            -DestinationPath "out/masiro-$env:GITHUB_REF_NAME-windows-x64.zip"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: masiro-windows
+          path: out/*.zip
+          retention-days: 14
+
+  macos:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - run: flutter gen-l10n
+      # 未签名构建：产物可直接运行，但首次打开会被 Gatekeeper 拦，
+      # 需要用户在「系统设置 → 隐私与安全性」里手动放行。
+      - run: flutter build macos --release
+      - run: |
+          mkdir -p out
+          cd build/macos/Build/Products/Release
+          zip -r "masiro-${GITHUB_REF_NAME}-macos-unsigned.zip" masiro.app
+          mv "masiro-${GITHUB_REF_NAME}-macos-unsigned.zip" "${GITHUB_WORKSPACE}/out/"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: masiro-macos-unsigned
+          path: out/*.zip
+          retention-days: 14
+
+  ios:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - run: flutter gen-l10n
+      # 无证书签名：只能产出未签名的 Runner.app，装不进真机。
+      # 有 Apple 开发者证书后可改为 `flutter build ipa` 并注入签名。
+      - run: flutter build ios --release --no-codesign
+      - run: |
+          mkdir -p out
+          cd build/ios/iphoneos
+          zip -r "masiro-${GITHUB_REF_NAME}-ios-unsigned.zip" Runner.app
+          mv "masiro-${GITHUB_REF_NAME}-ios-unsigned.zip" "${GITHUB_WORKSPACE}/out/"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: masiro-ios-unsigned
+          path: out/*.zip
+          retention-days: 14
