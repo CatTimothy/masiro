@@ -89,8 +89,9 @@ jobs:
           retention-days: 14
 
   windows:
-    runs-on: windows-latest
-    # Flutter 3.29 在 runner 上会选到不存在的 VS2019 生成器，暂不阻塞发布
+    # 必须用 windows-2022：windows-latest 已切到 2025 镜像，
+    # Flutter 3.29 在那上面会探测到不存在的 VS2019 生成器。
+    runs-on: windows-2022
     continue-on-error: true
     steps:
       - uses: actions/checkout@v4
@@ -99,6 +100,8 @@ jobs:
           flutter-version: ${{ env.FLUTTER_VERSION }}
           channel: stable
           cache: true
+      # 参考 masiro-icon：先让 flutter 重新生成 windows 平台文件，避免旧工程与工具链不匹配
+      - run: flutter create --platforms=windows --project-name masiro .
       - run: flutter pub get
       - run: flutter gen-l10n
       - run: flutter build windows --release
