@@ -58,11 +58,46 @@ class _ThemeColorDialog extends StatefulWidget {
 
 class _ThemeColorDialogState extends State<_ThemeColorDialog> {
   late Color pickerColor;
+  late final TextEditingController _hexController;
 
   @override
   void initState() {
     super.initState();
     pickerColor = Color(widget.themeColor);
+    _hexController = TextEditingController(text: _toHex(widget.themeColor));
+  }
+
+  @override
+  void dispose() {
+    _hexController.dispose();
+    super.dispose();
+  }
+
+  /// 0xFFRRGGBB -> "#RRGGBB"
+  String _toHex(int argb) {
+    final rgb = argb & 0xFFFFFF;
+    return '#${rgb.toRadixString(16).padLeft(6, '0').toUpperCase()}';
+  }
+
+  /// 接受 "#FFFFFF" / "FFFFFF" / "#F80"，非法输入直接忽略。
+  void _applyHex(String input) {
+    var text = input.trim().replaceAll('#', '');
+    if (text.length == 3) {
+      text = text.split('').map((char) => '$char$char').join();
+    }
+    if (text.length != 6) {
+      return;
+    }
+    final rgb = int.tryParse(text, radix: 16);
+    if (rgb == null) {
+      return;
+    }
+    final argb = 0xFF000000 | rgb;
+    setState(() {
+      pickerColor = Color(argb);
+      _hexController.text = _toHex(argb);
+    });
+    widget.onThemeColorChanged(argb);
   }
 
   @override
@@ -76,24 +111,45 @@ class _ThemeColorDialogState extends State<_ThemeColorDialog> {
       content: SingleChildScrollView(
         child: SizedBox(
           width: 300,
-          child: ColorPicker(
-            color: pickerColor,
-            padding: const EdgeInsets.only(top: 16),
-            enableShadesSelection: false,
+          child: Column(
             mainAxisSize: MainAxisSize.min,
-            pickersEnabled: const <ColorPickerType, bool>{
-              ColorPickerType.primary: true,
-              ColorPickerType.accent: false,
-              ColorPickerType.wheel: true,
-            },
-            pickerTypeLabels: {
-              ColorPickerType.primary: localizations.primaryColor,
-              ColorPickerType.wheel: localizations.wheelColor,
-            },
-            onColorChanged: (color) {
-              setState(() => pickerColor = color);
-              widget.onThemeColorChanged(color.value);
-            },
+            children: [
+              ColorPicker(
+                color: pickerColor,
+                padding: const EdgeInsets.only(top: 16),
+                enableShadesSelection: false,
+                mainAxisSize: MainAxisSize.min,
+                pickersEnabled: const <ColorPickerType, bool>{
+                  ColorPickerType.primary: true,
+                  ColorPickerType.accent: false,
+                  ColorPickerType.wheel: true,
+                },
+                pickerTypeLabels: {
+                  ColorPickerType.primary: localizations.primaryColor,
+                  ColorPickerType.wheel: localizations.wheelColor,
+                },
+                onColorChanged: (color) {
+                  setState(() => pickerColor = color);
+                  widget.onThemeColorChanged(color.value);
+                },
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: _hexController,
+                textCapitalization: TextCapitalization.characters,
+                decoration: InputDecoration(
+                  labelText: localizations.hexColor,
+                  hintText: '#FFFFFF',
+                  isDense: true,
+                  border: const OutlineInputBorder(),
+                  suffixIcon: IconButton(
+                    icon: const Icon(Icons.check_rounded),
+                    onPressed: () => _applyHex(_hexController.text),
+                  ),
+                ),
+                onSubmitted: _applyHex,
+              ),
+            ],
           ),
         ),
       ),

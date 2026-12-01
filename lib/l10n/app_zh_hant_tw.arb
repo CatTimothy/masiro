@@ -108,5 +108,8 @@
   "logsDeleted": "已删除选中的日志",
   "logFileSubject": "真白萌日志",
   "logSaved": "日志已保存",
-  "searchHint": "搜索小说"
+  "searchHint": "搜索小说",
+  "initialPage": "初始页面",
+  "initialPageHint": "已保存，下次启动生效",
+  "hexColor": "颜色代码"
 }

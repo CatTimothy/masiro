@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:masiro/misc/context.dart';
+import 'package:masiro/ui/screens/settings/initial_route_card.dart';
 import 'package:masiro/ui/screens/settings/logs_card.dart';
 import 'package:masiro/ui/screens/settings/theme_card.dart';
 
@@ -27,6 +28,7 @@ class SettingsScreen extends StatelessWidget {
           padding: const EdgeInsets.all(20),
           children: const [
             ThemeCard(),
+            const InitialRouteCard(),
             LogsCard(),
           ],
         ),

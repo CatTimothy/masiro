@@ -347,6 +347,9 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get logSaved => '日志已保存';
+
+  @override
+  String get searchHint => '搜索小说';
 }
 
 /// The translations for Chinese, as used in Hong Kong, using the Han script (`zh_Hant_HK`).
@@ -692,6 +695,9 @@ class AppLocalizationsZhHantHk extends AppLocalizationsZh {
 
   @override
   String get logSaved => '日志已保存';
+
+  @override
+  String get searchHint => '搜索小说';
 }
 
 /// The translations for Chinese, as used in Taiwan, using the Han script (`zh_Hant_TW`).
@@ -1037,4 +1043,7 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
 
   @override
   String get logSaved => '日志已保存';
+
+  @override
+  String get searchHint => '搜索小说';
 }

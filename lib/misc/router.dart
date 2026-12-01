@@ -44,10 +44,10 @@ final GlobalKey<NavigatorState> _rootNavigatorKey =
 final GlobalKey<NavigatorState> _shellNavigatorKey =
     GlobalKey<NavigatorState>(debugLabel: 'shell');
 
-// GoRouter configuration
-final routerConfig = GoRouter(
+/// 构建路由表。[initialLocation] 由用户在设置里选择的「初始页面」决定。
+GoRouter buildRouter({required String initialLocation}) => GoRouter(
   navigatorKey: _rootNavigatorKey,
-  initialLocation: RoutePath.favorites,
+  initialLocation: initialLocation,
   debugLogDiagnostics: true,
   observers: [FlutterSmartDialog.observer],
   errorBuilder: (context, state) => ErrorScreen(message: state.error?.message),

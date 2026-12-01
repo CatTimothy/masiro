@@ -2,18 +2,21 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
+import 'package:go_router/go_router.dart';
 import 'package:masiro/bloc/global/app_theme_cubit.dart';
 import 'package:masiro/bloc/global/user/user_bloc.dart';
 import 'package:masiro/bloc/global/user/user_event.dart';
 import 'package:masiro/l10n/app_localizations.dart';
 import 'package:masiro/misc/constant.dart';
-import 'package:masiro/misc/router.dart';
 import 'package:masiro/misc/tray_icon.dart';
 import 'package:tray_manager/tray_manager.dart';
 import 'package:window_manager/window_manager.dart';
 
 class App extends StatefulWidget {
-  const App({super.key});
+  /// 由 `main` 按用户偏好的「初始页面」构建后传入。
+  final GoRouter router;
+
+  const App({super.key, required this.router});
 
   @override
   State<App> createState() => _AppState();
@@ -89,7 +92,7 @@ class _AppState extends State<App> with WindowListener, TrayListener {
               GlobalCupertinoLocalizations.delegate,
             ],
             supportedLocales: AppLocalizations.supportedLocales,
-            routerConfig: routerConfig,
+            routerConfig: widget.router,
             builder: FlutterSmartDialog.init(),
           );
         },

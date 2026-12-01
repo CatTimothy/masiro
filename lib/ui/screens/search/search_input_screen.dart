@@ -6,7 +6,7 @@ import 'package:masiro/misc/context.dart';
 ///
 /// 没有沿用 Material 的 `SearchAnchor` 视图：它在横屏（宽屏）下会把视图停靠
 /// 成半屏侧栏，内部 AppBar 的分隔线也不遵守安全区。自建页面可以完全控制
-/// 布局与边距。
+/// 布局与边距，输入框也能做成和首页一致的胶囊样式。
 class SearchInputScreen extends StatefulWidget {
   const SearchInputScreen({super.key});
 
@@ -37,6 +37,7 @@ class _SearchInputScreenState extends State<SearchInputScreen> {
   @override
   Widget build(BuildContext context) {
     final localizations = context.localizations();
+    final colorScheme = context.colorScheme();
 
     return Scaffold(
       appBar: AppBar(
@@ -45,22 +46,41 @@ class _SearchInputScreenState extends State<SearchInputScreen> {
           icon: const Icon(Icons.arrow_back_rounded),
         ),
         titleSpacing: 0,
-        title: TextField(
-          controller: _controller,
-          autofocus: true,
-          textInputAction: TextInputAction.search,
-          decoration: InputDecoration(
-            hintText: localizations.searchHint,
-            border: InputBorder.none,
+        title: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 8),
+          child: Material(
+            color: colorScheme.surfaceContainerHigh,
+            borderRadius: BorderRadius.circular(28),
+            clipBehavior: Clip.antiAlias,
+            child: SizedBox(
+              height: 48,
+              child: Row(
+                children: [
+                  const SizedBox(width: 16),
+                  const Icon(Icons.search),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: TextField(
+                      controller: _controller,
+                      autofocus: true,
+                      textInputAction: TextInputAction.search,
+                      decoration: InputDecoration(
+                        hintText: localizations.searchHint,
+                        border: InputBorder.none,
+                        isDense: true,
+                      ),
+                      onSubmitted: (_) => _submit(),
+                    ),
+                  ),
+                  IconButton(
+                    onPressed: _submit,
+                    icon: const Icon(Icons.search_rounded),
+                  ),
+                ],
+              ),
+            ),
           ),
-          onSubmitted: (_) => _submit(),
         ),
-        actions: [
-          IconButton(
-            onPressed: _submit,
-            icon: const Icon(Icons.search_rounded),
-          ),
-        ],
       ),
       body: const SizedBox.shrink(),
     );

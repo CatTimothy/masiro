@@ -753,6 +753,12 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'日志已保存'**
   String get logSaved;
+
+  /// No description provided for @searchHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'搜索小说'**
+  String get searchHint;
 }
 
 class _AppLocalizationsDelegate
