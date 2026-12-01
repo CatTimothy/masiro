@@ -123,4 +123,28 @@ void main() {
     const raw = '\x1B[38;5;12m│ hello\x1B[0m';
     expect(stripAnsi(raw), '│ hello');
   });
+
+  test('日志格式没有画框线条，且是单行', () async {
+    final store = LogStore(directory);
+    final logger = createAppLogger(fileOutput: store, verbose: false);
+
+    logger.i('plain line');
+
+    final firstLine = store.sessionLog.split('\n').first;
+    expect(firstLine, contains('plain line'));
+    expect(RegExp(r'^\d{2}:\d{2}:\d{2}\.\d{3} I ').hasMatch(firstLine), isTrue);
+    for (final box in ['┌', '└', '│', '├', '┄', '─']) {
+      expect(store.sessionLog.contains(box), isFalse, reason: '不应出现画框字符 $box');
+    }
+  });
+
+  test('daySizeInBytes 随写入增长', () {
+    final store = LogStore(directory);
+    final logger = createAppLogger(fileOutput: store, verbose: false);
+    final before = store.daySizeInBytes(DateTime.now());
+
+    logger.i('size grows');
+
+    expect(store.daySizeInBytes(DateTime.now()), greaterThan(before));
+  });
 }

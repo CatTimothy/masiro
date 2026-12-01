@@ -69,6 +69,46 @@ class LogDay {
   String get id => formatLogDate(date);
 }
 
+/// 简洁的单行日志格式：`19:06:41.353 I 真白萌 started.`
+///
+/// 不用 `PrettyPrinter`：它默认会画 ┌│└ 的边框，一条日志占七八行横线，
+/// 在手机上几乎全是噪音。
+class PlainLogPrinter extends LogPrinter {
+  const PlainLogPrinter();
+
+  static const _levelLabels = <Level, String>{
+    Level.trace: 'V',
+    Level.debug: 'D',
+    Level.info: 'I',
+    Level.warning: 'W',
+    Level.error: 'E',
+    Level.fatal: 'F',
+    Level.wtf: 'X',
+  };
+
+  @override
+  List<String> format(LogEvent event) {
+    final time = event.time;
+    final stamp = '${_twoDigits(time.hour)}:${_twoDigits(time.minute)}'
+        ':${_twoDigits(time.second)}.'
+        '${time.millisecond.toString().padLeft(3, '0')}';
+    final level = _levelLabels[event.level] ?? '?';
+    final lines = <String>['$stamp $level ${event.message}'];
+
+    final error = event.error;
+    if (error != null) {
+      lines.add('    error: $error');
+    }
+    final stackTrace = event.stackTrace;
+    if (stackTrace != null && event.level.index >= Level.warning.index) {
+      for (final line in stackTrace.toString().trimRight().split('\n')) {
+        lines.add('    $line');
+      }
+    }
+    return lines;
+  }
+}
+
 /// 应用日志的过滤器。
 ///
 /// **必须用 [ProductionFilter]**：`logger` 默认的 `DevelopmentFilter` 只在
@@ -89,13 +129,7 @@ Logger createAppLogger({
     // 关掉 ANSI 颜色：否则颜色码会被原样写进日志文件，
     // 显示成 "[38;5;12m" 和一串方块（ESC 控制字符）。
     // 打开时间戳，并去掉每个事件的调用栈，日志才可读。
-    printer: PrettyPrinter(
-      colors: false,
-      methodCount: 0,
-      errorMethodCount: 8,
-      lineLength: 100,
-      dateTimeFormat: DateTimeFormat.onlyTime,
-    ),
+    printer: const PlainLogPrinter(),
     output: MultiOutput([ConsoleOutput(), fileOutput]),
   );
 }
@@ -211,6 +245,12 @@ class LogStore extends LogOutput {
       return '';
     }
     return stripAnsi(file.readAsStringSync());
+  }
+
+  /// 某一天日志文件的字节数（不存在时为 0），用于增量刷新判断。
+  int daySizeInBytes(DateTime date) {
+    final file = File(p.join(directory.path, _logFileName(date)));
+    return file.existsSync() ? file.lengthSync() : 0;
   }
 
   /// Paths of all log files, in chronological order.

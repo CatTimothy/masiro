@@ -1,4 +1,7 @@
+import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -15,6 +18,9 @@ import 'package:share_plus/share_plus.dart';
 ///
 /// Two tabs: the current run (kept in memory, survives a crash) and the
 /// per-day history stored on disk.
+/// 与 Android 侧沟通「保存到下载目录」的通道。
+const _filesChannel = MethodChannel('com.qingnovel.masiro/files');
+
 class LogsScreen extends StatefulWidget {
   const LogsScreen({super.key});
 
@@ -31,21 +37,62 @@ class _LogsScreenState extends State<LogsScreen>
   final Set<String> _selectedIds = <String>{};
   DateTime? _previewDate;
 
+  /// 每秒轮询一次，让日志随应用运行实时出现。
+  Timer? _refreshTimer;
+  int _lastSessionCount = 0;
+  int _previewSize = 0;
+
   @override
   void initState() {
     super.initState();
     _logStore = getIt<LogStore>();
     _tabController = TabController(length: 2, vsync: this)
       ..addListener(_onTabChanged);
+    _lastSessionCount = _logStore.sessionLineCount;
     _reload();
+    _refreshTimer = Timer.periodic(
+      const Duration(seconds: 1),
+      (_) => _autoRefresh(),
+    );
   }
 
   @override
   void dispose() {
+    _refreshTimer?.cancel();
     _tabController
       ..removeListener(_onTabChanged)
       ..dispose();
     super.dispose();
+  }
+
+  /// 内容有变化时才重建：避免每秒整段重排大文本。
+  void _autoRefresh() {
+    if (!mounted || _selectedIds.isNotEmpty) {
+      return;
+    }
+    if (_tabController.index == 0) {
+      final count = _logStore.sessionLineCount;
+      if (count != _lastSessionCount) {
+        setState(() => _lastSessionCount = count);
+      }
+      return;
+    }
+    final previewDate = _previewDate;
+    if (previewDate != null) {
+      final size = _logStore.daySizeInBytes(previewDate);
+      if (size != _previewSize) {
+        setState(() => _previewSize = size);
+      }
+      return;
+    }
+    final days = _logStore.days();
+    final changed = days.length != _days.length ||
+        (days.isNotEmpty &&
+            _days.isNotEmpty &&
+            days.first.sizeInBytes != _days.first.sizeInBytes);
+    if (changed) {
+      setState(() => _days = days);
+    }
   }
 
   void _onTabChanged() {
@@ -213,7 +260,10 @@ class _LogsScreenState extends State<LogsScreen>
             if (isSelecting) {
               _toggleSelection(day.id);
             } else {
-              setState(() => _previewDate = day.date);
+              setState(() {
+                _previewDate = day.date;
+                _previewSize = day.sizeInBytes;
+              });
             }
           },
           onLongPress: () => _toggleSelection(day.id),
@@ -285,13 +335,37 @@ class _LogsScreenState extends State<LogsScreen>
     if (text.isEmpty) {
       return;
     }
+    final stamp = DateTime.now()
+        .toIso8601String()
+        .replaceAll(RegExp(r'[:.]'), '-')
+        .substring(0, 19);
+    final name = 'masiro-logs-$stamp.log';
+
+    // Android：直接写进系统「下载」目录，不弹文件选择器。
+    if (Platform.isAndroid) {
+      try {
+        final path = await _filesChannel.invokeMethod<String>(
+          'saveToDownloads',
+          {
+            'name': name,
+            'bytes': Uint8List.fromList(utf8.encode(text)),
+          },
+        );
+        if (path != null) {
+          if (!mounted) {
+            return;
+          }
+          localizations.logSavedTo(path).toast();
+          return;
+        }
+      } catch (_) {
+        // 保存失败时走下面的分享兜底。
+      }
+    }
+
     try {
       final directory = await getTemporaryDirectory();
-      final stamp = DateTime.now()
-          .toIso8601String()
-          .replaceAll(RegExp(r'[:.]'), '-')
-          .substring(0, 19);
-      final file = File(p.join(directory.path, 'masiro-logs-$stamp.log'));
+      final file = File(p.join(directory.path, name));
       await file.writeAsString(text);
       await SharePlus.instance.share(
         ShareParams(
