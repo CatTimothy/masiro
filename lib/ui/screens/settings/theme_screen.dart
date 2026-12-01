@@ -20,12 +20,14 @@ class ThemeScreen extends StatelessWidget {
         ),
         title: Text(localizations.theme),
       ),
-      body: ListView(
-        padding: const EdgeInsets.all(20),
-        children: const [
-          ThemeModeCard(),
-          ThemeColorCard(),
-        ],
+      body: SafeArea(
+        child: ListView(
+          padding: const EdgeInsets.all(20),
+          children: const [
+            ThemeModeCard(),
+            ThemeColorCard(),
+          ],
+        ),
       ),
     );
   }

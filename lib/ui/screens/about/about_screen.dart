@@ -7,6 +7,7 @@ import 'package:masiro/misc/pubspec.dart';
 import 'package:masiro/misc/router.dart';
 import 'package:masiro/misc/toast.dart';
 import 'package:masiro/misc/url.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 class AboutScreen extends StatefulWidget {
   const AboutScreen({super.key});
@@ -59,13 +60,15 @@ class _AboutScreenState extends State<AboutScreen> {
             leading: const Icon(Icons.home_outlined),
             title: Text(localizations.projectHomepage),
             subtitle: const Text(projectHomepage),
-            onTap: () => _copy(context, projectHomepage),
+            onTap: () => _open(context, projectHomepage),
+            onLongPress: () => _copy(context, projectHomepage),
           ),
           ListTile(
             leading: const Icon(Icons.home_work_outlined),
             title: Text(localizations.websiteHomepage),
             subtitle: const Text(MasiroUrl.baseUrlWithoutSlash),
-            onTap: () => _copy(context, MasiroUrl.baseUrlWithoutSlash),
+            onTap: () => _open(context, MasiroUrl.baseUrlWithoutSlash),
+            onLongPress: () => _copy(context, MasiroUrl.baseUrlWithoutSlash),
           ),
           ListTile(
             leading: const Icon(Icons.code_rounded),
@@ -80,6 +83,25 @@ class _AboutScreenState extends State<AboutScreen> {
   Future<void> _initVersion() async {
     final currVersion = await getVersion();
     setState(() => version = currVersion);
+  }
+
+  /// 用系统浏览器打开链接；失败时退回复制，保证长按/点击都有反馈。
+  Future<void> _open(BuildContext context, String value) async {
+    var launched = false;
+    try {
+      launched = await launchUrl(
+        Uri.parse(value),
+        mode: LaunchMode.externalApplication,
+      );
+    } catch (_) {
+      launched = false;
+    }
+    if (!context.mounted) {
+      return;
+    }
+    if (!launched) {
+      await _copy(context, value);
+    }
   }
 
   Future<void> _copy(BuildContext context, String value) async {

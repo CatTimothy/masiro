@@ -144,12 +144,14 @@ class _LogsScreenState extends State<LogsScreen>
           ],
         ),
       ),
-      body: TabBarView(
-        controller: _tabController,
-        children: [
-          _buildSessionTab(context),
-          _buildHistoryTab(context),
-        ],
+      body: SafeArea(
+        child: TabBarView(
+          controller: _tabController,
+          children: [
+            _buildSessionTab(context),
+            _buildHistoryTab(context),
+          ],
+        ),
       ),
     );
   }

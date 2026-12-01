@@ -72,26 +72,29 @@ class _ThemeColorDialogState extends State<_ThemeColorDialog> {
     return AlertDialog(
       title: Text(localizations.themeColor),
       contentPadding: const EdgeInsets.symmetric(horizontal: 24),
-      content: SizedBox(
-        width: 300,
-        child: ColorPicker(
-          color: pickerColor,
-          padding: const EdgeInsets.only(top: 16),
-          enableShadesSelection: false,
-          mainAxisSize: MainAxisSize.min,
-          pickersEnabled: const <ColorPickerType, bool>{
-            ColorPickerType.primary: true,
-            ColorPickerType.accent: false,
-            ColorPickerType.wheel: true,
-          },
-          pickerTypeLabels: {
-            ColorPickerType.primary: localizations.primaryColor,
-            ColorPickerType.wheel: localizations.wheelColor,
-          },
-          onColorChanged: (color) {
-            setState(() => pickerColor = color);
-            widget.onThemeColorChanged(color.value);
-          },
+      // 横屏/小屏时对话框高度有限，内容必须可滚动，否则色块会溢出对话框。
+      content: SingleChildScrollView(
+        child: SizedBox(
+          width: 300,
+          child: ColorPicker(
+            color: pickerColor,
+            padding: const EdgeInsets.only(top: 16),
+            enableShadesSelection: false,
+            mainAxisSize: MainAxisSize.min,
+            pickersEnabled: const <ColorPickerType, bool>{
+              ColorPickerType.primary: true,
+              ColorPickerType.accent: false,
+              ColorPickerType.wheel: true,
+            },
+            pickerTypeLabels: {
+              ColorPickerType.primary: localizations.primaryColor,
+              ColorPickerType.wheel: localizations.wheelColor,
+            },
+            onColorChanged: (color) {
+              setState(() => pickerColor = color);
+              widget.onThemeColorChanged(color.value);
+            },
+          ),
         ),
       ),
       actions: [

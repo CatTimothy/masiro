@@ -22,12 +22,14 @@ class SettingsScreen extends StatelessWidget {
         ),
         title: Text(localizations.settings),
       ),
-      body: ListView(
-        padding: const EdgeInsets.all(20),
-        children: const [
-          ThemeCard(),
-          LogsCard(),
-        ],
+      body: SafeArea(
+        child: ListView(
+          padding: const EdgeInsets.all(20),
+          children: const [
+            ThemeCard(),
+            LogsCard(),
+          ],
+        ),
       ),
     );
   }

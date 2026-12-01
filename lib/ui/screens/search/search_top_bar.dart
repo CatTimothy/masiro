@@ -37,6 +37,9 @@ class _SearchTopBarState extends State<SearchTopBar> {
       padding: const EdgeInsets.all(8.0),
       child: SearchAnchor(
         searchController: _searchController,
+        // 默认在宽屏（手机横屏）下会把搜索视图停靠成半屏侧栏，
+        // 表现为"输入状态只占半页、另一半还是原页面"。强制全屏。
+        isFullScreen: true,
         viewOnSubmitted: (keyword) {
           bloc.add(SearchScreenSearched(keyword: keyword));
           _searchController.closeView(keyword);

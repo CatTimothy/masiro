@@ -2,7 +2,7 @@ name: masiro
 description: "A masiro client."
 publish_to: 'none'
 
-version: 0.2.4+21
+version: 0.2.5+22
 
 environment:
   sdk: '>=3.4.4 <4.0.0'
@@ -53,6 +53,7 @@ dependencies:
   scrollable_positioned_list: ^0.3.8
   flutter_widget_from_html_core: ^0.15.2
   share_plus: ^12.0.2
+  url_launcher: 6.3.2
 
 
 dev_dependencies:
