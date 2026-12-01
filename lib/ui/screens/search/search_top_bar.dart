@@ -6,7 +6,7 @@ import 'package:masiro/bloc/screen/search/search_screen_event.dart';
 import 'package:masiro/misc/context.dart';
 import 'package:masiro/misc/router.dart';
 
-/// 首页顶部的「假搜索框」：点击后进入全屏输入页 [SearchInputScreen]。
+/// 首页顶部的「假搜索框」：点击后进入全屏的搜索输入页。
 ///
 /// 这里不用 `SearchBar`/`SearchAnchor`，避免它在宽屏下把搜索视图停靠成半屏。
 class SearchTopBar extends StatelessWidget {
