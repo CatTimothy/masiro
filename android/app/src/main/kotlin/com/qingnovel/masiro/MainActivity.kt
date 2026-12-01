@@ -1,4 +1,4 @@
-package com.example.masiro
+package com.qingnovel.masiro
 
 import io.flutter.embedding.android.FlutterActivity
 

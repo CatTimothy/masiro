@@ -39,11 +39,39 @@ jobs:
       - name: Generate l10n
         run: flutter gen-l10n
 
-      # release 包目前沿用 android/app/build.gradle 里的 signingConfigs.debug，
-      # 可直接侧载安装；但**不能覆盖升级**正式签名的版本，上架前必须换成
-      # 真实 keystore（见 HANDOVER.md 第 9 节）。
+      # 正式签名：keystore 由 Secrets 注入，落地为 android/app/key.jks +
+      # android/key.properties（两者都在 .gitignore 里，不会入库）。
+      # 未配置时回落到 debug 签名，仅便于侧载测试。
+      - name: Prepare signing
+        env:
+          SIGNING_KEY: ${{ secrets.SIGNING_KEY }}
+          KEY_STORE_PASSWORD: ${{ secrets.KEY_STORE_PASSWORD }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ALIAS }}
+        run: |
+          if [ -z "$SIGNING_KEY" ]; then
+            echo "::warning::未配置 SIGNING_KEY，使用 debug 签名（无法覆盖升级）"
+            exit 0
+          fi
+          echo "$SIGNING_KEY" | base64 -d > android/app/key.jks
+          {
+            echo "storePassword=$KEY_STORE_PASSWORD"
+            echo "keyPassword=$KEY_PASSWORD"
+            echo "keyAlias=$KEY_ALIAS"
+            echo "storeFile=key.jks"
+          } > android/key.properties
+          echo "=== 校验 keystore 可被 JDK 读取 ==="
+          keytool -list -v -keystore android/app/key.jks -storetype PKCS12 \
+            -storepass "$KEY_STORE_PASSWORD" | grep -E "别名|Alias|证书指纹|Certificate fingerprint|有效期|Valid"
+
       - name: Build APK
         run: flutter build apk --release --no-tree-shake-icons
+
+      - name: Verify APK signature
+        run: |
+          APK=build/app/outputs/flutter-apk/app-release.apk
+          BT=$(ls -d "$ANDROID_SDK_ROOT"/build-tools/* | sort -V | tail -1)
+          "$BT/apksigner" verify --verbose --print-certs "$APK" | head -20
 
       - name: Show APK info
         run: |
