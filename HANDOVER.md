@@ -226,6 +226,12 @@ flutter build linux
   产出通用 ABI 的正式签名 APK，并用 `keytool` 与 `apksigner` 做双重校验
 - ⚠️ keystore 本体务必备份到仓库之外的安全位置；丢失将**无法覆盖升级**已发布版本
 
+### 9.1 Flutter 版本双轨（当前状态）
+
+- **出包固定 Flutter 3.29.0**，**静态分析用 3.41.4**（能提前暴露 deprecation）。
+- 想统一到 3.41 会撞上 AGP 9 兼容死锁，详见 `docs/ROADMAP.md` 第 3.1 节
+  （含三轮实测报错）。在 Flutter 适配 AGP 9 之前不要尝试合并。
+
 ## 10. 质量门禁与基线
 
 - `flutter analyze`：当前 **18 条**（0 error）。主要是 Flutter 3.32+ 的 deprecation（`withOpacity`、`Radio.groupValue/onChanged`、`Color.value`）与 `misc/chrome.dart` 两个空 catch、`chapter_content_scroll.dart` 一个未使用方法。

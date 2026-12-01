@@ -56,11 +56,41 @@
 | **P0** | **git 分支依赖** | `webview_cookie_manager` 指向 GitHub `master`（且该包已 discontinued） | 改为不可变 `tag`/`commit`，或迁到维护中的替代方案 |
 | **P0** | **`any` 版本约束** | `intl: any`、`build_runner: any` | 固定 caret/精确版本，保证可复现构建 |
 | **P0** | **Flutter 版本漂移** | CI Android 固定 3.29.0，Linux 用 `stable`，本地可能更高 | 用 FVM + `.fvmrc` 统一；CI 矩阵显式 pin 版本 |
-| **P0** | **Gradle 版本低于 Flutter 3.41 要求** | 项目 Gradle 8.12.0，Flutter 3.41.4 要求 ≥ **9.3.1**，`flutter build apk` 直接失败（2026-12-01 实测） | 升级 Gradle 9.3.1 + 对应 AGP 后切回 3.41；完成前出包固定 3.29.0（`build-apk.yaml`），CI 静态分析仍用 3.41 以提前暴露 deprecation |
+| **P0** | **Gradle 版本低于 Flutter 3.41 要求** | 项目 Gradle 8.12.0，Flutter 3.41.4 要求 ≥ **9.3.1**，`flutter build apk` 直接失败（2026-12-01 实测） | 见下方「Flutter 3.41 升级受阻」：当前被上游兼容性卡死，出包固定 3.29.0，分析仍用 3.41 |
 | **P1** | **Deprecation 堆积** | 3.41 下 18 条（`withOpacity`、`Radio.groupValue/onChanged`、`Color.value`、`empty_catches`） | 升级 Flutter 时集中修复并清零基线，之后 CI 才能设 `--fatal-infos` |
 | **P1** | **l10n 配置弃用** | `l10n.yaml` 的 `synthetic-package: false` 已失效告警 | 移除该字段，确认生成路径仍正确 |
 | **P1** | **Isar 3.1.0 偏旧** | 社区版 isar，后续 Flutter 兼容性风险 | 评估升级 isar_community 或制定迁移方案 |
 | **P2** | **依赖健康度** | `flutter pub outdated` 显示 59 个包有更新 | 定期小步升级，单独提交并跑门禁 |
+
+---
+
+## 3.1 Flutter 3.41 升级受阻（2026-12-01 实测结论）
+
+目标是把「出包 3.29 / 分析 3.41」的双轨合并到 3.41。实际尝试后确认**当前不可行**，
+原因是上游形成一个死锁，三轮 CI 实证如下（分支 `flutter-341` 保留了这些尝试）：
+
+| 轮次 | 配置 | 结果 |
+| --- | --- | --- |
+| 1 | Gradle 9.3.1 + AGP 9.3.1 | AGP 报 `Minimum supported Gradle version is 9.5.0` |
+| 2 | Gradle 9.5.0 + AGP 9.3.1 | AGP 9 内置 Kotlin，禁止再声明 `kotlin-android` 插件 |
+| 3 | 移除 `kotlin-android`、改用 `kotlin { jvmToolchain(17) }` | 应用 `dev.flutter.flutter-gradle-plugin` 时 `java.lang.NullPointerException` |
+
+第 3 轮 Flutter 自己打印了根因：
+
+> `[!] Starting AGP 9+, only the new DSL interface will be read. This results in a build failure when applying the Flutter Gradle plugin`
+
+即 **Flutter 3.41 的 Gradle 插件尚未适配 AGP 9 的新 DSL**。而死锁在于：
+
+```
+Flutter 3.41 要求 Gradle >= 9.3.1
+Gradle 9.x 需要 AGP 9
+AGP 9 让 Flutter 插件 NPE
+```
+
+**结论**：保留双轨（出包 3.29.0 / 分析 3.41.4），等 Flutter 官方适配 AGP 9 后再升级。
+届时的操作路径已经验证过一半：`gradle-wrapper` → 最新 9.x、`settings.gradle` 用 AGP 9.x、
+移除 `kotlin-android` 并改用 `kotlin { jvmToolchain(17) }`、`android/build.gradle` 里
+`project.buildDir` 已改为 `layout.buildDirectory`。剩下只差插件兼容。
 
 ---
 
