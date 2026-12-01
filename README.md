@@ -7,7 +7,7 @@
 
 ## 注意
 
-- 这是一个用于学习 Flutter 的练手项目，限于作者知识水平，在使用过程中可能会出现一些问题，欢迎提 issue 和 PR
+- 这是一个纯AI维护的项目，限于作者知识水平，在使用过程中可能会出现一些问题，欢迎提 issue 和 PR
 - 该项目现在还处于开发的早期阶段，特性尚未稳定，pre-release 版本在使用时产生的用户数据可能不会被继承到正式版
 
 ## 介绍
@@ -23,6 +23,7 @@
 ## 致谢
 
 特别感谢 [Qing-Novel](https://github.com/Qing-Novel) 大佬制作的图标。
+特别感谢 [qixiaoo](https://github.com/qixiaoo/masiro) 大佬的原项目。
 
 ## License
 
