@@ -88,6 +88,7 @@
   "reply": "回复",
   "viewMoreReplies": "查看更多回复 ({count})",
   "jumpTo": "跳转到",
+  "theme": "主题",
   "logs": "日志",
   "copyLogs": "复制日志",
   "clearLogs": "清空日志",

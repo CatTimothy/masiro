@@ -11,8 +11,7 @@ import 'package:masiro/ui/screens/settings/logout_card.dart';
 import 'package:masiro/ui/screens/settings/logs_card.dart';
 import 'package:masiro/ui/screens/settings/profile_card.dart';
 import 'package:masiro/ui/screens/settings/sign_in_card.dart';
-import 'package:masiro/ui/screens/settings/theme_color_card.dart';
-import 'package:masiro/ui/screens/settings/theme_mode_card.dart';
+import 'package:masiro/ui/screens/settings/theme_card.dart';
 
 class SettingsScreen extends StatefulWidget {
   const SettingsScreen({super.key});
@@ -56,8 +55,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
           const SizedBox(height: spacing),
           const SignInCard(),
           const AccountsCard(),
-          const ThemeModeCard(),
-          const ThemeColorCard(),
+          const ThemeCard(),
           const AboutCard(),
           const LogsCard(),
           const SizedBox(height: 20),
