@@ -212,13 +212,19 @@ flutter build linux
 
 ## 9. 构建产物与签名
 
-- 本地 release 使用 `signingConfigs.debug`（`android/app/build.gradle`）。
-- CI：`.github/workflows/prerelease.yaml`（**手动 workflow_dispatch**），Android 用以下 Secrets 签名：
-  - `SIGNING_KEY`（keystore base64）
-  - `ALIAS`
-  - `KEY_STORE_PASSWORD`
-  - `KEY_PASSWORD`
-- **keystore 文件本身不在仓库**，需要向原负责人索取并妥善保管；丢失将无法覆盖升级已发布版本。
+正式签名已建立（2026-12-01 接手后）：
+
+- keystore：PKCS12，别名 `masiro`，证书主体 `CN=Qing-Novel`，有效期至 2056-12-01
+- 证书 SHA-256 指纹（apksigner 输出）：
+  `3d8f1476e0b1a2725cae34d2d0835a3bbdb178662b5de28ea1a3174dea959c54`
+- **keystore 不入库**（`android/.gitignore` 已忽略 `key.properties`、`*.jks`），
+  通过 GitHub Actions Secrets 注入：`SIGNING_KEY`(base64) / `ALIAS` /
+  `KEY_STORE_PASSWORD` / `KEY_PASSWORD`
+- `android/app/build.gradle` 在缺少 `android/key.properties` 时自动回落到
+  `signingConfigs.debug`，保证本地 `flutter run --release` 仍可用
+- **发布流程**：打 tag（`v*`）即触发 `.github/workflows/build-apk.yaml`，
+  产出通用 ABI 的正式签名 APK，并用 `keytool` 与 `apksigner` 做双重校验
+- ⚠️ keystore 本体务必备份到仓库之外的安全位置；丢失将**无法覆盖升级**已发布版本
 
 ## 10. 质量门禁与基线
 
