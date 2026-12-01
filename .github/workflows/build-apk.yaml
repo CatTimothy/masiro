@@ -85,3 +85,13 @@ jobs:
           name: masiro-apk-${{ github.sha }}
           path: build/app/outputs/flutter-apk/app-release.apk
           retention-days: 14
+
+      # 出包用的 Flutter 版本解析出的锁文件才算数（与 ci 的 3.41 结果可能不同），
+      # 手机环境跑不了 pub get，靠它把锁文件同步回仓库。
+      - name: Upload pubspec.lock
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: pubspec-lock-${{ github.sha }}
+          path: pubspec.lock
+          retention-days: 7
