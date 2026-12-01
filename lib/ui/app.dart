@@ -3,6 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:go_router/go_router.dart';
+import 'package:masiro/bloc/global/app_locale_cubit.dart';
 import 'package:masiro/bloc/global/app_theme_cubit.dart';
 import 'package:masiro/bloc/global/user/user_bloc.dart';
 import 'package:masiro/bloc/global/user/user_event.dart';
@@ -62,14 +63,19 @@ class _AppState extends State<App> with WindowListener, TrayListener {
         BlocProvider<UserBloc>(
           create: (context) => UserBloc()..add(UserInitialized()),
         ),
+        BlocProvider<AppLocaleCubit>(
+          create: (context) => AppLocaleCubit(),
+        ),
       ],
-      child: BlocBuilder<AppThemeCubit, AppThemeData>(
+      child: BlocBuilder<AppLocaleCubit, AppLanguage>(
+        builder: (context, language) => BlocBuilder<AppThemeCubit, AppThemeData>(
         builder: (context, appThemeData) {
           final themeMode = appThemeData.themeMode;
           final themeColor = appThemeData.themeColor;
 
           return MaterialApp.router(
             title: appName,
+            locale: language.locale,
             themeMode: themeMode,
             theme: ThemeData(
               useMaterial3: true,
@@ -96,6 +102,7 @@ class _AppState extends State<App> with WindowListener, TrayListener {
             builder: FlutterSmartDialog.init(),
           );
         },
+      ),
       ),
     );
   }

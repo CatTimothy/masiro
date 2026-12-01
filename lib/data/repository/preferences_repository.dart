@@ -49,7 +49,9 @@ class PreferencesRepository {
 
   String get language => _prefs.getString(_languageKey) ?? 'system';
 
-  set language(String value) => _prefs.setString(_languageKey, value);
+  Future<void> setLanguage(String value) async {
+    await _prefs.setString(_languageKey, value);
+  }
 
   /// 应用启动时进入的页面（`/home` / `/favorites` / `/more`）。
   String get initialRoute =>
