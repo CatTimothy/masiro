@@ -107,5 +107,5 @@
   "noHistoryLogs": "暂无历史日志",
   "logsDeleted": "已删除选中的日志",
   "logFileSubject": "真白萌日志",
-  "logSavedTo": "已保存到 {path}"
+  "logSaved": "日志已保存"
 }

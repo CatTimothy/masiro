@@ -340,25 +340,27 @@ class _LogsScreenState extends State<LogsScreen>
         .substring(0, 19);
     final name = 'masiro-logs-$stamp.log';
 
-    // Android：直接写进系统「下载」目录，不弹文件选择器。
+    // Android：弹出系统文件选择器（SAF），由用户选择保存位置后再写入。
     if (Platform.isAndroid) {
       try {
-        final path = await _filesChannel.invokeMethod<String>(
-          'saveToDownloads',
+        final savedPath = await _filesChannel.invokeMethod<String>(
+          'saveWithPicker',
           {
             'name': name,
             'bytes': Uint8List.fromList(utf8.encode(text)),
           },
         );
-        if (path != null) {
-          if (!mounted) {
-            return;
-          }
-          localizations.logSavedTo(path).toast();
+        if (!mounted) {
           return;
         }
+        if (savedPath == null) {
+          // 用户在选择器里取消了，不提示。
+          return;
+        }
+        localizations.logSaved.toast();
+        return;
       } catch (_) {
-        // 保存失败时走下面的分享兜底。
+        // 选择器不可用时回落到系统分享。
       }
     }
 
