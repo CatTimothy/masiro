@@ -14,7 +14,6 @@ import 'package:masiro/misc/time_ago.dart';
 import 'package:masiro/misc/url.dart';
 import 'package:masiro/ui/widgets/cached_image.dart';
 import 'package:masiro/ui/widgets/error_message.dart';
-import 'package:masiro/ui/widgets/novel_summary_card.dart';
 
 /// 首页：最近更新列表，右上角可进入搜索。
 class HomeScreen extends StatelessWidget {
