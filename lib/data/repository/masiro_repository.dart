@@ -176,6 +176,11 @@ class MasiroRepository {
     return html.length;
   }
 
+  /// 收藏 / 取消收藏。
+  Future<bool> setCollected(int novelId, {required bool collected}) async {
+    return MasiroApi.setCollected(novelId, collected: collected);
+  }
+
   /// 首页：随机推荐。
   Future<List<RecentUpdateItem>> getRandomNovels() async {
     return MasiroApi.getRandomNovels();

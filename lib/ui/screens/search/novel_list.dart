@@ -5,9 +5,12 @@ import 'package:masiro/bloc/screen/search/search_screen_bloc.dart';
 import 'package:masiro/bloc/screen/search/search_screen_event.dart';
 import 'package:masiro/bloc/screen/search/search_screen_state.dart';
 import 'package:masiro/data/repository/model/novel.dart';
+import 'package:masiro/data/repository/masiro_repository.dart';
+import 'package:masiro/di/get_it.dart';
 import 'package:masiro/misc/context.dart';
 import 'package:masiro/misc/platform.dart';
 import 'package:masiro/misc/router.dart';
+import 'package:masiro/misc/toast.dart';
 import 'package:masiro/ui/widgets/message.dart';
 import 'package:masiro/ui/widgets/novel_summary_card.dart';
 
@@ -28,6 +31,29 @@ class NovelList extends StatefulWidget {
 }
 
 class _NovelListState extends State<NovelList> {
+  /// 本次会话内收藏状态（未知的按未收藏显示）。
+  final _collected = <int>{};
+
+  Future<void> _toggleCollect(int novelId) async {
+    final next = !_collected.contains(novelId);
+    final ok = await getIt<MasiroRepository>()
+        .setCollected(novelId, collected: next);
+    if (!mounted) {
+      return;
+    }
+    if (!ok) {
+      context.localizations().operationFailed.toast();
+      return;
+    }
+    setState(() {
+      if (next) {
+        _collected.add(novelId);
+      } else {
+        _collected.remove(novelId);
+      }
+    });
+  }
+
   late final ScrollController _scrollController;
 
   @override
@@ -75,6 +101,9 @@ class _NovelListState extends State<NovelList> {
           brief: n.brief,
           meta: n.lastUpdated,
           updatedAt: n.lastUpdatedTime ?? '',
+          isCollected: _collected.contains(n.id),
+          onCollectPressed: () => _toggleCollect(n.id),
+          onLongPress: () => _toggleCollect(n.id),
           onTap: () => context.push(RoutePath.novel, extra: {'novelId': n.id}),
         );
       },

@@ -15,6 +15,9 @@ class NovelSummaryCard extends StatelessWidget {
     this.meta,
     this.updatedAt,
     this.onTap,
+    this.onLongPress,
+    this.isCollected = false,
+    this.onCollectPressed,
   });
 
   final String title;
@@ -28,6 +31,11 @@ class NovelSummaryCard extends StatelessWidget {
   /// 更新时间。
   final String? updatedAt;
   final VoidCallback? onTap;
+  final VoidCallback? onLongPress;
+
+  /// 是否已收藏（null 表示未知，不显示图标）。
+  final bool isCollected;
+  final VoidCallback? onCollectPressed;
 
   @override
   Widget build(BuildContext context) {
@@ -39,6 +47,7 @@ class NovelSummaryCard extends StatelessWidget {
       clipBehavior: Clip.hardEdge,
       child: InkWell(
         onTap: onTap,
+        onLongPress: onLongPress,
         child: Padding(
           padding: const EdgeInsets.all(10),
           child: Row(
@@ -109,6 +118,15 @@ class NovelSummaryCard extends StatelessWidget {
                   ],
                 ),
               ),
+              if (onCollectPressed != null)
+                IconButton(
+                  onPressed: onCollectPressed,
+                  icon: Icon(
+                    isCollected
+                        ? Icons.bookmark
+                        : Icons.bookmark_border_rounded,
+                  ),
+                ),
             ],
           ),
         ),

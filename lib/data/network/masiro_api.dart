@@ -30,6 +30,40 @@ class MasiroApi {
     return response.data ?? '';
   }
 
+  /// 收藏 / 取消收藏。
+  ///
+  /// 站点详情页里是 `<span class="btn-collect" data-nid>` + 隐藏的 `_token`，
+  /// 请求走 POST。这里先取 token，再依次尝试常见端点（容忍站点改名）。
+  static Future<bool> setCollected(int novelId, {required bool collected}) async {
+    final html = await fetchPlain('admin/novelView?novel_id=$novelId');
+    final token = RegExp(r'name="_token"\s+value="([^"]+)"').firstMatch(html)?.group(1) ??
+        RegExp(r'value="([^"]+)"\s+name="_token"').firstMatch(html)?.group(1) ??
+        '';
+    if (token.isEmpty) {
+      return false;
+    }
+    final paths = collected
+        ? ['admin/collectionNovel', 'admin/collectNovel']
+        : ['admin/cancelCollectionNovel', 'admin/uncollectNovel'];
+    for (final path in paths) {
+      try {
+        final response = await _dio.post(
+          path,
+          data: {'_token': token, 'novel_id': novelId},
+          options: Options(
+            headers: {'Referer': 'https://masiro.me/admin/novelView'},
+          ),
+        );
+        if (response.statusCode == 200) {
+          return true;
+        }
+      } catch (_) {
+        // 换下一个候选端点
+      }
+    }
+    return false;
+  }
+
   /// 随机推荐（首页第六个板块）。返回 `{"code":1,"data":[{...}]}`。
   static Future<List<RecentUpdateItem>> getRandomNovels() async {
     final response = await _dio.get(
