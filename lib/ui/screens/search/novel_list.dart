@@ -4,7 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:masiro/bloc/screen/search/search_screen_bloc.dart';
 import 'package:masiro/bloc/screen/search/search_screen_event.dart';
 import 'package:masiro/bloc/screen/search/search_screen_state.dart';
-import 'package:masiro/data/repository/masiro_repository.dart';
+import 'package:masiro/data/repository/collection_store.dart';
 import 'package:masiro/data/repository/model/novel.dart';
 import 'package:masiro/di/get_it.dart';
 import 'package:masiro/misc/context.dart';
@@ -31,28 +31,7 @@ class NovelList extends StatefulWidget {
 }
 
 class _NovelListState extends State<NovelList> {
-  /// 本次会话内收藏状态（未知的按未收藏显示）。
-  final _collected = <int>{};
-
-  Future<void> _toggleCollect(int novelId) async {
-    final next = !_collected.contains(novelId);
-    final ok = await getIt<MasiroRepository>()
-        .setCollected(novelId, collected: next);
-    if (!mounted) {
-      return;
-    }
-    if (!ok) {
-      context.localizations().operationFailed.toast();
-      return;
-    }
-    setState(() {
-      if (next) {
-        _collected.add(novelId);
-      } else {
-        _collected.remove(novelId);
-      }
-    });
-  }
+  final _store = CollectionStore();
 
   late final ScrollController _scrollController;
 
@@ -60,6 +39,19 @@ class _NovelListState extends State<NovelList> {
   void initState() {
     super.initState();
     _scrollController = ScrollController()..addListener(_onScroll);
+    _store.ensureLoaded();
+  }
+
+  Future<void> _toggleCollect(int novelId) async {
+    final ok = await _store.toggle(novelId);
+    if (!mounted) {
+      return;
+    }
+    if (!ok) {
+      context.localizations().operationFailed.toast();
+      return;
+    }
+    setState(() {});
   }
 
   @override
@@ -101,7 +93,7 @@ class _NovelListState extends State<NovelList> {
           brief: n.brief,
           meta: n.lastUpdated,
           updatedAt: n.lastUpdatedTime ?? '',
-          isCollected: _collected.contains(n.id),
+          isCollected: _store.contains(n.id),
           onCollectPressed: () => _toggleCollect(n.id),
           onLongPress: () => _toggleCollect(n.id),
           onTap: () => context.push(RoutePath.novel, extra: {'novelId': n.id}),
