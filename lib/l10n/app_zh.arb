@@ -124,5 +124,6 @@
   "tagFilter": "标签",
   "dumpFilterForm": "抓取筛选表单（调试）",
   "dumpRecentUpdates": "抓取最近更新（调试）",
-  "dumpFilterFormDone": "已抓取 {count} 项，见日志"
+  "dumpFilterFormDone": "已抓取 {count} 项，见日志",
+  "dumpHomeSections": "抓取首页板块（调试）"
 }

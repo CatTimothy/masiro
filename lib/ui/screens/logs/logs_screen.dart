@@ -212,6 +212,8 @@ class _LogsScreenState extends State<LogsScreen>
             _dump('filter');
           } else if (value == 'dumpRecent') {
             _dump('recent');
+          } else if (value == 'dumpHome') {
+            _dump('home');
           }
         },
         itemBuilder: (context) => [
@@ -227,6 +229,10 @@ class _LogsScreenState extends State<LogsScreen>
             PopupMenuItem(
               value: 'dumpRecent',
               child: Text(localizations.dumpRecentUpdates),
+            ),
+            PopupMenuItem(
+              value: 'dumpHome',
+              child: Text(localizations.dumpHomeSections),
             ),
           ],
         ],
@@ -431,9 +437,11 @@ class _LogsScreenState extends State<LogsScreen>
     final localizations = context.localizations();
     final repository = getIt<MasiroRepository>();
     try {
-      final count = kind == 'filter'
-          ? await repository.dumpFilterForm()
-          : await repository.dumpRecentUpdates();
+      final count = switch (kind) {
+        'filter' => await repository.dumpFilterForm(),
+        'home' => await repository.dumpHomeSections(),
+        _ => await repository.dumpRecentUpdates(),
+      };
       if (!mounted) {
         return;
       }

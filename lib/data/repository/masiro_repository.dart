@@ -114,11 +114,41 @@ class MasiroRepository {
     return response.code == 1 ? response.msg : throw Exception(response.msg);
   }
 
+  RecentUpdatesResponse? _recentUpdatesCache;
+  DateTime? _recentUpdatesAt;
+
   /// 首页：最近更新。
   ///
   /// `data` 是第一组（翻译）与第二组（原创），对应站点上的两个切换项。
-  Future<RecentUpdatesResponse> getRecentUpdates() async {
-    return MasiroApi.getRecentUpdates();
+  /// 缓存 60 秒：切换底部 tab 不会重复请求，下拉刷新时强制拉新。
+  Future<RecentUpdatesResponse> getRecentUpdates({
+    bool refresh = false,
+  }) async {
+    final cached = _recentUpdatesCache;
+    final at = _recentUpdatesAt;
+    if (!refresh &&
+        cached != null &&
+        at != null &&
+        DateTime.now().difference(at).inSeconds < 60) {
+      return cached;
+    }
+    final response = await MasiroApi.getRecentUpdates();
+    _recentUpdatesCache = response;
+    _recentUpdatesAt = DateTime.now();
+    return response;
+  }
+
+  /// 调试：抓取 /admin 首页，输出公告/推荐/论坛等板块附近的 HTML。
+  Future<int> dumpHomeSections() async {
+    final logger = getIt<Logger>();
+    final html = await MasiroApi.fetchPlain('https://masiro.me/admin');
+    logger.i('===== HOME SECTIONS (html=${html.length} bytes) =====');
+    for (final keyword in ['公告', '小说推荐', '论坛推荐', '随机推荐']) {
+      logger.i('--- 关键字：$keyword ---');
+      logger.i(htmlWindow(html, keyword, before: 200, after: 600));
+    }
+    logger.i('===== END HOME SECTIONS =====');
+    return html.length;
   }
 
   /// 调试：把「所有小说」页里标签输入框附近的 HTML 打出来。
