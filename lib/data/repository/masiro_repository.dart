@@ -14,8 +14,6 @@ import 'package:masiro/data/repository/model/novel_detail.dart';
 import 'package:masiro/data/repository/model/novel_filter.dart';
 import 'package:masiro/data/repository/model/paged_data.dart';
 import 'package:masiro/data/repository/model/profile.dart';
-import 'package:masiro/di/get_it.dart';
-import 'package:masiro/misc/filter_form_dump.dart';
 
 // TODO(qixiao): Create error handlers or interceptors to globally handle errors.
 
@@ -112,73 +110,6 @@ class MasiroRepository {
       csrfToken: csrfToken,
     );
     return response.code == 1 ? response.msg : throw Exception(response.msg);
-  }
-
-  /// 临时调试：抓页面 + 页面引用的 JS，把筛选相关线索写进日志。
-  Future<int> dumpFilterForm() async {
-    final logger = getIt<Logger>();
-    final html = await MasiroApi.fetchNovelsPageHtml();
-    final lines = summarizeFilterForm(html);
-    logger.i('===== FILTER FORM DUMP (${lines.length} fields, html=${html.length} bytes) =====');
-    for (final line in lines) {
-      logger.i(line);
-    }
-    logger.i('===== END FILTER FORM DUMP =====');
-
-    var hitCount = 0;
-    // 只抓站点自己的业务脚本（novels.js 最关键），跳过 jQuery/bootstrap/layui 等噪音
-    final sources = <String>{
-      for (final line in lines)
-        if (line.startsWith('SCRIPT_SRC '))
-          line.substring('SCRIPT_SRC '.length),
-    }.where((src) {
-      if (!src.contains('masiro.me/')) {
-        return false;
-      }
-      final path = Uri.parse(src).path;
-      if (!path.startsWith('/js/')) {
-        return false;
-      }
-      return !path.contains('/public/');
-    }).toList()
-      ..sort((a, b) {
-        // novels.js 排最前
-        int rank(String s) => s.contains('novels.js') ? 0 : 1;
-        return rank(a).compareTo(rank(b));
-      });
-
-    logger.i('===== SCRIPT HITS (${sources.length} scripts) =====');
-    for (final src in sources) {
-      // 原样使用页面里写的 URL（含 ?timestamp），否则站点会 404
-      final url = src.startsWith('http')
-          ? src
-          : 'https://masiro.me${src.startsWith('/') ? '' : '/'}$src';
-      try {
-        final js = await MasiroApi.fetchPlain(url);
-        logger.i('--- $url (${js.length} bytes) ---');
-        final hits = summarizeScriptHits(url, js);
-        for (final hit in hits) {
-          logger.i(hit);
-          hitCount++;
-        }
-        // novels.js 只有 10KB，整份打出来，避免关键字过滤漏掉参数拼接行
-        if (url.contains('novels.js')) {
-          logger.i('===== NOVELS.JS FULL DUMP =====');
-          final all = js.split('\n');
-          for (var i = 0; i < all.length && i < 400; i++) {
-            final line = all[i].trim();
-            if (line.isNotEmpty) {
-              logger.i('NJ${i + 1}: $line');
-            }
-          }
-          logger.i('===== END NOVELS.JS (${all.length} lines) =====');
-        }
-      } catch (e) {
-        logger.w('script fetch failed: $url ($e)');
-      }
-    }
-    logger.i('===== END SCRIPT HITS ($hitCount) =====');
-    return hitCount;
   }
 
   Future<Profile> getProfile() async {

@@ -125,11 +125,6 @@ class _ChapterContentScrollState extends State<ChapterContentScroll> {
     }
   }
 
-  void _jumpToReadPosition(ReadPosition position) {
-    final (index, alignment) = _positionToScrollItemIndexAndAlignment(position);
-    itemScrollController.jumpTo(index: index, alignment: alignment);
-  }
-
   void _onItemPositionsChange() {
     if (widget.onPositionChange == null) {
       return;

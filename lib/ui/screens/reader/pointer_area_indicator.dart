@@ -13,7 +13,7 @@ class PointerAreaIndicator extends StatelessWidget {
 
     final previous = Expanded(
       child: ColoredBox(
-        color: Colors.greenAccent.withOpacity(0.5),
+        color: Colors.greenAccent.withValues(alpha: 0.5),
         child: Center(
           child: Text(localizations.previousPage),
         ),
@@ -22,7 +22,7 @@ class PointerAreaIndicator extends StatelessWidget {
 
     final next = Expanded(
       child: ColoredBox(
-        color: Colors.orangeAccent.withOpacity(0.5),
+        color: Colors.orangeAccent.withValues(alpha: 0.5),
         child: Center(
           child: Text(localizations.nextPage),
         ),
@@ -36,7 +36,7 @@ class PointerAreaIndicator extends StatelessWidget {
           if (readingMode.isPage()) previous,
           Expanded(
             child: ColoredBox(
-              color: Colors.blueAccent.withOpacity(0.5),
+              color: Colors.blueAccent.withValues(alpha: 0.5),
               child: Center(
                 child: Text(localizations.menu),
               ),

@@ -11,20 +11,7 @@ import 'package:masiro/misc/url.dart';
 class MasiroApi {
   static final _dio = getIt<Dio>();
 
-  /// 临时调试用：按绝对路径抓取任意页面/脚本内容（带登录态）。
-  static Future<String> fetchPlain(String path) async {
-    final response = await _dio.get<String>(
-      path,
-      // 站点静态资源要求带 Referer，否则可能 404
-      options: Options(
-        responseType: ResponseType.plain,
-        headers: {'Referer': MasiroUrl.novelsUrl},
-      ),
-    );
-    return response.data ?? '';
-  }
-
-  /// 临时调试用：取回「所有小说」页 HTML（筛选表单在那一页）。
+  /// 取回「所有小说」页 HTML，用于解析筛选表单。
   static Future<String> fetchNovelsPageHtml() async {
     final response = await _dio.get<String>(
       'admin/novels',

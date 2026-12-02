@@ -120,8 +120,6 @@
   "filterOptions": "Filters",
   "filterAll": "All",
   "translatedWork": "Translation",
-  "dumpFilterForm": "Dump filter form (debug)",
-  "dumpFilterFormDone": "Dumped {count} fields, see logs",
   "sortBy": "Sort by",
   "tagFilter": "Tags"
 }

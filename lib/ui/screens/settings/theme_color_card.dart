@@ -136,7 +136,7 @@ class _ThemeColorDialogState extends State<_ThemeColorDialog> {
                 },
                 onColorChanged: (color) {
                   setState(() => pickerColor = color);
-                  widget.onThemeColorChanged(color.value);
+                  widget.onThemeColorChanged(color.toARGB32());
                 },
               ),
               const SizedBox(height: 12),

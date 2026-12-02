@@ -31,7 +31,10 @@ Future<String?> findChromeOnWindows() async {
         return path;
       }
     }
-  } catch (e) {}
+  } catch (e) {
+    // 探测失败是常见情况（未安装对应浏览器），只记录不抛出。
+    stderr.writeln('chrome lookup failed: $e');
+  }
 
   return null;
 }
@@ -49,7 +52,10 @@ Future<String?> findChromeOnMacOS() async {
         return '${paths.first}/Contents/MacOS/Google Chrome';
       }
     }
-  } catch (e) {}
+  } catch (e) {
+    // 探测失败是常见情况（未安装对应浏览器），只记录不抛出。
+    stderr.writeln('chrome lookup failed: $e');
+  }
 
   return null;
 }
