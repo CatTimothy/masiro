@@ -5,6 +5,30 @@
 /// 2. 脚本里的 ajax/fetch 目标地址
 /// 3. 含 tag / sort / status 等关键字的脚本片段
 /// 定位完成后本文件与入口一并删除。
+/// 从 JS 源码里挑出与筛选参数相关的行。
+List<String> summarizeScriptHits(String path, String js) {
+  final hits = <String>[];
+  for (final line in js.split('\n')) {
+    final lower = line.toLowerCase();
+    if (!lower.contains('tag') &&
+        !lower.contains('sort') &&
+        !lower.contains('status') &&
+        !lower.contains('loadmorenovels') &&
+        !lower.contains('novels?')) {
+      continue;
+    }
+    final text = line.trim();
+    if (text.isEmpty) {
+      continue;
+    }
+    hits.add('$path :: ${text.length > 240 ? '${text.substring(0, 240)}…' : text}');
+    if (hits.length >= 40) {
+      break;
+    }
+  }
+  return hits;
+}
+
 List<String> summarizeFilterForm(String html) {
   final lines = <String>[];
   final seen = <String>{};
@@ -45,6 +69,11 @@ List<String> summarizeFilterForm(String html) {
       continue;
     }
     add('SCRIPT ${body.replaceAll(RegExp(r'\s+'), ' ')}');
+  }
+
+  // 4) 页面引用的脚本地址，供上层继续抓取
+  for (final m in RegExp(r'<script[^>]*src="([^"]+)"').allMatches(html)) {
+    add('SCRIPT_SRC ${m.group(1)}');
   }
 
   return lines;

@@ -11,6 +11,15 @@ import 'package:masiro/misc/url.dart';
 class MasiroApi {
   static final _dio = getIt<Dio>();
 
+  /// 临时调试用：按绝对路径抓取任意页面/脚本内容（带登录态）。
+  static Future<String> fetchPlain(String path) async {
+    final response = await _dio.get<String>(
+      path,
+      options: Options(responseType: ResponseType.plain),
+    );
+    return response.data ?? '';
+  }
+
   /// 临时调试用：取回「所有小说」页 HTML（筛选表单在那一页）。
   static Future<String> fetchNovelsPageHtml() async {
     final response = await _dio.get<String>(

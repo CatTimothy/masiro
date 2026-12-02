@@ -88,17 +88,45 @@ class MasiroRepository {
     return response.code == 1 ? response.msg : throw Exception(response.msg);
   }
 
-  /// 临时调试：把站点筛选表单的字段写进日志，供定位筛选参数名。
+  /// 临时调试：抓页面 + 页面引用的 JS，把筛选相关线索写进日志。
   Future<int> dumpFilterForm() async {
+    final logger = getIt<Logger>();
     final html = await MasiroApi.fetchNovelsPageHtml();
     final lines = summarizeFilterForm(html);
-    final logger = getIt<Logger>();
     logger.i('===== FILTER FORM DUMP (${lines.length} fields, html=${html.length} bytes) =====');
     for (final line in lines) {
       logger.i(line);
     }
     logger.i('===== END FILTER FORM DUMP =====');
-    return lines.length;
+
+    // 继续抓同源脚本，在源码里找筛选参数
+    var hitCount = 0;
+    final sources = <String>{
+      for (final line in lines)
+        if (line.startsWith('SCRIPT_SRC '))
+          line.substring('SCRIPT_SRC '.length),
+    };
+    logger.i('===== SCRIPT HITS (${sources.length} scripts) =====');
+    for (final src in sources) {
+      if (src.startsWith('http') && !src.contains('masiro.me')) {
+        continue;
+      }
+      final path = src.startsWith('http')
+          ? Uri.parse(src).path.replaceFirst('/', '')
+          : src.replaceFirst('/', '');
+      try {
+        final js = await MasiroApi.fetchPlain(path);
+        final hits = summarizeScriptHits(path, js);
+        for (final hit in hits) {
+          logger.i(hit);
+          hitCount++;
+        }
+      } catch (_) {
+        logger.w('script fetch failed: $path');
+      }
+    }
+    logger.i('===== END SCRIPT HITS ($hitCount) =====');
+    return hitCount;
   }
 
   Future<Profile> getProfile() async {
