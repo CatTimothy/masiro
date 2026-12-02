@@ -37,6 +37,31 @@ NovelFilterOptions parseNovelFilterOptions(String html) {
     }
   }
 
+  // 排序选项在站点上是 <div class="nv-order" value="1">按收藏数排序</div> 这类
+  final orderElement = RegExp(
+    r'<(div|li|a|span|button)[^>]*class="([^"]*order[^"]*)"[^>]*>([^<]{1,20})<',
+    caseSensitive: false,
+  );
+  final orderElementValueFirst = RegExp(
+    r'<(div|li|a|span|button)[^>]*value="([^"]*)"[^>]*class="([^"]*order[^"]*)"[^>]*>([^<]{1,20})<',
+    caseSensitive: false,
+  );
+  for (final m in orderElement.allMatches(html)) {
+    final raw = m.group(0)!;
+    final value = _attr(raw, 'value');
+    final label = _cleanLabel(m.group(3)!);
+    if (value.isNotEmpty && label.isNotEmpty) {
+      orders.add(FilterOption(value: value, label: label));
+    }
+  }
+  for (final m in orderElementValueFirst.allMatches(html)) {
+    final value = m.group(2)!;
+    final label = _cleanLabel(m.group(4)!);
+    if (value.isNotEmpty && label.isNotEmpty) {
+      orders.add(FilterOption(value: value, label: label));
+    }
+  }
+
   return NovelFilterOptions(
     statuses: _dedupe(statuses),
     orders: _dedupe(orders),
