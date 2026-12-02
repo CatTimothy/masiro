@@ -2,42 +2,31 @@ import 'package:masiro/data/repository/model/novel_filter.dart';
 
 /// 从「所有小说」页 HTML 里解析筛选表单。
 ///
-/// 站点是 JS 渲染的，但筛选用的 `<input>`（带 class 与 value）本来就在 HTML 里，
-/// 因此直接读它们的 value 与相邻文字即可，不用猜参数取值。
+/// 站点是 JS 渲染的，但筛选用的 `<input>`（带 class 与 value）本来就在 HTML 里。
+/// 标签的写法在不同区块不完全一致（文字可能在 input 之后、包在 `<label>` 里，
+/// 也可能在 input 之前），所以这里前后都找一遍。
 NovelFilterOptions parseNovelFilterOptions(String html) {
   final statuses = <FilterOption>[];
   final orders = <FilterOption>[];
   final tags = <FilterTag>[];
 
-  // 形如 <input ... class="ck-t" ... value="12" ...>末日/废土
-  final inputPattern = RegExp(
-    r'<input([^>]*)>([^<]{0,40})',
-    multiLine: true,
-    caseSensitive: false,
-  );
-
-  String attr(String raw, String name) {
-    final m = RegExp('$name\\s*=\\s*"([^"]*)"', caseSensitive: false)
-        .firstMatch(raw);
-    return m?.group(1) ?? '';
-  }
+  final inputPattern = RegExp(r'<input([^>]*)>', caseSensitive: false);
 
   for (final match in inputPattern.allMatches(html)) {
     final raw = match.group(1) ?? '';
-    final classes = attr(raw, 'class').split(RegExp(r'\s+'));
-    final value = attr(raw, 'value');
-    final label = _cleanLabel(match.group(2) ?? '');
-    if (value.isEmpty || label.isEmpty) {
+    final classes = _attr(raw, 'class').split(RegExp(r'\s+'));
+    final value = _attr(raw, 'value');
+    if (value.isEmpty) {
+      continue;
+    }
+    final label = _labelAround(html, match.start, match.end);
+    if (label.isEmpty) {
       continue;
     }
 
     if (classes.contains('ck-t')) {
       tags.add(
-        FilterTag(
-          id: value,
-          name: label,
-          group: _groupOfLabel(html, match.start),
-        ),
+        FilterTag(id: value, name: label, group: _groupBefore(html, match.start)),
       );
     } else if (classes.contains('tag-status')) {
       statuses.add(FilterOption(value: value, label: label));
@@ -53,6 +42,43 @@ NovelFilterOptions parseNovelFilterOptions(String html) {
   );
 }
 
+String _attr(String raw, String name) {
+  final quoted = RegExp('$name\\s*=\\s*"([^"]*)"', caseSensitive: false)
+      .firstMatch(raw);
+  if (quoted != null) {
+    return quoted.group(1)!;
+  }
+  final single = RegExp("$name\\s*=\\s*'([^']*)'", caseSensitive: false)
+      .firstMatch(raw);
+  return single?.group(1) ?? '';
+}
+
+/// 先取 input 之后的文字（到最近的 `<` 为止，跳过一层标签），取不到再往前找。
+String _labelAround(String html, int start, int end) {
+  final after = html.substring(end, (end + 160).clamp(0, html.length));
+  final nextTag = after.indexOf('<');
+  if (nextTag > 0) {
+    final text = _cleanLabel(after.substring(0, nextTag));
+    if (text.isNotEmpty) {
+      return text;
+    }
+  }
+  // 形如 <label><input ...>名称</label> 或 <li>名称<input ...></li>
+  final afterStripped = _cleanLabel(
+    after.substring(0, after.indexOf('</label>') > 0 ? after.indexOf('</label>') : (nextTag > 0 ? after.length : 60)),
+  );
+  if (afterStripped.isNotEmpty && afterStripped.length <= 12) {
+    return afterStripped;
+  }
+  final before = html.substring((start - 160).clamp(0, start), start);
+  final lastGt = before.lastIndexOf('>');
+  final text = _cleanLabel(before.substring(lastGt + 1));
+  if (text.isNotEmpty && text.length <= 12) {
+    return text;
+  }
+  return '';
+}
+
 String _cleanLabel(String raw) {
   return raw
       .replaceAll(RegExp(r'<[^>]*>'), '')
@@ -60,11 +86,11 @@ String _cleanLabel(String raw) {
       .trim();
 }
 
-/// 用最近的「分组标题」给标签归类；解析不到就归到「其他」。
-String _groupOfLabel(String html, int offset) {
-  final before = html.substring(offset > 600 ? offset - 600 : 0, offset);
+/// 往上找最近的分组标题，用于把标签归类。
+String _groupBefore(String html, int offset) {
+  final before = html.substring((offset - 800).clamp(0, offset), offset);
   final matches = RegExp(
-    r'class="[^"]*group[^"]*"[^>]*>([^<]{1,12})<',
+    r'class="[^"]*(?:group|title|tag-name)[^"]*"[^>]*>([^<]{1,14})<',
     caseSensitive: false,
   ).allMatches(before).toList();
   if (matches.isEmpty) {
