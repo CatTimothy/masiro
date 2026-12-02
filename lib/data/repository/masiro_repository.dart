@@ -11,6 +11,7 @@ import 'package:masiro/data/repository/model/comment.dart';
 import 'package:masiro/data/repository/model/novel.dart';
 import 'package:logger/logger.dart';
 import 'package:masiro/data/repository/model/novel_detail.dart';
+import 'package:masiro/data/network/response/recent_updates_response.dart';
 import 'package:masiro/data/repository/model/novel_filter.dart';
 import 'package:masiro/data/repository/model/paged_data.dart';
 import 'package:masiro/data/repository/model/profile.dart';
@@ -112,6 +113,12 @@ class MasiroRepository {
       csrfToken: csrfToken,
     );
     return response.code == 1 ? response.msg : throw Exception(response.msg);
+  }
+
+  /// 首页：最近更新列表。
+  Future<List<RecentUpdateItem>> getRecentUpdates() async {
+    final response = await MasiroApi.getRecentUpdates();
+    return response.latestUpdates;
   }
 
   /// 调试：把「所有小说」页里标签输入框附近的 HTML 打出来。

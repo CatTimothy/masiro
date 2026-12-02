@@ -1,0 +1,66 @@
+/// 最近更新条目。
+class RecentUpdateItem {
+  const RecentUpdateItem({
+    required this.novelId,
+    required this.title,
+    required this.coverImage,
+    required this.chapterContent,
+    required this.updatedAt,
+    this.levelLimit = 0,
+  });
+
+  factory RecentUpdateItem.fromJson(Map<String, dynamic> json) {
+    return RecentUpdateItem(
+      novelId: json['id'] as int? ?? 0,
+      title: json['title'] as String? ?? '',
+      coverImage: json['cover_img'] as String? ?? '',
+      chapterContent: json['new_up_content'] as String? ?? '',
+      updatedAt: json['new_up_time'] as String? ?? '',
+      levelLimit: json['lv_limit'] as int? ?? 0,
+    );
+  }
+
+  final int novelId;
+  final String title;
+  final String coverImage;
+  final String chapterContent;
+  final String updatedAt;
+  final int levelLimit;
+}
+
+/// `admin/recentUpdates` 的响应。
+///
+/// 服务端返回 `{"code":1,"data":[[...], [...]]}`：`data` 是「数组的数组」，
+/// 每组一个板块，第一组即最近更新。
+class RecentUpdatesResponse {
+  const RecentUpdatesResponse({this.code = 0, this.msg = '', this.groups = const []});
+
+  factory RecentUpdatesResponse.fromJson(Map<String, dynamic> json) {
+    final raw = json['data'];
+    final groups = <List<RecentUpdateItem>>[];
+    if (raw is List) {
+      for (final group in raw) {
+        if (group is! List) {
+          continue;
+        }
+        groups.add([
+          for (final item in group)
+            if (item is Map<String, dynamic>) RecentUpdateItem.fromJson(item),
+        ]);
+      }
+    }
+    return RecentUpdatesResponse(
+      code: json['code'] as int? ?? 0,
+      msg: json['msg'] as String? ?? '',
+      groups: groups,
+    );
+  }
+
+  final int code;
+  final String msg;
+  final List<List<RecentUpdateItem>> groups;
+
+  /// 第一组：最近更新。
+  List<RecentUpdateItem> get latestUpdates =>
+      groups.isEmpty ? const [] : groups.first;
+}

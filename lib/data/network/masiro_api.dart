@@ -5,11 +5,21 @@ import 'package:masiro/data/network/response/novel_detail_response.dart';
 import 'package:masiro/data/network/response/paged_comment_response.dart';
 import 'package:masiro/data/network/response/paged_novel_response.dart';
 import 'package:masiro/data/network/response/profile_response.dart';
+import 'package:masiro/data/network/response/recent_updates_response.dart';
 import 'package:masiro/di/get_it.dart';
 import 'package:masiro/misc/url.dart';
 
 class MasiroApi {
   static final _dio = getIt<Dio>();
+
+  /// 最近更新（首页数据源）。
+  static Future<RecentUpdatesResponse> getRecentUpdates() async {
+    final response = await _dio.get(
+      MasiroUrl.recentUpdates,
+      options: Options(headers: {'Referer': MasiroUrl.adminUrl}),
+    );
+    return RecentUpdatesResponse.fromJson(response.data);
+  }
 
   /// 调试用：取回 recentUpdates 的原始响应，用于确认返回结构。
   static Future<String> fetchRecentUpdatesRaw() async {

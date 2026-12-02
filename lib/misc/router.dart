@@ -7,6 +7,7 @@ import 'package:masiro/ui/screens/about/about_screen.dart';
 import 'package:masiro/ui/screens/comments/comments_screen.dart';
 import 'package:masiro/ui/screens/error/error_screen.dart';
 import 'package:masiro/ui/screens/favorites/favorites_screen.dart';
+import 'package:masiro/ui/screens/home/home_screen.dart';
 import 'package:masiro/ui/screens/license/license_screen.dart';
 import 'package:masiro/ui/screens/licenses/licenses_screen.dart';
 import 'package:masiro/ui/screens/login/login_screen.dart';
@@ -143,7 +144,7 @@ final _applicationShellRoutes = ShellRoute(
   routes: <RouteBase>[
     GoRoute(
       path: RoutePath.home,
-      builder: (context, state) => const SearchScreen(),
+      builder: (context, state) => const HomeScreen(),
     ),
     GoRoute(
       path: RoutePath.favorites,
