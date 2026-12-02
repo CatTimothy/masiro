@@ -30,7 +30,9 @@ NovelFilterOptions parseNovelFilterOptions(String html) {
       );
     } else if (classes.contains('tag-status')) {
       statuses.add(FilterOption(value: value, label: label));
-    } else if (classes.any((c) => c.contains('order'))) {
+    } else if (classes.any((c) => c.contains('order')) ||
+        _attr(raw, 'name').contains('order') ||
+        _attr(raw, 'id').contains('order')) {
       orders.add(FilterOption(value: value, label: label));
     }
   }

@@ -128,6 +128,9 @@ class MasiroRepository {
     logger.i('===== CK-T RAW HTML (html=${html.length} bytes) =====');
     logger.i(window);
     logger.i('===== END CK-T RAW HTML =====');
+    logger.i('===== ORDER RAW HTML =====');
+    logger.i(htmlWindow(html, 'nv-order'));
+    logger.i('===== END ORDER RAW HTML =====');
     return window.length;
   }
 
