@@ -49,7 +49,7 @@ class FavoritesSearchScreen extends StatelessWidget {
 
   Widget _buildList(BuildContext context, List<Novel> novels) {
     if (novels.isEmpty) {
-      return Center(child: Text(context.localizations.noContentMessage));
+      return Center(child: Text(context.localizations().noContentMessage));
     }
     return EasyRefresh(
       onRefresh: () async {},
