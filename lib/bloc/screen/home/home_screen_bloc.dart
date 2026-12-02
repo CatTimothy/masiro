@@ -31,8 +31,18 @@ class HomeScreenBloc extends Bloc<HomeScreenEvent, HomeScreenState> {
     try {
       final response = await _repository.getRecentUpdates();
       final sections = await _repository.getHomeSections();
+      List<RecentUpdateItem> random = const [];
+      try {
+        random = await _repository.getRandomNovels();
+      } catch (_) {
+        random = const [];
+      }
       emit(
-        HomeScreenLoadedState(groups: response.groups, sections: sections),
+        HomeScreenLoadedState(
+          groups: response.groups,
+          sections: sections,
+          randomItems: random,
+        ),
       );
     } catch (e) {
       emit(HomeScreenErrorState(failure: toFailure(e)));

@@ -176,6 +176,11 @@ class MasiroRepository {
     return html.length;
   }
 
+  /// 首页：随机推荐。
+  Future<List<RecentUpdateItem>> getRandomNovels() async {
+    return MasiroApi.getRandomNovels();
+  }
+
   /// 调试：带 5 秒超时探测随机推荐与收藏接口，失败即跳过，绝不卡界面。
   Future<int> dumpProbe() async {
     final logger = getIt<Logger>();

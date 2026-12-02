@@ -30,6 +30,34 @@ class MasiroApi {
     return response.data ?? '';
   }
 
+  /// 随机推荐（首页第六个板块）。返回 `{"code":1,"data":[{...}]}`。
+  static Future<List<RecentUpdateItem>> getRandomNovels() async {
+    final response = await _dio.get(
+      'admin/randomNovel',
+      options: Options(headers: {'Referer': MasiroUrl.adminUrl}),
+    );
+    final data = response.data;
+    if (data is! Map<String, dynamic>) {
+      return const [];
+    }
+    final list = data['data'];
+    if (list is! List) {
+      return const [];
+    }
+    return [
+      for (final item in list)
+        if (item is Map<String, dynamic>)
+          RecentUpdateItem(
+            novelId: item['id'] as int? ?? 0,
+            title: item['title'] as String? ?? '',
+            coverImage: item['cover_img'] as String? ?? '',
+            chapterContent: item['new_up_content'] as String? ?? '',
+            updatedAt: '',
+            levelLimit: item['lv_limit'] as int? ?? 0,
+          ),
+    ];
+  }
+
   /// 取回 /admin 首页 HTML（首页板块数据在这里）。
   static Future<String> getAdminPageHtml() async {
     return fetchPlain('https://masiro.me/admin');

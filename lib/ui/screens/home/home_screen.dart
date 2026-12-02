@@ -66,6 +66,7 @@ class HomeScreen extends StatelessWidget {
       if (sections.announcements.isNotEmpty) localizations.announcement,
       if (sections.recommendations.isNotEmpty) localizations.novelRecommendation,
       if (sections.forums.isNotEmpty) localizations.forumRecommendation,
+      if (loaded.randomItems.isNotEmpty) localizations.randomRecommendation,
     ];
 
     return DefaultTabController(
@@ -135,6 +136,8 @@ class HomeScreen extends StatelessWidget {
                       ),
                     ],
                   ),
+                if (loaded.randomItems.isNotEmpty)
+                  _UpdateGrid(items: loaded.randomItems, original: false, showSeeMore: false),
                 if (sections.forums.isNotEmpty)
                   _SectionList(
                     children: [
@@ -167,7 +170,13 @@ class HomeScreen extends StatelessWidget {
 
 /// 3 列更新网格。
 class _UpdateGrid extends StatelessWidget {
-  const _UpdateGrid({required this.items, required this.original});
+  const _UpdateGrid({
+    required this.items,
+    required this.original,
+    this.showSeeMore = true,
+  });
+
+  final bool showSeeMore;
 
   final List<RecentUpdateItem> items;
 
@@ -209,7 +218,8 @@ class _UpdateGrid extends StatelessWidget {
                     ),
                   ),
                 ),
-                SliverToBoxAdapter(
+                if (showSeeMore)
+                  SliverToBoxAdapter(
                   child: Padding(
                     padding: const EdgeInsets.fromLTRB(12, 4, 12, 24),
                     child: OutlinedButton(

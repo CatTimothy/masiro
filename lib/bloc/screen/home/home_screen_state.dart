@@ -15,6 +15,7 @@ class HomeScreenLoadedState extends HomeScreenState {
     this.groups = const [],
     this.tabIndex = 0,
     this.sections = HomeSections.empty,
+    this.randomItems = const [],
   });
 
   /// 两组最近更新：0 = 翻译，1 = 原创。
@@ -26,6 +27,9 @@ class HomeScreenLoadedState extends HomeScreenState {
   /// 公告 / 小说推荐 / 论坛推荐。
   final HomeSections sections;
 
+  /// 随机推荐。
+  final List<RecentUpdateItem> randomItems;
+
   List<RecentUpdateItem> get items =>
       groups.isEmpty ? const [] : groups[tabIndex.clamp(0, groups.length - 1)];
 
@@ -33,10 +37,11 @@ class HomeScreenLoadedState extends HomeScreenState {
         groups: groups,
         tabIndex: tabIndex ?? this.tabIndex,
         sections: sections,
+        randomItems: randomItems,
       );
 
   @override
-  List<Object?> get props => [groups, tabIndex, sections];
+  List<Object?> get props => [groups, tabIndex, sections, randomItems];
 }
 
 class HomeScreenErrorState extends HomeScreenState {

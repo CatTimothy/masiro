@@ -133,5 +133,6 @@
   "seeMore": "查看更多",
   "forumRecommendation": "論壇推薦",
   "dumpCollectProbe": "抓取收藏/隨機介面（除錯）",
-  "dumpProbe": "安全探測介面（除錯）"
+  "dumpProbe": "安全探測介面（除錯）",
+  "randomRecommendation": "隨機推薦"
 }
