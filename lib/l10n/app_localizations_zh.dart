@@ -374,6 +374,15 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get languageEn => 'English';
+
+  @override
+  String get filterOptions => '筛选';
+
+  @override
+  String get filterAll => '全部';
+
+  @override
+  String get translatedWork => '译作';
 }
 
 /// The translations for Chinese, as used in Hong Kong, using the Han script (`zh_Hant_HK`).
@@ -746,6 +755,15 @@ class AppLocalizationsZhHantHk extends AppLocalizationsZh {
 
   @override
   String get languageEn => 'English';
+
+  @override
+  String get filterOptions => '篩選';
+
+  @override
+  String get filterAll => '全部';
+
+  @override
+  String get translatedWork => '譯作';
 }
 
 /// The translations for Chinese, as used in Taiwan, using the Han script (`zh_Hant_TW`).
@@ -1118,4 +1136,13 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
 
   @override
   String get languageEn => 'English';
+
+  @override
+  String get filterOptions => '篩選';
+
+  @override
+  String get filterAll => '全部';
+
+  @override
+  String get translatedWork => '譯作';
 }

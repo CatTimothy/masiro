@@ -4,8 +4,8 @@ import 'package:go_router/go_router.dart';
 import 'package:masiro/bloc/screen/search/search_screen_bloc.dart';
 import 'package:masiro/bloc/screen/search/search_screen_event.dart';
 import 'package:masiro/bloc/screen/search/search_screen_state.dart';
-import 'package:masiro/misc/context.dart';
 import 'package:masiro/l10n/app_localizations.dart';
+import 'package:masiro/misc/context.dart';
 import 'package:masiro/misc/router.dart';
 
 /// 首页顶部的「假搜索框」：点击后进入全屏的搜索输入页。
@@ -112,7 +112,7 @@ class SearchTopBar extends StatelessWidget {
 
   bool _matches(String option, bool? current) {
     return switch (option) {
-      'original' => current == true,
+      'original' => current ?? false,
       'translated' => current == false,
       _ => current == null,
     };

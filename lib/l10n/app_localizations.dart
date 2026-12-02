@@ -809,6 +809,24 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'English'**
   String get languageEn;
+
+  /// No description provided for @filterOptions.
+  ///
+  /// In zh, this message translates to:
+  /// **'筛选'**
+  String get filterOptions;
+
+  /// No description provided for @filterAll.
+  ///
+  /// In zh, this message translates to:
+  /// **'全部'**
+  String get filterAll;
+
+  /// No description provided for @translatedWork.
+  ///
+  /// In zh, this message translates to:
+  /// **'译作'**
+  String get translatedWork;
 }
 
 class _AppLocalizationsDelegate

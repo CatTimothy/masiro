@@ -379,4 +379,13 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get languageEn => 'English';
+
+  @override
+  String get filterOptions => 'Filters';
+
+  @override
+  String get filterAll => 'All';
+
+  @override
+  String get translatedWork => 'Translation';
 }
