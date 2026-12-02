@@ -22,6 +22,14 @@ class FavoritesRepository {
     return List.from(_cachedFavorites!);
   }
 
+  /// 在线搜索用户的收藏（keyword 传给 collection 接口）。
+  Future<List<Novel>> searchFavorites(String keyword) async {
+    if (keyword.trim().isEmpty) {
+      return getFavorites();
+    }
+    return _masiroRepository.getFavorites(keyword: keyword.trim());
+  }
+
   Future<List<Novel>> refreshFavorites() async {
     _cachedFavorites = await _masiroRepository.getFavorites();
     _needsRefresh = false;

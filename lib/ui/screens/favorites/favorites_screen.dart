@@ -23,6 +23,7 @@ class FavoritesScreen extends StatefulWidget {
 
 class _FavoritesScreenState extends State<FavoritesScreen> {
   late final EasyRefreshController _easyRefreshController;
+  final _searchController = TextEditingController();
 
   @override
   void initState() {
@@ -32,6 +33,7 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
 
   @override
   void dispose() {
+    _searchController.dispose();
     _easyRefreshController.dispose();
     super.dispose();
   }
@@ -106,6 +108,26 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
                 ),
               ],
             ),
+          ),
+        ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(12, 0, 12, 8),
+          child: TextField(
+            controller: _searchController,
+            textInputAction: TextInputAction.search,
+            decoration: InputDecoration(
+              hintText: localizations.searchHint,
+              prefixIcon: const Icon(Icons.search),
+              isDense: true,
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(24),
+                borderSide: BorderSide.none,
+              ),
+              filled: true,
+            ),
+            onSubmitted: (value) => context
+                .read<FavoritesScreenBloc>()
+                .add(FavoritesScreenSearched(keyword: value)),
           ),
         ),
         Expanded(child: _buildList(context, state, novels)),

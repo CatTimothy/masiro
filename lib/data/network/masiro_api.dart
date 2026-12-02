@@ -59,10 +59,15 @@ class MasiroApi {
   static Future<PagedNovelResponse> getPagedNovelCollection({
     required int page,
     int collection = 1,
+    String? keyword,
   }) async {
     final response = await _dio.get(
       MasiroUrl.loadMoreNovels,
-      queryParameters: {'page': page, 'collection': collection},
+      queryParameters: {
+        'page': page,
+        'collection': collection,
+        if (keyword != null && keyword.isNotEmpty) 'keyword': keyword,
+      },
       options: Options(headers: {'Referer': MasiroUrl.collectionUrl}),
     );
     return PagedNovelResponse.fromJson(response.data);

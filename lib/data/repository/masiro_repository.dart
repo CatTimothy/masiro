@@ -22,8 +22,11 @@ import 'package:masiro/misc/filter_form_dump.dart';
 
 @lazySingleton
 class MasiroRepository {
-  Future<List<Novel>> getFavorites() async {
-    final firstPage = await MasiroApi.getPagedNovelCollection(page: 1);
+  Future<List<Novel>> getFavorites({String? keyword}) async {
+    final firstPage = await MasiroApi.getPagedNovelCollection(
+      page: 1,
+      keyword: keyword,
+    );
     final total = firstPage.pages;
     if (total == 1) {
       return firstPage.novels.map(novelResponseToNovel).toList();
@@ -32,7 +35,10 @@ class MasiroRepository {
     // Fetch all pages if the total number is more than one.
     final List<Novel> allNovels = [];
     for (var number = 2; number <= total; number++) {
-      final nextPage = await MasiroApi.getPagedNovelCollection(page: number);
+      final nextPage = await MasiroApi.getPagedNovelCollection(
+        page: number,
+        keyword: keyword,
+      );
       allNovels.addAll(nextPage.novels.map(novelResponseToNovel));
     }
 
@@ -160,9 +166,9 @@ class MasiroRepository {
     final logger = getIt<Logger>();
     final html = await MasiroApi.fetchPlain('https://masiro.me/admin');
     logger.i('===== HOME SECTIONS (html=${html.length} bytes) =====');
-    for (final keyword in ['公告', '小说推荐', '论坛推荐', '随机推荐']) {
+    for (final keyword in ['随机推荐', '论坛推荐', 'recommends', 'forums']) {
       logger.i('--- 关键字：$keyword ---');
-      logger.i(htmlWindow(html, keyword, before: 200, after: 600));
+      logger.i(htmlWindow(html, keyword, before: 300, after: 1200));
     }
     logger.i('===== END HOME SECTIONS =====');
     return html.length;

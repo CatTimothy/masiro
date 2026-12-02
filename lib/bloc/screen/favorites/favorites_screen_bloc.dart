@@ -13,6 +13,7 @@ class FavoritesScreenBloc extends _FavoritesScreenBloc {
   FavoritesScreenBloc() : super(FavoritesScreenInitialState()) {
     on<FavoritesScreenRequested>(_onRequestFavoritesScreen);
     on<FavoritesScreenRefreshed>(_onRefreshFavoritesScreen);
+    on<FavoritesScreenSearched>(_onSearch);
   }
 
   Future<void> _onRequestFavoritesScreen(
@@ -33,6 +34,19 @@ class FavoritesScreenBloc extends _FavoritesScreenBloc {
   ) async {
     try {
       final favorites = await _favoritesRepository.refreshFavorites();
+      emit(FavoritesScreenLoadedState(novels: favorites));
+    } catch (e) {
+      emit(FavoritesScreenErrorState(failure: toFailure(e)));
+    }
+  }
+
+  Future<void> _onSearch(
+    FavoritesScreenSearched event,
+    Emitter<FavoritesScreenState> emit,
+  ) async {
+    try {
+      final favorites =
+          await _favoritesRepository.searchFavorites(event.keyword);
       emit(FavoritesScreenLoadedState(novels: favorites));
     } catch (e) {
       emit(FavoritesScreenErrorState(failure: toFailure(e)));

@@ -8,3 +8,12 @@ sealed class FavoritesScreenEvent extends Equatable {
 final class FavoritesScreenRequested extends FavoritesScreenEvent {}
 
 final class FavoritesScreenRefreshed extends FavoritesScreenEvent {}
+
+final class FavoritesScreenSearched extends FavoritesScreenEvent {
+  FavoritesScreenSearched({this.keyword = ''});
+
+  final String keyword;
+
+  @override
+  List<Object?> get props => [keyword];
+}
