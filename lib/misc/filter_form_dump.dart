@@ -46,5 +46,19 @@ List<String> summarizeFilterForm(String html) {
     add('DATA ${tag.group(1)}="${tag.group(2)}" text=${tag.group(3)!.trim()}');
   }
 
+  // 任意元素上的 name=
+  for (final m in RegExp(r'name="([^"]+)"').allMatches(html)) {
+    add('NAME ${m.group(1)}');
+  }
+
+  // 带查询串的链接：标签/排序常以 <a href="...?tag=xx"> 出现
+  for (final m in RegExp(r'href="([^"]*\?[^"]*)"').allMatches(html)) {
+    final href = m.group(1)!;
+    if (href.startsWith('#')) {
+      continue;
+    }
+    add('HREF $href');
+  }
+
   return lines;
 }

@@ -11,10 +11,10 @@ import 'package:masiro/misc/url.dart';
 class MasiroApi {
   static final _dio = getIt<Dio>();
 
-  /// 临时调试用：取回站点首页 HTML（含筛选表单），用于分析筛选参数。
-  static Future<String> fetchAdminPageHtml() async {
+  /// 临时调试用：取回「所有小说」页 HTML（筛选表单在那一页）。
+  static Future<String> fetchNovelsPageHtml() async {
     final response = await _dio.get<String>(
-      'admin',
+      'admin/novels',
       options: Options(responseType: ResponseType.plain),
     );
     return response.data ?? '';

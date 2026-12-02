@@ -90,7 +90,7 @@ class MasiroRepository {
 
   /// 临时调试：把站点筛选表单的字段写进日志，供定位筛选参数名。
   Future<int> dumpFilterForm() async {
-    final html = await MasiroApi.fetchAdminPageHtml();
+    final html = await MasiroApi.fetchNovelsPageHtml();
     final lines = summarizeFilterForm(html);
     final logger = getIt<Logger>();
     logger.i('===== FILTER FORM DUMP (${lines.length} fields, html=${html.length} bytes) =====');
