@@ -42,23 +42,31 @@ class MasiroApi {
     if (token.isEmpty) {
       return false;
     }
-    final paths = collected
-        ? ['admin/collectionNovel', 'admin/collectNovel']
-        : ['admin/cancelCollectionNovel', 'admin/uncollectNovel'];
-    for (final path in paths) {
+
+    final path = collected ? 'admin/collectNovel' : 'admin/uncollectNovel';
+    final options = Options(
+      headers: {
+        'Referer': 'https://masiro.me/admin/novelView?novel_id=$novelId',
+        'X-CSRF-TOKEN': token,
+      },
+      validateStatus: (status) => status != null && status < 500,
+    );
+
+    // 405 说明该路由不接受 POST，因此按「POST 表单 → GET 查询串」依次尝试。
+    final attempts = <Future<Response<dynamic>> Function()>[
+      () => _dio.post(path, data: {'_token': token, 'novel_id': novelId}, options: options),
+      () => _dio.get(path, queryParameters: {'novel_id': novelId, '_token': token}, options: options),
+    ];
+
+    for (final attempt in attempts) {
       try {
-        final response = await _dio.post(
-          path,
-          data: {'_token': token, 'novel_id': novelId},
-          options: Options(
-            headers: {'Referer': 'https://masiro.me/admin/novelView'},
-          ),
-        );
-        if (response.statusCode == 200) {
+        final response = await attempt().timeout(const Duration(seconds: 10));
+        final status = response.statusCode ?? 0;
+        if (status >= 200 && status < 400) {
           return true;
         }
       } catch (_) {
-        // 换下一个候选端点
+        // 尝试下一种方式
       }
     }
     return false;
