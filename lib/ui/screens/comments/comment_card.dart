@@ -76,7 +76,7 @@ class _CommentCardState extends State<CommentCard> {
                       customStylesBuilder: (element) {
                         if (element.localName == 'blockquote') {
                           final primary = colorScheme.primary;
-                          final color = '#${primary.value.toRadixString(16)}';
+                          final color = '#${primary.toARGB32().toRadixString(16)}';
                           return {
                             'border-left': '5px solid $color',
                             'margin': '0px',
