@@ -134,5 +134,6 @@
   "forumRecommendation": "Forum picks",
   "dumpCollectProbe": "Dump collect/random endpoints (debug)",
   "dumpProbe": "Safe endpoint probe (debug)",
-  "randomRecommendation": "Random"
+  "randomRecommendation": "Random",
+  "refresh": "Refresh"
 }

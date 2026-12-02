@@ -136,8 +136,6 @@ class HomeScreen extends StatelessWidget {
                       ),
                     ],
                   ),
-                if (loaded.randomItems.isNotEmpty)
-                  _UpdateGrid(items: loaded.randomItems, original: false, showSeeMore: false),
                 if (sections.forums.isNotEmpty)
                   _SectionList(
                     children: [
@@ -147,6 +145,13 @@ class HomeScreen extends StatelessWidget {
                         title: localizations.forumRecommendation,
                       ),
                     ],
+                  ),
+                if (loaded.randomItems.isNotEmpty)
+                  _UpdateGrid(
+                    items: loaded.randomItems,
+                    original: false,
+                    showSeeMore: false,
+                    showRefresh: true,
                   ),
               ],
             ),
@@ -174,9 +179,11 @@ class _UpdateGrid extends StatelessWidget {
     required this.items,
     required this.original,
     this.showSeeMore = true,
+    this.showRefresh = false,
   });
 
   final bool showSeeMore;
+  final bool showRefresh;
 
   final List<RecentUpdateItem> items;
 
@@ -218,6 +225,20 @@ class _UpdateGrid extends StatelessWidget {
                     ),
                   ),
                 ),
+                if (showRefresh)
+                  SliverToBoxAdapter(
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(12, 4, 12, 24),
+                      child: OutlinedButton.icon(
+                        onPressed: () =>
+                            context.read<HomeScreenBloc>().add(
+                              HomeScreenRefreshed(),
+                            ),
+                        icon: const Icon(Icons.refresh),
+                        label: Text(context.localizations().refresh),
+                      ),
+                    ),
+                  ),
                 if (showSeeMore)
                   SliverToBoxAdapter(
                   child: Padding(

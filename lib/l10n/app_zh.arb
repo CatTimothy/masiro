@@ -134,5 +134,6 @@
   "forumRecommendation": "论坛推荐",
   "dumpCollectProbe": "抓取收藏/随机接口（调试）",
   "dumpProbe": "安全探测接口（调试）",
-  "randomRecommendation": "随机推荐"
+  "randomRecommendation": "随机推荐",
+  "refresh": "刷新"
 }
