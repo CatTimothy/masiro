@@ -99,6 +99,7 @@ class MasiroRepository {
     }
     logger.i('===== END FILTER FORM DUMP =====');
 
+    var hitCount = 0;
     // 只抓站点自己的业务脚本（novels.js 最关键），跳过 jQuery/bootstrap/layui 等噪音
     final sources = <String>{
       for (final line in lines)
