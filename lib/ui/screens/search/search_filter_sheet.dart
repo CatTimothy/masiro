@@ -143,14 +143,14 @@ class _SearchFilterSheetState extends State<SearchFilterSheet> {
           ),
           ChoiceChip(
             label: Text(localizations.originalBook),
-            selected: _filter.original == true,
+            selected: _filter.original ?? false,
             onSelected: (_) => setState(
               () => _filter = _filter.copyWith(original: true),
             ),
           ),
           ChoiceChip(
             label: Text(localizations.translatedWork),
-            selected: _filter.original == false,
+            selected: !(_filter.original ?? true),
             onSelected: (_) => setState(
               () => _filter = _filter.copyWith(original: false),
             ),

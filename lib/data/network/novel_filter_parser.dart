@@ -63,10 +63,10 @@ String _cleanLabel(String raw) {
 /// 用最近的「分组标题」给标签归类；解析不到就归到「其他」。
 String _groupOfLabel(String html, int offset) {
   final before = html.substring(offset > 600 ? offset - 600 : 0, offset);
-  final matches = RegExp(r'class="[^"]*group[^"]*"[^>]*>([^<]{1,12})<',
-          caseSensitive: false)
-      .allMatches(before)
-      .toList();
+  final matches = RegExp(
+    r'class="[^"]*group[^"]*"[^>]*>([^<]{1,12})<',
+    caseSensitive: false,
+  ).allMatches(before).toList();
   if (matches.isEmpty) {
     return '';
   }
