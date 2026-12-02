@@ -6,7 +6,7 @@ name: release
 on:
   workflow_dispatch:
   push:
-    tags: ['v*']
+    tags: ['v1.*']
 
 env:
   FLUTTER_VERSION: '3.29.0'

@@ -15,5 +15,5 @@ final class FavoritesScreenSearched extends FavoritesScreenEvent {
   final String keyword;
 
   @override
-  List<Object?> get props => [keyword];
+  List<Object> get props => [keyword];
 }
