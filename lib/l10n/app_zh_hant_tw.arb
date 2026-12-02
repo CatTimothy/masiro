@@ -119,5 +119,7 @@
   "languageEn": "English",
   "filterOptions": "篩選",
   "filterAll": "全部",
-  "translatedWork": "譯作"
+  "translatedWork": "譯作",
+  "dumpFilterForm": "抓取篩選表單（除錯）",
+  "dumpFilterFormDone": "已抓取 {count} 個欄位，見日誌"
 }

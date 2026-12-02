@@ -1,4 +1,5 @@
 import 'package:injectable/injectable.dart';
+import 'package:logger/logger.dart';
 import 'package:masiro/data/network/masiro_api.dart';
 import 'package:masiro/data/repository/adapter/chapter_detail_response_adapter.dart';
 import 'package:masiro/data/repository/adapter/comment_response_adapter.dart';
@@ -11,6 +12,8 @@ import 'package:masiro/data/repository/model/novel.dart';
 import 'package:masiro/data/repository/model/novel_detail.dart';
 import 'package:masiro/data/repository/model/paged_data.dart';
 import 'package:masiro/data/repository/model/profile.dart';
+import 'package:masiro/di/get_it.dart';
+import 'package:masiro/misc/filter_form_dump.dart';
 
 // TODO(qixiao): Create error handlers or interceptors to globally handle errors.
 
@@ -83,6 +86,19 @@ class MasiroRepository {
       csrfToken: csrfToken,
     );
     return response.code == 1 ? response.msg : throw Exception(response.msg);
+  }
+
+  /// 临时调试：把站点筛选表单的字段写进日志，供定位筛选参数名。
+  Future<int> dumpFilterForm() async {
+    final html = await MasiroApi.fetchAdminPageHtml();
+    final lines = summarizeFilterForm(html);
+    final logger = getIt<Logger>();
+    logger.i('===== FILTER FORM DUMP (${lines.length} fields, html=${html.length} bytes) =====');
+    for (final line in lines) {
+      logger.i(line);
+    }
+    logger.i('===== END FILTER FORM DUMP =====');
+    return lines.length;
   }
 
   Future<Profile> getProfile() async {

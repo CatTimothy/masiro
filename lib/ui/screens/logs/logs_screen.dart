@@ -5,6 +5,8 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
+import 'package:masiro/data/network/failure_mapper.dart';
+import 'package:masiro/data/repository/masiro_repository.dart';
 import 'package:masiro/di/get_it.dart';
 import 'package:masiro/misc/context.dart';
 import 'package:masiro/misc/log.dart';
@@ -204,12 +206,19 @@ class _LogsScreenState extends State<LogsScreen>
         onSelected: (value) {
           if (value == 'clearAll') {
             _confirmClearAll();
+          } else if (value == 'dumpFilter') {
+            _dumpFilterForm();
           }
         },
         itemBuilder: (context) => [
           PopupMenuItem(
             value: 'clearAll',
             child: Text(localizations.clearAllLogs),
+          ),
+          // 临时调试入口：定位网站筛选参数名，定位完成即删除
+          PopupMenuItem(
+            value: 'dumpFilter',
+            child: Text(localizations.dumpFilterForm),
           ),
         ],
       ),
@@ -406,6 +415,23 @@ class _LogsScreenState extends State<LogsScreen>
     setState(_selectedIds.clear);
     _reload();
     localizations.logsDeleted.toast();
+  }
+
+  /// 临时调试：抓取站点筛选表单并写入日志。
+  Future<void> _dumpFilterForm() async {
+    final localizations = context.localizations();
+    try {
+      final count = await getIt<MasiroRepository>().dumpFilterForm();
+      if (!mounted) {
+        return;
+      }
+      localizations.dumpFilterFormDone(count).toast();
+    } catch (e) {
+      if (!mounted) {
+        return;
+      }
+      toFailure(e).localizedMessage(localizations).toast();
+    }
   }
 
   Future<void> _confirmClearAll() async {
