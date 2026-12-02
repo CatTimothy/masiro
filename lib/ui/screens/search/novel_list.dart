@@ -31,7 +31,7 @@ class NovelList extends StatefulWidget {
 }
 
 class _NovelListState extends State<NovelList> {
-  final _store = CollectionStore();
+  final _store = CollectionStore.instance;
 
   late final ScrollController _scrollController;
 
@@ -39,6 +39,7 @@ class _NovelListState extends State<NovelList> {
   void initState() {
     super.initState();
     _scrollController = ScrollController()..addListener(_onScroll);
+    _store.addListener(_onStoreChanged);
     _store.ensureLoaded();
   }
 
@@ -54,8 +55,15 @@ class _NovelListState extends State<NovelList> {
     setState(() {});
   }
 
+  void _onStoreChanged() {
+    if (mounted) {
+      setState(() {});
+    }
+  }
+
   @override
   void dispose() {
+    _store.removeListener(_onStoreChanged);
     _scrollController.removeListener(_onScroll);
     _scrollController.dispose();
     super.dispose();

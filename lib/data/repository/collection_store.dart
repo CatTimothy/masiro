@@ -6,6 +6,11 @@ import 'package:masiro/di/get_it.dart';
 ///
 /// 页面重建（比如重新搜索）时状态不丢；首次使用会从收藏列表拉一次真实数据。
 class CollectionStore extends ChangeNotifier {
+  CollectionStore._();
+
+  /// 全局单例：跨页面、跨搜索共享同一份收藏状态。
+  static final instance = CollectionStore._();
+
   final _repository = getIt<MasiroRepository>();
 
   final Set<int> _ids = {};
