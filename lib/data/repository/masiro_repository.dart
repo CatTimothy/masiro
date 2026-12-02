@@ -1,6 +1,7 @@
 import 'package:injectable/injectable.dart';
 import 'package:logger/logger.dart';
 import 'package:masiro/data/network/masiro_api.dart';
+import 'package:masiro/data/network/home_sections_parser.dart';
 import 'package:masiro/data/network/novel_filter_parser.dart';
 import 'package:masiro/data/network/response/recent_updates_response.dart';
 import 'package:masiro/data/repository/adapter/chapter_detail_response_adapter.dart';
@@ -136,6 +137,22 @@ class MasiroRepository {
     _recentUpdatesCache = response;
     _recentUpdatesAt = DateTime.now();
     return response;
+  }
+
+  HomeSections? _homeSectionsCache;
+
+  /// 首页：公告 / 小说推荐 / 论坛推荐（解析 /admin 页面）。
+  Future<HomeSections> getHomeSections({bool refresh = false}) async {
+    final cached = _homeSectionsCache;
+    if (cached != null && !refresh) {
+      return cached;
+    }
+    final html = await MasiroApi.getAdminPageHtml();
+    final sections = parseHomeSections(html);
+    if (!sections.isEmpty) {
+      _homeSectionsCache = sections;
+    }
+    return sections;
   }
 
   /// 调试：抓取 /admin 首页，输出公告/推荐/论坛等板块附近的 HTML。

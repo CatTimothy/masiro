@@ -1,0 +1,90 @@
+import 'package:masiro/misc/html_text.dart';
+
+/// 首页「公告」条目。
+class Announcement {
+  const Announcement({required this.title, required this.url});
+
+  final String title;
+  final String url;
+}
+
+/// 首页「小说推荐 / 论坛推荐」条目。
+class RecommendedItem {
+  const RecommendedItem({
+    required this.title,
+    required this.brief,
+    required this.url,
+  });
+
+  final String title;
+  final String brief;
+  final String url;
+}
+
+/// `/admin` 首页里除「最近更新」外的几个板块。
+class HomeSections {
+  const HomeSections({
+    this.announcements = const [],
+    this.recommendations = const [],
+    this.forums = const [],
+  });
+
+  static const empty = HomeSections();
+
+  final List<Announcement> announcements;
+  final List<RecommendedItem> recommendations;
+  final List<RecommendedItem> forums;
+
+  bool get isEmpty =>
+      announcements.isEmpty && recommendations.isEmpty && forums.isEmpty;
+}
+
+/// 从 `/admin` 页 HTML 解析公告 / 小说推荐 / 论坛推荐。
+HomeSections parseHomeSections(String html) {
+  final announcements = <Announcement>[
+    for (final m in RegExp(
+      r'<a href="(/admin/announcementPage\?ann_id=\d+)"><span>([^<]*)</span>',
+    ).allMatches(html))
+      Announcement(
+        url: m.group(1)!,
+        title: _clean(m.group(2)!),
+      ),
+  ];
+
+  List<RecommendedItem> parseBlock(String blockId) {
+    final window = _blockWindow(html, blockId);
+    if (window.isEmpty) {
+      return const [];
+    }
+    return [
+      for (final m in RegExp(
+        r'<a href="(/admin/(?:novelView\?novel_id|forum)[^"]*)"><div><span class="rec-title">([^<]*)</span>\s*<div class="rec-brief">([\s\S]*?)</div>',
+      ).allMatches(window))
+        RecommendedItem(
+          url: m.group(1)!,
+          title: _clean(m.group(2)!),
+          brief: stripHtmlText(m.group(3)!),
+        ),
+    ];
+  }
+
+  return HomeSections(
+    announcements: announcements,
+    recommendations: parseBlock('recommends'),
+    forums: parseBlock('forums'),
+  );
+}
+
+/// 截取 `<div id='xxx'>` 到下一个 `</div>` 之前的内容（够用即可）。
+String _blockWindow(String html, String id) {
+  final start = html.indexOf("id='$id'");
+  if (start < 0) {
+    return '';
+  }
+  final end = html.indexOf('</div>', start);
+  return end < 0 ? html.substring(start) : html.substring(start, end);
+}
+
+String _clean(String raw) {
+  return stripHtmlText(raw.replaceAll('&nbsp;', ' '));
+}

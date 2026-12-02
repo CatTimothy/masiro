@@ -30,7 +30,10 @@ class HomeScreenBloc extends Bloc<HomeScreenEvent, HomeScreenState> {
   ) async {
     try {
       final response = await _repository.getRecentUpdates();
-      emit(HomeScreenLoadedState(groups: response.groups));
+      final sections = await _repository.getHomeSections();
+      emit(
+        HomeScreenLoadedState(groups: response.groups, sections: sections),
+      );
     } catch (e) {
       emit(HomeScreenErrorState(failure: toFailure(e)));
     }

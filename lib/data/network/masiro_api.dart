@@ -30,6 +30,11 @@ class MasiroApi {
     return response.data ?? '';
   }
 
+  /// 取回 /admin 首页 HTML（首页板块数据在这里）。
+  static Future<String> getAdminPageHtml() async {
+    return fetchPlain('https://masiro.me/admin');
+  }
+
   /// 调试用：抓取任意页面/脚本内容（带登录态）。
   static Future<String> fetchPlain(String path) async {
     final response = await _dio.get<String>(

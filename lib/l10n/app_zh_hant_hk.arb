@@ -125,5 +125,7 @@
   "dumpFilterForm": "抓取篩選表單（除錯）",
   "dumpRecentUpdates": "抓取最近更新（除錯）",
   "dumpFilterFormDone": "已抓取 {count} 項，見日誌",
-  "dumpHomeSections": "抓取首頁板塊（除錯）"
+  "dumpHomeSections": "抓取首頁板塊（除錯）",
+  "announcement": "公告",
+  "novelRecommendation": "小說推薦"
 }

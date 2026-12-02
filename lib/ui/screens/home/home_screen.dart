@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'package:masiro/bloc/screen/home/home_screen_bloc.dart';
 import 'package:masiro/bloc/screen/home/home_screen_event.dart';
 import 'package:masiro/bloc/screen/home/home_screen_state.dart';
+import 'package:masiro/data/network/home_sections_parser.dart';
 import 'package:masiro/data/network/response/recent_updates_response.dart';
 import 'package:masiro/data/repository/model/search_request.dart';
 import 'package:masiro/misc/context.dart';
@@ -107,20 +108,9 @@ class HomeScreen extends StatelessWidget {
                           ),
                         ],
                       )
-                    : GridView.builder(
-                        padding: const EdgeInsets.all(12),
-                        gridDelegate:
-                            const SliverGridDelegateWithFixedCrossAxisCount(
-                          crossAxisCount: 3,
-                          crossAxisSpacing: 8,
-                          mainAxisSpacing: 8,
-                          childAspectRatio: 0.62,
-                        ),
-                        itemCount: state.items.length,
-                        itemBuilder: (context, index) {
-                          final item = state.items[index];
-                          return _UpdateTile(item: item);
-                        },
+                    : _HomeContent(
+                        items: state.items,
+                        sections: state.sections,
                       ),
               ),
           },
@@ -174,6 +164,114 @@ class _UpdateTile extends StatelessWidget {
             timeAgo(item.updatedAt),
             style: textTheme.labelSmall,
           ),
+        ],
+      ),
+    );
+  }
+}
+
+/// 首页内容：3 列更新网格 + 公告 + 小说推荐 + 论坛推荐。
+class _HomeContent extends StatelessWidget {
+  const _HomeContent({required this.items, required this.sections});
+
+  final List<RecentUpdateItem> items;
+  final HomeSections sections;
+
+  @override
+  Widget build(BuildContext context) {
+    final localizations = context.localizations();
+
+    return CustomScrollView(
+      slivers: [
+        SliverPadding(
+          padding: const EdgeInsets.all(12),
+          sliver: SliverGrid(
+            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+              crossAxisCount: 3,
+              crossAxisSpacing: 8,
+              mainAxisSpacing: 8,
+              childAspectRatio: 0.62,
+            ),
+            delegate: SliverChildBuilderDelegate(
+              (context, index) => _UpdateTile(item: items[index]),
+              childCount: items.length,
+            ),
+          ),
+        ),
+        if (sections.announcements.isNotEmpty)
+          SliverToBoxAdapter(
+            child: _SectionBlock(
+              title: localizations.announcement,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  for (final item in sections.announcements.take(5))
+                    Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 4),
+                      child: Text(
+                        item.title,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: Theme.of(context).textTheme.bodySmall,
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ),
+        if (sections.recommendations.isNotEmpty)
+          SliverToBoxAdapter(
+            child: _SectionBlock(
+              title: localizations.novelRecommendation,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  for (final item in sections.recommendations.take(4))
+                    Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 4),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            item.title,
+                            style: Theme.of(context).textTheme.titleSmall,
+                          ),
+                          if (item.brief.isNotEmpty)
+                            Text(
+                              item.brief,
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: Theme.of(context).textTheme.bodySmall,
+                            ),
+                        ],
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ),
+        const SliverToBoxAdapter(child: SizedBox(height: 16)),
+      ],
+    );
+  }
+}
+
+class _SectionBlock extends StatelessWidget {
+  const _SectionBlock({required this.title, required this.child});
+
+  final String title;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 8, 20, 8),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(title, style: Theme.of(context).textTheme.titleMedium),
+          const SizedBox(height: 6),
+          child,
         ],
       ),
     );

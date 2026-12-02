@@ -125,5 +125,7 @@
   "dumpFilterForm": "Dump filter form (debug)",
   "dumpRecentUpdates": "Dump recent updates (debug)",
   "dumpFilterFormDone": "Dumped {count} items, see logs",
-  "dumpHomeSections": "Dump home sections (debug)"
+  "dumpHomeSections": "Dump home sections (debug)",
+  "announcement": "Announcements",
+  "novelRecommendation": "Recommendations"
 }
