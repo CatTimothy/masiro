@@ -121,5 +121,8 @@
   "filterAll": "全部",
   "translatedWork": "譯作",
   "sortBy": "排序",
-  "tagFilter": "標籤"
+  "tagFilter": "標籤",
+  "dumpFilterForm": "抓取篩選表單（除錯）",
+  "dumpRecentUpdates": "抓取最近更新（除錯）",
+  "dumpFilterFormDone": "已抓取 {count} 項，見日誌"
 }

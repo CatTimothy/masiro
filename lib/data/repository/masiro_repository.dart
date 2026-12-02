@@ -10,7 +10,10 @@ import 'package:masiro/data/repository/model/chapter_detail.dart';
 import 'package:masiro/data/repository/model/comment.dart';
 import 'package:masiro/data/repository/model/novel.dart';
 import 'package:masiro/data/repository/model/novel_detail.dart';
+import 'package:logger/logger.dart';
 import 'package:masiro/data/repository/model/novel_filter.dart';
+import 'package:masiro/di/get_it.dart';
+import 'package:masiro/misc/filter_form_dump.dart';
 import 'package:masiro/data/repository/model/paged_data.dart';
 import 'package:masiro/data/repository/model/profile.dart';
 
@@ -109,6 +112,27 @@ class MasiroRepository {
       csrfToken: csrfToken,
     );
     return response.code == 1 ? response.msg : throw Exception(response.msg);
+  }
+
+  /// 调试：把「所有小说」页里标签输入框附近的 HTML 打出来。
+  Future<int> dumpFilterForm() async {
+    final logger = getIt<Logger>();
+    final html = await MasiroApi.fetchNovelsPageHtml();
+    final window = htmlWindow(html, 'ck-t');
+    logger.i('===== CK-T RAW HTML (html=${html.length} bytes) =====');
+    logger.i(window);
+    logger.i('===== END CK-T RAW HTML =====');
+    return window.length;
+  }
+
+  /// 调试：打印 recentUpdates 的原始响应（首页要用的接口）。
+  Future<int> dumpRecentUpdates() async {
+    final logger = getIt<Logger>();
+    final raw = await MasiroApi.fetchRecentUpdatesRaw();
+    logger.i('===== RECENT UPDATES RAW (${raw.length} chars) =====');
+    logger.i(raw.length > 3000 ? '${raw.substring(0, 3000)}…' : raw);
+    logger.i('===== END RECENT UPDATES =====');
+    return raw.length;
   }
 
   Future<Profile> getProfile() async {

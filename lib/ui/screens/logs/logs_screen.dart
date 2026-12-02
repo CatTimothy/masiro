@@ -5,7 +5,11 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
+import 'package:masiro/data/network/failure_mapper.dart';
+import 'package:masiro/data/repository/masiro_repository.dart';
 import 'package:masiro/di/get_it.dart';
+import 'package:masiro/misc/debug_tools.dart';
+import 'package:masiro/misc/failure_message.dart';
 import 'package:masiro/misc/context.dart';
 import 'package:masiro/misc/log.dart';
 import 'package:masiro/misc/toast.dart';
@@ -204,6 +208,10 @@ class _LogsScreenState extends State<LogsScreen>
         onSelected: (value) {
           if (value == 'clearAll') {
             _confirmClearAll();
+          } else if (value == 'dumpFilter') {
+            _dump('filter');
+          } else if (value == 'dumpRecent') {
+            _dump('recent');
           }
         },
         itemBuilder: (context) => [
@@ -211,6 +219,16 @@ class _LogsScreenState extends State<LogsScreen>
             value: 'clearAll',
             child: Text(localizations.clearAllLogs),
           ),
+          if (showDebugTools) ...[
+            PopupMenuItem(
+              value: 'dumpFilter',
+              child: Text(localizations.dumpFilterForm),
+            ),
+            PopupMenuItem(
+              value: 'dumpRecent',
+              child: Text(localizations.dumpRecentUpdates),
+            ),
+          ],
         ],
       ),
     ];
@@ -406,6 +424,26 @@ class _LogsScreenState extends State<LogsScreen>
     setState(_selectedIds.clear);
     _reload();
     localizations.logsDeleted.toast();
+  }
+
+  /// 调试入口：把站点原始数据写进日志。
+  Future<void> _dump(String kind) async {
+    final localizations = context.localizations();
+    final repository = getIt<MasiroRepository>();
+    try {
+      final count = kind == 'filter'
+          ? await repository.dumpFilterForm()
+          : await repository.dumpRecentUpdates();
+      if (!mounted) {
+        return;
+      }
+      localizations.dumpFilterFormDone(count).toast();
+    } catch (e) {
+      if (!mounted) {
+        return;
+      }
+      toFailure(e).localizedMessage(localizations).toast();
+    }
   }
 
   Future<void> _confirmClearAll() async {

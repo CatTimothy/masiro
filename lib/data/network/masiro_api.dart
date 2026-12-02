@@ -11,6 +11,15 @@ import 'package:masiro/misc/url.dart';
 class MasiroApi {
   static final _dio = getIt<Dio>();
 
+  /// 调试用：取回 recentUpdates 的原始响应，用于确认返回结构。
+  static Future<String> fetchRecentUpdatesRaw() async {
+    final response = await _dio.get<String>(
+      MasiroUrl.recentUpdates,
+      options: Options(responseType: ResponseType.plain),
+    );
+    return response.data ?? '';
+  }
+
   /// 取回「所有小说」页 HTML，用于解析筛选表单。
   static Future<String> fetchNovelsPageHtml() async {
     final response = await _dio.get<String>(
