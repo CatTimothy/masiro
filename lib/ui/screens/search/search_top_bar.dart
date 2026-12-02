@@ -14,7 +14,10 @@ import 'package:masiro/ui/screens/search/search_filter_sheet.dart';
 ///
 /// 不用 `SearchBar`/`SearchAnchor`，避免它在宽屏下把搜索视图停靠成半屏。
 class SearchTopBar extends StatelessWidget {
-  const SearchTopBar({super.key});
+  const SearchTopBar({super.key, this.keyword = ''});
+
+  /// 当前搜索关键词，空时显示提示文案。
+  final String keyword;
 
   @override
   Widget build(BuildContext context) {
@@ -55,7 +58,9 @@ class SearchTopBar extends StatelessWidget {
                 const SizedBox(width: 12),
                 Expanded(
                   child: Text(
-                    localizations.searchHint,
+                    keyword.isEmpty ? localizations.searchHint : keyword,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                     style: textTheme.bodyLarge,
                   ),
                 ),

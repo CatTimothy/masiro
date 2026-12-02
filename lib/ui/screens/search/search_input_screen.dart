@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:masiro/data/repository/model/novel_filter.dart';
-import 'package:masiro/data/repository/model/search_request.dart';
 import 'package:masiro/data/repository/preferences_repository.dart';
 import 'package:masiro/misc/context.dart';
+import 'package:masiro/misc/router.dart';
 import 'package:masiro/ui/screens/search/search_filter_sheet.dart';
 
 /// 全屏搜索输入页。
@@ -47,7 +47,10 @@ class _SearchInputScreenState extends State<SearchInputScreen> {
       context.pop();
       return;
     }
-    context.pop(SearchRequest(keyword: keyword, filter: _filter));
+    context.pushReplacement(
+      RoutePath.search,
+      extra: {'keyword': keyword, 'filter': _filter},
+    );
   }
 
   Future<void> _openFilter() async {
