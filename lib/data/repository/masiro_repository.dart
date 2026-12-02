@@ -127,7 +127,7 @@ class MasiroRepository {
   /// 首页：最近更新。
   ///
   /// `data` 是第一组（翻译）与第二组（原创），对应站点上的两个切换项。
-  /// 缓存 60 秒：切换底部 tab 不会重复请求，下拉刷新时强制拉新。
+  /// 缓存 5 分钟：切换底部 tab 不会重复请求，下拉刷新时强制拉新。
   Future<RecentUpdatesResponse> getRecentUpdates({
     bool refresh = false,
   }) async {
@@ -136,7 +136,7 @@ class MasiroRepository {
     if (!refresh &&
         cached != null &&
         at != null &&
-        DateTime.now().difference(at).inSeconds < 60) {
+        DateTime.now().difference(at).inSeconds < 300) {
       return cached;
     }
     final response = await MasiroApi.getRecentUpdates();

@@ -43,7 +43,8 @@ class HomeScreen extends StatelessWidget {
       return const Center(child: CircularProgressIndicator());
     }
     if (state is HomeScreenErrorState) {
-      return RefreshIndicator(
+      return EasyRefresh(
+        header: classicHeader(context),
         onRefresh: () async => bloc.add(HomeScreenRefreshed()),
         child: ListView(
           children: [
@@ -190,18 +191,27 @@ class _UpdateGrid extends StatelessWidget {
                 ),
               ],
             )
-          : GridView.builder(
-              padding: const EdgeInsets.all(12),
-              gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                crossAxisCount: 3,
-                crossAxisSpacing: 8,
-                mainAxisSpacing: 8,
-                childAspectRatio: 0.62,
-              ),
-              itemCount: items.length + 1,
-              itemBuilder: (context, index) {
-                if (index == items.length) {
-                  return Center(
+          : CustomScrollView(
+              slivers: [
+                SliverPadding(
+                  padding: const EdgeInsets.all(12),
+                  sliver: SliverGrid(
+                    gridDelegate:
+                        const SliverGridDelegateWithFixedCrossAxisCount(
+                      crossAxisCount: 3,
+                      crossAxisSpacing: 8,
+                      mainAxisSpacing: 8,
+                      childAspectRatio: 0.62,
+                    ),
+                    delegate: SliverChildBuilderDelegate(
+                      (context, index) => _UpdateTile(item: items[index]),
+                      childCount: items.length,
+                    ),
+                  ),
+                ),
+                SliverToBoxAdapter(
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(12, 4, 12, 24),
                     child: OutlinedButton(
                       onPressed: () => context.push(
                         RoutePath.search,
@@ -212,10 +222,9 @@ class _UpdateGrid extends StatelessWidget {
                       ),
                       child: Text(context.localizations().seeMore),
                     ),
-                  );
-                }
-                return _UpdateTile(item: items[index]);
-              },
+                  ),
+                ),
+              ],
             ),
     );
   }
