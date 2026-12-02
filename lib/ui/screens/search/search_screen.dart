@@ -48,7 +48,7 @@ class _SearchScreenState extends State<SearchScreen> {
                       builder: (context, state) => SearchTopBar(
                         keyword: state is SearchScreenLoadedState
                             ? state.keyword
-                            : '',
+                            : widget.initialKeyword,
                       ),
                     ),
                   ),
