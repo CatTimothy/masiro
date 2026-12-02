@@ -123,17 +123,24 @@ class MasiroRepository {
 
     logger.i('===== SCRIPT HITS (${sources.length} scripts) =====');
     for (final src in sources) {
-      final path = Uri.parse(src).path.replaceFirst('/', '');
+      // 原样使用页面里写的 URL（含 ?timestamp），否则站点会 404
+      final url = src.startsWith('http')
+          ? src
+          : 'https://masiro.me${src.startsWith('/') ? '' : '/'}$src';
       try {
-        final js = await MasiroApi.fetchPlain(path);
-        logger.i('--- $path (${js.length} bytes) ---');
-        final hits = summarizeScriptHits(path, js);
+        final js = await MasiroApi.fetchPlain(url);
+        logger.i('--- $url (${js.length} bytes) ---');
+        final hits = summarizeScriptHits(url, js);
         for (final hit in hits) {
           logger.i(hit);
           hitCount++;
         }
-      } catch (_) {
-        logger.w('script fetch failed: $path');
+        // 一个命中都没有时，吐前 1500 字符，避免白跑
+        if (hits.isEmpty && js.isNotEmpty) {
+          logger.i('RAW ${js.substring(0, js.length > 1500 ? 1500 : js.length)}');
+        }
+      } catch (e) {
+        logger.w('script fetch failed: $url ($e)');
       }
     }
     logger.i('===== END SCRIPT HITS ($hitCount) =====');

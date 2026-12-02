@@ -15,7 +15,11 @@ class MasiroApi {
   static Future<String> fetchPlain(String path) async {
     final response = await _dio.get<String>(
       path,
-      options: Options(responseType: ResponseType.plain),
+      // 站点静态资源要求带 Referer，否则可能 404
+      options: Options(
+        responseType: ResponseType.plain,
+        headers: {'Referer': MasiroUrl.novelsUrl},
+      ),
     );
     return response.data ?? '';
   }
