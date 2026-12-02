@@ -1,63 +1,50 @@
-/// 临时调试用：把站点筛选表单里的字段名/选项压缩成若干行日志。
+/// 临时调试用：从「所有小说」页的 HTML/脚本里挖出筛选相关的接口与数据。
 ///
-/// 用于确定「状态 / 标签 / 排序」这些筛选项对应的真实请求参数名。
-/// 定位完成后这个文件与入口都会删除。
+/// 站点筛选是 JS 渲染的，表单不在静态 HTML 里，因此这里重点抓：
+/// 1. 所有 `/admin/...` 链接
+/// 2. 脚本里的 ajax/fetch 目标地址
+/// 3. 含 tag / sort / status 等关键字的脚本片段
+/// 定位完成后本文件与入口一并删除。
 List<String> summarizeFilterForm(String html) {
   final lines = <String>[];
   final seen = <String>{};
 
   void add(String line) {
-    if (lines.length >= 400 || !seen.add(line)) {
+    final text = line.length > 300 ? '${line.substring(0, 300)}…' : line;
+    if (lines.length >= 200 || !seen.add(text)) {
       return;
     }
-    lines.add(line);
+    lines.add(text);
   }
 
-  // select 的 name 与它的 option 选项
-  for (final select in RegExp(
-    r'<select[^>]*name="([^"]+)"[^>]*>([\s\S]*?)</select>',
-  ).allMatches(html)) {
-    final name = select.group(1)!;
-    final options = RegExp(r'<option[^>]*value="([^"]*)"[^>]*>([^<]*)<')
-        .allMatches(select.group(2)!)
-        .map((m) => '${m.group(1)}=${m.group(2)!.trim()}')
-        .join(' | ');
-    add('SELECT $name -> $options');
+  // 1) 指向 admin 的链接
+  for (final m in RegExp(r'(?:href="|["\x27])((?:https?://masiro\.me)?/admin[^"\x27\s<>]*)')
+      .allMatches(html)) {
+    add('ADMIN_URL ${m.group(1)}');
   }
 
-  // 复选框 / 隐藏域：input 的 name + value
-  for (final input in RegExp(
-    r'<input[^>]*name="([^"]+)"[^>]*>',
+  // 2) 脚本里的 ajax / fetch 目标
+  for (final m in RegExp(
+    r'''(?:url\s*:\s*|\.(?:get|post|ajax)\(\s*|\bfetch\(\s*)["']([^"']+)["']''',
   ).allMatches(html)) {
-    final tag = input.group(0)!;
-    final name = input.group(1)!;
-    final value = RegExp(r'value="([^"]*)"').firstMatch(tag)?.group(1) ?? '';
-    final type = RegExp(r'type="([^"]*)"').firstMatch(tag)?.group(1) ?? 'text';
-    if (name == '_token' || name == '_method') {
+    add('AJAX_URL ${m.group(1)}');
+  }
+
+  // 3) 含关键字的内联脚本片段
+  for (final script in RegExp(r'<script[^>]*>([\s\S]*?)</script>')
+      .allMatches(html)) {
+    final body = script.group(1)!.trim();
+    if (body.isEmpty) {
       continue;
     }
-    add('INPUT[$type] $name = $value');
-  }
-
-  // 标签类筛选项常以 data-* 或链接形式出现
-  for (final tag in RegExp(
-    r'<(?:a|button|label)[^>]*data-([a-z-]+)="([^"]*)"[^>]*>([^<]{0,20})',
-  ).allMatches(html)) {
-    add('DATA ${tag.group(1)}="${tag.group(2)}" text=${tag.group(3)!.trim()}');
-  }
-
-  // 任意元素上的 name=
-  for (final m in RegExp(r'name="([^"]+)"').allMatches(html)) {
-    add('NAME ${m.group(1)}');
-  }
-
-  // 带查询串的链接：标签/排序常以 <a href="...?tag=xx"> 出现
-  for (final m in RegExp(r'href="([^"]*\?[^"]*)"').allMatches(html)) {
-    final href = m.group(1)!;
-    if (href.startsWith('#')) {
+    final lower = body.toLowerCase();
+    if (!lower.contains('tag') &&
+        !lower.contains('sort') &&
+        !lower.contains('status') &&
+        !lower.contains('novels')) {
       continue;
     }
-    add('HREF $href');
+    add('SCRIPT ${body.replaceAll(RegExp(r'\s+'), ' ')}');
   }
 
   return lines;
