@@ -60,21 +60,32 @@ class HomeScreen extends StatelessWidget {
       length: tabs.length,
       child: Column(
         children: [
-          Row(
-            children: [
-              Expanded(
-                child: TabBar(
-                  isScrollable: true,
-                  tabAlignment: TabAlignment.start,
-                  tabs: [for (final title in tabs) Tab(text: title)],
-                ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 8, 8, 0),
+            child: SizedBox(
+              height: 48,
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      localizations.lastUpdated,
+                      style: Theme.of(context).textTheme.titleLarge,
+                    ),
+                  ),
+                  IconButton(
+                    tooltip: localizations.searchHint,
+                    onPressed: () => _openSearch(context),
+                    icon: const Icon(Icons.search_rounded),
+                  ),
+                ],
               ),
-              IconButton(
-                tooltip: localizations.searchHint,
-                onPressed: () => _openSearch(context),
-                icon: const Icon(Icons.search_rounded),
-              ),
-            ],
+            ),
+          ),
+          TabBar(
+            isScrollable: true,
+            tabAlignment: TabAlignment.start,
+            dividerColor: Colors.transparent,
+            tabs: [for (final title in tabs) Tab(text: title)],
           ),
           Expanded(
             child: TabBarView(
