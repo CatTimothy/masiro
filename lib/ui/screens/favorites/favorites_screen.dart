@@ -6,6 +6,7 @@ import 'package:masiro/bloc/screen/favorites/favorites_screen_bloc.dart';
 import 'package:masiro/bloc/screen/favorites/favorites_screen_event.dart';
 import 'package:masiro/bloc/screen/favorites/favorites_screen_state.dart';
 import 'package:masiro/data/repository/model/novel.dart';
+import 'package:masiro/l10n/app_localizations.dart';
 import 'package:masiro/data/repository/model/search_request.dart';
 import 'package:masiro/misc/context.dart';
 import 'package:masiro/misc/easy_refresh.dart';
@@ -46,14 +47,11 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
           create: (_) => FavoritesScreenBloc()..add(FavoritesScreenRequested()),
           child: BlocBuilder<FavoritesScreenBloc, FavoritesScreenState>(
             builder: (context, state) {
-              switch (state) {
-                case FavoritesScreenInitialState():
-                  return const Center(child: CircularProgressIndicator());
-                case FavoritesScreenErrorState():
-                  return buildErrorBody(context, state);
-                case FavoritesScreenLoadedState():
-                  return buildBody(context, state);
-              }
+              return switch (state) {
+                FavoritesScreenInitialState() => buildLoadingBody(context),
+                FavoritesScreenErrorState() => buildErrorBody(context, state),
+                FavoritesScreenLoadedState() => buildBody(context, state),
+              };
             },
           ),
         ),
@@ -89,6 +87,41 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
     );
   }
 
+  /// 首次加载：保留标题与搜索入口，仅内容区显示进度。
+  Widget buildLoadingBody(BuildContext context) {
+    final localizations = context.localizations();
+    return Column(
+      children: [
+        _buildHeader(context, localizations),
+        const Expanded(child: Center(child: CircularProgressIndicator())),
+      ],
+    );
+  }
+
+  Widget _buildHeader(BuildContext context, AppLocalizations localizations) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 8, 8, 8),
+      child: SizedBox(
+        height: 48,
+        child: Row(
+          children: [
+            Expanded(
+              child: Text(
+                localizations.favorites,
+                style: Theme.of(context).textTheme.titleLarge,
+              ),
+            ),
+            IconButton(
+              tooltip: localizations.searchHint,
+              onPressed: () => _openSearch(context),
+              icon: const Icon(Icons.search_rounded),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   Future<void> _openSearch(BuildContext context) async {
     final request = await context.push<SearchRequest>(
       RoutePath.searchInput,
@@ -107,27 +140,7 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
     final novels = state.novels;
     return Column(
       children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(20, 8, 8, 8),
-          child: SizedBox(
-            height: 48,
-            child: Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    localizations.favorites,
-                    style: Theme.of(context).textTheme.titleLarge,
-                  ),
-                ),
-                IconButton(
-                  tooltip: localizations.searchHint,
-                  onPressed: () => _openSearch(context),
-                  icon: const Icon(Icons.search_rounded),
-                ),
-              ],
-            ),
-          ),
-        ),
+        _buildHeader(context, localizations),
         Expanded(child: _buildList(context, state, novels)),
       ],
     );

@@ -6,8 +6,6 @@ import 'package:masiro/bloc/screen/home/home_screen_bloc.dart';
 import 'package:masiro/bloc/screen/home/home_screen_event.dart';
 import 'package:masiro/bloc/screen/home/home_screen_state.dart';
 import 'package:masiro/data/network/home_sections_parser.dart';
-import 'package:masiro/data/repository/model/novel_filter.dart';
-import 'package:masiro/data/repository/model/search_request.dart';
 import 'package:masiro/data/network/response/recent_updates_response.dart';
 import 'package:masiro/data/repository/model/search_request.dart';
 import 'package:masiro/misc/context.dart';
@@ -18,7 +16,7 @@ import 'package:masiro/misc/url.dart';
 import 'package:masiro/ui/widgets/cached_image.dart';
 import 'package:masiro/ui/widgets/error_message.dart';
 
-/// 首页：最近更新列表，右上角可进入搜索。
+/// 首页：最近更新（翻译/原创）+ 公告 + 小说推荐 + 论坛推荐，横向可滑。
 class HomeScreen extends StatelessWidget {
   const HomeScreen({super.key});
 
@@ -36,6 +34,102 @@ class HomeScreen extends StatelessWidget {
     );
   }
 
+  Widget _buildBody(BuildContext context, HomeScreenState state) {
+    final localizations = context.localizations();
+    final bloc = context.read<HomeScreenBloc>();
+
+    if (state is HomeScreenInitialState) {
+      return const Center(child: CircularProgressIndicator());
+    }
+    if (state is HomeScreenErrorState) {
+      return ErrorMessage(failure: state.failure);
+    }
+
+    final loaded = state as HomeScreenLoadedState;
+    final sections = loaded.sections;
+
+    final tabs = <String>[
+      localizations.translatedWork,
+      localizations.originalBook,
+      if (sections.announcements.isNotEmpty) localizations.announcement,
+      if (sections.recommendations.isNotEmpty) localizations.novelRecommendation,
+      if (sections.forums.isNotEmpty) localizations.forumRecommendation,
+    ];
+
+    return DefaultTabController(
+      length: tabs.length,
+      child: Column(
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: TabBar(
+                  isScrollable: true,
+                  tabAlignment: TabAlignment.start,
+                  tabs: [for (final title in tabs) Tab(text: title)],
+                ),
+              ),
+              IconButton(
+                tooltip: localizations.searchHint,
+                onPressed: () => _openSearch(context),
+                icon: const Icon(Icons.search_rounded),
+              ),
+            ],
+          ),
+          Expanded(
+            child: TabBarView(
+              children: [
+                _UpdateGrid(items: loaded.groups.isEmpty ? const [] : loaded.groups[0]),
+                _UpdateGrid(items: loaded.groups.length > 1 ? loaded.groups[1] : const []),
+                if (sections.announcements.isNotEmpty)
+                  _SectionList(
+                    children: [
+                      for (final item in sections.announcements)
+                        _LinkRow(
+                          title: item.title,
+                          onTap: () => context.push(
+                            RoutePath.webView,
+                            extra: {
+                              'url': 'https://masiro.me${item.url}',
+                              'title': localizations.announcement,
+                            },
+                          ),
+                        ),
+                      _SeeMoreButton(
+                        url: 'https://masiro.me/admin/announcementListShow',
+                        title: localizations.announcement,
+                      ),
+                    ],
+                  ),
+                if (sections.recommendations.isNotEmpty)
+                  _SectionList(
+                    children: [
+                      for (final item in sections.recommendations)
+                        _RecommendRow(item: item),
+                      _SeeMoreButton(
+                        url: 'https://masiro.me/admin/novels',
+                        title: localizations.novelRecommendation,
+                      ),
+                    ],
+                  ),
+                if (sections.forums.isNotEmpty)
+                  _SectionList(
+                    children: [
+                      for (final item in sections.forums) _RecommendRow(item: item),
+                      _SeeMoreButton(
+                        url: 'https://masiro.me/admin/forumList?type=2',
+                        title: localizations.forumRecommendation,
+                      ),
+                    ],
+                  ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   Future<void> _openSearch(BuildContext context) async {
     final request = await context.push<SearchRequest>(RoutePath.searchInput);
     if (request == null || !context.mounted) {
@@ -46,84 +140,46 @@ class HomeScreen extends StatelessWidget {
       extra: {'keyword': request.keyword, 'filter': request.filter},
     );
   }
+}
 
-  Widget _buildBody(BuildContext context, HomeScreenState state) {
-    final localizations = context.localizations();
+/// 3 列更新网格。
+class _UpdateGrid extends StatelessWidget {
+  const _UpdateGrid({required this.items});
+
+  final List<RecentUpdateItem> items;
+
+  @override
+  Widget build(BuildContext context) {
     final bloc = context.read<HomeScreenBloc>();
-
-    return Column(
-      children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(20, 8, 8, 8),
-          child: Row(
-            children: [
-              Expanded(
-                child: Text(
-                  localizations.lastUpdated,
-                  style: Theme.of(context).textTheme.titleLarge,
-                ),
-              ),
-              if (state is HomeScreenLoadedState && state.groups.length > 1)
-                SegmentedButton<int>(
-                  segments: [
-                    ButtonSegment(
-                      value: 0,
-                      label: Text(localizations.translatedWork),
-                    ),
-                    ButtonSegment(
-                      value: 1,
-                      label: Text(localizations.originalBook),
-                    ),
-                  ],
-                  selected: {state.tabIndex},
-                  showSelectedIcon: false,
-                  onSelectionChanged: (values) => bloc.add(
-                    HomeScreenTabChanged(tabIndex: values.first),
+    return EasyRefresh(
+      header: classicHeader(context),
+      onRefresh: () async => bloc.add(HomeScreenRefreshed()),
+      child: items.isEmpty
+          ? ListView(
+              children: [
+                SizedBox(
+                  height: 300,
+                  child: Center(
+                    child: Text(context.localizations().noContentMessage),
                   ),
                 ),
-              IconButton(
-                tooltip: localizations.searchHint,
-                onPressed: () => _openSearch(context),
-                icon: const Icon(Icons.search_rounded),
+              ],
+            )
+          : GridView.builder(
+              padding: const EdgeInsets.all(12),
+              gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                crossAxisCount: 3,
+                crossAxisSpacing: 8,
+                mainAxisSpacing: 8,
+                childAspectRatio: 0.62,
               ),
-            ],
-          ),
-        ),
-        Expanded(
-          child: switch (state) {
-            HomeScreenInitialState() =>
-              const Center(child: CircularProgressIndicator()),
-            HomeScreenErrorState() => ErrorMessage(failure: state.failure),
-            HomeScreenLoadedState() => EasyRefresh(
-                header: classicHeader(context),
-                onRefresh: () async {
-                  bloc.add(HomeScreenRefreshed());
-                },
-                child: state.items.isEmpty
-                    ? ListView(
-                        children: [
-                          SizedBox(
-                            height: 300,
-                            child: Center(
-                              child: Text(localizations.noContentMessage),
-                            ),
-                          ),
-                        ],
-                      )
-                    : _HomeContent(
-                        items: state.items,
-                        sections: state.sections,
-                        tabIndex: state.tabIndex,
-                      ),
-              ),
-          },
-        ),
-      ],
+              itemCount: items.length,
+              itemBuilder: (context, index) => _UpdateTile(item: items[index]),
+            ),
     );
   }
 }
 
-/// 3 列网格里的更新卡片：封面 + 章节 + 相对时间。
 class _UpdateTile extends StatelessWidget {
   const _UpdateTile({required this.item});
 
@@ -163,157 +219,97 @@ class _UpdateTile extends StatelessWidget {
             style: textTheme.bodySmall,
           ),
           const SizedBox(height: 2),
-          Text(
-            timeAgo(item.updatedAt),
-            style: textTheme.labelSmall,
-          ),
+          Text(timeAgo(item.updatedAt), style: textTheme.labelSmall),
         ],
       ),
     );
   }
 }
 
-/// 首页内容：3 列更新网格 + 公告 + 小说推荐 + 论坛推荐。
-class _HomeContent extends StatelessWidget {
-  const _HomeContent({
-    required this.items,
-    required this.sections,
-    required this.tabIndex,
-  });
+class _SectionList extends StatelessWidget {
+  const _SectionList({required this.children});
 
-  final List<RecentUpdateItem> items;
-  final HomeSections sections;
-  final int tabIndex;
+  final List<Widget> children;
 
   @override
   Widget build(BuildContext context) {
-    final localizations = context.localizations();
-
-    return CustomScrollView(
-      slivers: [
-        SliverPadding(
-          padding: const EdgeInsets.all(12),
-          sliver: SliverGrid(
-            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-              crossAxisCount: 3,
-              crossAxisSpacing: 8,
-              mainAxisSpacing: 8,
-              childAspectRatio: 0.62,
-            ),
-            delegate: SliverChildBuilderDelegate(
-              (context, index) => _UpdateTile(item: items[index]),
-              childCount: items.length,
-            ),
-          ),
-        ),
-        SliverToBoxAdapter(
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 12),
-            child: OutlinedButton(
-              onPressed: () => context.push(
-                RoutePath.search,
-                extra: {
-                  'keyword': '',
-                  'filter': NovelFilter(original: tabIndex == 1),
-                },
-              ),
-              child: Text(localizations.seeMore),
-            ),
-          ),
-        ),
-        if (sections.announcements.isNotEmpty)
-          SliverToBoxAdapter(
-            child: _SectionBlock(
-              title: localizations.announcement,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  for (final item in sections.announcements.take(5))
-                    InkWell(
-                      onTap: () => context.push(
-                        RoutePath.webView,
-                        extra: {
-                          'url': 'https://masiro.me${item.url}',
-                          'title': localizations.announcement,
-                        },
-                      ),
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(vertical: 6),
-                        child: Text(
-                          item.title,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: Theme.of(context).textTheme.bodySmall,
-                        ),
-                      ),
-                    ),
-                ],
-              ),
-            ),
-          ),
-        if (sections.recommendations.isNotEmpty)
-          SliverToBoxAdapter(
-            child: _SectionBlock(
-              title: localizations.novelRecommendation,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  for (final item in sections.recommendations.take(4))
-                    InkWell(
-                      onTap: () => context.push(
-                        RoutePath.webView,
-                        extra: {
-                          'url': 'https://masiro.me${item.url}',
-                          'title': item.title,
-                        },
-                      ),
-                      child: Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 4),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            item.title,
-                            style: Theme.of(context).textTheme.titleSmall,
-                          ),
-                          if (item.brief.isNotEmpty)
-                            Text(
-                              item.brief,
-                              maxLines: 2,
-                              overflow: TextOverflow.ellipsis,
-                              style: Theme.of(context).textTheme.bodySmall,
-                            ),
-                        ],
-                      ),
-                      ),
-                    ),
-                ],
-              ),
-            ),
-          ),
-        const SliverToBoxAdapter(child: SizedBox(height: 16)),
-      ],
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+      children: children,
     );
   }
 }
 
-class _SectionBlock extends StatelessWidget {
-  const _SectionBlock({required this.title, required this.child});
+class _LinkRow extends StatelessWidget {
+  const _LinkRow({required this.title, required this.onTap});
 
   final String title;
-  final Widget child;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return InkWell(
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 8),
+        child: Text(title, style: Theme.of(context).textTheme.bodyMedium),
+      ),
+    );
+  }
+}
+
+class _RecommendRow extends StatelessWidget {
+  const _RecommendRow({required this.item});
+
+  final RecommendedItem item;
+
+  @override
+  Widget build(BuildContext context) {
+    final textTheme = Theme.of(context).textTheme;
+    return InkWell(
+      onTap: () => context.push(
+        RoutePath.webView,
+        extra: {'url': 'https://masiro.me${item.url}', 'title': item.title},
+      ),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 8),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(item.title, style: textTheme.titleSmall),
+            if (item.brief.isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.only(top: 2),
+                child: Text(
+                  item.brief,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: textTheme.bodySmall,
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _SeeMoreButton extends StatelessWidget {
+  const _SeeMoreButton({required this.url, required this.title});
+
+  final String url;
+  final String title;
 
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 8, 20, 8),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(title, style: Theme.of(context).textTheme.titleMedium),
-          const SizedBox(height: 6),
-          child,
-        ],
+      padding: const EdgeInsets.only(top: 12),
+      child: OutlinedButton(
+        onPressed: () => context.push(
+          RoutePath.webView,
+          extra: {'url': url, 'title': title},
+        ),
+        child: Text(context.localizations().seeMore),
       ),
     );
   }
