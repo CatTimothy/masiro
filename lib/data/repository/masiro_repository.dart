@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:injectable/injectable.dart';
 import 'package:logger/logger.dart';
 import 'package:masiro/data/network/masiro_api.dart';
@@ -172,6 +174,47 @@ class MasiroRepository {
     }
     logger.i('===== END HOME SECTIONS =====');
     return html.length;
+  }
+
+  /// 调试：带 5 秒超时探测随机推荐与收藏接口，失败即跳过，绝不卡界面。
+  Future<int> dumpProbe() async {
+    final logger = getIt<Logger>();
+    logger.i('===== SAFE PROBE START =====');
+    const candidates = <String>[
+      'admin/randomNovels',
+      'admin/randomNovel',
+      'admin/getRandomNovels',
+      'admin/novels/random',
+      'admin/random',
+      'admin/novelRank',
+      'admin/loadMoreNovels?page=1&random=1',
+    ];
+    for (final path in candidates) {
+      final started = DateTime.now();
+      try {
+        final body = await MasiroApi.fetchPlain(path)
+            .timeout(const Duration(seconds: 5));
+        final ms = DateTime.now().difference(started).inMilliseconds;
+        logger.i(
+          '[$path] ${body.length} chars ${ms}ms'
+          '${body.isEmpty ? '' : ' · ${body.substring(0, body.length > 160 ? 160 : body.length)}'}',
+        );
+      } catch (e) {
+        logger.w('[$path] failed: $e');
+      }
+    }
+    try {
+      final detail = await MasiroApi.fetchPlain('admin/novelView?novel_id=1237')
+          .timeout(const Duration(seconds: 8));
+      for (final keyword in ['收藏', 'collection', 'csrf']) {
+        logger.i('--- 详情页：$keyword ---');
+        logger.i(htmlWindow(detail, keyword, before: 150, after: 300));
+      }
+    } catch (e) {
+      logger.w('novelView probe failed: $e');
+    }
+    logger.i('===== SAFE PROBE END =====');
+    return 0;
   }
 
   /// 调试：把「所有小说」页里标签输入框附近的 HTML 打出来。

@@ -132,5 +132,6 @@
   "clearAll": "Clear all",
   "seeMore": "See more",
   "forumRecommendation": "Forum picks",
-  "dumpCollectProbe": "Dump collect/random endpoints (debug)"
+  "dumpCollectProbe": "Dump collect/random endpoints (debug)",
+  "dumpProbe": "Safe endpoint probe (debug)"
 }
