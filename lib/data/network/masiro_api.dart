@@ -101,6 +101,9 @@ class MasiroApi {
     String? keyword,
     int? page,
     bool? isOriginal,
+    String? status,
+    String? order,
+    String? tags,
   }) async {
     final Map<String, dynamic> params = {};
 
@@ -114,6 +117,19 @@ class MasiroApi {
 
     if (isOriginal != null) {
       params['ori'] = isOriginal ? 1 : 0;
+    }
+
+    // 以下三项的取值来自「所有小说」页的筛选表单（novels.js 的 search_nov）
+    if (status != null && status.isNotEmpty) {
+      params['status'] = status;
+    }
+
+    if (order != null && order.isNotEmpty) {
+      params['order'] = order;
+    }
+
+    if (tags != null && tags.isNotEmpty) {
+      params['tags'] = tags;
     }
 
     final response = await _dio.get(

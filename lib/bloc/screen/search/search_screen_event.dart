@@ -1,4 +1,5 @@
 import 'package:equatable/equatable.dart';
+import 'package:masiro/data/repository/model/novel_filter.dart';
 
 sealed class SearchScreenEvent extends Equatable {
   @override
@@ -8,13 +9,13 @@ sealed class SearchScreenEvent extends Equatable {
 final class SearchScreenSearched extends SearchScreenEvent {
   final String keyword;
 
-  /// null = 不限；true = 只看原作；false = 只看译作。
-  final bool? isOriginal;
+  /// 当前筛选条件。
+  final NovelFilter filter;
 
-  SearchScreenSearched({required this.keyword, this.isOriginal});
+  SearchScreenSearched({required this.keyword, this.filter = NovelFilter.none});
 
   @override
-  List<Object?> get props => [keyword, isOriginal];
+  List<Object?> get props => [keyword, filter];
 }
 
 final class SearchScreenBottomReached extends SearchScreenEvent {}

@@ -20,15 +20,19 @@ class SearchScreenBloc extends Bloc<SearchScreenEvent, SearchScreenState> {
     try {
       emit(SearchScreenLoadingState());
       final keyword = event.keyword;
+      final filter = event.filter;
       final result = await masiroRepository.searchNovels(
         keyword: keyword,
         page: 1,
-        isOriginal: event.isOriginal,
+        isOriginal: filter.original,
+        status: filter.status,
+        order: filter.order,
+        tags: filter.tags.isEmpty ? null : filter.tags.join(','),
       );
       emit(
         SearchScreenLoadedState(
           keyword: keyword,
-          isOriginal: event.isOriginal,
+          filter: filter,
           novels: result.data,
           page: 1,
           totalCount: result.totalCount,
@@ -60,10 +64,14 @@ class SearchScreenBloc extends Bloc<SearchScreenEvent, SearchScreenState> {
         loadedState.copyWith(infiniteListStatus: InfiniteListStatus.loading),
       );
       final nextPage = loadedState.page + 1;
+      final filter = loadedState.filter;
       final result = await masiroRepository.searchNovels(
         keyword: loadedState.keyword,
         page: nextPage,
-        isOriginal: loadedState.isOriginal,
+        isOriginal: filter.original,
+        status: filter.status,
+        order: filter.order,
+        tags: filter.tags.isEmpty ? null : filter.tags.join(','),
       );
       final novels = loadedState.novels..addAll(result.data);
       emit(

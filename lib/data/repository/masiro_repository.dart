@@ -9,7 +9,9 @@ import 'package:masiro/data/repository/adapter/profile_response_adapter.dart';
 import 'package:masiro/data/repository/model/chapter_detail.dart';
 import 'package:masiro/data/repository/model/comment.dart';
 import 'package:masiro/data/repository/model/novel.dart';
+import 'package:masiro/data/network/novel_filter_parser.dart';
 import 'package:masiro/data/repository/model/novel_detail.dart';
+import 'package:masiro/data/repository/model/novel_filter.dart';
 import 'package:masiro/data/repository/model/paged_data.dart';
 import 'package:masiro/data/repository/model/profile.dart';
 import 'package:masiro/di/get_it.dart';
@@ -54,15 +56,39 @@ class MasiroRepository {
     await MasiroApi.uncollectNovel(novelId, csrfToken);
   }
 
+  NovelFilterOptions? _filterOptionsCache;
+
+  /// 拉取「所有小说」页并解析出筛选表单（状态 / 排序 / 标签）。
+  ///
+  /// 结果会缓存：站点表单很少变，没必要每次开面板都重新抓一次页面。
+  Future<NovelFilterOptions> getFilterOptions({bool refresh = false}) async {
+    final cached = _filterOptionsCache;
+    if (cached != null && !refresh) {
+      return cached;
+    }
+    final html = await MasiroApi.fetchNovelsPageHtml();
+    final options = parseNovelFilterOptions(html);
+    if (!options.isEmpty) {
+      _filterOptionsCache = options;
+    }
+    return _filterOptionsCache ?? options;
+  }
+
   Future<PagedData<Novel>> searchNovels({
     String? keyword,
     int? page,
     bool? isOriginal,
+    String? status,
+    String? order,
+    String? tags,
   }) async {
     final response = await MasiroApi.searchNovels(
       page: page ?? 1,
       keyword: keyword,
       isOriginal: isOriginal,
+      status: status,
+      order: order,
+      tags: tags,
     );
     final novels = response.novels.map(novelResponseToNovel).toList();
     return PagedData<Novel>(
