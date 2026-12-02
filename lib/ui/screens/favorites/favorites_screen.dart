@@ -12,7 +12,7 @@ import 'package:masiro/misc/platform.dart';
 import 'package:masiro/misc/router.dart';
 import 'package:masiro/ui/widgets/error_message.dart';
 import 'package:masiro/ui/widgets/message.dart';
-import 'package:masiro/ui/widgets/novel_card.dart';
+import 'package:masiro/ui/widgets/novel_summary_card.dart';
 
 class FavoritesScreen extends StatefulWidget {
   const FavoritesScreen({super.key});
@@ -90,6 +90,32 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
   Widget buildBody(BuildContext context, FavoritesScreenLoadedState state) {
     final localizations = context.localizations();
     final novels = state.novels;
+    return Column(
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(20, 8, 20, 4),
+          child: Row(
+            children: [
+              Expanded(
+                child: Text(
+                  localizations.favorites,
+                  style: Theme.of(context).textTheme.titleLarge,
+                ),
+              ),
+            ],
+          ),
+        ),
+        Expanded(child: _buildList(context, state, novels)),
+      ],
+    );
+  }
+
+  Widget _buildList(
+    BuildContext context,
+    FavoritesScreenLoadedState state,
+    List<Novel> novels,
+  ) {
+    final localizations = context.localizations();
     return EasyRefresh(
       controller: _easyRefreshController,
       header: classicHeader(context),
@@ -111,13 +137,12 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
                     ),
               itemBuilder: (context, index) {
                 final n = novels[index];
-                return NovelCard(
+                return NovelSummaryCard(
                   title: n.title,
-                  coverImg: n.coverImg,
+                  coverImage: n.coverImg,
                   author: n.author,
-                  lastUpdated: n.lastUpdated,
                   brief: n.brief,
-                  lvLimit: n.lvLimit,
+                  meta: n.lastUpdated,
                   onTap: () => _navigateToNovelDetailScreen(context, n),
                 );
               },

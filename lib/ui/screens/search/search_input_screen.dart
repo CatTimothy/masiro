@@ -48,6 +48,10 @@ class _SearchInputScreenState extends State<SearchInputScreen> {
       return;
     }
     setState(() => _filter = selected);
+    // 选完筛选直接出结果，不用再点一次搜索
+    if (!selected.isEmpty) {
+      _submit();
+    }
   }
 
   @override

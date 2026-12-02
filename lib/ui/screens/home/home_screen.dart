@@ -11,8 +11,8 @@ import 'package:masiro/misc/context.dart';
 import 'package:masiro/misc/easy_refresh.dart';
 import 'package:masiro/misc/router.dart';
 import 'package:masiro/misc/url.dart';
-import 'package:masiro/ui/widgets/cached_image.dart';
 import 'package:masiro/ui/widgets/error_message.dart';
+import 'package:masiro/ui/widgets/novel_summary_card.dart';
 
 /// 首页：最近更新列表，右上角可进入搜索。
 class HomeScreen extends StatelessWidget {
@@ -93,84 +93,23 @@ class HomeScreen extends StatelessWidget {
                         itemCount: state.items.length,
                         separatorBuilder: (_, __) =>
                             const SizedBox(height: 8),
-                        itemBuilder: (context, index) =>
-                            _RecentUpdateTile(item: state.items[index]),
+                        itemBuilder: (context, index) {
+                          final item = state.items[index];
+                          return NovelSummaryCard(
+                            title: item.title,
+                            coverImage: item.coverImage,
+                            meta: item.chapterContent,
+                            onTap: () => context.push(
+                              RoutePath.novel,
+                              extra: {'novelId': item.novelId},
+                            ),
+                          );
+                        },
                       ),
               ),
           },
         ),
       ],
-    );
-  }
-}
-
-class _RecentUpdateTile extends StatelessWidget {
-  const _RecentUpdateTile({required this.item});
-
-  final RecentUpdateItem item;
-
-  @override
-  Widget build(BuildContext context) {
-    final colorScheme = context.colorScheme();
-
-    return Card(
-      clipBehavior: Clip.hardEdge,
-      child: InkWell(
-        onTap: () => context.push(
-          RoutePath.novel,
-          extra: {'novelId': item.novelId},
-        ),
-        child: Padding(
-          padding: const EdgeInsets.all(10),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              ClipRRect(
-                borderRadius: BorderRadius.circular(6),
-                child: SizedBox(
-                  width: 56,
-                  height: 80,
-                  child: CachedImage(
-                    url: item.coverImage.toUrl(),
-                    width: 56,
-                    height: 80,
-                    fit: BoxFit.cover,
-                  ),
-                ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      item.title,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: Theme.of(context).textTheme.titleSmall,
-                    ),
-                    const SizedBox(height: 6),
-                    Text(
-                      item.chapterContent,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: Theme.of(context)
-                          .textTheme
-                          .bodySmall
-                          ?.copyWith(color: colorScheme.primary),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      item.updatedAt,
-                      style: Theme.of(context).textTheme.bodySmall,
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
     );
   }
 }

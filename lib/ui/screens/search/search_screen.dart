@@ -33,7 +33,18 @@ class _SearchScreenState extends State<SearchScreen> {
             ),
           child: Column(
             children: [
-              const SearchTopBar(),
+              Row(
+                children: [
+                  if (context.canPop())
+                    IconButton(
+                      onPressed: () => context.pop(),
+                      icon: const Icon(Icons.arrow_back),
+                    )
+                  else
+                    const SizedBox(width: 8),
+                  const Expanded(child: SearchTopBar()),
+                ],
+              ),
               Expanded(child: buildBody(context)),
             ],
           ),

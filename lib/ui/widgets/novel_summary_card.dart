@@ -1,0 +1,105 @@
+import 'package:flutter/material.dart';
+import 'package:masiro/misc/context.dart';
+import 'package:masiro/misc/html_text.dart';
+import 'package:masiro/misc/url.dart';
+import 'package:masiro/ui/widgets/cached_image.dart';
+
+/// 首页/收藏/搜索结果统一使用的卡片：封面 + 标题 + 作者 + 简介 + 附加信息。
+class NovelSummaryCard extends StatelessWidget {
+  const NovelSummaryCard({
+    super.key,
+    required this.title,
+    required this.coverImage,
+    this.author,
+    this.brief,
+    this.meta,
+    this.onTap,
+  });
+
+  final String title;
+  final String coverImage;
+  final String? author;
+  final String? brief;
+
+  /// 底部的附加信息（最新话、更新时间等）。
+  final String? meta;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final colorScheme = context.colorScheme();
+    final textTheme = context.textTheme();
+    final cleanBrief = brief == null ? '' : stripHtmlText(brief!);
+
+    return Card(
+      clipBehavior: Clip.hardEdge,
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.all(10),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              ClipRRect(
+                borderRadius: BorderRadius.circular(6),
+                child: SizedBox(
+                  width: 56,
+                  height: 80,
+                  child: CachedImage(
+                    url: coverImage.toUrl(),
+                    width: 56,
+                    height: 80,
+                    fit: BoxFit.cover,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      title,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: textTheme.titleSmall,
+                    ),
+                    if (author != null && author!.isNotEmpty) ...[
+                      const SizedBox(height: 4),
+                      Text(
+                        author!,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: textTheme.bodySmall,
+                      ),
+                    ],
+                    if (cleanBrief.isNotEmpty) ...[
+                      const SizedBox(height: 4),
+                      Text(
+                        cleanBrief,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: textTheme.bodySmall,
+                      ),
+                    ],
+                    if (meta != null && meta!.isNotEmpty) ...[
+                      const SizedBox(height: 4),
+                      Text(
+                        meta!,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: textTheme.bodySmall?.copyWith(
+                          color: colorScheme.primary,
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}

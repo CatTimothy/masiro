@@ -9,7 +9,7 @@ import 'package:masiro/misc/context.dart';
 import 'package:masiro/misc/platform.dart';
 import 'package:masiro/misc/router.dart';
 import 'package:masiro/ui/widgets/message.dart';
-import 'package:masiro/ui/widgets/novel_card.dart';
+import 'package:masiro/ui/widgets/novel_summary_card.dart';
 
 class NovelList extends StatefulWidget {
   final List<Novel> novels;
@@ -68,13 +68,12 @@ class _NovelListState extends State<NovelList> {
             ),
       itemBuilder: (context, index) {
         final n = novels[index];
-        return NovelCard(
+        return NovelSummaryCard(
           title: n.title,
-          coverImg: n.coverImg,
+          coverImage: n.coverImg,
           author: n.author,
-          lastUpdated: n.lastUpdated,
           brief: n.brief,
-          lvLimit: n.lvLimit,
+          meta: n.lastUpdated,
           onTap: () => context.push(RoutePath.novel, extra: {'novelId': n.id}),
         );
       },
