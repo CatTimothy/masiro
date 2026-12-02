@@ -37,7 +37,7 @@ class HomeScreen extends StatelessWidget {
     if (request == null || !context.mounted) {
       return;
     }
-    context.push(
+    await context.push(
       RoutePath.search,
       extra: {'keyword': request.keyword, 'filter': request.filter},
     );
