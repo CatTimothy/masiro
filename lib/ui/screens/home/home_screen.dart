@@ -9,6 +9,8 @@ import 'package:masiro/data/repository/model/search_request.dart';
 import 'package:masiro/misc/context.dart';
 import 'package:masiro/misc/easy_refresh.dart';
 import 'package:masiro/misc/router.dart';
+import 'package:masiro/misc/time_ago.dart';
+import 'package:masiro/ui/widgets/cached_image.dart';
 import 'package:masiro/ui/widgets/error_message.dart';
 import 'package:masiro/ui/widgets/novel_summary_card.dart';
 
@@ -57,6 +59,24 @@ class HomeScreen extends StatelessWidget {
                   style: Theme.of(context).textTheme.titleLarge,
                 ),
               ),
+              if (state is HomeScreenLoadedState && state.groups.length > 1)
+                SegmentedButton<int>(
+                  segments: [
+                    ButtonSegment(
+                      value: 0,
+                      label: Text(localizations.translatedWork),
+                    ),
+                    ButtonSegment(
+                      value: 1,
+                      label: Text(localizations.originalBook),
+                    ),
+                  ],
+                  selected: {state.tabIndex},
+                  showSelectedIcon: false,
+                  onSelectionChanged: (values) => bloc.add(
+                    HomeScreenTabChanged(tabIndex: values.first),
+                  ),
+                ),
               IconButton(
                 tooltip: localizations.searchHint,
                 onPressed: () => _openSearch(context),
@@ -86,29 +106,75 @@ class HomeScreen extends StatelessWidget {
                           ),
                         ],
                       )
-                    : ListView.separated(
+                    : GridView.builder(
                         padding: const EdgeInsets.all(12),
+                        gridDelegate:
+                            const SliverGridDelegateWithFixedCrossAxisCount(
+                          crossAxisCount: 3,
+                          crossAxisSpacing: 8,
+                          mainAxisSpacing: 8,
+                          childAspectRatio: 0.62,
+                        ),
                         itemCount: state.items.length,
-                        separatorBuilder: (_, __) =>
-                            const SizedBox(height: 8),
                         itemBuilder: (context, index) {
                           final item = state.items[index];
-                          return NovelSummaryCard(
-                            title: item.title,
-                            coverImage: item.coverImage,
-                            meta: item.chapterContent,
-                            updatedAt: item.updatedAt,
-                            onTap: () => context.push(
-                              RoutePath.novel,
-                              extra: {'novelId': item.novelId},
-                            ),
-                          );
+                          return _UpdateTile(item: item);
                         },
                       ),
               ),
           },
         ),
       ],
+    );
+  }
+}
+
+/// 3 列网格里的更新卡片：封面 + 章节 + 相对时间。
+class _UpdateTile extends StatelessWidget {
+  const _UpdateTile({required this.item});
+
+  final RecentUpdateItem item;
+
+  @override
+  Widget build(BuildContext context) {
+    final textTheme = Theme.of(context).textTheme;
+
+    return InkWell(
+      borderRadius: BorderRadius.circular(8),
+      onTap: () => context.push(
+        RoutePath.novel,
+        extra: {'novelId': item.novelId},
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Expanded(
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(8),
+              child: SizedBox.expand(
+                child: CachedImage(
+                  url: item.coverImage.toUrl(),
+                  width: double.infinity,
+                  height: double.infinity,
+                  fit: BoxFit.cover,
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            item.chapterContent,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: textTheme.bodySmall,
+          ),
+          const SizedBox(height: 2),
+          Text(
+            timeAgo(item.updatedAt),
+            style: textTheme.labelSmall,
+          ),
+        ],
+      ),
     );
   }
 }

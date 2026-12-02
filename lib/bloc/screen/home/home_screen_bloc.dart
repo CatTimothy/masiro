@@ -11,6 +11,17 @@ class HomeScreenBloc extends Bloc<HomeScreenEvent, HomeScreenState> {
   HomeScreenBloc() : super(HomeScreenInitialState()) {
     on<HomeScreenRequested>(_onRequested);
     on<HomeScreenRefreshed>(_onRequested);
+    on<HomeScreenTabChanged>(_onTabChanged);
+  }
+
+  void _onTabChanged(
+    HomeScreenTabChanged event,
+    Emitter<HomeScreenState> emit,
+  ) {
+    final current = state;
+    if (current is HomeScreenLoadedState) {
+      emit(current.copyWith(tabIndex: event.tabIndex));
+    }
   }
 
   Future<void> _onRequested(
@@ -18,8 +29,8 @@ class HomeScreenBloc extends Bloc<HomeScreenEvent, HomeScreenState> {
     Emitter<HomeScreenState> emit,
   ) async {
     try {
-      final items = await _repository.getRecentUpdates();
-      emit(HomeScreenLoadedState(items: items));
+      final response = await _repository.getRecentUpdates();
+      emit(HomeScreenLoadedState(groups: response.groups));
     } catch (e) {
       emit(HomeScreenErrorState(failure: toFailure(e)));
     }

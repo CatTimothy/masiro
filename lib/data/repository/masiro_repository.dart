@@ -114,10 +114,11 @@ class MasiroRepository {
     return response.code == 1 ? response.msg : throw Exception(response.msg);
   }
 
-  /// 首页：最近更新列表。
-  Future<List<RecentUpdateItem>> getRecentUpdates() async {
-    final response = await MasiroApi.getRecentUpdates();
-    return response.latestUpdates;
+  /// 首页：最近更新。
+  ///
+  /// `data` 是第一组（翻译）与第二组（原创），对应站点上的两个切换项。
+  Future<RecentUpdatesResponse> getRecentUpdates() async {
+    return MasiroApi.getRecentUpdates();
   }
 
   /// 调试：把「所有小说」页里标签输入框附近的 HTML 打出来。
@@ -131,6 +132,19 @@ class MasiroRepository {
     logger.i('===== ORDER RAW HTML =====');
     logger.i(htmlWindow(html, 'nv-order'));
     logger.i('===== END ORDER RAW HTML =====');
+    // 排序的取值写在 novels.js 里，一并抓回来
+    try {
+      final js = await MasiroApi.fetchPlain(
+        'https://masiro.me/js/novels.js?timestamp=1733085930',
+      );
+      for (final line in js.split('\n')) {
+        if (line.contains('order') || line.contains('Order')) {
+          logger.i('NJ-ORDER: ${line.trim()}');
+        }
+      }
+    } catch (e) {
+      logger.w('novels.js fetch failed: $e');
+    }
     return window.length;
   }
 
