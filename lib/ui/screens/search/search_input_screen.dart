@@ -18,8 +18,6 @@ class SearchInputScreen extends StatefulWidget {
   /// true 时把 `SearchRequest` 回传调用方，false 时直接跳到搜索结果页。
   final bool popWithResult;
 
-  const SearchInputScreen({super.key});
-
   @override
   State<SearchInputScreen> createState() => _SearchInputScreenState();
 }
