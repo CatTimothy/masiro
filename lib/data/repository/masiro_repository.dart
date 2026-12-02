@@ -181,6 +181,28 @@ class MasiroRepository {
     return MasiroApi.getRandomNovels();
   }
 
+  /// 调试：抓小说详情页里收藏按钮区域（`.btn-box`）与所有 form。
+  Future<int> dumpCollectForm() async {
+    final logger = getIt<Logger>();
+    logger.i('===== COLLECT FORM PROBE =====');
+    try {
+      final html = await MasiroApi.fetchPlain('admin/novelView?novel_id=1237')
+          .timeout(const Duration(seconds: 10));
+      logger.i('--- btn-box ---');
+      logger.i(htmlWindow(html, 'btn-box', before: 100, after: 1200));
+      logger.i('--- form ---');
+      logger.i(htmlWindow(html, '<form', before: 50, after: 500));
+      logger.i('--- collectionNovel / collect ---');
+      logger.i(htmlWindow(html, 'collection', before: 150, after: 400));
+      logger.i('--- csrf ---');
+      logger.i(htmlWindow(html, 'csrf', before: 100, after: 250));
+    } catch (e) {
+      logger.w('collect form probe failed: $e');
+    }
+    logger.i('===== END COLLECT FORM PROBE =====');
+    return 0;
+  }
+
   /// 调试：带 5 秒超时探测随机推荐与收藏接口，失败即跳过，绝不卡界面。
   Future<int> dumpProbe() async {
     final logger = getIt<Logger>();

@@ -135,5 +135,6 @@
   "dumpCollectProbe": "Dump collect/random endpoints (debug)",
   "dumpProbe": "Safe endpoint probe (debug)",
   "randomRecommendation": "Random",
-  "refresh": "Refresh"
+  "refresh": "Refresh",
+  "dumpCollectForm": "Dump collect form (debug)"
 }

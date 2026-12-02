@@ -135,5 +135,6 @@
   "dumpCollectProbe": "抓取收藏/随机接口（调试）",
   "dumpProbe": "安全探测接口（调试）",
   "randomRecommendation": "随机推荐",
-  "refresh": "刷新"
+  "refresh": "刷新",
+  "dumpCollectForm": "抓取收藏按钮结构（调试）"
 }

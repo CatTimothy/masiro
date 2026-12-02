@@ -216,6 +216,8 @@ class _LogsScreenState extends State<LogsScreen>
             _dump('home');
           } else if (value == 'dumpProbe') {
             _dump('probe');
+          } else if (value == 'dumpCollectForm') {
+            _dump('collectForm');
           }
         },
         itemBuilder: (context) => [
@@ -239,6 +241,10 @@ class _LogsScreenState extends State<LogsScreen>
             PopupMenuItem(
               value: 'dumpProbe',
               child: Text(localizations.dumpProbe),
+            ),
+            PopupMenuItem(
+              value: 'dumpCollectForm',
+              child: Text(localizations.dumpCollectForm),
             ),
           ],
         ],
@@ -447,6 +453,7 @@ class _LogsScreenState extends State<LogsScreen>
         'filter' => await repository.dumpFilterForm(),
         'home' => await repository.dumpHomeSections(),
         'probe' => await repository.dumpProbe(),
+        'collectForm' => await repository.dumpCollectForm(),
         _ => await repository.dumpRecentUpdates(),
       };
       if (!mounted) {
