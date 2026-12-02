@@ -30,6 +30,18 @@ class MasiroApi {
     return response.data ?? '';
   }
 
+  /// 调试用：抓取任意页面/脚本内容（带登录态）。
+  static Future<String> fetchPlain(String path) async {
+    final response = await _dio.get<String>(
+      path,
+      options: Options(
+        responseType: ResponseType.plain,
+        headers: {'Referer': MasiroUrl.novelsUrl},
+      ),
+    );
+    return response.data ?? '';
+  }
+
   /// 取回「所有小说」页 HTML，用于解析筛选表单。
   static Future<String> fetchNovelsPageHtml() async {
     final response = await _dio.get<String>(
