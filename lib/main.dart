@@ -25,6 +25,17 @@ Future<void> main() async {
   }
 
   await SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
+  // 鸿蒙/Android 15 强制 edge-to-edge：手动把系统栏设为全透明，
+  // 否则手势条区域会盖一层灰色遮罩。
+  SystemChrome.setSystemUIOverlayStyle(
+    const SystemUiOverlayStyle(
+      statusBarColor: Colors.transparent,
+      systemNavigationBarColor: Colors.transparent,
+      systemNavigationBarDividerColor: Colors.transparent,
+      systemStatusBarContrastEnforced: false,
+      systemNavigationBarContrastEnforced: false,
+    ),
+  );
 
   await setupGetIt();
 

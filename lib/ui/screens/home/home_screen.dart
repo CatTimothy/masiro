@@ -190,37 +190,32 @@ class _UpdateGrid extends StatelessWidget {
                 ),
               ],
             )
-          : Column(
-              children: [
-                Expanded(
-                  child: GridView.builder(
-                    padding: const EdgeInsets.all(12),
-                    gridDelegate:
-                        const SliverGridDelegateWithFixedCrossAxisCount(
-                      crossAxisCount: 3,
-                      crossAxisSpacing: 8,
-                      mainAxisSpacing: 8,
-                      childAspectRatio: 0.62,
+          : GridView.builder(
+              padding: const EdgeInsets.all(12),
+              gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                crossAxisCount: 3,
+                crossAxisSpacing: 8,
+                mainAxisSpacing: 8,
+                childAspectRatio: 0.62,
+              ),
+              itemCount: items.length + 1,
+              itemBuilder: (context, index) {
+                if (index == items.length) {
+                  return Center(
+                    child: OutlinedButton(
+                      onPressed: () => context.push(
+                        RoutePath.search,
+                        extra: {
+                          'keyword': '',
+                          'filter': NovelFilter(original: original),
+                        },
+                      ),
+                      child: Text(context.localizations().seeMore),
                     ),
-                    itemCount: items.length,
-                    itemBuilder: (context, index) =>
-                        _UpdateTile(item: items[index]),
-                  ),
-                ),
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(12, 8, 12, 24),
-                  child: OutlinedButton(
-                    onPressed: () => context.push(
-                      RoutePath.search,
-                      extra: {
-                        'keyword': '',
-                        'filter': NovelFilter(original: original),
-                      },
-                    ),
-                    child: Text(context.localizations().seeMore),
-                  ),
-                ),
-              ],
+                  );
+                }
+                return _UpdateTile(item: items[index]);
+              },
             ),
     );
   }
