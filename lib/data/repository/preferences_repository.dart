@@ -53,6 +53,36 @@ class PreferencesRepository {
     await _prefs.setString(_languageKey, value);
   }
 
+  static const _searchHistoryKey = 'search_history';
+  static const _searchHistoryLimit = 20;
+
+  /// 搜索历史（最近在前）。
+  List<String> get searchHistory =>
+      _prefs.getStringList(_searchHistoryKey) ?? const [];
+
+  /// 记录一次搜索：去重后插入最前，最多保留 20 条。
+  Future<void> addSearchHistory(String keyword) async {
+    final trimmed = keyword.trim();
+    if (trimmed.isEmpty) {
+      return;
+    }
+    final history = List<String>.of(searchHistory)..remove(trimmed);
+    history.insert(0, trimmed);
+    if (history.length > _searchHistoryLimit) {
+      history.removeRange(_searchHistoryLimit, history.length);
+    }
+    await _prefs.setStringList(_searchHistoryKey, history);
+  }
+
+  Future<void> removeSearchHistory(String keyword) async {
+    final history = List<String>.of(searchHistory)..remove(keyword);
+    await _prefs.setStringList(_searchHistoryKey, history);
+  }
+
+  Future<void> clearSearchHistory() async {
+    await _prefs.remove(_searchHistoryKey);
+  }
+
   /// 应用启动时进入的页面（`/home` / `/favorites` / `/more`）。
   String get initialRoute =>
       InitialRouteOptions.normalize(_prefs.getString(_initialRouteKey));

@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:masiro/data/repository/model/novel_filter.dart';
 import 'package:masiro/data/repository/model/search_request.dart';
+import 'package:masiro/data/repository/preferences_repository.dart';
+import 'package:masiro/di/get_it.dart';
 import 'package:masiro/misc/context.dart';
 import 'package:masiro/ui/screens/search/search_filter_sheet.dart';
 
@@ -20,6 +22,8 @@ class SearchInputScreen extends StatefulWidget {
 class _SearchInputScreenState extends State<SearchInputScreen> {
   late final TextEditingController _controller;
   NovelFilter _filter = NovelFilter.none;
+  final _preferences = getIt<PreferencesRepository>();
+  late List<String> _history = _preferences.searchHistory;
 
   @override
   void initState() {
@@ -35,6 +39,11 @@ class _SearchInputScreenState extends State<SearchInputScreen> {
 
   void _submit() {
     final keyword = _controller.text.trim();
+    _preferences.addSearchHistory(keyword).then((_) {
+      if (mounted) {
+        setState(() => _history = _preferences.searchHistory);
+      }
+    });
     if (keyword.isEmpty && _filter.isEmpty) {
       context.pop();
       return;
@@ -107,7 +116,57 @@ class _SearchInputScreenState extends State<SearchInputScreen> {
           ),
         ),
       ),
-      body: const SizedBox.shrink(),
+      body: _history.isEmpty
+          ? const SizedBox.shrink()
+          : Column(
+              children: [
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 8, 8, 4),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          localizations.searchHistory,
+                          style: Theme.of(context).textTheme.titleSmall,
+                        ),
+                      ),
+                      TextButton(
+                        onPressed: () async {
+                          await _preferences.clearSearchHistory();
+                          setState(() => _history = const []);
+                        },
+                        child: Text(localizations.clearAll),
+                      ),
+                    ],
+                  ),
+                ),
+                Expanded(
+                  child: ListView(
+                    children: [
+                      for (final keyword in _history)
+                        ListTile(
+                          dense: true,
+                          leading: const Icon(Icons.history),
+                          title: Text(keyword),
+                          onTap: () {
+                            _controller.text = keyword;
+                            _submit();
+                          },
+                          trailing: IconButton(
+                            icon: const Icon(Icons.close),
+                            onPressed: () async {
+                              await _preferences.removeSearchHistory(keyword);
+                              setState(() {
+                                _history = _preferences.searchHistory;
+                              });
+                            },
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
     );
   }
 }

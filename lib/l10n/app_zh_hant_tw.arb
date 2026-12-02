@@ -127,5 +127,7 @@
   "dumpFilterFormDone": "已抓取 {count} 項，見日誌",
   "dumpHomeSections": "抓取首頁板塊（除錯）",
   "announcement": "公告",
-  "novelRecommendation": "小說推薦"
+  "novelRecommendation": "小說推薦",
+  "searchHistory": "搜尋歷史",
+  "clearAll": "全部清空"
 }

@@ -75,14 +75,17 @@ HomeSections parseHomeSections(String html) {
   );
 }
 
-/// 截取 `<div id='xxx'>` 到下一个 `</div>` 之前的内容（够用即可）。
+/// 截取 `<div id='xxx'>` 到下一个板块（下一个 `card-head`）之前的内容。
+///
+/// 板块内部有嵌套 div，不能简单截到第一个 `</div>`。
 String _blockWindow(String html, String id) {
   final start = html.indexOf("id='$id'");
   if (start < 0) {
     return '';
   }
-  final end = html.indexOf('</div>', start);
-  return end < 0 ? html.substring(start) : html.substring(start, end);
+  final next = html.indexOf('card-head', start);
+  final end = next < 0 ? html.length : next;
+  return html.substring(start, end);
 }
 
 String _clean(String raw) {

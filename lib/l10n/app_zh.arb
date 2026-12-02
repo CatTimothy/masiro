@@ -127,5 +127,7 @@
   "dumpFilterFormDone": "已抓取 {count} 项，见日志",
   "dumpHomeSections": "抓取首页板块（调试）",
   "announcement": "公告",
-  "novelRecommendation": "小说推荐"
+  "novelRecommendation": "小说推荐",
+  "searchHistory": "搜索历史",
+  "clearAll": "全部清空"
 }

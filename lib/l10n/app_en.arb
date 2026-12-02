@@ -127,5 +127,7 @@
   "dumpFilterFormDone": "Dumped {count} items, see logs",
   "dumpHomeSections": "Dump home sections (debug)",
   "announcement": "Announcements",
-  "novelRecommendation": "Recommendations"
+  "novelRecommendation": "Recommendations",
+  "searchHistory": "Search history",
+  "clearAll": "Clear all"
 }
