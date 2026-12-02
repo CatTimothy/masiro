@@ -6,6 +6,7 @@ import 'package:masiro/bloc/screen/favorites/favorites_screen_bloc.dart';
 import 'package:masiro/bloc/screen/favorites/favorites_screen_event.dart';
 import 'package:masiro/bloc/screen/favorites/favorites_screen_state.dart';
 import 'package:masiro/data/repository/model/novel.dart';
+import 'package:masiro/data/repository/model/search_request.dart';
 import 'package:masiro/misc/context.dart';
 import 'package:masiro/misc/easy_refresh.dart';
 import 'package:masiro/misc/platform.dart';
@@ -23,7 +24,7 @@ class FavoritesScreen extends StatefulWidget {
 
 class _FavoritesScreenState extends State<FavoritesScreen> {
   late final EasyRefreshController _easyRefreshController;
-  final _searchController = TextEditingController();
+
 
   @override
   void initState() {
@@ -33,7 +34,6 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
 
   @override
   void dispose() {
-    _searchController.dispose();
     _easyRefreshController.dispose();
     super.dispose();
   }
@@ -89,6 +89,19 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
     );
   }
 
+  Future<void> _openSearch(BuildContext context) async {
+    final request = await context.push<SearchRequest>(
+      RoutePath.searchInput,
+      extra: {'popWithResult': true},
+    );
+    if (request == null || !context.mounted) {
+      return;
+    }
+    context
+        .read<FavoritesScreenBloc>()
+        .add(FavoritesScreenSearched(keyword: request.keyword));
+  }
+
   Widget buildBody(BuildContext context, FavoritesScreenLoadedState state) {
     final localizations = context.localizations();
     final novels = state.novels;
@@ -106,28 +119,13 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
                     style: Theme.of(context).textTheme.titleLarge,
                   ),
                 ),
+                IconButton(
+                  tooltip: localizations.searchHint,
+                  onPressed: () => _openSearch(context),
+                  icon: const Icon(Icons.search_rounded),
+                ),
               ],
             ),
-          ),
-        ),
-        Padding(
-          padding: const EdgeInsets.fromLTRB(12, 0, 12, 8),
-          child: TextField(
-            controller: _searchController,
-            textInputAction: TextInputAction.search,
-            decoration: InputDecoration(
-              hintText: localizations.searchHint,
-              prefixIcon: const Icon(Icons.search),
-              isDense: true,
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(24),
-                borderSide: BorderSide.none,
-              ),
-              filled: true,
-            ),
-            onSubmitted: (value) => context
-                .read<FavoritesScreenBloc>()
-                .add(FavoritesScreenSearched(keyword: value)),
           ),
         ),
         Expanded(child: _buildList(context, state, novels)),

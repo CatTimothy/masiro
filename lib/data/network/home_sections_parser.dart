@@ -51,6 +51,19 @@ HomeSections parseHomeSections(String html) {
       ),
   ];
 
+  // 论坛推荐：<a href="/admin/forum?forum_id=25"><div class="rec-title">..</div>
+  //           <div class="rec-brief">..</div></a>
+  final forums = <RecommendedItem>[
+    for (final m in RegExp(
+      r'<a href="(/admin/forum\?forum_id=\d+)">\s*<div class="rec-title">([^<]*)</div>\s*<div class="rec-brief">([\s\S]*?)</div>',
+    ).allMatches(html))
+      RecommendedItem(
+        url: m.group(1)!,
+        title: _clean(m.group(2)!),
+        brief: stripHtmlText(m.group(3)!),
+      ),
+  ];
+
   List<RecommendedItem> parseBlock(String blockId) {
     final window = _blockWindow(html, blockId);
     if (window.isEmpty) {
@@ -71,7 +84,7 @@ HomeSections parseHomeSections(String html) {
   return HomeSections(
     announcements: announcements,
     recommendations: parseBlock('recommends'),
-    forums: parseBlock('forums'),
+    forums: forums,
   );
 }
 

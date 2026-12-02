@@ -102,7 +102,11 @@ GoRouter buildRouter({required String initialLocation}) => GoRouter(
     GoRoute(
       path: RoutePath.searchInput,
       builder: (context, state) {
-        return const SearchInputScreen();
+        final extra = state.extra;
+        final params = extra is Map ? extra : const {};
+        return SearchInputScreen(
+          popWithResult: params['popWithResult'] as bool? ?? false,
+        );
       },
     ),
     GoRoute(
