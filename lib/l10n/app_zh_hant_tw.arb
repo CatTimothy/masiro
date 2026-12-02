@@ -131,5 +131,6 @@
   "searchHistory": "搜尋歷史",
   "clearAll": "全部清空",
   "seeMore": "查看更多",
-  "forumRecommendation": "論壇推薦"
+  "forumRecommendation": "論壇推薦",
+  "dumpCollectProbe": "抓取收藏/隨機介面（除錯）"
 }

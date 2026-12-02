@@ -214,6 +214,8 @@ class _LogsScreenState extends State<LogsScreen>
             _dump('recent');
           } else if (value == 'dumpHome') {
             _dump('home');
+          } else if (value == 'dumpCollect') {
+            _dump('collect');
           }
         },
         itemBuilder: (context) => [
@@ -233,6 +235,10 @@ class _LogsScreenState extends State<LogsScreen>
             PopupMenuItem(
               value: 'dumpHome',
               child: Text(localizations.dumpHomeSections),
+            ),
+            PopupMenuItem(
+              value: 'dumpCollect',
+              child: Text(localizations.dumpCollectProbe),
             ),
           ],
         ],
@@ -440,6 +446,7 @@ class _LogsScreenState extends State<LogsScreen>
       final count = switch (kind) {
         'filter' => await repository.dumpFilterForm(),
         'home' => await repository.dumpHomeSections(),
+        'collect' => await repository.dumpCollectProbe(),
         _ => await repository.dumpRecentUpdates(),
       };
       if (!mounted) {

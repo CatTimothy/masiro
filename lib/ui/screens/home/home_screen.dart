@@ -7,6 +7,7 @@ import 'package:masiro/bloc/screen/home/home_screen_event.dart';
 import 'package:masiro/bloc/screen/home/home_screen_state.dart';
 import 'package:masiro/data/network/home_sections_parser.dart';
 import 'package:masiro/data/network/response/recent_updates_response.dart';
+import 'package:masiro/data/repository/model/novel_filter.dart';
 import 'package:masiro/data/repository/model/search_request.dart';
 import 'package:masiro/misc/context.dart';
 import 'package:masiro/misc/easy_refresh.dart';
@@ -90,8 +91,8 @@ class HomeScreen extends StatelessWidget {
           Expanded(
             child: TabBarView(
               children: [
-                _UpdateGrid(items: loaded.groups.isEmpty ? const [] : loaded.groups[0]),
-                _UpdateGrid(items: loaded.groups.length > 1 ? loaded.groups[1] : const []),
+                _UpdateGrid(items: loaded.groups.isEmpty ? const [] : loaded.groups[0], original: false),
+                _UpdateGrid(items: loaded.groups.length > 1 ? loaded.groups[1] : const [], original: true),
                 if (sections.announcements.isNotEmpty)
                   _SectionList(
                     children: [
@@ -155,9 +156,12 @@ class HomeScreen extends StatelessWidget {
 
 /// 3 列更新网格。
 class _UpdateGrid extends StatelessWidget {
-  const _UpdateGrid({required this.items});
+  const _UpdateGrid({required this.items, required this.original});
 
   final List<RecentUpdateItem> items;
+
+  /// 该页对应「原创」还是「翻译」，用于「查看更多」的筛选。
+  final bool original;
 
   @override
   Widget build(BuildContext context) {
@@ -176,16 +180,37 @@ class _UpdateGrid extends StatelessWidget {
                 ),
               ],
             )
-          : GridView.builder(
-              padding: const EdgeInsets.all(12),
-              gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                crossAxisCount: 3,
-                crossAxisSpacing: 8,
-                mainAxisSpacing: 8,
-                childAspectRatio: 0.62,
-              ),
-              itemCount: items.length,
-              itemBuilder: (context, index) => _UpdateTile(item: items[index]),
+          : Column(
+              children: [
+                Expanded(
+                  child: GridView.builder(
+                    padding: const EdgeInsets.all(12),
+                    gridDelegate:
+                        const SliverGridDelegateWithFixedCrossAxisCount(
+                      crossAxisCount: 3,
+                      crossAxisSpacing: 8,
+                      mainAxisSpacing: 8,
+                      childAspectRatio: 0.62,
+                    ),
+                    itemCount: items.length,
+                    itemBuilder: (context, index) =>
+                        _UpdateTile(item: items[index]),
+                  ),
+                ),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+                  child: OutlinedButton(
+                    onPressed: () => context.push(
+                      RoutePath.search,
+                      extra: {
+                        'keyword': '',
+                        'filter': NovelFilter(original: original),
+                      },
+                    ),
+                    child: Text(context.localizations().seeMore),
+                  ),
+                ),
+              ],
             ),
     );
   }

@@ -131,5 +131,6 @@
   "searchHistory": "搜索历史",
   "clearAll": "全部清空",
   "seeMore": "查看更多",
-  "forumRecommendation": "论坛推荐"
+  "forumRecommendation": "论坛推荐",
+  "dumpCollectProbe": "抓取收藏/随机接口（调试）"
 }

@@ -174,6 +174,37 @@ class MasiroRepository {
     return html.length;
   }
 
+  /// 调试：探测随机推荐接口与小说详情页的收藏表单。
+  Future<int> dumpCollectProbe() async {
+    final logger = getIt<Logger>();
+    logger.i('===== COLLECT / RANDOM PROBE =====');
+    for (final path in [
+      'admin/randomNovels',
+      'admin/randomNovel',
+      'admin/novels/random',
+      'admin/random',
+    ]) {
+      try {
+        final body = await MasiroApi.fetchPlain(path);
+        logger.i('[$path] ${body.length} chars: ${body.length > 200 ? body.substring(0, 200) : body}');
+      } catch (e) {
+        logger.w('[$path] failed: $e');
+      }
+    }
+    // 小说详情页里的收藏按钮（form action / csrf）
+    try {
+      final detail = await MasiroApi.fetchPlain('admin/novelView?novel_id=1237');
+      for (final keyword in ['收藏', 'collection', 'csrf']) {
+        logger.i('--- 详情页关键字：$keyword ---');
+        logger.i(htmlWindow(detail, keyword, before: 200, after: 400));
+      }
+    } catch (e) {
+      logger.w('novelView failed: $e');
+    }
+    logger.i('===== END PROBE =====');
+    return 0;
+  }
+
   /// 调试：把「所有小说」页里标签输入框附近的 HTML 打出来。
   Future<int> dumpFilterForm() async {
     final logger = getIt<Logger>();

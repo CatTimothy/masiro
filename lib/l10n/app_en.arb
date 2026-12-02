@@ -131,5 +131,6 @@
   "searchHistory": "Search history",
   "clearAll": "Clear all",
   "seeMore": "See more",
-  "forumRecommendation": "Forum picks"
+  "forumRecommendation": "Forum picks",
+  "dumpCollectProbe": "Dump collect/random endpoints (debug)"
 }
