@@ -1,7 +1,7 @@
 import 'package:equatable/equatable.dart';
 import 'package:masiro/data/repository/model/failure.dart';
-import 'package:masiro/data/repository/model/novel_filter.dart';
 import 'package:masiro/data/repository/model/novel.dart';
+import 'package:masiro/data/repository/model/novel_filter.dart';
 
 sealed class SearchScreenState extends Equatable {
   @override

@@ -32,7 +32,13 @@ NovelFilterOptions parseNovelFilterOptions(String html) {
     }
 
     if (classes.contains('ck-t')) {
-      tags.add(FilterTag(id: value, name: label, group: _groupOfLabel(html, match.start)));
+      tags.add(
+        FilterTag(
+          id: value,
+          name: label,
+          group: _groupOfLabel(html, match.start),
+        ),
+      );
     } else if (classes.contains('tag-status')) {
       statuses.add(FilterOption(value: value, label: label));
     } else if (classes.any((c) => c.contains('order'))) {

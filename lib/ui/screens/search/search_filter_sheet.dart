@@ -128,6 +128,7 @@ class _SearchFilterSheetState extends State<SearchFilterSheet> {
 
   Widget _buildOriginalSection(BuildContext context) {
     final localizations = context.localizations();
+    final isUnlimited = _filter.original == null;
     return _Section(
       title: localizations.originalBook,
       child: Wrap(
@@ -135,7 +136,7 @@ class _SearchFilterSheetState extends State<SearchFilterSheet> {
         children: [
           ChoiceChip(
             label: Text(localizations.filterAll),
-            selected: _filter.original == null,
+            selected: isUnlimited,
             onSelected: (_) => setState(
               () => _filter = _filter.copyWith(clearOriginal: true),
             ),
