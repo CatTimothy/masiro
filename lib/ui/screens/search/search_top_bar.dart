@@ -47,7 +47,7 @@ class SearchTopBar extends StatelessWidget {
             }
           },
           child: SizedBox(
-            height: 56,
+            height: 48,
             child: Row(
               children: [
                 const SizedBox(width: 16),
