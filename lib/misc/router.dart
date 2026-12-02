@@ -8,6 +8,7 @@ import 'package:masiro/ui/screens/about/about_screen.dart';
 import 'package:masiro/ui/screens/comments/comments_screen.dart';
 import 'package:masiro/ui/screens/error/error_screen.dart';
 import 'package:masiro/ui/screens/favorites/favorites_screen.dart';
+import 'package:masiro/ui/screens/favorites/favorites_search_screen.dart';
 import 'package:masiro/ui/screens/home/home_screen.dart';
 import 'package:masiro/ui/screens/license/license_screen.dart';
 import 'package:masiro/ui/screens/licenses/licenses_screen.dart';
@@ -28,6 +29,7 @@ class RoutePath {
   static const String favorites = '/favorites';
   static const String more = '/more';
   static const String webView = '/web-view';
+  static const String favoritesSearch = '/favorites-search';
   static const String settings = '/settings';
   static const String login = '/login';
   static const String novel = '/novel';
@@ -113,6 +115,15 @@ GoRouter buildRouter({required String initialLocation}) => GoRouter(
       path: RoutePath.settings,
       builder: (context, state) {
         return const SettingsScreen();
+      },
+    ),
+    GoRoute(
+      path: RoutePath.favoritesSearch,
+      builder: (context, state) {
+        final params = state.extra as Map? ?? const {};
+        return FavoritesSearchScreen(
+          keyword: params['keyword'] as String? ?? '',
+        );
       },
     ),
     GoRoute(

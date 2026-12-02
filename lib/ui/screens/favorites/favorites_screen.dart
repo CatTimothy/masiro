@@ -48,7 +48,7 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
             builder: (context, state) {
               switch (state) {
                 case FavoritesScreenInitialState():
-                  return const Column(children: [LinearProgressIndicator()]);
+                  return const Center(child: CircularProgressIndicator());
                 case FavoritesScreenErrorState():
                   return buildErrorBody(context, state);
                 case FavoritesScreenLoadedState():

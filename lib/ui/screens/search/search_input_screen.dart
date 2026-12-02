@@ -52,7 +52,10 @@ class _SearchInputScreenState extends State<SearchInputScreen> {
       return;
     }
     if (widget.popWithResult) {
-      context.pop(SearchRequest(keyword: keyword, filter: _filter));
+      context.pushReplacement(
+        RoutePath.favoritesSearch,
+        extra: {'keyword': keyword, 'filter': _filter},
+      );
       return;
     }
     context.pushReplacement(
