@@ -13,6 +13,7 @@ class NovelSummaryCard extends StatelessWidget {
     this.author,
     this.brief,
     this.meta,
+    this.updatedAt,
     this.onTap,
   });
 
@@ -21,8 +22,11 @@ class NovelSummaryCard extends StatelessWidget {
   final String? author;
   final String? brief;
 
-  /// 底部的附加信息（最新话、更新时间等）。
+  /// 附加信息（如最新话）。
   final String? meta;
+
+  /// 更新时间。
+  final String? updatedAt;
   final VoidCallback? onTap;
 
   @override
@@ -78,6 +82,15 @@ class NovelSummaryCard extends StatelessWidget {
                       Text(
                         cleanBrief,
                         maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: textTheme.bodySmall,
+                      ),
+                    ],
+                    if (updatedAt != null && updatedAt!.isNotEmpty) ...[
+                      const SizedBox(height: 4),
+                      Text(
+                        updatedAt!,
+                        maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: textTheme.bodySmall,
                       ),

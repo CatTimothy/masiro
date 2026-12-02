@@ -74,6 +74,7 @@ class _NovelListState extends State<NovelList> {
           author: n.author,
           brief: n.brief,
           meta: n.lastUpdated,
+          updatedAt: n.lastUpdatedTime,
           onTap: () => context.push(RoutePath.novel, extra: {'novelId': n.id}),
         );
       },

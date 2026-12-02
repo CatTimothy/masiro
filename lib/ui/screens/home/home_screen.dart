@@ -5,12 +5,10 @@ import 'package:go_router/go_router.dart';
 import 'package:masiro/bloc/screen/home/home_screen_bloc.dart';
 import 'package:masiro/bloc/screen/home/home_screen_event.dart';
 import 'package:masiro/bloc/screen/home/home_screen_state.dart';
-import 'package:masiro/data/network/response/recent_updates_response.dart';
 import 'package:masiro/data/repository/model/search_request.dart';
 import 'package:masiro/misc/context.dart';
 import 'package:masiro/misc/easy_refresh.dart';
 import 'package:masiro/misc/router.dart';
-import 'package:masiro/misc/url.dart';
 import 'package:masiro/ui/widgets/error_message.dart';
 import 'package:masiro/ui/widgets/novel_summary_card.dart';
 
@@ -99,6 +97,7 @@ class HomeScreen extends StatelessWidget {
                             title: item.title,
                             coverImage: item.coverImage,
                             meta: item.chapterContent,
+                            updatedAt: item.updatedAt,
                             onTap: () => context.push(
                               RoutePath.novel,
                               extra: {'novelId': item.novelId},

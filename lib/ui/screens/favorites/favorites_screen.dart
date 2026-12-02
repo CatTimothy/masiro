@@ -143,6 +143,7 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
                   author: n.author,
                   brief: n.brief,
                   meta: n.lastUpdated,
+                  updatedAt: n.lastUpdatedTime,
                   onTap: () => _navigateToNovelDetailScreen(context, n),
                 );
               },

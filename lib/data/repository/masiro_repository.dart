@@ -1,4 +1,5 @@
 import 'package:injectable/injectable.dart';
+import 'package:logger/logger.dart';
 import 'package:masiro/data/network/masiro_api.dart';
 import 'package:masiro/data/network/novel_filter_parser.dart';
 import 'package:masiro/data/network/response/recent_updates_response.dart';
@@ -9,7 +10,6 @@ import 'package:masiro/data/repository/adapter/novel_response_adapter.dart';
 import 'package:masiro/data/repository/adapter/profile_response_adapter.dart';
 import 'package:masiro/data/repository/model/chapter_detail.dart';
 import 'package:masiro/data/repository/model/comment.dart';
-import 'package:logger/logger.dart';
 import 'package:masiro/data/repository/model/novel.dart';
 import 'package:masiro/data/repository/model/novel_detail.dart';
 import 'package:masiro/data/repository/model/novel_filter.dart';
@@ -17,7 +17,6 @@ import 'package:masiro/data/repository/model/paged_data.dart';
 import 'package:masiro/data/repository/model/profile.dart';
 import 'package:masiro/di/get_it.dart';
 import 'package:masiro/misc/filter_form_dump.dart';
-
 // TODO(qixiao): Create error handlers or interceptors to globally handle errors.
 
 @lazySingleton
