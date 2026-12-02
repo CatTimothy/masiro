@@ -827,6 +827,18 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'译作'**
   String get translatedWork;
+
+  /// No description provided for @dumpFilterForm.
+  ///
+  /// In zh, this message translates to:
+  /// **'抓取筛选表单（调试）'**
+  String get dumpFilterForm;
+
+  /// No description provided for @dumpFilterFormDone.
+  ///
+  /// In zh, this message translates to:
+  /// **'已抓取 {count} 个字段，见日志'**
+  String dumpFilterFormDone(Object count);
 }
 
 class _AppLocalizationsDelegate

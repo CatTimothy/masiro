@@ -383,6 +383,14 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get translatedWork => '译作';
+
+  @override
+  String get dumpFilterForm => '抓取筛选表单（调试）';
+
+  @override
+  String dumpFilterFormDone(Object count) {
+    return '已抓取 $count 个字段，见日志';
+  }
 }
 
 /// The translations for Chinese, as used in Hong Kong, using the Han script (`zh_Hant_HK`).
@@ -764,6 +772,14 @@ class AppLocalizationsZhHantHk extends AppLocalizationsZh {
 
   @override
   String get translatedWork => '譯作';
+
+  @override
+  String get dumpFilterForm => '抓取篩選表單（除錯）';
+
+  @override
+  String dumpFilterFormDone(Object count) {
+    return '已抓取 $count 個欄位，見日誌';
+  }
 }
 
 /// The translations for Chinese, as used in Taiwan, using the Han script (`zh_Hant_TW`).
@@ -1145,4 +1161,12 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
 
   @override
   String get translatedWork => '譯作';
+
+  @override
+  String get dumpFilterForm => '抓取篩選表單（除錯）';
+
+  @override
+  String dumpFilterFormDone(Object count) {
+    return '已抓取 $count 個欄位，見日誌';
+  }
 }

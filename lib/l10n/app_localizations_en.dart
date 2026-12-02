@@ -388,4 +388,12 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get translatedWork => 'Translation';
+
+  @override
+  String get dumpFilterForm => 'Dump filter form (debug)';
+
+  @override
+  String dumpFilterFormDone(Object count) {
+    return 'Dumped $count fields, see logs';
+  }
 }
