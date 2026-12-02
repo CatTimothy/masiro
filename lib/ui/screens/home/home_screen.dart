@@ -6,6 +6,7 @@ import 'package:masiro/bloc/screen/home/home_screen_bloc.dart';
 import 'package:masiro/bloc/screen/home/home_screen_event.dart';
 import 'package:masiro/bloc/screen/home/home_screen_state.dart';
 import 'package:masiro/data/network/response/recent_updates_response.dart';
+import 'package:masiro/data/repository/model/search_request.dart';
 import 'package:masiro/misc/context.dart';
 import 'package:masiro/misc/easy_refresh.dart';
 import 'package:masiro/misc/router.dart';
@@ -31,6 +32,17 @@ class HomeScreen extends StatelessWidget {
     );
   }
 
+  Future<void> _openSearch(BuildContext context) async {
+    final request = await context.push<SearchRequest>(RoutePath.searchInput);
+    if (request == null || !context.mounted) {
+      return;
+    }
+    context.push(
+      RoutePath.search,
+      extra: {'keyword': request.keyword, 'filter': request.filter},
+    );
+  }
+
   Widget _buildBody(BuildContext context, HomeScreenState state) {
     final localizations = context.localizations();
     final bloc = context.read<HomeScreenBloc>();
@@ -49,7 +61,7 @@ class HomeScreen extends StatelessWidget {
               ),
               IconButton(
                 tooltip: localizations.searchHint,
-                onPressed: () => context.push(RoutePath.searchInput),
+                onPressed: () => _openSearch(context),
                 icon: const Icon(Icons.search_rounded),
               ),
             ],

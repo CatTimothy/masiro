@@ -1,13 +1,18 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:masiro/bloc/screen/search/search_screen_bloc.dart';
+import 'package:masiro/bloc/screen/search/search_screen_event.dart';
 import 'package:masiro/bloc/screen/search/search_screen_state.dart';
+import 'package:masiro/data/repository/model/novel_filter.dart';
 import 'package:masiro/ui/screens/search/novel_list.dart';
 import 'package:masiro/ui/screens/search/search_top_bar.dart';
 import 'package:masiro/ui/widgets/error_message.dart';
 
 class SearchScreen extends StatefulWidget {
-  const SearchScreen({super.key});
+  const SearchScreen({super.key, this.initialKeyword = '', this.initialFilter = NovelFilter.none});
+
+  final String initialKeyword;
+  final NovelFilter initialFilter;
 
   @override
   State<SearchScreen> createState() => _SearchScreenState();
@@ -19,7 +24,13 @@ class _SearchScreenState extends State<SearchScreen> {
     return Material(
       child: SafeArea(
         child: BlocProvider(
-          create: (_) => SearchScreenBloc(),
+          create: (_) => SearchScreenBloc()
+            ..add(
+              SearchScreenSearched(
+                keyword: widget.initialKeyword,
+                filter: widget.initialFilter,
+              ),
+            ),
           child: Column(
             children: [
               const SearchTopBar(),

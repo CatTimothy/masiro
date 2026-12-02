@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:masiro/data/repository/model/novel_filter.dart';
+import 'package:masiro/data/repository/model/search_request.dart';
 import 'package:masiro/misc/context.dart';
+import 'package:masiro/ui/screens/search/search_filter_sheet.dart';
 
 /// 全屏搜索输入页。
 ///
@@ -16,6 +19,7 @@ class SearchInputScreen extends StatefulWidget {
 
 class _SearchInputScreenState extends State<SearchInputScreen> {
   late final TextEditingController _controller;
+  NovelFilter _filter = NovelFilter.none;
 
   @override
   void initState() {
@@ -31,7 +35,19 @@ class _SearchInputScreenState extends State<SearchInputScreen> {
 
   void _submit() {
     final keyword = _controller.text.trim();
-    context.pop(keyword.isEmpty ? null : keyword);
+    if (keyword.isEmpty && _filter.isEmpty) {
+      context.pop();
+      return;
+    }
+    context.pop(SearchRequest(keyword: keyword, filter: _filter));
+  }
+
+  Future<void> _openFilter() async {
+    final selected = await SearchFilterSheet.show(context, _filter);
+    if (selected == null || !mounted) {
+      return;
+    }
+    setState(() => _filter = selected);
   }
 
   @override
@@ -73,8 +89,13 @@ class _SearchInputScreenState extends State<SearchInputScreen> {
                     ),
                   ),
                   IconButton(
-                    onPressed: _submit,
-                    icon: const Icon(Icons.search_rounded),
+                    tooltip: localizations.filterOptions,
+                    onPressed: _openFilter,
+                    icon: Icon(
+                      _filter.isEmpty
+                          ? Icons.filter_list_rounded
+                          : Icons.filter_list_off_rounded,
+                    ),
                   ),
                 ],
               ),

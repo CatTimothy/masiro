@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:go_router/go_router.dart';
+import 'package:masiro/data/repository/model/novel_filter.dart';
 import 'package:masiro/misc/cookie.dart';
 import 'package:masiro/misc/platform.dart';
 import 'package:masiro/ui/screens/about/about_screen.dart';
@@ -180,5 +181,12 @@ final _novelScreenRoute = GoRoute(
 
 final _searchScreenRoute = GoRoute(
   path: RoutePath.search,
-  builder: (context, state) => const SearchScreen(),
+  builder: (context, state) {
+    final extra = state.extra;
+    final params = extra is Map ? extra : const {};
+    return SearchScreen(
+      initialKeyword: params['keyword'] as String? ?? '',
+      initialFilter: params['filter'] as NovelFilter? ?? NovelFilter.none,
+    );
+  },
 );

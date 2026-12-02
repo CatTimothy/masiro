@@ -5,6 +5,7 @@ import 'package:masiro/bloc/screen/search/search_screen_bloc.dart';
 import 'package:masiro/bloc/screen/search/search_screen_event.dart';
 import 'package:masiro/bloc/screen/search/search_screen_state.dart';
 import 'package:masiro/data/repository/model/novel_filter.dart';
+import 'package:masiro/data/repository/model/search_request.dart';
 import 'package:masiro/misc/context.dart';
 import 'package:masiro/misc/router.dart';
 import 'package:masiro/ui/screens/search/search_filter_sheet.dart';
@@ -33,9 +34,16 @@ class SearchTopBar extends StatelessWidget {
         clipBehavior: Clip.antiAlias,
         child: InkWell(
           onTap: () async {
-            final keyword = await context.push<String>(RoutePath.searchInput);
-            if (keyword != null && keyword.isNotEmpty) {
-              bloc.add(SearchScreenSearched(keyword: keyword));
+            final request = await context.push<SearchRequest>(
+              RoutePath.searchInput,
+            );
+            if (request != null) {
+              bloc.add(
+                SearchScreenSearched(
+                  keyword: request.keyword,
+                  filter: request.filter,
+                ),
+              );
             }
           },
           child: SizedBox(
