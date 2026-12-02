@@ -1,6 +1,7 @@
 import 'package:injectable/injectable.dart';
 import 'package:masiro/data/network/masiro_api.dart';
 import 'package:masiro/data/network/novel_filter_parser.dart';
+import 'package:masiro/data/network/response/recent_updates_response.dart';
 import 'package:masiro/data/repository/adapter/chapter_detail_response_adapter.dart';
 import 'package:masiro/data/repository/adapter/comment_response_adapter.dart';
 import 'package:masiro/data/repository/adapter/novel_detail_response_adapter.dart';
@@ -11,7 +12,6 @@ import 'package:masiro/data/repository/model/comment.dart';
 import 'package:masiro/data/repository/model/novel.dart';
 import 'package:logger/logger.dart';
 import 'package:masiro/data/repository/model/novel_detail.dart';
-import 'package:masiro/data/network/response/recent_updates_response.dart';
 import 'package:masiro/data/repository/model/novel_filter.dart';
 import 'package:masiro/data/repository/model/paged_data.dart';
 import 'package:masiro/data/repository/model/profile.dart';
