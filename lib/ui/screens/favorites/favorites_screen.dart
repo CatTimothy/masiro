@@ -93,16 +93,19 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
     return Column(
       children: [
         Padding(
-          padding: const EdgeInsets.fromLTRB(20, 8, 20, 4),
-          child: Row(
-            children: [
-              Expanded(
-                child: Text(
-                  localizations.favorites,
-                  style: Theme.of(context).textTheme.titleLarge,
+          padding: const EdgeInsets.fromLTRB(20, 8, 8, 8),
+          child: SizedBox(
+            height: 48,
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    localizations.favorites,
+                    style: Theme.of(context).textTheme.titleLarge,
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
         Expanded(child: _buildList(context, state, novels)),

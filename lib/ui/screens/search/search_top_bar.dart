@@ -27,7 +27,7 @@ class SearchTopBar extends StatelessWidget {
         state is SearchScreenLoadedState ? state.filter.activeCount : 0;
 
     return Padding(
-      padding: const EdgeInsets.all(8),
+      padding: const EdgeInsets.fromLTRB(4, 8, 12, 8),
       child: Material(
         color: colorScheme.surfaceContainerHigh,
         borderRadius: BorderRadius.circular(28),

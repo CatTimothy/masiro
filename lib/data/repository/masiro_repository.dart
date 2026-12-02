@@ -134,11 +134,22 @@ class MasiroRepository {
   /// 调试：打印 recentUpdates 的原始响应（首页要用的接口）。
   Future<int> dumpRecentUpdates() async {
     final logger = getIt<Logger>();
-    final raw = await MasiroApi.fetchRecentUpdatesRaw();
-    logger.i('===== RECENT UPDATES RAW (${raw.length} chars) =====');
-    logger.i(raw.length > 3000 ? '${raw.substring(0, 3000)}…' : raw);
+    final response = await MasiroApi.getRecentUpdates();
+    logger.i('===== RECENT UPDATES GROUPS (${response.groups.length}) =====');
+    for (var i = 0; i < response.groups.length; i++) {
+      final group = response.groups[i];
+      final sample = group.isEmpty ? '（空）' : group.first.title;
+      logger.i('group[$i] 条数=${group.length} 首条=$sample');
+      if (group.isNotEmpty) {
+        final first = group.first;
+        logger.i(
+          '  fields: id=${first.novelId} time=${first.updatedAt} '
+          'chapter=${first.chapterContent}',
+        );
+      }
+    }
     logger.i('===== END RECENT UPDATES =====');
-    return raw.length;
+    return response.groups.length;
   }
 
   Future<Profile> getProfile() async {
