@@ -135,9 +135,17 @@ class MasiroRepository {
           logger.i(hit);
           hitCount++;
         }
-        // 一个命中都没有时，吐前 1500 字符，避免白跑
-        if (hits.isEmpty && js.isNotEmpty) {
-          logger.i('RAW ${js.substring(0, js.length > 1500 ? 1500 : js.length)}');
+        // novels.js 只有 10KB，整份打出来，避免关键字过滤漏掉参数拼接行
+        if (url.contains('novels.js')) {
+          logger.i('===== NOVELS.JS FULL DUMP =====');
+          final all = js.split('\n');
+          for (var i = 0; i < all.length && i < 400; i++) {
+            final line = all[i].trim();
+            if (line.isNotEmpty) {
+              logger.i('NJ${i + 1}: $line');
+            }
+          }
+          logger.i('===== END NOVELS.JS (${all.length} lines) =====');
         }
       } catch (e) {
         logger.w('script fetch failed: $url ($e)');
