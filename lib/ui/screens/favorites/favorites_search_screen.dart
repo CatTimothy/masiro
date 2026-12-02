@@ -7,6 +7,7 @@ import 'package:masiro/bloc/screen/favorites/favorites_screen_event.dart';
 import 'package:masiro/bloc/screen/favorites/favorites_screen_state.dart';
 import 'package:masiro/data/repository/model/novel.dart';
 import 'package:masiro/misc/context.dart';
+import 'package:masiro/misc/router.dart';
 import 'package:masiro/ui/widgets/error_message.dart';
 import 'package:masiro/ui/widgets/novel_summary_card.dart';
 
@@ -15,6 +16,14 @@ class FavoritesSearchScreen extends StatelessWidget {
   const FavoritesSearchScreen({super.key, required this.keyword});
 
   final String keyword;
+
+  /// 点搜索框回到搜索输入页（带筛选），提交后替换本页。
+  Future<void> _searchAgain(BuildContext context) async {
+    await context.push(
+      RoutePath.searchInput,
+      extra: {'popWithResult': true},
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -26,7 +35,38 @@ class FavoritesSearchScreen extends StatelessWidget {
           onPressed: () => context.pop(),
           icon: const Icon(Icons.arrow_back_rounded),
         ),
-        title: Text(keyword.isEmpty ? localizations.favorites : keyword),
+        titleSpacing: 0,
+        title: Padding(
+          padding: const EdgeInsets.fromLTRB(4, 8, 12, 8),
+          child: Material(
+            color: Theme.of(context).colorScheme.surfaceContainerHigh,
+            borderRadius: BorderRadius.circular(24),
+            clipBehavior: Clip.antiAlias,
+            child: InkWell(
+              onTap: () => _searchAgain(context),
+              child: SizedBox(
+                height: 48,
+                child: Row(
+                  children: [
+                    const SizedBox(width: 16),
+                    const Icon(Icons.search),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Text(
+                        keyword.isEmpty ? localizations.searchHint : keyword,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: Theme.of(context).textTheme.bodyLarge,
+                      ),
+                    ),
+                    const Icon(Icons.filter_list_rounded),
+                    const SizedBox(width: 16),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
       ),
       body: BlocProvider<FavoritesScreenBloc>(
         create: (_) => FavoritesScreenBloc()

@@ -43,7 +43,17 @@ class HomeScreen extends StatelessWidget {
       return const Center(child: CircularProgressIndicator());
     }
     if (state is HomeScreenErrorState) {
-      return ErrorMessage(failure: state.failure);
+      return RefreshIndicator(
+        onRefresh: () async => bloc.add(HomeScreenRefreshed()),
+        child: ListView(
+          children: [
+            SizedBox(
+              height: MediaQuery.of(context).size.height * 0.6,
+              child: ErrorMessage(failure: state.failure),
+            ),
+          ],
+        ),
+      );
     }
 
     final loaded = state as HomeScreenLoadedState;
@@ -198,7 +208,7 @@ class _UpdateGrid extends StatelessWidget {
                   ),
                 ),
                 Padding(
-                  padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+                  padding: const EdgeInsets.fromLTRB(12, 8, 12, 24),
                   child: OutlinedButton(
                     onPressed: () => context.push(
                       RoutePath.search,

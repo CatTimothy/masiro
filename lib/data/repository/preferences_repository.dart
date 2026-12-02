@@ -11,10 +11,10 @@ class InitialRouteOptions {
   static const favorites = '/favorites';
   static const more = '/more';
 
-  static const all = <String>[favorites, home, more];
+  static const all = <String>[home, favorites, more];
 
-  /// 默认仍然落地收藏页（与改造前行为一致）。
-  static const defaultValue = favorites;
+  /// 默认落地首页。
+  static const defaultValue = home;
 
   /// 把非法的历史值收敛到默认值。
   static String normalize(String? value) {
