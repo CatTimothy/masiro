@@ -86,10 +86,10 @@ class NovelSummaryCard extends StatelessWidget {
                         style: textTheme.bodySmall,
                       ),
                     ],
-                    if (updatedAt != null && updatedAt!.isNotEmpty) ...[
+                    if (updatedAt != null) ...[
                       const SizedBox(height: 4),
                       Text(
-                        updatedAt!,
+                        updatedAt!.isEmpty ? '暂无更新' : updatedAt!,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: textTheme.bodySmall,

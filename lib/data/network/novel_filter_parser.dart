@@ -62,6 +62,32 @@ NovelFilterOptions parseNovelFilterOptions(String html) {
     }
   }
 
+  // 通用兜底：任何标签，只要文本里含「排序」且节点带 value，就当作排序选项。
+  // 站点排序区可能由 JS 渲染，静态 HTML 抓不到时下面的兜底列表才生效。
+  final sortable = RegExp(
+    r'<([a-z]+)([^>]*)>([^<]{0,20}排序[^<]{0,20})<',
+    caseSensitive: false,
+  );
+  for (final m in sortable.allMatches(html)) {
+    final raw = m.group(2) ?? '';
+    final value = _attr(raw, 'value');
+    final dataValue = _attr(raw, 'data-value');
+    final finalValue = value.isNotEmpty ? value : dataValue;
+    final label = _cleanLabel(m.group(3)!);
+    if (finalValue.isNotEmpty && label.isNotEmpty) {
+      orders.add(FilterOption(value: finalValue, label: label));
+    }
+  }
+
+  // 静态 HTML 里没有排序区时（JS 渲染），用站点固定的三项兜底。
+  if (orders.isEmpty && html.contains('nv-order')) {
+    orders.addAll(const [
+      FilterOption(value: '1', label: '按收藏数排序'),
+      FilterOption(value: '2', label: '按字数排序'),
+      FilterOption(value: '3', label: '按更新时间排序'),
+    ]);
+  }
+
   return NovelFilterOptions(
     statuses: _dedupe(statuses),
     orders: _dedupe(orders),
