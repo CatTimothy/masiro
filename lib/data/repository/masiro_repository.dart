@@ -99,23 +99,33 @@ class MasiroRepository {
     }
     logger.i('===== END FILTER FORM DUMP =====');
 
-    // 继续抓同源脚本，在源码里找筛选参数
-    var hitCount = 0;
+    // 只抓站点自己的业务脚本（novels.js 最关键），跳过 jQuery/bootstrap/layui 等噪音
     final sources = <String>{
       for (final line in lines)
         if (line.startsWith('SCRIPT_SRC '))
           line.substring('SCRIPT_SRC '.length),
-    };
+    }.where((src) {
+      if (!src.contains('masiro.me/')) {
+        return false;
+      }
+      final path = Uri.parse(src).path;
+      if (!path.startsWith('/js/')) {
+        return false;
+      }
+      return !path.contains('/public/');
+    }).toList()
+      ..sort((a, b) {
+        // novels.js 排最前
+        int rank(String s) => s.contains('novels.js') ? 0 : 1;
+        return rank(a).compareTo(rank(b));
+      });
+
     logger.i('===== SCRIPT HITS (${sources.length} scripts) =====');
     for (final src in sources) {
-      if (src.startsWith('http') && !src.contains('masiro.me')) {
-        continue;
-      }
-      final path = src.startsWith('http')
-          ? Uri.parse(src).path.replaceFirst('/', '')
-          : src.replaceFirst('/', '');
+      final path = Uri.parse(src).path.replaceFirst('/', '');
       try {
         final js = await MasiroApi.fetchPlain(path);
+        logger.i('--- $path (${js.length} bytes) ---');
         final hits = summarizeScriptHits(path, js);
         for (final hit in hits) {
           logger.i(hit);

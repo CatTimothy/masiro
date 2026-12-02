@@ -14,6 +14,7 @@ List<String> summarizeScriptHits(String path, String js) {
         !lower.contains('sort') &&
         !lower.contains('status') &&
         !lower.contains('loadmorenovels') &&
+        !lower.contains('filter') &&
         !lower.contains('novels?')) {
       continue;
     }
@@ -22,7 +23,7 @@ List<String> summarizeScriptHits(String path, String js) {
       continue;
     }
     hits.add('$path :: ${text.length > 240 ? '${text.substring(0, 240)}…' : text}');
-    if (hits.length >= 40) {
+    if (hits.length >= 80) {
       break;
     }
   }
