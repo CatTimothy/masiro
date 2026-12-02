@@ -2,6 +2,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:masiro/bloc/screen/home/home_screen_event.dart';
 import 'package:masiro/bloc/screen/home/home_screen_state.dart';
 import 'package:masiro/data/network/failure_mapper.dart';
+import 'package:masiro/data/network/response/recent_updates_response.dart';
 import 'package:masiro/data/repository/masiro_repository.dart';
 import 'package:masiro/di/get_it.dart';
 
