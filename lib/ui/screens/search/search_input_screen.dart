@@ -3,7 +3,6 @@ import 'package:go_router/go_router.dart';
 import 'package:masiro/data/repository/model/novel_filter.dart';
 import 'package:masiro/data/repository/model/search_request.dart';
 import 'package:masiro/data/repository/preferences_repository.dart';
-import 'package:masiro/di/get_it.dart';
 import 'package:masiro/misc/context.dart';
 import 'package:masiro/ui/screens/search/search_filter_sheet.dart';
 
@@ -22,7 +21,7 @@ class SearchInputScreen extends StatefulWidget {
 class _SearchInputScreenState extends State<SearchInputScreen> {
   late final TextEditingController _controller;
   NovelFilter _filter = NovelFilter.none;
-  final _preferences = getIt<PreferencesRepository>();
+  final _preferences = PreferencesRepository();
   late List<String> _history = _preferences.searchHistory;
 
   @override

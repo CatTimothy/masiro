@@ -6,6 +6,8 @@ import 'package:masiro/bloc/screen/home/home_screen_bloc.dart';
 import 'package:masiro/bloc/screen/home/home_screen_event.dart';
 import 'package:masiro/bloc/screen/home/home_screen_state.dart';
 import 'package:masiro/data/network/home_sections_parser.dart';
+import 'package:masiro/data/repository/model/novel_filter.dart';
+import 'package:masiro/data/repository/model/search_request.dart';
 import 'package:masiro/data/network/response/recent_updates_response.dart';
 import 'package:masiro/data/repository/model/search_request.dart';
 import 'package:masiro/misc/context.dart';
@@ -111,6 +113,7 @@ class HomeScreen extends StatelessWidget {
                     : _HomeContent(
                         items: state.items,
                         sections: state.sections,
+                        tabIndex: state.tabIndex,
                       ),
               ),
           },
@@ -172,10 +175,15 @@ class _UpdateTile extends StatelessWidget {
 
 /// 首页内容：3 列更新网格 + 公告 + 小说推荐 + 论坛推荐。
 class _HomeContent extends StatelessWidget {
-  const _HomeContent({required this.items, required this.sections});
+  const _HomeContent({
+    required this.items,
+    required this.sections,
+    required this.tabIndex,
+  });
 
   final List<RecentUpdateItem> items;
   final HomeSections sections;
+  final int tabIndex;
 
   @override
   Widget build(BuildContext context) {
@@ -198,6 +206,21 @@ class _HomeContent extends StatelessWidget {
             ),
           ),
         ),
+        SliverToBoxAdapter(
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 12),
+            child: OutlinedButton(
+              onPressed: () => context.push(
+                RoutePath.search,
+                extra: {
+                  'keyword': '',
+                  'filter': NovelFilter(original: tabIndex == 1),
+                },
+              ),
+              child: Text(localizations.seeMore),
+            ),
+          ),
+        ),
         if (sections.announcements.isNotEmpty)
           SliverToBoxAdapter(
             child: _SectionBlock(
@@ -206,13 +229,22 @@ class _HomeContent extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   for (final item in sections.announcements.take(5))
-                    Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 4),
-                      child: Text(
-                        item.title,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: Theme.of(context).textTheme.bodySmall,
+                    InkWell(
+                      onTap: () => context.push(
+                        RoutePath.webView,
+                        extra: {
+                          'url': 'https://masiro.me${item.url}',
+                          'title': localizations.announcement,
+                        },
+                      ),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 6),
+                        child: Text(
+                          item.title,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: Theme.of(context).textTheme.bodySmall,
+                        ),
                       ),
                     ),
                 ],
@@ -227,7 +259,15 @@ class _HomeContent extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   for (final item in sections.recommendations.take(4))
-                    Padding(
+                    InkWell(
+                      onTap: () => context.push(
+                        RoutePath.webView,
+                        extra: {
+                          'url': 'https://masiro.me${item.url}',
+                          'title': item.title,
+                        },
+                      ),
+                      child: Padding(
                       padding: const EdgeInsets.symmetric(vertical: 4),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
@@ -244,6 +284,7 @@ class _HomeContent extends StatelessWidget {
                               style: Theme.of(context).textTheme.bodySmall,
                             ),
                         ],
+                      ),
                       ),
                     ),
                 ],

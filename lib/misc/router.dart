@@ -19,6 +19,7 @@ import 'package:masiro/ui/screens/reader/reader_screen.dart';
 import 'package:masiro/ui/screens/search/search_input_screen.dart';
 import 'package:masiro/ui/screens/search/search_screen.dart';
 import 'package:masiro/ui/screens/settings/settings_screen.dart';
+import 'package:masiro/ui/screens/web_view/web_view_screen.dart';
 import 'package:masiro/ui/screens/settings/theme_screen.dart';
 import 'package:masiro/ui/widgets/router_outlet_with_nav_bar.dart';
 
@@ -26,6 +27,7 @@ class RoutePath {
   static const String home = '/home';
   static const String favorites = '/favorites';
   static const String more = '/more';
+  static const String webView = '/web-view';
   static const String settings = '/settings';
   static const String login = '/login';
   static const String novel = '/novel';
@@ -107,6 +109,16 @@ GoRouter buildRouter({required String initialLocation}) => GoRouter(
       path: RoutePath.settings,
       builder: (context, state) {
         return const SettingsScreen();
+      },
+    ),
+    GoRoute(
+      path: RoutePath.webView,
+      builder: (context, state) {
+        final params = state.extra as Map? ?? const {};
+        return WebViewScreen(
+          url: params['url'] as String? ?? '',
+          title: params['title'] as String?,
+        );
       },
     ),
     GoRoute(
