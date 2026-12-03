@@ -20,11 +20,12 @@ class MainActivity : FlutterActivity() {
                     "saveWithPicker" -> {
                         val name = call.argument<String>("name")
                         val bytes = call.argument<ByteArray>("bytes")
+                        val mimeType = call.argument<String>("mimeType")
                         if (name == null || bytes == null) {
                             result.error("BAD_ARGS", "name and bytes are required", null)
                             return@setMethodCallHandler
                         }
-                        saveWithPicker(name, bytes, result)
+                        saveWithPicker(name, bytes, mimeType, result)
                     }
                     else -> result.notImplemented()
                 }
@@ -38,6 +39,7 @@ class MainActivity : FlutterActivity() {
     private fun saveWithPicker(
         name: String,
         bytes: ByteArray,
+        mimeType: String?,
         result: MethodChannel.Result,
     ) {
         if (pendingResult != null) {
@@ -49,7 +51,8 @@ class MainActivity : FlutterActivity() {
 
         val intent = Intent(Intent.ACTION_CREATE_DOCUMENT).apply {
             addCategory(Intent.CATEGORY_OPENABLE)
-            type = "text/plain"
+            // 按调用方给的 MIME 决定类型；未提供时按文本处理（兼容日志导出）。
+            type = mimeType ?: "text/plain"
             putExtra(Intent.EXTRA_TITLE, name)
         }
         try {

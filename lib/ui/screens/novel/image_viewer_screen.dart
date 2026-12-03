@@ -85,7 +85,7 @@ class ImageViewerScreen extends StatelessWidget {
       if (Platform.isAndroid) {
         final savedPath = await _imageChannel.invokeMethod<String>(
           'saveWithPicker',
-          {'name': name, 'bytes': bytes},
+          {'name': name, 'bytes': bytes, 'mimeType': 'image/jpeg'},
         );
         if (savedPath == null || !context.mounted) {
           return;
