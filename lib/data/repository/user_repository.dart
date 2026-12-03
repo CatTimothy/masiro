@@ -76,7 +76,21 @@ class UserRepository {
     if (users.isEmpty) {
       return 0;
     }
-    final dio = Dio(BaseOptions(connectTimeout: const Duration(seconds: 10)));
+    // 必须带上和主 Dio 一致的 UA，否则会被 Cloudflare 判成机器人返回 403。
+    final dio = Dio(
+      BaseOptions(
+        connectTimeout: const Duration(seconds: 10),
+        followRedirects: false,
+        headers: const {
+          'User-Agent': 'Mozilla/5.0 (X11; Linux x86_64; rv:129.0) '
+              'Gecko/20100101 Firefox/129.0',
+          'Accept':
+              'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
+        },
+        validateStatus: (status) =>
+            status != null && status >= 200 && status < 400,
+      ),
+    );
     var signed = 0;
     for (final user in users) {
       final cookieHeader = user.cookieList
