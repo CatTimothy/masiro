@@ -103,20 +103,20 @@ class _MoreScreenState extends State<MoreScreen> {
                       flex: 4,
                       child: ProfileCard(profile: state.profile),
                     ),
-                    const SizedBox(width: spacing),
+                    const SizedBox(width: 12),
                     // 右侧：操作入口
                     Expanded(
                       flex: 6,
                       child: Column(
                         children: const [
                           SignInCard(),
-                          SizedBox(height: spacing),
+                          SizedBox(height: 12),
                           AccountsCard(),
-                          SizedBox(height: spacing),
+                          SizedBox(height: 12),
                           SettingsEntryCard(),
-                          SizedBox(height: spacing),
+                          SizedBox(height: 12),
                           AboutCard(),
-                          SizedBox(height: spacing),
+                          SizedBox(height: 12),
                           LogoutCard(),
                         ],
                       ),

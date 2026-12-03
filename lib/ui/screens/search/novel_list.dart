@@ -88,7 +88,7 @@ class _NovelListState extends State<NovelList> {
         crossAxisCount: listGridColumns(MediaQuery.sizeOf(context).width),
         crossAxisSpacing: 8,
         mainAxisSpacing: 8,
-        mainAxisExtent: 150,
+        mainAxisExtent: 120,
       ),
       itemBuilder: (context, index) {
         final n = novels[index];
