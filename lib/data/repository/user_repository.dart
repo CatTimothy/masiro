@@ -69,6 +69,9 @@ class UserRepository {
           options: Options(headers: {'Cookie': cookieHeader}),
         );
         signed++;
+        // 记录签到时间，更多页的「签到」按钮据此显示已打卡。
+        final now = DateTime.now().millisecondsSinceEpoch ~/ 1000;
+        await _userDao.putUser(user.copyWith(lastSignInTime: now));
         _logger.i('auto sign-in ok: user ${user.userId}');
       } catch (e) {
         _logger.w('auto sign-in failed: user ${user.userId} $e');

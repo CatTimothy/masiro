@@ -15,6 +15,8 @@ import 'package:masiro/data/repository/preferences_repository.dart';
 import 'package:masiro/data/repository/user_repository.dart';
 import 'package:masiro/di/get_it.dart';
 import 'package:masiro/data/repository/profile_repository.dart';
+import 'package:masiro/bloc/global/user/user_bloc.dart';
+import 'package:masiro/bloc/global/user/user_event.dart';
 import 'package:masiro/misc/sign_in_notifier.dart';
 import 'package:masiro/misc/toast.dart';
 import 'package:masiro/misc/context.dart';
@@ -94,6 +96,8 @@ class _HomeScreenState extends State<HomeScreen> {
         return;
       }
       getIt<ProfileRepository>().setNeedsRefresh(true);
+      // 重新加载用户列表，让「签到」按钮读到新的 lastSignInTime。
+      context.read<UserBloc>().add(UserInitialized());
       notifySignInFinished();
       count > 0
           ? localizations.autoSignInDone(count).toast()
