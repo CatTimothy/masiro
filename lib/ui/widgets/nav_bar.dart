@@ -13,10 +13,27 @@ class NavBar extends StatefulWidget {
 }
 
 class _NavBarState extends State<NavBar> {
+  DateTime? _lastTapAt;
+  int? _lastTapIndex;
+
+  /// 同一 tab 在 300ms 内点两次才算双击。
+  bool _isDoubleTap(int index) {
+    final now = DateTime.now();
+    final isDouble = _lastTapIndex == index &&
+        _lastTapAt != null &&
+        now.difference(_lastTapAt!).inMilliseconds < 300;
+    _lastTapAt = isDouble ? null : now;
+    _lastTapIndex = index;
+    return isDouble;
+  }
+
   void _onDestinationSelected(index) {
     // 双击已选中的 tab：回到顶部，已在顶部则刷新。
     final current = _calculateSelectedIndex(context);
     if (current == index) {
+      if (!_isDoubleTap(index)) {
+        return; // 单击已选中的 tab 不做任何事
+      }
       final key = switch (index) {
         0 => 'home',
         1 => 'favorites',

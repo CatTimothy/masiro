@@ -32,7 +32,11 @@ class _HomeScreenState extends State<HomeScreen> {
   static final _sharedBloc = HomeScreenBloc()..add(HomeScreenRequested());
 
   HomeScreenBloc? _bloc;
-  final _refreshController = EasyRefreshController();
+  int _tabIndex = 0;
+  final _refreshControllers = <int, EasyRefreshController>{
+    0: EasyRefreshController(),
+    1: EasyRefreshController(),
+  };
   final _updateController = ScrollController();
   final _randomController = ScrollController();
 
@@ -61,7 +65,7 @@ class _HomeScreenState extends State<HomeScreen> {
       );
       return;
     }
-    _refreshController.callRefresh();
+    _refreshControllers[_tabIndex]?.callRefresh();
   }
 
   @override
@@ -127,6 +131,7 @@ class _HomeScreenState extends State<HomeScreen> {
             isScrollable: true,
             tabAlignment: TabAlignment.start,
             dividerColor: Colors.transparent,
+            onTap: (index) => setState(() => _tabIndex = index),
             tabs: [for (final title in tabs) Tab(text: title)],
           ),
           Expanded(
@@ -136,11 +141,13 @@ class _HomeScreenState extends State<HomeScreen> {
                   items: loaded.groups.isEmpty ? const [] : loaded.groups[0],
                   original: false,
                   controller: _updateController,
+                  headerRefreshController: _refreshControllers[0],
                 ),
                 _UpdateGrid(
                   items: loaded.groups.length > 1 ? loaded.groups[1] : const [],
                   original: true,
                   controller: _updateController,
+                  headerRefreshController: _refreshControllers[1],
                 ),
                 if (sections.announcements.isNotEmpty)
                   _SectionList(
