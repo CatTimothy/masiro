@@ -90,7 +90,15 @@ class PreferencesRepository {
   static const _historyKey = 'reading_history';
   static const _autoSignInKey = 'auto_sign_in';
   static const _autoCheckUpdateKey = 'auto_check_update';
+  static const _doubleBackKey = 'double_back_to_exit';
   static const _homeTabIndexKey = 'home_tab_index';
+
+  /// 是否「连按两次返回才退出」（默认开启）。
+  bool get doubleBackToExit => _prefs.getBool(_doubleBackKey) ?? true;
+
+  Future<void> setDoubleBackToExit(bool value) async {
+    await _prefs.setBool(_doubleBackKey, value);
+  }
 
   /// 是否自动检查更新（默认开启）。
   bool get autoCheckUpdate => _prefs.getBool(_autoCheckUpdateKey) ?? true;

@@ -160,5 +160,8 @@
   "newVersion": "New version",
   "download": "Download",
   "latestVersion": "You are on the latest version",
-  "noReleaseYet": "No release published yet"
+  "noReleaseYet": "No release published yet",
+  "doubleBackToExit": "Double back to exit",
+  "doubleBackToExitDescription": "Press back twice quickly to exit the app",
+  "pressAgainToExit": "Press back again to exit"
 }

@@ -80,9 +80,8 @@ class _NavBarState extends State<NavBar> {
   Widget buildNavigationRail(BuildContext context) {
     final localizations = context.localizations();
     // 让第一个图标/文字的顶部与右侧页面标题的下沿对齐。
-    return Padding(
-      padding: EdgeInsets.only(top: isWideLayout(context) && !isDesktop ? 56 : 0),
-      child: NavigationRail(
+    if (isDesktop) {
+      return Center(child: NavigationRail(
       destinations: [
         NavigationRailDestination(
           icon: const Icon(Icons.receipt_long_outlined),
@@ -100,6 +99,32 @@ class _NavBarState extends State<NavBar> {
           label: Text(localizations.more),
         ),
       ],
+        labelType: NavigationRailLabelType.all,
+        selectedIndex: _calculateSelectedIndex(context),
+        onDestinationSelected: _onDestinationSelected,
+      ),
+      );
+    }
+    return Padding(
+      padding: const EdgeInsets.only(top: 56),
+      child: NavigationRail(
+        destinations: [
+          NavigationRailDestination(
+            icon: const Icon(Icons.receipt_long_outlined),
+            selectedIcon: const Icon(Icons.receipt_long),
+            label: Text(localizations.home),
+          ),
+          NavigationRailDestination(
+            icon: const Icon(Icons.favorite_outline_outlined),
+            selectedIcon: const Icon(Icons.favorite),
+            label: Text(localizations.favorites),
+          ),
+          NavigationRailDestination(
+            icon: const Icon(Icons.more_horiz_rounded),
+            selectedIcon: const Icon(Icons.more_horiz_rounded),
+            label: Text(localizations.more),
+          ),
+        ],
         labelType: NavigationRailLabelType.all,
         selectedIndex: _calculateSelectedIndex(context),
         onDestinationSelected: _onDestinationSelected,

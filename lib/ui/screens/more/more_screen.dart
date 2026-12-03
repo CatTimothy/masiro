@@ -103,9 +103,12 @@ class _MoreScreenState extends State<MoreScreen> {
       child: isWideLayout(context)
           ? ListView(
               controller: _scrollController,
-              padding: const EdgeInsets.all(20),
+              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 60),
               children: [
-                IntrinsicHeight(
+                Center(
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 1100),
+                    child: IntrinsicHeight(
                   child: Row(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
@@ -144,7 +147,9 @@ class _MoreScreenState extends State<MoreScreen> {
                           ],
                         ),
                       ),
-                    ],
+                        ],
+                      ),
+                    ),
                   ),
                 ),
               ],
