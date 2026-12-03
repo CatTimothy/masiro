@@ -115,7 +115,7 @@ class _NovelScreenState extends State<NovelScreen> {
     PreferencesRepository().addReadingHistory(
       novelId: widget.novelId,
       title: header.title,
-      coverUrl: header.coverImg.toUrl(),
+      coverUrl: header.coverImg,
     );
   }
 
