@@ -151,5 +151,7 @@
   "alreadySignedIn": "今日已打卡",
   "signInNothingToDo": "没有可签到的账号",
   "history": "阅读历史",
-  "clearHistory": "清空历史"
+  "clearHistory": "清空历史",
+  "autoSignIn": "自动签到",
+  "autoSignInDescription": "每天首次打开时替所有已登录账号签到"
 }

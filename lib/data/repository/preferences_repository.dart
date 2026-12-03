@@ -88,7 +88,15 @@ class PreferencesRepository {
   static const _rememberHomeTabKey = 'remember_home_tab';
   static const _lastAutoSignInKey = 'last_auto_sign_in';
   static const _historyKey = 'reading_history';
+  static const _autoSignInKey = 'auto_sign_in';
   static const _homeTabIndexKey = 'home_tab_index';
+
+  /// 是否启用自动签到（默认开启）。
+  bool get autoSignIn => _prefs.getBool(_autoSignInKey) ?? true;
+
+  Future<void> setAutoSignIn(bool value) async {
+    await _prefs.setBool(_autoSignInKey, value);
+  }
 
   /// 本地阅读历史（JSON 数组，最近在前，最多 50 条）。
   List<Map<String, dynamic>> get readingHistory {

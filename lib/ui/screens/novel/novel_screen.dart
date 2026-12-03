@@ -10,6 +10,7 @@ import 'package:masiro/data/repository/model/volume.dart';
 import 'package:masiro/misc/chapter.dart';
 import 'package:masiro/data/repository/preferences_repository.dart';
 import 'package:masiro/misc/context.dart';
+import 'package:masiro/misc/url.dart';
 import 'package:masiro/misc/easy_refresh.dart';
 import 'package:masiro/misc/router.dart';
 import 'package:masiro/ui/screens/novel/expandable_brief.dart';
@@ -115,7 +116,7 @@ class _NovelScreenState extends State<NovelScreen> {
     PreferencesRepository().addReadingHistory(
       novelId: widget.novelId,
       title: header.title,
-      coverUrl: header.coverImg,
+      coverUrl: header.coverImg.toUrl(),
     );
   }
 

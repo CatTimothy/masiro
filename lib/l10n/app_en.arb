@@ -151,5 +151,7 @@
   "alreadySignedIn": "Already checked in today",
   "signInNothingToDo": "No account to sign in",
   "history": "Reading history",
-  "clearHistory": "Clear history"
+  "clearHistory": "Clear history",
+  "autoSignIn": "Auto sign-in",
+  "autoSignInDescription": "Sign in all logged-in accounts once per day"
 }

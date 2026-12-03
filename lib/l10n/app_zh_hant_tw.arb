@@ -151,5 +151,7 @@
   "alreadySignedIn": "今日已打卡",
   "signInNothingToDo": "沒有可簽到的帳號",
   "history": "閱讀歷史",
-  "clearHistory": "清空歷史"
+  "clearHistory": "清空歷史",
+  "autoSignIn": "自動簽到",
+  "autoSignInDescription": "每天首次開啟時替所有已登入帳號簽到"
 }
