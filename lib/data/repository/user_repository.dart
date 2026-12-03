@@ -7,6 +7,7 @@ import 'package:masiro/data/database/entity/current_cookie_entity.dart';
 import 'package:masiro/data/database/entity/user_entity.dart';
 import 'package:masiro/data/repository/adapter/user_entity_adapter.dart';
 import 'package:masiro/data/network/masiro_api.dart';
+import 'package:masiro/misc/cookie.dart';
 import 'package:masiro/data/repository/model/user.dart';
 import 'package:masiro/data/repository/profile_repository.dart';
 import 'package:masiro/di/get_it.dart';
@@ -52,7 +53,7 @@ class UserRepository {
   /// 用独立的 Dio + Cookie 头，不碰全局 cookie jar，
   /// 避免影响「切换账号」的行为。
   Future<int> signInAllAccounts() async {
-    final users = await getUserList();
+    final users = await _userDao.getUserList();
     if (users.isEmpty) {
       return 0;
     }
