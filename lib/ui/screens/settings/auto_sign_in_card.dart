@@ -25,6 +25,7 @@ class _AutoSignInCardState extends State<AutoSignInCard> {
     final localizations = context.localizations();
     return Card(
       child: SwitchListTile(
+        secondary: const Icon(Icons.wb_twilight_rounded),
         title: Text(localizations.autoSignIn),
         subtitle: Text(localizations.autoSignInDescription),
         value: _enabled,

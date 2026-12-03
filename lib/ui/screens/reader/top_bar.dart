@@ -26,6 +26,10 @@ class TopBar extends StatelessWidget {
       duration: _duration,
       curve: _curve,
       child: AppBar(
+        // 内容滚到底部时不要变深（Material 3 的 scrolledUnderElevation 会加深背景）。
+        scrolledUnderElevation: 0,
+        backgroundColor: Theme.of(context).colorScheme.surface,
+        surfaceTintColor: Colors.transparent,
         leading: IconButton(
           onPressed: onNavigateBack,
           icon: const Icon(Icons.arrow_back_rounded),

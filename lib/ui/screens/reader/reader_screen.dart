@@ -52,7 +52,7 @@ class _ReaderScreenState extends State<ReaderScreen> {
               builder: (context, state) {
                 switch (state) {
                   case ReaderScreenInitialState():
-                    return const Column(children: [LinearProgressIndicator()]);
+                    return const Center(child: CircularProgressIndicator());
                   case ReaderScreenErrorState():
                     return ErrorMessage(failure: state.failure);
                   case ReaderScreenLoadedState():
