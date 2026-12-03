@@ -66,6 +66,21 @@ Future<void> setupGetIt() async {
 
   final cacheMs = watch.elapsedMilliseconds;
 
+  // 上一次进程被强杀时可能残留锁文件，Isar 会等待约 10 秒才放弃并恢复。
+  // 本应用是单进程，启动时直接清掉残留锁即可，避免冷启动卡顿。
+  try {
+    final entities = Directory(supportDir.path).listSync();
+    for (final entity in entities) {
+      final path = entity.path;
+      final lower = path.toLowerCase();
+      if (entity is File && lower.contains('lock')) {
+        entity.deleteSync();
+      }
+    }
+  } catch (_) {
+    // 清理失败不影响启动
+  }
+
   // Register isar
   // inspector 只在调试包开启：release 下它会明显拖慢数据库打开速度。
   final isar = await Isar.open(
