@@ -25,7 +25,7 @@ void registerBackHandler() {
       return false;
     }
     // 不在根页面时，先返回上一页。
-    final path = appRouter?.state.uri.path;
+    final path = appRouter?.routerDelegate.currentConfiguration.uri.path;
     if (path != null && !_rootPaths.contains(path)) {
       appRouter?.pop();
       return false;
