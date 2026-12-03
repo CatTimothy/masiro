@@ -58,6 +58,12 @@ class UserRepository {
     final startOfDay = DateTime(now.year, now.month, now.day)
             .millisecondsSinceEpoch ~/
         1000;
+    for (final user in users) {
+      _logger.i(
+        'sign-in state: user=${user.userId} '
+        'lastSignInTime=${user.lastSignInTime} startOfDay=$startOfDay',
+      );
+    }
     return users.any((user) => user.lastSignInTime < startOfDay);
   }
 
