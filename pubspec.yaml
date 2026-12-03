@@ -2,7 +2,7 @@ name: masiro
 description: "A masiro client."
 publish_to: 'none'
 
-version: 0.9.98+146
+version: 0.9.99+147
 
 environment:
   sdk: '>=3.4.4 <4.0.0'

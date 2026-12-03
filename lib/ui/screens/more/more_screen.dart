@@ -127,7 +127,6 @@ class _MoreScreenState extends State<MoreScreen> {
                             const SizedBox(height: 20),
                             const LogoutCard(),
                           ],
-                          ),
                         ),
                       ),
                     ),
@@ -148,43 +147,46 @@ class _MoreScreenState extends State<MoreScreen> {
                         padding: const EdgeInsets.symmetric(horizontal: 20),
                         child: IntrinsicHeight(
                           child: Row(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            Expanded(
-                              flex: 4,
-                              child: ProfileCard(profile: state.profile),
-                            ),
-                            const SizedBox(width: 20),
-                            Expanded(
-                              flex: 6,
-                              child: Column(
-                                mainAxisAlignment:
-                                    MainAxisAlignment.spaceBetween,
-                                children: const [
-                                  Column(
-                                    children: [
-                                      Row(
-                                        children: [
-                                          Expanded(child: SignInCard()),
-                                          SizedBox(width: 12),
-                                          Expanded(child: AccountsCard()),
-                                        ],
-                                      ),
-                                      SizedBox(height: 12),
-                                      Row(
-                                        children: [
-                                          Expanded(child: SettingsEntryCard()),
-                                          SizedBox(width: 12),
-                                          Expanded(child: AboutCard()),
-                                        ],
-                                      ),
-                                    ],
-                                  ),
-                                  LogoutCard(),
-                                ],
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              Expanded(
+                                flex: 4,
+                                child: ProfileCard(profile: state.profile),
                               ),
-                            ),
-                          ],
+                              const SizedBox(width: 20),
+                              Expanded(
+                                flex: 6,
+                                child: Column(
+                                  mainAxisAlignment:
+                                      MainAxisAlignment.spaceBetween,
+                                  children: const [
+                                    Column(
+                                      children: [
+                                        Row(
+                                          children: [
+                                            Expanded(child: SignInCard()),
+                                            SizedBox(width: 12),
+                                            Expanded(child: AccountsCard()),
+                                          ],
+                                        ),
+                                        SizedBox(height: 12),
+                                        Row(
+                                          children: [
+                                            Expanded(
+                                              child: SettingsEntryCard(),
+                                            ),
+                                            SizedBox(width: 12),
+                                            Expanded(child: AboutCard()),
+                                          ],
+                                        ),
+                                      ],
+                                    ),
+                                    LogoutCard(),
+                                  ],
+                                ),
+                              ),
+                            ],
+                          ),
                         ),
                       ),
                     ),
