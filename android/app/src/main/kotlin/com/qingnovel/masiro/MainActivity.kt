@@ -29,6 +29,8 @@ class MainActivity : FlutterActivity() {
             if (call.method == "getInitialLink") {
                 result.success(pendingDeepLink)
                 pendingDeepLink = null
+                // 消费掉启动 intent，避免下次冷启动复用旧链接。
+                intent = Intent()
             } else {
                 result.notImplemented()
             }

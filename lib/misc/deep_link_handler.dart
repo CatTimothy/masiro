@@ -34,15 +34,16 @@ Future<void> _handle(String? link) async {
   if (uri == null || router == null) {
     return;
   }
+  // 统一先把首页建起来，等待 shell 挂载后再切到目标页，避免白屏。
+  router.go(RoutePath.home);
+  await Future<void>.delayed(const Duration(milliseconds: 800));
+
   switch (uri.host) {
     case 'history':
-      router.go(RoutePath.home);
       router.push(RoutePath.history);
     case 'favorites':
-      router.go(RoutePath.home);
       router.go(RoutePath.favorites);
     case 'signin':
-      router.go(RoutePath.home);
       final count = await getIt<UserRepository>().signInAllAccounts();
       final context = shellContext;
       if (context != null && context.mounted) {
