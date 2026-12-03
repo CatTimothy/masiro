@@ -9,6 +9,7 @@ import 'package:masiro/data/network/home_sections_parser.dart';
 import 'package:masiro/data/network/response/recent_updates_response.dart';
 import 'package:masiro/data/repository/model/novel_filter.dart';
 import 'package:masiro/data/repository/model/search_request.dart';
+import 'package:masiro/l10n/app_localizations.dart';
 import 'package:masiro/misc/context.dart';
 import 'package:masiro/misc/easy_refresh.dart';
 import 'package:masiro/misc/router.dart';
@@ -40,7 +41,13 @@ class HomeScreen extends StatelessWidget {
     final bloc = context.read<HomeScreenBloc>();
 
     if (state is HomeScreenInitialState) {
-      return const Center(child: CircularProgressIndicator());
+      // 首屏加载时保留标题与搜索入口，和收藏页保持一致。
+      return Column(
+        children: [
+          _buildHeader(context, localizations),
+          const Expanded(child: Center(child: CircularProgressIndicator())),
+        ],
+      );
     }
     if (state is HomeScreenErrorState) {
       return EasyRefresh(
@@ -73,27 +80,7 @@ class HomeScreen extends StatelessWidget {
       length: tabs.length,
       child: Column(
         children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(20, 8, 8, 0),
-            child: SizedBox(
-              height: 48,
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      localizations.lastUpdated,
-                      style: Theme.of(context).textTheme.titleLarge,
-                    ),
-                  ),
-                  IconButton(
-                    tooltip: localizations.searchHint,
-                    onPressed: () => _openSearch(context),
-                    icon: const Icon(Icons.search_rounded),
-                  ),
-                ],
-              ),
-            ),
-          ),
+          _buildHeader(context, localizations),
           TabBar(
             isScrollable: true,
             tabAlignment: TabAlignment.start,
@@ -157,6 +144,30 @@ class HomeScreen extends StatelessWidget {
             ),
           ),
         ],
+      ),
+    );
+  }
+
+  Widget _buildHeader(BuildContext context, AppLocalizations localizations) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 8, 8, 0),
+      child: SizedBox(
+        height: 48,
+        child: Row(
+          children: [
+            Expanded(
+              child: Text(
+                localizations.lastUpdated,
+                style: Theme.of(context).textTheme.titleLarge,
+              ),
+            ),
+            IconButton(
+              tooltip: localizations.searchHint,
+              onPressed: () => _openSearch(context),
+              icon: const Icon(Icons.search_rounded),
+            ),
+          ],
+        ),
       ),
     );
   }
