@@ -5,11 +5,11 @@ const double wideScreenBreakpoint = 840;
 
 /// 首页「最近更新」3 列网格的列数：竖屏 3 列，宽屏按宽度增加。
 int homeGridColumns(double width) {
-  // 竖屏固定 3 列；横屏按宽度每 200dp 一列，最多 6 列。
+  // 竖屏固定 3 列；横屏按每张封面约 180dp 估算，最多 7 列。
   if (width < 600) {
     return 3;
   }
-  return (width / 200).floor().clamp(3, 6);
+  return (width / 180).round().clamp(3, 7);
 }
 
 /// 收藏 / 搜索结果卡片列表的列数：竖屏 1 列，横屏至少 2 列。

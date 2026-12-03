@@ -11,6 +11,7 @@ import 'package:masiro/data/repository/model/search_request.dart';
 import 'package:masiro/misc/context.dart';
 import 'package:masiro/misc/easy_refresh.dart';
 import 'package:masiro/misc/platform.dart';
+import 'package:masiro/misc/responsive.dart';
 import 'package:masiro/misc/router.dart';
 import 'package:masiro/misc/scroll_reset_notifier.dart';
 import 'package:masiro/ui/widgets/error_message.dart';
@@ -182,19 +183,17 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
         context.read<FavoritesScreenBloc>().add(FavoritesScreenRefreshed());
       },
       child: novels.isNotEmpty
-          ? GridView.builder(
+          ? LayoutBuilder(
+              builder: (context, constraints) => GridView.builder(
               controller: _scrollController,
               padding: const EdgeInsets.all(10),
               itemCount: novels.length,
-              gridDelegate: isDesktop
-                  ? const SliverGridDelegateWithMaxCrossAxisExtent(
-                      maxCrossAxisExtent: 600,
-                      mainAxisExtent: 150,
-                    )
-                  : const SliverGridDelegateWithMaxCrossAxisExtent(
-                      maxCrossAxisExtent: double.infinity,
-                      mainAxisExtent: 120,
-                    ),
+              gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                crossAxisCount: listGridColumns(constraints.maxWidth),
+                crossAxisSpacing: 8,
+                mainAxisSpacing: 8,
+                mainAxisExtent: 150,
+              ),
               itemBuilder: (context, index) {
                 final n = novels[index];
                 return NovelSummaryCard(
@@ -207,7 +206,7 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
                   onTap: () => _navigateToNovelDetailScreen(context, n),
                 );
               },
-            )
+            ))
           : LayoutBuilder(
               builder: (context, constraints) => ListView(
                 children: [

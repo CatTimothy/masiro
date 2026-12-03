@@ -9,6 +9,7 @@ import 'package:masiro/data/repository/model/novel.dart';
 import 'package:masiro/di/get_it.dart';
 import 'package:masiro/misc/context.dart';
 import 'package:masiro/misc/platform.dart';
+import 'package:masiro/misc/responsive.dart';
 import 'package:masiro/misc/router.dart';
 import 'package:masiro/misc/toast.dart';
 import 'package:masiro/ui/widgets/message.dart';
@@ -83,15 +84,12 @@ class _NovelListState extends State<NovelList> {
       controller: _scrollController,
       padding: const EdgeInsets.all(10),
       itemCount: novels.length,
-      gridDelegate: isDesktop
-          ? const SliverGridDelegateWithMaxCrossAxisExtent(
-              maxCrossAxisExtent: 600,
-              mainAxisExtent: 150,
-            )
-          : const SliverGridDelegateWithMaxCrossAxisExtent(
-              maxCrossAxisExtent: double.infinity,
-              mainAxisExtent: 120,
-            ),
+      gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+        crossAxisCount: listGridColumns(MediaQuery.sizeOf(context).width),
+        crossAxisSpacing: 8,
+        mainAxisSpacing: 8,
+        mainAxisExtent: 150,
+      ),
       itemBuilder: (context, index) {
         final n = novels[index];
         return NovelSummaryCard(
