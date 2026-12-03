@@ -107,6 +107,22 @@ class _NovelScreenState extends State<NovelScreen> {
     );
   }
 
+  /// 上次读到的章节标题（找不到就返回 null）。
+  String? _lastReadChapterTitle(NovelDetail detail) {
+    final targetId = detail.lastReadChapterId;
+    if (targetId <= 0) {
+      return null;
+    }
+    for (final volume in detail.volumes) {
+      for (final chapter in volume.chapters) {
+        if (chapter.id == targetId) {
+          return chapter.title;
+        }
+      }
+    }
+    return null;
+  }
+
   EasyRefresh buildBody(BuildContext context, NovelDetail novelDetail) {
     final bloc = context.read<NovelScreenBloc>();
     final header = novelDetail.header;
@@ -122,6 +138,16 @@ class _NovelScreenState extends State<NovelScreen> {
         padding: const EdgeInsets.all(20),
         children: [
           NovelHeader(header: header),
+          if (_lastReadChapterTitle(novelDetail) != null) ...[
+            const SizedBox(height: 8),
+            Text(
+              '${context.localizations().continueReading}：'
+              '${_lastReadChapterTitle(novelDetail)}',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: Theme.of(context).textTheme.bodySmall,
+            ),
+          ],
           const SizedBox(height: 20),
           ExpandableBrief(brief: header.brief),
           const SizedBox(height: 20),
