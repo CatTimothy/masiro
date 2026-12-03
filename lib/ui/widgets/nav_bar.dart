@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:masiro/misc/context.dart';
 import 'package:masiro/misc/platform.dart';
+import 'package:masiro/misc/responsive.dart';
 import 'package:masiro/misc/router.dart';
 import 'package:masiro/misc/scroll_reset_notifier.dart';
 
@@ -68,7 +69,8 @@ class _NavBarState extends State<NavBar> {
 
   @override
   Widget build(BuildContext context) {
-    return isDesktop
+    // 横屏/大屏用左侧导航栏，竖屏用底部导航。
+    return isDesktop || isWideLayout(context)
         ? buildNavigationRail(context)
         : buildNavigationBar(context);
   }
