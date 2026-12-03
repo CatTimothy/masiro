@@ -82,11 +82,18 @@ class UserRepository {
       return;
     }
 
+    // 同一个 key 可能残留多条（不同账号都写过），只保留最后一条，
+    // 否则请求会带上两份 session，服务端仍按旧账号处理。
+    final uniqueCookies = <String, KeyValuePair>{};
+    for (final cookie in targetUser.cookieList) {
+      uniqueCookies[cookie.key] = cookie;
+    }
+
     await _userDao.clearCurrentCookie();
     await _userDao.putCurrentCookie(
       CurrentCookieEntity(
         userId: userId,
-        cookieList: targetUser.cookieList,
+        cookieList: uniqueCookies.values.toList(),
       ),
     );
     await resetCookieManager();
