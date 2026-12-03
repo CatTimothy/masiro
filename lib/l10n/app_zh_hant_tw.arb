@@ -147,5 +147,7 @@
   "rememberHomeTab": "記住首頁子頁面",
   "rememberHomeTabHint": "切回首頁時停留在上次的分頁",
   "continueReading": "上次讀到",
-  "autoSignInDone": "已自動簽到 {count} 個帳號"
+  "autoSignInDone": "已自動簽到 {count} 個帳號",
+  "alreadySignedIn": "今天已簽到",
+  "signInNothingToDo": "沒有可簽到的帳號"
 }

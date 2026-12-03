@@ -52,8 +52,6 @@ Future<void> main() async {
 
   runApp(App(router: buildRouter(initialLocation: initialLocation)));
 
-  // 每天首次启动：对所有已登录账号做一次自动签到（站点加载任意页面即签到）。
-  unawaited(_autoSignInAllAccounts());
 }
 
 /// Routes uncaught errors to the logger so that they end up in the log file.
@@ -71,20 +69,4 @@ void _setupErrorHandling(Logger logger) {
     logger.e('Uncaught error', error: error, stackTrace: stack);
     return true;
   };
-}
-
-/// 每个自然日只跑一次的自动签到。
-Future<void> _autoSignInAllAccounts() async {
-  final prefs = PreferencesRepository();
-  final today = DateTime.now().toIso8601String().substring(0, 10);
-  if (prefs.lastAutoSignInDate == today) {
-    return;
-  }
-  await prefs.setLastAutoSignInDate(today);
-  try {
-    final count = await getIt<UserRepository>().signInAllAccounts();
-    getIt<Logger>().i('auto sign-in finished: $count accounts');
-  } catch (e) {
-    getIt<Logger>().w('auto sign-in failed: $e');
-  }
 }

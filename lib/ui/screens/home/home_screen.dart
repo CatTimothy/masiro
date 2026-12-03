@@ -12,6 +12,9 @@ import 'package:masiro/data/repository/model/novel_filter.dart';
 import 'package:masiro/data/repository/model/search_request.dart';
 import 'package:masiro/l10n/app_localizations.dart';
 import 'package:masiro/data/repository/preferences_repository.dart';
+import 'package:masiro/data/repository/user_repository.dart';
+import 'package:masiro/di/get_it.dart';
+import 'package:masiro/misc/toast.dart';
 import 'package:masiro/misc/context.dart';
 import 'package:masiro/misc/easy_refresh.dart';
 import 'package:masiro/misc/responsive.dart';
@@ -46,6 +49,7 @@ class _HomeScreenState extends State<HomeScreen> {
   void initState() {
     super.initState();
     ScrollResetNotifier.instance.register('home', _onDoubleTap);
+    WidgetsBinding.instance.addPostFrameCallback((_) => _autoSignIn());
     final prefs = PreferencesRepository();
     if (prefs.rememberHomeTab) {
       _tabIndex = prefs.homeTabIndex;
@@ -58,6 +62,29 @@ class _HomeScreenState extends State<HomeScreen> {
     _updateController.dispose();
     _randomController.dispose();
     super.dispose();
+  }
+
+  /// 每天首次打开 App：对所有已登录账号自动签到，并提示结果。
+  Future<void> _autoSignIn() async {
+    final prefs = PreferencesRepository();
+    final today = DateTime.now().toIso8601String().substring(0, 10);
+    final localizations = context.localizations();
+    if (prefs.lastAutoSignInDate == today) {
+      localizations.alreadySignedIn.toast();
+      return;
+    }
+    await prefs.setLastAutoSignInDate(today);
+    try {
+      final count = await getIt<UserRepository>().signInAllAccounts();
+      if (!mounted) {
+        return;
+      }
+      count > 0
+          ? localizations.autoSignInDone(count).toast()
+          : localizations.signInNothingToDo.toast();
+    } catch (_) {
+      // 失败静默，不打扰使用
+    }
   }
 
   /// 双击首页 tab：不在顶部回顶部，已在顶部刷新。
@@ -208,6 +235,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     original: false,
                     showSeeMore: false,
                     showRefresh: true,
+                    showTitle: true,
                     controller: _randomController,
                     headerRefreshController:
                         _controllerFor(tabs.length - 1),
@@ -264,6 +292,7 @@ class _UpdateGrid extends StatelessWidget {
     this.headerRefreshController,
     this.showSeeMore = true,
     this.showRefresh = false,
+    this.showTitle = false,
     this.controller,
   });
 
@@ -272,6 +301,7 @@ class _UpdateGrid extends StatelessWidget {
 
   final bool showSeeMore;
   final bool showRefresh;
+  final bool showTitle;
 
   final List<RecentUpdateItem> items;
 
@@ -310,7 +340,10 @@ class _UpdateGrid extends StatelessWidget {
                       childAspectRatio: 0.62,
                     ),
                     delegate: SliverChildBuilderDelegate(
-                      (context, index) => _UpdateTile(item: items[index]),
+                      (context, index) => _UpdateTile(
+                        item: items[index],
+                        showTitle: showTitle,
+                      ),
                       childCount: items.length,
                     ),
                   ),
@@ -352,9 +385,12 @@ class _UpdateGrid extends StatelessWidget {
 }
 
 class _UpdateTile extends StatelessWidget {
-  const _UpdateTile({required this.item});
+  const _UpdateTile({required this.item, this.showTitle = false});
 
   final RecentUpdateItem item;
+
+  /// 为 true 时第一行显示书名，第二行显示最新章节（随机推荐用）。
+  final bool showTitle;
 
   @override
   Widget build(BuildContext context) {
@@ -383,14 +419,30 @@ class _UpdateTile extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 6),
-          Text(
-            item.chapterContent,
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
-            style: textTheme.bodySmall,
-          ),
-          const SizedBox(height: 2),
-          Text(timeAgo(item.updatedAt), style: textTheme.labelSmall),
+          if (showTitle) ...[
+            Text(
+              item.title,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: textTheme.bodyMedium,
+            ),
+            const SizedBox(height: 2),
+            Text(
+              item.chapterContent,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: textTheme.bodySmall,
+            ),
+          ] else ...[
+            Text(
+              item.chapterContent,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: textTheme.bodySmall,
+            ),
+            const SizedBox(height: 2),
+            Text(timeAgo(item.updatedAt), style: textTheme.labelSmall),
+          ],
         ],
       ),
     );
