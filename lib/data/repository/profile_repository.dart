@@ -28,6 +28,12 @@ class ProfileRepository {
     return _cachedProfile!;
   }
 
+  /// 切换账号后必须清掉，否则会一直显示上一个账号的资料。
+  void clearCache() {
+    _cachedProfile = null;
+    _needsRefresh = false;
+  }
+
   void setNeedsRefresh(bool needsRefresh) {
     _needsRefresh = needsRefresh;
   }

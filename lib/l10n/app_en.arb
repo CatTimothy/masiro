@@ -58,7 +58,7 @@
   "fan": "Fans",
   "id": "ID",
   "signIn": "Check in",
-  "hasSignedIn": "Checked in",
+  "hasSignedIn": "Checked in today",
   "license": "Open-source licenses",
   "close": "Close",
   "cancel": "Cancel",
@@ -148,6 +148,6 @@
   "rememberHomeTabHint": "Stay on the last sub-tab when returning",
   "continueReading": "Last read",
   "autoSignInDone": "Signed in {count} accounts",
-  "alreadySignedIn": "Already signed in today",
+  "alreadySignedIn": "Already checked in today",
   "signInNothingToDo": "No account to sign in"
 }

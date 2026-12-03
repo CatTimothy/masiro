@@ -90,6 +90,8 @@ class UserRepository {
       ),
     );
     await resetCookieManager();
+    // 资料缓存跟着账号变，否则更多页仍显示上一个账号。
+    getIt<ProfileRepository>().clearCache();
   }
 
   /// Sets the [cookies] as the current cookies to be used by `dio` requests.

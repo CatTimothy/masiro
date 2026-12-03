@@ -58,7 +58,7 @@
   "fan": "粉絲",
   "id": "ID",
   "signIn": "簽到",
-  "hasSignedIn": "已簽到",
+  "hasSignedIn": "今日已打卡",
   "license": "開源協議",
   "close": "關閉",
   "cancel": "取消",
@@ -148,6 +148,6 @@
   "rememberHomeTabHint": "切回首頁時停留在上次的分頁",
   "continueReading": "上次讀到",
   "autoSignInDone": "已自動簽到 {count} 個帳號",
-  "alreadySignedIn": "今天已簽到",
+  "alreadySignedIn": "今日已打卡",
   "signInNothingToDo": "沒有可簽到的帳號"
 }

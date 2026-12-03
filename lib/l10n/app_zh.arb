@@ -58,7 +58,7 @@
   "fan": "粉丝",
   "id": "ID",
   "signIn": "签到",
-  "hasSignedIn": "已签到",
+  "hasSignedIn": "今日已打卡",
   "license": "开源协议",
   "close": "关闭",
   "cancel": "取消",
@@ -148,6 +148,6 @@
   "rememberHomeTabHint": "切回首页时停留在上次的分页",
   "continueReading": "上次读到",
   "autoSignInDone": "已自动签到 {count} 个账号",
-  "alreadySignedIn": "今天已签到",
+  "alreadySignedIn": "今日已打卡",
   "signInNothingToDo": "没有可签到的账号"
 }
