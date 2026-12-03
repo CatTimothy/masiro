@@ -41,7 +41,7 @@ class _NovelScreenState extends State<NovelScreen> {
             builder: (context, state) {
               switch (state) {
                 case NovelScreenInitialState():
-                  return const Column(children: [LinearProgressIndicator()]);
+                  return const Center(child: CircularProgressIndicator());
                 case NovelScreenErrorState():
                   return ErrorMessage(failure: state.failure);
                 case NovelScreenLoadedState():

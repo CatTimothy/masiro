@@ -129,7 +129,8 @@ class _SearchInputScreenState extends State<SearchInputScreen> {
           ),
         ),
       ),
-      body: _history.isEmpty
+      body: SafeArea(
+        child: _history.isEmpty
           ? const SizedBox.shrink()
           : Column(
               children: [
@@ -179,7 +180,7 @@ class _SearchInputScreenState extends State<SearchInputScreen> {
                   ),
                 ),
               ],
-            ),
+            )),
     );
   }
 }

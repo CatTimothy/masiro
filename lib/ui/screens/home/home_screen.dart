@@ -17,6 +17,7 @@ import 'package:masiro/di/get_it.dart';
 import 'package:masiro/data/repository/profile_repository.dart';
 import 'package:masiro/bloc/global/user/user_bloc.dart';
 import 'package:masiro/bloc/global/user/user_event.dart';
+import 'package:masiro/misc/home_revisit_notifier.dart';
 import 'package:masiro/misc/sign_in_notifier.dart';
 import 'package:masiro/misc/toast.dart';
 import 'package:masiro/misc/context.dart';
@@ -56,6 +57,7 @@ class _HomeScreenState extends State<HomeScreen> {
   void initState() {
     super.initState();
     ScrollResetNotifier.instance.register('home', _onDoubleTap);
+    homeRevisit.addListener(_onHomeRevisited);
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       await Future<void>.delayed(const Duration(seconds: 2));
       if (mounted) {
@@ -68,8 +70,16 @@ class _HomeScreenState extends State<HomeScreen> {
     }
   }
 
+  /// 切回首页：刷新频率设为「立刻刷新」时主动拉一次。
+  void _onHomeRevisited() {
+    if (PreferencesRepository().homeRefreshMinutes == 0) {
+      _updateController.callRefresh();
+    }
+  }
+
   @override
   void dispose() {
+    homeRevisit.removeListener(_onHomeRevisited);
     ScrollResetNotifier.instance.unregister('home');
     _updateController.dispose();
     _randomController.dispose();
