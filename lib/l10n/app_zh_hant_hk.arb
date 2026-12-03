@@ -153,5 +153,11 @@
   "history": "閱讀歷史",
   "clearHistory": "清空歷史",
   "autoSignIn": "自動簽到",
-  "autoSignInDescription": "每天首次開啟時替所有已登入帳號簽到"
+  "autoSignInDescription": "每天首次開啟時替所有已登入帳號簽到",
+  "checkUpdate": "檢查版本更新",
+  "autoCheckUpdate": "自動檢查更新",
+  "updateAvailable": "發現新版本",
+  "newVersion": "新版本",
+  "download": "下載",
+  "latestVersion": "已是最新版本"
 }

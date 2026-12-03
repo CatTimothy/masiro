@@ -76,7 +76,7 @@
   "logout": "Log out",
   "logoutPrompt": "Local data will be cleared, including login state and reading history. Log out?",
   "about": "About",
-  "currentVersion": "Version",
+  "currentVersion": "Current version",
   "projectHomepage": "Project",
   "websiteHomepage": "Website",
   "copied": "Copied",
@@ -153,5 +153,11 @@
   "history": "Reading history",
   "clearHistory": "Clear history",
   "autoSignIn": "Auto sign-in",
-  "autoSignInDescription": "Sign in all logged-in accounts once per day"
+  "autoSignInDescription": "Sign in all logged-in accounts once per day",
+  "checkUpdate": "Check for updates",
+  "autoCheckUpdate": "Auto check for updates",
+  "updateAvailable": "Update available",
+  "newVersion": "New version",
+  "download": "Download",
+  "latestVersion": "You are on the latest version"
 }

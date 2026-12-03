@@ -17,6 +17,8 @@ import 'package:masiro/di/get_it.dart';
 import 'package:masiro/data/repository/profile_repository.dart';
 import 'package:masiro/bloc/global/user/user_bloc.dart';
 import 'package:masiro/bloc/global/user/user_event.dart';
+import 'package:masiro/data/network/update_checker.dart';
+import 'package:url_launcher/url_launcher.dart';
 import 'package:masiro/misc/home_revisit_notifier.dart';
 import 'package:masiro/misc/sign_in_notifier.dart';
 import 'package:masiro/misc/toast.dart';
@@ -62,6 +64,7 @@ class _HomeScreenState extends State<HomeScreen> {
       await Future<void>.delayed(const Duration(seconds: 2));
       if (mounted) {
         await _autoSignIn();
+        await _autoCheckUpdate();
       }
     });
     final prefs = PreferencesRepository();
@@ -123,6 +126,54 @@ class _HomeScreenState extends State<HomeScreen> {
     } catch (_) {
       // 失败静默，不打扰使用
     }
+  }
+
+  /// 每天首次打开时静默检查一次版本更新。
+  Future<void> _autoCheckUpdate() async {
+    final prefs = PreferencesRepository();
+    if (!prefs.autoCheckUpdate) {
+      return;
+    }
+    final today = DateTime.now().toIso8601String().substring(0, 10);
+    if (prefs.lastUpdateCheckDate == today) {
+      return;
+    }
+    await prefs.setLastUpdateCheckDate(today);
+    try {
+      final update = await UpdateChecker.check();
+      if (update != null && mounted) {
+        _showUpdateDialog(update);
+      }
+    } catch (_) {
+      // 静默失败
+    }
+  }
+
+  void _showUpdateDialog(AppUpdate update) {
+    final localizations = context.localizations();
+    showDialog<void>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(localizations.updateAvailable),
+        content: Text('${localizations.newVersion}: ${update.version}'),
+        actions: [
+          TextButton(
+            onPressed: () => context.pop(),
+            child: Text(localizations.cancel),
+          ),
+          TextButton(
+            onPressed: () {
+              context.pop();
+              launchUrl(
+                Uri.parse(update.downloadUrl),
+                mode: LaunchMode.externalApplication,
+              );
+            },
+            child: Text(localizations.download),
+          ),
+        ],
+      ),
+    );
   }
 
   /// 双击首页 tab：不在顶部回顶部，已在顶部刷新。

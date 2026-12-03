@@ -89,7 +89,22 @@ class PreferencesRepository {
   static const _lastAutoSignInKey = 'last_auto_sign_in';
   static const _historyKey = 'reading_history';
   static const _autoSignInKey = 'auto_sign_in';
+  static const _autoCheckUpdateKey = 'auto_check_update';
   static const _homeTabIndexKey = 'home_tab_index';
+
+  /// 是否自动检查更新（默认开启）。
+  bool get autoCheckUpdate => _prefs.getBool(_autoCheckUpdateKey) ?? true;
+
+  Future<void> setAutoCheckUpdate(bool value) async {
+    await _prefs.setBool(_autoCheckUpdateKey, value);
+  }
+
+  /// 上次自动检查更新的日期（yyyy-MM-dd）。
+  String? get lastUpdateCheckDate => _prefs.getString('last_update_check');
+
+  Future<void> setLastUpdateCheckDate(String date) async {
+    await _prefs.setString('last_update_check', date);
+  }
 
   /// 是否启用自动签到（默认开启）。
   bool get autoSignIn => _prefs.getBool(_autoSignInKey) ?? true;

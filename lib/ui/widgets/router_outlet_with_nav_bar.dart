@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
+import 'package:masiro/misc/home_revisit_notifier.dart';
 import 'package:masiro/misc/platform.dart';
+import 'package:masiro/misc/router.dart';
 import 'package:masiro/misc/responsive.dart';
 import 'package:masiro/misc/tray_icon.dart';
 import 'package:masiro/ui/widgets/adaptive_status_bar_style.dart';
@@ -18,6 +21,8 @@ class RouterOutletWithNavBar extends StatefulWidget {
 }
 
 class _RouterOutletWithNavBarState extends State<RouterOutletWithNavBar> {
+  String? _lastPath;
+
   @override
   void initState() {
     super.initState();
@@ -26,6 +31,15 @@ class _RouterOutletWithNavBarState extends State<RouterOutletWithNavBar> {
 
   @override
   Widget build(BuildContext context) {
+    // 从详情/阅读等页面返回首页时也触发一次「回访」，交给首页按频率决定刷新。
+    final path = GoRouterState.of(context).uri.path;
+    if (_lastPath != null &&
+        _lastPath != path &&
+        path == RoutePath.home) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => notifyHomeRevisited());
+    }
+    _lastPath = path;
+
     final wide = isDesktop || isWideLayout(context);
     return Scaffold(
       bottomNavigationBar:
