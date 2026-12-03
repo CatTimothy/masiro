@@ -9,6 +9,7 @@ import 'package:masiro/data/repository/preferences_repository.dart';
 import 'package:masiro/data/repository/user_repository.dart';
 import 'package:masiro/di/get_it.dart';
 import 'package:masiro/misc/back_exit_handler.dart';
+import 'package:masiro/misc/deep_link_handler.dart';
 import 'package:masiro/misc/constant.dart';
 import 'package:masiro/misc/platform.dart';
 import 'package:masiro/misc/router.dart';
@@ -53,6 +54,7 @@ Future<void> main() async {
 
   final router = buildRouter(initialLocation: initialLocation);
   appRouter = router;
+  deepLinkRouter = router;
   runApp(App(router: router));
 
 }

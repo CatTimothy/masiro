@@ -10,6 +10,9 @@ class MainActivity : FlutterActivity() {
     private val channelName = "com.qingnovel.masiro/files"
     private val backChannelName = "com.qingnovel.masiro/back"
     private var backChannel: MethodChannel? = null
+    private val deepLinkChannelName = "com.qingnovel.masiro/deeplink"
+    private var deepLinkChannel: MethodChannel? = null
+    private var pendingDeepLink: String? = null
 
     private var pendingResult: MethodChannel.Result? = null
     private var pendingBytes: ByteArray? = null
@@ -18,6 +21,18 @@ class MainActivity : FlutterActivity() {
         super.configureFlutterEngine(flutterEngine)
         // 返回键交给 Dart 决定：是否要「连按两次」才退出。
         backChannel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, backChannelName)
+        deepLinkChannel =
+            MethodChannel(flutterEngine.dartExecutor.binaryMessenger, deepLinkChannelName)
+        // 冷启动进来的快捷方式
+        pendingDeepLink = intent?.data?.toString()
+        deepLinkChannel?.setMethodCallHandler { call, result ->
+            if (call.method == "getInitialLink") {
+                result.success(pendingDeepLink)
+                pendingDeepLink = null
+            } else {
+                result.notImplemented()
+            }
+        }
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, channelName)
             .setMethodCallHandler { call, result ->
                 when (call.method) {
@@ -132,5 +147,12 @@ class MainActivity : FlutterActivity() {
                 finish()
             }
         })
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        val link = intent.data?.toString() ?: return
+        // 热启动：直接推给 Flutter 处理
+        deepLinkChannel?.invokeMethod("onDeepLink", link)
     }
 }

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:masiro/misc/toast.dart';
 import 'package:masiro/misc/back_exit_handler.dart';
+import 'package:masiro/misc/deep_link_handler.dart';
 import 'package:masiro/misc/context.dart';
 import 'package:masiro/data/repository/preferences_repository.dart';
 import 'package:flutter/services.dart';
@@ -33,6 +34,7 @@ class _RouterOutletWithNavBarState extends State<RouterOutletWithNavBar> {
     super.initState();
     _initSystemTray();
     registerBackHandler();
+    registerDeepLinkHandler();
   }
 
   @override
