@@ -14,6 +14,7 @@ import 'package:masiro/l10n/app_localizations.dart';
 import 'package:masiro/data/repository/preferences_repository.dart';
 import 'package:masiro/misc/context.dart';
 import 'package:masiro/misc/easy_refresh.dart';
+import 'package:masiro/misc/responsive.dart';
 import 'package:masiro/misc/router.dart';
 import 'package:masiro/misc/time_ago.dart';
 import 'package:masiro/misc/url.dart';
@@ -295,15 +296,15 @@ class _UpdateGrid extends StatelessWidget {
                 ),
               ],
             )
-          : CustomScrollView(
+          : LayoutBuilder(
+              builder: (context, constraints) => CustomScrollView(
               controller: controller,
               slivers: [
                 SliverPadding(
                   padding: const EdgeInsets.all(12),
                   sliver: SliverGrid(
-                    gridDelegate:
-                        const SliverGridDelegateWithFixedCrossAxisCount(
-                      crossAxisCount: 3,
+                    gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                      crossAxisCount: homeGridColumns(constraints.maxWidth),
                       crossAxisSpacing: 8,
                       mainAxisSpacing: 8,
                       childAspectRatio: 0.62,
@@ -345,7 +346,7 @@ class _UpdateGrid extends StatelessWidget {
                   ),
                 ),
               ],
-            ),
+            )),
     );
   }
 }

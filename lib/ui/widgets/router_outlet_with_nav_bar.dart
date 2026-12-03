@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:masiro/misc/platform.dart';
+import 'package:masiro/misc/responsive.dart';
 import 'package:masiro/misc/tray_icon.dart';
 import 'package:masiro/ui/widgets/adaptive_status_bar_style.dart';
 import 'package:masiro/ui/widgets/nav_bar.dart';
@@ -25,9 +26,11 @@ class _RouterOutletWithNavBarState extends State<RouterOutletWithNavBar> {
 
   @override
   Widget build(BuildContext context) {
+    final wide = isDesktop || MediaQuery.sizeOf(context).width >= wideScreenBreakpoint;
     return Scaffold(
-      bottomNavigationBar: isMobilePhone ? const NavBar() : null,
-      body: isDesktop
+      bottomNavigationBar:
+          isMobilePhone && !wide ? const NavBar() : null,
+      body: wide
           ? Row(
               children: [
                 const NavBar(),
