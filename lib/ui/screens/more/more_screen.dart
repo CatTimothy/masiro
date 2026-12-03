@@ -110,13 +110,10 @@ class _MoreScreenState extends State<MoreScreen> {
                       child: Column(
                         children: const [
                           SignInCard(),
-                          SizedBox(height: 12),
                           AccountsCard(),
-                          SizedBox(height: 12),
                           SettingsEntryCard(),
-                          SizedBox(height: 12),
                           AboutCard(),
-                          SizedBox(height: 12),
+                          SizedBox(height: 20),
                           LogoutCard(),
                         ],
                       ),
