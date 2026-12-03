@@ -107,10 +107,8 @@ class MainActivity : FlutterActivity() {
     @Deprecated("Deprecated in Java")
     override fun onBackPressed() {
         // 先让 Flutter（go_router）处理返回；它能返回上一页时由它处理。
-        val handledByFlutter = flutterEngine?.navigationChannel?.popRoute() == true
-        if (!handledByFlutter) {
-            handleBack()
-        }
+        // 完全交给 Dart 决定：内部页面返回上一页，根页面则按设置决定是否退出。
+        handleBack()
     }
 
     private fun handleBack() {

@@ -8,6 +8,7 @@ import 'package:masiro/data/database/migration/migration.dart';
 import 'package:masiro/data/repository/preferences_repository.dart';
 import 'package:masiro/data/repository/user_repository.dart';
 import 'package:masiro/di/get_it.dart';
+import 'package:masiro/misc/back_exit_handler.dart';
 import 'package:masiro/misc/constant.dart';
 import 'package:masiro/misc/platform.dart';
 import 'package:masiro/misc/router.dart';
@@ -50,7 +51,9 @@ Future<void> main() async {
 
   getIt<Logger>().i('$appName started.');
 
-  runApp(App(router: buildRouter(initialLocation: initialLocation)));
+  final router = buildRouter(initialLocation: initialLocation);
+  appRouter = router;
+  runApp(App(router: router));
 
 }
 
