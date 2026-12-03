@@ -137,17 +137,10 @@ class _NovelScreenState extends State<NovelScreen> {
       child: ListView(
         padding: const EdgeInsets.all(20),
         children: [
-          NovelHeader(header: header),
-          if (_lastReadChapterTitle(novelDetail) != null) ...[
-            const SizedBox(height: 8),
-            Text(
-              '${context.localizations().continueReading}：'
-              '${_lastReadChapterTitle(novelDetail)}',
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: Theme.of(context).textTheme.bodySmall,
-            ),
-          ],
+          NovelHeader(
+            header: header,
+            lastReadChapterTitle: _lastReadChapterTitle(novelDetail),
+          ),
           const SizedBox(height: 20),
           ExpandableBrief(brief: header.brief),
           const SizedBox(height: 20),

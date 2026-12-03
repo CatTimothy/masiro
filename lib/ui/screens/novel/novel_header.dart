@@ -9,7 +9,10 @@ import 'package:masiro/ui/widgets/cached_image.dart';
 class NovelHeader extends StatelessWidget {
   final NovelDetailHeader header;
 
-  const NovelHeader({super.key, required this.header});
+  /// 上次读到的章节名，为空时不显示。
+  final String? lastReadChapterTitle;
+
+  const NovelHeader({super.key, required this.header, this.lastReadChapterTitle});
 
   @override
   Widget build(BuildContext context) {
@@ -29,6 +32,7 @@ class NovelHeader extends StatelessWidget {
         Expanded(
           child: SelectionArea(
             child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Padding(
@@ -50,6 +54,11 @@ class NovelHeader extends StatelessWidget {
                   '${localizations.status}: ${header.status}',
                   style: textTheme.bodyLarge,
                 ),
+                if (lastReadChapterTitle != null)
+                  Text(
+                    '${localizations.continueReading}: $lastReadChapterTitle',
+                    style: textTheme.bodyLarge,
+                  ),
                 if (isDesktop)
                   Text(
                     '${localizations.originalBook}: ${header.originalBook}',
