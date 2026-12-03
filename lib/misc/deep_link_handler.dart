@@ -36,8 +36,10 @@ Future<void> _handle(String? link) async {
   }
   switch (uri.host) {
     case 'history':
-      router.go(RoutePath.history);
+      router.go(RoutePath.home);
+      router.push(RoutePath.history);
     case 'favorites':
+      router.go(RoutePath.home);
       router.go(RoutePath.favorites);
     case 'signin':
       router.go(RoutePath.home);
