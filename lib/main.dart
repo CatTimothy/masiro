@@ -41,16 +41,22 @@ Future<void> main() async {
     ),
   );
 
+  final startupWatch = Stopwatch()..start();
   await setupGetIt();
+  final getItMs = startupWatch.elapsedMilliseconds;
 
   _setupErrorHandling(getIt<Logger>());
 
   await performMigrationIfNeeded();
+  final migrationMs = startupWatch.elapsedMilliseconds - getItMs;
 
   await PreferencesRepository.init();
   final initialLocation = PreferencesRepository().initialRoute;
 
-  getIt<Logger>().i('$appName started.');
+  getIt<Logger>().i(
+    '$appName started. getIt=${getItMs}ms migration=${migrationMs}ms '
+    'total=${startupWatch.elapsedMilliseconds}ms',
+  );
 
   final router = buildRouter(initialLocation: initialLocation);
   appRouter = router;
