@@ -26,28 +26,11 @@ class RouterOutletWithNavBar extends StatefulWidget {
 
 class _RouterOutletWithNavBarState extends State<RouterOutletWithNavBar> {
   String? _lastPath;
-  DateTime? _lastBackAt;
 
   @override
   void initState() {
     super.initState();
     _initSystemTray();
-  }
-
-  /// 返回键：开启「连按两次退出」时需要 2 秒内再按一次。
-  void _handleBack(BuildContext context) {
-    if (!PreferencesRepository().doubleBackToExit) {
-      SystemNavigator.pop();
-      return;
-    }
-    final now = DateTime.now();
-    if (_lastBackAt != null &&
-        now.difference(_lastBackAt!) < const Duration(seconds: 2)) {
-      SystemNavigator.pop();
-      return;
-    }
-    _lastBackAt = now;
-    context.localizations().pressAgainToExit.toast();
   }
 
   @override
@@ -62,15 +45,7 @@ class _RouterOutletWithNavBarState extends State<RouterOutletWithNavBar> {
     _lastPath = path;
 
     final wide = isDesktop || isWideLayout(context);
-    return PopScope(
-      canPop: false,
-      onPopInvokedWithResult: (didPop, _) {
-        if (didPop) {
-          return;
-        }
-        _handleBack(context);
-      },
-      child: Scaffold(
+    return Scaffold(
       bottomNavigationBar:
           isMobilePhone && !wide ? const NavBar() : null,
       body: wide
@@ -90,7 +65,6 @@ class _RouterOutletWithNavBarState extends State<RouterOutletWithNavBar> {
                 Expanded(child: widget.child),
               ],
             ),
-      ),
     );
   }
 
