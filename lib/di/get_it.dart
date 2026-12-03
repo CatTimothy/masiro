@@ -2,7 +2,6 @@ import 'dart:io';
 
 import 'package:dio/dio.dart';
 import 'package:dio_cache_interceptor/dio_cache_interceptor.dart';
-import 'package:dio_cache_interceptor_isar_store/dio_cache_interceptor_isar_store.dart';
 import 'package:flutter/foundation.dart';
 import 'package:get_it/get_it.dart';
 import 'package:isar/isar.dart';
@@ -21,7 +20,9 @@ const _userAgent =
 final getIt = GetIt.instance;
 
 Future<void> setupGetIt() async {
+  final watch = Stopwatch()..start();
   final supportDir = await getApplicationSupportDirectory();
+  final dirMs = watch.elapsedMilliseconds;
 
   // Register logger, writing to both the console and a daily rotated file
   final logDirectory = Directory(p.join(supportDir.path, 'logs'));
@@ -37,8 +38,10 @@ Future<void> setupGetIt() async {
   getIt.registerSingleton(logStore);
 
   // Register dio
+  // 用内存缓存代替 Isar 缓存库：后者会在启动时再打开一个数据库，
+  // 强杀后需要 journal 回放，冷启动会卡好几秒。
   final options = CacheOptions(
-    store: IsarCacheStore(supportDir.path),
+    store: MemCacheStore(),
     policy: CachePolicy.request,
     hitCacheOnErrorExcept: const [401, 403],
   );
@@ -61,17 +64,25 @@ Future<void> setupGetIt() async {
         (status) => status != null && status >= 200 && status < 400;
   getIt.registerSingleton(dio);
 
+  final cacheMs = watch.elapsedMilliseconds;
+
   // Register isar
+  // inspector 只在调试包开启：release 下它会明显拖慢数据库打开速度。
   final isar = await Isar.open(
     dbSchemas,
     directory: supportDir.path,
-    inspector: true,
+    inspector: !kReleaseMode,
   );
   getIt.registerSingleton(isar);
+  final isarMs = watch.elapsedMilliseconds - cacheMs;
 
   // Config injectable dependencies
   configureDependencies();
 
   // Config dio cookie manager
   await resetCookieManager();
+  logger.i(
+    'setupGetIt: dir=${dirMs}ms cache=${cacheMs - dirMs}ms '
+    'isar=${isarMs}ms total=${watch.elapsedMilliseconds}ms',
+  );
 }
