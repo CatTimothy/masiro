@@ -1,5 +1,6 @@
 import 'package:easy_refresh/easy_refresh.dart';
 import 'package:flutter/material.dart';
+import 'package:masiro/misc/scroll_reset_notifier.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:masiro/bloc/screen/home/home_screen_bloc.dart';
@@ -19,8 +20,44 @@ import 'package:masiro/ui/widgets/cached_image.dart';
 import 'package:masiro/ui/widgets/error_message.dart';
 
 /// 首页：最近更新（翻译/原创）+ 公告 + 小说推荐 + 论坛推荐，横向可滑。
-class HomeScreen extends StatelessWidget {
+class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
+
+  @override
+  State<HomeScreen> createState() => _HomeScreenState();
+}
+
+class _HomeScreenState extends State<HomeScreen> {
+  final _updateController = ScrollController();
+  final _randomController = ScrollController();
+
+  @override
+  void initState() {
+    super.initState();
+    ScrollResetNotifier.instance.register('home', _onDoubleTap);
+  }
+
+  @override
+  void dispose() {
+    ScrollResetNotifier.instance.unregister('home');
+    _updateController.dispose();
+    _randomController.dispose();
+    super.dispose();
+  }
+
+  /// 双击首页 tab：不在顶部回顶部，已在顶部刷新。
+  void _onDoubleTap() {
+    final controller = _updateController;
+    if (controller.hasClients && controller.offset > 0) {
+      controller.animateTo(
+        0,
+        duration: const Duration(milliseconds: 250),
+        curve: Curves.easeOut,
+      );
+      return;
+    }
+    context.read<HomeScreenBloc>().add(HomeScreenRefreshed());
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -90,8 +127,16 @@ class HomeScreen extends StatelessWidget {
           Expanded(
             child: TabBarView(
               children: [
-                _UpdateGrid(items: loaded.groups.isEmpty ? const [] : loaded.groups[0], original: false),
-                _UpdateGrid(items: loaded.groups.length > 1 ? loaded.groups[1] : const [], original: true),
+                _UpdateGrid(
+                  items: loaded.groups.isEmpty ? const [] : loaded.groups[0],
+                  original: false,
+                  controller: _updateController,
+                ),
+                _UpdateGrid(
+                  items: loaded.groups.length > 1 ? loaded.groups[1] : const [],
+                  original: true,
+                  controller: _updateController,
+                ),
                 if (sections.announcements.isNotEmpty)
                   _SectionList(
                     children: [
@@ -139,6 +184,7 @@ class HomeScreen extends StatelessWidget {
                     original: false,
                     showSeeMore: false,
                     showRefresh: true,
+                    controller: _randomController,
                   ),
               ],
             ),
@@ -191,7 +237,10 @@ class _UpdateGrid extends StatelessWidget {
     required this.original,
     this.showSeeMore = true,
     this.showRefresh = false,
+    this.controller,
   });
+
+  final ScrollController? controller;
 
   final bool showSeeMore;
   final bool showRefresh;
@@ -219,6 +268,7 @@ class _UpdateGrid extends StatelessWidget {
               ],
             )
           : CustomScrollView(
+              controller: controller,
               slivers: [
                 SliverPadding(
                   padding: const EdgeInsets.all(12),

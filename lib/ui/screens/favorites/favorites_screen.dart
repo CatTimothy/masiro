@@ -12,6 +12,7 @@ import 'package:masiro/misc/context.dart';
 import 'package:masiro/misc/easy_refresh.dart';
 import 'package:masiro/misc/platform.dart';
 import 'package:masiro/misc/router.dart';
+import 'package:masiro/misc/scroll_reset_notifier.dart';
 import 'package:masiro/ui/widgets/error_message.dart';
 import 'package:masiro/ui/widgets/message.dart';
 import 'package:masiro/ui/widgets/novel_summary_card.dart';
@@ -25,16 +26,33 @@ class FavoritesScreen extends StatefulWidget {
 
 class _FavoritesScreenState extends State<FavoritesScreen> {
   late final EasyRefreshController _easyRefreshController;
+  final _scrollController = ScrollController();
 
 
   @override
   void initState() {
     super.initState();
     _easyRefreshController = EasyRefreshController();
+    ScrollResetNotifier.instance.register('favorites', _onDoubleTap);
+  }
+
+  /// 双击收藏 tab：不在顶部回顶部，已在顶部刷新。
+  void _onDoubleTap() {
+    if (_scrollController.hasClients && _scrollController.offset > 0) {
+      _scrollController.animateTo(
+        0,
+        duration: const Duration(milliseconds: 250),
+        curve: Curves.easeOut,
+      );
+      return;
+    }
+    context.read<FavoritesScreenBloc>().add(FavoritesScreenRefreshed());
   }
 
   @override
   void dispose() {
+    ScrollResetNotifier.instance.unregister('favorites');
+    _scrollController.dispose();
     _easyRefreshController.dispose();
     super.dispose();
   }
@@ -160,6 +178,7 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
       },
       child: novels.isNotEmpty
           ? GridView.builder(
+              controller: _scrollController,
               padding: const EdgeInsets.all(10),
               itemCount: novels.length,
               gridDelegate: isDesktop

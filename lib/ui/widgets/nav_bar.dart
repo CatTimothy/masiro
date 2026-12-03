@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:masiro/misc/context.dart';
 import 'package:masiro/misc/platform.dart';
 import 'package:masiro/misc/router.dart';
+import 'package:masiro/misc/scroll_reset_notifier.dart';
 
 class NavBar extends StatefulWidget {
   const NavBar({super.key});
@@ -13,6 +14,17 @@ class NavBar extends StatefulWidget {
 
 class _NavBarState extends State<NavBar> {
   void _onDestinationSelected(index) {
+    // 双击已选中的 tab：回到顶部，已在顶部则刷新。
+    final current = _calculateSelectedIndex(context);
+    if (current == index) {
+      final key = switch (index) {
+        0 => 'home',
+        1 => 'favorites',
+        _ => 'more',
+      };
+      ScrollResetNotifier.instance.trigger(key);
+      return;
+    }
     switch (index) {
       case 0:
         context.go(RoutePath.home);
