@@ -127,6 +127,7 @@ class _MoreScreenState extends State<MoreScreen> {
                             const SizedBox(height: 20),
                             const LogoutCard(),
                           ],
+                          ),
                         ),
                       ),
                     ),
@@ -143,8 +144,10 @@ class _MoreScreenState extends State<MoreScreen> {
                   child: Center(
                     child: ConstrainedBox(
                       constraints: const BoxConstraints(maxWidth: 1100),
-                      child: IntrinsicHeight(
-                        child: Row(
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 20),
+                        child: IntrinsicHeight(
+                          child: Row(
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
                             Expanded(

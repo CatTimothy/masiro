@@ -91,6 +91,19 @@ Future<void> setupGetIt() async {
   getIt.registerSingleton(isar);
   final isarMs = watch.elapsedMilliseconds - cacheMs;
 
+  // 打一下数据库文件大小，便于判断冷启动恢复是否被大库拖慢。
+  try {
+    final dbFiles = Directory(supportDir.path)
+        .listSync()
+        .whereType<File>()
+        .where((f) => f.path.toLowerCase().endsWith('.isar'))
+        .map((f) => '${p.basename(f.path)}=${f.lengthSync() ~/ 1024}KB')
+        .join(',');
+    logger.i('isar files: $dbFiles');
+  } catch (_) {
+    // 忽略统计失败
+  }
+
   // Config injectable dependencies
   configureDependencies();
 
