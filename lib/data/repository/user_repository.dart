@@ -93,6 +93,12 @@ class UserRepository {
     // 资料缓存跟着账号变，否则更多页仍显示上一个账号。
     getIt<ProfileRepository>().clearCache();
     _logger.i('switched current user to $userId');
+    try {
+      final profile = await _profileRepository.refreshProfile();
+      _logger.i('profile after switch: ${profile.name}');
+    } catch (e) {
+      _logger.w('profile probe after switch failed: $e');
+    }
   }
 
   /// Sets the [cookies] as the current cookies to be used by `dio` requests.

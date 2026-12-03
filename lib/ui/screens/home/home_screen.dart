@@ -447,6 +447,8 @@ class _UpdateTile extends StatelessWidget {
               overflow: TextOverflow.ellipsis,
               style: textTheme.bodySmall,
             ),
+            const SizedBox(height: 2),
+            Text(timeAgo(item.updatedAt), style: textTheme.labelSmall),
           ] else ...[
             Text(
               item.chapterContent,
