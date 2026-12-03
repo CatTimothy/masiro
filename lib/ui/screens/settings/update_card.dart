@@ -1,3 +1,4 @@
+import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:masiro/data/network/update_checker.dart';
@@ -61,6 +62,16 @@ class _UpdateCardState extends State<UpdateCard> {
           Uri.parse(update.downloadUrl),
           mode: LaunchMode.externalApplication,
         );
+      }
+    } on DioException catch (e) {
+      if (!mounted) {
+        return;
+      }
+      // 404 说明还没有发布 Release，不算失败。
+      if (e.response?.statusCode == 404) {
+        localizations.noReleaseYet.toast();
+      } else {
+        localizations.operationFailed.toast();
       }
     } catch (_) {
       if (!mounted) {

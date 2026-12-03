@@ -17,13 +17,19 @@ class UpdateChecker {
   static final _dio = Dio(
     BaseOptions(
       connectTimeout: const Duration(seconds: 10),
-      headers: const {'Accept': 'application/vnd.github+json'},
+      headers: const {
+        'Accept': 'application/vnd.github+json',
+        'User-Agent': 'masiro-app',
+      },
     ),
   );
 
   /// 有新版本时返回更新信息，否则返回 null。
   static Future<AppUpdate?> check() async {
-    final response = await _dio.get<Map<String, dynamic>>(_api);
+    final response = await _dio.get<Map<String, dynamic>>(
+      _api,
+      options: Options(validateStatus: (status) => status == 200),
+    );
     final data = response.data;
     if (data == null) {
       return null;

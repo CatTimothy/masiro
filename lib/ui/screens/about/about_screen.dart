@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:masiro/misc/constant.dart';
 import 'package:masiro/misc/context.dart';
+import 'package:masiro/ui/screens/settings/update_card.dart';
 import 'package:masiro/misc/pubspec.dart';
 import 'package:masiro/misc/router.dart';
 import 'package:masiro/misc/toast.dart';
@@ -76,6 +77,7 @@ class _AboutScreenState extends State<AboutScreen> {
               title: Text(localizations.license),
               onTap: () => context.push(RoutePath.licenses),
             ),
+            const UpdateCard(),
           ],
         ),
       ),
