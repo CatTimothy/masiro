@@ -12,7 +12,7 @@ BuildContext? shellContext;
 /// 由 main 在创建路由器后填入。
 GoRouter? appRouter;
 
-const _rootPaths = ['/home', '/favorites', '/more'];
+const _homePath = '/home';
 
 const _backChannel = MethodChannel('com.qingnovel.masiro/back');
 
@@ -24,10 +24,15 @@ void registerBackHandler() {
     if (call.method != 'onBack') {
       return false;
     }
-    // 不在根页面时，先返回上一页。
+    // 只有停在首页时才进入「连按两次退出」；其它页面先回首页/上一页。
     final path = appRouter?.routerDelegate.currentConfiguration.uri.path;
-    if (path != null && !_rootPaths.contains(path)) {
-      appRouter?.pop();
+    if (path != null && path != _homePath) {
+      final isTab = path == '/favorites' || path == '/more';
+      if (isTab) {
+        appRouter?.go('/home');
+      } else {
+        appRouter?.pop();
+      }
       return false;
     }
     if (!PreferencesRepository().doubleBackToExit) {

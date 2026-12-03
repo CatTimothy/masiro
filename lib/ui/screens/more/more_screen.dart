@@ -101,12 +101,13 @@ class _MoreScreenState extends State<MoreScreen> {
         bloc.add(SettingsScreenProfileRefreshed());
       },
       child: isWideLayout(context)
-          ? ListView(
-              controller: _scrollController,
-              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 60),
-              children: [
-                Center(
-                  child: ConstrainedBox(
+          ? LayoutBuilder(
+              builder: (context, constraints) => SingleChildScrollView(
+                controller: _scrollController,
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(minHeight: constraints.maxHeight),
+                  child: Center(
+                    child: ConstrainedBox(
                     constraints: const BoxConstraints(maxWidth: 1100),
                     child: IntrinsicHeight(
                   child: Row(
@@ -147,12 +148,13 @@ class _MoreScreenState extends State<MoreScreen> {
                           ],
                         ),
                       ),
-                        ],
+                          ],
+                        ),
                       ),
                     ),
                   ),
                 ),
-              ],
+              ),
             )
           : ListView(
               controller: _scrollController,
