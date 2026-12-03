@@ -1,3 +1,4 @@
+import 'package:dio/dio.dart';
 import 'package:cookie_jar/cookie_jar.dart';
 import 'package:injectable/injectable.dart';
 import 'package:logger/logger.dart';
@@ -9,7 +10,6 @@ import 'package:masiro/data/network/masiro_api.dart';
 import 'package:masiro/data/repository/model/user.dart';
 import 'package:masiro/data/repository/profile_repository.dart';
 import 'package:masiro/di/get_it.dart';
-import 'package:masiro/misc/cookie.dart';
 import 'package:masiro/misc/url.dart';
 
 @lazySingleton
@@ -47,30 +47,31 @@ class UserRepository {
     return _userDao.clearCurrentCookie();
   }
 
-  /// 依次切换每个已登录账号并请求一页，站点会自动完成签到。
+  /// 对每个已登录账号各请求一次 /admin（站点加载任意页面即签到）。
   ///
-  /// 结束后切回原来的账号。返回成功签到的账号数。
+  /// 用独立的 Dio + Cookie 头，不碰全局 cookie jar，
+  /// 避免影响「切换账号」的行为。
   Future<int> signInAllAccounts() async {
     final users = await getUserList();
     if (users.isEmpty) {
       return 0;
     }
-    final currentCookie = await _userDao.getCurrentCookie();
-    final originalUserId = currentCookie?.userId;
+    final dio = Dio(BaseOptions(connectTimeout: const Duration(seconds: 10)));
     var signed = 0;
     for (final user in users) {
+      final cookieHeader = user.cookieList
+          .map((cookie) => '${cookie.key}=${cookie.value}')
+          .join('; ');
       try {
-        await switchCurrentUser(user.userId);
-        // 任意页面都会触发送到服务端的自动签到。
-        await MasiroApi.fetchPlain('https://masiro.me/admin');
+        await dio.get<void>(
+          'https://masiro.me/admin',
+          options: Options(headers: {'Cookie': cookieHeader}),
+        );
         signed++;
         _logger.i('auto sign-in ok: user ${user.userId}');
       } catch (e) {
-        _logger.w('sign in failed for user ${user.userId}: $e');
+        _logger.w('auto sign-in failed: user ${user.userId} $e');
       }
-    }
-    if (originalUserId != null) {
-      await switchCurrentUser(originalUserId);
     }
     return signed;
   }
@@ -82,35 +83,16 @@ class UserRepository {
       return;
     }
 
-    // 同一个 key 可能残留多条（不同账号都写过），只保留最后一条，
-    // 否则请求会带上两份 session，服务端仍按旧账号处理。
-    final uniqueCookies = <String, KeyValuePair>{};
-    for (final cookie in targetUser.cookieList) {
-      uniqueCookies[cookie.key] = cookie;
-    }
-
     await _userDao.clearCurrentCookie();
     await _userDao.putCurrentCookie(
       CurrentCookieEntity(
         userId: userId,
-        cookieList: uniqueCookies.values.toList(),
+        cookieList: targetUser.cookieList,
       ),
     );
     await resetCookieManager();
     // 资料缓存跟着账号变，否则更多页仍显示上一个账号。
     getIt<ProfileRepository>().clearCache();
-    _logger.i('switched current user to $userId');
-    try {
-      final cookies = await getCookies();
-      _logger.i(
-        'cookies after switch: ${cookies.length} · '
-        '${cookies.map((c) => '${c.name}=${c.value.length}').join(',')}',
-      );
-      final profile = await _profileRepository.refreshProfile();
-      _logger.i('profile after switch: ${profile.name}');
-    } catch (e) {
-      _logger.w('profile probe after switch failed: $e');
-    }
   }
 
   /// Sets the [cookies] as the current cookies to be used by `dio` requests.
