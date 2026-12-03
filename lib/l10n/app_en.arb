@@ -143,5 +143,7 @@
   "immediately": "Every time",
   "everyMinutes": "Every {minutes} min",
   "saved": "Saved",
-  "refreshed": "Refreshed"
+  "refreshed": "Refreshed",
+  "rememberHomeTab": "Remember home tab",
+  "rememberHomeTabHint": "Stay on the last sub-tab when returning"
 }

@@ -11,6 +11,7 @@ import 'package:masiro/data/network/response/recent_updates_response.dart';
 import 'package:masiro/data/repository/model/novel_filter.dart';
 import 'package:masiro/data/repository/model/search_request.dart';
 import 'package:masiro/l10n/app_localizations.dart';
+import 'package:masiro/data/repository/preferences_repository.dart';
 import 'package:masiro/misc/context.dart';
 import 'package:masiro/misc/easy_refresh.dart';
 import 'package:masiro/misc/router.dart';
@@ -33,10 +34,10 @@ class _HomeScreenState extends State<HomeScreen> {
 
   HomeScreenBloc? _bloc;
   int _tabIndex = 0;
-  final _refreshControllers = <int, EasyRefreshController>{
-    0: EasyRefreshController(),
-    1: EasyRefreshController(),
-  };
+  final _refreshControllers = <int, EasyRefreshController>{};
+
+  EasyRefreshController _controllerFor(int index) =>
+      _refreshControllers.putIfAbsent(index, EasyRefreshController.new);
   final _updateController = ScrollController();
   final _randomController = ScrollController();
 
@@ -44,6 +45,10 @@ class _HomeScreenState extends State<HomeScreen> {
   void initState() {
     super.initState();
     ScrollResetNotifier.instance.register('home', _onDoubleTap);
+    final prefs = PreferencesRepository();
+    if (prefs.rememberHomeTab) {
+      _tabIndex = prefs.homeTabIndex;
+    }
   }
 
   @override
@@ -65,7 +70,7 @@ class _HomeScreenState extends State<HomeScreen> {
       );
       return;
     }
-    _refreshControllers[_tabIndex]?.callRefresh();
+    _controllerFor(_tabIndex).callRefresh();
   }
 
   @override
@@ -122,8 +127,11 @@ class _HomeScreenState extends State<HomeScreen> {
       if (loaded.randomItems.isNotEmpty) localizations.randomRecommendation,
     ];
 
+    final initialIndex =
+        _tabIndex.clamp(0, tabs.length - 1);
     return DefaultTabController(
       length: tabs.length,
+      initialIndex: initialIndex,
       child: Column(
         children: [
           _buildHeader(context, localizations),
@@ -131,7 +139,10 @@ class _HomeScreenState extends State<HomeScreen> {
             isScrollable: true,
             tabAlignment: TabAlignment.start,
             dividerColor: Colors.transparent,
-            onTap: (index) => setState(() => _tabIndex = index),
+            onTap: (index) {
+              setState(() => _tabIndex = index);
+              PreferencesRepository().setHomeTabIndex(index);
+            },
             tabs: [for (final title in tabs) Tab(text: title)],
           ),
           Expanded(
@@ -141,13 +152,13 @@ class _HomeScreenState extends State<HomeScreen> {
                   items: loaded.groups.isEmpty ? const [] : loaded.groups[0],
                   original: false,
                   controller: _updateController,
-                  headerRefreshController: _refreshControllers[0],
+                  headerRefreshController: _controllerFor(0),
                 ),
                 _UpdateGrid(
                   items: loaded.groups.length > 1 ? loaded.groups[1] : const [],
                   original: true,
                   controller: _updateController,
-                  headerRefreshController: _refreshControllers[1],
+                  headerRefreshController: _controllerFor(1),
                 ),
                 if (sections.announcements.isNotEmpty)
                   _SectionList(
@@ -197,6 +208,8 @@ class _HomeScreenState extends State<HomeScreen> {
                     showSeeMore: false,
                     showRefresh: true,
                     controller: _randomController,
+                    headerRefreshController:
+                        _controllerFor(tabs.length - 1),
                   ),
               ],
             ),

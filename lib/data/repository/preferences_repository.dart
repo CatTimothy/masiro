@@ -84,6 +84,21 @@ class PreferencesRepository {
   }
 
   static const _homeRefreshKey = 'home_refresh_minutes';
+  static const _rememberHomeTabKey = 'remember_home_tab';
+  static const _homeTabIndexKey = 'home_tab_index';
+
+  /// 切回首页时是否停留在上次的子页面（默认是）。
+  bool get rememberHomeTab => _prefs.getBool(_rememberHomeTabKey) ?? true;
+
+  Future<void> setRememberHomeTab(bool value) async {
+    await _prefs.setBool(_rememberHomeTabKey, value);
+  }
+
+  int get homeTabIndex => _prefs.getInt(_homeTabIndexKey) ?? 0;
+
+  Future<void> setHomeTabIndex(int index) async {
+    await _prefs.setInt(_homeTabIndexKey, index);
+  }
 
   /// 首页刷新间隔档位：-1 不刷新，0 每次都刷新，其它为分钟数。
   static const homeRefreshOptions = <int>[-1, 0, 5, 10, 30];

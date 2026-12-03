@@ -75,4 +75,44 @@ class _HomeRefreshCardState extends State<HomeRefreshCard> {
     setState(() => _minutes = selected);
     context.localizations().saved.toast();
   }
+
+}
+
+/// 「切回首页时是否停留在上次的子页面」开关。
+class RememberHomeTabCard extends StatefulWidget {
+  const RememberHomeTabCard({super.key});
+
+  @override
+  State<RememberHomeTabCard> createState() => _RememberHomeTabCardState();
+}
+
+class _RememberHomeTabCardState extends State<RememberHomeTabCard> {
+  bool _value = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _value = PreferencesRepository().rememberHomeTab;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final localizations = context.localizations();
+    return Card(
+      clipBehavior: Clip.hardEdge,
+      child: SwitchListTile(
+        secondary: const Icon(Icons.tab_rounded),
+        title: Text(localizations.rememberHomeTab),
+        subtitle: Text(localizations.rememberHomeTabHint),
+        value: _value,
+        onChanged: (value) async {
+          await PreferencesRepository().setRememberHomeTab(value);
+          if (!mounted) {
+            return;
+          }
+          setState(() => _value = value);
+        },
+      ),
+    );
+  }
 }

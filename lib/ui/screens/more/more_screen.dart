@@ -8,6 +8,7 @@ import 'package:masiro/bloc/screen/settings/settings_screen_state.dart';
 import 'package:masiro/misc/context.dart';
 import 'package:masiro/misc/easy_refresh.dart';
 import 'package:masiro/misc/router.dart';
+import 'package:masiro/misc/scroll_reset_notifier.dart';
 import 'package:masiro/ui/screens/more/about_card.dart';
 import 'package:masiro/ui/screens/more/accounts_card.dart';
 import 'package:masiro/ui/screens/more/logout_card.dart';
@@ -25,14 +26,49 @@ class MoreScreen extends StatefulWidget {
 }
 
 class _MoreScreenState extends State<MoreScreen> {
+  final _refreshController = EasyRefreshController();
+  final _scrollController = ScrollController();
+  SettingsScreenBloc? _bloc;
+
+  @override
+  void initState() {
+    super.initState();
+    ScrollResetNotifier.instance.register('more', _onDoubleTap);
+  }
+
+  @override
+  void dispose() {
+    ScrollResetNotifier.instance.unregister('more');
+    _refreshController.dispose();
+    _scrollController.dispose();
+    super.dispose();
+  }
+
+  /// 双击「更多」：不在顶部回顶部，已在顶部刷新账号信息。
+  void _onDoubleTap() {
+    if (_scrollController.hasClients && _scrollController.offset > 0) {
+      _scrollController.animateTo(
+        0,
+        duration: const Duration(milliseconds: 250),
+        curve: Curves.easeOut,
+      );
+      return;
+    }
+    _refreshController.callRefresh();
+  }
+
   @override
   Widget build(BuildContext context) {
     return Material(
       child: SafeArea(
         child: BlocProvider<SettingsScreenBloc>(
-          create: (_) => SettingsScreenBloc()
-            ..add(SettingsScreenInitialized())
-            ..add(SettingsScreenProfileRequested()),
+          create: (_) {
+            final bloc = SettingsScreenBloc()
+              ..add(SettingsScreenInitialized())
+              ..add(SettingsScreenProfileRequested());
+            _bloc = bloc;
+            return bloc;
+          },
           child: BlocBuilder<SettingsScreenBloc, SettingsScreenState>(
             builder: (context, state) {
               return buildScreen(context, state);
@@ -48,11 +84,13 @@ class _MoreScreenState extends State<MoreScreen> {
     const spacing = 20.0;
 
     return EasyRefresh(
+      controller: _refreshController,
       header: classicHeader(context),
       onRefresh: () async {
         bloc.add(SettingsScreenProfileRefreshed());
       },
       child: ListView(
+        controller: _scrollController,
         padding: const EdgeInsets.all(20),
         children: [
           ProfileCard(profile: state.profile),

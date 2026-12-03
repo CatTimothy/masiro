@@ -143,5 +143,7 @@
   "immediately": "立即重新整理",
   "everyMinutes": "隔{minutes}分鐘",
   "saved": "已儲存",
-  "refreshed": "已重新整理"
+  "refreshed": "已重新整理",
+  "rememberHomeTab": "記住首頁子頁面",
+  "rememberHomeTabHint": "切回首頁時停留在上次的分頁"
 }
