@@ -33,3 +33,9 @@ bool isWideLayout(BuildContext context) {
   }
   return size.width > size.height && size.width >= 600;
 }
+
+/// 真正的「大屏」（平板/桌面）：宽度达到断点。
+bool isBigScreen(BuildContext context) {
+  final size = MediaQuery.sizeOf(context);
+  return size.width >= wideScreenBreakpoint;
+}

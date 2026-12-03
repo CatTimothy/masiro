@@ -100,8 +100,8 @@ class _MoreScreenState extends State<MoreScreen> {
       onRefresh: () async {
         bloc.add(SettingsScreenProfileRefreshed());
       },
-      child: isWideLayout(context)
-          // 大屏/横屏：仍是竖排单列，但整体居中并限宽，避免内容摊得太空。
+      // 手机横屏：保持两列；平板/桌面这种真正的大屏：竖排单列并居中。
+      child: isBigScreen(context)
           ? LayoutBuilder(
               builder: (context, constraints) => SingleChildScrollView(
                 controller: _scrollController,
@@ -126,6 +126,61 @@ class _MoreScreenState extends State<MoreScreen> {
                             const AboutCard(),
                             const SizedBox(height: 20),
                             const LogoutCard(),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            )
+          : isWideLayout(context)
+          ? LayoutBuilder(
+              builder: (context, constraints) => SingleChildScrollView(
+                controller: _scrollController,
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(minHeight: constraints.maxHeight),
+                  child: Center(
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 1100),
+                      child: IntrinsicHeight(
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            Expanded(
+                              flex: 4,
+                              child: ProfileCard(profile: state.profile),
+                            ),
+                            const SizedBox(width: 20),
+                            Expanded(
+                              flex: 6,
+                              child: Column(
+                                mainAxisAlignment:
+                                    MainAxisAlignment.spaceBetween,
+                                children: const [
+                                  Column(
+                                    children: [
+                                      Row(
+                                        children: [
+                                          Expanded(child: SignInCard()),
+                                          SizedBox(width: 12),
+                                          Expanded(child: AccountsCard()),
+                                        ],
+                                      ),
+                                      SizedBox(height: 12),
+                                      Row(
+                                        children: [
+                                          Expanded(child: SettingsEntryCard()),
+                                          SizedBox(width: 12),
+                                          Expanded(child: AboutCard()),
+                                        ],
+                                      ),
+                                    ],
+                                  ),
+                                  LogoutCard(),
+                                ],
+                              ),
+                            ),
                           ],
                         ),
                       ),
