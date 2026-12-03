@@ -19,6 +19,7 @@ import 'package:masiro/bloc/global/user/user_bloc.dart';
 import 'package:masiro/bloc/global/user/user_event.dart';
 import 'package:masiro/data/network/update_checker.dart';
 import 'package:url_launcher/url_launcher.dart';
+import 'package:masiro/misc/back_exit_handler.dart';
 import 'package:masiro/misc/home_revisit_notifier.dart';
 import 'package:masiro/misc/sign_in_notifier.dart';
 import 'package:masiro/misc/toast.dart';
@@ -71,6 +72,7 @@ class _HomeScreenState extends State<HomeScreen> {
         await _autoCheckUpdate();
       }
     });
+    homeReady = false;
     final prefs = PreferencesRepository();
     if (prefs.rememberHomeTab) {
       _tabIndex = prefs.homeTabIndex;
@@ -209,6 +211,10 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   Widget _buildBody(BuildContext context, HomeScreenState state) {
+    // 只要有内容渲染出来，就认为首页可用，允许退出。
+    if (state is! HomeScreenInitialState) {
+      homeReady = true;
+    }
     final localizations = context.localizations();
     final bloc = context.read<HomeScreenBloc>();
 

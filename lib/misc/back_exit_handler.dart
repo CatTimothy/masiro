@@ -18,6 +18,9 @@ const _backChannel = MethodChannel('com.qingnovel.masiro/back');
 
 DateTime? _lastBackAt;
 
+/// 首页是否已完成首次加载；未完成时禁止退出。
+bool homeReady = false;
+
 /// 接收原生返回键，按设置决定是否退出。
 void registerBackHandler() {
   _backChannel.setMethodCallHandler((call) async {
@@ -35,6 +38,9 @@ void registerBackHandler() {
     if (path != null && path != '/home') {
       router?.go('/home');
       return false;
+    }
+    if (!homeReady) {
+      return false; // 首页还没加载完，先不退出，避免进程被强杀
     }
     if (!PreferencesRepository().doubleBackToExit) {
       return true; // 关闭该功能：直接退出
