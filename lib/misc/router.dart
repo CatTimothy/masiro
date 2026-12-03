@@ -15,6 +15,7 @@ import 'package:masiro/ui/screens/licenses/licenses_screen.dart';
 import 'package:masiro/ui/screens/login/login_screen.dart';
 import 'package:masiro/ui/screens/logs/logs_screen.dart';
 import 'package:masiro/ui/screens/more/more_screen.dart';
+import 'package:masiro/ui/screens/history/history_screen.dart';
 import 'package:masiro/ui/screens/novel/image_viewer_screen.dart';
 import 'package:masiro/ui/screens/novel/novel_screen.dart';
 import 'package:masiro/ui/screens/reader/reader_screen.dart';
@@ -32,6 +33,7 @@ class RoutePath {
   static const String webView = '/web-view';
   static const String favoritesSearch = '/favorites-search';
   static const String imageViewer = '/image-viewer';
+  static const String history = '/history';
   static const String settings = '/settings';
   static const String login = '/login';
   static const String novel = '/novel';
@@ -118,6 +120,10 @@ GoRouter buildRouter({required String initialLocation}) => GoRouter(
       builder: (context, state) {
         return const SettingsScreen();
       },
+    ),
+    GoRoute(
+      path: RoutePath.history,
+      builder: (context, state) => const HistoryScreen(),
     ),
     GoRoute(
       path: RoutePath.imageViewer,

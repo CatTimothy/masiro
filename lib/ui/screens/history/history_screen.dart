@@ -1,0 +1,81 @@
+import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
+import 'package:masiro/data/repository/preferences_repository.dart';
+import 'package:masiro/misc/context.dart';
+import 'package:masiro/misc/router.dart';
+import 'package:masiro/ui/widgets/cached_image.dart';
+
+/// 本地阅读历史：只记录打开过的作品，便于快速回到详情页。
+class HistoryScreen extends StatefulWidget {
+  const HistoryScreen({super.key});
+
+  @override
+  State<HistoryScreen> createState() => _HistoryScreenState();
+}
+
+class _HistoryScreenState extends State<HistoryScreen> {
+  final _prefs = PreferencesRepository();
+  late List<Map<String, dynamic>> _items;
+
+  @override
+  void initState() {
+    super.initState();
+    _items = _prefs.readingHistory;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final localizations = context.localizations();
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(localizations.history),
+        actions: [
+          if (_items.isNotEmpty)
+            IconButton(
+              tooltip: localizations.clearHistory,
+              onPressed: () async {
+                await _prefs.clearReadingHistory();
+                if (mounted) {
+                  setState(() => _items = const []);
+                }
+              },
+              icon: const Icon(Icons.delete_outline_rounded),
+            ),
+        ],
+      ),
+      body: _items.isEmpty
+          ? Center(child: Text(localizations.noContentMessage))
+          : ListView.separated(
+              padding: const EdgeInsets.all(12),
+              itemCount: _items.length,
+              separatorBuilder: (_, __) => const SizedBox(height: 8),
+              itemBuilder: (context, index) {
+                final item = _items[index];
+                return Card(
+                  child: ListTile(
+                    leading: ClipRRect(
+                      borderRadius: BorderRadius.circular(4),
+                      child: CachedImage(
+                        url: item['coverUrl'] as String? ?? '',
+                        width: 42,
+                        height: 56,
+                        fit: BoxFit.cover,
+                      ),
+                    ),
+                    title: Text(
+                      item['title'] as String? ?? '',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    trailing: const Icon(Icons.chevron_right_rounded),
+                    onTap: () => context.push(
+                      RoutePath.novel,
+                      extra: {'novelId': item['novelId']},
+                    ),
+                  ),
+                );
+              },
+            ),
+    );
+  }
+}

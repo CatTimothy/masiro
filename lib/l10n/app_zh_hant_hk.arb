@@ -149,5 +149,7 @@
   "continueReading": "上次讀到",
   "autoSignInDone": "已自動簽到 {count} 個帳號",
   "alreadySignedIn": "今日已打卡",
-  "signInNothingToDo": "沒有可簽到的帳號"
+  "signInNothingToDo": "沒有可簽到的帳號",
+  "history": "閱讀歷史",
+  "clearHistory": "清空歷史"
 }

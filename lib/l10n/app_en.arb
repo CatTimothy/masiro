@@ -149,5 +149,7 @@
   "continueReading": "Last read",
   "autoSignInDone": "Signed in {count} accounts",
   "alreadySignedIn": "Already checked in today",
-  "signInNothingToDo": "No account to sign in"
+  "signInNothingToDo": "No account to sign in",
+  "history": "Reading history",
+  "clearHistory": "Clear history"
 }

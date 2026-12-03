@@ -8,6 +8,7 @@ import 'package:masiro/bloc/screen/novel/novel_screen_state.dart';
 import 'package:masiro/data/repository/model/novel_detail.dart';
 import 'package:masiro/data/repository/model/volume.dart';
 import 'package:masiro/misc/chapter.dart';
+import 'package:masiro/data/repository/preferences_repository.dart';
 import 'package:masiro/misc/context.dart';
 import 'package:masiro/misc/easy_refresh.dart';
 import 'package:masiro/misc/router.dart';
@@ -57,6 +58,7 @@ class _NovelScreenState extends State<NovelScreen> {
     final header = novelDetail.header;
     final volumes = novelDetail.volumes;
     final lastReadChapterId = novelDetail.lastReadChapterId;
+    _recordHistory(novelDetail);
     final isFavorite = header.isFavorite;
 
     return Scaffold(
@@ -104,6 +106,16 @@ class _NovelScreenState extends State<NovelScreen> {
           ),
         ),
       ],
+    );
+  }
+
+  /// 记录到本地阅读历史（每次打开详情页刷新时间）。
+  void _recordHistory(NovelDetail detail) {
+    final header = detail.header;
+    PreferencesRepository().addReadingHistory(
+      novelId: widget.novelId,
+      title: header.title,
+      coverUrl: header.coverImg.toUrl(),
     );
   }
 

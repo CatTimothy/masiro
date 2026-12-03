@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'package:shared_preferences/shared_preferences.dart';
 
 // Keys
@@ -86,7 +87,49 @@ class PreferencesRepository {
   static const _homeRefreshKey = 'home_refresh_minutes';
   static const _rememberHomeTabKey = 'remember_home_tab';
   static const _lastAutoSignInKey = 'last_auto_sign_in';
+  static const _historyKey = 'reading_history';
   static const _homeTabIndexKey = 'home_tab_index';
+
+  /// 本地阅读历史（JSON 数组，最近在前，最多 50 条）。
+  List<Map<String, dynamic>> get readingHistory {
+    final raw = _prefs.getString(_historyKey);
+    if (raw == null || raw.isEmpty) {
+      return const [];
+    }
+    try {
+      final decoded = jsonDecode(raw);
+      if (decoded is List) {
+        return decoded.whereType<Map<String, dynamic>>().toList();
+      }
+    } catch (_) {
+      // 数据损坏就当空
+    }
+    return const [];
+  }
+
+  Future<void> addReadingHistory({
+    required int novelId,
+    required String title,
+    required String coverUrl,
+  }) async {
+    final list = readingHistory
+        .where((item) => item['novelId'] != novelId)
+        .toList();
+    list.insert(0, {
+      'novelId': novelId,
+      'title': title,
+      'coverUrl': coverUrl,
+      'readAt': DateTime.now().millisecondsSinceEpoch,
+    });
+    await _prefs.setString(
+      _historyKey,
+      jsonEncode(list.take(50).toList()),
+    );
+  }
+
+  Future<void> clearReadingHistory() async {
+    await _prefs.remove(_historyKey);
+  }
 
   /// 上次自动签到的日期（yyyy-MM-dd），用于每天只跑一次。
   String? get lastAutoSignInDate => _prefs.getString(_lastAutoSignInKey);

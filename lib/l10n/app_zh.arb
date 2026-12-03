@@ -149,5 +149,7 @@
   "continueReading": "上次读到",
   "autoSignInDone": "已自动签到 {count} 个账号",
   "alreadySignedIn": "今日已打卡",
-  "signInNothingToDo": "没有可签到的账号"
+  "signInNothingToDo": "没有可签到的账号",
+  "history": "阅读历史",
+  "clearHistory": "清空历史"
 }

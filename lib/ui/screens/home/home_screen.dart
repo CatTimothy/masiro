@@ -289,6 +289,11 @@ class _HomeScreenState extends State<HomeScreen> {
               ),
             ),
             IconButton(
+              tooltip: localizations.history,
+              onPressed: () => context.push(RoutePath.history),
+              icon: const Icon(Icons.history_rounded),
+            ),
+            IconButton(
               tooltip: localizations.searchHint,
               onPressed: () => _openSearch(context),
               icon: const Icon(Icons.search_rounded),
