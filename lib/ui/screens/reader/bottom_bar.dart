@@ -30,9 +30,9 @@ class BottomBar extends StatelessWidget {
     const horizontalPadding = 8.0;
     final bottomPadding = MediaQuery.of(context).padding.bottom;
     final theme = context.theme();
-    final appBarThemeColor = theme.appBarTheme.backgroundColor;
-    final surfaceContainerColor = theme.colorScheme.surfaceContainer;
-    final backgroundColor = appBarThemeColor ?? surfaceContainerColor;
+    // 与阅读页顶栏 / safe area 保持同一个浅色，避免底部颜色更深一截。
+    final backgroundColor =
+        theme.appBarTheme.backgroundColor ?? theme.colorScheme.surface;
 
     return AnimatedPositioned(
       left: 0,
