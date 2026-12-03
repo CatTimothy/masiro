@@ -18,6 +18,7 @@ import 'package:masiro/data/repository/model/novel_detail.dart';
 import 'package:masiro/data/repository/model/novel_filter.dart';
 import 'package:masiro/data/repository/model/paged_data.dart';
 import 'package:masiro/data/repository/model/profile.dart';
+import 'package:masiro/data/repository/preferences_repository.dart';
 import 'package:masiro/di/get_it.dart';
 import 'package:masiro/misc/filter_form_dump.dart';
 // TODO(qixiao): Create error handlers or interceptors to globally handle errors.
@@ -126,6 +127,18 @@ class MasiroRepository {
   RecentUpdatesResponse? _recentUpdatesCache;
   DateTime? _recentUpdatesAt;
 
+  /// 依据「设置 → 首页刷新频率」判断缓存是否仍然新鲜。
+  bool _cacheFresh(DateTime at) {
+    final minutes = PreferencesRepository().homeRefreshMinutes;
+    if (minutes < 0) {
+      return true; // 不刷新：一直用缓存
+    }
+    if (minutes == 0) {
+      return false; // 立刻刷新
+    }
+    return DateTime.now().difference(at).inSeconds < minutes * 60;
+  }
+
   /// 首页：最近更新。
   ///
   /// `data` 是第一组（翻译）与第二组（原创），对应站点上的两个切换项。
@@ -138,7 +151,7 @@ class MasiroRepository {
     if (!refresh &&
         cached != null &&
         at != null &&
-        DateTime.now().difference(at).inSeconds < 300) {
+        _cacheFresh(at)) {
       return cached;
     }
     final response = await MasiroApi.getRecentUpdates();

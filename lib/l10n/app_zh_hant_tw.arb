@@ -137,5 +137,10 @@
   "randomRecommendation": "隨機推薦",
   "refresh": "刷新",
   "dumpCollectForm": "抓取收藏按鈕結構（除錯）",
-  "operationFailed": "操作失敗，請重試"
+  "operationFailed": "操作失敗，請重試",
+  "homeRefreshInterval": "首頁刷新頻率",
+  "never": "不重新整理",
+  "immediately": "立即重新整理",
+  "everyMinutes": "隔{minutes}分鐘",
+  "saved": "已儲存"
 }

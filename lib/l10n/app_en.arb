@@ -137,5 +137,10 @@
   "randomRecommendation": "Random",
   "refresh": "Refresh",
   "dumpCollectForm": "Dump collect form (debug)",
-  "operationFailed": "Action failed, please retry"
+  "operationFailed": "Action failed, please retry",
+  "homeRefreshInterval": "Home refresh interval",
+  "never": "Never",
+  "immediately": "Every time",
+  "everyMinutes": "Every {minutes} min",
+  "saved": "Saved"
 }

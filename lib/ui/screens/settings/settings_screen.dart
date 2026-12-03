@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:masiro/misc/context.dart';
+import 'package:masiro/ui/screens/settings/home_refresh_card.dart';
 import 'package:masiro/ui/screens/settings/initial_route_card.dart';
 import 'package:masiro/ui/screens/settings/language_card.dart';
 import 'package:masiro/ui/screens/settings/logs_card.dart';

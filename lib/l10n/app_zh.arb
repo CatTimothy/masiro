@@ -137,5 +137,10 @@
   "randomRecommendation": "随机推荐",
   "refresh": "刷新",
   "dumpCollectForm": "抓取收藏按钮结构（调试）",
-  "operationFailed": "操作失败，请重试"
+  "operationFailed": "操作失败，请重试",
+  "homeRefreshInterval": "首页刷新频率",
+  "never": "不刷新",
+  "immediately": "立刻刷新",
+  "everyMinutes": "隔{minutes}分钟",
+  "saved": "已保存"
 }

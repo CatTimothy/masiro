@@ -83,6 +83,24 @@ class PreferencesRepository {
     await _prefs.remove(_searchHistoryKey);
   }
 
+  static const _homeRefreshKey = 'home_refresh_minutes';
+
+  /// 首页刷新间隔档位：-1 不刷新，0 每次都刷新，其它为分钟数。
+  static const homeRefreshOptions = <int>[-1, 0, 5, 10, 30];
+
+  static const homeRefreshDefault = 5;
+
+  int get homeRefreshMinutes {
+    final value = _prefs.getInt(_homeRefreshKey);
+    return value == null || !homeRefreshOptions.contains(value)
+        ? homeRefreshDefault
+        : value;
+  }
+
+  Future<void> setHomeRefreshMinutes(int minutes) async {
+    await _prefs.setInt(_homeRefreshKey, minutes);
+  }
+
   /// 应用启动时进入的页面（`/home` / `/favorites` / `/more`）。
   String get initialRoute =>
       InitialRouteOptions.normalize(_prefs.getString(_initialRouteKey));

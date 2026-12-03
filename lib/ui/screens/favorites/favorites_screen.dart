@@ -27,6 +27,7 @@ class FavoritesScreen extends StatefulWidget {
 class _FavoritesScreenState extends State<FavoritesScreen> {
   late final EasyRefreshController _easyRefreshController;
   final _scrollController = ScrollController();
+  FavoritesScreenBloc? _bloc;
 
 
   @override
@@ -46,7 +47,7 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
       );
       return;
     }
-    context.read<FavoritesScreenBloc>().add(FavoritesScreenRefreshed());
+    _bloc?.add(FavoritesScreenRefreshed());
   }
 
   @override
@@ -62,7 +63,11 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
     return Material(
       child: SafeArea(
         child: BlocProvider(
-          create: (_) => FavoritesScreenBloc()..add(FavoritesScreenRequested()),
+          create: (_) {
+            final bloc = FavoritesScreenBloc()..add(FavoritesScreenRequested());
+            _bloc = bloc;
+            return bloc;
+          },
           child: BlocBuilder<FavoritesScreenBloc, FavoritesScreenState>(
             builder: (context, state) {
               return switch (state) {

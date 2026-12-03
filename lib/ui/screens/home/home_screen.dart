@@ -28,6 +28,7 @@ class HomeScreen extends StatefulWidget {
 }
 
 class _HomeScreenState extends State<HomeScreen> {
+  HomeScreenBloc? _bloc;
   final _updateController = ScrollController();
   final _randomController = ScrollController();
 
@@ -56,7 +57,7 @@ class _HomeScreenState extends State<HomeScreen> {
       );
       return;
     }
-    context.read<HomeScreenBloc>().add(HomeScreenRefreshed());
+    _bloc?.add(HomeScreenRefreshed());
   }
 
   @override
@@ -64,7 +65,11 @@ class _HomeScreenState extends State<HomeScreen> {
     return Material(
       child: SafeArea(
         child: BlocProvider<HomeScreenBloc>(
-          create: (_) => HomeScreenBloc()..add(HomeScreenRequested()),
+          create: (_) {
+            final bloc = HomeScreenBloc()..add(HomeScreenRequested());
+            _bloc = bloc;
+            return bloc;
+          },
           child: BlocBuilder<HomeScreenBloc, HomeScreenState>(
             builder: (context, state) => _buildBody(context, state),
           ),
