@@ -94,6 +94,11 @@ class UserRepository {
     getIt<ProfileRepository>().clearCache();
     _logger.i('switched current user to $userId');
     try {
+      final cookies = await getCookies();
+      _logger.i(
+        'cookies after switch: ${cookies.length} · '
+        '${cookies.map((c) => '${c.name}=${c.value.length}').join(',')}',
+      );
       final profile = await _profileRepository.refreshProfile();
       _logger.i('profile after switch: ${profile.name}');
     } catch (e) {
