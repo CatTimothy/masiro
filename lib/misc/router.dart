@@ -58,6 +58,13 @@ final GlobalKey<NavigatorState> _shellNavigatorKey =
 GoRouter buildRouter({required String initialLocation}) => GoRouter(
   navigatorKey: _rootNavigatorKey,
   initialLocation: initialLocation,
+  // 未知入口（例如系统把 launcher 快捷方式当成 "/"）统一回到首页。
+  redirect: (context, state) {
+    if (state.uri.path == '/' || state.uri.path.isEmpty) {
+      return RoutePath.home;
+    }
+    return null;
+  },
   debugLogDiagnostics: true,
   observers: [FlutterSmartDialog.observer],
   errorBuilder: (context, state) => ErrorScreen(message: state.error?.message),

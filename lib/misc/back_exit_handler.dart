@@ -28,7 +28,9 @@ void registerBackHandler() {
     final path = appRouter?.routerDelegate.currentConfiguration.uri.path;
     if (path != null && path != _homePath) {
       final isTab = path == '/favorites' || path == '/more';
-      if (isTab) {
+      final isKnownPage = isTab || path.startsWith('/novel') || path.startsWith('/reader');
+      if (isTab || !isKnownPage) {
+        // 其它 tab 或未知路径：直接回首页，避免卡在空白页。
         appRouter?.go('/home');
       } else {
         appRouter?.pop();

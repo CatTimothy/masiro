@@ -3,7 +3,6 @@
     <shortcut
         android:shortcutId="history"
         android:enabled="true"
-        android:icon="@mipmap/ic_launcher"
         android:shortcutShortLabel="@string/shortcut_history_short"
         android:shortcutLongLabel="@string/shortcut_history_long">
         <intent
@@ -11,13 +10,11 @@
             android:targetPackage="com.qingnovel.masiro"
             android:targetClass="com.qingnovel.masiro.MainActivity"
             android:data="masiro://history" />
-        <categories android:name="android.shortcut.conversation" />
     </shortcut>
 
     <shortcut
         android:shortcutId="favorites"
         android:enabled="true"
-        android:icon="@mipmap/ic_launcher"
         android:shortcutShortLabel="@string/shortcut_favorites_short"
         android:shortcutLongLabel="@string/shortcut_favorites_long">
         <intent
@@ -25,13 +22,11 @@
             android:targetPackage="com.qingnovel.masiro"
             android:targetClass="com.qingnovel.masiro.MainActivity"
             android:data="masiro://favorites" />
-        <categories android:name="android.shortcut.conversation" />
     </shortcut>
 
     <shortcut
         android:shortcutId="signin"
         android:enabled="true"
-        android:icon="@mipmap/ic_launcher"
         android:shortcutShortLabel="@string/shortcut_signin_short"
         android:shortcutLongLabel="@string/shortcut_signin_long">
         <intent
@@ -39,6 +34,5 @@
             android:targetPackage="com.qingnovel.masiro"
             android:targetClass="com.qingnovel.masiro.MainActivity"
             android:data="masiro://signin" />
-        <categories android:name="android.shortcut.conversation" />
     </shortcut>
 </shortcuts>
