@@ -101,6 +101,7 @@ class _MoreScreenState extends State<MoreScreen> {
         bloc.add(SettingsScreenProfileRefreshed());
       },
       child: isWideLayout(context)
+          // 大屏/横屏：仍是竖排单列，但整体居中并限宽，避免内容摊得太空。
           ? LayoutBuilder(
               builder: (context, constraints) => SingleChildScrollView(
                 controller: _scrollController,
@@ -108,46 +109,23 @@ class _MoreScreenState extends State<MoreScreen> {
                   constraints: BoxConstraints(minHeight: constraints.maxHeight),
                   child: Center(
                     child: ConstrainedBox(
-                    constraints: const BoxConstraints(maxWidth: 1100),
-                    child: IntrinsicHeight(
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      // 左侧：账号信息
-                      Expanded(
-                        flex: 4,
-                        child: ProfileCard(profile: state.profile),
-                      ),
-                      const SizedBox(width: 20),
-                      // 右侧：2×2 操作卡 + 底部退出
-                      Expanded(
-                        flex: 6,
-                        child: Column(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: const [
-                            Column(
-                              children: [
-                                Row(
-                                  children: [
-                                    Expanded(child: SignInCard()),
-                                    SizedBox(width: 12),
-                                    Expanded(child: AccountsCard()),
-                                  ],
-                                ),
-                                SizedBox(height: 12),
-                                Row(
-                                  children: [
-                                    Expanded(child: SettingsEntryCard()),
-                                    SizedBox(width: 12),
-                                    Expanded(child: AboutCard()),
-                                  ],
-                                ),
-                              ],
-                            ),
-                            LogoutCard(),
-                          ],
+                      constraints: const BoxConstraints(maxWidth: 620),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 20,
+                          vertical: 24,
                         ),
-                      ),
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            ProfileCard(profile: state.profile),
+                            const SizedBox(height: spacing),
+                            const SignInCard(),
+                            const AccountsCard(),
+                            const SettingsEntryCard(),
+                            const AboutCard(),
+                            const SizedBox(height: 20),
+                            const LogoutCard(),
                           ],
                         ),
                       ),
