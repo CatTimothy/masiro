@@ -142,5 +142,6 @@
   "never": "Never",
   "immediately": "Every time",
   "everyMinutes": "Every {minutes} min",
-  "saved": "Saved"
+  "saved": "Saved",
+  "refreshed": "Refreshed"
 }

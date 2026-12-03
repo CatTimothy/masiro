@@ -31,6 +31,7 @@ class SettingsScreen extends StatelessWidget {
           children: const [
             ThemeCard(),
             InitialRouteCard(),
+            HomeRefreshCard(),
             LanguageCard(),
             LogsCard(),
           ],

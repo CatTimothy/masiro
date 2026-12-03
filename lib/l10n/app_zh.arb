@@ -142,5 +142,6 @@
   "never": "不刷新",
   "immediately": "立刻刷新",
   "everyMinutes": "隔{minutes}分钟",
-  "saved": "已保存"
+  "saved": "已保存",
+  "refreshed": "已刷新"
 }

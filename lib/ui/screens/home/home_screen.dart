@@ -15,6 +15,7 @@ import 'package:masiro/misc/context.dart';
 import 'package:masiro/misc/easy_refresh.dart';
 import 'package:masiro/misc/router.dart';
 import 'package:masiro/misc/time_ago.dart';
+import 'package:masiro/misc/toast.dart';
 import 'package:masiro/misc/url.dart';
 import 'package:masiro/ui/widgets/cached_image.dart';
 import 'package:masiro/ui/widgets/error_message.dart';
@@ -58,6 +59,7 @@ class _HomeScreenState extends State<HomeScreen> {
       return;
     }
     _bloc?.add(HomeScreenRefreshed());
+    context.localizations().refreshed.toast();
   }
 
   @override

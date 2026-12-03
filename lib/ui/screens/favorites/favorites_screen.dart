@@ -13,6 +13,7 @@ import 'package:masiro/misc/easy_refresh.dart';
 import 'package:masiro/misc/platform.dart';
 import 'package:masiro/misc/router.dart';
 import 'package:masiro/misc/scroll_reset_notifier.dart';
+import 'package:masiro/misc/toast.dart';
 import 'package:masiro/ui/widgets/error_message.dart';
 import 'package:masiro/ui/widgets/message.dart';
 import 'package:masiro/ui/widgets/novel_summary_card.dart';
@@ -48,6 +49,7 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
       return;
     }
     _bloc?.add(FavoritesScreenRefreshed());
+    context.localizations().refreshed.toast();
   }
 
   @override
