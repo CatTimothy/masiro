@@ -146,5 +146,6 @@
   "refreshed": "Refreshed",
   "rememberHomeTab": "Remember home tab",
   "rememberHomeTabHint": "Stay on the last sub-tab when returning",
-  "continueReading": "Last read"
+  "continueReading": "Last read",
+  "autoSignInDone": "Signed in {count} accounts"
 }

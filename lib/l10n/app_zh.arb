@@ -146,5 +146,6 @@
   "refreshed": "已刷新",
   "rememberHomeTab": "记住首页子页面",
   "rememberHomeTabHint": "切回首页时停留在上次的分页",
-  "continueReading": "上次读到"
+  "continueReading": "上次读到",
+  "autoSignInDone": "已自动签到 {count} 个账号"
 }

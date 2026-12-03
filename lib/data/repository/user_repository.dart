@@ -5,6 +5,7 @@ import 'package:masiro/data/database/dao/user_dao.dart';
 import 'package:masiro/data/database/entity/current_cookie_entity.dart';
 import 'package:masiro/data/database/entity/user_entity.dart';
 import 'package:masiro/data/repository/adapter/user_entity_adapter.dart';
+import 'package:masiro/data/network/masiro_api.dart';
 import 'package:masiro/data/repository/model/user.dart';
 import 'package:masiro/data/repository/profile_repository.dart';
 import 'package:masiro/di/get_it.dart';
@@ -44,6 +45,33 @@ class UserRepository {
 
   Future<void> clearCurrentCookie() async {
     return _userDao.clearCurrentCookie();
+  }
+
+  /// 依次切换每个已登录账号并请求一页，站点会自动完成签到。
+  ///
+  /// 结束后切回原来的账号。返回成功签到的账号数。
+  Future<int> signInAllAccounts() async {
+    final users = await getUserList();
+    if (users.isEmpty) {
+      return 0;
+    }
+    final currentCookie = await _userDao.getCurrentCookie();
+    final originalUserId = currentCookie?.userId;
+    var signed = 0;
+    for (final user in users) {
+      try {
+        await switchCurrentUser(user.userId);
+        // 任意页面都会触发送到服务端的自动签到。
+        await MasiroApi.fetchPlain('https://masiro.me/admin');
+        signed++;
+      } catch (e) {
+        _logger.w('sign in failed for user ${user.userId}: $e');
+      }
+    }
+    if (originalUserId != null) {
+      await switchCurrentUser(originalUserId);
+    }
+    return signed;
   }
 
   Future<void> switchCurrentUser(int userId) async {

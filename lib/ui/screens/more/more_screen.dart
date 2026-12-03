@@ -38,27 +38,6 @@ class _MoreScreenState extends State<MoreScreen> {
   }
 
   @override
-  void dispose() {
-    ScrollResetNotifier.instance.unregister('more');
-    _refreshController.dispose();
-    _scrollController.dispose();
-    super.dispose();
-  }
-
-  /// 双击「更多」：不在顶部回顶部，已在顶部刷新账号信息。
-  void _onDoubleTap() {
-    if (_scrollController.hasClients && _scrollController.offset > 0) {
-      _scrollController.animateTo(
-        0,
-        duration: const Duration(milliseconds: 250),
-        curve: Curves.easeOut,
-      );
-      return;
-    }
-    _refreshController.callRefresh();
-  }
-
-  @override
   Widget build(BuildContext context) {
     return Material(
       child: SafeArea(

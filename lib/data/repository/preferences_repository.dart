@@ -85,7 +85,15 @@ class PreferencesRepository {
 
   static const _homeRefreshKey = 'home_refresh_minutes';
   static const _rememberHomeTabKey = 'remember_home_tab';
+  static const _lastAutoSignInKey = 'last_auto_sign_in';
   static const _homeTabIndexKey = 'home_tab_index';
+
+  /// 上次自动签到的日期（yyyy-MM-dd），用于每天只跑一次。
+  String? get lastAutoSignInDate => _prefs.getString(_lastAutoSignInKey);
+
+  Future<void> setLastAutoSignInDate(String date) async {
+    await _prefs.setString(_lastAutoSignInKey, date);
+  }
 
   /// 切回首页时是否停留在上次的子页面（默认是）。
   bool get rememberHomeTab => _prefs.getBool(_rememberHomeTabKey) ?? true;

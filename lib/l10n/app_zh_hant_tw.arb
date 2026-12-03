@@ -146,5 +146,6 @@
   "refreshed": "已重新整理",
   "rememberHomeTab": "記住首頁子頁面",
   "rememberHomeTabHint": "切回首頁時停留在上次的分頁",
-  "continueReading": "上次讀到"
+  "continueReading": "上次讀到",
+  "autoSignInDone": "已自動簽到 {count} 個帳號"
 }
