@@ -73,7 +73,7 @@ class _HomeScreenState extends State<HomeScreen> {
   /// 切回首页：刷新频率设为「立刻刷新」时主动拉一次。
   void _onHomeRevisited() {
     if (PreferencesRepository().homeRefreshMinutes == 0) {
-      _updateController.callRefresh();
+      _controllerFor(0).callRefresh();
     }
   }
 
