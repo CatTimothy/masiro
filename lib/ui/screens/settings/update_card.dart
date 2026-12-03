@@ -88,33 +88,29 @@ class _UpdateCardState extends State<UpdateCard> {
   @override
   Widget build(BuildContext context) {
     final localizations = context.localizations();
-    return Card(
-      child: Column(
-        children: [
-          ListTile(
-            leading: const Icon(Icons.system_update_alt_rounded),
-            title: Text(localizations.checkUpdate),
-            trailing: _checking
-                ? const SizedBox(
-                    width: 18,
-                    height: 18,
-                    child: CircularProgressIndicator(strokeWidth: 2),
-                  )
-                : const Icon(Icons.chevron_right_rounded),
-            onTap: _checking ? null : () => _check(),
-          ),
-          SwitchListTile(
-            title: Text(localizations.autoCheckUpdate),
-            value: _prefs.autoCheckUpdate,
-            onChanged: (value) async {
-              await _prefs.setAutoCheckUpdate(value);
-              if (mounted) {
-                setState(() {});
-              }
-            },
-          ),
-        ],
-      ),
+    return Column(
+      children: [
+        ListTile(
+          leading: const Icon(Icons.system_update_alt_rounded),
+          title: Text(localizations.checkUpdate),
+          subtitle: _checking
+              ? const LinearProgressIndicator(minHeight: 2)
+              : null,
+          trailing: const Icon(Icons.chevron_right_rounded),
+          onTap: _checking ? null : () => _check(),
+        ),
+        SwitchListTile(
+          secondary: const Icon(Icons.autorenew_rounded),
+          title: Text(localizations.autoCheckUpdate),
+          value: _prefs.autoCheckUpdate,
+          onChanged: (value) async {
+            await _prefs.setAutoCheckUpdate(value);
+            if (mounted) {
+              setState(() {});
+            }
+          },
+        ),
+      ],
     );
   }
 }
