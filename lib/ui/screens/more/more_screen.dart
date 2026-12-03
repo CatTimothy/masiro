@@ -95,30 +95,47 @@ class _MoreScreenState extends State<MoreScreen> {
               controller: _scrollController,
               padding: const EdgeInsets.all(20),
               children: [
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    // 左侧：账号信息
-                    Expanded(
-                      flex: 4,
-                      child: ProfileCard(profile: state.profile),
-                    ),
-                    const SizedBox(width: 12),
-                    // 右侧：操作入口
-                    Expanded(
-                      flex: 6,
-                      child: Column(
-                        children: const [
-                          SignInCard(),
-                          AccountsCard(),
-                          SettingsEntryCard(),
-                          AboutCard(),
-                          SizedBox(height: 20),
-                          LogoutCard(),
-                        ],
+                IntrinsicHeight(
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      // 左侧：账号信息
+                      Expanded(
+                        flex: 4,
+                        child: ProfileCard(profile: state.profile),
                       ),
-                    ),
-                  ],
+                      const SizedBox(width: 20),
+                      // 右侧：2×2 操作卡 + 底部退出
+                      Expanded(
+                        flex: 6,
+                        child: Column(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: const [
+                            Column(
+                              children: [
+                                Row(
+                                  children: [
+                                    Expanded(child: SignInCard()),
+                                    SizedBox(width: 12),
+                                    Expanded(child: AccountsCard()),
+                                  ],
+                                ),
+                                SizedBox(height: 12),
+                                Row(
+                                  children: [
+                                    Expanded(child: SettingsEntryCard()),
+                                    SizedBox(width: 12),
+                                    Expanded(child: AboutCard()),
+                                  ],
+                                ),
+                              ],
+                            ),
+                            LogoutCard(),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ],
             )
