@@ -48,6 +48,19 @@ class UserRepository {
     return _userDao.clearCurrentCookie();
   }
 
+  /// 是否还有账号今天没签到（有账号没签就返回 true）。
+  Future<bool> needSignInToday() async {
+    final users = await _userDao.getUserList();
+    if (users.isEmpty) {
+      return false;
+    }
+    final now = DateTime.now();
+    final startOfDay = DateTime(now.year, now.month, now.day)
+            .millisecondsSinceEpoch ~/
+        1000;
+    return users.any((user) => user.lastSignInTime < startOfDay);
+  }
+
   /// 对每个已登录账号各请求一次 /admin（站点加载任意页面即签到）。
   ///
   /// 用独立的 Dio + Cookie 头，不碰全局 cookie jar，

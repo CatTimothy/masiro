@@ -82,14 +82,13 @@ class _HomeScreenState extends State<HomeScreen> {
       return;
     }
     _signInChecked = true;
-    final prefs = PreferencesRepository();
-    final today = DateTime.now().toIso8601String().substring(0, 10);
     final localizations = context.localizations();
-    if (prefs.lastAutoSignInDate == today) {
+    // 以「每个账号今天是否已签到」为准，而不是只看日期标记，
+    // 否则标记写过一次就再也不会真正签到了。
+    if (!await getIt<UserRepository>().needSignInToday()) {
       localizations.alreadySignedIn.toast();
       return;
     }
-    await prefs.setLastAutoSignInDate(today);
     try {
       final count = await getIt<UserRepository>().signInAllAccounts();
       if (!mounted) {
