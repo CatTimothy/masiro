@@ -14,6 +14,8 @@ import 'package:masiro/l10n/app_localizations.dart';
 import 'package:masiro/data/repository/preferences_repository.dart';
 import 'package:masiro/data/repository/user_repository.dart';
 import 'package:masiro/di/get_it.dart';
+import 'package:masiro/data/repository/profile_repository.dart';
+import 'package:masiro/misc/sign_in_notifier.dart';
 import 'package:masiro/misc/toast.dart';
 import 'package:masiro/misc/context.dart';
 import 'package:masiro/misc/easy_refresh.dart';
@@ -91,6 +93,8 @@ class _HomeScreenState extends State<HomeScreen> {
       if (!mounted) {
         return;
       }
+      getIt<ProfileRepository>().setNeedsRefresh(true);
+      notifySignInFinished();
       count > 0
           ? localizations.autoSignInDone(count).toast()
           : localizations.signInNothingToDo.toast();

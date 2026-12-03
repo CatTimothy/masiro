@@ -8,6 +8,7 @@ import 'package:masiro/bloc/screen/settings/settings_screen_state.dart';
 import 'package:masiro/misc/context.dart';
 import 'package:masiro/misc/easy_refresh.dart';
 import 'package:masiro/misc/responsive.dart';
+import 'package:masiro/misc/sign_in_notifier.dart';
 import 'package:masiro/misc/router.dart';
 import 'package:masiro/misc/scroll_reset_notifier.dart';
 import 'package:masiro/ui/screens/more/about_card.dart';
@@ -38,10 +39,16 @@ class _MoreScreenState extends State<MoreScreen> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _bloc?.add(SettingsScreenProfileRefreshed());
     });
+    signInVersion.addListener(_onSignInFinished);
+  }
+
+  void _onSignInFinished() {
+    _bloc?.add(SettingsScreenProfileRefreshed());
   }
 
   @override
   void dispose() {
+    signInVersion.removeListener(_onSignInFinished);
     ScrollResetNotifier.instance.unregister('more');
     _refreshController.dispose();
     _scrollController.dispose();
