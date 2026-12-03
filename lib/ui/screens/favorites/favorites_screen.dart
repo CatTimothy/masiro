@@ -192,7 +192,8 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
                 crossAxisCount: listGridColumns(constraints.maxWidth),
                 crossAxisSpacing: 8,
                 mainAxisSpacing: 8,
-                mainAxisExtent: 150,
+                mainAxisExtent:
+                    listGridColumns(constraints.maxWidth) == 1 ? 150 : 210,
               ),
               itemBuilder: (context, index) {
                 final n = novels[index];

@@ -50,18 +50,23 @@ class NovelSummaryCard extends StatelessWidget {
         onLongPress: onLongPress,
         child: Padding(
           padding: const EdgeInsets.all(10),
-          child: Row(
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              // 封面撑满卡片高度（上下留同样 10 的内边距），宽度按 3:4 比例。
+              final coverHeight = (constraints.maxHeight - 20).clamp(60.0, 400.0);
+              final coverWidth = coverHeight * 3 / 4;
+              return Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               ClipRRect(
                 borderRadius: BorderRadius.circular(6),
                 child: SizedBox(
-                  width: 56,
-                  height: 80,
+                  width: coverWidth,
+                  height: coverHeight,
                   child: CachedImage(
                     url: coverImage.toUrl(),
-                    width: 56,
-                    height: 80,
+                    width: coverWidth,
+                    height: coverHeight,
                     fit: BoxFit.cover,
                   ),
                 ),
@@ -128,6 +133,8 @@ class NovelSummaryCard extends StatelessWidget {
                   ),
                 ),
             ],
+              );
+            },
           ),
         ),
       ),
