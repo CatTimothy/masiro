@@ -49,7 +49,12 @@ class _HomeScreenState extends State<HomeScreen> {
   void initState() {
     super.initState();
     ScrollResetNotifier.instance.register('home', _onDoubleTap);
-    WidgetsBinding.instance.addPostFrameCallback((_) => _autoSignIn());
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      await Future<void>.delayed(const Duration(seconds: 2));
+      if (mounted) {
+        await _autoSignIn();
+      }
+    });
     final prefs = PreferencesRepository();
     if (prefs.rememberHomeTab) {
       _tabIndex = prefs.homeTabIndex;
@@ -181,12 +186,14 @@ class _HomeScreenState extends State<HomeScreen> {
                   original: false,
                   controller: _updateController,
                   headerRefreshController: _controllerFor(0),
+                  showTitle: true,
                 ),
                 _UpdateGrid(
                   items: loaded.groups.length > 1 ? loaded.groups[1] : const [],
                   original: true,
                   controller: _updateController,
                   headerRefreshController: _controllerFor(1),
+                  showTitle: true,
                 ),
                 if (sections.announcements.isNotEmpty)
                   _SectionList(

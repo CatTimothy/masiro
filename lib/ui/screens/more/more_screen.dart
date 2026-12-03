@@ -35,6 +35,9 @@ class _MoreScreenState extends State<MoreScreen> {
   void initState() {
     super.initState();
     ScrollResetNotifier.instance.register('more', _onDoubleTap);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _bloc?.add(SettingsScreenProfileRefreshed());
+    });
   }
 
   @override
