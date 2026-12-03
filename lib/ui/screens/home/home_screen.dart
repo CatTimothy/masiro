@@ -33,6 +33,9 @@ class HomeScreen extends StatefulWidget {
 }
 
 class _HomeScreenState extends State<HomeScreen> {
+  /// 本次运行是否已经检查过签到（避免每次回首页都触发）。
+  static bool _signInChecked = false;
+
   /// 全局共享：切换底部 tab 不重建 bloc，避免重复 loading。
   static final _sharedBloc = HomeScreenBloc()..add(HomeScreenRequested());
 
@@ -71,6 +74,10 @@ class _HomeScreenState extends State<HomeScreen> {
 
   /// 每天首次打开 App：对所有已登录账号自动签到，并提示结果。
   Future<void> _autoSignIn() async {
+    if (_signInChecked) {
+      return;
+    }
+    _signInChecked = true;
     final prefs = PreferencesRepository();
     final today = DateTime.now().toIso8601String().substring(0, 10);
     final localizations = context.localizations();

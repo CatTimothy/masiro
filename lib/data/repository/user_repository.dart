@@ -64,6 +64,7 @@ class UserRepository {
         // 任意页面都会触发送到服务端的自动签到。
         await MasiroApi.fetchPlain('https://masiro.me/admin');
         signed++;
+        _logger.i('auto sign-in ok: user ${user.userId}');
       } catch (e) {
         _logger.w('sign in failed for user ${user.userId}: $e');
       }
