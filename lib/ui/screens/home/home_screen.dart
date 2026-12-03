@@ -95,8 +95,14 @@ class _HomeScreenState extends State<HomeScreen> {
         return;
       }
       getIt<ProfileRepository>().setNeedsRefresh(true);
-      // 重新加载用户列表，让「签到」按钮读到新的 lastSignInTime。
-      context.read<UserBloc>().add(UserInitialized());
+      final userBloc = context.read<UserBloc>();
+      // 先从库里重读一遍，再补一次签名事件：即使重读拿不到当前用户，
+      // 内存里的 currentUser 也会被标记为今天已签到，按钮状态不会错。
+      userBloc.add(UserInitialized());
+      await Future<void>.delayed(const Duration(milliseconds: 200));
+      if (count > 0) {
+        userBloc.add(UserSignedIn());
+      }
       notifySignInFinished();
       count > 0
           ? localizations.autoSignInDone(count).toast()
