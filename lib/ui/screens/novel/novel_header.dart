@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:masiro/data/repository/model/novel_detail.dart';
 import 'package:masiro/misc/constant.dart';
 import 'package:masiro/misc/context.dart';
+import 'package:go_router/go_router.dart';
+import 'package:masiro/misc/router.dart';
 import 'package:masiro/misc/platform.dart';
 import 'package:masiro/misc/url.dart';
 import 'package:masiro/ui/widgets/cached_image.dart';
@@ -22,11 +24,20 @@ class NovelHeader extends StatelessWidget {
 
     return Row(
       children: [
-        CachedImage(
-          url: header.coverImg.toUrl(),
-          width: coverWidth,
-          height: coverWidth / coverRatio,
-          fit: BoxFit.cover,
+        GestureDetector(
+          onTap: () => context.push(
+            RoutePath.imageViewer,
+            extra: {'url': header.coverImg.toUrl()},
+          ),
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(8),
+            child: CachedImage(
+              url: header.coverImg.toUrl(),
+              width: coverWidth,
+              height: coverWidth / coverRatio,
+              fit: BoxFit.cover,
+            ),
+          ),
         ),
         const SizedBox(width: 20),
         Expanded(
