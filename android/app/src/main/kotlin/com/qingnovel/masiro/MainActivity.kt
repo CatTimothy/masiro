@@ -2,18 +2,29 @@ package com.qingnovel.masiro
 
 import android.app.Activity
 import android.content.Intent
+import androidx.activity.OnBackPressedCallback
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
 
 class MainActivity : FlutterActivity() {
     private val channelName = "com.qingnovel.masiro/files"
+    private val backChannelName = "com.qingnovel.masiro/back"
+    private var backChannel: MethodChannel? = null
 
     private var pendingResult: MethodChannel.Result? = null
     private var pendingBytes: ByteArray? = null
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+        // 返回键交给 Dart 决定：是否要「连按两次」才退出。
+        backChannel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, backChannelName)
+        onBackPressedDispatcher.addCallback(
+            this,
+            object : OnBackPressedCallback(true) {
+                override fun handleOnBackPressed() = handleBack()
+            },
+        )
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, channelName)
             .setMethodCallHandler { call, result ->
                 when (call.method) {
@@ -94,5 +105,32 @@ class MainActivity : FlutterActivity() {
 
     private companion object {
         const val REQUEST_SAVE = 4711
+    }
+
+    /**
+     * 询问 Dart 层是否允许退出；Dart 返回 false 时保持在前台。
+     * 用独立的 channel，避免与文件保存逻辑耦合。
+     */
+    private fun handleBack() {
+        val channel = backChannel
+        if (channel == null) {
+            finish()
+            return
+        }
+        channel.invokeMethod("onBack", null, object : MethodChannel.Result {
+            override fun success(result: Any?) {
+                if (result == true) {
+                    finish()
+                }
+            }
+
+            override fun error(errorCode: String, errorMessage: String?, errorDetails: Any?) {
+                finish()
+            }
+
+            override fun notImplemented() {
+                finish()
+            }
+        })
     }
 }

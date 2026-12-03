@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:masiro/misc/toast.dart';
+import 'package:masiro/misc/back_exit_handler.dart';
 import 'package:masiro/misc/context.dart';
 import 'package:masiro/data/repository/preferences_repository.dart';
 import 'package:flutter/services.dart';
@@ -31,6 +32,7 @@ class _RouterOutletWithNavBarState extends State<RouterOutletWithNavBar> {
   void initState() {
     super.initState();
     _initSystemTray();
+    registerBackHandler();
   }
 
   @override
@@ -44,6 +46,7 @@ class _RouterOutletWithNavBarState extends State<RouterOutletWithNavBar> {
     }
     _lastPath = path;
 
+    shellContext = context;
     final wide = isDesktop || isWideLayout(context);
     return Scaffold(
       bottomNavigationBar:
