@@ -77,6 +77,9 @@ class _AccountsDialogState extends State<_AccountsDialog> {
                 trailing: isActive ? activeIcon : null,
                 onTap: () async {
                   await userBloc.switchCurrentUser(user.userId);
+                  // 等 cookie jar 落位后再拉资料，否则可能仍带旧账号 cookie。
+                  await Future<void>.delayed(const Duration(milliseconds: 300));
+                  settingsScreenBloc.add(SettingsScreenProfileRequested());
                   settingsScreenBloc.add(SettingsScreenProfileRefreshed());
                   if (!context.mounted) {
                     return;
