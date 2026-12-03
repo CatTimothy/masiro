@@ -15,7 +15,6 @@ import 'package:masiro/misc/context.dart';
 import 'package:masiro/misc/easy_refresh.dart';
 import 'package:masiro/misc/router.dart';
 import 'package:masiro/misc/time_ago.dart';
-import 'package:masiro/misc/toast.dart';
 import 'package:masiro/misc/url.dart';
 import 'package:masiro/ui/widgets/cached_image.dart';
 import 'package:masiro/ui/widgets/error_message.dart';
@@ -29,7 +28,11 @@ class HomeScreen extends StatefulWidget {
 }
 
 class _HomeScreenState extends State<HomeScreen> {
+  /// 全局共享：切换底部 tab 不重建 bloc，避免重复 loading。
+  static final _sharedBloc = HomeScreenBloc()..add(HomeScreenRequested());
+
   HomeScreenBloc? _bloc;
+  final _refreshController = EasyRefreshController();
   final _updateController = ScrollController();
   final _randomController = ScrollController();
 
@@ -58,20 +61,15 @@ class _HomeScreenState extends State<HomeScreen> {
       );
       return;
     }
-    _bloc?.add(HomeScreenRefreshed());
-    context.localizations().refreshed.toast();
+    _refreshController.callRefresh();
   }
 
   @override
   Widget build(BuildContext context) {
     return Material(
       child: SafeArea(
-        child: BlocProvider<HomeScreenBloc>(
-          create: (_) {
-            final bloc = HomeScreenBloc()..add(HomeScreenRequested());
-            _bloc = bloc;
-            return bloc;
-          },
+        child: BlocProvider<HomeScreenBloc>.value(
+          value: _sharedBloc,
           child: BlocBuilder<HomeScreenBloc, HomeScreenState>(
             builder: (context, state) => _buildBody(context, state),
           ),
@@ -242,12 +240,14 @@ class _UpdateGrid extends StatelessWidget {
   const _UpdateGrid({
     required this.items,
     required this.original,
+    this.headerRefreshController,
     this.showSeeMore = true,
     this.showRefresh = false,
     this.controller,
   });
 
   final ScrollController? controller;
+  final EasyRefreshController? headerRefreshController;
 
   final bool showSeeMore;
   final bool showRefresh;
@@ -261,6 +261,7 @@ class _UpdateGrid extends StatelessWidget {
   Widget build(BuildContext context) {
     final bloc = context.read<HomeScreenBloc>();
     return EasyRefresh(
+      controller: headerRefreshController,
       header: classicHeader(context),
       onRefresh: () async => bloc.add(HomeScreenRefreshed()),
       child: items.isEmpty
