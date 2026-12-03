@@ -88,8 +88,7 @@ class _NovelListState extends State<NovelList> {
         crossAxisCount: listGridColumns(MediaQuery.sizeOf(context).width),
         crossAxisSpacing: 8,
         mainAxisSpacing: 8,
-        mainAxisExtent:
-            listGridColumns(MediaQuery.sizeOf(context).width) == 1 ? 150 : 210,
+        mainAxisExtent: 150,
       ),
       itemBuilder: (context, index) {
         final n = novels[index];
@@ -97,9 +96,10 @@ class _NovelListState extends State<NovelList> {
           title: n.title,
           coverImage: n.coverImg,
           author: n.author,
-          brief: n.brief,
           meta: n.lastUpdated,
           updatedAt: n.lastUpdatedTime ?? '',
+          titleMaxLines:
+              listGridColumns(MediaQuery.sizeOf(context).width) == 1 ? 2 : 1,
           isCollected: _store.contains(n.id),
           onCollectPressed: () => _toggleCollect(n.id),
           onLongPress: () => _toggleCollect(n.id),

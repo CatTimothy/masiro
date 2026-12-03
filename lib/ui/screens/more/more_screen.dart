@@ -7,6 +7,7 @@ import 'package:masiro/bloc/screen/settings/settings_screen_event.dart';
 import 'package:masiro/bloc/screen/settings/settings_screen_state.dart';
 import 'package:masiro/misc/context.dart';
 import 'package:masiro/misc/easy_refresh.dart';
+import 'package:masiro/misc/responsive.dart';
 import 'package:masiro/misc/router.dart';
 import 'package:masiro/misc/scroll_reset_notifier.dart';
 import 'package:masiro/ui/screens/more/about_card.dart';
@@ -89,20 +90,55 @@ class _MoreScreenState extends State<MoreScreen> {
       onRefresh: () async {
         bloc.add(SettingsScreenProfileRefreshed());
       },
-      child: ListView(
-        controller: _scrollController,
-        padding: const EdgeInsets.all(20),
-        children: [
-          ProfileCard(profile: state.profile),
-          const SizedBox(height: spacing),
-          const SignInCard(),
-          const AccountsCard(),
-          const SettingsEntryCard(),
-          const AboutCard(),
-          const SizedBox(height: 20),
-          const LogoutCard(),
-        ],
-      ),
+      child: isWideLayout(context)
+          ? ListView(
+              controller: _scrollController,
+              padding: const EdgeInsets.all(20),
+              children: [
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    // 左侧：账号信息
+                    Expanded(
+                      flex: 4,
+                      child: ProfileCard(profile: state.profile),
+                    ),
+                    const SizedBox(width: spacing),
+                    // 右侧：操作入口
+                    Expanded(
+                      flex: 6,
+                      child: Column(
+                        children: const [
+                          SignInCard(),
+                          SizedBox(height: spacing),
+                          AccountsCard(),
+                          SizedBox(height: spacing),
+                          SettingsEntryCard(),
+                          SizedBox(height: spacing),
+                          AboutCard(),
+                          SizedBox(height: spacing),
+                          LogoutCard(),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            )
+          : ListView(
+              controller: _scrollController,
+              padding: const EdgeInsets.all(20),
+              children: [
+                ProfileCard(profile: state.profile),
+                const SizedBox(height: spacing),
+                const SignInCard(),
+                const AccountsCard(),
+                const SettingsEntryCard(),
+                const AboutCard(),
+                const SizedBox(height: 20),
+                const LogoutCard(),
+              ],
+            ),
     );
   }
 }

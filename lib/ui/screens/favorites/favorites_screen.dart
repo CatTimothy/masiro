@@ -192,8 +192,7 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
                 crossAxisCount: listGridColumns(constraints.maxWidth),
                 crossAxisSpacing: 8,
                 mainAxisSpacing: 8,
-                mainAxisExtent:
-                    listGridColumns(constraints.maxWidth) == 1 ? 150 : 210,
+                mainAxisExtent: 150,
               ),
               itemBuilder: (context, index) {
                 final n = novels[index];
@@ -201,9 +200,11 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
                   title: n.title,
                   coverImage: n.coverImg,
                   author: n.author,
-                  brief: n.brief,
                   meta: n.lastUpdated,
                   updatedAt: n.lastUpdatedTime ?? '',
+                  titleMaxLines: listGridColumns(constraints.maxWidth) == 1
+                      ? 2
+                      : 1,
                   onTap: () => _navigateToNovelDetailScreen(context, n),
                 );
               },

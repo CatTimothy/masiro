@@ -18,6 +18,7 @@ class NovelSummaryCard extends StatelessWidget {
     this.onLongPress,
     this.isCollected = false,
     this.onCollectPressed,
+    this.titleMaxLines = 2,
   });
 
   final String title;
@@ -37,11 +38,13 @@ class NovelSummaryCard extends StatelessWidget {
   final bool isCollected;
   final VoidCallback? onCollectPressed;
 
+  /// 标题最多几行（横屏传 1，超出显示省略号）。
+  final int titleMaxLines;
+
   @override
   Widget build(BuildContext context) {
     final colorScheme = context.colorScheme();
     final textTheme = context.textTheme();
-    final cleanBrief = brief == null ? '' : stripHtmlText(brief!);
 
     return Card(
       clipBehavior: Clip.hardEdge,
@@ -78,7 +81,7 @@ class NovelSummaryCard extends StatelessWidget {
                   children: [
                     Text(
                       title,
-                      maxLines: 2,
+                      maxLines: titleMaxLines,
                       overflow: TextOverflow.ellipsis,
                       style: textTheme.titleSmall,
                     ),
@@ -87,15 +90,6 @@ class NovelSummaryCard extends StatelessWidget {
                       Text(
                         author!,
                         maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: textTheme.bodySmall,
-                      ),
-                    ],
-                    if (cleanBrief.isNotEmpty) ...[
-                      const SizedBox(height: 4),
-                      Text(
-                        cleanBrief,
-                        maxLines: 2,
                         overflow: TextOverflow.ellipsis,
                         style: textTheme.bodySmall,
                       ),
