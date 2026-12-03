@@ -55,9 +55,9 @@ class UserRepository {
       return false;
     }
     final now = DateTime.now();
-    final startOfDay = DateTime(now.year, now.month, now.day)
-            .millisecondsSinceEpoch ~/
-        1000;
+    // lastSignInTime 与 isTimestampToday 都用毫秒。
+    final startOfDay =
+        DateTime(now.year, now.month, now.day).millisecondsSinceEpoch;
     for (final user in users) {
       _logger.i(
         'sign-in state: user=${user.userId} '
@@ -89,7 +89,7 @@ class UserRepository {
         );
         signed++;
         // 记录签到时间，更多页的「签到」按钮据此显示已打卡。
-        final now = DateTime.now().millisecondsSinceEpoch ~/ 1000;
+        final now = DateTime.now().millisecondsSinceEpoch;
         await _userDao.putUser(user.copyWith(lastSignInTime: now));
         _logger.i('auto sign-in ok: user ${user.userId}');
       } catch (e) {
