@@ -26,7 +26,7 @@ class _RouterOutletWithNavBarState extends State<RouterOutletWithNavBar> {
 
   @override
   Widget build(BuildContext context) {
-    final wide = isDesktop || MediaQuery.sizeOf(context).width >= wideScreenBreakpoint;
+    final wide = isDesktop || isWideLayout(context);
     return Scaffold(
       bottomNavigationBar:
           isMobilePhone && !wide ? const NavBar() : null,
