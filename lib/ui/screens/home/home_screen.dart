@@ -60,10 +60,14 @@ class _HomeScreenState extends State<HomeScreen> {
     super.initState();
     ScrollResetNotifier.instance.register('home', _onDoubleTap);
     homeRevisit.addListener(_onHomeRevisited);
+    // 先让首页把内容拉出来，再在后台跑签到 / 检查更新，避免首屏卡白。
     WidgetsBinding.instance.addPostFrameCallback((_) async {
-      await Future<void>.delayed(const Duration(seconds: 2));
+      await Future<void>.delayed(const Duration(seconds: 6));
+      if (!mounted) {
+        return;
+      }
+      await _autoSignIn();
       if (mounted) {
-        await _autoSignIn();
         await _autoCheckUpdate();
       }
     });
