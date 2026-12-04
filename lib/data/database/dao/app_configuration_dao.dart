@@ -40,6 +40,12 @@ class AppConfigurationDao {
       throw Exception('''There is no app configuration to update.''');
     }
 
+    if (isOhos) {
+      return _json.putAppConfiguration(
+        configuration.copyWith(dbVersion: dbVersion),
+      );
+    }
+
     return _isar.writeTxn(() async {
       return _isar.appConfigurationEntitys.put(
         configuration.copyWith(dbVersion: dbVersion),
