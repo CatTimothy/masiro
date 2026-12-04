@@ -38,10 +38,9 @@ jobs:
       - name: Generate l10n
         run: flutter gen-l10n
 
-      # 基线存在 18 条 info/warning（见 docs/ROADMAP.md），暂不视为失败；
-      # 清空基线后删掉这两个 --no-fatal-* 即可开启严格门禁。
+      # 基线已清零：任何 info/warning 都会让 CI 失败，防止问题回流。
       - name: Analyze
-        run: flutter analyze --no-fatal-infos --no-fatal-warnings
+        run: flutter analyze
 
       - name: Test
         run: flutter test
