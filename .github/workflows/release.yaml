@@ -46,10 +46,28 @@ jobs:
             echo "storeFile=key.jks"
           } > android/key.properties
       - run: flutter build apk --release --no-tree-shake-icons
+      # 按 ABI 拆分（v7a / v8a / x86_64）。Flutter 的 --split-per-abi 不产出 32 位 x86。
+      - run: flutter build apk --release --split-per-abi --no-tree-shake-icons
+      # 32 位 x86 引擎在 Flutter release 中不可用，单独尝试，失败不影响整体。
+      - name: Try x86 (best effort)
+        continue-on-error: true
+        run: |
+          flutter build apk --release --target-platform android-x86 \
+            --no-tree-shake-icons || echo "x86 release 不可用，跳过"
       - run: |
           mkdir -p out
           cp build/app/outputs/flutter-apk/app-release.apk \
             "out/masiro-${GITHUB_REF_NAME}-android-universal.apk"
+          for abi in armeabi-v7a arm64-v8a x86_64 x86; do
+            src="build/app/outputs/flutter-apk/app-${abi}-release.apk"
+            if [ -f "$src" ]; then
+              cp "$src" "out/masiro-${GITHUB_REF_NAME}-android-${abi}.apk"
+              echo "ok: $abi"
+            else
+              echo "skip: $abi"
+            fi
+          done
+          ls -lh out
       - uses: actions/upload-artifact@v4
         with:
           name: masiro-android

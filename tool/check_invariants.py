@@ -298,8 +298,13 @@ check_file_exists("docs/release-notes-1.0.0.md", "1.0.0 发布说明存在")
 check_contains("README.md", "1.0.0 新增内容", "README 含 1.0.0 新增内容")
 check_contains(
     ".github/workflows/release.yaml",
-    "body_path",
-    "发布工作流使用仓库内说明文件",
+    "split-per-abi",
+    "发布工作流按 ABI 拆分 APK",
+)
+check_contains(
+    ".github/workflows/release.yaml",
+    "env.NOTES",
+    "发布说明通过环境变量注入 Release 正文",
 )
 
 print("== 4. 版本一致性 ==")
