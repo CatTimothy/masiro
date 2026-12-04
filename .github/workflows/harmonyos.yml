@@ -130,11 +130,14 @@ jobs:
           set -euo pipefail
           flutter pub get
           # 鸿蒙平台的官方/社区实现（只在 CI 里加，避免影响 Android 构建约束）
-          # 逐个添加：其中一个版本冲突不会拖累其它插件。
-          for pkg in path_provider_ohos shared_preferences_ohos \
-            url_launcher_ohos webview_flutter_ohos; do
-            flutter pub add "$pkg" || echo "跳过 $pkg"
-          done
+          # 用脚本补 OHOS 依赖：pub add 无法处理本仓库 pubspec 里的 YAML 锚点。
+          cp pubspec.yaml /tmp/pubspec.keep
+          python3 tool/add_ohos_deps.py --without-webview
+          flutter pub get || cp /tmp/pubspec.keep pubspec.yaml
+          cp pubspec.yaml /tmp/pubspec.keep2
+          python3 tool/add_ohos_deps.py
+          flutter pub get || cp /tmp/pubspec.keep2 pubspec.yaml
+          flutter pub get
           # 删掉旧注册表，强制构建时重新生成
           rm -f ohos/entry/src/main/ets/plugins/GeneratedPluginRegistrant.ets
           # 主工程还没有 ohos/ 平台目录，先让 Flutter 生成
