@@ -32,6 +32,10 @@ class ChapterRecordDao {
     int chapterId,
     ChapterReadingMode readingMode,
   ) async {
+    // 鸿蒙没有 Isar，必须走 JSON 存储（之前漏了这个方法，导致阅读页报错）。
+    if (isOhos) {
+      return _json.findChapterRecord(userId, chapterId, readingMode);
+    }
     return _isar.chapterRecordEntitys
         .filter()
         .userIdEqualTo(userId)
