@@ -42,8 +42,10 @@ Failure _fromDioException(DioException exception) {
         return Failure(FailureType.network, cause: exception);
       }
       return Failure(FailureType.unknown, cause: exception);
+    // 鸿蒙构建用的 dio 更新（5.11）新增了 transformTimeout，这里兜底；
+    // 本地/CI 的 dio 5.6 已覆盖全部枚举，该 default 不可达，故忽略告警。
+    // ignore: unreachable_switch_default
     default:
-      // 新版本 dio 可能新增异常类型（如 transformTimeout），统一归为未知。
       return Failure(FailureType.unknown, cause: exception);
   }
 }
