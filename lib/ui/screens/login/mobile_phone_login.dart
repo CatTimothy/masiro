@@ -45,16 +45,21 @@ class _MobilePhoneLoginState extends State<MobilePhoneLogin> {
           ),
         ],
       ),
-      body: SafeArea(
-        child: Stack(
-          children: [
-            WebViewWidget(controller: controller),
-            if (loadingPercentage < 100)
-              LinearProgressIndicator(
-                color: Colors.lightGreen,
-                value: loadingPercentage / 100.0,
-              ),
-          ],
+      body: ColoredBox(
+        // 安全区（状态栏/刘海）跟随顶栏配色，网页区域保持白色。
+        color: Theme.of(context).appBarTheme.backgroundColor ??
+            Theme.of(context).colorScheme.surface,
+        child: SafeArea(
+          child: Stack(
+            children: [
+              WebViewWidget(controller: controller),
+              if (loadingPercentage < 100)
+                LinearProgressIndicator(
+                  color: Colors.lightGreen,
+                  value: loadingPercentage / 100.0,
+                ),
+            ],
+          ),
         ),
       ),
     );

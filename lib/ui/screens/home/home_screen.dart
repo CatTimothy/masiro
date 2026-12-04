@@ -265,6 +265,10 @@ class _HomeScreenState extends State<HomeScreen> {
     final initialIndex =
         _tabIndex.clamp(0, tabs.length - 1);
     return DefaultTabController(
+      // 用 key 强制在"恢复的下标"或 tab 数量变化时重建控制器，
+      // 否则 DefaultTabController 只在首次创建时使用 initialIndex，
+      // 数据加载后再变化就不会跳到记住的页面。
+      key: ValueKey('home-tabs-$initialIndex-${tabs.length}'),
       length: tabs.length,
       initialIndex: initialIndex,
       child: Column(
