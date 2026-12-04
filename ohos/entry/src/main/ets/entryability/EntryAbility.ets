@@ -17,6 +17,7 @@ import { GeneratedPluginRegistrant } from '../plugins/GeneratedPluginRegistrant'
  */
 export default class EntryAbility extends FlutterAbility {
   private initialRoute: string = '';
+  private shortcutChannel: MethodChannel | null = null;
 
   onCreate(want: Want, launchParam: AbilityConstant.LaunchParam): void {
     // 桌面长按快捷方式：把目标页面记下来，交给 Flutter 启动后跳转。
@@ -30,7 +31,8 @@ export default class EntryAbility extends FlutterAbility {
   onNewWant(want: Want, launchParam: AbilityConstant.LaunchParam): void {
     const route = want?.parameters?.['masiroRoute'];
     if (typeof route === 'string') {
-      this.initialRoute = route;
+      // 应用已在运行时，直接把目标页面推给 Flutter，避免只把应用切到前台。
+      this.shortcutChannel?.invokeMethod('onShortcut', route);
     }
     super.onNewWant(want, launchParam);
   }
@@ -60,6 +62,7 @@ export default class EntryAbility extends FlutterAbility {
       flutterEngine.dartExecutor,
       'com.qingnovel.masiro/shortcut',
     );
+    this.shortcutChannel = shortcut;
     shortcut.setMethodCallHandler({
       onMethodCall: (call: MethodCall, result: MethodResult) => {
         if (call.method === 'getInitialRoute') {

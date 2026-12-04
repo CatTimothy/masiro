@@ -77,25 +77,40 @@ Future<void> _handle(String? link) async {
 /// 鸿蒙桌面快捷方式：EntryAbility 把目标页面放在 want.parameters 里，
 /// 启动后通过通道取回并跳转。
 Future<void> _applyOhosShortcut() async {
+  _shortcutChannel.setMethodCallHandler((call) async {
+    if (call.method == 'onShortcut') {
+      await _handleShortcut(call.arguments as String?);
+    }
+  });
   try {
     final route = await _shortcutChannel.invokeMethod<String>(
       'getInitialRoute',
     );
-    final router = deepLinkRouter;
-    if (route == null || route.isEmpty || router == null) {
-      return;
-    }
-    switch (route) {
-      case 'history':
-        router.push(RoutePath.history);
-      case 'favorites':
-        router.go(RoutePath.favorites);
-      case 'signin':
-        await Future<void>.delayed(const Duration(milliseconds: 600));
-        await getIt<UserRepository>().signInAllAccounts();
-        notifySignInFinished();
-    }
+    await _handleShortcut(route);
   } on MissingPluginException {
     // 通道不存在时忽略。
+  }
+}
+
+Future<void> _handleShortcut(String? route) async {
+  final router = deepLinkRouter;
+  if (route == null || route.isEmpty || router == null) {
+    return;
+  }
+  switch (route) {
+    case 'history':
+      router.push(RoutePath.history);
+    case 'favorites':
+      router.go(RoutePath.favorites);
+    case 'signin':
+      // 先回首页，确保签到结果能在界面上看到，再执行签到。
+      router.go(RoutePath.home);
+      await Future<void>.delayed(const Duration(milliseconds: 600));
+      await getIt<UserRepository>().signInAllAccounts();
+      notifySignInFinished();
+      final context = shellContext;
+      if (context != null && context.mounted) {
+        context.localizations().autoSignInDone(1).toast();
+      }
   }
 }
