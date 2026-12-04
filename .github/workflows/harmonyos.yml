@@ -119,7 +119,7 @@ jobs:
           flutter create --platforms ohos --org com.qingnovel masiro_oh_demo
           cd masiro_oh_demo
           flutter pub get
-          flutter build hap --release --target-platform ohos-arm64 --no-pub --no-codesign
+          flutter build hap --release --target-platform ohos-arm64 --no-codesign
           ls -lh build/ohos/hap/
           mkdir -p "$GITHUB_WORKSPACE/out"
           cp build/ohos/hap/*.hap "$GITHUB_WORKSPACE/out/" || true
@@ -136,10 +136,12 @@ jobs:
           if [ ! -d ohos ]; then
             flutter create --platforms ohos --org com.qingnovel .
           fi
-          flutter build hap --release --target-platform ohos-arm64 --no-pub --no-codesign || {
+          flutter build hap --release --target-platform ohos-arm64 --no-codesign || {
             echo "::warning::主工程构建失败，通常是插件缺少 OHOS 实现（Isar / WebView）"
             exit 1
           }
+          echo '--- 插件注册表 ---'
+          cat ohos/entry/src/main/ets/plugins/GeneratedPluginRegistrant.ets || true
           mkdir -p out
           cp build/ohos/hap/*.hap out/ || true
           ls -lh out
