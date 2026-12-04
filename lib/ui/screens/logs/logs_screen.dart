@@ -362,7 +362,7 @@ class _LogsScreenState extends State<LogsScreen>
           'shareText',
           {'text': text},
         );
-        if (shared == true) {
+        if (shared ?? false) {
           return;
         }
       } catch (_) {
