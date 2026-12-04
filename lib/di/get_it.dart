@@ -93,6 +93,8 @@ Future<void> setupGetIt() async {
     // 清理失败不影响启动
   }
 
+  final isarWatch = Stopwatch()..start();
+
   // Register isar
   // inspector 只在调试包开启：release 下它会明显拖慢数据库打开速度。
   final isar = await Isar.open(
@@ -102,6 +104,12 @@ Future<void> setupGetIt() async {
   );
   getIt.registerSingleton(isar);
   final isarMs = watch.elapsedMilliseconds - cacheMs;
+  if (isarWatch.elapsedMilliseconds > 2000) {
+    logger.w(
+      'Isar.open 耗时 ${isarWatch.elapsedMilliseconds}ms，'
+      '通常是上一个进程仍持有锁',
+    );
+  }
 
   // 打一下数据库文件大小，便于判断冷启动恢复是否被大库拖慢。
   try {

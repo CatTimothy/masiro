@@ -137,9 +137,11 @@ class MainActivity : FlutterActivity() {
         channel.invokeMethod("onBack", null, object : MethodChannel.Result {
             override fun success(result: Any?) {
                 if (result == true) {
-                    // 用 finishAndRemoveTask 让进程尽快结束，
-                    // 否则立刻重开时旧进程还持有 Isar 锁，新进程会白等 10 秒。
+                    // finishAndRemoveTask 在部分机型（如鸿蒙）不会立刻杀进程，
+                    // 旧进程仍持有 Isar 的文件锁，导致下次启动白等 10 秒。
+                    // 这里直接结束进程，确保锁马上释放。
                     finishAndRemoveTask()
+                    android.os.Process.killProcess(android.os.Process.myPid())
                 }
             }
 
