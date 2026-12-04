@@ -46,6 +46,11 @@ jobs:
       - name: Test
         run: flutter test
 
+      # 本地护栏脚本：检查快捷方式配置、关键约束、版本一致性等。
+      # 改动前请先跑：python3 tool/check_invariants.py
+      - name: Invariants
+        run: python3 tool/check_invariants.py
+
       # CI 生成的 l10n 与仓库里的不一致时，把差异打出来（不阻断），
       # 便于把重新生成的结果提交回仓库。
       - name: Show generated code diff

@@ -1,0 +1,239 @@
+#!/usr/bin/env python3
+"""本地回归护栏：检查容易改坏的关键约束。
+
+只做静态检查，不需要 Flutter SDK。用法：
+    python3 tool/check_invariants.py
+退出码 0 = 全部通过，1 = 有失败项。
+"""
+import os
+import re
+import sys
+from xml.etree import ElementTree
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+failures = []
+checks = 0
+
+
+def ok(name):
+    global checks
+    checks += 1
+    print(f"  [OK]   {name}")
+
+
+def bad(name, detail):
+    global checks
+    checks += 1
+    failures.append(f"{name} :: {detail}")
+    print(f"  [FAIL] {name} :: {detail}")
+
+
+def read(path):
+    with open(os.path.join(ROOT, path), encoding="utf-8") as f:
+        return f.read()
+
+
+def exists(path):
+    return os.path.exists(os.path.join(ROOT, path))
+
+
+def check_file_exists(path, name):
+    ok(name) if exists(path) else bad(name, f"缺少文件 {path}")
+
+
+def check_contains(path, needle, name):
+    if not exists(path):
+        bad(name, f"缺少文件 {path}")
+        return
+    ok(name) if needle in read(path) else bad(name, f"{path} 里没有 {needle!r}")
+
+
+def check_not_contains(path, needle, name):
+    if not exists(path):
+        bad(name, f"缺少文件 {path}")
+        return
+    if needle in read(path):
+        bad(name, f"{path} 不应出现 {needle!r}")
+    else:
+        ok(name)
+
+
+print("== 1. 关键文件存在性 ==")
+for p in [
+    "lib/misc/responsive.dart",
+    "lib/misc/back_exit_handler.dart",
+    "lib/misc/deep_link_handler.dart",
+    "lib/misc/sign_in_notifier.dart",
+    "lib/misc/home_revisit_notifier.dart",
+    "lib/data/network/update_checker.dart",
+    "lib/ui/screens/history/history_screen.dart",
+    "lib/ui/screens/novel/image_viewer_screen.dart",
+    "lib/ui/screens/settings/auto_sign_in_card.dart",
+    "lib/ui/screens/settings/back_exit_card.dart",
+    "lib/ui/screens/settings/update_card.dart",
+    "android/app/src/main/res/xml/shortcuts.xml",
+    "android/app/src/main/res/values/strings_shortcuts.xml",
+    "android/app/src/main/res/drawable/ic_shortcut_history.xml",
+    "android/app/src/main/res/drawable/ic_shortcut_favorites.xml",
+    "android/app/src/main/res/drawable/ic_shortcut_signin.xml",
+    "android/app/src/main/res/drawable/launch_background.xml",
+    "android/app/src/main/res/values/colors_launch.xml",
+]:
+    check_file_exists(p, p)
+
+print("== 2. 快捷方式配置 ==")
+try:
+    tree = ElementTree.parse(os.path.join(ROOT, "android/app/src/main/res/xml/shortcuts.xml"))
+    shortcuts = tree.getroot().findall("shortcut")
+    ids = [s.get("{http://schemas.android.com/apk/res/android}shortcutId") for s in shortcuts]
+    if ids == ["history", "favorites", "signin"]:
+        ok("快捷方式顺序为 历史/收藏/签到")
+    else:
+        bad("快捷方式顺序", f"实际为 {ids}")
+
+    icons = [
+        s.get("{http://schemas.android.com/apk/res/android}icon") or ""
+        for s in shortcuts
+    ]
+    if all(i.startswith("@drawable/") for i in icons):
+        ok("三个快捷方式都有自定义图标")
+    else:
+        bad("快捷方式图标", f"实际为 {icons}")
+
+    datas = [
+        i.get("{http://schemas.android.com/apk/res/android}data")
+        for s in shortcuts
+        for i in s.findall("intent")
+    ]
+    expected = ["masiro://history", "masiro://favorites", "masiro://signin"]
+    if datas == expected:
+        ok("快捷方式深链地址正确")
+    else:
+        bad("快捷方式深链", f"实际为 {datas}")
+except Exception as e:  # noqa: BLE001
+    bad("解析 shortcuts.xml", str(e))
+
+check_contains(
+    "android/app/src/main/AndroidManifest.xml",
+    "android.app.shortcuts",
+    "Manifest 挂载了 shortcuts",
+)
+check_contains(
+    "android/app/src/main/AndroidManifest.xml",
+    'android:scheme="masiro"',
+    "Manifest 注册了 masiro scheme",
+)
+
+print("== 3. 防止改坏的关键约束 ==")
+check_not_contains(
+    "android/app/src/main/kotlin/com/qingnovel/masiro/MainActivity.kt",
+    "killProcess",
+    "退出不再强杀进程（否则有闪退观感）",
+)
+check_contains(
+    "lib/misc/back_exit_handler.dart",
+    "close()",
+    "退出前关闭 Isar 释放文件锁",
+)
+check_contains(
+    "lib/misc/back_exit_handler.dart",
+    "canPop()",
+    "返回键优先返回上一页",
+)
+check_contains(
+    "lib/misc/back_exit_handler.dart",
+    "'/home'",
+    "只有首页触发连按两次退出",
+)
+check_contains(
+    "lib/data/repository/user_repository.dart",
+    "User-Agent",
+    "自动签到请求带 User-Agent（避免 403）",
+)
+check_contains(
+    "lib/data/repository/user_repository.dart",
+    "millisecondsSinceEpoch",
+    "签到时间戳使用毫秒",
+)
+check_not_contains(
+    "lib/data/repository/user_repository.dart",
+    "switchCurrentUser(user.userId);\n        // 任意页面",
+    "自动签到不再切换全局账号",
+)
+check_contains(
+    "lib/di/get_it.dart",
+    "inspector: !kReleaseMode",
+    "release 包关闭 Isar inspector",
+)
+check_contains(
+    "lib/di/get_it.dart",
+    "MemCacheStore",
+    "HTTP 缓存使用内存存储",
+)
+check_contains(
+    "lib/misc/deep_link_handler.dart",
+    "RoutePath.home",
+    "快捷方式先回首页再跳转",
+)
+check_contains(
+    "android/app/src/main/kotlin/com/qingnovel/masiro/MainActivity.kt",
+    "intent = Intent()",
+    "启动 intent 用完即清，避免复用",
+)
+check_contains(
+    "lib/ui/screens/novel/image_viewer_screen.dart",
+    "mimeType",
+    "保存图片传 mimeType（否则变 .txt）",
+)
+check_contains(
+    "lib/ui/screens/novel/novel_screen.dart",
+    "toUrl()",
+    "历史封面存绝对地址",
+)
+check_contains(
+    "lib/ui/screens/reader/top_bar.dart",
+    "scrolledUnderElevation: 0",
+    "阅读顶栏滚动不变深",
+)
+check_contains(
+    "lib/ui/screens/reader/bottom_bar.dart",
+    "colorScheme.surface",
+    "阅读底栏与安全区同色",
+)
+check_contains(
+    "lib/ui/screens/more/sign_in_card.dart",
+    "FittedBox",
+    "签到标题单行不换行",
+)
+check_contains(
+    "lib/ui/screens/more/more_screen.dart",
+    "isBigScreen",
+    "更多页区分大屏与手机横屏",
+)
+check_contains(
+    "lib/ui/widgets/router_outlet_with_nav_bar.dart",
+    "notifyHomeRevisited",
+    "回到首页会通知刷新",
+)
+
+print("== 4. 版本一致性 ==")
+pubspec = read("pubspec.yaml")
+m = re.search(r"^version:\s*([0-9]+\.[0-9]+\.[0-9]+)\+(\d+)", pubspec, re.M)
+app_ver = read("lib/misc/app_version.dart")
+mv = re.search(r"appVersion\s*=\s*'([0-9]+\.[0-9]+\.[0-9]+)'", app_ver)
+if m and mv:
+    if m.group(1) == mv.group(1):
+        ok(f"pubspec 与 app_version 版本一致（{m.group(1)}）")
+    else:
+        bad("版本不一致", f"pubspec={m.group(1)} app_version={mv.group(1)}")
+else:
+    bad("版本解析", "无法解析 pubspec 或 app_version")
+
+print()
+print(f"共 {checks} 项检查，失败 {len(failures)} 项")
+if failures:
+    print("\n失败明细：")
+    for f in failures:
+        print(f"  - {f}")
+    sys.exit(1)
+print("全部通过 ✅")

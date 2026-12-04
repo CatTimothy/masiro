@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:dio/dio.dart';
 import 'package:masiro/misc/app_version.dart';
 
@@ -35,7 +36,7 @@ class UpdateChecker {
       return null;
     }
     final tag = (data['tag_name'] as String? ?? '').replaceFirst('v', '');
-    if (tag.isEmpty || !_isNewer(tag, appVersion)) {
+    if (tag.isEmpty || !isNewer(tag, appVersion)) {
       return null;
     }
     String? url;
@@ -60,7 +61,8 @@ class UpdateChecker {
   }
 
   /// 比较 x.y.z，忽略 build 号。
-  static bool _isNewer(String remote, String local) {
+  @visibleForTesting
+  static bool isNewer(String remote, String local) {
     final a = remote.split('.').map(int.tryParse).toList();
     final b = local.split('.').map(int.tryParse).toList();
     for (var i = 0; i < 3; i++) {
