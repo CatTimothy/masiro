@@ -49,7 +49,7 @@ dependencies:
     git:
       url: https://github.com/fryette/webview_cookie_manager
       ref: 23d7475d9b9ac29f3cc92e91ac8a78ecb733a54d
-  flex_color_picker: ^3.6.0
+  flex_color_picker: ^4.0.0
   scrollable_positioned_list: ^0.3.8
   flutter_widget_from_html_core: ^0.15.2
   share_plus: ^12.0.2

@@ -42,6 +42,9 @@ Failure _fromDioException(DioException exception) {
         return Failure(FailureType.network, cause: exception);
       }
       return Failure(FailureType.unknown, cause: exception);
+    default:
+      // 新版本 dio 可能新增异常类型（如 transformTimeout），统一归为未知。
+      return Failure(FailureType.unknown, cause: exception);
   }
 }
 
