@@ -59,6 +59,9 @@ class PreferencesRepository {
       return await SharedPreferences.getInstance();
     } catch (error) {
       debugPrint('SharedPreferences 不可用，改用内存实现: $error');
+      // 该 API 标注为测试用，但它是唯一能在缺少原生插件时切换到内存实现的入口；
+      // 只在插件缺失的降级路径上调用，正常设备不会走到这里。
+      // ignore: invalid_use_of_visible_for_testing_member
       SharedPreferences.setMockInitialValues({});
       return SharedPreferences.getInstance();
     }
