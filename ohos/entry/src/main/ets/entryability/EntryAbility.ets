@@ -16,6 +16,8 @@ import { GeneratedPluginRegistrant } from '../plugins/GeneratedPluginRegistrant'
  * - com.qingnovel.masiro/files：保存日志等文件（系统文件选择器）。
  */
 export default class EntryAbility extends FlutterAbility {
+  private initialRoute: string = '';
+
   onCreate(want: Want, launchParam: AbilityConstant.LaunchParam): void {
     // 桌面长按快捷方式：把目标页面记下来，交给 Flutter 启动后跳转。
     const route = want?.parameters?.['masiroRoute'];
