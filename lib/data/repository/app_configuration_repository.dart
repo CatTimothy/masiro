@@ -5,6 +5,7 @@ import 'package:masiro/data/database/dao/app_configuration_dao.dart';
 import 'package:masiro/data/repository/adapter/app_configuration_entity_adapter.dart';
 import 'package:masiro/data/repository/model/app_configuration.dart';
 import 'package:masiro/di/get_it.dart';
+import 'package:masiro/misc/constant.dart';
 
 @lazySingleton
 class AppConfigurationRepository {
@@ -12,11 +13,18 @@ class AppConfigurationRepository {
 
   Future<AppConfiguration> getAppConfiguration() async {
     final config = await _appConfigurationDao.getAppConfiguration();
-    // Although it's possible that there's no app configuration in the database,
-    // we can still assert that the app configuration exists.
-    // This is because we insert a default app configuration if it's null when the app starts,
-    // see the function `performMigrationIfNeeded`.
-    return appConfigurationEntityToModel(config!);
+    // 正常情况下启动迁移会写入默认配置；但鸿蒙首次启动、或 JSON 文件写入失败时
+    // 仍可能为空，这里返回默认值，避免 `!` 抛异常把整页打成「未知错误」。
+    if (config == null) {
+      return const AppConfiguration(
+        id: 0,
+        dbVersion: 0,
+        themeMode: ThemeMode.system,
+        themeColor: defaultThemeColor,
+        fontSize: defaultFontSize,
+      );
+    }
+    return appConfigurationEntityToModel(config);
   }
 
   Future<Id> putAppConfiguration(
