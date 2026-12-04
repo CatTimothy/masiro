@@ -1,8 +1,8 @@
 import 'package:injectable/injectable.dart';
 import 'package:isar/isar.dart';
 import 'package:masiro/data/database/entity/current_cookie_entity.dart';
-import 'package:masiro/data/database/json/json_store.dart';
 import 'package:masiro/data/database/entity/user_entity.dart';
+import 'package:masiro/data/database/json/json_store.dart';
 import 'package:masiro/di/get_it.dart';
 import 'package:masiro/misc/constant.dart';
 import 'package:masiro/misc/platform.dart';

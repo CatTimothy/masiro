@@ -14,7 +14,7 @@ import 'package:path/path.dart' as p;
 /// 鸿蒙没有 Isar 的原生库，而本地数据量很小（账号、阅读记录、配置），
 /// 所以用「内存 + 单个 JSON 文件」实现同样的读写语义，避免再引入数据库依赖。
 ///
-/// 只在 [isOhosImpl] 为真时被 DAO 调用；其它平台仍然走 Isar。
+/// 只在鸿蒙（`isOhos`）下被 DAO 调用；其它平台仍然走 Isar。
 class JsonStore {
   JsonStore._();
 
@@ -180,7 +180,7 @@ class JsonStore {
 
   Future<int> putCurrentCookie(CurrentCookieEntity entity) async {
     await _ensureLoaded();
-    final id = entity.id == IsarAutoIncrementId
+    final id = entity.id == _isarAutoIncrementId
         ? (_currentCookie?.id ?? _nextId++)
         : entity.id;
     _currentCookie = entity.copyWith(id: id);
@@ -230,7 +230,7 @@ class JsonStore {
 
   Future<int> putChapterRecord(ChapterRecordEntity record) async {
     await _ensureLoaded();
-    final id = record.id == IsarAutoIncrementId ? _nextId++ : record.id;
+    final id = record.id == _isarAutoIncrementId ? _nextId++ : record.id;
     final saved = _copyRecord(record, id);
     final index = _chapterRecords.indexWhere((item) => item.id == id);
     if (index >= 0) {
@@ -302,7 +302,7 @@ class JsonStore {
 
   Future<int> putAppConfiguration(AppConfigurationEntity entity) async {
     await _ensureLoaded();
-    final id = entity.id == IsarAutoIncrementId
+    final id = entity.id == _isarAutoIncrementId
         ? (_appConfiguration?.id ?? _nextId++)
         : entity.id;
     _appConfiguration = entity.copyWith(id: id);
@@ -399,4 +399,4 @@ class JsonStore {
 }
 
 /// 与 `Isar.autoIncrement` 等值：JSON 实现里用它判断「需要分配新 id」。
-const int IsarAutoIncrementId = -9223372036854775808;
+const int _isarAutoIncrementId = -9223372036854775808;
