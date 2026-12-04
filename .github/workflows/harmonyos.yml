@@ -13,6 +13,11 @@ name: harmonyos-spike
 on:
   workflow_dispatch:
     inputs:
+      deveco_url:
+        description: '华为命令行工具下载链接（临时填一次即可，留空则用 Secret）'
+        required: false
+        default: ''
+        type: string
       project:
         description: '构建目标：demo（工具链验证）或 app（主工程）'
         required: false
@@ -40,7 +45,7 @@ jobs:
 
       - name: 校验前置条件
         env:
-          DEVECO_URL: ${{ secrets.DEVECO_COMMAND_LINE_TOOLS_URL }}
+          DEVECO_URL: ${{ inputs.deveco_url || secrets.DEVECO_COMMAND_LINE_TOOLS_URL }}
         run: |
           set -euo pipefail
           if [ -z "${DEVECO_URL:-}" ]; then
@@ -67,7 +72,7 @@ jobs:
 
       - name: 下载并解压华为命令行工具
         env:
-          DEVECO_URL: ${{ secrets.DEVECO_COMMAND_LINE_TOOLS_URL }}
+          DEVECO_URL: ${{ inputs.deveco_url || secrets.DEVECO_COMMAND_LINE_TOOLS_URL }}
         run: |
           set -euo pipefail
           url=$(printf '%s' "$DEVECO_URL" | tr -d '\r\n')
