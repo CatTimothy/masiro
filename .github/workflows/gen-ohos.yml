@@ -1,0 +1,74 @@
+name: gen-ohos
+
+# 手动触发：用 OHOS 版 Flutter 生成 ohos/ 平台目录，产物以 artifact 形式下载后提交。
+# 主工程需要把 ohos/ 纳入仓库，才能在里面加原生桥接（如读取 WebView cookie）。
+
+on:
+  workflow_dispatch:
+
+env:
+  FLUTTER_OHOS_TAG: '3.44.9+ohos-1.0.0-beta'
+  FLUTTER_OHOS_COMMIT: '744cbb4f08e577787774c04033cc19a9d318d0d2'
+
+jobs:
+  generate:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: 下载华为命令行工具
+        env:
+          DEVECO_URL: ${{ secrets.DEVECO_COMMAND_LINE_TOOLS_URL }}
+        run: |
+          set -euo pipefail
+          url=$(printf '%s' "$DEVECO_URL" | tr -d '\r\n')
+          echo "::add-mask::$url"
+          curl -fL --retry 3 -o "$RUNNER_TEMP/cli.zip" "$url"
+          unzip -q "$RUNNER_TEMP/cli.zip" -d "$RUNNER_TEMP/deveco"
+          cli=$(find "$RUNNER_TEMP/deveco" -maxdepth 2 -name 'command-line-tools' -type d | head -1)
+          echo "DEVECO_STUDIO=$cli" >> "$GITHUB_ENV"
+          echo "DEVECO_SDK_HOME=$cli/sdk" >> "$GITHUB_ENV"
+          echo "$cli/bin" >> "$GITHUB_PATH"
+
+      - name: 获取 Flutter OH SDK
+        run: |
+          set -euo pipefail
+          sdk="$RUNNER_TEMP/flutter-ohos"
+          git init "$sdk"
+          git -C "$sdk" remote add origin https://gitcode.com/CPF-Flutter/flutter_flutter.git
+          git -C "$sdk" fetch --depth 1 origin tag "$FLUTTER_OHOS_TAG"
+          git -C "$sdk" checkout --detach "$FLUTTER_OHOS_COMMIT"
+          echo "$sdk/bin" >> "$GITHUB_PATH"
+
+      - name: 生成 ohos 目录
+        run: |
+          set -euo pipefail
+          flutter pub get
+          flutter pub add path_provider_ohos shared_preferences_ohos \
+            url_launcher_ohos share_plus_ohos webview_flutter_ohos || true
+          flutter create --platforms ohos --org com.qingnovel .
+          ls ohos
+
+      - name: 打包 ohos 目录
+        run: |
+          rm -rf out && mkdir -p out
+          cp -r ohos out/ohos
+          # 去掉生成过程里的构建缓存
+          rm -rf out/ohos/build out/ohos/.hvigor out/ohos/entry/build 2>/dev/null || true
+          du -sh out/ohos
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ohos-platform
+          path: out/ohos
+          retention-days: 7
