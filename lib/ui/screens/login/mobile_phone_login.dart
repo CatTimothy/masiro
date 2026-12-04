@@ -50,34 +50,23 @@ class _MobilePhoneLoginState extends State<MobilePhoneLogin> {
           ),
         ],
       ),
-      body: Column(
-        children: [
-          // 顶部状态栏区域：跟随顶栏配色（紫色）。
-          Container(
-            height: MediaQuery.of(context).padding.top,
-            color: Theme.of(context).appBarTheme.backgroundColor ??
-                Theme.of(context).colorScheme.surface,
-          ),
-          // 其余安全区跟随网页（白色），左右 inset 也不会露出紫色。
-          Expanded(
-            child: ColoredBox(
-              color: Colors.white,
-              child: SafeArea(
-                top: false,
-                child: Stack(
-                  children: [
-                    WebViewWidget(controller: controller),
-                    if (loadingPercentage < 100)
-                      LinearProgressIndicator(
-                        color: Colors.lightGreen,
-                        value: loadingPercentage / 100.0,
-                      ),
-                  ],
+      // 只让安全区跟随网页（白色）；状态栏区域由 AppBar 自己处理，
+      // 不能再额外加一条 padding.top 的色块，否则顶栏会凭空高出状态栏那么多。
+      body: ColoredBox(
+        color: Colors.white,
+        child: SafeArea(
+          top: false,
+          child: Stack(
+            children: [
+              WebViewWidget(controller: controller),
+              if (loadingPercentage < 100)
+                LinearProgressIndicator(
+                  color: Colors.lightGreen,
+                  value: loadingPercentage / 100.0,
                 ),
-              ),
-            ),
+            ],
           ),
-        ],
+        ),
       ),
     );
   }
