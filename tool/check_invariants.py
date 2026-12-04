@@ -303,8 +303,8 @@ check_contains(
 )
 check_contains(
     ".github/workflows/release.yaml",
-    "env.NOTES",
-    "发布说明通过环境变量注入 Release 正文",
+    "gh release edit",
+    "发布后通过 gh 写入 Release 正文",
 )
 
 print("== 4. 版本一致性 ==")

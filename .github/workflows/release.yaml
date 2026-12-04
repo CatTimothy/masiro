@@ -201,24 +201,22 @@ jobs:
     permissions:
       contents: write
     steps:
+      # 需要仓库里的发布说明文件，所以先 checkout。
+      - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
           path: dist
           merge-multiple: true
       - run: ls -lh dist
-      # 把发布说明读进环境变量：body_path 在某些情况下不生效，改用 body 更稳。
-      - name: Read release notes
-        run: |
-          {
-            echo 'NOTES<<EOF'
-            cat docs/release-notes-1.0.0.md
-            echo 'EOF'
-          } >> "$GITHUB_ENV"
       - uses: softprops/action-gh-release@v2
         with:
           name: ${{ github.ref_name }}
           draft: false
           prerelease: false
-          body: ${{ env.NOTES }}
           generate_release_notes: false
           files: dist/*
+      # 发布说明单独用 gh 写入：比 action 的 body_path 更可靠（实测 body_path 会留空）。
+      - name: Apply release notes
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh release edit "$GITHUB_REF_NAME" --notes-file docs/release-notes-1.0.0.md
