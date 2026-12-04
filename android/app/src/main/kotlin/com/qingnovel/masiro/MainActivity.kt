@@ -137,11 +137,8 @@ class MainActivity : FlutterActivity() {
         channel.invokeMethod("onBack", null, object : MethodChannel.Result {
             override fun success(result: Any?) {
                 if (result == true) {
-                    // finishAndRemoveTask 在部分机型（如鸿蒙）不会立刻杀进程，
-                    // 旧进程仍持有 Isar 的文件锁，导致下次启动白等 10 秒。
-                    // 这里直接结束进程，确保锁马上释放。
+                    // Dart 侧已经关闭数据库（释放文件锁），这里正常退出即可。
                     finishAndRemoveTask()
-                    android.os.Process.killProcess(android.os.Process.myPid())
                 }
             }
 

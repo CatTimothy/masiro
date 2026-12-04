@@ -1,5 +1,7 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter/services.dart';
+import 'package:isar/isar.dart';
+import 'package:masiro/di/get_it.dart';
 import 'package:go_router/go_router.dart';
 import 'package:masiro/misc/router.dart';
 import 'package:masiro/data/repository/preferences_repository.dart';
@@ -43,11 +45,13 @@ void registerBackHandler() {
       return false; // 首页还没加载完，先不退出，避免进程被强杀
     }
     if (!PreferencesRepository().doubleBackToExit) {
+      await _closeDatabase();
       return true; // 关闭该功能：直接退出
     }
     final now = DateTime.now();
     if (_lastBackAt != null &&
         now.difference(_lastBackAt!) < const Duration(seconds: 2)) {
+      await _closeDatabase();
       return true;
     }
     _lastBackAt = now;
@@ -57,4 +61,15 @@ void registerBackHandler() {
     }
     return false;
   });
+}
+
+/// 退出前关闭 Isar，释放文件锁；否则下次启动要等锁超时（约 10 秒）。
+Future<void> _closeDatabase() async {
+  try {
+    if (getIt.isRegistered<Isar>()) {
+      await getIt<Isar>().close();
+    }
+  } catch (_) {
+    // 关闭失败不影响退出
+  }
 }
