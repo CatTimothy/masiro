@@ -524,7 +524,8 @@ class _UpdateGrid extends StatelessWidget {
                   ),
                 ),
               ],
-            )),
+            ),
+          ),
     );
   }
 }

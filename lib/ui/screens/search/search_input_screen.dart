@@ -179,7 +179,8 @@ class _SearchInputScreenState extends State<SearchInputScreen> {
                   ),
                 ),
               ],
-            )),
+            ),
+          ),
     );
   }
 }

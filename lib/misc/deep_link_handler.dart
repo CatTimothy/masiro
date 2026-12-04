@@ -36,12 +36,12 @@ Future<void> _handle(String? link) async {
     return;
   }
   // 统一先把首页建起来，等待 shell 挂载后再切到目标页，避免白屏。
-  unawaited(router.go(RoutePath.home));
+  router.go(RoutePath.home);
   await Future<void>.delayed(const Duration(milliseconds: 800));
 
   switch (uri.host) {
     case 'history':
-      router.push(RoutePath.history);
+      unawaited(router.push(RoutePath.history));
     case 'favorites':
       router.go(RoutePath.favorites);
     case 'signin':

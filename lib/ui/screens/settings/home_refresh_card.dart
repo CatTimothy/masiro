@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:masiro/data/repository/preferences_repository.dart';
-import 'package:masiro/misc/home_tab_notifier.dart';
 import 'package:masiro/misc/context.dart';
+import 'package:masiro/misc/home_tab_notifier.dart';
 import 'package:masiro/misc/toast.dart';
 
 /// 首页刷新频率：不刷新 / 立刻刷新 / 5、10、30 分钟。

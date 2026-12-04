@@ -205,7 +205,8 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
                   onTap: () => _navigateToNovelDetailScreen(context, n),
                 );
               },
-            ))
+            ),
+          )
           : LayoutBuilder(
               builder: (context, constraints) => ListView(
                 children: [

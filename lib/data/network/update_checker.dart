@@ -1,5 +1,5 @@
-import 'package:flutter/foundation.dart';
 import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart';
 import 'package:masiro/misc/app_version.dart';
 
 /// GitHub Release 上的一条更新信息。

@@ -43,7 +43,7 @@ class _UpdateCardState extends State<UpdateCard> {
           title: Text(localizations.updateAvailable),
           content: Text(
             '${localizations.newVersion}: ${update.version}\n'
-            '${localizations.currentVersion}: ${appVersion}',
+            '${localizations.currentVersion}: $appVersion',
           ),
           actions: [
             TextButton(

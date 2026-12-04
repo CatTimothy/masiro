@@ -159,7 +159,7 @@ class _MoreScreenState extends State<MoreScreen> {
                                 child: Column(
                                   mainAxisAlignment:
                                       MainAxisAlignment.spaceBetween,
-                                  children: const [
+                                  children: [
                                     Column(
                                       children: [
                                         Row(
