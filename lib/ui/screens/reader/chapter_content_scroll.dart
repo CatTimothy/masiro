@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:masiro/data/repository/model/chapter_detail.dart';
 import 'package:masiro/data/repository/model/read_position.dart';
 import 'package:masiro/misc/helper.dart';
+import 'package:masiro/misc/platform.dart';
 import 'package:masiro/misc/render.dart';
 import 'package:masiro/ui/widgets/cached_image.dart';
 import 'package:scrollable_positioned_list/scrollable_positioned_list.dart';
@@ -80,6 +81,27 @@ class _ChapterContentScrollState extends State<ChapterContentScroll> {
     final windowSize = MediaQuery.of(context).size;
 
     final (initialIndex, initialAlignment) = getScrollListInitialPosition();
+
+    // 鸿蒙上 ScrollablePositionedList 渲染不出来（请求成功但正文空白），
+    // 先用普通 ListView 对照验证：能显示正文即可确认问题出在该组件。
+    if (isOhos) {
+      return ListView.builder(
+        padding: padding,
+        itemCount: elements.length,
+        itemBuilder: (BuildContext context, int index) {
+          final e = elements[index];
+          return switch (e) {
+            TextContent() => Text(e.text, style: style),
+            ImageContent() => CachedImage(
+                url: e.src,
+                width: windowSize.width,
+                height: windowSize.height,
+                fit: BoxFit.contain,
+              )
+          };
+        },
+      );
+    }
 
     return ScrollablePositionedList.builder(
       initialScrollIndex: initialIndex,
