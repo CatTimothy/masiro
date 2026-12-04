@@ -135,6 +135,8 @@ jobs:
             url_launcher_ohos webview_flutter_ohos; do
             flutter pub add "$pkg" || echo "跳过 $pkg"
           done
+          # 删掉旧注册表，强制构建时重新生成
+          rm -f ohos/entry/src/main/ets/plugins/GeneratedPluginRegistrant.ets
           # 主工程还没有 ohos/ 平台目录，先让 Flutter 生成
           if [ ! -d ohos ]; then
             flutter create --platforms ohos --org com.qingnovel .
@@ -143,6 +145,8 @@ jobs:
             echo "::warning::主工程构建失败，通常是插件缺少 OHOS 实现（Isar / WebView）"
             exit 1
           }
+          echo '--- .flutter-plugins-dependencies (ohos) ---'
+          grep -o '"name":"[^"]*"' .flutter-plugins-dependencies | head -40 || true
           echo '--- 插件注册表 ---'
           cat ohos/entry/src/main/ets/plugins/GeneratedPluginRegistrant.ets || true
           mkdir -p out
