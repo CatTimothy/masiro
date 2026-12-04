@@ -6,6 +6,8 @@ import 'package:flutter/foundation.dart';
 import 'package:get_it/get_it.dart';
 import 'package:isar/isar.dart';
 import 'package:masiro/data/database/core.dart';
+import 'package:masiro/data/database/json/json_store.dart';
+import 'package:masiro/misc/platform.dart';
 import 'package:masiro/di/injectable.dart';
 import 'package:masiro/misc/cookie.dart';
 import 'package:masiro/misc/log.dart';
@@ -95,14 +97,20 @@ Future<void> setupGetIt() async {
 
   final isarWatch = Stopwatch()..start();
 
-  // Register isar
-  // inspector 只在调试包开启：release 下它会明显拖慢数据库打开速度。
-  final isar = await Isar.open(
-    dbSchemas,
-    directory: supportDir.path,
-    inspector: !kReleaseMode,
-  );
-  getIt.registerSingleton(isar);
+  // Register storage
+  // 鸿蒙没有 Isar 原生库，改用纯 Dart 的 JSON 存储；其它平台保持 Isar。
+  if (isOhos) {
+    await JsonStore.instance.init(supportDir.path);
+    logger.i('OHOS: 使用 JSON 本地存储');
+  } else {
+    // inspector 只在调试包开启：release 下它会明显拖慢数据库打开速度。
+    final isar = await Isar.open(
+      dbSchemas,
+      directory: supportDir.path,
+      inspector: !kReleaseMode,
+    );
+    getIt.registerSingleton(isar);
+  }
   final isarMs = watch.elapsedMilliseconds - cacheMs;
   if (isarWatch.elapsedMilliseconds > 2000) {
     logger.w(

@@ -5,11 +5,17 @@ import 'package:masiro/data/database/dao/app_configuration_dao.dart';
 import 'package:masiro/data/database/entity/app_configuration_entity.dart';
 import 'package:masiro/data/database/migration/migration_1_to_2.dart';
 import 'package:masiro/di/get_it.dart';
+import 'package:masiro/misc/platform.dart';
 
 /// Perform manual data migration.
 /// This function should be called after `get_it` has been set up.
 Future<void> performMigrationIfNeeded() async {
   final logger = getIt<Logger>();
+  // 鸿蒙平台没有 Isar，也就没有历史库需要迁移，直接初始化配置即可。
+  if (isOhos) {
+    await _initializeJsonConfiguration();
+    return;
+  }
   final isar = getIt<Isar>();
   final configurationDao = getIt<AppConfigurationDao>();
   final config = await configurationDao.getAppConfiguration();
@@ -81,4 +87,16 @@ class Migration {
     required this.endVersion,
     required this.migrate,
   });
+}
+
+/// 鸿蒙平台首次启动时写入一份默认配置（JSON 存储）。
+Future<void> _initializeJsonConfiguration() async {
+  final configurationDao = getIt<AppConfigurationDao>();
+  final existing = await configurationDao.getAppConfiguration();
+  if (existing != null) {
+    return;
+  }
+  await configurationDao.putAppConfiguration(
+    AppConfigurationEntity(dbVersion: dbCurrentVersion),
+  );
 }
