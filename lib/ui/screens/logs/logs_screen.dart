@@ -12,6 +12,7 @@ import 'package:masiro/misc/context.dart';
 import 'package:masiro/misc/debug_tools.dart';
 import 'package:masiro/misc/failure_message.dart';
 import 'package:masiro/misc/log.dart';
+import 'package:masiro/misc/platform.dart';
 import 'package:masiro/misc/toast.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
@@ -354,6 +355,11 @@ class _LogsScreenState extends State<LogsScreen>
     if (text.isEmpty) {
       return;
     }
+    // 鸿蒙没有 share_plus 实现，直接走系统文件选择器保存，避免只剩剪贴板。
+    if (isOhos) {
+      await _export();
+      return;
+    }
     try {
       await SharePlus.instance.share(ShareParams(text: text));
     } catch (_) {
@@ -378,8 +384,8 @@ class _LogsScreenState extends State<LogsScreen>
         .substring(0, 19);
     final name = 'masiro-logs-$stamp.log';
 
-    // Android：弹出系统文件选择器（SAF），由用户选择保存位置后再写入。
-    if (Platform.isAndroid) {
+    // Android：SAF 选择器；鸿蒙：原生 EntryAbility 里的 DocumentViewPicker。
+    if (Platform.isAndroid || isOhos) {
       try {
         final savedPath = await _filesChannel.invokeMethod<String>(
           'saveWithPicker',
