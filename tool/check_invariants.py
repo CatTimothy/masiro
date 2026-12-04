@@ -288,6 +288,15 @@ check_contains(
     "关闭数据库失败不影响退出",
 )
 
+check_file_exists("README.md", "README 存在")
+check_file_exists("docs/release-notes-1.0.0.md", "1.0.0 发布说明存在")
+check_contains("README.md", "1.0.0 新增内容", "README 含 1.0.0 新增内容")
+check_contains(
+    ".github/workflows/release.yaml",
+    "body_path",
+    "发布工作流使用仓库内说明文件",
+)
+
 print("== 4. 版本一致性 ==")
 pubspec = read("pubspec.yaml")
 m = re.search(r"^version:\s*([0-9]+\.[0-9]+\.[0-9]+)\+(\d+)", pubspec, re.M)

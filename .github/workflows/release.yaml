@@ -193,5 +193,7 @@ jobs:
           name: ${{ github.ref_name }}
           draft: false
           prerelease: false
-          generate_release_notes: true
+          # 发布说明来自仓库内的文件（1.0.0 只列新增内容）
+          body_path: docs/release-notes-1.0.0.md
+          generate_release_notes: false
           files: dist/*
