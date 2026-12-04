@@ -66,6 +66,17 @@ Future<void> setupGetIt() async {
 
   final cacheMs = watch.elapsedMilliseconds;
 
+  // 打印支持目录里的文件名，用来确认 Isar 锁文件到底叫什么。
+  try {
+    final names = Directory(supportDir.path)
+        .listSync()
+        .map((e) => p.basename(e.path))
+        .join(',');
+    logger.i('supportDir files: $names');
+  } catch (_) {
+    // 忽略
+  }
+
   // 上一次进程被强杀时可能残留锁文件，Isar 会等待约 10 秒才放弃并恢复。
   // 本应用是单进程，启动时直接清掉残留锁即可，避免冷启动卡顿。
   try {
