@@ -219,4 +219,11 @@ jobs:
       - name: Apply release notes
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: gh release edit "$GITHUB_REF_NAME" --notes-file docs/release-notes-1.0.0.md
+        run: |
+          # 优先用与标签同名的说明文件，找不到则回退到 1.0.0 的。
+          NOTES_FILE="docs/release-notes-${GITHUB_REF_NAME#v}.md"
+          if [ ! -f "$NOTES_FILE" ]; then
+            NOTES_FILE="docs/release-notes-1.0.0.md"
+          fi
+          echo "使用 $NOTES_FILE"
+          gh release edit "$GITHUB_REF_NAME" --notes-file "$NOTES_FILE"
