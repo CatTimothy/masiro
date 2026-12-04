@@ -1,10 +1,6 @@
 import 'package:flutter/foundation.dart';
 
-/// 是否显示调试工具（日志页里的「抓取筛选表单」「抓取最近更新」）。
+/// 是否显示调试工具（日志页里的「抓取筛选表单」「抓取最近更新」等）。
 ///
-/// 开发/联调阶段开着，便于定位问题；**正式发布前改回 [kDebugMode]**，
-/// 这样 release 包里这些入口就不存在了。
-const bool showDebugTools = true;
-
-/// 供上面开关使用，避免 analyzer 认为 kDebugMode 未被引用。
-bool get debugToolsAvailable => showDebugTools || kDebugMode;
+/// 只在 debug 包里出现；release 包 [kDebugMode] 为 false，菜单里不会有这些入口。
+const bool showDebugTools = kDebugMode;

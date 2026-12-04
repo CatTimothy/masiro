@@ -288,6 +288,11 @@ check_contains(
     "关闭数据库失败不影响退出",
 )
 
+check_contains(
+    "lib/misc/debug_tools.dart",
+    "showDebugTools = kDebugMode",
+    "调试工具仅在 debug 包可见",
+)
 check_file_exists("README.md", "README 存在")
 check_file_exists("docs/release-notes-1.0.0.md", "1.0.0 发布说明存在")
 check_contains("README.md", "1.0.0 新增内容", "README 含 1.0.0 新增内容")
