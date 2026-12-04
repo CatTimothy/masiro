@@ -307,6 +307,54 @@ check_contains(
     "发布后通过 gh 写入 Release 正文",
 )
 
+print("== 3.2 鸿蒙适配 ==")
+check_file_exists("ohos/AppScope/app.json5", "鸿蒙工程存在")
+check_contains(
+    "ohos/AppScope/app.json5",
+    "com.qingnovel.masiro.harmony",
+    "鸿蒙包名使用 .harmony 后缀",
+)
+check_contains("ohos/entry/src/main/module.json5", '"tablet"', "声明平板设备")
+check_contains("ohos/entry/src/main/module.json5", '"2in1"', "声明 2in1/PC 设备")
+check_file_exists(
+    "ohos/AppScope/resources/zh_CN/element/string.json",
+    "中文应用名资源存在",
+)
+check_contains(
+    "ohos/AppScope/resources/zh_CN/element/string.json",
+    "真白萌",
+    "中文应用名为真白萌",
+)
+check_contains(
+    "ohos/AppScope/resources/en_US/element/string.json",
+    "masiro",
+    "英文应用名为 masiro",
+)
+check_contains("lib/misc/platform.dart", "isOhos", "平台判断包含鸿蒙")
+check_contains(
+    "lib/misc/platform.dart",
+    "Platform.isAndroid || Platform.isIOS || isOhos",
+    "鸿蒙归入移动端",
+)
+check_file_exists(
+    "lib/data/database/json/json_store.dart",
+    "鸿蒙 JSON 存储存在",
+)
+check_contains("lib/di/get_it.dart", "JsonStore.instance.init", "鸿蒙启动初始化 JSON 存储")
+check_contains("lib/main.dart", "BootstrapLoadingApp", "启动占位页存在")
+check_contains("lib/main.dart", "BootstrapErrorApp", "启动失败兜底页存在")
+check_contains(
+    ".github/workflows/harmonyos.yml",
+    "add_ohos_deps.py",
+    "鸿蒙构建用脚本补 OHOS 依赖",
+)
+check_file_exists("tool/add_ohos_deps.py", "OHOS 依赖脚本存在")
+check_contains(
+    "tool/add_ohos_deps.py",
+    "path_provider_ohos",
+    "脚本包含 path_provider_ohos",
+)
+
 print("== 4. 版本一致性 ==")
 pubspec = read("pubspec.yaml")
 m = re.search(r"^version:\s*([0-9]+\.[0-9]+\.[0-9]+)\+(\d+)", pubspec, re.M)
