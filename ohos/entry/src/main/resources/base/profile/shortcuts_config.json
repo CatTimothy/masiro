@@ -1,0 +1,49 @@
+{
+  "shortcuts": [
+    {
+      "shortcutId": "history",
+      "label": "$string:shortcut_history",
+      "icon": "$media:app_icon",
+      "wants": [
+        {
+          "bundleName": "com.qingnovel.masiro.harmony",
+          "moduleName": "entry",
+          "abilityName": "EntryAbility",
+          "parameters": {
+            "masiroRoute": "history"
+          }
+        }
+      ]
+    },
+    {
+      "shortcutId": "favorites",
+      "label": "$string:shortcut_favorites",
+      "icon": "$media:app_icon",
+      "wants": [
+        {
+          "bundleName": "com.qingnovel.masiro.harmony",
+          "moduleName": "entry",
+          "abilityName": "EntryAbility",
+          "parameters": {
+            "masiroRoute": "favorites"
+          }
+        }
+      ]
+    },
+    {
+      "shortcutId": "signin",
+      "label": "$string:shortcut_signin",
+      "icon": "$media:app_icon",
+      "wants": [
+        {
+          "bundleName": "com.qingnovel.masiro.harmony",
+          "moduleName": "entry",
+          "abilityName": "EntryAbility",
+          "parameters": {
+            "masiroRoute": "signin"
+          }
+        }
+      ]
+    }
+  ]
+}

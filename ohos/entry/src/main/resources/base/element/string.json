@@ -11,6 +11,18 @@
     {
       "name": "EntryAbility_label",
       "value": "真白萌"
+    },
+    {
+      "name": "shortcut_history",
+      "value": "历史记录"
+    },
+    {
+      "name": "shortcut_favorites",
+      "value": "收藏"
+    },
+    {
+      "name": "shortcut_signin",
+      "value": "签到"
     }
   ]
 }

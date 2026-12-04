@@ -13,6 +13,12 @@
     "deliveryWithInstall": true,
     "installationFree": false,
     "pages": "$profile:main_pages",
+    "metadata": [
+      {
+        "name": "ohos.ability.shortcuts",
+        "resource": "$profile:shortcuts_config"
+      }
+    ],
     "abilities": [
       {
         "name": "EntryAbility",

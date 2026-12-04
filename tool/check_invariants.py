@@ -349,6 +349,15 @@ check_contains(
     "鸿蒙构建用脚本补 OHOS 依赖",
 )
 check_file_exists("tool/add_ohos_deps.py", "OHOS 依赖脚本存在")
+check_file_exists(
+    "ohos/entry/src/main/resources/base/profile/shortcuts_config.json",
+    "鸿蒙快捷方式配置存在",
+)
+check_contains(
+    "ohos/entry/src/main/module.json5",
+    "ohos.ability.shortcuts",
+    "鸿蒙模块声明快捷方式",
+)
 check_contains(
     "tool/add_ohos_deps.py",
     "path_provider_ohos",

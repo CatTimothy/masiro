@@ -7,6 +7,18 @@
     {
       "name": "module_desc",
       "value": "真白萌客户端"
+    },
+    {
+      "name": "shortcut_history",
+      "value": "历史记录"
+    },
+    {
+      "name": "shortcut_favorites",
+      "value": "收藏"
+    },
+    {
+      "name": "shortcut_signin",
+      "value": "签到"
     }
   ]
 }
