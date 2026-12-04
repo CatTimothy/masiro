@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 import 'dart:ui' show PlatformDispatcher;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -58,7 +59,8 @@ Future<void> main() async {
 
   getIt<Logger>().i(
     '$appName started. getIt=${getItMs}ms migration=${migrationMs}ms '
-    'total=${startupWatch.elapsedMilliseconds}ms',
+    'total=${startupWatch.elapsedMilliseconds}ms '
+    'os=${Platform.operatingSystem} ohos=$isOhos mobile=$isMobilePhone',
   );
 
   final router = buildRouter(initialLocation: initialLocation);
