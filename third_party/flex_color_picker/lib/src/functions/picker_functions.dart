@@ -47,14 +47,14 @@ String platformControlKey(TargetPlatform platform, String key) {
     case TargetPlatform.iOS:
     case TargetPlatform.fuchsia:
       return '';
-    // HarmonyOS（OHOS Flutter 的 TargetPlatform.ohos）没有键盘快捷键。
-    default:
-      return '';
     case TargetPlatform.linux:
     case TargetPlatform.windows:
       return ' (CTRL-$key)';
     case TargetPlatform.macOS:
       return ' (CMD-$key)';
+    // HarmonyOS（OHOS Flutter 的 TargetPlatform.ohos）没有键盘快捷键。
+    default:
+      return '';
   }
 }
 
