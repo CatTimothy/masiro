@@ -13,12 +13,6 @@
     "deliveryWithInstall": true,
     "installationFree": false,
     "pages": "$profile:main_pages",
-    "metadata": [
-      {
-        "name": "ohos.ability.shortcuts",
-        "resource": "$profile:shortcuts_config"
-      }
-    ],
     "abilities": [
       {
         "name": "EntryAbility",
@@ -26,6 +20,13 @@
         "description": "$string:EntryAbility_desc",
         "icon": "$media:icon",
         "label": "$string:EntryAbility_label",
+        "launchType": "singleton",
+        "metadata": [
+          {
+            "name": "ohos.ability.shortcuts",
+            "resource": "$profile:shortcuts_config"
+          }
+        ],
         "startWindowIcon": "$media:icon",
         "startWindowBackground": "$color:start_window_background",
         "exported": true,
