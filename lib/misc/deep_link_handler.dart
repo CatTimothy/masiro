@@ -7,9 +7,11 @@ import 'package:masiro/misc/back_exit_handler.dart';
 import 'package:masiro/misc/context.dart';
 import 'package:masiro/misc/platform.dart';
 import 'package:masiro/misc/router.dart';
+import 'package:masiro/misc/sign_in_notifier.dart';
 import 'package:masiro/misc/toast.dart';
 
 const _channel = MethodChannel('com.qingnovel.masiro/deeplink');
+const _shortcutChannel = MethodChannel('com.qingnovel.masiro/shortcut');
 
 /// 由 main 在创建路由器后填入。
 GoRouter? deepLinkRouter;
@@ -18,6 +20,10 @@ GoRouter? deepLinkRouter;
 Future<void> registerDeepLinkHandler() async {
   // 桌面快捷方式只有 Android 侧实现了原生通道；鸿蒙等平台直接跳过，
   // 否则 invokeMethod 会抛 MissingPluginException（日志里会显示为未捕获错误）。
+  if (isOhos) {
+    await _applyOhosShortcut();
+    return;
+  }
   if (!isAndroid) {
     return;
   }
@@ -64,5 +70,32 @@ Future<void> _handle(String? link) async {
       }
     default:
       break;
+  }
+}
+
+
+/// 鸿蒙桌面快捷方式：EntryAbility 把目标页面放在 want.parameters 里，
+/// 启动后通过通道取回并跳转。
+Future<void> _applyOhosShortcut() async {
+  try {
+    final route = await _shortcutChannel.invokeMethod<String>(
+      'getInitialRoute',
+    );
+    final router = deepLinkRouter;
+    if (route == null || route.isEmpty || router == null) {
+      return;
+    }
+    switch (route) {
+      case 'history':
+        router.push(RoutePath.history);
+      case 'favorites':
+        router.go(RoutePath.favorites);
+      case 'signin':
+        await Future<void>.delayed(const Duration(milliseconds: 600));
+        await getIt<UserRepository>().signInAllAccounts();
+        notifySignInFinished();
+    }
+  } on MissingPluginException {
+    // 通道不存在时忽略。
   }
 }

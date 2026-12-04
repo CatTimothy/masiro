@@ -6,6 +6,7 @@ import {
   MethodResult,
 } from '@ohos/flutter_ohos';
 import { webview } from '@kit.ArkWeb';
+import { Want, AbilityConstant } from '@kit.AbilityKit';
 import { fileIo, picker } from '@kit.CoreFileKit';
 import { GeneratedPluginRegistrant } from '../plugins/GeneratedPluginRegistrant';
 
@@ -15,6 +16,23 @@ import { GeneratedPluginRegistrant } from '../plugins/GeneratedPluginRegistrant'
  * - com.qingnovel.masiro/files：保存日志等文件（系统文件选择器）。
  */
 export default class EntryAbility extends FlutterAbility {
+  onCreate(want: Want, launchParam: AbilityConstant.LaunchParam): void {
+    // 桌面长按快捷方式：把目标页面记下来，交给 Flutter 启动后跳转。
+    const route = want?.parameters?.['masiroRoute'];
+    if (typeof route === 'string') {
+      this.initialRoute = route;
+    }
+    super.onCreate(want, launchParam);
+  }
+
+  onNewWant(want: Want, launchParam: AbilityConstant.LaunchParam): void {
+    const route = want?.parameters?.['masiroRoute'];
+    if (typeof route === 'string') {
+      this.initialRoute = route;
+    }
+    super.onNewWant(want, launchParam);
+  }
+
   configureFlutterEngine(flutterEngine: FlutterEngine) {
     super.configureFlutterEngine(flutterEngine)
     GeneratedPluginRegistrant.registerWith(flutterEngine)
@@ -30,6 +48,20 @@ export default class EntryAbility extends FlutterAbility {
           webview.WebCookieManager.fetchCookie(url)
             .then((cookie: string) => result.success(cookie ?? ''))
             .catch((error: Error) => result.error('cookie_error', `${error}`, null));
+          return;
+        }
+        result.notImplemented();
+      },
+    });
+
+    const shortcut = new MethodChannel(
+      flutterEngine.dartExecutor,
+      'com.qingnovel.masiro/shortcut',
+    );
+    shortcut.setMethodCallHandler({
+      onMethodCall: (call: MethodCall, result: MethodResult) => {
+        if (call.method === 'getInitialRoute') {
+          result.success(this.initialRoute);
           return;
         }
         result.notImplemented();
