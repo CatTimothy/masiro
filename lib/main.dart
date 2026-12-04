@@ -77,6 +77,21 @@ Future<void> main() async {
     'os=${Platform.operatingSystem} ohos=$isOhos mobile=$isMobilePhone',
   );
 
+  // 首帧后再设置一次：部分平台（Android/鸿蒙）在首帧后会重置系统栏样式，
+  // 导致底部手势条区域又变回纯色块。
+  WidgetsBinding.instance.addPostFrameCallback((_) {
+    SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
+    SystemChrome.setSystemUIOverlayStyle(
+      const SystemUiOverlayStyle(
+        statusBarColor: Colors.transparent,
+        systemNavigationBarColor: Colors.transparent,
+        systemNavigationBarDividerColor: Colors.transparent,
+        systemStatusBarContrastEnforced: false,
+        systemNavigationBarContrastEnforced: false,
+      ),
+    );
+  });
+
   final router = buildRouter(initialLocation: initialLocation);
   appRouter = router;
   deepLinkRouter = router;
