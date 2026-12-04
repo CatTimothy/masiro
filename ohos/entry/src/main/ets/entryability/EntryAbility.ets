@@ -13,11 +13,8 @@ import { GeneratedPluginRegistrant } from '../plugins/GeneratedPluginRegistrant'
  * 鸿蒙侧补充的两个通道：
  * - com.qingnovel.masiro/cookies：用 ArkWeb 原生读取 cookie（站点会话是 HttpOnly）。
  * - com.qingnovel.masiro/files：保存日志等文件（系统文件选择器）。
- * - com.qingnovel.masiro/back：把系统返回键转发给 Flutter，实现「连按两次退出」。
  */
 export default class EntryAbility extends FlutterAbility {
-  private backChannel: MethodChannel | null = null;
-
   configureFlutterEngine(flutterEngine: FlutterEngine) {
     super.configureFlutterEngine(flutterEngine)
     GeneratedPluginRegistrant.registerWith(flutterEngine)
@@ -68,25 +65,5 @@ export default class EntryAbility extends FlutterAbility {
         result.notImplemented();
       },
     });
-
-    this.backChannel = new MethodChannel(
-      flutterEngine.dartExecutor,
-      'com.qingnovel.masiro/back',
-    );
-  }
-
-  // 系统返回键：交给 Flutter 处理（首页连按两次退出、子页面返回上一页）。
-  onBackPressed(): void {
-    const channel = this.backChannel;
-    if (channel === null) {
-      this.context.terminateSelf();
-      return;
-    }
-    channel.invokeMethod('onBack', null)
-      .then((exit: boolean) => {
-        if (exit === true) {
-          this.context.terminateSelf();
-        }
-      });
   }
 }
