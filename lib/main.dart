@@ -42,12 +42,22 @@ Future<void> main() async {
   );
 
   final startupWatch = Stopwatch()..start();
-  await setupGetIt();
+  try {
+    await setupGetIt();
+  } catch (error, stackTrace) {
+    // 启动失败时不要留白屏：直接显示错误，方便在真机上定位（尤其是鸿蒙）。
+    runApp(BootstrapErrorApp(error: '$error', stackTrace: '$stackTrace'));
+    return;
+  }
   final getItMs = startupWatch.elapsedMilliseconds;
 
   _setupErrorHandling(getIt<Logger>());
 
-  await performMigrationIfNeeded();
+  try {
+    await performMigrationIfNeeded();
+  } catch (error, stackTrace) {
+    getIt<Logger>().e('迁移失败', error: error, stackTrace: stackTrace);
+  }
   final migrationMs = startupWatch.elapsedMilliseconds - getItMs;
 
   await PreferencesRepository.init();
@@ -85,4 +95,47 @@ void _setupErrorHandling(Logger logger) {
     logger.e('Uncaught error', error: error, stackTrace: stack);
     return true;
   };
+}
+
+
+/// 启动失败时显示的兜底页面（避免真机白屏）。
+class BootstrapErrorApp extends StatelessWidget {
+  const BootstrapErrorApp({
+    super.key,
+    required this.error,
+    required this.stackTrace,
+  });
+
+  final String error;
+  final String stackTrace;
+
+  @override
+  Widget build(BuildContext context) {
+    return MaterialApp(
+      debugShowCheckedModeBanner: false,
+      home: Scaffold(
+        body: SafeArea(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text(
+                  '启动失败 / Startup failed',
+                  style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                ),
+                const SizedBox(height: 12),
+                SelectableText(error),
+                const SizedBox(height: 12),
+                SelectableText(
+                  stackTrace,
+                  style: const TextStyle(fontSize: 11),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
 }

@@ -133,7 +133,9 @@ jobs:
           flutter pub add path_provider_ohos shared_preferences_ohos \
             url_launcher_ohos share_plus_ohos webview_flutter_ohos || true
           # 主工程还没有 ohos/ 平台目录，先让 Flutter 生成
-          flutter create --platforms ohos --org com.qingnovel .
+          if [ ! -d ohos ]; then
+            flutter create --platforms ohos --org com.qingnovel .
+          fi
           flutter build hap --release --target-platform ohos-arm64 --no-pub --no-codesign || {
             echo "::warning::主工程构建失败，通常是插件缺少 OHOS 实现（Isar / WebView）"
             exit 1

@@ -261,7 +261,9 @@ jobs:
           flutter pub get
           flutter pub add path_provider_ohos shared_preferences_ohos \
             url_launcher_ohos share_plus_ohos webview_flutter_ohos || true
-          flutter create --platforms ohos --org com.qingnovel .
+          if [ ! -d ohos ]; then
+            flutter create --platforms ohos --org com.qingnovel .
+          fi
           flutter build hap --release --target-platform ohos-arm64 --no-pub --no-codesign
           mkdir -p out
           cp build/ohos/hap/*.hap "out/masiro-${GITHUB_REF_NAME}-harmonyos-unsigned.hap"
