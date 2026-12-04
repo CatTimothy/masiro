@@ -5,6 +5,12 @@ name: gen-ohos
 
 on:
   workflow_dispatch:
+    inputs:
+      deveco_url:
+        description: '华为命令行工具下载链接（留空则用 Secret）'
+        required: false
+        default: ''
+        type: string
 
 env:
   FLUTTER_OHOS_TAG: '3.44.9+ohos-1.0.0-beta'
@@ -28,7 +34,7 @@ jobs:
 
       - name: 下载华为命令行工具
         env:
-          DEVECO_URL: ${{ secrets.DEVECO_COMMAND_LINE_TOOLS_URL }}
+          DEVECO_URL: ${{ inputs.deveco_url || secrets.DEVECO_COMMAND_LINE_TOOLS_URL }}
         run: |
           set -euo pipefail
           url=$(printf '%s' "$DEVECO_URL" | tr -d '\r\n')
