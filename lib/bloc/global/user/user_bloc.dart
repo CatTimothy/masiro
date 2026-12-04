@@ -129,7 +129,10 @@ class UserBloc extends Bloc<UserEvent, UserState> {
     await _userRepository.switchCurrentUser(user.userId);
     _favoritesRepository.setNeedsRefresh(true);
     _profileRepository.setNeedsRefresh(true);
-    add(UserSwitched(user: user));
+    // 用库里的最新记录，避免 state.userList 是签到前的旧对象
+    // （否则切换过去后「签到」按钮还显示未打卡）。
+    final fresh = await _userRepository.getCurrentUser() ?? user;
+    add(UserSwitched(user: fresh));
   }
 
   /// 保存登录 Cookie 与用户信息。

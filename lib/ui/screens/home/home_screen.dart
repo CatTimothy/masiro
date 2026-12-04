@@ -134,6 +134,10 @@ class _HomeScreenState extends State<HomeScreen>
       if (!mounted) {
         return;
       }
+      // 先给用户反馈，再做状态同步；避免后续步骤出错时提示被吞掉。
+      count > 0
+          ? localizations.autoSignInDone(count).toast()
+          : localizations.signInNothingToDo.toast();
       getIt<ProfileRepository>().setNeedsRefresh(true);
       final userBloc = context.read<UserBloc>();
       // 先从库里重读一遍，再补一次签名事件：即使重读拿不到当前用户，
@@ -144,9 +148,6 @@ class _HomeScreenState extends State<HomeScreen>
         userBloc.add(UserSignedIn());
       }
       notifySignInFinished();
-      count > 0
-          ? localizations.autoSignInDone(count).toast()
-          : localizations.signInNothingToDo.toast();
     } catch (_) {
       // 失败静默，不打扰使用
     }
