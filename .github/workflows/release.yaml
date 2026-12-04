@@ -259,8 +259,11 @@ jobs:
         run: |
           set -euo pipefail
           flutter pub get
-          flutter pub add path_provider_ohos shared_preferences_ohos \
-            url_launcher_ohos share_plus_ohos webview_flutter_ohos || true
+          # 逐个添加：其中一个版本冲突不会拖累其它插件。
+          for pkg in path_provider_ohos shared_preferences_ohos \
+            url_launcher_ohos webview_flutter_ohos; do
+            flutter pub add "$pkg" || echo "跳过 $pkg"
+          done
           if [ ! -d ohos ]; then
             flutter create --platforms ohos --org com.qingnovel .
           fi
