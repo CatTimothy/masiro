@@ -95,7 +95,7 @@ ColorPickerType findColorInSelector({
         if (lookInShades) {
           if (isShadeOfMain(swatch, color, include850)) return key;
         } else {
-          if (swatch.value32bit == color.value32bit) return key;
+          if (swatch.value == color.value) return key;
         }
       }
     }
@@ -109,7 +109,7 @@ ColorPickerType findColorInSelector({
             return key;
           }
         } else {
-          if (swatch.value32bit == color.withAlpha(0xFF).value32bit) return key;
+          if (swatch.value == color.withAlpha(0xFF).value) return key;
         }
       }
     }
@@ -146,7 +146,7 @@ bool isShadeOfMain(
   bool include850,
 ) {
   for (final Color shade in getMaterialColorShades(mainColor, include850)) {
-    if (shade == shadeColor || shade.value32bit == shadeColor.value32bit) {
+    if (shade == shadeColor || shade.value == shadeColor.value) {
       return true;
     }
   }
@@ -176,7 +176,7 @@ List<Color> getMaterialColorShades(ColorSwatch<Object> color, bool include850) {
 
 /// Return the M3 tonal palette for a passed in color as a list of Colors.
 List<Color> getTonalColors(Color color, bool fixedMinChroma) {
-  final Cam16 camColor = Cam16.fromInt(color.value32bit);
+  final Cam16 camColor = Cam16.fromInt(color.value);
   final FlexTonalPalette tonalColors = FlexTonalPalette.of(camColor.hue,
       fixedMinChroma ? math.max(48, camColor.chroma) : camColor.chroma);
 
