@@ -1,5 +1,6 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:isar/isar.dart';
+import 'package:logger/logger.dart';
 import 'package:masiro/bloc/screen/reader/reader_screen_event.dart';
 import 'package:masiro/bloc/screen/reader/reader_screen_state.dart';
 import 'package:masiro/bloc/util/event_transformer.dart';
@@ -7,9 +8,6 @@ import 'package:masiro/data/network/failure_mapper.dart';
 import 'package:masiro/data/repository/app_configuration_repository.dart';
 import 'package:masiro/data/repository/masiro_repository.dart';
 import 'package:masiro/data/repository/model/chapter_detail.dart';
-import 'package:masiro/di/get_it.dart';
-import 'package:logger/logger.dart';
-import 'package:masiro/misc/constant.dart';
 import 'package:masiro/data/repository/model/chapter_record.dart';
 import 'package:masiro/data/repository/model/loading_status.dart';
 import 'package:masiro/data/repository/model/read_position.dart';
@@ -17,6 +15,7 @@ import 'package:masiro/data/repository/model/reading_mode.dart';
 import 'package:masiro/data/repository/novel_record_repository.dart';
 import 'package:masiro/data/repository/user_repository.dart';
 import 'package:masiro/di/get_it.dart';
+import 'package:masiro/misc/constant.dart';
 
 class ReaderScreenBloc extends Bloc<ReaderScreenEvent, ReaderScreenState> {
   final masiroRepository = getIt<MasiroRepository>();
