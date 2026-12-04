@@ -29,7 +29,9 @@ class PaginationDialog extends StatelessWidget {
                 title: Text(page.toString()),
                 leading: Radio<int>(
                   value: currentPage,
+                  // ignore: deprecated_member_use
                   groupValue: page,
+                  // ignore: deprecated_member_use
                   onChanged: (_) => onPageChanged(page),
                 ),
                 onTap: () => onPageChanged(page),

@@ -6,11 +6,10 @@ import 'package:masiro/bloc/screen/favorites/favorites_screen_bloc.dart';
 import 'package:masiro/bloc/screen/favorites/favorites_screen_event.dart';
 import 'package:masiro/bloc/screen/favorites/favorites_screen_state.dart';
 import 'package:masiro/data/repository/model/novel.dart';
-import 'package:masiro/l10n/app_localizations.dart';
 import 'package:masiro/data/repository/model/search_request.dart';
+import 'package:masiro/l10n/app_localizations.dart';
 import 'package:masiro/misc/context.dart';
 import 'package:masiro/misc/easy_refresh.dart';
-import 'package:masiro/misc/platform.dart';
 import 'package:masiro/misc/responsive.dart';
 import 'package:masiro/misc/router.dart';
 import 'package:masiro/misc/scroll_reset_notifier.dart';
@@ -28,7 +27,6 @@ class FavoritesScreen extends StatefulWidget {
 class _FavoritesScreenState extends State<FavoritesScreen> {
   late final EasyRefreshController _easyRefreshController;
   final _scrollController = ScrollController();
-  FavoritesScreenBloc? _bloc;
 
 
   @override
@@ -66,7 +64,6 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
         child: BlocProvider(
           create: (_) {
             final bloc = FavoritesScreenBloc()..add(FavoritesScreenRequested());
-            _bloc = bloc;
             return bloc;
           },
           child: BlocBuilder<FavoritesScreenBloc, FavoritesScreenState>(

@@ -1,10 +1,9 @@
-import 'package:flutter/widgets.dart';
 import 'package:flutter/services.dart';
-import 'package:isar/isar.dart';
-import 'package:masiro/di/get_it.dart';
+import 'package:flutter/widgets.dart';
 import 'package:go_router/go_router.dart';
-import 'package:masiro/misc/router.dart';
+import 'package:isar/isar.dart';
 import 'package:masiro/data/repository/preferences_repository.dart';
+import 'package:masiro/di/get_it.dart';
 import 'package:masiro/misc/context.dart';
 import 'package:masiro/misc/toast.dart';
 
@@ -14,7 +13,7 @@ BuildContext? shellContext;
 /// 由 main 在创建路由器后填入。
 GoRouter? appRouter;
 
-const _homePath = '/home';
+const _homePath = '/home'; // ignore: unused_element
 
 const _backChannel = MethodChannel('com.qingnovel.masiro/back');
 

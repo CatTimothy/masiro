@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:masiro/data/repository/user_repository.dart';
@@ -35,7 +36,7 @@ Future<void> _handle(String? link) async {
     return;
   }
   // 统一先把首页建起来，等待 shell 挂载后再切到目标页，避免白屏。
-  router.go(RoutePath.home);
+  unawaited(router.go(RoutePath.home));
   await Future<void>.delayed(const Duration(milliseconds: 800));
 
   switch (uri.host) {

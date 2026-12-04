@@ -1,37 +1,37 @@
 import 'package:easy_refresh/easy_refresh.dart';
 import 'package:flutter/material.dart';
-import 'package:masiro/misc/scroll_reset_notifier.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
+import 'package:masiro/bloc/global/user/user_bloc.dart';
+import 'package:masiro/bloc/global/user/user_event.dart';
 import 'package:masiro/bloc/screen/home/home_screen_bloc.dart';
 import 'package:masiro/bloc/screen/home/home_screen_event.dart';
 import 'package:masiro/bloc/screen/home/home_screen_state.dart';
 import 'package:masiro/data/network/home_sections_parser.dart';
 import 'package:masiro/data/network/response/recent_updates_response.dart';
+import 'package:masiro/data/network/update_checker.dart';
 import 'package:masiro/data/repository/model/novel_filter.dart';
 import 'package:masiro/data/repository/model/search_request.dart';
-import 'package:masiro/l10n/app_localizations.dart';
 import 'package:masiro/data/repository/preferences_repository.dart';
+import 'package:masiro/data/repository/profile_repository.dart';
 import 'package:masiro/data/repository/user_repository.dart';
 import 'package:masiro/di/get_it.dart';
-import 'package:masiro/data/repository/profile_repository.dart';
-import 'package:masiro/bloc/global/user/user_bloc.dart';
-import 'package:masiro/bloc/global/user/user_event.dart';
-import 'package:masiro/data/network/update_checker.dart';
-import 'package:url_launcher/url_launcher.dart';
+import 'package:masiro/l10n/app_localizations.dart';
 import 'package:masiro/misc/back_exit_handler.dart';
-import 'package:masiro/misc/home_revisit_notifier.dart';
-import 'package:masiro/misc/home_tab_notifier.dart';
-import 'package:masiro/misc/sign_in_notifier.dart';
-import 'package:masiro/misc/toast.dart';
 import 'package:masiro/misc/context.dart';
 import 'package:masiro/misc/easy_refresh.dart';
+import 'package:masiro/misc/home_revisit_notifier.dart';
+import 'package:masiro/misc/home_tab_notifier.dart';
 import 'package:masiro/misc/responsive.dart';
 import 'package:masiro/misc/router.dart';
+import 'package:masiro/misc/scroll_reset_notifier.dart';
+import 'package:masiro/misc/sign_in_notifier.dart';
 import 'package:masiro/misc/time_ago.dart';
+import 'package:masiro/misc/toast.dart';
 import 'package:masiro/misc/url.dart';
 import 'package:masiro/ui/widgets/cached_image.dart';
 import 'package:masiro/ui/widgets/error_message.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 /// 首页：最近更新（翻译/原创）+ 公告 + 小说推荐 + 论坛推荐，横向可滑。
 class HomeScreen extends StatefulWidget {
@@ -49,7 +49,6 @@ class _HomeScreenState extends State<HomeScreen>
   /// 全局共享：切换底部 tab 不重建 bloc，避免重复 loading。
   static final _sharedBloc = HomeScreenBloc()..add(HomeScreenRequested());
 
-  HomeScreenBloc? _bloc;
   TabController? _tabController;
 
   /// 本次运行中的首页分页下标（切到其它页面再回来时用它恢复）。

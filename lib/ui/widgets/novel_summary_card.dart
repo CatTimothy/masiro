@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:masiro/misc/context.dart';
-import 'package:masiro/misc/html_text.dart';
 import 'package:masiro/misc/url.dart';
 import 'package:masiro/ui/widgets/cached_image.dart';
 

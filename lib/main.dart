@@ -1,17 +1,15 @@
 import 'dart:async';
 import 'dart:ui' show PlatformDispatcher;
-
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:logger/logger.dart';
 import 'package:masiro/data/database/migration/migration.dart';
 import 'package:masiro/data/repository/preferences_repository.dart';
-import 'package:masiro/data/repository/user_repository.dart';
 import 'package:masiro/di/get_it.dart';
 import 'package:masiro/misc/back_exit_handler.dart';
-import 'package:masiro/misc/deep_link_handler.dart';
 import 'package:masiro/misc/constant.dart';
 import 'package:masiro/misc/cookie.dart';
+import 'package:masiro/misc/deep_link_handler.dart';
 import 'package:masiro/misc/platform.dart';
 import 'package:masiro/misc/router.dart';
 import 'package:masiro/ui/app.dart';

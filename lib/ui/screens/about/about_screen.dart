@@ -3,11 +3,11 @@ import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:masiro/misc/constant.dart';
 import 'package:masiro/misc/context.dart';
-import 'package:masiro/ui/screens/settings/update_card.dart';
 import 'package:masiro/misc/pubspec.dart';
 import 'package:masiro/misc/router.dart';
 import 'package:masiro/misc/toast.dart';
 import 'package:masiro/misc/url.dart';
+import 'package:masiro/ui/screens/settings/update_card.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 class AboutScreen extends StatefulWidget {

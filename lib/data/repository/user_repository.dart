@@ -1,16 +1,15 @@
-import 'package:dio/dio.dart';
 import 'package:cookie_jar/cookie_jar.dart';
+import 'package:dio/dio.dart';
 import 'package:injectable/injectable.dart';
 import 'package:logger/logger.dart';
 import 'package:masiro/data/database/dao/user_dao.dart';
 import 'package:masiro/data/database/entity/current_cookie_entity.dart';
 import 'package:masiro/data/database/entity/user_entity.dart';
 import 'package:masiro/data/repository/adapter/user_entity_adapter.dart';
-import 'package:masiro/data/network/masiro_api.dart';
-import 'package:masiro/misc/cookie.dart';
 import 'package:masiro/data/repository/model/user.dart';
 import 'package:masiro/data/repository/profile_repository.dart';
 import 'package:masiro/di/get_it.dart';
+import 'package:masiro/misc/cookie.dart';
 import 'package:masiro/misc/url.dart';
 
 @lazySingleton

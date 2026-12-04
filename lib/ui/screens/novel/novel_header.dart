@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 import 'package:masiro/data/repository/model/novel_detail.dart';
 import 'package:masiro/misc/constant.dart';
 import 'package:masiro/misc/context.dart';
-import 'package:go_router/go_router.dart';
-import 'package:masiro/misc/router.dart';
 import 'package:masiro/misc/platform.dart';
+import 'package:masiro/misc/router.dart';
 import 'package:masiro/misc/url.dart';
 import 'package:masiro/ui/widgets/cached_image.dart';
 

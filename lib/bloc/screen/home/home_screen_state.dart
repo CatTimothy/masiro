@@ -1,6 +1,6 @@
 import 'package:equatable/equatable.dart';
-import 'package:masiro/data/network/response/recent_updates_response.dart';
 import 'package:masiro/data/network/home_sections_parser.dart';
+import 'package:masiro/data/network/response/recent_updates_response.dart';
 import 'package:masiro/data/repository/model/failure.dart';
 
 sealed class HomeScreenState extends Equatable {

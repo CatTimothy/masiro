@@ -9,21 +9,21 @@ import 'package:masiro/ui/screens/comments/comments_screen.dart';
 import 'package:masiro/ui/screens/error/error_screen.dart';
 import 'package:masiro/ui/screens/favorites/favorites_screen.dart';
 import 'package:masiro/ui/screens/favorites/favorites_search_screen.dart';
+import 'package:masiro/ui/screens/history/history_screen.dart';
 import 'package:masiro/ui/screens/home/home_screen.dart';
 import 'package:masiro/ui/screens/license/license_screen.dart';
 import 'package:masiro/ui/screens/licenses/licenses_screen.dart';
 import 'package:masiro/ui/screens/login/login_screen.dart';
 import 'package:masiro/ui/screens/logs/logs_screen.dart';
 import 'package:masiro/ui/screens/more/more_screen.dart';
-import 'package:masiro/ui/screens/history/history_screen.dart';
 import 'package:masiro/ui/screens/novel/image_viewer_screen.dart';
 import 'package:masiro/ui/screens/novel/novel_screen.dart';
 import 'package:masiro/ui/screens/reader/reader_screen.dart';
 import 'package:masiro/ui/screens/search/search_input_screen.dart';
 import 'package:masiro/ui/screens/search/search_screen.dart';
 import 'package:masiro/ui/screens/settings/settings_screen.dart';
-import 'package:masiro/ui/screens/web_view/web_view_screen.dart';
 import 'package:masiro/ui/screens/settings/theme_screen.dart';
+import 'package:masiro/ui/screens/web_view/web_view_screen.dart';
 import 'package:masiro/ui/widgets/router_outlet_with_nav_bar.dart';
 
 class RoutePath {

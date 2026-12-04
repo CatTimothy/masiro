@@ -69,7 +69,9 @@ class _ThemeModeDialog extends StatelessWidget {
             title: Text(localizations.lightMode),
             leading: Radio<ThemeMode>(
               value: ThemeMode.light,
+              // ignore: deprecated_member_use
               groupValue: themeMode,
+              // ignore: deprecated_member_use
               onChanged: (value) => _onThemeModeSelected(value, context),
             ),
             onTap: () => _onThemeModeSelected(ThemeMode.light, context),
@@ -78,7 +80,9 @@ class _ThemeModeDialog extends StatelessWidget {
             title: Text(localizations.dartMode),
             leading: Radio<ThemeMode>(
               value: ThemeMode.dark,
+              // ignore: deprecated_member_use
               groupValue: themeMode,
+              // ignore: deprecated_member_use
               onChanged: (value) => _onThemeModeSelected(value, context),
             ),
             onTap: () => _onThemeModeSelected(ThemeMode.dark, context),
@@ -87,7 +91,9 @@ class _ThemeModeDialog extends StatelessWidget {
             title: Text(localizations.systemMode),
             leading: Radio<ThemeMode>(
               value: ThemeMode.system,
+              // ignore: deprecated_member_use
               groupValue: themeMode,
+              // ignore: deprecated_member_use
               onChanged: (value) => _onThemeModeSelected(value, context),
             ),
             onTap: () => _onThemeModeSelected(ThemeMode.system, context),

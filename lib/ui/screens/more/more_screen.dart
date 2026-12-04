@@ -8,9 +8,9 @@ import 'package:masiro/bloc/screen/settings/settings_screen_state.dart';
 import 'package:masiro/misc/context.dart';
 import 'package:masiro/misc/easy_refresh.dart';
 import 'package:masiro/misc/responsive.dart';
-import 'package:masiro/misc/sign_in_notifier.dart';
 import 'package:masiro/misc/router.dart';
 import 'package:masiro/misc/scroll_reset_notifier.dart';
+import 'package:masiro/misc/sign_in_notifier.dart';
 import 'package:masiro/ui/screens/more/about_card.dart';
 import 'package:masiro/ui/screens/more/accounts_card.dart';
 import 'package:masiro/ui/screens/more/logout_card.dart';
@@ -154,7 +154,7 @@ class _MoreScreenState extends State<MoreScreen> {
                                 child: ProfileCard(profile: state.profile),
                               ),
                               const SizedBox(width: 20),
-                              Expanded(
+                              const Expanded(
                                 flex: 6,
                                 child: Column(
                                   mainAxisAlignment:

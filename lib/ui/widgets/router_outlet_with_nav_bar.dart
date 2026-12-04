@@ -1,15 +1,11 @@
 import 'package:flutter/material.dart';
-import 'package:masiro/misc/toast.dart';
+import 'package:go_router/go_router.dart';
 import 'package:masiro/misc/back_exit_handler.dart';
 import 'package:masiro/misc/deep_link_handler.dart';
-import 'package:masiro/misc/context.dart';
-import 'package:masiro/data/repository/preferences_repository.dart';
-import 'package:flutter/services.dart';
-import 'package:go_router/go_router.dart';
 import 'package:masiro/misc/home_revisit_notifier.dart';
 import 'package:masiro/misc/platform.dart';
-import 'package:masiro/misc/router.dart';
 import 'package:masiro/misc/responsive.dart';
+import 'package:masiro/misc/router.dart';
 import 'package:masiro/misc/tray_icon.dart';
 import 'package:masiro/ui/widgets/adaptive_status_bar_style.dart';
 import 'package:masiro/ui/widgets/nav_bar.dart';

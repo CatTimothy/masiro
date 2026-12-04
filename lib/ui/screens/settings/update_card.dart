@@ -57,7 +57,7 @@ class _UpdateCardState extends State<UpdateCard> {
           ],
         ),
       );
-      if (confirmed == true) {
+      if (confirmed ?? false) {
         await launchUrl(
           Uri.parse(update.downloadUrl),
           mode: LaunchMode.externalApplication,

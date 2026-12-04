@@ -1,9 +1,8 @@
 import 'dart:async';
-
 import 'package:injectable/injectable.dart';
 import 'package:logger/logger.dart';
-import 'package:masiro/data/network/masiro_api.dart';
 import 'package:masiro/data/network/home_sections_parser.dart';
+import 'package:masiro/data/network/masiro_api.dart';
 import 'package:masiro/data/network/novel_filter_parser.dart';
 import 'package:masiro/data/network/response/recent_updates_response.dart';
 import 'package:masiro/data/repository/adapter/chapter_detail_response_adapter.dart';
