@@ -40,13 +40,27 @@ class PreferencesRepository {
     }
 
     _initialized = true;
-    _prefs = await SharedPreferences.getInstance();
-
-    // Save current version
-    await _prefs.setInt(_versionKey, _currentVersion);
+    _prefs = await _loadPrefs();
+    try {
+      // Save current version
+      await _prefs.setInt(_versionKey, _currentVersion);
+    } catch (error) {
+      debugPrint('写入版本号失败: $error');
+    }
   }
 
   PreferencesRepository();
+
+  /// 插件不可用时用内存实现兜底（本次运行不持久化），避免应用起不来。
+  static Future<SharedPreferences> _loadPrefs() async {
+    try {
+      return await SharedPreferences.getInstance();
+    } catch (error) {
+      debugPrint('SharedPreferences 不可用，改用内存实现: $error');
+      SharedPreferences.setMockInitialValues({});
+      return SharedPreferences.getInstance();
+    }
+  }
 
   String get language => _prefs.getString(_languageKey) ?? 'system';
 

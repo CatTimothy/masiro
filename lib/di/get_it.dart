@@ -23,7 +23,16 @@ final getIt = GetIt.instance;
 
 Future<void> setupGetIt() async {
   final watch = Stopwatch()..start();
-  final supportDir = await getApplicationSupportDirectory();
+  // 某些平台（如鸿蒙早期适配）可能拿不到 path_provider 实现：
+  // 退回系统临时目录，保证应用还能启动，而不是直接白屏。
+  Directory supportDir;
+  try {
+    supportDir = await getApplicationSupportDirectory();
+  } catch (error) {
+    supportDir = Directory.systemTemp.createTempSync('masiro');
+    // 此时 logger 还没注册，先打印到控制台。
+    debugPrint('getApplicationSupportDirectory 失败，改用 ${supportDir.path}: $error');
+  }
   final dirMs = watch.elapsedMilliseconds;
 
   // Register logger, writing to both the console and a daily rotated file
