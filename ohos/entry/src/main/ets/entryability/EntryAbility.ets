@@ -9,6 +9,7 @@ import { webview } from '@kit.ArkWeb';
 import { Want, AbilityConstant } from '@kit.AbilityKit';
 import { fileIo, picker } from '@kit.CoreFileKit';
 import { window } from '@kit.ArkUI';
+import systemShare from '@hms.collaboration.systemShare';
 import { GeneratedPluginRegistrant } from '../plugins/GeneratedPluginRegistrant';
 
 /**
@@ -98,6 +99,29 @@ export default class EntryAbility extends FlutterAbility {
     );
     files.setMethodCallHandler({
       onMethodCall: (call: MethodCall, result: MethodResult) => {
+        if (call.method === 'shareText') {
+          const text = (call.argument('text') as string) ?? '';
+          if (text.length === 0) {
+            result.success(false);
+            return;
+          }
+          try {
+            const data = new systemShare.SharedData({
+              utd: 'general.plain-text',
+              content: text,
+            });
+            const controller = new systemShare.ShareController(data);
+            controller.show(this.context, {
+              previewMode: systemShare.SharePreviewMode.DEFAULT,
+              selectionMode: systemShare.SelectionMode.SINGLE,
+            });
+            result.success(true);
+          } catch (error) {
+            result.error('share_error', `${error}`, null);
+          }
+          return;
+        }
+
         if (call.method === 'saveWithPicker') {
           const name = (call.argument('name') as string) ?? 'masiro.log';
           const bytes = (call.argument('bytes') as number[]) ?? [];

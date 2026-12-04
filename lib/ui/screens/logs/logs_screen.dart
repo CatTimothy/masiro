@@ -355,8 +355,19 @@ class _LogsScreenState extends State<LogsScreen>
     if (text.isEmpty) {
       return;
     }
-    // 鸿蒙暂无系统分享实现（SDK 未导出 systemShare），先保存文件。
+    // 鸿蒙走 EntryAbility 的系统分享面板；失败再退回保存。
     if (isOhos) {
+      try {
+        final shared = await _filesChannel.invokeMethod<bool>(
+          'shareText',
+          {'text': text},
+        );
+        if (shared == true) {
+          return;
+        }
+      } catch (_) {
+        // 分享不可用时退回保存。
+      }
       await _export();
       return;
     }
