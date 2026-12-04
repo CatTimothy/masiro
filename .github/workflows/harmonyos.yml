@@ -1,0 +1,142 @@
+name: harmonyos-spike
+
+# 鸿蒙（HarmonyOS NEXT）工具链验证。
+# 目标：在 CI 里用 CPF-Flutter + 华为命令行工具构建出 unsigned HAP，
+# 先确认整条流水线能跑通，再逐步把主工程接进来。
+#
+# 前置条件（仓库 Secrets）：
+#   DEVECO_COMMAND_LINE_TOOLS_URL —— 华为 DevEco Command Line Tools（Linux x64）下载链接
+#   说明：华为下载页需要登录，链接是会话签名 URL，所以必须放 secret。
+#
+# 手动触发：Actions → harmonyos-spike → Run workflow
+
+on:
+  workflow_dispatch:
+    inputs:
+      project:
+        description: '构建目标：demo（工具链验证）或 app（主工程）'
+        required: false
+        default: 'demo'
+        type: choice
+        options:
+          - demo
+          - app
+
+concurrency:
+  group: harmonyos-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  OHOS_CLI_VERSION: '26.0.0.865'
+  FLUTTER_OHOS_TAG: '3.44.9+ohos-1.0.0-beta'
+  FLUTTER_OHOS_COMMIT: '744cbb4f08e577787774c04033cc19a9d318d0d2'
+
+jobs:
+  build-hap:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: 校验前置条件
+        env:
+          DEVECO_URL: ${{ secrets.DEVECO_COMMAND_LINE_TOOLS_URL }}
+        run: |
+          set -euo pipefail
+          if [ -z "${DEVECO_URL:-}" ]; then
+            echo "::error::缺少 secret DEVECO_COMMAND_LINE_TOOLS_URL"
+            echo "请到 华为开发者网站 → 下载 DevEco Command Line Tools（Linux x64），"
+            echo "把下载链接存到仓库 Settings → Secrets and variables → Actions。"
+            exit 1
+          fi
+
+      - name: 安装基础依赖
+        run: |
+          sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc
+          sudo apt-get update -qq
+          sudo apt-get install -y libgl1-mesa-dev ninja-build unzip
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: 下载并解压华为命令行工具
+        env:
+          DEVECO_URL: ${{ secrets.DEVECO_COMMAND_LINE_TOOLS_URL }}
+        run: |
+          set -euo pipefail
+          url=$(printf '%s' "$DEVECO_URL" | tr -d '\r\n')
+          echo "::add-mask::$url"
+          curl -fL --retry 3 -o "$RUNNER_TEMP/cli.zip" "$url"
+          unzip -q "$RUNNER_TEMP/cli.zip" -d "$RUNNER_TEMP/deveco"
+          ls -d "$RUNNER_TEMP"/deveco/*/sdk/default/openharmony/native >/dev/null
+          {
+            echo "DEVECO_STUDIO=$(find "$RUNNER_TEMP/deveco" -maxdepth 2 -name 'command-line-tools' -type d | head -1)"
+          } >> "$GITHUB_ENV"
+
+      - name: 设置环境变量
+        run: |
+          set -euo pipefail
+          echo "DEVECO_SDK_HOME=$DEVECO_STUDIO/sdk" >> "$GITHUB_ENV"
+          echo "$DEVECO_STUDIO/bin" >> "$GITHUB_PATH"
+          node_home="$(dirname "$(dirname "$(readlink -f "$(command -v node)")")")"
+          echo "NODE_HOME=$node_home" >> "$GITHUB_ENV"
+          "$DEVECO_STUDIO/bin/hvigorw" --version || true
+
+      - name: 获取 Flutter OH SDK
+        id: flutter_ohos
+        run: |
+          set -euo pipefail
+          sdk="$RUNNER_TEMP/flutter-ohos"
+          git init "$sdk"
+          git -C "$sdk" remote add origin https://gitcode.com/CPF-Flutter/flutter_flutter.git
+          git -C "$sdk" fetch --depth 1 origin tag "$FLUTTER_OHOS_TAG"
+          git -C "$sdk" checkout --detach "$FLUTTER_OHOS_COMMIT"
+          echo "FLUTTER_OHOS_SDK=$sdk" >> "$GITHUB_ENV"
+          echo "$sdk/bin" >> "$GITHUB_PATH"
+
+      - name: Flutter 环境检查
+        run: |
+          set -euo pipefail
+          flutter --version
+          flutter doctor -v || true
+
+      - name: 构建 demo（工具链验证）
+        if: inputs.project == 'demo'
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP"
+          flutter create --platforms ohos --org com.qingnovel masiro_oh_demo
+          cd masiro_oh_demo
+          flutter pub get
+          flutter build hap --release --target-platform ohos-arm64 --no-pub --no-codesign
+          ls -lh build/ohos/hap/
+          mkdir -p "$GITHUB_WORKSPACE/out"
+          cp build/ohos/hap/*.hap "$GITHUB_WORKSPACE/out/" || true
+
+      - name: 构建主工程（app）
+        if: inputs.project == 'app'
+        run: |
+          set -euo pipefail
+          flutter pub get
+          # 主工程还没有 ohos/ 平台目录，先让 Flutter 生成
+          flutter create --platforms ohos --org com.qingnovel .
+          flutter build hap --release --target-platform ohos-arm64 --no-pub --no-codesign || {
+            echo "::warning::主工程构建失败，通常是插件缺少 OHOS 实现（Isar / WebView）"
+            exit 1
+          }
+          mkdir -p out
+          cp build/ohos/hap/*.hap out/ || true
+          ls -lh out
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: harmonyos-hap
+          path: out/*.hap
+          if-no-files-found: warn
+          retention-days: 7
