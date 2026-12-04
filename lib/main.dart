@@ -11,6 +11,7 @@ import 'package:masiro/di/get_it.dart';
 import 'package:masiro/misc/back_exit_handler.dart';
 import 'package:masiro/misc/deep_link_handler.dart';
 import 'package:masiro/misc/constant.dart';
+import 'package:masiro/misc/cookie.dart';
 import 'package:masiro/misc/platform.dart';
 import 'package:masiro/misc/router.dart';
 import 'package:masiro/ui/app.dart';
@@ -51,7 +52,11 @@ Future<void> main() async {
   final migrationMs = startupWatch.elapsedMilliseconds - getItMs;
 
   await PreferencesRepository.init();
-  final initialLocation = PreferencesRepository().initialRoute;
+  // 未登录（没有 cookie）时直接进登录页，避免首页/收藏以游客身份请求报错。
+  final cookies = await getCookies();
+  final initialLocation = cookies.isEmpty
+      ? RoutePath.login
+      : PreferencesRepository().initialRoute;
 
   getIt<Logger>().i(
     '$appName started. getIt=${getItMs}ms migration=${migrationMs}ms '

@@ -215,6 +215,16 @@ check_contains(
     "notifyHomeRevisited",
     "回到首页会通知刷新",
 )
+check_contains(
+    "lib/main.dart",
+    "RoutePath.login",
+    "未登录时初始页面为登录页",
+)
+check_contains(
+    "lib/misc/router.dart",
+    "cookies.isEmpty ? RoutePath.login : null",
+    "首页在未登录时重定向到登录页",
+)
 
 print("== 4. 版本一致性 ==")
 pubspec = read("pubspec.yaml")

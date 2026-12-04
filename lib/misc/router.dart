@@ -195,6 +195,11 @@ final _applicationShellRoutes = ShellRoute(
     GoRoute(
       path: RoutePath.home,
       builder: (context, state) => const HomeScreen(),
+      redirect: (context, state) async {
+        // 未登录时统一回到登录页，避免首页以游客身份请求出现"未知错误"。
+        final cookies = await getCookies();
+        return cookies.isEmpty ? RoutePath.login : null;
+      },
     ),
     GoRoute(
       path: RoutePath.favorites,
