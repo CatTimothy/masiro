@@ -124,6 +124,11 @@ jobs:
           mkdir -p "$GITHUB_WORKSPACE/out"
           cp build/ohos/hap/*.hap "$GITHUB_WORKSPACE/out/" || true
 
+      - name: 探测系统分享 API
+        run: |
+          set -euo pipefail
+          find "$DEVECO_SDK_HOME" \( -name '*systemShare*' -o -name '*ShareController*' -o -name '*share*' \) 2>/dev/null | head -20 || true
+
       - name: 构建主工程（app）
         if: inputs.project == 'app'
         run: |
