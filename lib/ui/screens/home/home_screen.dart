@@ -21,6 +21,7 @@ import 'package:masiro/data/network/update_checker.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:masiro/misc/back_exit_handler.dart';
 import 'package:masiro/misc/home_revisit_notifier.dart';
+import 'package:masiro/misc/home_tab_notifier.dart';
 import 'package:masiro/misc/sign_in_notifier.dart';
 import 'package:masiro/misc/toast.dart';
 import 'package:masiro/misc/context.dart';
@@ -293,11 +294,13 @@ class _HomeScreenState extends State<HomeScreen>
         }
         setState(() => _tabIndex = index);
         _sessionTabIndex = index;
+        currentHomeTabIndex = index;
         PreferencesRepository().setHomeTabIndex(index);
       });
       _tabController = controller;
     }
 
+    currentHomeTabIndex = _tabIndex;
     final tabController = _tabController!;
     return Column(
       children: [

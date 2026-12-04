@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:masiro/data/repository/preferences_repository.dart';
+import 'package:masiro/misc/home_tab_notifier.dart';
 import 'package:masiro/misc/context.dart';
 import 'package:masiro/misc/toast.dart';
 
@@ -145,7 +146,12 @@ class _RestoreHomeTabCardState extends State<RestoreHomeTabCard> {
         subtitle: Text(localizations.restoreHomeTabOnLaunchHint),
         value: _value,
         onChanged: (value) async {
-          await PreferencesRepository().setRestoreHomeTabOnLaunch(value);
+          final prefs = PreferencesRepository();
+          await prefs.setRestoreHomeTabOnLaunch(value);
+          if (value) {
+            // 开启时以"当前分页"为基线，避免读取开关打开前的旧记录。
+            await prefs.setHomeTabIndex(currentHomeTabIndex);
+          }
           if (!mounted) {
             return;
           }
