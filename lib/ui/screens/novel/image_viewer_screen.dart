@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:masiro/di/get_it.dart';
 import 'package:masiro/misc/context.dart';
+import 'package:masiro/misc/platform.dart';
 import 'package:masiro/misc/toast.dart';
 
 const _imageChannel = MethodChannel('com.qingnovel.masiro/files');
@@ -81,7 +82,7 @@ class ImageViewerScreen extends StatelessWidget {
         return;
       }
       final name = 'masiro-${DateTime.now().millisecondsSinceEpoch}.jpg';
-      if (Platform.isAndroid) {
+      if (Platform.isAndroid || isOhos) {
         final savedPath = await _imageChannel.invokeMethod<String>(
           'saveWithPicker',
           {'name': name, 'bytes': bytes, 'mimeType': 'image/jpeg'},
