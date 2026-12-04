@@ -3,7 +3,7 @@
     {
       "shortcutId": "history",
       "label": "$string:shortcut_history",
-      "icon": "$media:icon",
+      "icon": "$media:shortcut_history",
       "wants": [
         {
           "bundleName": "com.qingnovel.masiro.harmony",
@@ -18,7 +18,7 @@
     {
       "shortcutId": "favorites",
       "label": "$string:shortcut_favorites",
-      "icon": "$media:icon",
+      "icon": "$media:shortcut_favorites",
       "wants": [
         {
           "bundleName": "com.qingnovel.masiro.harmony",
@@ -33,7 +33,7 @@
     {
       "shortcutId": "signin",
       "label": "$string:shortcut_signin",
-      "icon": "$media:icon",
+      "icon": "$media:shortcut_signin",
       "wants": [
         {
           "bundleName": "com.qingnovel.masiro.harmony",
