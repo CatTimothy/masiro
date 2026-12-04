@@ -99,7 +99,7 @@ Future<void> _handleShortcut(String? route) async {
   }
   switch (route) {
     case 'history':
-      router.push(RoutePath.history);
+      unawaited(router.push(RoutePath.history));
     case 'favorites':
       router.go(RoutePath.favorites);
     case 'signin':
