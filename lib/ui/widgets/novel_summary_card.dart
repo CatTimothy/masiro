@@ -55,7 +55,13 @@ class NovelSummaryCard extends StatelessWidget {
           child: LayoutBuilder(
             builder: (context, constraints) {
               // 封面撑满卡片高度（上下留同样 10 的内边距），宽度按 3:4 比例。
-              final coverHeight = constraints.maxHeight.clamp(60.0, 400.0);
+              // 注意：卡片若处在高度不受限的容器里（搜索结果 / 收藏搜索），
+              // maxHeight 会是 infinity，直接 clamp 会得到 400 的巨卡，
+              // 所以先回退到一个合理高度，再限制上限。
+              final availableHeight = constraints.maxHeight.isFinite
+                  ? constraints.maxHeight
+                  : 120.0;
+              final coverHeight = availableHeight.clamp(60.0, 180.0);
               final coverWidth = coverHeight * 3 / 4;
               return Row(
             crossAxisAlignment: CrossAxisAlignment.start,
