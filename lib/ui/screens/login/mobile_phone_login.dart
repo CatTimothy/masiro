@@ -8,7 +8,7 @@ import 'package:masiro/misc/failure_message.dart';
 import 'package:masiro/misc/router.dart';
 import 'package:masiro/misc/toast.dart';
 import 'package:masiro/misc/url.dart';
-import 'package:webview_cookie_manager/webview_cookie_manager.dart';
+import 'package:masiro/misc/webview_cookies.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 
 bool _initialized = false;
@@ -116,9 +116,12 @@ class _MobilePhoneLoginState extends State<MobilePhoneLogin> {
   }
 
   void _saveCookies(BuildContext context) async {
-    final cookieManager = WebviewCookieManager();
     const baseUrlWithoutSlash = MasiroUrl.baseUrlWithoutSlash;
-    final cookies = await cookieManager.getCookies(baseUrlWithoutSlash);
+    // 鸿蒙没有 webview_cookie_manager 插件，helper 内部会改用 document.cookie。
+    final cookies = await readWebViewCookies(
+      url: baseUrlWithoutSlash,
+      runJavaScript: controller.runJavaScriptReturningResult,
+    );
     if (!context.mounted) {
       return;
     }
