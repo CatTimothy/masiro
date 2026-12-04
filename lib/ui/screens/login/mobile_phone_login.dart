@@ -13,6 +13,11 @@ import 'package:webview_flutter/webview_flutter.dart';
 
 bool _initialized = false;
 
+/// 与 Chrome 一致的 UA：WebView 默认 UA 常被 Cloudflare 直接拦截。
+const _userAgent =
+    'Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 '
+    '(KHTML, like Gecko) Chrome/126.0.0.0 Mobile Safari/537.36';
+
 class MobilePhoneLogin extends StatefulWidget {
   const MobilePhoneLogin({super.key});
 
@@ -97,6 +102,8 @@ class _MobilePhoneLoginState extends State<MobilePhoneLogin> {
     );
     controller = WebViewController()
       ..setJavaScriptMode(JavaScriptMode.unrestricted)
+      // 用桌面 Chrome 的 UA，减少 Cloudflare 把 WebView 判为自动化流量。
+      ..setUserAgent(_userAgent)
       ..setNavigationDelegate(navigationDelegate)
       ..loadRequest(Uri.parse(MasiroUrl.loginUrl));
   }
@@ -123,6 +130,12 @@ class _MobilePhoneLoginState extends State<MobilePhoneLogin> {
       runJavaScript: controller.runJavaScriptReturningResult,
     );
     if (!context.mounted) {
+      return;
+    }
+    if (cookies.isEmpty) {
+      // 没读到 cookie（鸿蒙上常见于 HttpOnly 或通道不可用）：
+      // 不要以为登录成功就跳走，否则会以游客身份进入首页。
+      context.localizations().errorUnauthorized.toast();
       return;
     }
     final bloc = context.read<UserBloc>();
