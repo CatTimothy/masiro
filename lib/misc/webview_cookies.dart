@@ -22,7 +22,7 @@ Future<List<Cookie>> readWebViewCookies({
       // 优先用原生通道：能读到 HttpOnly 会话 cookie。
       final raw = await _ohosCookieChannel.invokeMethod<String>(
         'getCookies',
-        url,
+        {'url': url},
       );
       final native = _parseCookieString(raw);
       if (native.isNotEmpty) {
