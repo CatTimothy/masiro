@@ -27,6 +27,12 @@ export default class EntryAbility extends FlutterAbility {
       const mainWindow = windowStage.getMainWindowSync();
       mainWindow.setWindowLayoutFullScreen(true);
       mainWindow.setWindowBackgroundColor('#00000000');
+      // 系统栏（状态栏 / 手势条）设为全透明，内容才能真正延伸到手势条区域。
+      mainWindow.setWindowSystemBarProperties({
+        statusBarColor: '#00000000',
+        navigationBarColor: '#00000000',
+        navigationBarContentColor: '#FF000000',
+      });
     } catch (error) {
       // 老版本窗口 API 不支持时忽略。
     }
