@@ -40,7 +40,8 @@ class HomeScreen extends StatefulWidget {
   State<HomeScreen> createState() => _HomeScreenState();
 }
 
-class _HomeScreenState extends State<HomeScreen> {
+class _HomeScreenState extends State<HomeScreen>
+    with SingleTickerProviderStateMixin {
   /// 本次运行是否已经检查过签到（避免每次回首页都触发）。
   static bool _signInChecked = false;
 
@@ -48,6 +49,7 @@ class _HomeScreenState extends State<HomeScreen> {
   static final _sharedBloc = HomeScreenBloc()..add(HomeScreenRequested());
 
   HomeScreenBloc? _bloc;
+  TabController? _tabController;
   int _tabIndex = 0;
   final _refreshControllers = <int, EasyRefreshController>{};
 
@@ -88,6 +90,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
   @override
   void dispose() {
+    _tabController?.dispose();
     homeRevisit.removeListener(_onHomeRevisited);
     ScrollResetNotifier.instance.unregister('home');
     _updateController.dispose();
@@ -262,31 +265,46 @@ class _HomeScreenState extends State<HomeScreen> {
       if (loaded.randomItems.isNotEmpty) localizations.randomRecommendation,
     ];
 
-    final initialIndex =
-        _tabIndex.clamp(0, tabs.length - 1);
-    return DefaultTabController(
-      // 用 key 强制在"恢复的下标"或 tab 数量变化时重建控制器，
-      // 否则 DefaultTabController 只在首次创建时使用 initialIndex，
-      // 数据加载后再变化就不会跳到记住的页面。
-      key: ValueKey('home-tabs-$initialIndex-${tabs.length}'),
-      length: tabs.length,
-      initialIndex: initialIndex,
-      child: Column(
-        children: [
-          _buildHeader(context, localizations),
-          TabBar(
-            isScrollable: true,
-            tabAlignment: TabAlignment.start,
-            dividerColor: Colors.transparent,
-            onTap: (index) {
-              setState(() => _tabIndex = index);
-              PreferencesRepository().setHomeTabIndex(index);
-            },
-            tabs: [for (final title in tabs) Tab(text: title)],
-          ),
-          Expanded(
-            child: TabBarView(
-              children: [
+    final initialIndex = _tabIndex.clamp(0, tabs.length - 1);
+
+    // 自己管理 TabController：这样滑动切换也能被监听并记忆，
+    // 而不是只有点 TabBar 才保存。
+    if (_tabController == null || _tabController!.length != tabs.length) {
+      _tabController?.dispose();
+      final controller = TabController(
+        length: tabs.length,
+        initialIndex: initialIndex,
+        vsync: this,
+      );
+      controller.addListener(() {
+        if (controller.indexIsChanging) {
+          return;
+        }
+        final index = controller.index;
+        if (index == _tabIndex) {
+          return;
+        }
+        setState(() => _tabIndex = index);
+        PreferencesRepository().setHomeTabIndex(index);
+      });
+      _tabController = controller;
+    }
+
+    final tabController = _tabController!;
+    return Column(
+      children: [
+        _buildHeader(context, localizations),
+        TabBar(
+          controller: tabController,
+          isScrollable: true,
+          tabAlignment: TabAlignment.start,
+          dividerColor: Colors.transparent,
+          tabs: [for (final title in tabs) Tab(text: title)],
+        ),
+        Expanded(
+          child: TabBarView(
+            controller: tabController,
+            children: [
                 _UpdateGrid(
                   items: loaded.groups.isEmpty ? const [] : loaded.groups[0],
                   original: false,
@@ -353,11 +371,10 @@ class _HomeScreenState extends State<HomeScreen> {
                     headerRefreshController:
                         _controllerFor(tabs.length - 1),
                   ),
-              ],
-            ),
+            ],
           ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 
