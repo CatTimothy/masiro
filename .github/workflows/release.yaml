@@ -191,11 +191,93 @@ jobs:
           path: out/*.zip
           retention-days: 14
 
-  # 把五个平台的产物汇总成一个 GitHub Release。
+  # 鸿蒙 NEXT：用 OHOS 版 Flutter 构建 unsigned HAP，与其它平台一起发布。
+  harmonyos:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: 检查工具链链接
+        id: check
+        env:
+          DEVECO_URL: ${{ secrets.DEVECO_COMMAND_LINE_TOOLS_URL }}
+        run: |
+          if [ -z "${DEVECO_URL:-}" ]; then
+            echo "::warning::未配置 DEVECO_COMMAND_LINE_TOOLS_URL，跳过鸿蒙构建"
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: 安装基础依赖
+        if: steps.check.outputs.enabled == 'true'
+        run: |
+          sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc
+          sudo apt-get update -qq
+          sudo apt-get install -y libgl1-mesa-dev ninja-build unzip
+
+      - uses: actions/setup-java@v4
+        if: steps.check.outputs.enabled == 'true'
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - uses: actions/setup-node@v4
+        if: steps.check.outputs.enabled == 'true'
+        with:
+          node-version: '22'
+
+      - name: 下载华为命令行工具
+        if: steps.check.outputs.enabled == 'true'
+        env:
+          DEVECO_URL: ${{ secrets.DEVECO_COMMAND_LINE_TOOLS_URL }}
+        run: |
+          set -euo pipefail
+          url=$(printf '%s' "$DEVECO_URL" | tr -d '\r\n')
+          echo "::add-mask::$url"
+          curl -fL --retry 3 -o "$RUNNER_TEMP/cli.zip" "$url"
+          unzip -q "$RUNNER_TEMP/cli.zip" -d "$RUNNER_TEMP/deveco"
+          echo "DEVECO_STUDIO=$(find "$RUNNER_TEMP/deveco" -maxdepth 2 -name 'command-line-tools' -type d | head -1)" >> "$GITHUB_ENV"
+          echo "DEVECO_SDK_HOME=$(find "$RUNNER_TEMP/deveco" -maxdepth 3 -name 'sdk' -type d | head -1)" >> "$GITHUB_ENV"
+          echo "$(find "$RUNNER_TEMP/deveco" -maxdepth 3 -name 'command-line-tools' -type d | head -1)/bin" >> "$GITHUB_PATH"
+
+      - name: 获取 Flutter OH SDK
+        if: steps.check.outputs.enabled == 'true'
+        run: |
+          set -euo pipefail
+          sdk="$RUNNER_TEMP/flutter-ohos"
+          git init "$sdk"
+          git -C "$sdk" remote add origin https://gitcode.com/CPF-Flutter/flutter_flutter.git
+          git -C "$sdk" fetch --depth 1 origin tag 3.44.9+ohos-1.0.0-beta
+          git -C "$sdk" checkout --detach 744cbb4f08e577787774c04033cc19a9d318d0d2
+          echo "FLUTTER_OHOS_SDK=$sdk" >> "$GITHUB_ENV"
+          echo "$sdk/bin" >> "$GITHUB_PATH"
+
+      - name: 构建 HAP
+        if: steps.check.outputs.enabled == 'true'
+        run: |
+          set -euo pipefail
+          flutter pub get
+          flutter pub add path_provider_ohos shared_preferences_ohos \
+            url_launcher_ohos share_plus_ohos webview_flutter_ohos || true
+          flutter create --platforms ohos --org com.qingnovel .
+          flutter build hap --release --target-platform ohos-arm64 --no-pub --no-codesign
+          mkdir -p out
+          cp build/ohos/hap/*.hap "out/masiro-${GITHUB_REF_NAME}-harmonyos-unsigned.hap"
+
+      - uses: actions/upload-artifact@v4
+        if: steps.check.outputs.enabled == 'true'
+        with:
+          name: masiro-harmonyos
+          path: out/*.hap
+          retention-days: 14
+
+  # 把六个平台的产物汇总成一个 GitHub Release。
   # 之前只上传了 Actions artifacts，发布页永远是空的。
   publish:
     runs-on: ubuntu-latest
-    needs: [android, linux, windows, macos, ios]
+    needs: [android, linux, windows, macos, ios, harmonyos]
     # 1.0.0 之前只跑构建、不发布正式 Release
     if: startsWith(github.ref, 'refs/tags/v1.')
     permissions:
