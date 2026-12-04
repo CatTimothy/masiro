@@ -21,7 +21,7 @@ export default class EntryAbility extends FlutterAbility {
     channel.setMethodCallHandler({
       onMethodCall: (call: MethodCall, result: MethodResult) => {
         if (call.method === 'getCookies') {
-          const url = (call.arguments as string) ?? '';
+          const url = (call.argument as string) ?? '';
           webview.WebCookieManager.fetchCookie(url)
             .then((cookie: string) => {
               result.success(cookie ?? '');
