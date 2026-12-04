@@ -45,15 +45,17 @@ class _MobilePhoneLoginState extends State<MobilePhoneLogin> {
           ),
         ],
       ),
-      body: Stack(
-        children: [
-          WebViewWidget(controller: controller),
-          if (loadingPercentage < 100)
-            LinearProgressIndicator(
-              color: Colors.lightGreen,
-              value: loadingPercentage / 100.0,
-            ),
-        ],
+      body: SafeArea(
+        child: Stack(
+          children: [
+            WebViewWidget(controller: controller),
+            if (loadingPercentage < 100)
+              LinearProgressIndicator(
+                color: Colors.lightGreen,
+                value: loadingPercentage / 100.0,
+              ),
+          ],
+        ),
       ),
     );
   }

@@ -102,15 +102,23 @@ class _HomeScreenState extends State<HomeScreen> {
     }
     _signInChecked = true;
     final localizations = context.localizations();
-    if (!PreferencesRepository().autoSignIn) {
+    final prefs = PreferencesRepository();
+    if (!prefs.autoSignIn) {
+      return;
+    }
+    // 一天只尝试一次：即使某个账号失败，当天也不再重复请求/提示。
+    final today = DateTime.now().toIso8601String().substring(0, 10);
+    if (prefs.lastAutoSignInDate == today) {
       return;
     }
     // 以「每个账号今天是否已签到」为准，而不是只看日期标记，
     // 否则标记写过一次就再也不会真正签到了。
     if (!await getIt<UserRepository>().needSignInToday()) {
+      await prefs.setLastAutoSignInDate(today);
       localizations.alreadySignedIn.toast();
       return;
     }
+    await prefs.setLastAutoSignInDate(today);
     try {
       final count = await getIt<UserRepository>().signInAllAccounts();
       if (!mounted) {
