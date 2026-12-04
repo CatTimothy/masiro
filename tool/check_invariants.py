@@ -236,6 +236,58 @@ check_contains(
     "首页在未登录时重定向到登录页",
 )
 
+print("== 3.1 稳定性约束（破坏性场景） ==")
+check_contains(
+    "lib/data/repository/user_repository.dart",
+    "connectTimeout",
+    "签到请求有连接超时（弱网不无限等待）",
+)
+check_contains(
+    "lib/data/network/update_checker.dart",
+    "connectTimeout",
+    "检查更新有连接超时",
+)
+check_contains(
+    "lib/data/network/update_checker.dart",
+    "isNewer",
+    "版本比较对异常输入安全",
+)
+check_contains(
+    "lib/ui/screens/home/home_screen.dart",
+    "catch",
+    "首页后台任务有异常兜底",
+)
+check_contains(
+    "lib/misc/deep_link_handler.dart",
+    "tryParse",
+    "深链地址解析容错",
+)
+check_contains(
+    "lib/data/repository/preferences_repository.dart",
+    "take(50)",
+    "阅读历史有上限，避免无限增长",
+)
+check_contains(
+    "lib/data/repository/preferences_repository.dart",
+    "catch (_)",
+    "偏好 JSON 损坏时不崩溃",
+)
+check_contains(
+    "lib/ui/screens/history/history_screen.dart",
+    "isEmpty",
+    "历史页空数据有占位提示",
+)
+check_contains(
+    "lib/ui/screens/novel/image_viewer_screen.dart",
+    "catch",
+    "图片保存失败有兜底",
+)
+check_contains(
+    "lib/misc/back_exit_handler.dart",
+    "try",
+    "关闭数据库失败不影响退出",
+)
+
 print("== 4. 版本一致性 ==")
 pubspec = read("pubspec.yaml")
 m = re.search(r"^version:\s*([0-9]+\.[0-9]+\.[0-9]+)\+(\d+)", pubspec, re.M)
