@@ -355,8 +355,19 @@ class _LogsScreenState extends State<LogsScreen>
     if (text.isEmpty) {
       return;
     }
-    // 鸿蒙没有 share_plus 实现，直接走系统文件选择器保存，避免只剩剪贴板。
+    // 鸿蒙没有 share_plus 实现，改走 EntryAbility 里的系统分享面板。
     if (isOhos) {
+      try {
+        final ok = await _filesChannel.invokeMethod<bool>(
+          'shareText',
+          {'text': text},
+        );
+        if (ok == true) {
+          return;
+        }
+      } catch (_) {
+        // 分享面板不可用时退回保存。
+      }
       await _export();
       return;
     }
