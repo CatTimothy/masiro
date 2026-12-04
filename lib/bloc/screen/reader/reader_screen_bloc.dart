@@ -7,6 +7,8 @@ import 'package:masiro/data/network/failure_mapper.dart';
 import 'package:masiro/data/repository/app_configuration_repository.dart';
 import 'package:masiro/data/repository/masiro_repository.dart';
 import 'package:masiro/data/repository/model/chapter_detail.dart';
+import 'package:masiro/di/get_it.dart';
+import 'package:logger/logger.dart';
 import 'package:masiro/misc/constant.dart';
 import 'package:masiro/data/repository/model/chapter_record.dart';
 import 'package:masiro/data/repository/model/loading_status.dart';
@@ -63,7 +65,9 @@ class ReaderScreenBloc extends Bloc<ReaderScreenEvent, ReaderScreenState> {
           fontSize: appConfig.fontSize,
         ),
       );
-    } catch (e) {
+    } catch (e, stackTrace) {
+      // 阅读页失败时把真实原因写进日志，便于定位（之前只看得到「未知错误」）。
+      getIt<Logger>().e('阅读页加载失败', error: e, stackTrace: stackTrace);
       emit(ReaderScreenErrorState(failure: toFailure(e)));
     }
   }
