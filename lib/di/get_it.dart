@@ -73,7 +73,8 @@ Future<void> setupGetIt() async {
     for (final entity in entities) {
       final path = entity.path;
       final lower = path.toLowerCase();
-      if (entity is File && lower.contains('lock')) {
+      // 残锁会让 Isar 等 10 秒；旧版本的 dio_cache.isar 已不再使用，一并清掉。
+      if (entity is File && (lower.contains('lock') || lower.contains('dio_cache'))) {
         entity.deleteSync();
       }
     }

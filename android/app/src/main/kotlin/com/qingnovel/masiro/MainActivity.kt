@@ -137,7 +137,9 @@ class MainActivity : FlutterActivity() {
         channel.invokeMethod("onBack", null, object : MethodChannel.Result {
             override fun success(result: Any?) {
                 if (result == true) {
-                    finish()
+                    // 用 finishAndRemoveTask 让进程尽快结束，
+                    // 否则立刻重开时旧进程还持有 Isar 锁，新进程会白等 10 秒。
+                    finishAndRemoveTask()
                 }
             }
 

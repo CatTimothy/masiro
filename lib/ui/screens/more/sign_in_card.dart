@@ -33,8 +33,15 @@ class SignInCard extends StatelessWidget {
             leading: hasSignedIn
                 ? const Icon(Icons.lightbulb_rounded)
                 : const Icon(Icons.lightbulb_outline_rounded),
-            title: Text(
-              hasSignedIn ? localizations.hasSignedIn : localizations.signIn,
+            // 横屏两列时卡片变窄，标题强制单行，避免「今日已打/卡」换行。
+            title: FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerLeft,
+              child: Text(
+                hasSignedIn ? localizations.hasSignedIn : localizations.signIn,
+                maxLines: 1,
+                softWrap: false,
+              ),
             ),
           ),
         );
