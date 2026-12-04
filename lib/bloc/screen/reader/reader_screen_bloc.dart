@@ -7,6 +7,7 @@ import 'package:masiro/data/network/failure_mapper.dart';
 import 'package:masiro/data/repository/app_configuration_repository.dart';
 import 'package:masiro/data/repository/masiro_repository.dart';
 import 'package:masiro/data/repository/model/chapter_detail.dart';
+import 'package:masiro/misc/constant.dart';
 import 'package:masiro/data/repository/model/chapter_record.dart';
 import 'package:masiro/data/repository/model/loading_status.dart';
 import 'package:masiro/data/repository/model/read_position.dart';
@@ -47,8 +48,10 @@ class ReaderScreenBloc extends Bloc<ReaderScreenEvent, ReaderScreenState> {
         chapterId,
       );
       final currentUser = await userRepository.getCurrentUser();
+      // 鸿蒙上 currentUser 可能还没写入（JSON 存储首次启动），
+      // 用默认用户兜底，避免整页报「发生未知错误」。
       final chapterRecord = await novelRecordRepository.findChapterRecord(
-        currentUser!.userId,
+        currentUser?.userId ?? defaultUserId,
         chapterId,
         ReadingMode.scroll,
       );
