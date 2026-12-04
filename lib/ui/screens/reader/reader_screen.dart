@@ -131,7 +131,10 @@ class _ReaderScreenState extends State<ReaderScreen> {
     final loadingStatus = state.loadingStatus;
     final fontSize = state.fontSize;
 
-    if (loadingStatus.isLoading()) {
+    // 鸿蒙上出现过「请求成功但整页空白」的情况：内容元素为空时给出明确提示，
+    // 而不是留一块白屏让人无法判断。
+    final hasContent = chapterDetail.content.elements.isNotEmpty;
+    if (loadingStatus.isLoading() && !hasContent) {
       return const Center(
         child: SizedBox(
           width: 40,
@@ -160,6 +163,19 @@ class _ReaderScreenState extends State<ReaderScreen> {
       onPositionChange: (position) =>
           bloc.add(ReaderScreenPositionChanged(position: position)),
     );
+
+    if (!hasContent) {
+      return Center(
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Text(
+            context.localizations().errorParse,
+            textAlign: TextAlign.center,
+            style: Theme.of(context).textTheme.bodyLarge,
+          ),
+        ),
+      );
+    }
 
     final readerContent = paymentDetail ?? scrollReader;
 
