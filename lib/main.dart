@@ -41,6 +41,10 @@ Future<void> main() async {
     ),
   );
 
+  // 先渲染一个极简启动页：既是加载提示，也能证明 Flutter 引擎已经跑起来。
+  // 如果真机仍停留在系统白屏，说明问题在 EntryAbility / 引擎层，而不是 Dart 代码。
+  runApp(const BootstrapLoadingApp());
+
   final startupWatch = Stopwatch()..start();
   try {
     await setupGetIt();
@@ -133,6 +137,36 @@ class BootstrapErrorApp extends StatelessWidget {
                 ),
               ],
             ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+
+/// 启动过程中的占位页，避免真机出现纯白屏。
+class BootstrapLoadingApp extends StatelessWidget {
+  const BootstrapLoadingApp({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return const MaterialApp(
+      debugShowCheckedModeBanner: false,
+      home: Scaffold(
+        backgroundColor: Color(0xFFF3EFFA),
+        body: Center(
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              SizedBox(
+                width: 32,
+                height: 32,
+                child: CircularProgressIndicator(strokeWidth: 3),
+              ),
+              SizedBox(height: 16),
+              Text('真白萌 启动中…'),
+            ],
           ),
         ),
       ),
