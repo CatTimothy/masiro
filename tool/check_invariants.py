@@ -221,6 +221,11 @@ check_contains(
     "启动恢复分页开关默认关闭",
 )
 check_contains(
+    "lib/ui/screens/home/home_screen.dart",
+    "_sessionTabIndex",
+    "首页分页有会话内记忆（切走再回来保持）",
+)
+check_contains(
     "lib/main.dart",
     "RoutePath.login",
     "未登录时初始页面为登录页",

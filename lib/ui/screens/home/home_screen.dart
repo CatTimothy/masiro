@@ -50,6 +50,9 @@ class _HomeScreenState extends State<HomeScreen>
 
   HomeScreenBloc? _bloc;
   TabController? _tabController;
+
+  /// 本次运行中的首页分页下标（切到其它页面再回来时用它恢复）。
+  static int? _sessionTabIndex;
   int _tabIndex = 0;
   final _refreshControllers = <int, EasyRefreshController>{};
 
@@ -76,8 +79,11 @@ class _HomeScreenState extends State<HomeScreen>
     });
     homeReady = false;
     final prefs = PreferencesRepository();
-    // 是否在冷启动时回到上次的分页，由独立开关控制（默认关闭 → 从翻译开始）。
-    if (prefs.restoreHomeTabOnLaunch) {
+    // 1) 本次运行内：切到收藏/更多再回来，保持离开时的分页。
+    if (prefs.rememberHomeTab && _sessionTabIndex != null) {
+      _tabIndex = _sessionTabIndex!;
+    } else if (prefs.restoreHomeTabOnLaunch) {
+      // 2) 冷启动：由独立开关决定是否恢复上次关闭前的分页。
       _tabIndex = prefs.homeTabIndex;
     }
   }
@@ -286,6 +292,7 @@ class _HomeScreenState extends State<HomeScreen>
           return;
         }
         setState(() => _tabIndex = index);
+        _sessionTabIndex = index;
         PreferencesRepository().setHomeTabIndex(index);
       });
       _tabController = controller;
