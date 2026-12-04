@@ -96,8 +96,9 @@ class _NovelListState extends State<NovelList> {
           author: n.author,
           meta: n.lastUpdated,
           updatedAt: n.lastUpdatedTime ?? '',
-          titleMaxLines:
-              listGridColumns(MediaQuery.sizeOf(context).width) == 1 ? 2 : 1,
+          // 标题统一一行 + 省略号：大屏一行两张卡片时两行会挤爆，
+          // 手机端保持一行也更整齐。
+          titleMaxLines: 1,
           isCollected: _store.contains(n.id),
           onCollectPressed: () => _toggleCollect(n.id),
           onLongPress: () => _toggleCollect(n.id),

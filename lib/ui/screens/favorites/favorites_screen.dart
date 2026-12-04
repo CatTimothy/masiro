@@ -199,9 +199,8 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
                   author: n.author,
                   meta: n.lastUpdated,
                   updatedAt: n.lastUpdatedTime ?? '',
-                  titleMaxLines: listGridColumns(constraints.maxWidth) == 1
-                      ? 2
-                      : 1,
+                  // 与首页搜索结果保持一致：标题固定一行 + 省略号。
+                  titleMaxLines: 1,
                   onTap: () => _navigateToNovelDetailScreen(context, n),
                 );
               },

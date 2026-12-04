@@ -134,14 +134,7 @@ class _NavBarState extends State<NavBar> {
 
   Widget buildNavigationBar(BuildContext context) {
     final localizations = context.localizations();
-    // Scaffold.extendBody 后导航栏会贴到最底部，这里补上手势条高度，
-    // 让图标不被系统手势条压住，同时内容可以滚到手势条下面。
-    final bottomInset = MediaQuery.paddingOf(context).bottom;
-    return ColoredBox(
-      color: Theme.of(context).colorScheme.surface,
-      child: Padding(
-        padding: EdgeInsets.only(bottom: bottomInset),
-        child: NavigationBar(
+    return NavigationBar(
       onDestinationSelected: _onDestinationSelected,
       selectedIndex: _calculateSelectedIndex(context) ?? 0,
       destinations: [
@@ -161,8 +154,6 @@ class _NavBarState extends State<NavBar> {
           label: localizations.more,
         ),
       ],
-        ),
-      ),
     );
   }
 }

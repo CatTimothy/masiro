@@ -46,10 +46,7 @@ class _RouterOutletWithNavBarState extends State<RouterOutletWithNavBar> {
 
     shellContext = context;
     final wide = isDesktop || isWideLayout(context);
-    // extendBody：让页面内容延伸到手势条区域，而不是在手势条位置留一条
-    // 与页面背景不同的纯色块；导航栏自身再补上底部安全区高度。
     return Scaffold(
-      extendBody: true,
       bottomNavigationBar:
           isMobilePhone && !wide ? const NavBar() : null,
       body: wide
