@@ -5,6 +5,7 @@ import 'package:masiro/data/repository/user_repository.dart';
 import 'package:masiro/di/get_it.dart';
 import 'package:masiro/misc/back_exit_handler.dart';
 import 'package:masiro/misc/context.dart';
+import 'package:masiro/misc/platform.dart';
 import 'package:masiro/misc/router.dart';
 import 'package:masiro/misc/toast.dart';
 
@@ -15,6 +16,11 @@ GoRouter? deepLinkRouter;
 
 /// 处理桌面长按快捷方式（masiro://history 等）。
 Future<void> registerDeepLinkHandler() async {
+  // 桌面快捷方式只有 Android 侧实现了原生通道；鸿蒙等平台直接跳过，
+  // 否则 invokeMethod 会抛 MissingPluginException（日志里会显示为未捕获错误）。
+  if (!isAndroid) {
+    return;
+  }
   _channel.setMethodCallHandler((call) async {
     if (call.method == 'onDeepLink') {
       await _handle(call.arguments as String?);
@@ -22,8 +28,12 @@ Future<void> registerDeepLinkHandler() async {
   });
   // 冷启动：稍等路由器就绪再取初始链接。
   await Future<void>.delayed(const Duration(milliseconds: 600));
-  final initial = await _channel.invokeMethod<String>('getInitialLink');
-  await _handle(initial);
+  try {
+    final initial = await _channel.invokeMethod<String>('getInitialLink');
+    await _handle(initial);
+  } on MissingPluginException {
+    return;
+  }
 }
 
 Future<void> _handle(String? link) async {
