@@ -57,6 +57,7 @@
 - [x] macOS：未测试，无签名
 - [x] Android：支持
 - [x] iOS：未测试，无签名
+- [ ] HarmonyOS：暂不支持
 
 ## 致谢
 
