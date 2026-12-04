@@ -186,7 +186,11 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
               padding: const EdgeInsets.all(10),
               itemCount: novels.length,
               gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                crossAxisCount: listGridColumns(constraints.maxWidth),
+                // 与首页搜索结果保持完全一致：用窗口宽度算列数，
+                // 否则收藏页受外层约束影响会变成 1 列（卡片被放大）。
+                crossAxisCount: listGridColumns(
+                  MediaQuery.sizeOf(context).width,
+                ),
                 crossAxisSpacing: 8,
                 mainAxisSpacing: 8,
                 mainAxisExtent: 120,
