@@ -216,6 +216,11 @@ check_contains(
     "回到首页会通知刷新",
 )
 check_contains(
+    "lib/data/repository/preferences_repository.dart",
+    "?? false",
+    "启动恢复分页开关默认关闭",
+)
+check_contains(
     "lib/main.dart",
     "RoutePath.login",
     "未登录时初始页面为登录页",

@@ -163,5 +163,7 @@
   "noReleaseYet": "No release published yet",
   "doubleBackToExit": "Double back to exit",
   "doubleBackToExitDescription": "Press back twice quickly to exit the app",
-  "pressAgainToExit": "Press back again to exit"
+  "pressAgainToExit": "Press back again to exit",
+  "restoreHomeTabOnLaunch": "Restore last tab on launch",
+  "restoreHomeTabOnLaunchHint": "When off, the app always starts on the first tab"
 }

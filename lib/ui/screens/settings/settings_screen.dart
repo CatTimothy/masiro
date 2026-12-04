@@ -37,6 +37,7 @@ class SettingsScreen extends StatelessWidget {
             AutoSignInCard(),
             BackExitCard(),
             RememberHomeTabCard(),
+            RestoreHomeTabCard(),
             LanguageCard(),
             LogsCard(),
           ],

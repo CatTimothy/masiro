@@ -163,5 +163,7 @@
   "noReleaseYet": "暂未发布版本",
   "doubleBackToExit": "连按两次返回退出",
   "doubleBackToExitDescription": "开启后需连续按两次返回键才退出 App",
-  "pressAgainToExit": "再按一次返回退出"
+  "pressAgainToExit": "再按一次返回退出",
+  "restoreHomeTabOnLaunch": "启动时恢复上次分页",
+  "restoreHomeTabOnLaunchHint": "关闭时每次打开 App 都从「翻译」开始"
 }

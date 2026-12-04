@@ -86,6 +86,7 @@ class PreferencesRepository {
 
   static const _homeRefreshKey = 'home_refresh_minutes';
   static const _rememberHomeTabKey = 'remember_home_tab';
+  static const _restoreHomeTabOnLaunchKey = 'restore_home_tab_on_launch';
   static const _lastAutoSignInKey = 'last_auto_sign_in';
   static const _historyKey = 'reading_history';
   static const _autoSignInKey = 'auto_sign_in';
@@ -112,6 +113,14 @@ class PreferencesRepository {
 
   Future<void> setLastUpdateCheckDate(String date) async {
     await _prefs.setString('last_update_check', date);
+  }
+
+  /// 重新打开 App 时是否回到上次停留的分页（默认关闭，从第一个分页开始）。
+  bool get restoreHomeTabOnLaunch =>
+      _prefs.getBool(_restoreHomeTabOnLaunchKey) ?? false;
+
+  Future<void> setRestoreHomeTabOnLaunch(bool value) async {
+    await _prefs.setBool(_restoreHomeTabOnLaunchKey, value);
   }
 
   /// 是否启用自动签到（默认开启）。

@@ -116,3 +116,42 @@ class _RememberHomeTabCardState extends State<RememberHomeTabCard> {
     );
   }
 }
+
+/// 冷启动时是否恢复到上次停留的分页（默认关闭）。
+class RestoreHomeTabCard extends StatefulWidget {
+  const RestoreHomeTabCard({super.key});
+
+  @override
+  State<RestoreHomeTabCard> createState() => _RestoreHomeTabCardState();
+}
+
+class _RestoreHomeTabCardState extends State<RestoreHomeTabCard> {
+  bool _value = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _value = PreferencesRepository().restoreHomeTabOnLaunch;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final localizations = context.localizations();
+    return Card(
+      clipBehavior: Clip.hardEdge,
+      child: SwitchListTile(
+        secondary: const Icon(Icons.restore_rounded),
+        title: Text(localizations.restoreHomeTabOnLaunch),
+        subtitle: Text(localizations.restoreHomeTabOnLaunchHint),
+        value: _value,
+        onChanged: (value) async {
+          await PreferencesRepository().setRestoreHomeTabOnLaunch(value);
+          if (!mounted) {
+            return;
+          }
+          setState(() => _value = value);
+        },
+      ),
+    );
+  }
+}

@@ -76,7 +76,8 @@ class _HomeScreenState extends State<HomeScreen>
     });
     homeReady = false;
     final prefs = PreferencesRepository();
-    if (prefs.rememberHomeTab) {
+    // 是否在冷启动时回到上次的分页，由独立开关控制（默认关闭 → 从翻译开始）。
+    if (prefs.restoreHomeTabOnLaunch) {
       _tabIndex = prefs.homeTabIndex;
     }
   }
