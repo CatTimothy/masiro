@@ -6,7 +6,7 @@ import {
   MethodResult,
 } from '@ohos/flutter_ohos';
 import { webview } from '@kit.ArkWeb';
-import { Want, AbilityConstant } from '@kit.AbilityKit';
+import { Want, AbilityConstant, Configuration, ConfigurationConstant } from '@kit.AbilityKit';
 import { fileIo, picker } from '@kit.CoreFileKit';
 import { window } from '@kit.ArkUI';
 import systemShare from '@hms.collaboration.systemShare';
@@ -19,6 +19,41 @@ import { GeneratedPluginRegistrant } from '../plugins/GeneratedPluginRegistrant'
  */
 export default class EntryAbility extends FlutterAbility {
   private initialRoute: string = '';
+  private mainWindowStage?: window.WindowStage;
+
+  /** 当前系统是否深色模式。 */
+  private isDarkMode(): boolean {
+    return this.context.config.colorMode === ConfigurationConstant.ColorMode.COLOR_MODE_DARK;
+  }
+
+  /**
+   * 把窗口底色设成与开屏一致的深浅色。
+   * Flutter 引擎首帧绘制前，窗口是空白的；不设置就会在夜间模式下闪一下白。
+   */
+  private applyWindowBackground(windowStage: window.WindowStage): void {
+    this.mainWindowStage = windowStage;
+    windowStage.getMainWindow().then((mainWindow: window.Window) => {
+      mainWindow.setWindowBackgroundColor(this.isDarkMode() ? '#121212' : '#FFFFFF');
+    }).catch(() => {
+      // 拿不到主窗口时忽略：不影响功能。
+    });
+  }
+
+  onWindowStageCreate(windowStage: window.WindowStage): void {
+    this.applyWindowBackground(windowStage);
+    super.onWindowStageCreate(windowStage);
+    // 页面加载完成后再设一次，覆盖引擎初始化期间可能的重置。
+    this.applyWindowBackground(windowStage);
+  }
+
+  onConfigurationUpdate(newConfig: Configuration): void {
+    super.onConfigurationUpdate(newConfig);
+    // 深色/浅色切换时同步窗口底色，避免下次进入仍是旧颜色。
+    if (this.mainWindowStage !== undefined) {
+      this.applyWindowBackground(this.mainWindowStage);
+    }
+  }
+
   private shortcutChannel: MethodChannel | null = null;
 
   onCreate(want: Want, launchParam: AbilityConstant.LaunchParam): void {
