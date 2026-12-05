@@ -87,6 +87,11 @@ class _NovelScreenState extends State<NovelScreen> {
     final localizations = context.localizations();
 
     return AppBar(
+      // 详情页滚动时不要让顶栏变色（与阅读页保持一致）：
+      // Material 3 默认会在内容滚到下方时叠加 surfaceTint，导致顶栏变深、
+      // 而 SafeArea 区域颜色不变，出现一条割裂的色差。
+      scrolledUnderElevation: 0,
+      surfaceTintColor: Colors.transparent,
       leading: IconButton(
         onPressed: () => _backToPrevScreen(context),
         icon: const Icon(Icons.arrow_back_rounded),

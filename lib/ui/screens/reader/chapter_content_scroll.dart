@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 import 'package:masiro/data/repository/model/chapter_detail.dart';
 import 'package:masiro/data/repository/model/read_position.dart';
 import 'package:masiro/misc/helper.dart';
 import 'package:masiro/misc/platform.dart';
 import 'package:masiro/misc/render.dart';
+import 'package:masiro/misc/router.dart';
 import 'package:masiro/ui/widgets/cached_image.dart';
 import 'package:scrollable_positioned_list/scrollable_positioned_list.dart';
 
@@ -28,6 +30,22 @@ class ChapterContentScroll extends StatefulWidget {
 }
 
 class _ChapterContentScrollState extends State<ChapterContentScroll> {
+  /// 点击正文图片：全屏查看（复用详情页封面的查看器，带返回/下载/黑底）。
+  Widget _buildImage(BuildContext context, ImageContent image, Size windowSize) {
+    return GestureDetector(
+      onTap: () => context.push(
+        RoutePath.imageViewer,
+        extra: {'url': image.src},
+      ),
+      child: CachedImage(
+        url: image.src,
+        width: windowSize.width,
+        height: windowSize.height,
+        fit: BoxFit.contain,
+      ),
+    );
+  }
+
   late final ItemScrollController itemScrollController;
   late final ItemPositionsListener itemPositionsListener;
 
@@ -92,12 +110,7 @@ class _ChapterContentScrollState extends State<ChapterContentScroll> {
           final e = elements[index];
           return switch (e) {
             TextContent() => Text(e.text, style: style),
-            ImageContent() => CachedImage(
-                url: e.src,
-                width: windowSize.width,
-                height: windowSize.height,
-                fit: BoxFit.contain,
-              )
+            ImageContent() => _buildImage(context, e, windowSize)
           };
         },
       );
@@ -114,12 +127,7 @@ class _ChapterContentScrollState extends State<ChapterContentScroll> {
         final e = elements[index];
         return switch (e) {
           TextContent() => Text(e.text, style: style),
-          ImageContent() => CachedImage(
-              url: e.src,
-              width: windowSize.width,
-              height: windowSize.height,
-              fit: BoxFit.contain,
-            )
+          ImageContent() => _buildImage(context, e, windowSize)
         };
       },
     );

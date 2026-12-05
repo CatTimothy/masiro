@@ -265,6 +265,10 @@ class AppLocalizationsZh extends AppLocalizations {
   String get switchAccounts => '切换账号';
 
   @override
+  @override
+  String get deleteAccount => '删除账号';
+
+  @override
   String get addAnAccount => '添加账号';
 
   @override

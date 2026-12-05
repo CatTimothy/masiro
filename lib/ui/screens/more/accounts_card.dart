@@ -74,7 +74,43 @@ class _AccountsDialogState extends State<_AccountsDialog> {
               return ListTile(
                 title: Text(user.userName),
                 subtitle: Text(user.userId.toString()),
-                trailing: isActive ? activeIcon : null,
+                trailing: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    if (isActive) activeIcon,
+                    IconButton(
+                      tooltip: localizations.deleteAccount,
+                      icon: const Icon(Icons.delete_outline_rounded),
+                      onPressed: () async {
+                        final confirmed = await showDialog<bool>(
+                          context: context,
+                          builder: (dialogContext) => AlertDialog(
+                            title: Text(localizations.deleteAccount),
+                            content: Text(user.userName),
+                            actions: [
+                              TextButton(
+                                onPressed: () =>
+                                    Navigator.of(dialogContext).pop(false),
+                                child: Text(localizations.cancel),
+                              ),
+                              TextButton(
+                                onPressed: () =>
+                                    Navigator.of(dialogContext).pop(true),
+                                child: Text(localizations.deleteAccount),
+                              ),
+                            ],
+                          ),
+                        );
+                        if (confirmed != true) {
+                          return;
+                        }
+                        await userBloc.deleteUser(user.userId);
+                        settingsScreenBloc
+                            .add(SettingsScreenProfileRequested());
+                      },
+                    ),
+                  ],
+                ),
                 onTap: () async {
                   await userBloc.switchCurrentUser(user.userId);
                   // 等 cookie jar 落位后再拉资料，否则可能仍带旧账号 cookie。

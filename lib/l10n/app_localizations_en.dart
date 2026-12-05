@@ -269,6 +269,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get switchAccounts => 'Switch account';
 
   @override
+  @override
+  String get deleteAccount => 'Delete account';
+
+  @override
   String get addAnAccount => 'Add account';
 
   @override

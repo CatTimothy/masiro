@@ -42,6 +42,17 @@ class _MobilePhoneLoginState extends State<MobilePhoneLogin> {
     final localizations = context.localizations();
     return Scaffold(
       appBar: AppBar(
+        leading: IconButton(
+          // 「添加账号」进来时也必须有退出入口，否则只能停在这个登录页。
+          onPressed: () {
+            if (context.canPop()) {
+              context.pop();
+            } else {
+              context.go(RoutePath.home);
+            }
+          },
+          icon: const Icon(Icons.close_rounded),
+        ),
         title: Text(localizations.login),
         actions: [
           IconButton(

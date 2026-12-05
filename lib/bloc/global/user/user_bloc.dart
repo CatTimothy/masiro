@@ -111,6 +111,20 @@ class UserBloc extends Bloc<UserEvent, UserState> {
     }
   }
 
+  /// 删除某个账号（含它保存的 cookie）。
+  /// 删的是当前账号时会自动切到列表里的其它账号；没有其它账号则回到未登录。
+  Future<bool> deleteUser(int userId) async {
+    final isCurrent = state.currentUser?.userId == userId;
+    if (isCurrent) {
+      return logout();
+    }
+    await _userRepository.deleteUser(userId);
+    _favoritesRepository.setNeedsRefresh(true);
+    _profileRepository.setNeedsRefresh(true);
+    add(UserInitialized());
+    return false;
+  }
+
   Future<void> switchCurrentUser(int userId) async {
     if (userId == state.currentUser?.userId) {
       return;

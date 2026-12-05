@@ -606,6 +606,12 @@ abstract class AppLocalizations {
   /// **'添加账号'**
   String get addAnAccount;
 
+  /// No description provided for @deleteAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete account'**
+  String get deleteAccount;
+
   /// No description provided for @novelComments.
   ///
   /// In zh, this message translates to:
