@@ -1,0 +1,9 @@
+name: Debug · HarmonyOS
+
+# 单独打一个平台的调试包（带日志页调试菜单），不发布 Release。
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    uses: ./.github/workflows/_build-harmonyos-debug.yml

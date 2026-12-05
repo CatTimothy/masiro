@@ -1,4 +1,4 @@
-name: gen-ohos
+name: Tools · 生成 ohos 工程
 
 # 手动触发：用 OHOS 版 Flutter 生成 ohos/ 平台目录，产物以 artifact 形式下载后提交。
 # 主工程需要把 ohos/ 纳入仓库，才能在里面加原生桥接（如读取 WebView cookie）。

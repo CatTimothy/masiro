@@ -1,4 +1,4 @@
-name: release
+name: Release · 正式发版（全平台）
 
 # 打 tag 或手动触发时，构建五个平台的产物。
 # macOS / iOS 为**未签名**版本：macOS 可本地运行但会被 Gatekeeper 提示；

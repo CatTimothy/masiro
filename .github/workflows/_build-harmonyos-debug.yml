@@ -1,0 +1,82 @@
+name: _build-harmonyos-debug
+
+# 可被其它工作流复用的鸿蒙调试构建。
+# 需要 DevEco 命令行工具：优先用 Secret，缺失时用内置兜底地址。
+on:
+  workflow_call:
+    inputs:
+      artifact_name:
+        required: false
+        type: string
+        default: masiro-debug-harmonyos
+
+env:
+  FLUTTER_OHOS_TAG: '3.44.9+ohos-1.0.0-beta'
+  FLUTTER_OHOS_COMMIT: '744cbb4f08e577787774c04033cc19a9d318d0d2'
+  DEBUG_DEFINE: '--dart-define=MASIRO_DEBUG_TOOLS=true'
+  DEVECO_FALLBACK_URL: 'https://contentcenter-vali-drcn.dbankcdn.cn/pvt_2/DeveloperAlliance_package_901_9/89/v3/sAdl3pZRRbSxQN9YUI3cyA/commandline-tools-linux-x64-26.0.0.865.zip?HW-CC-KV=V1&HW-CC-Date=20261204T074846Z&HW-CC-Expire=315360000&HW-CC-Sign=4BEFE9FC8FE6E8C3D80B1252122D488B267D92B52C44B95CB88130E674E44A10'
+
+jobs:
+  build:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+      - name: 安装基础依赖
+        run: |
+          sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc
+          sudo apt-get update -qq
+          sudo apt-get install -y libgl1-mesa-dev ninja-build unzip
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: 下载华为命令行工具
+        env:
+          DEVECO_URL: ${{ secrets.DEVECO_COMMAND_LINE_TOOLS_URL }}
+        run: |
+          set -euo pipefail
+          url=$(printf '%s' "${DEVECO_URL:-}" | tr -d '\r\n')
+          if [ -z "$url" ]; then url="$DEVECO_FALLBACK_URL"; fi
+          echo "::add-mask::$url"
+          curl -fL --retry 3 -o "$RUNNER_TEMP/cli.zip" "$url"
+          unzip -q "$RUNNER_TEMP/cli.zip" -d "$RUNNER_TEMP/deveco"
+          cli=$(find "$RUNNER_TEMP/deveco" -maxdepth 2 -name 'command-line-tools' -type d | head -1)
+          echo "DEVECO_STUDIO=$cli" >> "$GITHUB_ENV"
+          echo "DEVECO_SDK_HOME=$cli/sdk" >> "$GITHUB_ENV"
+          echo "$cli/bin" >> "$GITHUB_PATH"
+      - name: 获取 Flutter OH SDK
+        run: |
+          set -euo pipefail
+          sdk="$RUNNER_TEMP/flutter-ohos"
+          git init "$sdk"
+          git -C "$sdk" remote add origin https://gitcode.com/CPF-Flutter/flutter_flutter.git
+          git -C "$sdk" fetch --depth 1 origin tag "$FLUTTER_OHOS_TAG"
+          git -C "$sdk" checkout --detach "$FLUTTER_OHOS_COMMIT"
+          echo "FLUTTER_OHOS_SDK=$sdk" >> "$GITHUB_ENV"
+          echo "$sdk/bin" >> "$GITHUB_PATH"
+      - name: 构建 HAP
+        run: |
+          set -euo pipefail
+          flutter pub get
+          cp pubspec.yaml /tmp/pubspec.keep
+          python3 tool/add_ohos_deps.py --without-webview
+          flutter pub get || cp /tmp/pubspec.keep pubspec.yaml
+          cp pubspec.yaml /tmp/pubspec.keep2
+          python3 tool/add_ohos_deps.py
+          flutter pub get || cp /tmp/pubspec.keep2 pubspec.yaml
+          flutter pub get
+          if [ ! -d ohos ]; then
+            flutter create --platforms ohos --org com.qingnovel .
+          fi
+          flutter build hap --release ${{ env.DEBUG_DEFINE }} --target-platform ohos-arm64 --no-codesign
+          mkdir -p out
+          cp build/ohos/hap/*.hap "out/masiro-debug-harmonyos-unsigned.hap"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ inputs.artifact_name }}
+          path: out/*.hap
+          retention-days: 14

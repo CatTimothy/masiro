@@ -1,4 +1,4 @@
-name: harmonyos-spike
+name: Tools · 鸿蒙构建自检
 
 # 鸿蒙（HarmonyOS NEXT）工具链验证。
 # 目标：在 CI 里用 CPF-Flutter + 华为命令行工具构建出 unsigned HAP，

@@ -1,0 +1,38 @@
+name: _build-windows-debug
+
+on:
+  workflow_call:
+    inputs:
+      artifact_name:
+        required: false
+        type: string
+        default: masiro-debug-windows
+
+env:
+  FLUTTER_VERSION: '3.29.0'
+  DEBUG_DEFINE: '--dart-define=MASIRO_DEBUG_TOOLS=true'
+
+jobs:
+  build:
+    runs-on: windows-2022
+    steps:
+      - uses: actions/checkout@v4
+      - name: 安装 VS2019 C++ 生成器
+        run: choco install -y visualstudio2019buildtools --package-parameters "--add Microsoft.VisualStudio.Workload.VCTools --includeRecommended --quiet --wait --norestart"
+        timeout-minutes: 40
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - run: flutter gen-l10n
+      - run: flutter build windows --release ${{ env.DEBUG_DEFINE }}
+      - run: |
+          Compress-Archive -Path build/windows/x64/runner/Release/* `
+            -DestinationPath "$env:RUNNER_TEMP/masiro-debug-windows.zip"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ inputs.artifact_name }}
+          path: ${{ runner.temp }}/masiro-debug-windows.zip
+          retention-days: 14

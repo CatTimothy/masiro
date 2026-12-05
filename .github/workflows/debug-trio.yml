@@ -1,0 +1,13 @@
+name: Debug · Windows + Android + HarmonyOS
+
+# 一次打出三个主力平台的调试包（带日志页调试菜单），不发布 Release。
+on:
+  workflow_dispatch:
+
+jobs:
+  android:
+    uses: ./.github/workflows/_build-android-debug.yml
+  windows:
+    uses: ./.github/workflows/_build-windows-debug.yml
+  harmonyos:
+    uses: ./.github/workflows/_build-harmonyos-debug.yml

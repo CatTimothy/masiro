@@ -1,0 +1,55 @@
+name: _build-desktop-debug
+
+# Linux / macOS / iOS 的调试构建，供「全部平台」复用。
+on:
+  workflow_call:
+    inputs:
+      target:
+        required: true
+        type: string   # linux | macos | ios
+      artifact_name:
+        required: true
+        type: string
+
+env:
+  FLUTTER_VERSION: '3.29.0'
+  DEBUG_DEFINE: '--dart-define=MASIRO_DEBUG_TOOLS=true'
+
+jobs:
+  build:
+    runs-on: ${{ inputs.target == 'linux' && 'ubuntu-latest' || 'macos-latest' }}
+    steps:
+      - uses: actions/checkout@v4
+      - if: inputs.target == 'linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y clang cmake ninja-build pkg-config libgtk-3-dev liblzma-dev libstdc++-12-dev
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - run: flutter gen-l10n
+      - if: inputs.target == 'linux'
+        run: |
+          flutter build linux --release ${{ env.DEBUG_DEFINE }}
+          cd build/linux/x64/release/bundle
+          zip -qry "$RUNNER_TEMP/masiro-debug-linux.zip" .
+      - if: inputs.target == 'macos'
+        run: |
+          flutter build macos --release ${{ env.DEBUG_DEFINE }}
+          cd build/macos/Build/Products/Release
+          zip -qry "$RUNNER_TEMP/masiro-debug-macos.zip" masiro.app
+      - if: inputs.target == 'ios'
+        run: |
+          flutter build ios --release ${{ env.DEBUG_DEFINE }} --no-codesign
+          cd build/ios/iphoneos
+          mkdir -p Payload
+          cp -R Runner.app Payload/
+          zip -qry "$RUNNER_TEMP/masiro-debug-ios-unsigned.ipa" Payload
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ inputs.artifact_name }}
+          path: ${{ runner.temp }}/masiro-debug-*
+          retention-days: 14

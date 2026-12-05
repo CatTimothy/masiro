@@ -290,8 +290,8 @@ check_contains(
 
 check_contains(
     "lib/misc/debug_tools.dart",
-    "showDebugTools = kDebugMode",
-    "调试工具仅在 debug 包可见",
+    "kDebugMode || bool.fromEnvironment('MASIRO_DEBUG_TOOLS')",
+    "调试工具仅 debug 包或显式开启时可见",
 )
 check_file_exists("README.md", "README 存在")
 check_file_exists("docs/release-notes-1.0.0.md", "1.0.0 发布说明存在")

@@ -1,4 +1,4 @@
-name: regen-di
+name: Tools · 重新生成注入代码
 
 # 手动触发：重新生成 injectable 的依赖注入配置。
 # DAO 构造函数改动后需要重跑 build_runner；本机没有 Flutter，所以借 CI 生成，
