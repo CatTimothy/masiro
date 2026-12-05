@@ -195,7 +195,7 @@ abstract class AppLocalizations {
   /// No description provided for @originalBook.
   ///
   /// In zh, this message translates to:
-  /// **'原作'**
+  /// **'原创'**
   String get originalBook;
 
   /// No description provided for @lastUpdated.
@@ -459,7 +459,7 @@ abstract class AppLocalizations {
   /// No description provided for @hasSignedIn.
   ///
   /// In zh, this message translates to:
-  /// **'已签到'**
+  /// **'今日已打卡'**
   String get hasSignedIn;
 
   /// No description provided for @license.
@@ -600,17 +600,17 @@ abstract class AppLocalizations {
   /// **'切换账号'**
   String get switchAccounts;
 
+  /// No description provided for @deleteAccount.
+  ///
+  /// In zh, this message translates to:
+  /// **'删除账号'**
+  String get deleteAccount;
+
   /// No description provided for @addAnAccount.
   ///
   /// In zh, this message translates to:
   /// **'添加账号'**
   String get addAnAccount;
-
-  /// No description provided for @deleteAccount.
-  ///
-  /// In en, this message translates to:
-  /// **'Delete account'**
-  String get deleteAccount;
 
   /// No description provided for @novelComments.
   ///
@@ -831,8 +831,20 @@ abstract class AppLocalizations {
   /// No description provided for @translatedWork.
   ///
   /// In zh, this message translates to:
-  /// **'译作'**
+  /// **'翻译'**
   String get translatedWork;
+
+  /// No description provided for @sortBy.
+  ///
+  /// In zh, this message translates to:
+  /// **'排序'**
+  String get sortBy;
+
+  /// No description provided for @tagFilter.
+  ///
+  /// In zh, this message translates to:
+  /// **'标签'**
+  String get tagFilter;
 
   /// No description provided for @dumpFilterForm.
   ///
@@ -840,11 +852,263 @@ abstract class AppLocalizations {
   /// **'抓取筛选表单（调试）'**
   String get dumpFilterForm;
 
+  /// No description provided for @dumpRecentUpdates.
+  ///
+  /// In zh, this message translates to:
+  /// **'抓取最近更新（调试）'**
+  String get dumpRecentUpdates;
+
   /// No description provided for @dumpFilterFormDone.
   ///
   /// In zh, this message translates to:
-  /// **'已抓取 {count} 个字段，见日志'**
+  /// **'已抓取 {count} 项，见日志'**
   String dumpFilterFormDone(Object count);
+
+  /// No description provided for @dumpHomeSections.
+  ///
+  /// In zh, this message translates to:
+  /// **'抓取首页板块（调试）'**
+  String get dumpHomeSections;
+
+  /// No description provided for @announcement.
+  ///
+  /// In zh, this message translates to:
+  /// **'公告'**
+  String get announcement;
+
+  /// No description provided for @novelRecommendation.
+  ///
+  /// In zh, this message translates to:
+  /// **'小说推荐'**
+  String get novelRecommendation;
+
+  /// No description provided for @searchHistory.
+  ///
+  /// In zh, this message translates to:
+  /// **'搜索历史'**
+  String get searchHistory;
+
+  /// No description provided for @clearAll.
+  ///
+  /// In zh, this message translates to:
+  /// **'全部清空'**
+  String get clearAll;
+
+  /// No description provided for @seeMore.
+  ///
+  /// In zh, this message translates to:
+  /// **'查看更多'**
+  String get seeMore;
+
+  /// No description provided for @forumRecommendation.
+  ///
+  /// In zh, this message translates to:
+  /// **'论坛推荐'**
+  String get forumRecommendation;
+
+  /// No description provided for @dumpCollectProbe.
+  ///
+  /// In zh, this message translates to:
+  /// **'抓取收藏/随机接口（调试）'**
+  String get dumpCollectProbe;
+
+  /// No description provided for @dumpProbe.
+  ///
+  /// In zh, this message translates to:
+  /// **'安全探测接口（调试）'**
+  String get dumpProbe;
+
+  /// No description provided for @randomRecommendation.
+  ///
+  /// In zh, this message translates to:
+  /// **'随机推荐'**
+  String get randomRecommendation;
+
+  /// No description provided for @refresh.
+  ///
+  /// In zh, this message translates to:
+  /// **'刷新'**
+  String get refresh;
+
+  /// No description provided for @dumpCollectForm.
+  ///
+  /// In zh, this message translates to:
+  /// **'抓取收藏按钮结构（调试）'**
+  String get dumpCollectForm;
+
+  /// No description provided for @operationFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'操作失败，请重试'**
+  String get operationFailed;
+
+  /// No description provided for @homeRefreshInterval.
+  ///
+  /// In zh, this message translates to:
+  /// **'首页刷新频率'**
+  String get homeRefreshInterval;
+
+  /// No description provided for @never.
+  ///
+  /// In zh, this message translates to:
+  /// **'不刷新'**
+  String get never;
+
+  /// No description provided for @immediately.
+  ///
+  /// In zh, this message translates to:
+  /// **'立刻刷新'**
+  String get immediately;
+
+  /// No description provided for @everyMinutes.
+  ///
+  /// In zh, this message translates to:
+  /// **'隔{minutes}分钟'**
+  String everyMinutes(Object minutes);
+
+  /// No description provided for @saved.
+  ///
+  /// In zh, this message translates to:
+  /// **'已保存'**
+  String get saved;
+
+  /// No description provided for @refreshed.
+  ///
+  /// In zh, this message translates to:
+  /// **'已刷新'**
+  String get refreshed;
+
+  /// No description provided for @rememberHomeTab.
+  ///
+  /// In zh, this message translates to:
+  /// **'记住首页子页面'**
+  String get rememberHomeTab;
+
+  /// No description provided for @rememberHomeTabHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'切回首页时停留在上次的分页'**
+  String get rememberHomeTabHint;
+
+  /// No description provided for @continueReading.
+  ///
+  /// In zh, this message translates to:
+  /// **'上次读到'**
+  String get continueReading;
+
+  /// No description provided for @autoSignInDone.
+  ///
+  /// In zh, this message translates to:
+  /// **'已自动签到 {count} 个账号'**
+  String autoSignInDone(Object count);
+
+  /// No description provided for @alreadySignedIn.
+  ///
+  /// In zh, this message translates to:
+  /// **'今日已打卡'**
+  String get alreadySignedIn;
+
+  /// No description provided for @signInNothingToDo.
+  ///
+  /// In zh, this message translates to:
+  /// **'没有可签到的账号'**
+  String get signInNothingToDo;
+
+  /// No description provided for @history.
+  ///
+  /// In zh, this message translates to:
+  /// **'阅读历史'**
+  String get history;
+
+  /// No description provided for @clearHistory.
+  ///
+  /// In zh, this message translates to:
+  /// **'清空历史'**
+  String get clearHistory;
+
+  /// No description provided for @autoSignIn.
+  ///
+  /// In zh, this message translates to:
+  /// **'自动签到'**
+  String get autoSignIn;
+
+  /// No description provided for @autoSignInDescription.
+  ///
+  /// In zh, this message translates to:
+  /// **'每天首次打开时替所有已登录账号签到'**
+  String get autoSignInDescription;
+
+  /// No description provided for @checkUpdate.
+  ///
+  /// In zh, this message translates to:
+  /// **'检查版本更新'**
+  String get checkUpdate;
+
+  /// No description provided for @autoCheckUpdate.
+  ///
+  /// In zh, this message translates to:
+  /// **'自动检查更新'**
+  String get autoCheckUpdate;
+
+  /// No description provided for @updateAvailable.
+  ///
+  /// In zh, this message translates to:
+  /// **'发现新版本'**
+  String get updateAvailable;
+
+  /// No description provided for @newVersion.
+  ///
+  /// In zh, this message translates to:
+  /// **'新版本'**
+  String get newVersion;
+
+  /// No description provided for @download.
+  ///
+  /// In zh, this message translates to:
+  /// **'下载'**
+  String get download;
+
+  /// No description provided for @latestVersion.
+  ///
+  /// In zh, this message translates to:
+  /// **'已是最新版本'**
+  String get latestVersion;
+
+  /// No description provided for @noReleaseYet.
+  ///
+  /// In zh, this message translates to:
+  /// **'暂未发布版本'**
+  String get noReleaseYet;
+
+  /// No description provided for @doubleBackToExit.
+  ///
+  /// In zh, this message translates to:
+  /// **'连按两次返回退出'**
+  String get doubleBackToExit;
+
+  /// No description provided for @doubleBackToExitDescription.
+  ///
+  /// In zh, this message translates to:
+  /// **'开启后需连续按两次返回键才退出 App'**
+  String get doubleBackToExitDescription;
+
+  /// No description provided for @pressAgainToExit.
+  ///
+  /// In zh, this message translates to:
+  /// **'再按一次返回退出'**
+  String get pressAgainToExit;
+
+  /// No description provided for @restoreHomeTabOnLaunch.
+  ///
+  /// In zh, this message translates to:
+  /// **'启动时恢复上次分页'**
+  String get restoreHomeTabOnLaunch;
+
+  /// No description provided for @restoreHomeTabOnLaunchHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'关闭时每次打开 App 都从「翻译」开始'**
+  String get restoreHomeTabOnLaunchHint;
 }
 
 class _AppLocalizationsDelegate

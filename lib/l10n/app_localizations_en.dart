@@ -196,7 +196,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get signIn => 'Check in';
 
   @override
-  String get hasSignedIn => 'Checked in';
+  String get hasSignedIn => 'Checked in today';
 
   @override
   String get license => 'Open-source licenses';
@@ -251,7 +251,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get about => 'About';
 
   @override
-  String get currentVersion => 'Version';
+  String get currentVersion => 'Current version';
 
   @override
   String get projectHomepage => 'Project';
@@ -268,7 +268,6 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get switchAccounts => 'Switch account';
 
-  @override
   @override
   String get deleteAccount => 'Delete account';
 
@@ -391,13 +390,152 @@ class AppLocalizationsEn extends AppLocalizations {
   String get filterAll => 'All';
 
   @override
-  String get translatedWork => 'Translation';
+  String get translatedWork => 'Translated';
+
+  @override
+  String get sortBy => 'Sort by';
+
+  @override
+  String get tagFilter => 'Tags';
 
   @override
   String get dumpFilterForm => 'Dump filter form (debug)';
 
   @override
+  String get dumpRecentUpdates => 'Dump recent updates (debug)';
+
+  @override
   String dumpFilterFormDone(Object count) {
-    return 'Dumped $count fields, see logs';
+    return 'Dumped $count items, see logs';
   }
+
+  @override
+  String get dumpHomeSections => 'Dump home sections (debug)';
+
+  @override
+  String get announcement => 'Announcements';
+
+  @override
+  String get novelRecommendation => 'Recommendations';
+
+  @override
+  String get searchHistory => 'Search history';
+
+  @override
+  String get clearAll => 'Clear all';
+
+  @override
+  String get seeMore => 'See more';
+
+  @override
+  String get forumRecommendation => 'Forum picks';
+
+  @override
+  String get dumpCollectProbe => 'Dump collect/random endpoints (debug)';
+
+  @override
+  String get dumpProbe => 'Safe endpoint probe (debug)';
+
+  @override
+  String get randomRecommendation => 'Random';
+
+  @override
+  String get refresh => 'Refresh';
+
+  @override
+  String get dumpCollectForm => 'Dump collect form (debug)';
+
+  @override
+  String get operationFailed => 'Action failed, please retry';
+
+  @override
+  String get homeRefreshInterval => 'Home refresh interval';
+
+  @override
+  String get never => 'Never';
+
+  @override
+  String get immediately => 'Every time';
+
+  @override
+  String everyMinutes(Object minutes) {
+    return 'Every $minutes min';
+  }
+
+  @override
+  String get saved => 'Saved';
+
+  @override
+  String get refreshed => 'Refreshed';
+
+  @override
+  String get rememberHomeTab => 'Remember home tab';
+
+  @override
+  String get rememberHomeTabHint => 'Stay on the last sub-tab when returning';
+
+  @override
+  String get continueReading => 'Last read';
+
+  @override
+  String autoSignInDone(Object count) {
+    return 'Signed in $count accounts';
+  }
+
+  @override
+  String get alreadySignedIn => 'Already checked in today';
+
+  @override
+  String get signInNothingToDo => 'No account to sign in';
+
+  @override
+  String get history => 'Reading history';
+
+  @override
+  String get clearHistory => 'Clear history';
+
+  @override
+  String get autoSignIn => 'Auto sign-in';
+
+  @override
+  String get autoSignInDescription =>
+      'Sign in all logged-in accounts once per day';
+
+  @override
+  String get checkUpdate => 'Check for updates';
+
+  @override
+  String get autoCheckUpdate => 'Auto check for updates';
+
+  @override
+  String get updateAvailable => 'Update available';
+
+  @override
+  String get newVersion => 'New version';
+
+  @override
+  String get download => 'Download';
+
+  @override
+  String get latestVersion => 'You are on the latest version';
+
+  @override
+  String get noReleaseYet => 'No release published yet';
+
+  @override
+  String get doubleBackToExit => 'Double back to exit';
+
+  @override
+  String get doubleBackToExitDescription =>
+      'Press back twice quickly to exit the app';
+
+  @override
+  String get pressAgainToExit => 'Press back again to exit';
+
+  @override
+  String get restoreHomeTabOnLaunch => 'Restore last tab on launch';
+
+  @override
+  String get restoreHomeTabOnLaunchHint =>
+      'When off, the app always starts on the first tab';
 }

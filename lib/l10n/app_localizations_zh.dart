@@ -55,7 +55,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get status => '状态';
 
   @override
-  String get originalBook => '原作';
+  String get originalBook => '原创';
 
   @override
   String get lastUpdated => '最近更新';
@@ -193,7 +193,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get signIn => '签到';
 
   @override
-  String get hasSignedIn => '已签到';
+  String get hasSignedIn => '今日已打卡';
 
   @override
   String get license => '开源协议';
@@ -264,7 +264,6 @@ class AppLocalizationsZh extends AppLocalizations {
   @override
   String get switchAccounts => '切换账号';
 
-  @override
   @override
   String get deleteAccount => '删除账号';
 
@@ -386,15 +385,151 @@ class AppLocalizationsZh extends AppLocalizations {
   String get filterAll => '全部';
 
   @override
-  String get translatedWork => '译作';
+  String get translatedWork => '翻译';
+
+  @override
+  String get sortBy => '排序';
+
+  @override
+  String get tagFilter => '标签';
 
   @override
   String get dumpFilterForm => '抓取筛选表单（调试）';
 
   @override
+  String get dumpRecentUpdates => '抓取最近更新（调试）';
+
+  @override
   String dumpFilterFormDone(Object count) {
-    return '已抓取 $count 个字段，见日志';
+    return '已抓取 $count 项，见日志';
   }
+
+  @override
+  String get dumpHomeSections => '抓取首页板块（调试）';
+
+  @override
+  String get announcement => '公告';
+
+  @override
+  String get novelRecommendation => '小说推荐';
+
+  @override
+  String get searchHistory => '搜索历史';
+
+  @override
+  String get clearAll => '全部清空';
+
+  @override
+  String get seeMore => '查看更多';
+
+  @override
+  String get forumRecommendation => '论坛推荐';
+
+  @override
+  String get dumpCollectProbe => '抓取收藏/随机接口（调试）';
+
+  @override
+  String get dumpProbe => '安全探测接口（调试）';
+
+  @override
+  String get randomRecommendation => '随机推荐';
+
+  @override
+  String get refresh => '刷新';
+
+  @override
+  String get dumpCollectForm => '抓取收藏按钮结构（调试）';
+
+  @override
+  String get operationFailed => '操作失败，请重试';
+
+  @override
+  String get homeRefreshInterval => '首页刷新频率';
+
+  @override
+  String get never => '不刷新';
+
+  @override
+  String get immediately => '立刻刷新';
+
+  @override
+  String everyMinutes(Object minutes) {
+    return '隔$minutes分钟';
+  }
+
+  @override
+  String get saved => '已保存';
+
+  @override
+  String get refreshed => '已刷新';
+
+  @override
+  String get rememberHomeTab => '记住首页子页面';
+
+  @override
+  String get rememberHomeTabHint => '切回首页时停留在上次的分页';
+
+  @override
+  String get continueReading => '上次读到';
+
+  @override
+  String autoSignInDone(Object count) {
+    return '已自动签到 $count 个账号';
+  }
+
+  @override
+  String get alreadySignedIn => '今日已打卡';
+
+  @override
+  String get signInNothingToDo => '没有可签到的账号';
+
+  @override
+  String get history => '阅读历史';
+
+  @override
+  String get clearHistory => '清空历史';
+
+  @override
+  String get autoSignIn => '自动签到';
+
+  @override
+  String get autoSignInDescription => '每天首次打开时替所有已登录账号签到';
+
+  @override
+  String get checkUpdate => '检查版本更新';
+
+  @override
+  String get autoCheckUpdate => '自动检查更新';
+
+  @override
+  String get updateAvailable => '发现新版本';
+
+  @override
+  String get newVersion => '新版本';
+
+  @override
+  String get download => '下载';
+
+  @override
+  String get latestVersion => '已是最新版本';
+
+  @override
+  String get noReleaseYet => '暂未发布版本';
+
+  @override
+  String get doubleBackToExit => '连按两次返回退出';
+
+  @override
+  String get doubleBackToExitDescription => '开启后需连续按两次返回键才退出 App';
+
+  @override
+  String get pressAgainToExit => '再按一次返回退出';
+
+  @override
+  String get restoreHomeTabOnLaunch => '启动时恢复上次分页';
+
+  @override
+  String get restoreHomeTabOnLaunchHint => '关闭时每次打开 App 都从「翻译」开始';
 }
 
 /// The translations for Chinese, as used in Hong Kong, using the Han script (`zh_Hant_HK`).
@@ -448,7 +583,7 @@ class AppLocalizationsZhHantHk extends AppLocalizationsZh {
   String get status => '狀態';
 
   @override
-  String get originalBook => '原作';
+  String get originalBook => '原創';
 
   @override
   String get lastUpdated => '最近更新';
@@ -586,7 +721,7 @@ class AppLocalizationsZhHantHk extends AppLocalizationsZh {
   String get signIn => '簽到';
 
   @override
-  String get hasSignedIn => '已簽到';
+  String get hasSignedIn => '今日已打卡';
 
   @override
   String get license => '開源協議';
@@ -656,6 +791,9 @@ class AppLocalizationsZhHantHk extends AppLocalizationsZh {
 
   @override
   String get switchAccounts => '切換帳號';
+
+  @override
+  String get deleteAccount => '刪除帳號';
 
   @override
   String get addAnAccount => '新增帳號';
@@ -775,15 +913,151 @@ class AppLocalizationsZhHantHk extends AppLocalizationsZh {
   String get filterAll => '全部';
 
   @override
-  String get translatedWork => '譯作';
+  String get translatedWork => '翻譯';
+
+  @override
+  String get sortBy => '排序';
+
+  @override
+  String get tagFilter => '標籤';
 
   @override
   String get dumpFilterForm => '抓取篩選表單（除錯）';
 
   @override
+  String get dumpRecentUpdates => '抓取最近更新（除錯）';
+
+  @override
   String dumpFilterFormDone(Object count) {
-    return '已抓取 $count 個欄位，見日誌';
+    return '已抓取 $count 項，見日誌';
   }
+
+  @override
+  String get dumpHomeSections => '抓取首頁板塊（除錯）';
+
+  @override
+  String get announcement => '公告';
+
+  @override
+  String get novelRecommendation => '小說推薦';
+
+  @override
+  String get searchHistory => '搜尋歷史';
+
+  @override
+  String get clearAll => '全部清空';
+
+  @override
+  String get seeMore => '查看更多';
+
+  @override
+  String get forumRecommendation => '論壇推薦';
+
+  @override
+  String get dumpCollectProbe => '抓取收藏/隨機介面（除錯）';
+
+  @override
+  String get dumpProbe => '安全探測介面（除錯）';
+
+  @override
+  String get randomRecommendation => '隨機推薦';
+
+  @override
+  String get refresh => '刷新';
+
+  @override
+  String get dumpCollectForm => '抓取收藏按鈕結構（除錯）';
+
+  @override
+  String get operationFailed => '操作失敗，請重試';
+
+  @override
+  String get homeRefreshInterval => '首頁刷新頻率';
+
+  @override
+  String get never => '不重新整理';
+
+  @override
+  String get immediately => '立即重新整理';
+
+  @override
+  String everyMinutes(Object minutes) {
+    return '隔$minutes分鐘';
+  }
+
+  @override
+  String get saved => '已儲存';
+
+  @override
+  String get refreshed => '已重新整理';
+
+  @override
+  String get rememberHomeTab => '記住首頁子頁面';
+
+  @override
+  String get rememberHomeTabHint => '切回首頁時停留在上次的分頁';
+
+  @override
+  String get continueReading => '上次讀到';
+
+  @override
+  String autoSignInDone(Object count) {
+    return '已自動簽到 $count 個帳號';
+  }
+
+  @override
+  String get alreadySignedIn => '今日已打卡';
+
+  @override
+  String get signInNothingToDo => '沒有可簽到的帳號';
+
+  @override
+  String get history => '閱讀歷史';
+
+  @override
+  String get clearHistory => '清空歷史';
+
+  @override
+  String get autoSignIn => '自動簽到';
+
+  @override
+  String get autoSignInDescription => '每天首次開啟時替所有已登入帳號簽到';
+
+  @override
+  String get checkUpdate => '檢查版本更新';
+
+  @override
+  String get autoCheckUpdate => '自動檢查更新';
+
+  @override
+  String get updateAvailable => '發現新版本';
+
+  @override
+  String get newVersion => '新版本';
+
+  @override
+  String get download => '下載';
+
+  @override
+  String get latestVersion => '已是最新版本';
+
+  @override
+  String get noReleaseYet => '暫未發布版本';
+
+  @override
+  String get doubleBackToExit => '連按兩次返回退出';
+
+  @override
+  String get doubleBackToExitDescription => '開啟後需連續按兩次返回鍵才退出 App';
+
+  @override
+  String get pressAgainToExit => '再按一次返回退出';
+
+  @override
+  String get restoreHomeTabOnLaunch => '啟動時恢復上次分頁';
+
+  @override
+  String get restoreHomeTabOnLaunchHint => '關閉時每次開啟 App 都從「翻譯」開始';
 }
 
 /// The translations for Chinese, as used in Taiwan, using the Han script (`zh_Hant_TW`).
@@ -837,7 +1111,7 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
   String get status => '狀態';
 
   @override
-  String get originalBook => '原作';
+  String get originalBook => '原創';
 
   @override
   String get lastUpdated => '最近更新';
@@ -975,7 +1249,7 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
   String get signIn => '簽到';
 
   @override
-  String get hasSignedIn => '已簽到';
+  String get hasSignedIn => '今日已打卡';
 
   @override
   String get license => '開源協議';
@@ -1045,6 +1319,9 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
 
   @override
   String get switchAccounts => '切換帳號';
+
+  @override
+  String get deleteAccount => '刪除帳號';
 
   @override
   String get addAnAccount => '新增帳號';
@@ -1164,13 +1441,149 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
   String get filterAll => '全部';
 
   @override
-  String get translatedWork => '譯作';
+  String get translatedWork => '翻譯';
+
+  @override
+  String get sortBy => '排序';
+
+  @override
+  String get tagFilter => '標籤';
 
   @override
   String get dumpFilterForm => '抓取篩選表單（除錯）';
 
   @override
+  String get dumpRecentUpdates => '抓取最近更新（除錯）';
+
+  @override
   String dumpFilterFormDone(Object count) {
-    return '已抓取 $count 個欄位，見日誌';
+    return '已抓取 $count 項，見日誌';
   }
+
+  @override
+  String get dumpHomeSections => '抓取首頁板塊（除錯）';
+
+  @override
+  String get announcement => '公告';
+
+  @override
+  String get novelRecommendation => '小說推薦';
+
+  @override
+  String get searchHistory => '搜尋歷史';
+
+  @override
+  String get clearAll => '全部清空';
+
+  @override
+  String get seeMore => '查看更多';
+
+  @override
+  String get forumRecommendation => '論壇推薦';
+
+  @override
+  String get dumpCollectProbe => '抓取收藏/隨機介面（除錯）';
+
+  @override
+  String get dumpProbe => '安全探測介面（除錯）';
+
+  @override
+  String get randomRecommendation => '隨機推薦';
+
+  @override
+  String get refresh => '刷新';
+
+  @override
+  String get dumpCollectForm => '抓取收藏按鈕結構（除錯）';
+
+  @override
+  String get operationFailed => '操作失敗，請重試';
+
+  @override
+  String get homeRefreshInterval => '首頁刷新頻率';
+
+  @override
+  String get never => '不重新整理';
+
+  @override
+  String get immediately => '立即重新整理';
+
+  @override
+  String everyMinutes(Object minutes) {
+    return '隔$minutes分鐘';
+  }
+
+  @override
+  String get saved => '已儲存';
+
+  @override
+  String get refreshed => '已重新整理';
+
+  @override
+  String get rememberHomeTab => '記住首頁子頁面';
+
+  @override
+  String get rememberHomeTabHint => '切回首頁時停留在上次的分頁';
+
+  @override
+  String get continueReading => '上次讀到';
+
+  @override
+  String autoSignInDone(Object count) {
+    return '已自動簽到 $count 個帳號';
+  }
+
+  @override
+  String get alreadySignedIn => '今日已打卡';
+
+  @override
+  String get signInNothingToDo => '沒有可簽到的帳號';
+
+  @override
+  String get history => '閱讀歷史';
+
+  @override
+  String get clearHistory => '清空歷史';
+
+  @override
+  String get autoSignIn => '自動簽到';
+
+  @override
+  String get autoSignInDescription => '每天首次開啟時替所有已登入帳號簽到';
+
+  @override
+  String get checkUpdate => '檢查版本更新';
+
+  @override
+  String get autoCheckUpdate => '自動檢查更新';
+
+  @override
+  String get updateAvailable => '發現新版本';
+
+  @override
+  String get newVersion => '新版本';
+
+  @override
+  String get download => '下載';
+
+  @override
+  String get latestVersion => '已是最新版本';
+
+  @override
+  String get noReleaseYet => '暫未發布版本';
+
+  @override
+  String get doubleBackToExit => '連按兩次返回退出';
+
+  @override
+  String get doubleBackToExitDescription => '開啟後需連續按兩次返回鍵才退出 App';
+
+  @override
+  String get pressAgainToExit => '再按一次返回退出';
+
+  @override
+  String get restoreHomeTabOnLaunch => '啟動時恢復上次分頁';
+
+  @override
+  String get restoreHomeTabOnLaunchHint => '關閉時每次開啟 App 都從「翻譯」開始';
 }
