@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:masiro/data/repository/preferences_repository.dart';
 import 'package:masiro/misc/context.dart';
 import 'package:masiro/misc/router.dart';
+import 'package:masiro/misc/toast.dart';
 import 'package:masiro/ui/widgets/cached_image.dart';
 
 /// 本地阅读历史：只记录打开过的作品，便于快速回到详情页。
@@ -68,10 +69,22 @@ class _HistoryScreenState extends State<HistoryScreen> {
                       overflow: TextOverflow.ellipsis,
                     ),
                     trailing: const Icon(Icons.chevron_right_rounded),
-                    onTap: () => context.push(
-                      RoutePath.novel,
-                      extra: {'novelId': item['novelId']},
-                    ),
+                    onTap: () {
+                      // 历史里的 novelId 来自 JSON，可能是 int 也可能被序列化成字符串，
+                      // 统一转成 int，避免详情页拿到非法 id 后渲染空白。
+                      final rawId = item['novelId'];
+                      final novelId = rawId is int
+                          ? rawId
+                          : int.tryParse('$rawId');
+                      if (novelId == null) {
+                        context.localizations().errorUnknown.toast();
+                        return;
+                      }
+                      context.push(
+                        RoutePath.novel,
+                        extra: {'novelId': novelId},
+                      );
+                    },
                   ),
                 );
               },
