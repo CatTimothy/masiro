@@ -38,7 +38,7 @@ jobs:
 
   windows:
     if: inputs.target == 'windows' || inputs.target == 'both'
-    runs-on: windows-2019
+    runs-on: windows-2022
     steps:
       - uses: actions/checkout@v4
       - uses: subosito/flutter-action@v2
@@ -46,6 +46,9 @@ jobs:
           flutter-version: '3.29.0'
           channel: stable
           cache: true
+      - name: 安装 VS2019 C++ 生成器
+        run: choco install -y visualstudio2019buildtools --package-parameters "--add Microsoft.VisualStudio.Workload.VCTools --includeRecommended --quiet --wait --norestart"
+        timeout-minutes: 40
       - run: flutter pub get
       - run: flutter gen-l10n
       - run: flutter build windows --release
