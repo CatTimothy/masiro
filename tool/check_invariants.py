@@ -295,7 +295,7 @@ check_contains(
 )
 check_file_exists("README.md", "README 存在")
 check_file_exists("docs/release-notes-1.0.0.md", "1.0.0 发布说明存在")
-check_contains("README.md", "1.1.0 新增内容", "README 含 1.1.0 新增内容")
+check_contains("README.md", "### 支持平台", "README 含支持平台章节")
 check_contains(
     ".github/workflows/release.yaml",
     "split-per-abi",
