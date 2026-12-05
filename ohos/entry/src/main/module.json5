@@ -27,7 +27,7 @@
             "resource": "$profile:shortcuts_config"
           }
         ],
-        "startWindowIcon": "$media:icon_default",
+        "startWindowIcon": "$media:startup_placeholder",
         "startWindowBackground": "$color:start_window_background",
         "exported": true,
         "skills": [
