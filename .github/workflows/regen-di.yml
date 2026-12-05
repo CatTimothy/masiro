@@ -27,6 +27,7 @@ jobs:
       - run: flutter pub get
       - run: flutter gen-l10n
       - run: dart run build_runner build --delete-conflicting-outputs
+      - run: dart run flutter_launcher_icons
 
       - uses: actions/upload-artifact@v4
         with:
@@ -34,4 +35,6 @@ jobs:
           path: |
             lib/di/injectable.config.dart
             lib/**/*.g.dart
+            windows/runner/resources/app_icon.ico
+            macos/Runner/Assets.xcassets/**
           retention-days: 3
