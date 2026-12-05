@@ -28,12 +28,7 @@ Future<void> main() async {
     });
   }
 
-  // 只在鸿蒙上强制 edge-to-edge：Android 10 等老系统开启后，
-  // WebView 平台视图会停止重绘（表现为登录页 Cloudflare 验证圈卡住不动）。
-  // Android 保持系统默认行为，与 1.0.0 一致。
-  if (isOhos) {
-    await SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
-  }
+  await SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
   // 鸿蒙/Android 15 强制 edge-to-edge：手动把系统栏设为全透明，
   // 否则手势条区域会盖一层灰色遮罩。
   SystemChrome.setSystemUIOverlayStyle(
@@ -85,9 +80,7 @@ Future<void> main() async {
   // 首帧后再设置一次：部分平台（Android/鸿蒙）在首帧后会重置系统栏样式，
   // 导致底部手势条区域又变回纯色块。
   WidgetsBinding.instance.addPostFrameCallback((_) {
-    if (isOhos) {
-      SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
-    }
+    SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
     SystemChrome.setSystemUIOverlayStyle(
       const SystemUiOverlayStyle(
         statusBarColor: Colors.transparent,
