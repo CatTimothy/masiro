@@ -153,9 +153,7 @@ class BootstrapErrorApp extends StatelessWidget {
               ],
             ),
           ),
-            ),
-          );
-        },
+        ),
       ),
     );
   }
