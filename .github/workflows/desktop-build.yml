@@ -9,7 +9,7 @@ on:
         required: false
         default: 'windows'
         type: choice
-        options: [android, windows, linux, both]
+        options: [android, windows, linux, macos, ios, both]
 
 jobs:
   android:
@@ -75,6 +75,53 @@ jobs:
         with:
           name: masiro-windows
           path: build/windows/x64/runner/Release/
+          retention-days: 7
+
+  macos:
+    if: inputs.target == 'macos'
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.29.0'
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - run: flutter gen-l10n
+      - run: flutter build macos --release
+      - run: |
+          cd build/macos/Build/Products/Release
+          zip -qry "$RUNNER_TEMP/masiro-macos.zip" masiro.app
+      - uses: actions/upload-artifact@v4
+        with:
+          name: masiro-macos
+          path: ${{ runner.temp }}/masiro-macos.zip
+          retention-days: 7
+
+  ios:
+    if: inputs.target == 'ios'
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.29.0'
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - run: flutter gen-l10n
+      # 未签名产物：需要自备证书重签后才能装真机
+      - run: flutter build ios --release --no-codesign
+      - run: |
+          cd build/ios/iphoneos
+          mkdir -p Payload
+          cp -R Runner.app Payload/
+          zip -qry "$RUNNER_TEMP/masiro-ios-unsigned.ipa" Payload
+      - uses: actions/upload-artifact@v4
+        with:
+          name: masiro-ios
+          path: ${{ runner.temp }}/masiro-ios-unsigned.ipa
           retention-days: 7
 
   linux:
