@@ -7,6 +7,7 @@ import 'package:masiro/bloc/screen/favorites/favorites_screen_event.dart';
 import 'package:masiro/bloc/screen/favorites/favorites_screen_state.dart';
 import 'package:masiro/data/repository/model/novel.dart';
 import 'package:masiro/misc/context.dart';
+import 'package:masiro/misc/responsive.dart';
 import 'package:masiro/misc/router.dart';
 import 'package:masiro/ui/widgets/error_message.dart';
 import 'package:masiro/ui/widgets/novel_summary_card.dart';
@@ -91,21 +92,27 @@ class FavoritesSearchScreen extends StatelessWidget {
     if (novels.isEmpty) {
       return Center(child: Text(context.localizations().noContentMessage));
     }
+    // 与首页搜索结果保持一致的网格：同样的列数、卡片高度与单行标题。
     return EasyRefresh(
       onRefresh: () async {},
-      child: ListView.separated(
+      child: GridView.builder(
         padding: const EdgeInsets.all(10),
         itemCount: novels.length,
-        separatorBuilder: (_, __) => const SizedBox(height: 8),
+        gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+          crossAxisCount: listGridColumns(MediaQuery.sizeOf(context).width),
+          crossAxisSpacing: 8,
+          mainAxisSpacing: 8,
+          mainAxisExtent: 120,
+        ),
         itemBuilder: (context, index) {
           final n = novels[index];
           return NovelSummaryCard(
             title: n.title,
             coverImage: n.coverImg,
             author: n.author,
-            brief: n.brief,
             meta: n.lastUpdated,
             updatedAt: n.lastUpdatedTime ?? '',
+            titleMaxLines: 1,
             onTap: () => context.push('/novel', extra: {'novelId': n.id}),
           );
         },
