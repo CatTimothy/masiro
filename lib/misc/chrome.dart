@@ -14,28 +14,40 @@ Future<String?> findChrome() async {
 }
 
 Future<String?> findChromeOnWindows() async {
+  // 优先用注册表里 chrome.exe 的默认值（Path 常常是空字符串，不能直接用）。
   try {
     final result = await Process.run(
       'powershell',
       [
         '-NoProfile',
         '-Command',
-        r'Get-ItemProperty -Path Registry::"HKLM\Software\Microsoft\Windows\CurrentVersion\App Paths\chrome.exe" | Select-Object -ExpandProperty Path',
+        r"(Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\App Paths\chrome.exe' -ErrorAction SilentlyContinue).'(default)'",
       ],
       runInShell: true,
     );
-
-    if (result.exitCode == 0) {
-      final path = result.stdout.trim();
-      if (path.isNotEmpty) {
-        return path;
-      }
+    final path = result.stdout.toString().trim();
+    if (result.exitCode == 0 && path.isNotEmpty && File(path).existsSync()) {
+      return path;
     }
   } catch (e) {
-    // 探测失败是常见情况（未安装对应浏览器），只记录不抛出。
     stderr.writeln('chrome lookup failed: $e');
   }
 
+  // 常见安装位置（含 32 位、用户级安装与 Edge 兜底）。
+  final env = Platform.environment;
+  final candidates = <String>[
+    r'C:\Program Files\Google\Chrome\Application\chrome.exe',
+    r'C:\Program Files (x86)\Google\Chrome\Application\chrome.exe',
+    if (env['LOCALAPPDATA'] != null)
+      '${env['LOCALAPPDATA']}\\Google\\Chrome\\Application\\chrome.exe',
+    r'C:\Program Files\Microsoft\Edge\Application\msedge.exe',
+    r'C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe',
+  ];
+  for (final path in candidates) {
+    if (File(path).existsSync()) {
+      return path;
+    }
+  }
   return null;
 }
 
