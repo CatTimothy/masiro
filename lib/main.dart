@@ -153,7 +153,9 @@ class BootstrapErrorApp extends StatelessWidget {
               ],
             ),
           ),
-        ),
+            ),
+          );
+        },
       ),
     );
   }
@@ -166,25 +168,35 @@ class BootstrapLoadingApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const MaterialApp(
+    return MaterialApp(
       debugShowCheckedModeBanner: false,
-      home: Scaffold(
-        backgroundColor: Color(0xFFF3EFFA),
-        body: Center(
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              SizedBox(
-                width: 32,
-                height: 32,
-                child: CircularProgressIndicator(strokeWidth: 3),
+      home: Builder(
+        builder: (context) {
+          // 启动占位页也要跟随系统深浅色：
+          // 之前写死浅色底，夜间模式下会在开屏之后闪一下白/浅紫。
+          final isDark =
+              MediaQuery.platformBrightnessOf(context) == Brightness.dark;
+          return Scaffold(
+            backgroundColor:
+                isDark ? const Color(0xFF121212) : const Color(0xFFF3EFFA),
+            body: const Center(
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  SizedBox(
+                    width: 32,
+                    height: 32,
+                    child: CircularProgressIndicator(strokeWidth: 3),
+                  ),
+                  SizedBox(height: 16),
+                  Text('真白萌 启动中…'),
+                ],
               ),
-              SizedBox(height: 16),
-              Text('真白萌 启动中…'),
-            ],
-          ),
-        ),
+            ),
+          );
+        },
       ),
     );
   }
 }
+
