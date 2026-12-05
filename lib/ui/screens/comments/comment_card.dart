@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_widget_from_html_core/flutter_widget_from_html_core.dart';
 import 'package:masiro/data/repository/model/comment.dart';
+import 'package:masiro/misc/color_compat.dart';
 import 'package:masiro/misc/context.dart';
 import 'package:masiro/misc/toast.dart';
 import 'package:masiro/misc/url.dart';
@@ -76,7 +77,7 @@ class _CommentCardState extends State<CommentCard> {
                       customStylesBuilder: (element) {
                         if (element.localName == 'blockquote') {
                           final primary = colorScheme.primary;
-                          final color = '#${primary.toARGB32().toRadixString(16)}';
+                          final color = '#${colorToArgb32(primary).toRadixString(16)}';
                           return {
                             'border-left': '5px solid $color',
                             'margin': '0px',
