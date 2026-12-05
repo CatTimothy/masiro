@@ -9,9 +9,33 @@ on:
         required: false
         default: 'windows'
         type: choice
-        options: [windows, linux, both]
+        options: [android, windows, linux, both]
 
 jobs:
+  android:
+    if: inputs.target == 'android'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.29.0'
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - run: flutter gen-l10n
+      - run: flutter build apk --release --split-per-abi --no-tree-shake-icons
+      - run: flutter build apk --release --no-tree-shake-icons
+      - uses: actions/upload-artifact@v4
+        with:
+          name: masiro-android
+          path: build/app/outputs/flutter-apk/*.apk
+          retention-days: 7
+
   windows:
     if: inputs.target == 'windows' || inputs.target == 'both'
     runs-on: windows-latest
