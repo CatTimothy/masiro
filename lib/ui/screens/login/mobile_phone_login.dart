@@ -1,13 +1,18 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:path/path.dart' as p;
+import 'package:path_provider/path_provider.dart';
+import 'package:share_plus/share_plus.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:go_router/go_router.dart';
 import 'package:masiro/bloc/global/user/user_bloc.dart';
 import 'package:masiro/misc/context.dart';
 import 'package:masiro/misc/failure_message.dart';
+import 'package:masiro/misc/debug_tools.dart';
 import 'package:masiro/misc/platform.dart';
 import 'package:masiro/misc/router.dart';
 import 'package:masiro/misc/toast.dart';
@@ -83,6 +88,12 @@ class _MobilePhoneLoginState extends State<MobilePhoneLogin> {
         ),
         title: Text(localizations.login),
         actions: [
+          if (showDebugTools)
+            IconButton(
+              tooltip: '导出登录诊断日志',
+              icon: const Icon(Icons.download_rounded),
+              onPressed: _exportDebugLog,
+            ),
           IconButton(
             icon: const Icon(Icons.check_rounded),
             onPressed: () => _saveCookies(context),
@@ -103,7 +114,8 @@ class _MobilePhoneLoginState extends State<MobilePhoneLogin> {
                   color: Colors.lightGreen,
                   value: loadingPercentage / 100.0,
                 ),
-              if (pageLogs.isNotEmpty || pageUserAgent != null)
+              if (showDebugTools &&
+                  (pageLogs.isNotEmpty || pageUserAgent != null))
                 Align(
                   alignment: Alignment.bottomCenter,
                   child: Material(
@@ -236,6 +248,36 @@ class _MobilePhoneLoginState extends State<MobilePhoneLogin> {
       unawaited(controller.setUserAgent(ua));
     }
     unawaited(controller.loadRequest(Uri.parse(MasiroUrl.loginUrl)));
+  }
+
+  /// 仅 debug 包可见：把登录页的诊断信息写到文件并调起分享，
+  /// 方便在没有 adb 的设备上把日志发出来。
+  Future<void> _exportDebugLog() async {
+    final buffer = StringBuffer()
+      ..writeln('time: ${DateTime.now().toIso8601String()}')
+      ..writeln('os: ${Platform.operatingSystem}')
+      ..writeln('ua: ${pageUserAgent ?? "-"}')
+      ..writeln('lastError: ${lastError ?? "-"}')
+      ..writeln('loadingPercentage: $loadingPercentage')
+      ..writeln('--- page logs ---');
+    for (final line in pageLogs) {
+      buffer.writeln(line);
+    }
+    try {
+      final dir = await getTemporaryDirectory();
+      final file = File(p.join(dir.path, 'masiro-login-debug.txt'));
+      await file.writeAsString(buffer.toString());
+      await SharePlus.instance.share(
+        ShareParams(
+          files: [XFile(file.path)],
+          text: 'masiro 登录诊断日志',
+        ),
+      );
+    } catch (error) {
+      if (mounted) {
+        context.localizations().errorUnknown.toast();
+      }
+    }
   }
 
   void _showLoginTip() {
