@@ -94,10 +94,10 @@
 
 - [x] Android：支持（universal / arm64-v8a / armeabi-v7a / x86_64）
 - [x] Linux：支持
-- [x] Windows：未测试
+- [x] Windows：支持，但登录暂需要Chrome浏览器
 - [x] macOS：未测试，无签名
 - [x] iOS：未测试，无签名
-- [ ] HarmonyOS：暂不支持
+- [x] HarmonyOS：支持
 
 ### 界面预览
 
