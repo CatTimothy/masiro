@@ -41,6 +41,10 @@ class _MobilePhoneLoginState extends State<MobilePhoneLogin> {
   /// 主框架加载失败时的错误描述，用于在页面上直接显示。
   String? lastError;
 
+  /// WebView 内的 JS 报错 / 页面异常，用于在真机上排查验证卡住的原因。
+  final List<String> pageLogs = [];
+  String? pageUserAgent;
+
   @override
   void initState() {
     super.initState();
@@ -99,6 +103,39 @@ class _MobilePhoneLoginState extends State<MobilePhoneLogin> {
                   color: Colors.lightGreen,
                   value: loadingPercentage / 100.0,
                 ),
+              if (pageLogs.isNotEmpty || pageUserAgent != null)
+                Align(
+                  alignment: Alignment.bottomCenter,
+                  child: Material(
+                    color: Colors.black.withValues(alpha: 0.75),
+                    child: Padding(
+                      padding: const EdgeInsets.all(8),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          if (pageUserAgent != null)
+                            Text(
+                              'UA: $pageUserAgent',
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontSize: 10,
+                              ),
+                            ),
+                          ...pageLogs.map(
+                            (l) => Text(
+                              l,
+                              style: const TextStyle(
+                                color: Colors.orangeAccent,
+                                fontSize: 11,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
               if (lastError != null)
                 Align(
                   alignment: Alignment.topCenter,
@@ -145,10 +182,28 @@ class _MobilePhoneLoginState extends State<MobilePhoneLogin> {
           loadingPercentage = progress;
         });
       },
-      onPageFinished: (url) {
+      onPageFinished: (url) async {
         setState(() {
           loadingPercentage = 100;
         });
+        // 抓取 UA 与 JS 报错，方便在真机上定位 Cloudflare 验证卡住的原因。
+        try {
+          final ua = await controller.runJavaScriptReturningResult(
+            'navigator.userAgent',
+          );
+          pageUserAgent = '$ua'.replaceAll('"', '');
+          await controller.runJavaScript('''
+            window.onerror = function(m, s, l, c, e) {
+              MasiroConsole.postMessage('onerror: ' + m + ' @' + l);
+            };
+            window.addEventListener('unhandledrejection', function(ev) {
+              MasiroConsole.postMessage('reject: ' + ev.reason);
+            });
+          ''');
+          if (mounted) setState(() {});
+        } catch (_) {
+          // 注入失败不影响登录。
+        }
       },
       onWebResourceError: (error) {
         // 真机（尤其老 Android）上页面加载失败时给出可见提示，
@@ -162,6 +217,16 @@ class _MobilePhoneLoginState extends State<MobilePhoneLogin> {
       },
     );
     controller = WebViewController()
+      ..addJavaScriptChannel(
+        'MasiroConsole',
+        onMessageReceived: (message) {
+          pageLogs.add(message.message);
+          if (pageLogs.length > 5) {
+            pageLogs.removeAt(0);
+          }
+          if (mounted) setState(() {});
+        },
+      )
       ..setJavaScriptMode(JavaScriptMode.unrestricted)
       ..setNavigationDelegate(navigationDelegate);
     final ua = _uaOverride.isNotEmpty
