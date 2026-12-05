@@ -34,6 +34,9 @@ class _MobilePhoneLoginState extends State<MobilePhoneLogin> {
 
   int loadingPercentage = 0;
 
+  /// 主框架加载失败时的错误描述，用于在页面上直接显示。
+  String? lastError;
+
   @override
   void initState() {
     super.initState();
@@ -78,19 +81,49 @@ class _MobilePhoneLoginState extends State<MobilePhoneLogin> {
           ),
         ],
       ),
-      // 网页内容不要压到安全区：左右/底部留出系统栏与刘海的空间。
-      // top 交给 AppBar，避免重复留白。
-      body: SafeArea(
-        top: false,
-        child: Stack(
-          children: [
-            WebViewWidget(controller: controller),
-            if (loadingPercentage < 100)
-              LinearProgressIndicator(
-                color: Colors.lightGreen,
-                value: loadingPercentage / 100.0,
-              ),
-          ],
+      // 顶栏（含状态栏）用主题色，网页四周的安全区用白色：
+      // 与交接版本一致——安全区不能跟着顶栏一起变紫。
+      body: ColoredBox(
+        color: Colors.white,
+        child: SafeArea(
+          top: false,
+          child: Stack(
+            children: [
+              WebViewWidget(controller: controller),
+              if (loadingPercentage < 100)
+                LinearProgressIndicator(
+                  color: Colors.lightGreen,
+                  value: loadingPercentage / 100.0,
+                ),
+              if (lastError != null)
+                Align(
+                  alignment: Alignment.topCenter,
+                  child: Material(
+                    color: Colors.red.shade50,
+                    child: Padding(
+                      padding: const EdgeInsets.all(8),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              '网页加载失败：$lastError',
+                              style: const TextStyle(fontSize: 12),
+                            ),
+                          ),
+                          TextButton(
+                            onPressed: () {
+                              setState(() => lastError = null);
+                              controller.reload();
+                            },
+                            child: const Text('重试'),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+            ],
+          ),
         ),
       ),
     );
@@ -112,6 +145,16 @@ class _MobilePhoneLoginState extends State<MobilePhoneLogin> {
         setState(() {
           loadingPercentage = 100;
         });
+      },
+      onWebResourceError: (error) {
+        // 真机（尤其老 Android）上页面加载失败时给出可见提示，
+        // 否则只会看到空白/卡住的验证页。
+        if (error.isForMainFrame ?? false) {
+          lastError = '${error.errorCode} ${error.description}';
+          if (mounted) {
+            setState(() {});
+          }
+        }
       },
     );
     controller = WebViewController()
