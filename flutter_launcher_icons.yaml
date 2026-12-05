@@ -25,7 +25,7 @@ flutter_launcher_icons:
   windows:
     generate: true
     image_path: "assets/icon/icon.png"
-    icon_size: 48 # min:48, max:256, default: 48
+    icon_size: 256 # 用最大尺寸，避免任务栏/标题栏缩放发虚
 
   macos:
     generate: true
