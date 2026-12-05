@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:masiro/misc/platform.dart';
 
 class ManualTooltip extends StatelessWidget {
   final Widget icon;
@@ -20,12 +19,9 @@ class ManualTooltip extends StatelessWidget {
       triggerMode: TooltipTriggerMode.manual,
       message: tooltip,
       child: IconButton(
-        onPressed: () {
-          if (!isMobilePhone) {
-            return;
-          }
-          tooltipKey.currentState?.ensureTooltipVisible();
-        },
+        // 桌面端（Windows/macOS/Linux）同样需要点击可见，
+        // 之前这里只在移动端生效，导致桌面上点了没反应。
+        onPressed: () => tooltipKey.currentState?.ensureTooltipVisible(),
         icon: icon,
       ),
     );
