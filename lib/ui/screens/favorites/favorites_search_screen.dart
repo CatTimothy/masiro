@@ -108,6 +108,7 @@ class FavoritesSearchScreen extends StatelessWidget {
           final n = novels[index];
           return NovelSummaryCard(
             title: n.title,
+            lvLimit: n.lvLimit,
             coverImage: n.coverImg,
             author: n.author,
             meta: n.lastUpdated,

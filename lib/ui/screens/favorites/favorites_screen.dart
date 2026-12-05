@@ -199,6 +199,7 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
                 final n = novels[index];
                 return NovelSummaryCard(
                   title: n.title,
+                  lvLimit: n.lvLimit,
                   coverImage: n.coverImg,
                   author: n.author,
                   meta: n.lastUpdated,

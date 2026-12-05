@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:masiro/misc/context.dart';
 import 'package:masiro/misc/url.dart';
 import 'package:masiro/ui/widgets/cached_image.dart';
+import 'package:masiro/ui/widgets/manual_tooltip.dart';
 
 /// 首页/收藏/搜索结果统一使用的卡片：封面 + 标题 + 作者 + 简介 + 附加信息。
 class NovelSummaryCard extends StatelessWidget {
@@ -18,6 +19,7 @@ class NovelSummaryCard extends StatelessWidget {
     this.isCollected = false,
     this.onCollectPressed,
     this.titleMaxLines = 2,
+    this.lvLimit = 0,
   });
 
   final String title;
@@ -39,6 +41,10 @@ class NovelSummaryCard extends StatelessWidget {
 
   /// 标题最多几行（横屏传 1，超出显示省略号）。
   final int titleMaxLines;
+
+  /// 访问该作品所需的最低等级（0 表示无限制）。
+  /// 大于 0 时在卡片右侧显示感叹号，点击/长按提示需要什么等级。
+  final int lvLimit;
 
   @override
   Widget build(BuildContext context) {
@@ -131,6 +137,14 @@ class NovelSummaryCard extends StatelessWidget {
                         ? Icons.bookmark
                         : Icons.bookmark_border_rounded,
                   ),
+                )
+              else if (lvLimit > 0)
+                // 与搜索结果页的收藏按钮同一位置：卡片右侧。
+                ManualTooltip(
+                  icon: const Icon(Icons.info_outline_rounded),
+                  tooltip: context
+                      .localizations()
+                      .levelLimitMessage(lvLimit),
                 ),
             ],
               );
