@@ -92,6 +92,9 @@ class _NovelScreenState extends State<NovelScreen> {
       // 而 SafeArea 区域颜色不变，出现一条割裂的色差。
       scrolledUnderElevation: 0,
       surfaceTintColor: Colors.transparent,
+      // 顶栏背景改为透明：状态栏那块由外层 Material 绘制，
+      // AppBar 默认用 surfaceContainer 会更深，两者拼在一起就成了色差。
+      backgroundColor: Colors.transparent,
       leading: IconButton(
         onPressed: () => _backToPrevScreen(context),
         icon: const Icon(Icons.arrow_back_rounded),

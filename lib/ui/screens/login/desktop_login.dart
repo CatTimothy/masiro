@@ -39,6 +39,20 @@ class _DesktopLoginState extends State<DesktopLogin> {
     final localizations = context.localizations();
     final loginTip = isDesktop ? localizations.desktopLoginTip : '';
     return Scaffold(
+      appBar: AppBar(
+        leading: IconButton(
+          // 从「添加账号」进来时也要能退出，否则会停留在登录页无法操作。
+          onPressed: () {
+            if (context.canPop()) {
+              context.pop();
+            } else {
+              context.go(RoutePath.home);
+            }
+          },
+          icon: const Icon(Icons.close_rounded),
+        ),
+        title: Text(localizations.login),
+      ),
       body: Center(
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
