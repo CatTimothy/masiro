@@ -202,7 +202,13 @@ jobs:
         id: check
         env:
           DEVECO_URL: ${{ secrets.DEVECO_COMMAND_LINE_TOOLS_URL }}
+          # 兜底：未配置 Secret 时使用公开的命令行工具下载地址（华为 CDN 签名链接）。
+          DEVECO_FALLBACK_URL: 'https://contentcenter-vali-drcn.dbankcdn.cn/pvt_2/DeveloperAlliance_package_901_9/89/v3/sAdl3pZRRbSxQN9YUI3cyA/commandline-tools-linux-x64-26.0.0.865.zip?HW-CC-KV=V1&HW-CC-Date=20261204T074846Z&HW-CC-Expire=315360000&HW-CC-Sign=4BEFE9FC8FE6E8C3D80B1252122D488B267D92B52C44B95CB88130E674E44A10'
         run: |
+          if [ -z "${DEVECO_URL:-}" ]; then
+            DEVECO_URL="$DEVECO_FALLBACK_URL"
+            echo "::notice::未配置 DEVECO_COMMAND_LINE_TOOLS_URL，使用内置兜底地址"
+          fi
           if [ -z "${DEVECO_URL:-}" ]; then
             echo "::warning::未配置 DEVECO_COMMAND_LINE_TOOLS_URL，跳过鸿蒙构建"
             echo "enabled=false" >> "$GITHUB_OUTPUT"
@@ -232,7 +238,9 @@ jobs:
         if: steps.check.outputs.enabled == 'true'
         env:
           DEVECO_URL: ${{ secrets.DEVECO_COMMAND_LINE_TOOLS_URL }}
+          DEVECO_FALLBACK_URL: 'https://contentcenter-vali-drcn.dbankcdn.cn/pvt_2/DeveloperAlliance_package_901_9/89/v3/sAdl3pZRRbSxQN9YUI3cyA/commandline-tools-linux-x64-26.0.0.865.zip?HW-CC-KV=V1&HW-CC-Date=20261204T074846Z&HW-CC-Expire=315360000&HW-CC-Sign=4BEFE9FC8FE6E8C3D80B1252122D488B267D92B52C44B95CB88130E674E44A10'
         run: |
+          if [ -z "${DEVECO_URL:-}" ]; then DEVECO_URL="$DEVECO_FALLBACK_URL"; fi
           set -euo pipefail
           url=$(printf '%s' "$DEVECO_URL" | tr -d '\r\n')
           echo "::add-mask::$url"
