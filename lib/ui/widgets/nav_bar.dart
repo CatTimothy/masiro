@@ -79,32 +79,8 @@ class _NavBarState extends State<NavBar> {
 
   Widget buildNavigationRail(BuildContext context) {
     final localizations = context.localizations();
-    // 让第一个图标/文字的顶部与右侧页面标题的下沿对齐。
-    if (isDesktop) {
-      return Center(child: NavigationRail(
-      destinations: [
-        NavigationRailDestination(
-          icon: const Icon(Icons.receipt_long_outlined),
-          selectedIcon: const Icon(Icons.receipt_long),
-          label: Text(localizations.home),
-        ),
-        NavigationRailDestination(
-          icon: const Icon(Icons.favorite_outline_outlined),
-          selectedIcon: const Icon(Icons.favorite),
-          label: Text(localizations.favorites),
-        ),
-        NavigationRailDestination(
-          icon: const Icon(Icons.more_horiz_rounded),
-          selectedIcon: const Icon(Icons.more_horiz_rounded),
-          label: Text(localizations.more),
-        ),
-      ],
-        labelType: NavigationRailLabelType.all,
-        selectedIndex: _calculateSelectedIndex(context),
-        onDestinationSelected: _onDestinationSelected,
-      ),
-      );
-    }
+    // 所有大屏（桌面 / 平板横屏）统一：让第一个图标与右侧标题下沿对齐，
+    // 不再对桌面单独做垂直居中，否则 Windows 上会顶到最上面。
     return Padding(
       padding: const EdgeInsets.only(top: 56),
       child: NavigationRail(
