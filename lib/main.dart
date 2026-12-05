@@ -41,9 +41,12 @@ Future<void> main() async {
     ),
   );
 
-  // 先渲染一个极简启动页：既是加载提示，也能证明 Flutter 引擎已经跑起来。
-  // 如果真机仍停留在系统白屏，说明问题在 EntryAbility / 引擎层，而不是 Dart 代码。
-  runApp(const BootstrapLoadingApp());
+  // 只在鸿蒙上先渲染启动占位页（鸿蒙引擎首帧前是白屏）。
+  // Android 上第二次 runApp 会重建 root widget，Android 10 等老系统里
+  // 会把 WebView 平台视图的重绘通道打乱，表现为登录页卡住不动。
+  if (isOhos) {
+    runApp(const BootstrapLoadingApp());
+  }
 
   final startupWatch = Stopwatch()..start();
   try {
