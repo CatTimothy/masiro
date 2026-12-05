@@ -1,10 +1,14 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:go_router/go_router.dart';
 import 'package:masiro/bloc/global/user/user_bloc.dart';
 import 'package:masiro/misc/context.dart';
 import 'package:masiro/misc/failure_message.dart';
+import 'package:masiro/misc/platform.dart';
 import 'package:masiro/misc/router.dart';
 import 'package:masiro/misc/toast.dart';
 import 'package:masiro/misc/url.dart';
@@ -42,6 +46,19 @@ class _MobilePhoneLoginState extends State<MobilePhoneLogin> {
     final localizations = context.localizations();
     return Scaffold(
       appBar: AppBar(
+        // 状态栏图标颜色跟随主题，否则从冷启动直接进登录页时会沿用白色图标，
+        // 看起来就是「状态栏白了一块」。
+        systemOverlayStyle: SystemUiOverlayStyle(
+          statusBarColor: Colors.transparent,
+          statusBarIconBrightness:
+              Theme.of(context).brightness == Brightness.light
+                  ? Brightness.dark
+                  : Brightness.light,
+          statusBarBrightness:
+              Theme.of(context).brightness == Brightness.light
+                  ? Brightness.light
+                  : Brightness.dark,
+        ),
         leading: IconButton(
           // 「添加账号」进来时也必须有退出入口，否则只能停在这个登录页。
           onPressed: () {
@@ -102,10 +119,13 @@ class _MobilePhoneLoginState extends State<MobilePhoneLogin> {
     );
     controller = WebViewController()
       ..setJavaScriptMode(JavaScriptMode.unrestricted)
-      // 用桌面 Chrome 的 UA，减少 Cloudflare 把 WebView 判为自动化流量。
-      ..setUserAgent(_userAgent)
-      ..setNavigationDelegate(navigationDelegate)
-      ..loadRequest(Uri.parse(MasiroUrl.loginUrl));
+      ..setNavigationDelegate(navigationDelegate);
+    if (isOhos) {
+      // 仅鸿蒙需要伪装成 Chrome：Android 自带的 WebView UA 已能通过 Cloudflare，
+      // 反过来在 Android 10 这类老 WebView 上伪装新版 Chrome 会让 CF 验证卡死。
+      unawaited(controller.setUserAgent(_userAgent));
+    }
+    unawaited(controller.loadRequest(Uri.parse(MasiroUrl.loginUrl)));
   }
 
   void _showLoginTip() {
