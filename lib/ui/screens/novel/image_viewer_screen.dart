@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:masiro/di/get_it.dart';
 import 'package:masiro/misc/context.dart';
+import 'package:masiro/misc/desktop_save.dart';
 import 'package:masiro/misc/platform.dart';
 import 'package:masiro/misc/toast.dart';
 
@@ -82,7 +83,18 @@ class ImageViewerScreen extends StatelessWidget {
         return;
       }
       final name = 'masiro-${DateTime.now().millisecondsSinceEpoch}.jpg';
-      if (Platform.isAndroid || isOhos) {
+      if (isDesktop) {
+        // 桌面端让用户选择保存位置。
+        final path = await saveBytesWithPicker(
+          suggestedName: name,
+          bytes: bytes,
+          mimeType: 'image/jpeg',
+          extension: 'jpg',
+        );
+        if (path == null) {
+          return;
+        }
+      } else if (Platform.isAndroid || isOhos) {
         final savedPath = await _imageChannel.invokeMethod<String>(
           'saveWithPicker',
           {'name': name, 'bytes': bytes, 'mimeType': 'image/jpeg'},

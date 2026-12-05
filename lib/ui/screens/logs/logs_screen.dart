@@ -12,6 +12,7 @@ import 'package:masiro/misc/context.dart';
 import 'package:masiro/misc/debug_tools.dart';
 import 'package:masiro/misc/failure_message.dart';
 import 'package:masiro/misc/log.dart';
+import 'package:masiro/misc/desktop_save.dart';
 import 'package:masiro/misc/platform.dart';
 import 'package:masiro/misc/toast.dart';
 import 'package:path/path.dart' as p;
@@ -394,6 +395,28 @@ class _LogsScreenState extends State<LogsScreen>
         .replaceAll(RegExp(r'[:.]'), '-')
         .substring(0, 19);
     final name = 'masiro-logs-$stamp.log';
+
+    // 桌面端：系统另存为对话框。
+    if (isDesktop) {
+      try {
+        final path = await saveBytesWithPicker(
+          suggestedName: name,
+          bytes: Uint8List.fromList(utf8.encode(text)),
+          mimeType: 'text/plain',
+          extension: 'log',
+        );
+        if (!mounted) {
+          return;
+        }
+        if (path == null) {
+          return;
+        }
+        localizations.logSaved.toast();
+        return;
+      } catch (_) {
+        // 保存失败时继续走分享兜底。
+      }
+    }
 
     // Android：SAF 选择器；鸿蒙：原生 EntryAbility 里的 DocumentViewPicker。
     if (Platform.isAndroid || isOhos) {
