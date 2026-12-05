@@ -52,7 +52,10 @@ jobs:
             echo "keyAlias=$KEY_ALIAS"
             echo "storeFile=key.jks"
           } > android/key.properties
-      - run: flutter build apk --release ${{ env.DEBUG_DEFINE }} ${{ inputs.extra_define }} --no-tree-shake-icons
+      - name: Build APK
+        env:
+          EXTRA_DEFINE: ${{ inputs.extra_define }}
+        run: flutter build apk --release $DEBUG_DEFINE $EXTRA_DEFINE --no-tree-shake-icons
       - run: |
           mkdir -p out
           cp build/app/outputs/flutter-apk/app-release.apk \
