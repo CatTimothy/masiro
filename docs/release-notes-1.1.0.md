@@ -57,3 +57,16 @@
 
 > 32 位 x86 已被 Flutter 官方移除 release 引擎，无法出包；
 > 鸿蒙 HAP 未签名，需用 DevEco Studio 的自动签名或自有证书签名后再安装。
+
+### 六、Android 兼容包（重要）
+
+部分较老设备（例如 **Android 10**）自带的 WebView 在 Flutter 3.29 构建的包里**无法通过 Cloudflare 安全验证**，表现为登录页一直显示「正在进行安全验证」。
+
+这不是功能缺陷，而是 Flutter 3.29 引擎与该版本 WebView 的兼容问题。为此 Android 额外提供一份 **Flutter 3.27** 构建的包：
+
+| 文件 | 说明 |
+| --- | --- |
+| `masiro-v1.1.0-android-*.apk` | 主版本（Flutter 3.29），新设备优先用这个 |
+| `masiro-v1.1.0-android-universal-flutter327.apk` | 兼容版（Flutter 3.27），登录卡在安全验证时改用这个 |
+
+两个包功能一致，只是使用的 Flutter 引擎版本不同；兼容版仅提供 universal 包。

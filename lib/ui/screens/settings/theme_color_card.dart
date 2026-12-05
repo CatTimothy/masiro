@@ -3,8 +3,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:masiro/bloc/global/app_theme_cubit.dart';
-import 'package:masiro/misc/constant.dart';
 import 'package:masiro/misc/color_compat.dart';
+import 'package:masiro/misc/constant.dart';
 import 'package:masiro/misc/context.dart';
 
 class ThemeColorCard extends StatelessWidget {

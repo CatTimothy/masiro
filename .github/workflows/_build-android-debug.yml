@@ -1,6 +1,7 @@
 name: _build-android-debug
 
 # 可被其它工作流复用的 Android 调试构建。
+# 默认同时产出两份：Flutter 3.29（主）与 3.27（兼容老设备登录的备用包）。
 on:
   workflow_call:
     inputs:
@@ -8,27 +9,24 @@ on:
         required: false
         type: string
         default: masiro-debug-android
-      flutter_version:
-        description: 'Flutter 版本（留空用默认 3.29.0）'
-        required: false
-        type: string
-        default: '3.29.0'
-      enable_debug_tools:
-        description: '是否带调试菜单（false 时产出与正式版一致）'
-        required: false
-        type: boolean
-        default: true
       extra_define:
         description: '额外的 --dart-define（可选）'
         required: false
         type: string
         default: ''
-
-env:
-  FLUTTER_VERSION: '3.29.0'
+      enable_debug_tools:
+        description: '是否带调试菜单（false 时与正式版一致）'
+        required: false
+        type: boolean
+        default: true
 
 jobs:
   build:
+    strategy:
+      fail-fast: false
+      matrix:
+        # 3.27 是给老设备（如 Android 10 上无法通过 Cloudflare 验证）的备用包
+        flutter_version: ['3.29.0', '3.27.4']
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -38,7 +36,7 @@ jobs:
           java-version: '17'
       - uses: subosito/flutter-action@v2
         with:
-          flutter-version: ${{ inputs.flutter_version }}
+          flutter-version: ${{ matrix.flutter_version }}
           channel: stable
           cache: true
       - run: flutter pub get
@@ -72,12 +70,17 @@ jobs:
           fi
           if [ -n "$EXTRA_DEFINE" ]; then args+=("$EXTRA_DEFINE"); fi
           flutter build apk --release "${args[@]}" --no-tree-shake-icons
-      - run: |
+      - name: Rename artifact
+        run: |
+          suffix=""
+          if [ "${{ matrix.flutter_version }}" != "3.29.0" ]; then
+            suffix="-flutter327"
+          fi
           mkdir -p out
           cp build/app/outputs/flutter-apk/app-release.apk \
-            "out/masiro-debug-android-universal.apk"
+            "out/masiro-android-universal${suffix}.apk"
       - uses: actions/upload-artifact@v4
         with:
-          name: ${{ inputs.artifact_name }}
+          name: ${{ inputs.artifact_name }}-${{ matrix.flutter_version }}
           path: out/*.apk
           retention-days: 14

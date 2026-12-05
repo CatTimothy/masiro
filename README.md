@@ -84,6 +84,10 @@
 - 连按两次返回退出（默认开启，可关闭）
 - 检查更新：读取 GitHub Releases，可直接跳转下载
 
+
+> **Android 登录提示**：如果安装后登录页一直停在「正在进行安全验证」，说明该设备的 WebView 与 Flutter 3.29 引擎不兼容。
+> 请改用 Release 里带 `-android-universal-flutter327.apk` 后缀的兼容包（Flutter 3.27 构建，功能一致）。
+
 ### 支持平台
 
 - [x] Android：支持（universal / arm64-v8a / armeabi-v7a / x86_64）

@@ -58,6 +58,21 @@ jobs:
           mkdir -p out
           cp build/app/outputs/flutter-apk/app-release.apk \
             "out/masiro-${GITHUB_REF_NAME}-android-universal.apk"
+
+      # 额外产出 Flutter 3.27 版本：老设备（如 Android 10）上 3.29 的 WebView
+      # 可能过不了 Cloudflare 验证，这份包作为备用，文件名带 -flutter327 后缀。
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.27.4'
+          channel: stable
+          cache: true
+      - name: Build legacy APK (Flutter 3.27)
+        run: |
+          flutter pub get
+          flutter gen-l10n
+          flutter build apk --release --no-tree-shake-icons
+          cp build/app/outputs/flutter-apk/app-release.apk \
+            "out/masiro-${GITHUB_REF_NAME}-android-universal-flutter327.apk"
           for abi in armeabi-v7a arm64-v8a x86_64 x86; do
             src="build/app/outputs/flutter-apk/app-${abi}-release.apk"
             if [ -f "$src" ]; then
