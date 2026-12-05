@@ -28,6 +28,25 @@ jobs:
           cache: true
       - run: flutter pub get
       - run: flutter gen-l10n
+      - name: Prepare signing
+        env:
+          SIGNING_KEY: ${{ secrets.SIGNING_KEY }}
+          KEY_STORE_PASSWORD: ${{ secrets.KEY_STORE_PASSWORD }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ALIAS }}
+        run: |
+          if [ -z "$SIGNING_KEY" ]; then
+            echo "::warning::未配置 SIGNING_KEY，使用 debug 签名（与正式版签名不一致）"
+            exit 0
+          fi
+          echo "$SIGNING_KEY" | base64 -d > android/app/key.jks
+          {
+            echo "storePassword=$KEY_STORE_PASSWORD"
+            echo "keyPassword=$KEY_PASSWORD"
+            echo "keyAlias=$KEY_ALIAS"
+            echo "storeFile=key.jks"
+          } > android/key.properties
+          echo "已准备正式签名"
       - run: flutter build apk --release --split-per-abi --no-tree-shake-icons
       - run: flutter build apk --release --no-tree-shake-icons
       - uses: actions/upload-artifact@v4
