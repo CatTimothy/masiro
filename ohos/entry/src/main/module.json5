@@ -18,7 +18,7 @@
         "name": "EntryAbility",
         "srcEntry": "./ets/entryability/EntryAbility.ets",
         "description": "$string:EntryAbility_desc",
-        "icon": "$media:icon",
+        "icon": "$media:icon_default",
         "label": "$string:EntryAbility_label",
         "launchType": "singleton",
         "metadata": [
@@ -27,7 +27,7 @@
             "resource": "$profile:shortcuts_config"
           }
         ],
-        "startWindowIcon": "$media:icon",
+        "startWindowIcon": "$media:icon_default",
         "startWindowBackground": "$color:start_window_background",
         "exported": true,
         "skills": [

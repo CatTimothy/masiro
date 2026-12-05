@@ -76,6 +76,11 @@ GoRouter buildRouter({required String initialLocation}) => GoRouter(
         return const LoginScreen();
       },
     ),
+    if (isDesktop) ...[
+      // 桌面端详情/搜索页放到根导航器：全屏显示，不再嵌在带左栏的外壳里。
+      _novelScreenRoute,
+      _searchScreenRoute,
+    ],
     GoRoute(
       path: RoutePath.reader,
       builder: (context, state) {
@@ -217,10 +222,6 @@ final _applicationShellRoutes = ShellRoute(
       path: RoutePath.more,
       builder: (context, state) => const MoreScreen(),
     ),
-    if (isDesktop) ...[
-      _novelScreenRoute,
-      _searchScreenRoute,
-    ],
   ],
 );
 
