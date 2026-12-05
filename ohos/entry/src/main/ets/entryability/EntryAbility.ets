@@ -21,24 +21,6 @@ export default class EntryAbility extends FlutterAbility {
   private initialRoute: string = '';
   private shortcutChannel: MethodChannel | null = null;
 
-  onWindowStageCreate(windowStage: window.WindowStage): void {
-    super.onWindowStageCreate(windowStage);
-    try {
-      // 让内容延伸到状态栏/手势条区域，底部不再出现一条纯色块。
-      const mainWindow = windowStage.getMainWindowSync();
-      mainWindow.setWindowLayoutFullScreen(true);
-      mainWindow.setWindowBackgroundColor('#00000000');
-      // 系统栏（状态栏 / 手势条）设为全透明，内容才能真正延伸到手势条区域。
-      mainWindow.setWindowSystemBarProperties({
-        statusBarColor: '#00000000',
-        navigationBarColor: '#00000000',
-        navigationBarContentColor: '#FF000000',
-      });
-    } catch (error) {
-      // 老版本窗口 API 不支持时忽略。
-    }
-  }
-
   onCreate(want: Want, launchParam: AbilityConstant.LaunchParam): void {
     // 桌面长按快捷方式：把目标页面记下来，交给 Flutter 启动后跳转。
     const route = want?.parameters?.['masiroRoute'];
