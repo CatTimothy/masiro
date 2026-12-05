@@ -78,23 +78,18 @@ class _MobilePhoneLoginState extends State<MobilePhoneLogin> {
           ),
         ],
       ),
-      // 只让安全区跟随网页（白色）；状态栏区域由 AppBar 自己处理，
-      // 不能再额外加一条 padding.top 的色块，否则顶栏会凭空高出状态栏那么多。
-      body: ColoredBox(
-        color: Colors.white,
-        child: SafeArea(
-          top: false,
-          child: Stack(
-            children: [
-              WebViewWidget(controller: controller),
-              if (loadingPercentage < 100)
-                LinearProgressIndicator(
-                  color: Colors.lightGreen,
-                  value: loadingPercentage / 100.0,
-                ),
-            ],
-          ),
-        ),
+      // 与交接版本保持一致：不要在 body 外面再包 SafeArea / ColoredBox，
+      // Android 10 上 WebView 作为平台视图套在这类容器里会停止重绘
+      // （表现为 Cloudflare 验证圈卡住不动）。安全区交给 AppBar 处理。
+      body: Stack(
+        children: [
+          WebViewWidget(controller: controller),
+          if (loadingPercentage < 100)
+            LinearProgressIndicator(
+              color: Colors.lightGreen,
+              value: loadingPercentage / 100.0,
+            ),
+        ],
       ),
     );
   }
