@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -15,7 +14,6 @@ import 'package:masiro/misc/toast.dart';
 import 'package:masiro/misc/url.dart';
 import 'package:masiro/misc/webview_cookies.dart';
 import 'package:webview_flutter/webview_flutter.dart';
-import 'package:webview_flutter_android/webview_flutter_android.dart';
 
 bool _initialized = false;
 
@@ -166,16 +164,6 @@ class _MobilePhoneLoginState extends State<MobilePhoneLogin> {
     controller = WebViewController()
       ..setJavaScriptMode(JavaScriptMode.unrestricted)
       ..setNavigationDelegate(navigationDelegate);
-    // Android 10 等老设备上，默认的混合合成模式会让 WebView 停止重绘
-    // （Cloudflare 验证圈卡住）。改用 virtualDisplay 合成，兼容性最好。
-    if (!isOhos && Platform.isAndroid) {
-      final platform = controller.platform;
-      if (platform is AndroidWebViewController) {
-        unawaited(
-          platform.setDisplayMode(AndroidWebViewDisplayMode.virtualDisplay),
-        );
-      }
-    }
     final ua = _uaOverride.isNotEmpty
         ? _uaOverride
         : (isOhos ? _userAgent : null);
