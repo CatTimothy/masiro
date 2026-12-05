@@ -9,6 +9,11 @@ on:
         required: false
         type: string
         default: ''
+      enable_debug_tools:
+        description: '是否带调试菜单（false = 与正式版一致）'
+        required: false
+        type: boolean
+        default: true
       extra_define:
         description: '额外的 --dart-define（可选，例如 UA 覆盖）'
         required: false
@@ -20,4 +25,6 @@ jobs:
     uses: ./.github/workflows/_build-android-debug.yml
     with:
       flutter_version: ${{ inputs.flutter_version || '3.29.0' }}
+      enable_debug_tools: ${{ inputs.enable_debug_tools }}
       extra_define: ${{ inputs.extra_define }}
+    secrets: inherit

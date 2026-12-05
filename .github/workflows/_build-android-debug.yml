@@ -13,6 +13,11 @@ on:
         required: false
         type: string
         default: '3.29.0'
+      enable_debug_tools:
+        description: '是否带调试菜单（false 时产出与正式版一致）'
+        required: false
+        type: boolean
+        default: true
       extra_define:
         description: '额外的 --dart-define（可选）'
         required: false
@@ -21,7 +26,6 @@ on:
 
 env:
   FLUTTER_VERSION: '3.29.0'
-  DEBUG_DEFINE: '--dart-define=MASIRO_DEBUG_TOOLS=true'
 
 jobs:
   build:
@@ -60,10 +64,14 @@ jobs:
       - name: Build APK
         env:
           EXTRA_DEFINE: ${{ inputs.extra_define }}
+          ENABLE_DEBUG_TOOLS: ${{ inputs.enable_debug_tools }}
         run: |
           args=()
+          if [ "$ENABLE_DEBUG_TOOLS" = "true" ]; then
+            args+=("--dart-define=MASIRO_DEBUG_TOOLS=true")
+          fi
           if [ -n "$EXTRA_DEFINE" ]; then args+=("$EXTRA_DEFINE"); fi
-          flutter build apk --release $DEBUG_DEFINE "${args[@]}" --no-tree-shake-icons
+          flutter build apk --release "${args[@]}" --no-tree-shake-icons
       - run: |
           mkdir -p out
           cp build/app/outputs/flutter-apk/app-release.apk \
