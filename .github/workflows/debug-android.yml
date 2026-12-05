@@ -4,6 +4,11 @@ name: Debug · Android
 on:
   workflow_dispatch:
     inputs:
+      flutter_version:
+        description: 'Flutter 版本（留空用默认）'
+        required: false
+        type: string
+        default: ''
       extra_define:
         description: '额外的 --dart-define（可选，例如 UA 覆盖）'
         required: false
@@ -14,4 +19,5 @@ jobs:
   build:
     uses: ./.github/workflows/_build-android-debug.yml
     with:
+      flutter_version: ${{ inputs.flutter_version || '3.29.0' }}
       extra_define: ${{ inputs.extra_define }}

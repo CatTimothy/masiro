@@ -8,6 +8,11 @@ on:
         required: false
         type: string
         default: masiro-debug-android
+      flutter_version:
+        description: 'Flutter 版本（留空用默认 3.29.0）'
+        required: false
+        type: string
+        default: '3.29.0'
       extra_define:
         description: '额外的 --dart-define（可选）'
         required: false
@@ -29,7 +34,7 @@ jobs:
           java-version: '17'
       - uses: subosito/flutter-action@v2
         with:
-          flutter-version: ${{ env.FLUTTER_VERSION }}
+          flutter-version: ${{ inputs.flutter_version }}
           channel: stable
           cache: true
       - run: flutter pub get
