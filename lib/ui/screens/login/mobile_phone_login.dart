@@ -250,8 +250,8 @@ class _MobilePhoneLoginState extends State<MobilePhoneLogin> {
     unawaited(controller.loadRequest(Uri.parse(MasiroUrl.loginUrl)));
   }
 
-  /// 仅 debug 包可见：把登录页的诊断信息写到文件并调起分享，
-  /// 方便在没有 adb 的设备上把日志发出来。
+  /// 仅 debug 包可见：把登录页诊断信息 + 最近的应用日志收集起来，
+  /// 弹窗展示并复制到剪贴板（分享文件在部分机型上会丢附件）。
   Future<void> _exportDebugLog() async {
     final buffer = StringBuffer()
       ..writeln('time: ${DateTime.now().toIso8601String()}')
@@ -263,21 +263,51 @@ class _MobilePhoneLoginState extends State<MobilePhoneLogin> {
     for (final line in pageLogs) {
       buffer.writeln(line);
     }
+
+    // 附上最近的应用日志（logs 目录里最新的一份）。
     try {
-      final dir = await getTemporaryDirectory();
-      final file = File(p.join(dir.path, 'masiro-login-debug.txt'));
-      await file.writeAsString(buffer.toString());
-      await SharePlus.instance.share(
-        ShareParams(
-          files: [XFile(file.path)],
-          text: 'masiro 登录诊断日志',
-        ),
-      );
-    } catch (error) {
-      if (mounted) {
-        context.localizations().errorUnknown.toast();
+      final support = await getApplicationSupportDirectory();
+      final logDir = Directory(p.join(support.path, 'logs'));
+      if (logDir.existsSync()) {
+        final files = logDir.listSync().whereType<File>().toList()
+          ..sort((a, b) => b.path.compareTo(a.path));
+        if (files.isNotEmpty) {
+          final lines = await files.first.readAsLines();
+          buffer
+            ..writeln('--- app log (${p.basename(files.first.path)}) ---')
+            ..writeln(lines.skip(lines.length > 200 ? lines.length - 200 : 0).join('\n'));
+        }
       }
+    } catch (_) {
+      // 读不到日志不影响导出。
     }
+
+    final text = buffer.toString();
+    await Clipboard.setData(ClipboardData(text: text));
+    if (!mounted) {
+      return;
+    }
+    await showDialog<void>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('登录诊断日志（已复制）'),
+        content: SizedBox(
+          width: double.maxFinite,
+          child: SingleChildScrollView(
+            child: SelectableText(
+              text,
+              style: const TextStyle(fontSize: 11),
+            ),
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(),
+            child: const Text('关闭'),
+          ),
+        ],
+      ),
+    );
   }
 
   void _showLoginTip() {
