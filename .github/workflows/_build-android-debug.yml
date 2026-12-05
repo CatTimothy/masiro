@@ -8,6 +8,11 @@ on:
         required: false
         type: string
         default: masiro-debug-android
+      extra_define:
+        description: '额外的 --dart-define（可选）'
+        required: false
+        type: string
+        default: ''
 
 env:
   FLUTTER_VERSION: '3.29.0'
@@ -47,7 +52,7 @@ jobs:
             echo "keyAlias=$KEY_ALIAS"
             echo "storeFile=key.jks"
           } > android/key.properties
-      - run: flutter build apk --release ${{ env.DEBUG_DEFINE }} --no-tree-shake-icons
+      - run: flutter build apk --release ${{ env.DEBUG_DEFINE }} ${{ inputs.extra_define }} --no-tree-shake-icons
       - run: |
           mkdir -p out
           cp build/app/outputs/flutter-apk/app-release.apk \

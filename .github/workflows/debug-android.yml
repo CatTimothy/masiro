@@ -3,7 +3,15 @@ name: Debug · Android
 # 单独打一个平台的调试包（带日志页调试菜单），不发布 Release。
 on:
   workflow_dispatch:
+    inputs:
+      extra_define:
+        description: '额外的 --dart-define（可选，例如 UA 覆盖）'
+        required: false
+        type: string
+        default: ''
 
 jobs:
   build:
     uses: ./.github/workflows/_build-android-debug.yml
+    with:
+      extra_define: ${{ inputs.extra_define }}

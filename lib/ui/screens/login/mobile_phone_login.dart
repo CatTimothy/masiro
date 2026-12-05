@@ -18,6 +18,10 @@ import 'package:webview_flutter/webview_flutter.dart';
 bool _initialized = false;
 
 /// 与 Chrome 一致的 UA：WebView 默认 UA 常被 Cloudflare 直接拦截。
+/// 可用 `--dart-define=MASIRO_LOGIN_UA=...` 覆盖登录 WebView 的 UA，
+/// 方便在真机上尝试不同 UA 是否能通过 Cloudflare 验证。
+const _uaOverride = String.fromEnvironment('MASIRO_LOGIN_UA');
+
 const _userAgent =
     'Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 '
     '(KHTML, like Gecko) Chrome/126.0.0.0 Mobile Safari/537.36';
@@ -160,10 +164,11 @@ class _MobilePhoneLoginState extends State<MobilePhoneLogin> {
     controller = WebViewController()
       ..setJavaScriptMode(JavaScriptMode.unrestricted)
       ..setNavigationDelegate(navigationDelegate);
-    if (isOhos) {
-      // 仅鸿蒙需要伪装成 Chrome：Android 自带的 WebView UA 已能通过 Cloudflare，
-      // 反过来在 Android 10 这类老 WebView 上伪装新版 Chrome 会让 CF 验证卡死。
-      unawaited(controller.setUserAgent(_userAgent));
+    final ua = _uaOverride.isNotEmpty
+        ? _uaOverride
+        : (isOhos ? _userAgent : null);
+    if (ua != null) {
+      unawaited(controller.setUserAgent(ua));
     }
     unawaited(controller.loadRequest(Uri.parse(MasiroUrl.loginUrl)));
   }
