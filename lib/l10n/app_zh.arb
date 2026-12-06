@@ -93,6 +93,8 @@
   "autoNextChapterHint": "读到章节末尾继续翻页时自动进入下一章",
   "noPreviousChapter": "已经是第一章了",
   "noNextChapter": "已经是最后一章了",
+  "readerMarginHorizontal": "左右留白",
+  "readerMarginVertical": "上下留白",
   "addAnAccount": "添加账号",
   "novelComments": "小说评论",
   "chapterComments": "章节评论",

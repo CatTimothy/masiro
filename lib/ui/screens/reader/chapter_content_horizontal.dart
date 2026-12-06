@@ -37,15 +37,32 @@ class ChapterContentHorizontal extends StatefulWidget {
 
   @override
   State<ChapterContentHorizontal> createState() =>
-      _ChapterContentHorizontalState();
+      ChapterContentHorizontalState();
 }
 
-class _ChapterContentHorizontalState extends State<ChapterContentHorizontal> {
+class ChapterContentHorizontalState extends State<ChapterContentHorizontal> {
   PageController? _controller;
   List<ReaderPage> _pages = const [];
   Size? _lastSize;
   double _lastFontSize = 0;
   int _currentPage = 0;
+
+  /// 拖动进度条时跳到指定页。
+  void seekToPage(int index) {
+    final controller = _controller;
+    if (controller == null || _pages.isEmpty) {
+      return;
+    }
+    final target = index.clamp(0, _pages.length - 1);
+    if ((controller.page ?? 0).round() == target) {
+      return;
+    }
+    controller.animateToPage(
+      target,
+      duration: const Duration(milliseconds: 220),
+      curve: Curves.easeOut,
+    );
+  }
 
   @override
   void dispose() {
@@ -135,7 +152,8 @@ class _ChapterContentHorizontalState extends State<ChapterContentHorizontal> {
             elements: widget.content.elements,
             style: style,
             width: contentWidth,
-            height: contentHeight,
+            // 少算几像素，避免最后一行贴边被裁。
+            height: contentHeight - 6,
           );
           if (_pages.isEmpty) {
             _pages = const [
@@ -171,7 +189,8 @@ class _ChapterContentHorizontalState extends State<ChapterContentHorizontal> {
   }
 
   Widget _buildPage(ReaderPage page, TextStyle style) {
-    return Column(
+    return ClipRect(
+      child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         for (final fragment in page.fragments)
@@ -198,6 +217,7 @@ class _ChapterContentHorizontalState extends State<ChapterContentHorizontal> {
           else
             _buildText(fragment, style),
       ],
+      ),
     );
   }
 

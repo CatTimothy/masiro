@@ -94,6 +94,21 @@ class PreferencesRepository {
     }
   }
 
+  static const _readerMarginHKey = 'reader_margin_h';
+  static const _readerMarginVKey = 'reader_margin_v';
+
+  double get readerMarginH => _prefs.getDouble(_readerMarginHKey) ?? 20;
+
+  Future<void> setReaderMarginH(double value) async {
+    await _prefs.setDouble(_readerMarginHKey, value);
+  }
+
+  double get readerMarginV => _prefs.getDouble(_readerMarginVKey) ?? 12;
+
+  Future<void> setReaderMarginV(double value) async {
+    await _prefs.setDouble(_readerMarginVKey, value);
+  }
+
   /// 连续翻章：读到章节末尾/开头继续翻时自动进下一章/上一章。
   bool get autoNextChapter => _prefs.getBool(_autoNextChapterKey) ?? true;
 

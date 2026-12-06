@@ -93,6 +93,8 @@
   "autoNextChapterHint": "Flip past the end of a chapter to open the next one",
   "noPreviousChapter": "This is the first chapter",
   "noNextChapter": "This is the last chapter",
+  "readerMarginHorizontal": "Horizontal margin",
+  "readerMarginVertical": "Vertical margin",
   "addAnAccount": "Add account",
   "novelComments": "Novel comments",
   "chapterComments": "Chapter comments",

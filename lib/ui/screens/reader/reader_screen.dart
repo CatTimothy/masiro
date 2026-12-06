@@ -41,6 +41,8 @@ class _ReaderScreenState extends State<ReaderScreen> {
   int _pageIndex = 0;
   int _pageCount = 0;
 
+  final _horizontalKey = GlobalKey<ChapterContentHorizontalState>();
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -146,6 +148,14 @@ class _ReaderScreenState extends State<ReaderScreen> {
                       ReaderScreenAutoNextChapterChanged(enabled: enabled),
                     );
                   },
+                  onMarginsChanged: (horizontal, vertical) {
+                    bloc.add(
+                      ReaderScreenMarginsChanged(
+                        horizontal: horizontal,
+                        vertical: vertical,
+                      ),
+                    );
+                  },
                 );
               },
             );
@@ -157,14 +167,19 @@ class _ReaderScreenState extends State<ReaderScreen> {
             );
           },
         ),
-        if (state.readerSettings.direction.isHorizontal && isHudVisible)
+        if (isHudVisible)
           Positioned(
-            left: 16,
-            right: 16,
-            bottom: bottomBarHeight + MediaQuery.of(context).padding.bottom + 6,
-            child: _ChapterProgress(
-              current: _pageIndex,
-              total: _pageCount,
+            left: 12,
+            right: 12,
+            bottom: bottomBarHeight + MediaQuery.of(context).padding.bottom + 4,
+            child: _ReaderFooterStrip(
+              chapterTitle: chapterDetail.title,
+              onChapterListClicked: () =>
+                  _showChapterList(context, state),
+              pageIndex: _pageIndex,
+              pageCount: _pageCount,
+              showProgress: state.readerSettings.direction.isHorizontal,
+              onSeek: (page) => _horizontalKey.currentState?.seekToPage(page),
             ),
           ),
       ],
@@ -270,12 +285,14 @@ class _ReaderScreenState extends State<ReaderScreen> {
       content = paymentDetail;
     } else if (direction.isHorizontal) {
       content = ChapterContentHorizontal(
+        key: _horizontalKey,
         fontSize: fontSize,
         content: chapterDetail.content,
         direction: direction,
-        padding: isDesktop
-            ? const EdgeInsets.symmetric(horizontal: 120, vertical: 24)
-            : const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+        padding: EdgeInsets.symmetric(
+          horizontal: state.readerSettings.horizontalMargin,
+          vertical: state.readerSettings.verticalMargin,
+        ),
         position: state.position,
         onPositionChange: (position) =>
             bloc.add(ReaderScreenPositionChanged(position: position)),
@@ -327,6 +344,56 @@ class _ReaderScreenState extends State<ReaderScreen> {
           );
   }
 
+  /// 底栏章节名点击后，列出本书全部章节供跳转。
+  void _showChapterList(
+    BuildContext context,
+    ReaderScreenLoadedState state,
+  ) {
+    final chapters = state.chapterDetail.volumes
+        .expand((volume) => volume.chapters)
+        .toList();
+    final currentId = state.chapterDetail.chapterId;
+    showModalBottomSheet<void>(
+      context: context,
+      showDragHandle: true,
+      isScrollControlled: true,
+      builder: (sheetContext) => SafeArea(
+        child: SizedBox(
+          height: MediaQuery.of(sheetContext).size.height * 0.6,
+          child: ListView.builder(
+            itemCount: chapters.length,
+            itemBuilder: (context, index) {
+              final chapter = chapters[index];
+              final isCurrent = chapter.id == currentId;
+              return ListTile(
+                dense: true,
+                selected: isCurrent,
+                title: Text(
+                  chapter.title,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+                onTap: () {
+                  Navigator.of(sheetContext).pop();
+                  if (isCurrent) {
+                    return;
+                  }
+                  _lastReadChapterIdForPopResult = chapter.id;
+                  context.read<ReaderScreenBloc>().add(
+                        ReaderScreenChapterNavigated(
+                          chapterId: chapter.id,
+                          startAtBeginning: true,
+                        ),
+                      );
+                },
+              );
+            },
+          ),
+        ),
+      ),
+    );
+  }
+
   void _toggleHud(BuildContext context) {
     context.read<ReaderScreenBloc>().add(ReaderScreenHudToggled());
   }
@@ -337,95 +404,136 @@ class _ReaderScreenState extends State<ReaderScreen> {
 }
 
 
-/// 左右翻页模式的章节进度条：按页数画刻度，当前页高亮。
-class _ChapterProgress extends StatelessWidget {
-  final int current;
-  final int total;
+/// 底栏上方的信息条：左右模式显示可拖动进度条，另外始终显示章节名。
+class _ReaderFooterStrip extends StatelessWidget {
+  final String chapterTitle;
+  final VoidCallback onChapterListClicked;
+  final int pageIndex;
+  final int pageCount;
+  final bool showProgress;
+  final ValueChanged<int> onSeek;
 
-  const _ChapterProgress({required this.current, required this.total});
+  const _ReaderFooterStrip({
+    required this.chapterTitle,
+    required this.onChapterListClicked,
+    required this.pageIndex,
+    required this.pageCount,
+    required this.showProgress,
+    required this.onSeek,
+  });
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final ratio = total <= 1 ? 0.0 : current / (total - 1);
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        SizedBox(
-          height: 18,
-          child: LayoutBuilder(
-            builder: (context, constraints) {
-              return CustomPaint(
-                size: Size(constraints.maxWidth, 18),
-                painter: _ProgressPainter(
-                  ratio: ratio,
-                  ticks: total.clamp(0, 60),
-                  color: theme.colorScheme.primary,
-                  track: theme.colorScheme.onSurface.withValues(alpha: 0.2),
+    final colorScheme = theme.colorScheme;
+    final total = pageCount <= 1 ? 1 : pageCount;
+    final maxValue = (total - 1).toDouble();
+    final value = pageIndex.clamp(0, total - 1).toDouble();
+
+    return Material(
+      color: colorScheme.surface,
+      elevation: 2,
+      borderRadius: BorderRadius.circular(12),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (showProgress)
+              Row(
+                children: [
+                  Expanded(
+                    child: Stack(
+                      alignment: Alignment.center,
+                      children: [
+                        Positioned.fill(
+                          child: CustomPaint(
+                            painter: _TicksPainter(
+                              ticks: total.clamp(0, 60),
+                              color: colorScheme.onSurface.withValues(
+                                alpha: 0.25,
+                              ),
+                            ),
+                          ),
+                        ),
+                        SliderTheme(
+                          data: SliderTheme.of(context).copyWith(
+                            trackHeight: 2,
+                            overlayShape: const RoundSliderOverlayShape(
+                              overlayRadius: 12,
+                            ),
+                            thumbShape: const RoundSliderThumbShape(
+                              enabledThumbRadius: 5,
+                            ),
+                          ),
+                          child: Slider(
+                            value: value,
+                            min: 0,
+                            max: maxValue <= 0 ? 1 : maxValue,
+                            divisions: maxValue <= 0 ? null : total - 1,
+                            label: '${pageIndex + 1} / $pageCount',
+                            onChanged: (v) => onSeek(v.round()),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 6),
+                  Text(
+                    '${pageIndex + 1}/$pageCount',
+                    style: theme.textTheme.labelSmall,
+                  ),
+                ],
+              ),
+            InkWell(
+              onTap: onChapterListClicked,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 6),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        chapterTitle,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: theme.textTheme.bodySmall,
+                      ),
+                    ),
+                    const Icon(Icons.list_rounded, size: 18),
+                  ],
                 ),
-              );
-            },
-          ),
+              ),
+            ),
+          ],
         ),
-        const SizedBox(height: 2),
-        Text(
-          total == 0 ? '' : '${current + 1} / $total',
-          style: theme.textTheme.labelSmall,
-        ),
-      ],
+      ),
     );
   }
 }
 
-class _ProgressPainter extends CustomPainter {
-  final double ratio;
+class _TicksPainter extends CustomPainter {
   final int ticks;
   final Color color;
-  final Color track;
 
-  _ProgressPainter({
-    required this.ratio,
-    required this.ticks,
-    required this.color,
-    required this.track,
-  });
+  _TicksPainter({required this.ticks, required this.color});
 
   @override
   void paint(Canvas canvas, Size size) {
-    final y = size.height / 2;
-    final trackPaint = Paint()
-      ..color = track
-      ..strokeWidth = 3
-      ..strokeCap = StrokeCap.round;
-    canvas.drawLine(Offset(0, y), Offset(size.width, y), trackPaint);
-
-    final fillPaint = Paint()
-      ..color = color
-      ..strokeWidth = 3
-      ..strokeCap = StrokeCap.round;
-    if (ratio > 0) {
-      canvas.drawLine(
-        Offset(0, y),
-        Offset(size.width * ratio.clamp(0.0, 1.0), y),
-        fillPaint,
-      );
+    if (ticks <= 1) {
+      return;
     }
-
-    final tickPaint = Paint()
-      ..color = track
+    final paint = Paint()
+      ..color = color
       ..strokeWidth = 1;
-    if (ticks > 1) {
-      for (var i = 0; i < ticks; i++) {
-        final x = size.width * i / (ticks - 1);
-        canvas.drawLine(Offset(x, y - 5), Offset(x, y + 5), tickPaint);
-      }
+    final y = size.height / 2;
+    for (var i = 0; i < ticks; i++) {
+      final x = size.width * i / (ticks - 1);
+      canvas.drawLine(Offset(x, y - 4), Offset(x, y + 4), paint);
     }
   }
 
   @override
-  bool shouldRepaint(covariant _ProgressPainter oldDelegate) {
-    return oldDelegate.ratio != ratio ||
-        oldDelegate.ticks != ticks ||
-        oldDelegate.color != color;
+  bool shouldRepaint(covariant _TicksPainter oldDelegate) {
+    return oldDelegate.ticks != ticks || oldDelegate.color != color;
   }
 }

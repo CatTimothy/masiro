@@ -28,24 +28,42 @@ class ReaderSettings extends Equatable {
 
   final bool autoNextChapter;
 
+  /// 左右留白（像素），竖排/横排都生效。
+  final double horizontalMargin;
+
+  /// 上下留白（像素）。
+  final double verticalMargin;
+
   const ReaderSettings({
     this.direction = ReaderDirection.vertical,
     this.perNovel = false,
     this.autoNextChapter = true,
+    this.horizontalMargin = 20,
+    this.verticalMargin = 12,
   });
 
   ReaderSettings copyWith({
     ReaderDirection? direction,
     bool? perNovel,
     bool? autoNextChapter,
+    double? horizontalMargin,
+    double? verticalMargin,
   }) {
     return ReaderSettings(
       direction: direction ?? this.direction,
       perNovel: perNovel ?? this.perNovel,
       autoNextChapter: autoNextChapter ?? this.autoNextChapter,
+      horizontalMargin: horizontalMargin ?? this.horizontalMargin,
+      verticalMargin: verticalMargin ?? this.verticalMargin,
     );
   }
 
   @override
-  List<Object?> get props => [direction, perNovel, autoNextChapter];
+  List<Object?> get props => [
+        direction,
+        perNovel,
+        autoNextChapter,
+        horizontalMargin,
+        verticalMargin,
+      ];
 }

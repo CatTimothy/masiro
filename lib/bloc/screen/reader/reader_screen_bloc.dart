@@ -46,6 +46,7 @@ class ReaderScreenBloc extends Bloc<ReaderScreenEvent, ReaderScreenState> {
     on<ReaderScreenAutoNextChapterChanged>(
       _onReaderScreenAutoNextChapterChanged,
     );
+    on<ReaderScreenMarginsChanged>(_onReaderScreenMarginsChanged);
   }
 
   Future<void> _onRequestReaderScreenChapterDetail(
@@ -89,6 +90,8 @@ class ReaderScreenBloc extends Bloc<ReaderScreenEvent, ReaderScreenState> {
             : ReaderDirection.fromName(perNovelDirection),
         perNovel: perNovelDirection != null,
         autoNextChapter: preferences.autoNextChapter,
+        horizontalMargin: preferences.readerMarginH,
+        verticalMargin: preferences.readerMarginV,
       );
       emit(
         ReaderScreenLoadedState(
@@ -209,12 +212,42 @@ class ReaderScreenBloc extends Bloc<ReaderScreenEvent, ReaderScreenState> {
       return;
     }
     final preferences = PreferencesRepository();
-    await preferences.setAutoNextChapter(event.enabled);
+    try {
+      await preferences.setAutoNextChapter(event.enabled);
+    } catch (error) {
+      // 写入失败也要更新界面，避免开关「看起来被关上」。
+      getIt<Logger>().e('保存连续翻章设置失败', error: error);
+    }
     final loadedState = state as ReaderScreenLoadedState;
     emit(
       loadedState.copyWith(
         readerSettings: loadedState.readerSettings.copyWith(
           autoNextChapter: event.enabled,
+        ),
+      ),
+    );
+  }
+
+  Future<void> _onReaderScreenMarginsChanged(
+    ReaderScreenMarginsChanged event,
+    Emitter<ReaderScreenState> emit,
+  ) async {
+    if (state is! ReaderScreenLoadedState) {
+      return;
+    }
+    final preferences = PreferencesRepository();
+    try {
+      await preferences.setReaderMarginH(event.horizontal);
+      await preferences.setReaderMarginV(event.vertical);
+    } catch (error) {
+      getIt<Logger>().e('保存阅读留白失败', error: error);
+    }
+    final loadedState = state as ReaderScreenLoadedState;
+    emit(
+      loadedState.copyWith(
+        readerSettings: loadedState.readerSettings.copyWith(
+          horizontalMargin: event.horizontal,
+          verticalMargin: event.vertical,
         ),
       ),
     );

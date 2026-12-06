@@ -93,6 +93,8 @@
   "autoNextChapterHint": "讀到章節末尾繼續翻頁時自動進入下一章",
   "noPreviousChapter": "已經是第一章了",
   "noNextChapter": "已經是最後一章了",
+  "readerMarginHorizontal": "左右留白",
+  "readerMarginVertical": "上下留白",
   "addAnAccount": "新增帳號",
   "novelComments": "小說評論",
   "chapterComments": "章節評論",

@@ -76,3 +76,16 @@ final class ReaderScreenAutoNextChapterChanged extends ReaderScreenEvent {
   @override
   List<Object> get props => [enabled];
 }
+
+final class ReaderScreenMarginsChanged extends ReaderScreenEvent {
+  final double horizontal;
+  final double vertical;
+
+  ReaderScreenMarginsChanged({
+    required this.horizontal,
+    required this.vertical,
+  });
+
+  @override
+  List<Object> get props => [horizontal, vertical];
+}

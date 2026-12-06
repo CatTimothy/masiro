@@ -10,6 +10,7 @@ class SettingsSheet extends StatefulWidget {
   final void Function(ReaderDirection direction, bool perNovel)
       onDirectionChanged;
   final void Function(bool autoNextChapter) onAutoNextChapterChanged;
+  final void Function(double horizontal, double vertical) onMarginsChanged;
 
   const SettingsSheet({
     super.key,
@@ -18,6 +19,7 @@ class SettingsSheet extends StatefulWidget {
     required this.onFontSizeChanged,
     required this.onDirectionChanged,
     required this.onAutoNextChapterChanged,
+    required this.onMarginsChanged,
   });
 
   @override
@@ -120,6 +122,54 @@ class _SettingsSheetState extends State<SettingsSheet> {
               });
               widget.onAutoNextChapterChanged(value);
             },
+          ),
+          const Divider(),
+          Row(
+            children: [
+              Text(localizations.readerMarginHorizontal),
+              Expanded(
+                child: Slider(
+                  value: settings.horizontalMargin,
+                  min: 0,
+                  max: 80,
+                  divisions: 16,
+                  label: settings.horizontalMargin.round().toString(),
+                  onChanged: (value) {
+                    setState(() {
+                      settings =
+                          settings.copyWith(horizontalMargin: value);
+                    });
+                    widget.onMarginsChanged(
+                      value,
+                      settings.verticalMargin,
+                    );
+                  },
+                ),
+              ),
+            ],
+          ),
+          Row(
+            children: [
+              Text(localizations.readerMarginVertical),
+              Expanded(
+                child: Slider(
+                  value: settings.verticalMargin,
+                  min: 0,
+                  max: 80,
+                  divisions: 16,
+                  label: settings.verticalMargin.round().toString(),
+                  onChanged: (value) {
+                    setState(() {
+                      settings = settings.copyWith(verticalMargin: value);
+                    });
+                    widget.onMarginsChanged(
+                      settings.horizontalMargin,
+                      value,
+                    );
+                  },
+                ),
+              ),
+            ],
           ),
         ],
       ),
