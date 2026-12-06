@@ -67,6 +67,40 @@ class PreferencesRepository {
     }
   }
 
+  // ---- 阅读设置 ----
+  static const _readerDirectionKey = 'reader_direction';
+  static const _readerDirectionPerNovelPrefix = 'reader_direction_';
+  static const _autoNextChapterKey = 'auto_next_chapter';
+
+  /// 全局阅读方向。
+  String get readerDirection =>
+      _prefs.getString(_readerDirectionKey) ?? 'vertical';
+
+  Future<void> setReaderDirection(String value) async {
+    await _prefs.setString(_readerDirectionKey, value);
+  }
+
+  /// 某本书单独设置的阅读方向；未设置时返回 null。
+  String? readerDirectionForNovel(int novelId) =>
+      _prefs.getString('$_readerDirectionPerNovelPrefix$novelId');
+
+  /// 传 null 表示清除该书的单独设置（回到全局）。
+  Future<void> setReaderDirectionForNovel(int novelId, String? value) async {
+    final key = '$_readerDirectionPerNovelPrefix$novelId';
+    if (value == null) {
+      await _prefs.remove(key);
+    } else {
+      await _prefs.setString(key, value);
+    }
+  }
+
+  /// 连续翻章：读到章节末尾/开头继续翻时自动进下一章/上一章。
+  bool get autoNextChapter => _prefs.getBool(_autoNextChapterKey) ?? true;
+
+  Future<void> setAutoNextChapter(bool value) async {
+    await _prefs.setBool(_autoNextChapterKey, value);
+  }
+
   String get language => _prefs.getString(_languageKey) ?? 'system';
 
   Future<void> setLanguage(String value) async {

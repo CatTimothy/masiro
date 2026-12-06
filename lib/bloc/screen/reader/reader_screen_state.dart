@@ -3,6 +3,7 @@ import 'package:masiro/data/repository/model/chapter_detail.dart';
 import 'package:masiro/data/repository/model/failure.dart';
 import 'package:masiro/data/repository/model/loading_status.dart';
 import 'package:masiro/data/repository/model/read_position.dart';
+import 'package:masiro/data/repository/model/reader_direction.dart';
 import 'package:masiro/data/repository/model/reading_mode.dart';
 
 sealed class ReaderScreenState extends Equatable {
@@ -28,6 +29,7 @@ class ReaderScreenLoadedState extends ReaderScreenState {
   final ReadPosition position;
   final LoadingStatus loadingStatus;
   final int fontSize;
+  final ReaderSettings readerSettings;
 
   ReaderScreenLoadedState({
     required this.chapterDetail,
@@ -36,6 +38,7 @@ class ReaderScreenLoadedState extends ReaderScreenState {
     required this.position,
     this.loadingStatus = LoadingStatus.success,
     required this.fontSize,
+    this.readerSettings = const ReaderSettings(),
   });
 
   ReaderScreenLoadedState copyWith({
@@ -45,6 +48,7 @@ class ReaderScreenLoadedState extends ReaderScreenState {
     ReadPosition? position,
     LoadingStatus? loadingStatus,
     int? fontSize,
+    ReaderSettings? readerSettings,
   }) {
     return ReaderScreenLoadedState(
       chapterDetail: chapterDetail ?? this.chapterDetail,
@@ -53,6 +57,7 @@ class ReaderScreenLoadedState extends ReaderScreenState {
       position: position ?? this.position,
       loadingStatus: loadingStatus ?? this.loadingStatus,
       fontSize: fontSize ?? this.fontSize,
+      readerSettings: readerSettings ?? this.readerSettings,
     );
   }
 

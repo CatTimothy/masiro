@@ -1,5 +1,6 @@
 import 'package:equatable/equatable.dart';
 import 'package:masiro/data/repository/model/read_position.dart';
+import 'package:masiro/data/repository/model/reader_direction.dart';
 
 sealed class ReaderScreenEvent extends Equatable {
   @override
@@ -42,4 +43,25 @@ final class ReaderScreenFontSizeChanged extends ReaderScreenEvent {
 
   @override
   List<Object> get props => [fontSize];
+
+final class ReaderScreenDirectionChanged extends ReaderScreenEvent {
+  final ReaderDirection direction;
+  final bool perNovel;
+
+  ReaderScreenDirectionChanged({
+    required this.direction,
+    required this.perNovel,
+  });
+
+  @override
+  List<Object> get props => [direction, perNovel];
+}
+
+final class ReaderScreenAutoNextChapterChanged extends ReaderScreenEvent {
+  final bool enabled;
+
+  ReaderScreenAutoNextChapterChanged({required this.enabled});
+
+  @override
+  List<Object> get props => [enabled];
 }

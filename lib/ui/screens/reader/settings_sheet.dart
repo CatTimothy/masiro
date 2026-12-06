@@ -1,14 +1,23 @@
 import 'package:flutter/material.dart';
+import 'package:masiro/data/repository/model/reader_direction.dart';
 import 'package:masiro/misc/context.dart';
 
 class SettingsSheet extends StatefulWidget {
   final int fontSize;
+  final ReaderSettings settings;
+
   final void Function(int fontSize) onFontSizeChanged;
+  final void Function(ReaderDirection direction, bool perNovel)
+      onDirectionChanged;
+  final void Function(bool autoNextChapter) onAutoNextChapterChanged;
 
   const SettingsSheet({
     super.key,
     required this.fontSize,
+    required this.settings,
     required this.onFontSizeChanged,
+    required this.onDirectionChanged,
+    required this.onAutoNextChapterChanged,
   });
 
   @override
@@ -17,19 +26,29 @@ class SettingsSheet extends StatefulWidget {
 
 class _SettingsSheetState extends State<SettingsSheet> {
   late int fontSize;
+  late ReaderSettings settings;
 
   @override
   void initState() {
     super.initState();
     fontSize = widget.fontSize;
+    settings = widget.settings;
+  }
+
+  String _directionLabel(BuildContext context, ReaderDirection direction) {
+    final localizations = context.localizations();
+    return switch (direction) {
+      ReaderDirection.vertical => localizations.readerDirectionVertical,
+      ReaderDirection.horizontalLtr => localizations.readerDirectionLtr,
+      ReaderDirection.horizontalRtl => localizations.readerDirectionRtl,
+    };
   }
 
   @override
   Widget build(BuildContext context) {
     final localizations = context.localizations();
 
-    return Container(
-      width: double.infinity,
+    return SingleChildScrollView(
       padding: const EdgeInsets.only(left: 20, right: 20, bottom: 20),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -51,6 +70,56 @@ class _SettingsSheetState extends State<SettingsSheet> {
                 ),
               ),
             ],
+          ),
+          const Divider(),
+          Text(
+            localizations.readerDirection,
+            style: Theme.of(context).textTheme.titleSmall,
+          ),
+          ...ReaderDirection.values.map(
+            (direction) => RadioListTile<ReaderDirection>(
+              dense: true,
+              contentPadding: EdgeInsets.zero,
+              value: direction,
+              // ignore: deprecated_member_use
+              groupValue: settings.direction,
+              title: Text(_directionLabel(context, direction)),
+              // ignore: deprecated_member_use
+              onChanged: (value) {
+                if (value == null) {
+                  return;
+                }
+                setState(() {
+                  settings = settings.copyWith(direction: value);
+                });
+                widget.onDirectionChanged(value, settings.perNovel);
+              },
+            ),
+          ),
+          SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            value: settings.perNovel,
+            title: Text(localizations.readerDirectionPerNovel),
+            subtitle: Text(localizations.readerDirectionPerNovelHint),
+            onChanged: (value) {
+              setState(() {
+                settings = settings.copyWith(perNovel: value);
+              });
+              widget.onDirectionChanged(settings.direction, value);
+            },
+          ),
+          const Divider(),
+          SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            value: settings.autoNextChapter,
+            title: Text(localizations.autoNextChapter),
+            subtitle: Text(localizations.autoNextChapterHint),
+            onChanged: (value) {
+              setState(() {
+                settings = settings.copyWith(autoNextChapter: value);
+              });
+              widget.onAutoNextChapterChanged(value);
+            },
           ),
         ],
       ),

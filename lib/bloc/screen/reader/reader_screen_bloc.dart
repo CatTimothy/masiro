@@ -6,11 +6,13 @@ import 'package:masiro/bloc/screen/reader/reader_screen_state.dart';
 import 'package:masiro/bloc/util/event_transformer.dart';
 import 'package:masiro/data/network/failure_mapper.dart';
 import 'package:masiro/data/repository/app_configuration_repository.dart';
+import 'package:masiro/data/repository/preferences_repository.dart';
 import 'package:masiro/data/repository/masiro_repository.dart';
 import 'package:masiro/data/repository/model/chapter_detail.dart';
 import 'package:masiro/data/repository/model/chapter_record.dart';
 import 'package:masiro/data/repository/model/loading_status.dart';
 import 'package:masiro/data/repository/model/read_position.dart';
+import 'package:masiro/data/repository/model/reader_direction.dart';
 import 'package:masiro/data/repository/model/reading_mode.dart';
 import 'package:masiro/data/repository/novel_record_repository.dart';
 import 'package:masiro/data/repository/user_repository.dart';
@@ -36,6 +38,10 @@ class ReaderScreenBloc extends Bloc<ReaderScreenEvent, ReaderScreenState> {
     );
     on<ReaderScreenChapterNavigated>(_onReaderScreenChapterNavigated);
     on<ReaderScreenFontSizeChanged>(_onReaderScreenFontSizeChanged);
+    on<ReaderScreenDirectionChanged>(_onReaderScreenDirectionChanged);
+    on<ReaderScreenAutoNextChapterChanged>(
+      _onReaderScreenAutoNextChapterChanged,
+    );
   }
 
   Future<void> _onRequestReaderScreenChapterDetail(
@@ -57,11 +63,21 @@ class ReaderScreenBloc extends Bloc<ReaderScreenEvent, ReaderScreenState> {
         ReadingMode.scroll,
       );
       final appConfig = await appConfigurationRepository.getAppConfiguration();
+      final preferences = PreferencesRepository();
+      final perNovelDirection = preferences.readerDirectionForNovel(novelId);
+      final settings = ReaderSettings(
+        direction: perNovelDirection == null
+            ? ReaderDirection.fromName(preferences.readerDirection)
+            : ReaderDirection.fromName(perNovelDirection),
+        perNovel: perNovelDirection != null,
+        autoNextChapter: preferences.autoNextChapter,
+      );
       emit(
         ReaderScreenLoadedState(
           chapterDetail: chapterDetail,
           position: chapterRecord?.position ?? startPosition,
           fontSize: appConfig.fontSize,
+          readerSettings: settings,
         ),
       );
     } catch (e, stackTrace) {
@@ -135,6 +151,53 @@ class ReaderScreenBloc extends Bloc<ReaderScreenEvent, ReaderScreenState> {
     await appConfigurationRepository.putAppConfiguration(nextAppConfig);
     final loadedState = state as ReaderScreenLoadedState;
     emit(loadedState.copyWith(fontSize: event.fontSize));
+  }
+
+  Future<void> _onReaderScreenDirectionChanged(
+    ReaderScreenDirectionChanged event,
+    Emitter<ReaderScreenState> emit,
+  ) async {
+    if (state is! ReaderScreenLoadedState) {
+      return;
+    }
+    final loadedState = state as ReaderScreenLoadedState;
+    final preferences = PreferencesRepository();
+    if (event.perNovel) {
+      await preferences.setReaderDirectionForNovel(
+        novelId,
+        event.direction.name,
+      );
+    } else {
+      await preferences.setReaderDirectionForNovel(novelId, null);
+      await preferences.setReaderDirection(event.direction.name);
+    }
+    emit(
+      loadedState.copyWith(
+        readerSettings: loadedState.readerSettings.copyWith(
+          direction: event.direction,
+          perNovel: event.perNovel,
+        ),
+      ),
+    );
+  }
+
+  Future<void> _onReaderScreenAutoNextChapterChanged(
+    ReaderScreenAutoNextChapterChanged event,
+    Emitter<ReaderScreenState> emit,
+  ) async {
+    if (state is! ReaderScreenLoadedState) {
+      return;
+    }
+    final preferences = PreferencesRepository();
+    await preferences.setAutoNextChapter(event.enabled);
+    final loadedState = state as ReaderScreenLoadedState;
+    emit(
+      loadedState.copyWith(
+        readerSettings: loadedState.readerSettings.copyWith(
+          autoNextChapter: event.enabled,
+        ),
+      ),
+    );
   }
 
   Future<String> purchasePaidChapter(PaymentInfo paymentInfo) async {
