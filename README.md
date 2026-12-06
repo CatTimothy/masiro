@@ -95,7 +95,7 @@
 - [x] Windows：支持，但登录暂需要Chrome浏览器
 - [x] macOS：未测试，无签名
 - [x] iOS：未测试，无签名
-- [x] HarmonyOS：支持（.hap，需自行签名后安装）
+- [x] HarmonyOS：支持，无签名
 
 ### 界面预览
 
