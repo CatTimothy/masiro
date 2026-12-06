@@ -27,6 +27,10 @@ class ReaderScreenBloc extends Bloc<ReaderScreenEvent, ReaderScreenState> {
 
   final int novelId;
 
+  /// 本次加载章节后要落到的位置（由自动翻章事件决定）。
+  bool _startAtBeginning = false;
+  bool _startAtEnd = false;
+
   ReaderScreenBloc({
     required this.novelId,
   }) : super(ReaderScreenInitialState()) {
@@ -62,6 +66,20 @@ class ReaderScreenBloc extends Bloc<ReaderScreenEvent, ReaderScreenState> {
         chapterId,
         ReadingMode.scroll,
       );
+      final elements = chapterDetail.content.elements;
+      final ReadPosition initialPosition;
+      if (_startAtBeginning || elements.isEmpty) {
+        initialPosition = startPosition;
+      } else if (_startAtEnd) {
+        initialPosition = ReadPosition(
+          elementIndex: elements.length - 1,
+          elementTopOffset: 0,
+        );
+      } else {
+        initialPosition = chapterRecord?.position ?? startPosition;
+      }
+      _startAtBeginning = false;
+      _startAtEnd = false;
       final appConfig = await appConfigurationRepository.getAppConfiguration();
       final preferences = PreferencesRepository();
       final perNovelDirection = preferences.readerDirectionForNovel(novelId);
@@ -75,7 +93,7 @@ class ReaderScreenBloc extends Bloc<ReaderScreenEvent, ReaderScreenState> {
       emit(
         ReaderScreenLoadedState(
           chapterDetail: chapterDetail,
-          position: chapterRecord?.position ?? startPosition,
+          position: initialPosition,
           fontSize: appConfig.fontSize,
           readerSettings: settings,
         ),
@@ -135,6 +153,8 @@ class ReaderScreenBloc extends Bloc<ReaderScreenEvent, ReaderScreenState> {
       return;
     }
     final loadedState = state as ReaderScreenLoadedState;
+    _startAtBeginning = event.startAtBeginning;
+    _startAtEnd = event.startAtEnd;
     emit(loadedState.copyWith(loadingStatus: LoadingStatus.loading));
     add(ReaderScreenChapterDetailRequested(chapterId: event.chapterId));
   }

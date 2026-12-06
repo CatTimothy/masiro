@@ -37,6 +37,10 @@ class _ReaderScreenState extends State<ReaderScreen> {
   /// 章节边界翻页的节流，避免一次滑动触发多次切章。
   DateTime? _lastBoundaryAt;
 
+  /// 左右翻页的页码信息，用于底部进度条。
+  int _pageIndex = 0;
+  int _pageCount = 0;
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -88,7 +92,23 @@ class _ReaderScreenState extends State<ReaderScreen> {
 
     return Stack(
       children: [
-        buildReaderContent(context, state, prevChapter?.id, nextChapter?.id),
+        AnimatedSwitcher(
+          duration: const Duration(milliseconds: 260),
+          switchInCurve: Curves.easeOut,
+          switchOutCurve: Curves.easeIn,
+          child: KeyedSubtree(
+            // 章节或阅读方向变化时都做一次淡入淡出，避免硬切。
+            key: ValueKey<String>(
+              '$chapterId-${state.readerSettings.direction.name}',
+            ),
+            child: buildReaderContent(
+              context,
+              state,
+              prevChapter?.id,
+              nextChapter?.id,
+            ),
+          ),
+        ),
         TopBar(
           title: chapterDetail.title,
           isVisible: isHudVisible,
@@ -137,6 +157,16 @@ class _ReaderScreenState extends State<ReaderScreen> {
             );
           },
         ),
+        if (state.readerSettings.direction.isHorizontal && isHudVisible)
+          Positioned(
+            left: 16,
+            right: 16,
+            bottom: bottomBarHeight + MediaQuery.of(context).padding.bottom + 6,
+            child: _ChapterProgress(
+              current: _pageIndex,
+              total: _pageCount,
+            ),
+          ),
       ],
     );
   }
@@ -166,8 +196,13 @@ class _ReaderScreenState extends State<ReaderScreen> {
     }
     _lastBoundaryAt = now;
     _lastReadChapterIdForPopResult = targetId;
+    // 往后翻从新章开头开始，往前翻直接落到上一章末尾。
     context.read<ReaderScreenBloc>().add(
-          ReaderScreenChapterNavigated(chapterId: targetId),
+          ReaderScreenChapterNavigated(
+            chapterId: targetId,
+            startAtBeginning: next,
+            startAtEnd: !next,
+          ),
         );
   }
 
@@ -244,6 +279,14 @@ class _ReaderScreenState extends State<ReaderScreen> {
         position: state.position,
         onPositionChange: (position) =>
             bloc.add(ReaderScreenPositionChanged(position: position)),
+        onPageChanged: (current, total) {
+          if (_pageIndex != current || _pageCount != total) {
+            setState(() {
+              _pageIndex = current;
+              _pageCount = total;
+            });
+          }
+        },
         onBoundary: (next) => _onBoundary(
           context,
           state,
@@ -290,5 +333,99 @@ class _ReaderScreenState extends State<ReaderScreen> {
 
   void _backToPrevScreen(BuildContext context) {
     context.pop(_lastReadChapterIdForPopResult);
+  }
+}
+
+
+/// 左右翻页模式的章节进度条：按页数画刻度，当前页高亮。
+class _ChapterProgress extends StatelessWidget {
+  final int current;
+  final int total;
+
+  const _ChapterProgress({required this.current, required this.total});
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final ratio = total <= 1 ? 0.0 : current / (total - 1);
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        SizedBox(
+          height: 18,
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              return CustomPaint(
+                size: Size(constraints.maxWidth, 18),
+                painter: _ProgressPainter(
+                  ratio: ratio,
+                  ticks: total.clamp(0, 60),
+                  color: theme.colorScheme.primary,
+                  track: theme.colorScheme.onSurface.withValues(alpha: 0.2),
+                ),
+              );
+            },
+          ),
+        ),
+        const SizedBox(height: 2),
+        Text(
+          total == 0 ? '' : '${current + 1} / $total',
+          style: theme.textTheme.labelSmall,
+        ),
+      ],
+    );
+  }
+}
+
+class _ProgressPainter extends CustomPainter {
+  final double ratio;
+  final int ticks;
+  final Color color;
+  final Color track;
+
+  _ProgressPainter({
+    required this.ratio,
+    required this.ticks,
+    required this.color,
+    required this.track,
+  });
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final y = size.height / 2;
+    final trackPaint = Paint()
+      ..color = track
+      ..strokeWidth = 3
+      ..strokeCap = StrokeCap.round;
+    canvas.drawLine(Offset(0, y), Offset(size.width, y), trackPaint);
+
+    final fillPaint = Paint()
+      ..color = color
+      ..strokeWidth = 3
+      ..strokeCap = StrokeCap.round;
+    if (ratio > 0) {
+      canvas.drawLine(
+        Offset(0, y),
+        Offset(size.width * ratio.clamp(0.0, 1.0), y),
+        fillPaint,
+      );
+    }
+
+    final tickPaint = Paint()
+      ..color = track
+      ..strokeWidth = 1;
+    if (ticks > 1) {
+      for (var i = 0; i < ticks; i++) {
+        final x = size.width * i / (ticks - 1);
+        canvas.drawLine(Offset(x, y - 5), Offset(x, y + 5), tickPaint);
+      }
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _ProgressPainter oldDelegate) {
+    return oldDelegate.ratio != ratio ||
+        oldDelegate.ticks != ticks ||
+        oldDelegate.color != color;
   }
 }

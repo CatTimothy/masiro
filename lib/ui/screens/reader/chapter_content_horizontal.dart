@@ -20,6 +20,9 @@ class ChapterContentHorizontal extends StatefulWidget {
   /// 翻过章节边界时回调：[next] 为 true 表示往后翻。
   final ValueChanged<bool> onBoundary;
 
+  /// 页码变化（当前页从 0 开始，total 为总页数）。
+  final void Function(int current, int total)? onPageChanged;
+
   const ChapterContentHorizontal({
     super.key,
     required this.content,
@@ -29,6 +32,7 @@ class ChapterContentHorizontal extends StatefulWidget {
     required this.fontSize,
     required this.onPositionChange,
     required this.onBoundary,
+    this.onPageChanged,
   });
 
   @override
@@ -38,10 +42,10 @@ class ChapterContentHorizontal extends StatefulWidget {
 
 class _ChapterContentHorizontalState extends State<ChapterContentHorizontal> {
   PageController? _controller;
-  List<PageSlice> _pages = const [];
-  int _initialPage = 0;
+  List<ReaderPage> _pages = const [];
   Size? _lastSize;
   double _lastFontSize = 0;
+  int _currentPage = 0;
 
   @override
   void dispose() {
@@ -50,49 +54,52 @@ class _ChapterContentHorizontalState extends State<ChapterContentHorizontal> {
   }
 
   /// 找到与保存位置最接近的那一页，保证切换方向/重新进入时不丢进度。
-  int _pageForPosition(List<PageSlice> pages) {
+  int _pageForPosition(List<ReaderPage> pages) {
     final position = widget.position;
     for (var i = 0; i < pages.length; i++) {
-      final page = pages[i];
-      if (page.elementIndex == position.elementIndex &&
-          !page.isImage &&
-          position.elementCharacterIndex != null &&
-          position.elementCharacterIndex! >= page.start &&
-          position.elementCharacterIndex! < page.end) {
+      final anchor = pages[i].anchor;
+      if (anchor.elementIndex == position.elementIndex && anchor.isImage) {
         return i;
       }
-      if (page.elementIndex == position.elementIndex && page.isImage) {
+      if (anchor.elementIndex == position.elementIndex &&
+          position.elementCharacterIndex != null &&
+          position.elementCharacterIndex! >= anchor.start &&
+          position.elementCharacterIndex! < anchor.end) {
         return i;
       }
     }
-    // 没有精确命中时退回到元素所在的第一页。
     final fallback = pages.indexWhere(
-      (page) => page.elementIndex >= position.elementIndex,
+      (page) => page.anchor.elementIndex >= position.elementIndex,
     );
     return fallback < 0 ? 0 : fallback;
   }
 
-  void _ensureController(List<PageSlice> pages) {
+  void _ensureController(List<ReaderPage> pages) {
     if (_controller != null) {
       return;
     }
-    _initialPage = _pageForPosition(pages);
-    _controller = PageController(initialPage: _initialPage);
+    _currentPage = _pageForPosition(pages);
+    _controller = PageController(initialPage: _currentPage);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      widget.onPageChanged?.call(_currentPage, pages.length);
+    });
   }
 
   void _reportPosition(int index) {
     if (index < 0 || index >= _pages.length) {
       return;
     }
-    final page = _pages[index];
+    _currentPage = index;
+    final anchor = _pages[index].anchor;
     widget.onPositionChange(
       ReadPosition(
-        elementIndex: page.elementIndex,
+        elementIndex: anchor.elementIndex,
         elementTopOffset: 0,
-        elementCharacterIndex: page.isImage ? null : page.start,
-        articleCharacterIndex: page.isImage ? null : page.start,
+        elementCharacterIndex: anchor.isImage ? null : anchor.start,
+        articleCharacterIndex: anchor.isImage ? null : anchor.start,
       ),
     );
+    widget.onPageChanged?.call(index, _pages.length);
   }
 
   bool _handleOverscroll(OverscrollNotification notification) {
@@ -132,10 +139,11 @@ class _ChapterContentHorizontalState extends State<ChapterContentHorizontal> {
           );
           if (_pages.isEmpty) {
             _pages = const [
-              PageSlice(elementIndex: 0, start: 0, end: 0, isImage: false),
+              ReaderPage([
+                PageFragment(elementIndex: 0, start: 0, end: 0, isImage: false),
+              ]),
             ];
           }
-          // 尺寸/字号变化后页数会变，控制器需要重建。
           _controller?.dispose();
           _controller = null;
         }
@@ -151,16 +159,9 @@ class _ChapterContentHorizontalState extends State<ChapterContentHorizontal> {
             itemCount: _pages.length,
             onPageChanged: _reportPosition,
             itemBuilder: (context, index) {
-              final page = _pages[index];
               return Padding(
                 padding: padding,
-                child: LayoutBuilder(
-                  builder: (context, pageConstraints) => _buildPageContent(
-                    page,
-                    style,
-                    pageConstraints,
-                  ),
-                ),
+                child: _buildPage(_pages[index], style),
               );
             },
           ),
@@ -169,30 +170,46 @@ class _ChapterContentHorizontalState extends State<ChapterContentHorizontal> {
     );
   }
 
-  Widget _buildPageContent(
-    PageSlice page,
-    TextStyle style,
-    BoxConstraints constraints,
-  ) {
-    final element = widget.content.elements[page.elementIndex];
-    if (page.isImage && element is ImageContent) {
-      return CachedImage(
-        url: element.src,
-        width: constraints.maxWidth,
-        height: constraints.maxHeight,
-        fit: BoxFit.contain,
-      );
+  Widget _buildPage(ReaderPage page, TextStyle style) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        for (final fragment in page.fragments)
+          if (fragment.isImage)
+            Expanded(
+              child: LayoutBuilder(
+                builder: (context, constraints) {
+                  final element =
+                      widget.content.elements[fragment.elementIndex];
+                  if (element is! ImageContent) {
+                    return const SizedBox.shrink();
+                  }
+                  return Center(
+                    child: CachedImage(
+                      url: element.src,
+                      width: constraints.maxWidth,
+                      height: constraints.maxHeight,
+                      fit: BoxFit.contain,
+                    ),
+                  );
+                },
+              ),
+            )
+          else
+            _buildText(fragment, style),
+      ],
+    );
+  }
+
+  Widget _buildText(PageFragment fragment, TextStyle style) {
+    final element = widget.content.elements[fragment.elementIndex];
+    if (element is! TextContent) {
+      return const SizedBox.shrink();
     }
-    if (element is TextContent) {
-      final text = element.text.substring(
-        page.start.clamp(0, element.text.length),
-        page.end.clamp(0, element.text.length),
-      );
-      return Align(
-        alignment: Alignment.topLeft,
-        child: Text(text, style: style),
-      );
-    }
-    return const SizedBox.shrink();
+    final text = element.text.substring(
+      fragment.start.clamp(0, element.text.length),
+      fragment.end.clamp(0, element.text.length),
+    );
+    return Text(text, style: style);
   }
 }

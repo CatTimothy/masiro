@@ -30,10 +30,20 @@ final class ReaderScreenPositionChanged extends ReaderScreenEvent {
 final class ReaderScreenChapterNavigated extends ReaderScreenEvent {
   final int chapterId;
 
-  ReaderScreenChapterNavigated({required this.chapterId});
+  /// 进入新章节时从开头读（常规的「下一章」）。
+  final bool startAtBeginning;
+
+  /// 进入新章节时直接到末尾（往前翻章时用）。
+  final bool startAtEnd;
+
+  ReaderScreenChapterNavigated({
+    required this.chapterId,
+    this.startAtBeginning = false,
+    this.startAtEnd = false,
+  });
 
   @override
-  List<Object> get props => [chapterId];
+  List<Object> get props => [chapterId, startAtBeginning, startAtEnd];
 }
 
 final class ReaderScreenFontSizeChanged extends ReaderScreenEvent {
