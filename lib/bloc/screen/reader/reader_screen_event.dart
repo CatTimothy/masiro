@@ -43,6 +43,7 @@ final class ReaderScreenFontSizeChanged extends ReaderScreenEvent {
 
   @override
   List<Object> get props => [fontSize];
+}
 
 final class ReaderScreenDirectionChanged extends ReaderScreenEvent {
   final ReaderDirection direction;
