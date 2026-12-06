@@ -14,16 +14,6 @@ import 'package:masiro/misc/tray_icon.dart';
 import 'package:tray_manager/tray_manager.dart';
 import 'package:window_manager/window_manager.dart';
 
-/// 统一的系统栏样式：底部手势条区域透明，页面内容可以延伸到那里，
-/// 否则会出现一条与页面背景不同的纯色块。
-const _overlayStyle = SystemUiOverlayStyle(
-  statusBarColor: Colors.transparent,
-  systemNavigationBarColor: Colors.transparent,
-  systemNavigationBarDividerColor: Colors.transparent,
-  systemStatusBarContrastEnforced: false,
-  systemNavigationBarContrastEnforced: false,
-);
-
 class App extends StatefulWidget {
   /// 由 `main` 按用户偏好的「初始页面」构建后传入。
   final GoRouter router;
@@ -91,7 +81,6 @@ class _AppState extends State<App> with WindowListener, TrayListener {
             // 让 AppBar 不要覆盖我们设置的透明系统栏样式，
             // 否则底部手势条区域会变成一条纯色块。
             theme: ThemeData(
-              appBarTheme: const AppBarTheme(systemOverlayStyle: _overlayStyle),
               useMaterial3: true,
               colorScheme: ColorScheme.fromSeed(
                 seedColor: Color(themeColor),
@@ -99,13 +88,35 @@ class _AppState extends State<App> with WindowListener, TrayListener {
               ),
             ),
             darkTheme: ThemeData(
-              appBarTheme: const AppBarTheme(systemOverlayStyle: _overlayStyle),
               useMaterial3: true,
               colorScheme: ColorScheme.fromSeed(
                 seedColor: Color(themeColor),
                 brightness: Brightness.dark,
               ),
             ),
+            // 系统栏底色透明 + 图标亮度跟随主题：
+            // 之前把 AppBarTheme.systemOverlayStyle 写死成常量，导致
+            // 浅色主题下也用了浅色图标（Android 10 上就是白底白字）。
+            builder: (context, child) {
+              final isDark = Theme.of(context).brightness == Brightness.dark;
+              final overlay = SystemUiOverlayStyle(
+                statusBarColor: Colors.transparent,
+                systemNavigationBarColor: Colors.transparent,
+                systemNavigationBarDividerColor: Colors.transparent,
+                systemStatusBarContrastEnforced: false,
+                systemNavigationBarContrastEnforced: false,
+                statusBarIconBrightness:
+                    isDark ? Brightness.light : Brightness.dark,
+                statusBarBrightness:
+                    isDark ? Brightness.dark : Brightness.light,
+                systemNavigationBarIconBrightness:
+                    isDark ? Brightness.light : Brightness.dark,
+              );
+              return AnnotatedRegion<SystemUiOverlayStyle>(
+                value: overlay,
+                child: child ?? const SizedBox.shrink(),
+              );
+            },
             localizationsDelegates: const [
               AppLocalizations.delegate,
               GlobalMaterialLocalizations.delegate,

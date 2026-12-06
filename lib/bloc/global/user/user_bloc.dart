@@ -125,11 +125,21 @@ class UserBloc extends Bloc<UserEvent, UserState> {
     return false;
   }
 
-  Future<void> switchCurrentUser(int userId) async {
-    if (userId == state.currentUser?.userId) {
-      return;
-    }
+  /// 串行化账号切换：连续快速切换时排队执行，避免两个切换并发
+  /// 导致 cookie 与界面状态错位（切过去仍显示上一个账号）。
+  Future<void> _switchQueue = Future<void>.value();
 
+  Future<void> switchCurrentUser(int userId) {
+    final next = _switchQueue.then((_) => _doSwitchCurrentUser(userId));
+    // 队列本身吞掉异常，避免一次失败阻塞后续切换。
+    _switchQueue = next.catchError((Object _) {});
+    return next;
+  }
+
+  Future<void> _doSwitchCurrentUser(int userId) async {
+    // 注意：不要因为「已经是目标账号」就提前返回。
+    // 快速切换后可能出现界面与 state 不一致（界面还显示上一个账号），
+    // 此时再点当前账号会被直接忽略，看起来就是「切不回来」。
     final userList = state.userList;
     final user = userList.where((user) => user.userId == userId).firstOrNull;
 
