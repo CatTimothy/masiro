@@ -94,9 +94,17 @@ class _AppState extends State<App> with WindowListener, TrayListener {
                 brightness: Brightness.dark,
               ),
             ),
+            localizationsDelegates: const [
+              AppLocalizations.delegate,
+              GlobalMaterialLocalizations.delegate,
+              GlobalWidgetsLocalizations.delegate,
+              GlobalCupertinoLocalizations.delegate,
+            ],
+            supportedLocales: AppLocalizations.supportedLocales,
+            routerConfig: widget.router,
             // 系统栏底色透明 + 图标亮度跟随主题：
-            // 之前把 AppBarTheme.systemOverlayStyle 写死成常量，导致
-            // 浅色主题下也用了浅色图标（Android 10 上就是白底白字）。
+            // 之前把 systemOverlayStyle 写死成常量，浅色主题下也是浅色图标
+            // （Android 10 上就是白底白字）。这里按当前主题动态计算。
             builder: (context, child) {
               final isDark = Theme.of(context).brightness == Brightness.dark;
               final overlay = SystemUiOverlayStyle(
@@ -114,18 +122,9 @@ class _AppState extends State<App> with WindowListener, TrayListener {
               );
               return AnnotatedRegion<SystemUiOverlayStyle>(
                 value: overlay,
-                child: child ?? const SizedBox.shrink(),
+                child: FlutterSmartDialog.init()(context, child),
               );
             },
-            localizationsDelegates: const [
-              AppLocalizations.delegate,
-              GlobalMaterialLocalizations.delegate,
-              GlobalWidgetsLocalizations.delegate,
-              GlobalCupertinoLocalizations.delegate,
-            ],
-            supportedLocales: AppLocalizations.supportedLocales,
-            routerConfig: widget.router,
-            builder: FlutterSmartDialog.init(),
           );
         },
       ),
