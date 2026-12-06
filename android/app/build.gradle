@@ -32,7 +32,9 @@ android {
     }
 
     defaultConfig {
-        applicationId = "com.qingnovel.masiro"
+        // 调试包用独立包名，可与正式版共存（CI 通过环境变量传入 .debug）。
+        def packageSuffix = System.getenv("MASIRO_PACKAGE_SUFFIX") ?: ""
+        applicationId = "com.qingnovel.masiro" + packageSuffix
         minSdk = flutter.minSdkVersion
         targetSdk = flutter.targetSdkVersion
         versionCode = flutter.versionCode

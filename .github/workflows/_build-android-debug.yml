@@ -63,6 +63,8 @@ jobs:
         env:
           EXTRA_DEFINE: ${{ inputs.extra_define }}
           ENABLE_DEBUG_TOOLS: ${{ inputs.enable_debug_tools }}
+          # 带调试菜单的包使用 .debug 后缀，可与正式版共存
+          MASIRO_PACKAGE_SUFFIX: ${{ inputs.enable_debug_tools && '.debug' || '' }}
         run: |
           args=()
           if [ "$ENABLE_DEBUG_TOOLS" = "true" ]; then

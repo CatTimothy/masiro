@@ -58,6 +58,12 @@ jobs:
           git -C "$sdk" checkout --detach "$FLUTTER_OHOS_COMMIT"
           echo "FLUTTER_OHOS_SDK=$sdk" >> "$GITHUB_ENV"
           echo "$sdk/bin" >> "$GITHUB_PATH"
+      - name: 调试包改名（bundleName 追加 .debug）
+        if: inputs.enable_debug_tools != false
+        run: |
+          sed -i 's#com.qingnovel.masiro.harmony#com.qingnovel.masiro.harmony.debug#g' ohos/AppScope/app.json5
+          grep bundleName ohos/AppScope/app.json5
+
       - name: 构建 HAP
         run: |
           set -euo pipefail
