@@ -37,25 +37,21 @@ class CachedImage extends StatelessWidget {
       imageUrl: url,
       fit: fit,
       progressIndicatorBuilder: (context, url, progress) {
-        return Container(
-          color: Colors.black45,
-          child: Center(
-            child: SizedBox(
-              width: 40,
-              height: 40,
-              child: CircularProgressIndicator(
-                value: progress.progress,
-              ),
+        // 不再铺一层灰底，只显示居中的进度圈。
+        return Center(
+          child: SizedBox(
+            width: 36,
+            height: 36,
+            child: CircularProgressIndicator(
+              strokeWidth: 2.5,
+              value: progress.progress,
             ),
           ),
         );
       },
       errorWidget: (context, url, error) {
-        return Container(
-          color: Colors.black45,
-          child: const Center(
-            child: Icon(Icons.error),
-          ),
+        return const Center(
+          child: Icon(Icons.broken_image_outlined),
         );
       },
     );

@@ -94,20 +94,22 @@ class _ReaderScreenState extends State<ReaderScreen> {
 
     return Stack(
       children: [
-        AnimatedSwitcher(
-          duration: const Duration(milliseconds: 260),
-          switchInCurve: Curves.easeOut,
-          switchOutCurve: Curves.easeIn,
-          child: KeyedSubtree(
+        SizedBox.expand(
+          child: AnimatedSwitcher(
+            duration: const Duration(milliseconds: 260),
+            switchInCurve: Curves.easeOut,
+            switchOutCurve: Curves.easeIn,
+            child: KeyedSubtree(
             // 章节或阅读方向变化时都做一次淡入淡出，避免硬切。
             key: ValueKey<String>(
-              '$chapterId-${state.readerSettings.direction.name}',
-            ),
-            child: buildReaderContent(
-              context,
-              state,
-              prevChapter?.id,
-              nextChapter?.id,
+                '$chapterId-${state.readerSettings.direction.name}',
+              ),
+              child: buildReaderContent(
+                context,
+                state,
+                prevChapter?.id,
+                nextChapter?.id,
+              ),
             ),
           ),
         ),
@@ -252,15 +254,11 @@ class _ReaderScreenState extends State<ReaderScreen> {
     final scrollReader = ChapterContentScroll(
       fontSize: fontSize,
       content: chapterDetail.content,
-      padding: isDesktop
-          ? const EdgeInsets.symmetric(
-              horizontal: 120,
-              vertical: kToolbarHeight * 2,
-            )
-          : const EdgeInsets.symmetric(
-              horizontal: 20,
-              vertical: kToolbarHeight * 2,
-            ),
+      padding: EdgeInsets.symmetric(
+        horizontal: state.readerSettings.horizontalMargin +
+            (isDesktop ? 100 : 0),
+        vertical: state.readerSettings.verticalMargin + kToolbarHeight,
+      ),
       position: state.position,
       onPositionChange: (position) =>
           bloc.add(ReaderScreenPositionChanged(position: position)),
@@ -304,6 +302,7 @@ class _ReaderScreenState extends State<ReaderScreen> {
             });
           }
         },
+        onCenterTap: () => _toggleHud(context),
         onBoundary: (next) => _onBoundary(
           context,
           state,

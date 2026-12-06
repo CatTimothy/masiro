@@ -23,6 +23,9 @@ class ChapterContentHorizontal extends StatefulWidget {
   /// 页码变化（当前页从 0 开始，total 为总页数）。
   final void Function(int current, int total)? onPageChanged;
 
+  /// 点击屏幕中间区域（用于呼出/隐藏顶栏底栏）。
+  final VoidCallback? onCenterTap;
+
   const ChapterContentHorizontal({
     super.key,
     required this.content,
@@ -33,6 +36,7 @@ class ChapterContentHorizontal extends StatefulWidget {
     required this.onPositionChange,
     required this.onBoundary,
     this.onPageChanged,
+    this.onCenterTap,
   });
 
   @override
@@ -45,6 +49,7 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal> {
   List<ReaderPage> _pages = const [];
   Size? _lastSize;
   double _lastFontSize = 0;
+  EdgeInsets? _lastPadding;
   int _currentPage = 0;
 
   /// 拖动进度条时跳到指定页。
@@ -120,12 +125,11 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal> {
   }
 
   bool _handleOverscroll(OverscrollNotification notification) {
-    final position = notification.metrics;
-    if (notification.overscroll < 0 &&
-        position.pixels <= position.minScrollExtent + 0.5) {
+    // 用当前页号判断边界，兼容「从右往左」的 reverse 排布。
+    final page = _controller?.page ?? 0;
+    if (page <= 0.01) {
       widget.onBoundary(false);
-    } else if (notification.overscroll > 0 &&
-        position.pixels >= position.maxScrollExtent - 0.5) {
+    } else if (page >= _pages.length - 1.01) {
       widget.onBoundary(true);
     }
     return false;
@@ -145,9 +149,11 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal> {
 
         if (_pages.isEmpty ||
             _lastSize != size ||
-            _lastFontSize != widget.fontSize.toDouble()) {
+            _lastFontSize != widget.fontSize.toDouble() ||
+            _lastPadding != padding) {
           _lastSize = size;
           _lastFontSize = widget.fontSize.toDouble();
+          _lastPadding = padding;
           _pages = paginateChapter(
             elements: widget.content.elements,
             style: style,
@@ -171,7 +177,11 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal> {
 
         return NotificationListener<OverscrollNotification>(
           onNotification: _handleOverscroll,
-          child: PageView.builder(
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTapUp: (details) =>
+                _handleTap(details.localPosition, size.width),
+            child: PageView.builder(
             controller: controller,
             reverse: widget.direction.isRightToLeft,
             itemCount: _pages.length,
@@ -182,10 +192,42 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal> {
                 child: _buildPage(_pages[index], style),
               );
             },
+            ),
           ),
         );
       },
     );
+  }
+
+  /// 点左侧 30% 上一页、右侧 30% 下一页，中间呼出/隐藏顶栏底栏。
+  void _handleTap(Offset localPosition, double width) {
+    final ratio = localPosition.dx / width;
+    if (ratio < 0.3) {
+      final controller = _controller;
+      if (controller != null && (controller.page ?? 0) > 0.5) {
+        controller.previousPage(
+          duration: const Duration(milliseconds: 220),
+          curve: Curves.easeOut,
+        );
+      } else {
+        widget.onBoundary(false);
+      }
+      return;
+    }
+    if (ratio > 0.7) {
+      final controller = _controller;
+      if (controller != null &&
+          (controller.page ?? 0) < _pages.length - 1.5) {
+        controller.nextPage(
+          duration: const Duration(milliseconds: 220),
+          curve: Curves.easeOut,
+        );
+      } else {
+        widget.onBoundary(true);
+      }
+      return;
+    }
+    widget.onCenterTap?.call();
   }
 
   Widget _buildPage(ReaderPage page, TextStyle style) {
