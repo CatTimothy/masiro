@@ -348,10 +348,17 @@ class _ReaderScreenState extends State<ReaderScreen> {
     BuildContext context,
     ReaderScreenLoadedState state,
   ) {
+    // 先取 bloc：Sheet 的 builder context 在 Provider 之上，取不到 ReaderScreenBloc。
+    final bloc = context.read<ReaderScreenBloc>();
     final chapters = state.chapterDetail.volumes
         .expand((volume) => volume.chapters)
         .toList();
     final currentId = state.chapterDetail.chapterId;
+    final currentIndex =
+        chapters.indexWhere((chapter) => chapter.id == currentId).clamp(0, 1 << 30);
+    final scrollController = ScrollController(
+      initialScrollOffset: currentIndex > 0 ? currentIndex * 48.0 : 0,
+    );
     showModalBottomSheet<void>(
       context: context,
       showDragHandle: true,
@@ -360,8 +367,9 @@ class _ReaderScreenState extends State<ReaderScreen> {
         child: SizedBox(
           height: MediaQuery.of(sheetContext).size.height * 0.6,
           child: ListView.builder(
+            controller: scrollController,
             itemCount: chapters.length,
-            itemBuilder: (context, index) {
+            itemBuilder: (itemContext, index) {
               final chapter = chapters[index];
               final isCurrent = chapter.id == currentId;
               return ListTile(
@@ -378,12 +386,12 @@ class _ReaderScreenState extends State<ReaderScreen> {
                     return;
                   }
                   _lastReadChapterIdForPopResult = chapter.id;
-                  context.read<ReaderScreenBloc>().add(
-                        ReaderScreenChapterNavigated(
-                          chapterId: chapter.id,
-                          startAtBeginning: true,
-                        ),
-                      );
+                  bloc.add(
+                    ReaderScreenChapterNavigated(
+                      chapterId: chapter.id,
+                      startAtBeginning: true,
+                    ),
+                  );
                 },
               );
             },

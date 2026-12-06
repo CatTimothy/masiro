@@ -7,8 +7,8 @@ import 'package:masiro/ui/widgets/cached_image.dart';
 
 /// 左右翻页阅读。
 ///
-/// 内容先用 [paginateChapter] 切成页，再交给 [PageView] 横向翻动；
-/// 翻到首页/末页继续拖动时通过 [onBoundary] 通知外层切上一章/下一章。
+/// 首尾各放一个「哨兵页」：翻到哨兵页就触发上一章/下一章，
+/// 比监听 overscroll 稳（不同平台、不同 reverse 方向的行为差异很大）。
 class ChapterContentHorizontal extends StatefulWidget {
   final ChapterContent content;
   final EdgeInsets padding;
@@ -16,14 +16,8 @@ class ChapterContentHorizontal extends StatefulWidget {
   final ReaderDirection direction;
   final int fontSize;
   final ValueChanged<ReadPosition> onPositionChange;
-
-  /// 翻过章节边界时回调：[next] 为 true 表示往后翻。
   final ValueChanged<bool> onBoundary;
-
-  /// 页码变化（当前页从 0 开始，total 为总页数）。
   final void Function(int current, int total)? onPageChanged;
-
-  /// 点击屏幕中间区域（用于呼出/隐藏顶栏底栏）。
   final VoidCallback? onCenterTap;
 
   const ChapterContentHorizontal({
@@ -51,15 +45,24 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal> {
   double _lastFontSize = 0;
   EdgeInsets? _lastPadding;
   int _currentPage = 0;
+  bool _switching = false;
 
-  /// 拖动进度条时跳到指定页。
+  @override
+  void dispose() {
+    _controller?.dispose();
+    super.dispose();
+  }
+
+  int get _itemCount => _pages.length + 2;
+
+  /// 拖动进度条时跳到指定页（传入的是内容页下标，从 0 开始）。
   void seekToPage(int index) {
     final controller = _controller;
     if (controller == null || _pages.isEmpty) {
       return;
     }
-    final target = index.clamp(0, _pages.length - 1);
-    if ((controller.page ?? 0).round() == target) {
+    final target = index.clamp(0, _pages.length - 1) + 1;
+    if ((controller.page ?? 1).round() == target) {
       return;
     }
     controller.animateToPage(
@@ -69,17 +72,18 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal> {
     );
   }
 
-  @override
-  void dispose() {
-    _controller?.dispose();
-    super.dispose();
-  }
-
-  /// 找到与保存位置最接近的那一页，保证切换方向/重新进入时不丢进度。
-  int _pageForPosition(List<ReaderPage> pages) {
+  int _pageForPosition() {
     final position = widget.position;
-    for (var i = 0; i < pages.length; i++) {
-      final anchor = pages[i].anchor;
+    // 往前翻章时用「最后一个元素 + 无字符位置」表示章尾，直接落到最后一页。
+    if (position.elementCharacterIndex == null &&
+        widget.content.elements.isNotEmpty &&
+        position.elementIndex >= widget.content.elements.length - 1 &&
+        position.elementTopOffset == 0 &&
+        _pages.isNotEmpty) {
+      return _pages.length - 1;
+    }
+    for (var i = 0; i < _pages.length; i++) {
+      final anchor = _pages[i].anchor;
       if (anchor.elementIndex == position.elementIndex && anchor.isImage) {
         return i;
       }
@@ -90,29 +94,39 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal> {
         return i;
       }
     }
-    final fallback = pages.indexWhere(
+    final fallback = _pages.indexWhere(
       (page) => page.anchor.elementIndex >= position.elementIndex,
     );
     return fallback < 0 ? 0 : fallback;
   }
 
-  void _ensureController(List<ReaderPage> pages) {
+  void _ensureController() {
     if (_controller != null) {
       return;
     }
-    _currentPage = _pageForPosition(pages);
-    _controller = PageController(initialPage: _currentPage);
+    _currentPage = _pageForPosition();
+    // +1 跳过首页的「上一章」哨兵页。
+    _controller = PageController(initialPage: _currentPage + 1);
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      widget.onPageChanged?.call(_currentPage, pages.length);
+      widget.onPageChanged?.call(_currentPage, _pages.length);
     });
   }
 
-  void _reportPosition(int index) {
-    if (index < 0 || index >= _pages.length) {
+  void _onPageChanged(int index) {
+    if (index == 0) {
+      _handleBoundary(false);
       return;
     }
-    _currentPage = index;
-    final anchor = _pages[index].anchor;
+    if (index == _itemCount - 1) {
+      _handleBoundary(true);
+      return;
+    }
+    final contentIndex = index - 1;
+    if (contentIndex < 0 || contentIndex >= _pages.length) {
+      return;
+    }
+    _currentPage = contentIndex;
+    final anchor = _pages[contentIndex].anchor;
     widget.onPositionChange(
       ReadPosition(
         elementIndex: anchor.elementIndex,
@@ -121,18 +135,57 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal> {
         articleCharacterIndex: anchor.isImage ? null : anchor.start,
       ),
     );
-    widget.onPageChanged?.call(index, _pages.length);
+    widget.onPageChanged?.call(contentIndex, _pages.length);
   }
 
-  bool _handleOverscroll(OverscrollNotification notification) {
-    // 用当前页号判断边界，兼容「从右往左」的 reverse 排布。
-    final page = _controller?.page ?? 0;
-    if (page <= 0.01) {
-      widget.onBoundary(false);
-    } else if (page >= _pages.length - 1.01) {
-      widget.onBoundary(true);
+  void _handleBoundary(bool next) {
+    if (_switching) {
+      return;
     }
-    return false;
+    _switching = true;
+    widget.onBoundary(next);
+    // 章节加载由外层完成，这里只把页面退回到内容页，避免停在哨兵页。
+    final controller = _controller;
+    if (controller != null && controller.hasClients) {
+      final target = next ? _pages.length : 1;
+      controller.jumpToPage(target);
+    }
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _switching = false;
+    });
+  }
+
+  void _handleTap(Offset localPosition, double width) {
+    final ratio = localPosition.dx / width;
+    final controller = _controller;
+    if (controller == null) {
+      return;
+    }
+    if (ratio < 0.3) {
+      final page = controller.page ?? 1;
+      if (page > 1.5) {
+        controller.previousPage(
+          duration: const Duration(milliseconds: 220),
+          curve: Curves.easeOut,
+        );
+      } else {
+        _handleBoundary(false);
+      }
+      return;
+    }
+    if (ratio > 0.7) {
+      final page = controller.page ?? 1;
+      if (page < _pages.length - 0.5) {
+        controller.nextPage(
+          duration: const Duration(milliseconds: 220),
+          curve: Curves.easeOut,
+        );
+      } else {
+        _handleBoundary(true);
+      }
+      return;
+    }
+    widget.onCenterTap?.call();
   }
 
   @override
@@ -158,7 +211,6 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal> {
             elements: widget.content.elements,
             style: style,
             width: contentWidth,
-            // 少算几像素，避免最后一行贴边被裁。
             height: contentHeight - 6,
           );
           if (_pages.isEmpty) {
@@ -172,94 +224,77 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal> {
           _controller = null;
         }
 
-        _ensureController(_pages);
+        _ensureController();
         final controller = _controller!;
 
-        return NotificationListener<OverscrollNotification>(
-          onNotification: _handleOverscroll,
-          child: GestureDetector(
-            behavior: HitTestBehavior.opaque,
-            onTapUp: (details) =>
-                _handleTap(details.localPosition, size.width),
-            child: PageView.builder(
+        return GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTapUp: (details) => _handleTap(details.localPosition, size.width),
+          child: PageView.builder(
             controller: controller,
             reverse: widget.direction.isRightToLeft,
-            itemCount: _pages.length,
-            onPageChanged: _reportPosition,
+            itemCount: _itemCount,
+            onPageChanged: _onPageChanged,
             itemBuilder: (context, index) {
+              if (index == 0 || index == _itemCount - 1) {
+                return _buildSentinel(next: index == _itemCount - 1);
+              }
+              final page = _pages[index - 1];
               return Padding(
                 padding: padding,
-                child: _buildPage(_pages[index], style),
+                child: _buildPage(page, style),
               );
             },
-            ),
           ),
         );
       },
     );
   }
 
-  /// 点左侧 30% 上一页、右侧 30% 下一页，中间呼出/隐藏顶栏底栏。
-  void _handleTap(Offset localPosition, double width) {
-    final ratio = localPosition.dx / width;
-    if (ratio < 0.3) {
-      final controller = _controller;
-      if (controller != null && (controller.page ?? 0) > 0.5) {
-        controller.previousPage(
-          duration: const Duration(milliseconds: 220),
-          curve: Curves.easeOut,
-        );
-      } else {
-        widget.onBoundary(false);
-      }
-      return;
-    }
-    if (ratio > 0.7) {
-      final controller = _controller;
-      if (controller != null &&
-          (controller.page ?? 0) < _pages.length - 1.5) {
-        controller.nextPage(
-          duration: const Duration(milliseconds: 220),
-          curve: Curves.easeOut,
-        );
-      } else {
-        widget.onBoundary(true);
-      }
-      return;
-    }
-    widget.onCenterTap?.call();
+  Widget _buildSentinel({required bool next}) {
+    return Center(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const SizedBox(
+            width: 28,
+            height: 28,
+            child: CircularProgressIndicator(strokeWidth: 2.5),
+          ),
+          const SizedBox(height: 12),
+          Text(next ? '加载下一章…' : '加载上一章…'),
+        ],
+      ),
+    );
   }
 
   Widget _buildPage(ReaderPage page, TextStyle style) {
-    return ClipRect(
-      child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        for (final fragment in page.fragments)
-          if (fragment.isImage)
-            Expanded(
-              child: LayoutBuilder(
-                builder: (context, constraints) {
-                  final element =
-                      widget.content.elements[fragment.elementIndex];
-                  if (element is! ImageContent) {
-                    return const SizedBox.shrink();
-                  }
-                  return Center(
-                    child: CachedImage(
-                      url: element.src,
-                      width: constraints.maxWidth,
-                      height: constraints.maxHeight,
-                      fit: BoxFit.contain,
-                    ),
-                  );
-                },
-              ),
-            )
-          else
-            _buildText(fragment, style),
-      ],
-      ),
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final imageFragments =
+            page.fragments.where((fragment) => fragment.isImage).toList();
+        if (imageFragments.length == 1 && page.fragments.length == 1) {
+          final element = widget.content.elements[imageFragments.first
+              .elementIndex];
+          if (element is ImageContent) {
+            return CachedImage(
+              url: element.src,
+              width: constraints.maxWidth,
+              height: constraints.maxHeight,
+              fit: BoxFit.contain,
+            );
+          }
+        }
+        return ClipRect(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              for (final fragment in page.fragments)
+                _buildText(fragment, style),
+            ],
+          ),
+        );
+      },
     );
   }
 
