@@ -43,13 +43,35 @@ class _NovelScreenState extends State<NovelScreen> {
                 case NovelScreenInitialState():
                   return const Center(child: CircularProgressIndicator());
                 case NovelScreenErrorState():
-                  return ErrorMessage(failure: state.failure);
+                  return buildErrorScreen(context, state);
                 case NovelScreenLoadedState():
                   return buildLoadedScreen(context, state);
               }
             },
           ),
         ),
+      ),
+    );
+  }
+
+  /// 加载失败页：断网等情况下也能下拉刷新重试，和首页/收藏页保持一致。
+  Widget buildErrorScreen(
+    BuildContext context,
+    NovelScreenErrorState state,
+  ) {
+    final bloc = context.read<NovelScreenBloc>();
+    return EasyRefresh(
+      header: classicHeader(context),
+      onRefresh: () async {
+        bloc.add(NovelScreenRefreshed());
+      },
+      child: ListView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding: const EdgeInsets.all(20),
+        children: [
+          SizedBox(height: MediaQuery.sizeOf(context).height * 0.2),
+          ErrorMessage(failure: state.failure),
+        ],
       ),
     );
   }
