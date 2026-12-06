@@ -661,6 +661,18 @@ abstract class AppLocalizations {
   /// **'已经是最后一章了'**
   String get noNextChapter;
 
+  /// No description provided for @readerMarginHorizontal.
+  ///
+  /// In zh, this message translates to:
+  /// **'左右留白'**
+  String get readerMarginHorizontal;
+
+  /// No description provided for @readerMarginVertical.
+  ///
+  /// In zh, this message translates to:
+  /// **'上下留白'**
+  String get readerMarginVertical;
+
   /// No description provided for @addAnAccount.
   ///
   /// In zh, this message translates to:

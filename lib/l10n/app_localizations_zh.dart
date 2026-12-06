@@ -297,6 +297,12 @@ class AppLocalizationsZh extends AppLocalizations {
   String get noNextChapter => '已经是最后一章了';
 
   @override
+  String get readerMarginHorizontal => '左右留白';
+
+  @override
+  String get readerMarginVertical => '上下留白';
+
+  @override
   String get addAnAccount => '添加账号';
 
   @override
@@ -854,6 +860,12 @@ class AppLocalizationsZhHantHk extends AppLocalizationsZh {
   String get noNextChapter => '已經是最後一章了';
 
   @override
+  String get readerMarginHorizontal => '左右留白';
+
+  @override
+  String get readerMarginVertical => '上下留白';
+
+  @override
   String get addAnAccount => '新增帳號';
 
   @override
@@ -1409,6 +1421,12 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
 
   @override
   String get noNextChapter => '已經是最後一章了';
+
+  @override
+  String get readerMarginHorizontal => '左右留白';
+
+  @override
+  String get readerMarginVertical => '上下留白';
 
   @override
   String get addAnAccount => '新增帳號';

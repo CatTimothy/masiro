@@ -297,6 +297,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get noNextChapter => 'This is the last chapter';
 
   @override
+  String get readerMarginHorizontal => 'Horizontal margin';
+
+  @override
+  String get readerMarginVertical => 'Vertical margin';
+
+  @override
   String get addAnAccount => 'Add account';
 
   @override
