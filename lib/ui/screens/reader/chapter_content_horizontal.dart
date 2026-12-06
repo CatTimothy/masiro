@@ -154,7 +154,13 @@ class _ChapterContentHorizontalState extends State<ChapterContentHorizontal> {
               final page = _pages[index];
               return Padding(
                 padding: padding,
-                child: _buildPageContent(page, style),
+                child: LayoutBuilder(
+                  builder: (context, pageConstraints) => _buildPageContent(
+                    page,
+                    style,
+                    pageConstraints,
+                  ),
+                ),
               );
             },
           ),
@@ -163,11 +169,17 @@ class _ChapterContentHorizontalState extends State<ChapterContentHorizontal> {
     );
   }
 
-  Widget _buildPageContent(PageSlice page, TextStyle style) {
+  Widget _buildPageContent(
+    PageSlice page,
+    TextStyle style,
+    BoxConstraints constraints,
+  ) {
     final element = widget.content.elements[page.elementIndex];
     if (page.isImage && element is ImageContent) {
       return CachedImage(
         url: element.src,
+        width: constraints.maxWidth,
+        height: constraints.maxHeight,
         fit: BoxFit.contain,
       );
     }
