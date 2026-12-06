@@ -1,0 +1,54 @@
+name: 功能建议 / Feature request
+description: 希望新增能力，或让现有操作更顺手。 / Suggest a capability or a simpler workflow.
+title: "[Enhancement]: "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **你希望哪一步更好用？** 标题直接写想要的改进，例如「记住上次选择的阅读字号」。一条建议聚焦一件事，先[搜索已有建议](https://github.com/Qing-Novel/masiro/issues?q=is%3Aissue)。
+
+        已有功能报错、失效或卡顿，请改用[故障反馈](https://github.com/Qing-Novel/masiro/issues/new?template=bug.yaml)。
+
+        <details>
+        <summary>提交范围与隐私 / Scope and privacy</summary>
+
+        这里只讨论本客户端应用本体的能力，不受理真白萌网站本身或第三方修改版的需求。
+
+        Issue 与附件公开。请移除账号密码、Cookie、Token 等敏感信息。
+
+        </details>
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: 现在有什么不方便？ / What is inconvenient today?
+      description: 你在做什么，需要重复哪些操作，或哪个需求还无法完成？
+      placeholder: "例如：我经常用搜索，但每次都要重新选一遍筛选条件。"
+    validations:
+      required: true
+  - type: textarea
+    id: desired-result
+    attributes:
+      label: 希望改成怎样？ / What would work better?
+      description: 描述使用后的效果即可，不需要设计技术方案；给一个具体例子更好。
+      placeholder: "例如：重新打开搜索页时，保留上次的筛选条件。"
+    validations:
+      required: true
+  - type: dropdown
+    id: platform
+    attributes:
+      label: 适用平台（选填） / Relevant platforms (optional)
+      description: 只针对某些平台时再选，可多选；通用建议可以留空。
+      multiple: true
+      options:
+        - Android
+        - iOS
+        - HarmonyOS
+        - Windows
+        - macOS
+        - Linux
+        - other
+  - type: textarea
+    id: screenshotOrVideo
+    attributes:
+      label: 示意图或补充说明（选填） / Illustration or context (optional)
+      description: 可附截图、简单草图，或说明现在用什么办法绕过。
