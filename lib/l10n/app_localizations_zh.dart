@@ -36,8 +36,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get mobilePhoneLoginTip => '请在网页中登录，登录成功后点击右上角按钮关闭当前页面';
 
   @override
-  String get desktopLoginTip =>
-      '点击下面按钮将打开本地安装的 Chrome 或 Chromium 浏览器，请手动输入帐号密码进行登录，本软件在检测到登录成功后会自动关闭浏览器';
+  String get desktopLoginTip => '点击下面按钮将打开本地安装的 Chrome 或 Chromium 浏览器，请手动输入帐号密码进行登录，本软件在检测到登录成功后会自动关闭浏览器';
 
   @override
   String get chromePath => 'Chrome 或 Chromium 安装位置:';
@@ -266,6 +265,36 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get deleteAccount => '删除账号';
+
+  @override
+  String get readerDirection => '阅读方向';
+
+  @override
+  String get readerDirectionVertical => '上下滚动';
+
+  @override
+  String get readerDirectionLtr => '左右翻页（从左往右）';
+
+  @override
+  String get readerDirectionRtl => '左右翻页（从右往左）';
+
+  @override
+  String get readerDirectionPerNovel => '仅对本作品生效';
+
+  @override
+  String get readerDirectionPerNovelHint => '其它作品仍使用全局设置';
+
+  @override
+  String get autoNextChapter => '连续翻章';
+
+  @override
+  String get autoNextChapterHint => '读到章节末尾继续翻页时自动进入下一章';
+
+  @override
+  String get noPreviousChapter => '已经是第一章了';
+
+  @override
+  String get noNextChapter => '已经是最后一章了';
 
   @override
   String get addAnAccount => '添加账号';
@@ -534,7 +563,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
 /// The translations for Chinese, as used in Hong Kong, using the Han script (`zh_Hant_HK`).
 class AppLocalizationsZhHantHk extends AppLocalizationsZh {
-  AppLocalizationsZhHantHk() : super('zh_Hant_HK');
+  AppLocalizationsZhHantHk(): super('zh_Hant_HK');
 
   @override
   String get home => '首頁';
@@ -564,8 +593,7 @@ class AppLocalizationsZhHantHk extends AppLocalizationsZh {
   String get mobilePhoneLoginTip => '請在網頁中登入，登入成功後點擊右上角按鈕關閉目前頁面';
 
   @override
-  String get desktopLoginTip =>
-      '點擊下方按鈕會開啟本機安裝的 Chrome 或 Chromium，請手動輸入帳號密碼登入，本軟體偵測到登入成功後會自動關閉瀏覽器';
+  String get desktopLoginTip => '點擊下方按鈕會開啟本機安裝的 Chrome 或 Chromium，請手動輸入帳號密碼登入，本軟體偵測到登入成功後會自動關閉瀏覽器';
 
   @override
   String get chromePath => 'Chrome 或 Chromium 安裝位置:';
@@ -794,6 +822,36 @@ class AppLocalizationsZhHantHk extends AppLocalizationsZh {
 
   @override
   String get deleteAccount => '刪除帳號';
+
+  @override
+  String get readerDirection => '閱讀方向';
+
+  @override
+  String get readerDirectionVertical => '上下捲動';
+
+  @override
+  String get readerDirectionLtr => '左右翻頁（從左往右）';
+
+  @override
+  String get readerDirectionRtl => '左右翻頁（從右往左）';
+
+  @override
+  String get readerDirectionPerNovel => '僅對本作品生效';
+
+  @override
+  String get readerDirectionPerNovelHint => '其它作品仍使用全域設定';
+
+  @override
+  String get autoNextChapter => '連續翻章';
+
+  @override
+  String get autoNextChapterHint => '讀到章節末尾繼續翻頁時自動進入下一章';
+
+  @override
+  String get noPreviousChapter => '已經是第一章了';
+
+  @override
+  String get noNextChapter => '已經是最後一章了';
 
   @override
   String get addAnAccount => '新增帳號';
@@ -1062,7 +1120,7 @@ class AppLocalizationsZhHantHk extends AppLocalizationsZh {
 
 /// The translations for Chinese, as used in Taiwan, using the Han script (`zh_Hant_TW`).
 class AppLocalizationsZhHantTw extends AppLocalizationsZh {
-  AppLocalizationsZhHantTw() : super('zh_Hant_TW');
+  AppLocalizationsZhHantTw(): super('zh_Hant_TW');
 
   @override
   String get home => '首頁';
@@ -1092,8 +1150,7 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
   String get mobilePhoneLoginTip => '請在網頁中登入，登入成功後點擊右上角按鈕關閉目前頁面';
 
   @override
-  String get desktopLoginTip =>
-      '點擊下方按鈕會開啟本機安裝的 Chrome 或 Chromium，請手動輸入帳號密碼登入，本軟體偵測到登入成功後會自動關閉瀏覽器';
+  String get desktopLoginTip => '點擊下方按鈕會開啟本機安裝的 Chrome 或 Chromium，請手動輸入帳號密碼登入，本軟體偵測到登入成功後會自動關閉瀏覽器';
 
   @override
   String get chromePath => 'Chrome 或 Chromium 安裝位置:';
@@ -1322,6 +1379,36 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
 
   @override
   String get deleteAccount => '刪除帳號';
+
+  @override
+  String get readerDirection => '閱讀方向';
+
+  @override
+  String get readerDirectionVertical => '上下捲動';
+
+  @override
+  String get readerDirectionLtr => '左右翻頁（從左往右）';
+
+  @override
+  String get readerDirectionRtl => '左右翻頁（從右往左）';
+
+  @override
+  String get readerDirectionPerNovel => '僅對本作品生效';
+
+  @override
+  String get readerDirectionPerNovelHint => '其它作品仍使用全域設定';
+
+  @override
+  String get autoNextChapter => '連續翻章';
+
+  @override
+  String get autoNextChapterHint => '讀到章節末尾繼續翻頁時自動進入下一章';
+
+  @override
+  String get noPreviousChapter => '已經是第一章了';
+
+  @override
+  String get noNextChapter => '已經是最後一章了';
 
   @override
   String get addAnAccount => '新增帳號';

@@ -33,12 +33,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get login => 'Log in';
 
   @override
-  String get mobilePhoneLoginTip =>
-      'Log in on the web page, then tap the button in the top-right corner to close it';
+  String get mobilePhoneLoginTip => 'Log in on the web page, then tap the button in the top-right corner to close it';
 
   @override
-  String get desktopLoginTip =>
-      'Tapping the button below opens your local Chrome or Chromium. Sign in there manually; the app detects success and closes the browser automatically';
+  String get desktopLoginTip => 'Tapping the button below opens your local Chrome or Chromium. Sign in there manually; the app detects success and closes the browser automatically';
 
   @override
   String get chromePath => 'Chrome or Chromium location:';
@@ -68,8 +66,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get errorTip => 'Something went wrong';
 
   @override
-  String get errorNetwork =>
-      'Network error. Check your connection and try again';
+  String get errorNetwork => 'Network error. Check your connection and try again';
 
   @override
   String get errorTimeout => 'Request timed out. Try again later';
@@ -87,8 +84,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get errorServer => 'Server error. Try again later';
 
   @override
-  String get errorParse =>
-      'Failed to parse the page; the site may have changed';
+  String get errorParse => 'Failed to parse the page; the site may have changed';
 
   @override
   String get errorUnknown => 'Unexpected error. Try again later';
@@ -244,8 +240,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get logout => 'Log out';
 
   @override
-  String get logoutPrompt =>
-      'Local data will be cleared, including login state and reading history. Log out?';
+  String get logoutPrompt => 'Local data will be cleared, including login state and reading history. Log out?';
 
   @override
   String get about => 'About';
@@ -270,6 +265,36 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get deleteAccount => 'Delete account';
+
+  @override
+  String get readerDirection => 'Reading direction';
+
+  @override
+  String get readerDirectionVertical => 'Vertical scroll';
+
+  @override
+  String get readerDirectionLtr => 'Horizontal (left to right)';
+
+  @override
+  String get readerDirectionRtl => 'Horizontal (right to left)';
+
+  @override
+  String get readerDirectionPerNovel => 'Apply to this novel only';
+
+  @override
+  String get readerDirectionPerNovelHint => 'Other novels keep using the global setting';
+
+  @override
+  String get autoNextChapter => 'Continuous chapters';
+
+  @override
+  String get autoNextChapterHint => 'Flip past the end of a chapter to open the next one';
+
+  @override
+  String get noPreviousChapter => 'This is the first chapter';
+
+  @override
+  String get noNextChapter => 'This is the last chapter';
 
   @override
   String get addAnAccount => 'Add account';
@@ -341,8 +366,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get clearAllLogs => 'Clear all logs';
 
   @override
-  String get clearAllLogsConfirm =>
-      'History and this run\'s logs will be deleted permanently. Continue?';
+  String get clearAllLogsConfirm => 'History and this run\'s logs will be deleted permanently. Continue?';
 
   @override
   String get noHistoryLogs => 'No history logs';
@@ -498,8 +522,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get autoSignIn => 'Auto sign-in';
 
   @override
-  String get autoSignInDescription =>
-      'Sign in all logged-in accounts once per day';
+  String get autoSignInDescription => 'Sign in all logged-in accounts once per day';
 
   @override
   String get checkUpdate => 'Check for updates';
@@ -526,8 +549,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get doubleBackToExit => 'Double back to exit';
 
   @override
-  String get doubleBackToExitDescription =>
-      'Press back twice quickly to exit the app';
+  String get doubleBackToExitDescription => 'Press back twice quickly to exit the app';
 
   @override
   String get pressAgainToExit => 'Press back again to exit';
@@ -536,6 +558,5 @@ class AppLocalizationsEn extends AppLocalizations {
   String get restoreHomeTabOnLaunch => 'Restore last tab on launch';
 
   @override
-  String get restoreHomeTabOnLaunchHint =>
-      'When off, the app always starts on the first tab';
+  String get restoreHomeTabOnLaunchHint => 'When off, the app always starts on the first tab';
 }
