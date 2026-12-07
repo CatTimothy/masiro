@@ -240,30 +240,3 @@ class _ChapterRow extends StatelessWidget {
     );
   }
 }
-
-class _TicksPainter extends CustomPainter {
-  final int ticks;
-  final Color color;
-
-  _TicksPainter({required this.ticks, required this.color});
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    if (ticks <= 1) {
-      return;
-    }
-    final paint = Paint()
-      ..color = color
-      ..strokeWidth = 1;
-    final y = size.height / 2;
-    for (var i = 0; i < ticks; i++) {
-      final x = size.width * i / (ticks - 1);
-      canvas.drawLine(Offset(x, y - 5), Offset(x, y + 5), paint);
-    }
-  }
-
-  @override
-  bool shouldRepaint(covariant _TicksPainter oldDelegate) {
-    return oldDelegate.ticks != ticks || oldDelegate.color != color;
-  }
-}

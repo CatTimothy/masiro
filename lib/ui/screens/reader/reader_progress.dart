@@ -98,7 +98,7 @@ class _ReaderProgressPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final centerY = size.height / 2;
     final radius = thickness / 2;
-    final left = 0.0;
+    const left = 0.0;
     final right = size.width;
 
     final trackPaint = Paint()..color = trackColor;
