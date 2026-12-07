@@ -1,14 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:logger/logger.dart';
 import 'package:masiro/data/repository/model/chapter_detail.dart';
 import 'package:masiro/data/repository/model/read_position.dart';
+import 'package:masiro/di/get_it.dart';
 import 'package:masiro/misc/helper.dart';
 import 'package:masiro/misc/platform.dart';
 import 'package:masiro/misc/render.dart';
 import 'package:masiro/misc/router.dart';
-import 'package:masiro/di/get_it.dart';
 import 'package:masiro/ui/widgets/cached_image.dart';
-import 'package:logger/logger.dart';
 import 'package:scrollable_positioned_list/scrollable_positioned_list.dart';
 
 class ChapterContentScroll extends StatefulWidget {
@@ -162,7 +162,7 @@ class ChapterContentScrollState extends State<ChapterContentScroll> {
       listController.dispose();
       listController = ScrollController(initialScrollOffset: offset);
       getIt<Logger>().i(
-        'reader-diag: ohos scroll init pos=$position(offsetWidget=${widget.position}) '
+        'reader-diag: ohos scroll init pos=${widget.position} '
         'elements=${widget.content.elements.length} initialOffset=$offset '
         'fontSize=${widget.fontSize}',
       );
