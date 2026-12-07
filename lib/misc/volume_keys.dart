@@ -2,8 +2,8 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
-import 'package:masiro/di/get_it.dart';
 import 'package:logger/logger.dart';
+import 'package:masiro/di/get_it.dart';
 
 /// 音量键翻页。
 ///
