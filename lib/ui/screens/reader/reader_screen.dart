@@ -418,6 +418,12 @@ class _ReaderScreenState extends State<ReaderScreen> {
     final loadingStatus = state.loadingStatus;
     final fontSize = state.fontSize;
     final chapterId = chapterDetail.chapterId;
+    // 进入新章节时丢弃旧位置，使用章节加载时的初始位置。
+    if (_lastPositionChapterId != chapterId) {
+      _lastPositionChapterId = chapterId;
+      _lastPosition = null;
+    }
+    final position = _lastPosition ?? state.position;
 
     // 鸿蒙上出现过「请求成功但整页空白」的情况：内容元素为空时给出明确提示，
     // 而不是留一块白屏让人无法判断。
@@ -455,8 +461,10 @@ class _ReaderScreenState extends State<ReaderScreen> {
         vertical: state.readerSettings.verticalMargin + kToolbarHeight + 20,
       ),
       position: state.position,
-      onPositionChange: (position) =>
-          bloc.add(ReaderScreenPositionChanged(position: position)),
+      onPositionChange: (value) {
+        _lastPosition = value;
+        bloc.add(ReaderScreenPositionChanged(position: value));
+      },
     );
 
     if (!hasContent) {
@@ -487,9 +495,11 @@ class _ReaderScreenState extends State<ReaderScreen> {
           horizontal: state.readerSettings.horizontalMargin,
           vertical: state.readerSettings.verticalMargin,
         ),
-        position: state.position,
-        onPositionChange: (position) =>
-            bloc.add(ReaderScreenPositionChanged(position: position)),
+        position: position,
+        onPositionChange: (value) {
+          _lastPosition = value;
+          bloc.add(ReaderScreenPositionChanged(position: value));
+        },
         onPageChanged: (current, total) {
           if (_pageIndex != current || _pageCount != total) {
             setState(() {

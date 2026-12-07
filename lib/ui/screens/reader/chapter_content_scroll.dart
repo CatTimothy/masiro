@@ -108,6 +108,7 @@ class ChapterContentScrollState extends State<ChapterContentScroll> {
       if (!listController.hasClients) {
         return;
       }
+      _lastEmittedProgress = clamped;
       final max = listController.position.maxScrollExtent;
       listController.animateTo(
         max * clamped,
@@ -203,8 +204,16 @@ class ChapterContentScrollState extends State<ChapterContentScroll> {
           final max = metrics.maxScrollExtent;
           if (max > 0) {
             final ratio = (metrics.pixels / max).clamp(0.0, 1.0);
-            // 过滤 1% 以内的抖动（图片加载会改变 maxScrollExtent）。
-            if ((ratio - _lastEmittedProgress).abs() > 0.01) {
+            final delta = notification.scrollDelta ?? 0;
+            // 图片懒加载会临时改变 maxScrollExtent，导致比例瞬间回退；
+            // 按滚动方向做单调过滤，避免滑块来回抽搐。
+            if (delta > 0 && ratio < _lastEmittedProgress) {
+              return false;
+            }
+            if (delta < 0 && ratio > _lastEmittedProgress) {
+              return false;
+            }
+            if ((ratio - _lastEmittedProgress).abs() > 0.005) {
               _lastEmittedProgress = ratio;
               widget.onProgressChanged?.call(ratio);
             }
