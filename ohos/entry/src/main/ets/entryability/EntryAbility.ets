@@ -185,7 +185,7 @@ class VolumeKeyStreamHandler implements StreamHandler {
   private up?: (event: KeyEvent) => void;
   private down?: (event: KeyEvent) => void;
 
-  onListen(_args: Any, events: EventSink): void {
+  onListen(_args: Object | null, events: EventSink): void {
     this.dispose();
     this.events = events;
     const up = (_event: KeyEvent): void => {
@@ -213,7 +213,7 @@ class VolumeKeyStreamHandler implements StreamHandler {
     }
   }
 
-  onCancel(_args: Any): void {
+  onCancel(_args: Object | null): void {
     this.dispose();
   }
 
