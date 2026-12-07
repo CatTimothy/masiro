@@ -82,6 +82,11 @@ class _ReaderScreenState extends State<ReaderScreen> {
 
   bool _volumeKeysEnabled = false;
 
+  /// 最近一次阅读位置：切换阅读方向时需要沿用它，
+  /// 否则新组件会拿章节加载时的初始位置（章首）。
+  ReadPosition? _lastPosition;
+  int? _lastPositionChapterId;
+
   /// ReaderScreen 自己的 context 在 BlocProvider 之上，拿不到 bloc，
   /// 所以在 buildLoadedScreen（builder context）里把 bloc 存下来给音量键用。
   ReaderScreenBloc? _blocRef;
