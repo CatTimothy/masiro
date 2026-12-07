@@ -300,6 +300,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get readerMarginHorizontal => 'Horizontal margin';
 
   @override
+  String get volumeKeysPageTurn => 'Volume key paging';
+
+  @override
+  String get volumeKeysPageTurnHint =>
+      'Use volume keys to turn pages while reading';
+
+  @override
   String get readerMarginVertical => 'Vertical margin';
 
   @override

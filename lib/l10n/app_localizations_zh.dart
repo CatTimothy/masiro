@@ -300,6 +300,12 @@ class AppLocalizationsZh extends AppLocalizations {
   String get readerMarginHorizontal => '左右留白';
 
   @override
+  String get volumeKeysPageTurn => '音量键翻页';
+
+  @override
+  String get volumeKeysPageTurnHint => '阅读时按音量键翻上一页/下一页';
+
+  @override
   String get readerMarginVertical => '上下留白';
 
   @override

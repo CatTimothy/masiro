@@ -667,6 +667,18 @@ abstract class AppLocalizations {
   /// **'左右留白'**
   String get readerMarginHorizontal;
 
+  /// No description provided for @volumeKeysPageTurn.
+  ///
+  /// In zh, this message translates to:
+  /// **'音量键翻页'**
+  String get volumeKeysPageTurn;
+
+  /// No description provided for @volumeKeysPageTurnHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'阅读时按音量键翻上一页/下一页'**
+  String get volumeKeysPageTurnHint;
+
   /// No description provided for @readerMarginVertical.
   ///
   /// In zh, this message translates to:
