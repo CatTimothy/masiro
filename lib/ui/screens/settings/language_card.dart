@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
-import 'package:masiro/misc/choice_dialog.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:masiro/bloc/global/app_locale_cubit.dart';
+import 'package:masiro/misc/choice_dialog.dart';
 import 'package:masiro/misc/context.dart';
 
 /// 语言选择：跟随系统 / 简体中文 / 繁體中文 / English。

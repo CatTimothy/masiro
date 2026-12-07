@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:masiro/misc/choice_dialog.dart';
 import 'package:masiro/data/repository/preferences_repository.dart';
+import 'package:masiro/misc/choice_dialog.dart';
 import 'package:masiro/misc/context.dart';
 import 'package:masiro/misc/toast.dart';
 
