@@ -1,10 +1,16 @@
 import {
+  EventChannel,
+  EventSink,
   FlutterAbility,
   FlutterEngine,
   MethodChannel,
   MethodCall,
   MethodResult,
+  StreamHandler,
 } from '@ohos/flutter_ohos';
+import inputConsumer from '@ohos.multimodalInput.inputConsumer';
+import { KeyCode } from '@ohos.multimodalInput.keyCode';
+import { KeyEvent } from '@ohos.multimodalInput.keyEvent';
 import { webview } from '@kit.ArkWeb';
 import { Want, AbilityConstant, Configuration, ConfigurationConstant } from '@kit.AbilityKit';
 import { fileIo, picker } from '@kit.CoreFileKit';
@@ -110,6 +116,11 @@ export default class EntryAbility extends FlutterAbility {
       },
     });
 
+    // 音量键翻页：与 Android 的 com.qingnovel.masiro/volume 通道对齐。
+    // 参考 VeneraX：用系统 inputConsumer 监听音量键，订阅即开启、退订即恢复系统音量。
+    new EventChannel(flutterEngine.dartExecutor, 'com.qingnovel.masiro/volume')
+      .setStreamHandler(new VolumeKeyStreamHandler());
+
     const files = new MethodChannel(
       flutterEngine.dartExecutor,
       'com.qingnovel.masiro/files',
@@ -162,5 +173,64 @@ export default class EntryAbility extends FlutterAbility {
         result.notImplemented();
       },
     });
+  }
+}
+
+/**
+ * 音量键事件：1 = 音量上，2 = 音量下。
+ * 只有 Dart 侧（阅读页）订阅时才会拦截按键。
+ */
+class VolumeKeyStreamHandler implements StreamHandler {
+  private events?: EventSink;
+  private up?: (event: KeyEvent) => void;
+  private down?: (event: KeyEvent) => void;
+
+  onListen(_args: Any, events: EventSink): void {
+    this.dispose();
+    this.events = events;
+    const up = (_event: KeyEvent): void => {
+      this.events?.success(1);
+    };
+    const down = (_event: KeyEvent): void => {
+      this.events?.success(2);
+    };
+    try {
+      inputConsumer.on(
+        'keyPressed',
+        { key: KeyCode.KEYCODE_VOLUME_UP, action: 1, isRepeat: false },
+        up,
+      );
+      this.up = up;
+      inputConsumer.on(
+        'keyPressed',
+        { key: KeyCode.KEYCODE_VOLUME_DOWN, action: 1, isRepeat: false },
+        down,
+      );
+      this.down = down;
+    } catch (error) {
+      this.dispose();
+      events.error('VOLUME_UNAVAILABLE', `${error}`, null);
+    }
+  }
+
+  onCancel(_args: Any): void {
+    this.dispose();
+  }
+
+  dispose(): void {
+    const callbacks = [this.up, this.down];
+    this.events = undefined;
+    this.up = undefined;
+    this.down = undefined;
+    for (const callback of callbacks) {
+      if (callback === undefined) {
+        continue;
+      }
+      try {
+        inputConsumer.off('keyPressed', callback);
+      } catch (_) {
+        // 释放失败不影响后续订阅。
+      }
+    }
   }
 }
