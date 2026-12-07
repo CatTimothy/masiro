@@ -493,7 +493,8 @@ class _ReaderScreenState extends State<ReaderScreen> {
             (isDesktop ? 100 : 0),
         vertical: state.readerSettings.verticalMargin + kToolbarHeight + 20,
       ),
-      position: state.position,
+      position: position,
+      restoreToken: _restoreToken,
       onPositionChange: (value) {
         _lastPosition = value;
         bloc.add(ReaderScreenPositionChanged(position: value));
