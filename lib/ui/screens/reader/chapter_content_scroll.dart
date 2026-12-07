@@ -204,7 +204,9 @@ class ChapterContentScrollState extends State<ChapterContentScroll> {
           final max = metrics.maxScrollExtent;
           if (max > 0) {
             final ratio = (metrics.pixels / max).clamp(0.0, 1.0);
-            final delta = notification.scrollDelta ?? 0;
+            final delta = notification is ScrollUpdateNotification
+                ? (notification.scrollDelta ?? 0)
+                : 0.0;
             // 图片懒加载会临时改变 maxScrollExtent，导致比例瞬间回退；
             // 按滚动方向做单调过滤，避免滑块来回抽搐。
             if (delta > 0 && ratio < _lastEmittedProgress) {
