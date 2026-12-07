@@ -152,7 +152,7 @@ class ChapterContentScrollState extends State<ChapterContentScroll> {
     final padding = widget.padding ?? EdgeInsets.zero;
     final width = size.width - padding.left - padding.right;
     final height = size.height;
-    final index = position.elementIndex;
+    final index = position.elementIndex.clamp(0, widget.content.elements.length - 1);
     final element = widget.content.elements[index];
 
     switch (element) {
@@ -163,7 +163,7 @@ class ChapterContentScrollState extends State<ChapterContentScroll> {
           element.text,
           style,
           width,
-          position.elementCharacterIndex!,
+          position.elementCharacterIndex ?? 0,
         );
         return (index, topOffset / height);
     }

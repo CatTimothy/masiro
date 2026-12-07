@@ -596,8 +596,14 @@ class _VerticalScrubber extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final trackColor = theme.colorScheme.onSurface.withValues(alpha: 0.25);
-    return SizedBox(
-      width: 40,
+    return Container(
+      width: 44,
+      margin: const EdgeInsets.symmetric(vertical: 8),
+      decoration: BoxDecoration(
+        color: theme.colorScheme.surface,
+        borderRadius: BorderRadius.circular(22),
+      ),
+      padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 2),
       child: RotatedBox(
         quarterTurns: 3,
         child: SizedBox(
@@ -618,11 +624,19 @@ class _VerticalScrubber extends StatelessWidget {
                   thumbShape:
                       const RoundSliderThumbShape(enabledThumbRadius: 7),
                 ),
-                child: Slider(
-                  value: progress.clamp(0.0, 1.0),
-                  label: '${(progress * 100).round()}%',
-                  onChanged: onSeek,
-                  onChangeEnd: onSeekEnd,
+                child: SliderTheme(
+                  data: SliderTheme.of(context).copyWith(
+                    activeTrackColor: Colors.transparent,
+                    inactiveTrackColor: Colors.transparent,
+                    disabledActiveTrackColor: Colors.transparent,
+                    disabledInactiveTrackColor: Colors.transparent,
+                  ),
+                  child: Slider(
+                    value: progress.clamp(0.0, 1.0),
+                    label: '${(progress * 100).round()}%',
+                    onChanged: onSeek,
+                    onChangeEnd: onSeekEnd,
+                  ),
                 ),
               ),
             ],
@@ -644,6 +658,10 @@ class _VerticalTicksPainter extends CustomPainter {
       ..color = color
       ..strokeWidth = 1;
     final y = size.height / 2;
+    final linePaint = Paint()
+      ..color = color.withValues(alpha: 0.5)
+      ..strokeWidth = 1.5;
+    canvas.drawLine(Offset(0, y), Offset(size.width, y), linePaint);
     const ticks = 40;
     for (var i = 0; i < ticks; i++) {
       final x = size.width * i / (ticks - 1);
