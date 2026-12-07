@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:masiro/misc/context.dart';
+import 'package:masiro/ui/screens/reader/reader_progress.dart';
 
 const Duration _duration = Duration(milliseconds: 300);
 const Curve _curve = Curves.easeOutCubic;
@@ -152,46 +153,21 @@ class _ProgressRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final colorScheme = theme.colorScheme;
     final total = pageCount <= 1 ? 1 : pageCount;
-    final maxValue = (total - 1).toDouble();
-    final value = pageIndex.clamp(0, total - 1).toDouble();
+    final ratio = total <= 1 ? 0.0 : pageIndex / (total - 1);
 
     return Row(
       children: [
+        const SizedBox(width: 16),
         Expanded(
-          child: Stack(
-            alignment: Alignment.center,
-            children: [
-              Positioned.fill(
-                child: CustomPaint(
-                  painter: _TicksPainter(
-                    ticks: total.clamp(0, 60),
-                    color: colorScheme.onSurface.withValues(alpha: 0.25),
-                  ),
-                ),
-              ),
-              SliderTheme(
-                data: SliderTheme.of(context).copyWith(
-                  trackHeight: 2,
-                  overlayShape: const RoundSliderOverlayShape(overlayRadius: 14),
-                  thumbShape: const RoundSliderThumbShape(
-                    enabledThumbRadius: 7,
-                  ),
-                ),
-                child: Slider(
-                  value: value,
-                  min: 0,
-                  max: maxValue <= 0 ? 1 : maxValue,
-                  divisions: maxValue <= 0 ? null : total - 1,
-                  label: '${pageIndex + 1} / $pageCount',
-                  onChanged: (v) => onSeek(v.round()),
-                ),
-              ),
-            ],
+          child: ReaderProgressBar(
+            ratio: ratio,
+            dotCount: total.clamp(0, 48),
+            onChanged: (value) => onSeek((value * (total - 1)).round()),
+            onChangeEnd: (value) => onSeek((value * (total - 1)).round()),
           ),
         ),
-        const SizedBox(width: 8),
+        const SizedBox(width: 10),
         Text(
           '${pageIndex + 1}/$pageCount',
           style: theme.textTheme.labelSmall,

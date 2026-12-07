@@ -14,6 +14,7 @@ import 'package:masiro/misc/platform.dart';
 import 'package:masiro/misc/router.dart';
 import 'package:masiro/misc/toast.dart';
 import 'package:masiro/ui/screens/reader/bottom_bar.dart';
+import 'package:masiro/ui/screens/reader/reader_progress.dart';
 import 'package:masiro/ui/screens/reader/chapter_content_horizontal.dart';
 import 'package:masiro/ui/screens/reader/chapter_content_scroll.dart';
 import 'package:masiro/ui/screens/reader/payment_detail.dart';
@@ -595,81 +596,23 @@ class _VerticalScrubber extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final trackColor = theme.colorScheme.onSurface.withValues(alpha: 0.25);
     return Container(
-      width: 44,
+      width: 40,
       margin: const EdgeInsets.symmetric(vertical: 8),
       decoration: BoxDecoration(
         color: theme.colorScheme.surface,
-        borderRadius: BorderRadius.circular(22),
+        borderRadius: BorderRadius.circular(20),
       ),
-      padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 2),
+      padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 2),
       child: RotatedBox(
         quarterTurns: 3,
-        child: SizedBox(
-          height: 40,
-          child: Stack(
-            alignment: Alignment.center,
-            children: [
-              Positioned.fill(
-                child: CustomPaint(
-                  painter: _VerticalTicksPainter(color: trackColor),
-                ),
-              ),
-              SliderTheme(
-                data: SliderTheme.of(context).copyWith(
-                  trackHeight: 2,
-                  overlayShape:
-                      const RoundSliderOverlayShape(overlayRadius: 14),
-                  thumbShape:
-                      const RoundSliderThumbShape(enabledThumbRadius: 7),
-                ),
-                child: SliderTheme(
-                  data: SliderTheme.of(context).copyWith(
-                    activeTrackColor: Colors.transparent,
-                    inactiveTrackColor: Colors.transparent,
-                    disabledActiveTrackColor: Colors.transparent,
-                    disabledInactiveTrackColor: Colors.transparent,
-                  ),
-                  child: Slider(
-                    value: progress.clamp(0.0, 1.0),
-                    label: '${(progress * 100).round()}%',
-                    onChanged: onSeek,
-                    onChangeEnd: onSeekEnd,
-                  ),
-                ),
-              ),
-            ],
-          ),
+        child: ReaderProgressBar(
+          ratio: progress,
+          dotCount: 32,
+          onChanged: onSeek,
+          onChangeEnd: onSeekEnd,
         ),
       ),
     );
   }
-}
-
-class _VerticalTicksPainter extends CustomPainter {
-  final Color color;
-
-  _VerticalTicksPainter({required this.color});
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final paint = Paint()
-      ..color = color
-      ..strokeWidth = 1;
-    final y = size.height / 2;
-    final linePaint = Paint()
-      ..color = color.withValues(alpha: 0.5)
-      ..strokeWidth = 1.5;
-    canvas.drawLine(Offset(0, y), Offset(size.width, y), linePaint);
-    const ticks = 40;
-    for (var i = 0; i < ticks; i++) {
-      final x = size.width * i / (ticks - 1);
-      canvas.drawLine(Offset(x, y - 5), Offset(x, y + 5), paint);
-    }
-  }
-
-  @override
-  bool shouldRepaint(covariant _VerticalTicksPainter oldDelegate) =>
-      oldDelegate.color != color;
 }
