@@ -1,36 +1,44 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
 /// 音量键翻页。
 ///
-/// - Android：MainActivity 拦截 KEYCODE_VOLUME_UP/DOWN，通过 MethodChannel 通知 Dart。
-/// - iOS：系统不提供监听音量键的公开 API（只能用 MPVolumeView + 播放静音音频的
-///   变通方案，体验不稳定），暂不启用。
-/// - 鸿蒙：需要在 OHOS 侧把按键事件转发给 Flutter，目前暂不启用。
+/// 参考 VeneraX：原生侧用 EventChannel 推事件，Android 在 onKeyDown 拦截
+/// KEYCODE_VOLUME_UP/DOWN（返回 true 时不调系统音量）。
+/// Dart 侧订阅即开启、取消订阅即关闭，因此只有阅读页会拦截。
 class VolumeKeys {
   VolumeKeys._();
 
-  static const _channel = MethodChannel('com.qingnovel.masiro/volume');
+  static const _channel = EventChannel('com.qingnovel.masiro/volume');
+  static StreamSubscription<int>? _subscription;
 
-  static bool get isSupported => defaultTargetPlatform == TargetPlatform.android;
-
-  static Future<void> setEnabled(
-    bool enabled, {
-    VoidCallback? onVolumeUp,
-    VoidCallback? onVolumeDown,
-  }) async {
-    if (!isSupported) {
+  /// 1 = 音量上，2 = 音量下。
+  static void attach({
+    required VoidCallback onVolumeUp,
+    required VoidCallback onVolumeDown,
+  }) {
+    if (!defaultTargetPlatform.isAndroidOrOhos) {
       return;
     }
-    _channel.setMethodCallHandler((call) async {
-      switch (call.method) {
-        case 'volumeUp':
-          onVolumeUp?.call();
-        case 'volumeDown':
-          onVolumeDown?.call();
+    _subscription?.cancel();
+    _subscription = _channel.receiveBroadcastStream().listen((event) {
+      if (event == 1) {
+        onVolumeUp();
+      } else if (event == 2) {
+        onVolumeDown();
       }
-      return null;
-    });
-    await _channel.invokeMethod<void>('setEnabled', {'enabled': enabled});
+    }, onError: (Object _) {});
   }
+
+  static Future<void> detach() async {
+    await _subscription?.cancel();
+    _subscription = null;
+  }
+}
+
+extension on TargetPlatform {
+  bool get isAndroidOrOhos =>
+      this == TargetPlatform.android || name == 'ohos';
 }

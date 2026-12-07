@@ -51,6 +51,7 @@ class ChapterContentScrollState extends State<ChapterContentScroll> {
   }
 
   late final ItemScrollController itemScrollController;
+  final ScrollController listController = ScrollController();
   late final ItemPositionsListener itemPositionsListener;
 
   late TextStyle style;
@@ -59,11 +60,25 @@ class ChapterContentScrollState extends State<ChapterContentScroll> {
 
   /// 右侧进度条拖到某个比例：跳到对应元素。
   void seekToRatio(double ratio) {
+    final clamped = ratio.clamp(0.0, 1.0);
+    // 鸿蒙走普通 ListView：按像素比例跳，进度才和滚动位置一致。
+    if (isOhos) {
+      if (!listController.hasClients) {
+        return;
+      }
+      final max = listController.position.maxScrollExtent;
+      listController.animateTo(
+        max * clamped,
+        duration: const Duration(milliseconds: 260),
+        curve: Curves.easeOut,
+      );
+      return;
+    }
     final total = widget.content.elements.length;
     if (total == 0 || !itemScrollController.isAttached) {
       return;
     }
-    final index = (ratio.clamp(0.0, 1.0) * (total - 1)).round();
+    final index = (clamped * (total - 1)).round();
     itemScrollController.scrollTo(
       index: index,
       alignment: 0,
@@ -122,7 +137,18 @@ class ChapterContentScrollState extends State<ChapterContentScroll> {
     // 鸿蒙上 ScrollablePositionedList 渲染不出来（请求成功但正文空白），
     // 先用普通 ListView 对照验证：能显示正文即可确认问题出在该组件。
     if (isOhos) {
-      return ListView.builder(
+      return NotificationListener<ScrollNotification>(
+        onNotification: (notification) {
+          final max = notification.metrics.maxScrollExtent;
+          if (max > 0) {
+            widget.onProgressChanged?.call(
+              (notification.metrics.pixels / max).clamp(0.0, 1.0),
+            );
+          }
+          return false;
+        },
+        child: ListView.builder(
+        controller: listController,
         padding: padding,
         itemCount: elements.length,
         itemBuilder: (BuildContext context, int index) {
@@ -132,6 +158,7 @@ class ChapterContentScrollState extends State<ChapterContentScroll> {
             ImageContent() => _buildImage(context, e, windowSize)
           };
         },
+        ),
       );
     }
 
