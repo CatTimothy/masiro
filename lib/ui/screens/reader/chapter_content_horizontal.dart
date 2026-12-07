@@ -2,16 +2,12 @@ import 'package:flutter/material.dart';
 
 import 'package:logger/logger.dart';
 import 'package:masiro/data/repository/model/chapter_detail.dart';
-import 'package:masiro/di/get_it.dart';
 import 'package:masiro/data/repository/model/read_position.dart';
 import 'package:masiro/data/repository/model/reader_direction.dart';
+import 'package:masiro/di/get_it.dart';
 import 'package:masiro/ui/screens/reader/chapter_paginator.dart';
 import 'package:masiro/ui/widgets/cached_image.dart';
 
-/// 左右翻页阅读。
-///
-/// 首尾各放一个「哨兵页」：翻到哨兵页就触发上一章/下一章，
-/// 比监听 overscroll 稳（不同平台、不同 reverse 方向的行为差异很大）。
 class ChapterContentHorizontal extends StatefulWidget {
   final ChapterContent content;
   final EdgeInsets padding;
