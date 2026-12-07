@@ -2,7 +2,7 @@ name: CI · 检查
 
 on:
   push:
-    branches: [main]
+    branches: [main, 'test-*']
   pull_request:
 
 concurrency:
@@ -70,3 +70,44 @@ jobs:
             lib/l10n
             pubspec.lock
           retention-days: 7
+
+  # 模拟器冒烟测试：真机自动化在本地做不到，放到 CI 的 Android 模拟器里跑。
+  # 只验证「能启动到首屏」，不依赖账号与网络内容。
+  emulator-smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup JDK
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.29.0'
+          channel: stable
+          cache: true
+
+      - run: flutter pub get
+      - run: flutter gen-l10n
+
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' \
+            | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Run smoke test on emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 29
+          target: default
+          arch: x86_64
+          profile: pixel_2
+          disable-animations: true
+          script: flutter test integration_test/smoke_test.dart -d emulator-5554

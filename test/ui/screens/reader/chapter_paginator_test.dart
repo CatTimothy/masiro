@@ -1,0 +1,91 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:masiro/data/repository/model/chapter_detail.dart';
+import 'package:masiro/ui/screens/reader/chapter_paginator.dart';
+
+const _style = TextStyle(fontSize: 16);
+
+/// 把一页里的文字片段拼回去，用于校验内容没有丢、也没有重复。
+String _flattenText(List<ReaderPage> pages, List<ChapterContentElement> elements) {
+  final buffer = StringBuffer();
+  for (final page in pages) {
+    for (final fragment in page.fragments) {
+      final element = elements[fragment.elementIndex];
+      if (element is TextContent) {
+        buffer.write(element.text.substring(fragment.start, fragment.end));
+      }
+    }
+  }
+  return buffer.toString();
+}
+
+void main() {
+  test('分页结果覆盖全部文字，且不重复', () {
+    final elements = <ChapterContentElement>[
+      TextContent(text: '第一段。' * 40),
+      TextContent(text: '第二段。' * 30),
+      TextContent(text: '第三段。' * 20),
+    ];
+
+    final pages = paginateChapter(
+      elements: elements,
+      style: _style,
+      width: 320,
+      height: 480,
+    );
+
+    expect(pages, isNotEmpty);
+    final original = elements
+        .whereType<TextContent>()
+        .map((element) => element.text)
+        .join();
+    expect(_flattenText(pages, elements), original);
+  });
+
+  test('一页可以包含多个短段落（不会每段单独成页）', () {
+    final elements = List<ChapterContentElement>.generate(
+      10,
+      (index) => TextContent(text: '第 $index 段。'),
+    );
+
+    final pages = paginateChapter(
+      elements: elements,
+      style: _style,
+      width: 320,
+      height: 480,
+    );
+
+    expect(pages.length, lessThan(elements.length));
+    expect(pages.first.fragments.length, greaterThan(1));
+  });
+
+  test('图片单独占一页', () {
+    final elements = <ChapterContentElement>[
+      TextContent(text: '前面一段文字'),
+      ImageContent(src: 'https://example.com/a.jpg'),
+      TextContent(text: '后面一段文字'),
+    ];
+
+    final pages = paginateChapter(
+      elements: elements,
+      style: _style,
+      width: 320,
+      height: 480,
+    );
+
+    final imagePages =
+        pages.where((page) => page.fragments.any((f) => f.isImage)).toList();
+    expect(imagePages, hasLength(1));
+    expect(imagePages.single.fragments, hasLength(1));
+  });
+
+  test('尺寸非法时返回空页列表', () {
+    final pages = paginateChapter(
+      elements: [TextContent(text: '内容')],
+      style: _style,
+      width: 0,
+      height: 0,
+    );
+    expect(pages, isEmpty);
+  });
+}
