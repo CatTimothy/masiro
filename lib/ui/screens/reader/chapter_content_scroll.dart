@@ -187,6 +187,46 @@ class ChapterContentScrollState extends State<ChapterContentScroll> {
       final defaultTextStyle = DefaultTextStyle.of(context).style;
       style = defaultTextStyle.copyWith(fontSize: widget.fontSize.toDouble());
     }
+
+    // 切换阅读方向时外层会用同一把 GlobalKey 复用本 State，
+    // 必须按新位置重建滚动控制，否则会沿用上一次的位置。
+    if (oldWidget.position != widget.position) {
+      _lastEmittedProgress = -1;
+      _lastReportedIndex = -1;
+      if (isOhos) {
+        final offset = _ohosInitialOffset();
+        if (listController.hasClients) {
+          listController.dispose();
+        }
+        listController = ScrollController(initialScrollOffset: offset);
+        getIt<Logger>().i(
+          'reader-diag: ohos scroll re-init '
+          'pos=(e${widget.position.elementIndex},c${widget.position.elementCharacterIndex},'
+          't${widget.position.elementTopOffset.toStringAsFixed(1)}) '
+          'initialOffset=${offset.toStringAsFixed(1)}',
+        );
+        setState(() {});
+      } else {
+        void restore() {
+          if (!itemScrollController.isAttached) {
+            return;
+          }
+          final (index, alignment) =
+              _positionToScrollItemIndexAndAlignment(widget.position);
+          itemScrollController.jumpTo(index: index, alignment: alignment);
+          getIt<Logger>().i(
+            'reader-diag: positioned list re-init index=$index '
+            'alignment=${alignment.toStringAsFixed(3)}',
+          );
+        }
+
+        if (itemScrollController.isAttached) {
+          restore();
+        } else {
+          WidgetsBinding.instance.addPostFrameCallback((_) => restore());
+        }
+      }
+    }
   }
 
   @override
