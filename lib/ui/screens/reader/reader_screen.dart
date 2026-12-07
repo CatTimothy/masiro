@@ -215,6 +215,13 @@ class _ReaderScreenState extends State<ReaderScreen> {
               extra: {'chapterId': chapterId},
             );
           },
+          chapterTitle: chapterDetail.title,
+          pageIndex: _pageIndex,
+          pageCount: _pageCount,
+          showProgress: state.readerSettings.direction.isHorizontal,
+          onSeek: (page) =>
+              _keyForChapter(chapterId).currentState?.seekToPage(page),
+          onChapterListClicked: () => _showChapterList(context, state),
         ),
         if (!isHudVisible)
           Positioned(
@@ -228,22 +235,6 @@ class _ReaderScreenState extends State<ReaderScreen> {
             showPageNumbers: state.readerSettings.direction.isHorizontal,
           ),
         ),
-        if (isHudVisible)
-          Positioned(
-            left: 12,
-            right: 12,
-            bottom: bottomBarHeight + MediaQuery.of(context).padding.bottom,
-            child: _ReaderFooterStrip(
-              chapterTitle: chapterDetail.title,
-              onChapterListClicked: () =>
-                  _showChapterList(context, state),
-              pageIndex: _pageIndex,
-              pageCount: _pageCount,
-              showProgress: state.readerSettings.direction.isHorizontal,
-              onSeek: (page) =>
-                  _keyForChapter(chapterId).currentState?.seekToPage(page),
-            ),
-          ),
       ],
     );
   }
@@ -479,212 +470,3 @@ class _ReaderScreenState extends State<ReaderScreen> {
 }
 
 
-/// 底栏上方的信息条：左右模式显示可拖动进度条，另外始终显示章节名。
-class _ReaderFooterStrip extends StatelessWidget {
-  final String chapterTitle;
-  final VoidCallback onChapterListClicked;
-  final int pageIndex;
-  final int pageCount;
-  final bool showProgress;
-  final ValueChanged<int> onSeek;
-
-  const _ReaderFooterStrip({
-    required this.chapterTitle,
-    required this.onChapterListClicked,
-    required this.pageIndex,
-    required this.pageCount,
-    required this.showProgress,
-    required this.onSeek,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final colorScheme = theme.colorScheme;
-    final total = pageCount <= 1 ? 1 : pageCount;
-    final maxValue = (total - 1).toDouble();
-    final value = pageIndex.clamp(0, total - 1).toDouble();
-
-    return Material(
-      color: colorScheme.surface,
-      elevation: 0,
-      borderRadius: const BorderRadius.vertical(top: Radius.circular(12)),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            if (showProgress)
-              Row(
-                children: [
-                  Expanded(
-                    child: Stack(
-                      alignment: Alignment.center,
-                      children: [
-                        Positioned.fill(
-                          child: CustomPaint(
-                            painter: _TicksPainter(
-                              ticks: total.clamp(0, 60),
-                              color: colorScheme.onSurface.withValues(
-                                alpha: 0.25,
-                              ),
-                            ),
-                          ),
-                        ),
-                        SliderTheme(
-                          data: SliderTheme.of(context).copyWith(
-                            trackHeight: 2,
-                            overlayShape: const RoundSliderOverlayShape(
-                              overlayRadius: 12,
-                            ),
-                            thumbShape: const RoundSliderThumbShape(
-                              enabledThumbRadius: 5,
-                            ),
-                          ),
-                          child: Slider(
-                            value: value,
-                            min: 0,
-                            max: maxValue <= 0 ? 1 : maxValue,
-                            divisions: maxValue <= 0 ? null : total - 1,
-                            label: '${pageIndex + 1} / $pageCount',
-                            onChanged: (v) => onSeek(v.round()),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(width: 6),
-                  Text(
-                    '${pageIndex + 1}/$pageCount',
-                    style: theme.textTheme.labelSmall,
-                  ),
-                ],
-              ),
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: 6),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      chapterTitle,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: theme.textTheme.bodySmall,
-                    ),
-                  ),
-                  // 只有右侧这个按钮会打开章节列表。
-                  IconButton(
-                    visualDensity: VisualDensity.compact,
-                    tooltip: '章节列表',
-                    onPressed: onChapterListClicked,
-                    icon: const Icon(Icons.list_rounded, size: 18),
-                  ),
-                  const SizedBox(width: 4),
-                    Text(
-                      showProgress ? '${pageIndex + 1}/$pageCount' : '',
-                      style: theme.textTheme.labelSmall,
-                    ),
-                    const SizedBox(width: 6),
-                  StreamBuilder<DateTime>(
-                    stream: Stream<DateTime>.periodic(
-                      const Duration(seconds: 30),
-                      (_) => DateTime.now(),
-                    ),
-                    initialData: DateTime.now(),
-                    builder: (context, snapshot) {
-                      final now = snapshot.data ?? DateTime.now();
-                      final text = '${now.hour.toString().padLeft(2, '0')}:'
-                          '${now.minute.toString().padLeft(2, '0')}';
-                      return Text(text, style: theme.textTheme.labelSmall);
-                    },
-                  ),
-                ],
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _TicksPainter extends CustomPainter {
-  final int ticks;
-  final Color color;
-
-  _TicksPainter({required this.ticks, required this.color});
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    if (ticks <= 1) {
-      return;
-    }
-    final paint = Paint()
-      ..color = color
-      ..strokeWidth = 1;
-    final y = size.height / 2;
-    for (var i = 0; i < ticks; i++) {
-      final x = size.width * i / (ticks - 1);
-      canvas.drawLine(Offset(x, y - 4), Offset(x, y + 4), paint);
-    }
-  }
-
-  @override
-  bool shouldRepaint(covariant _TicksPainter oldDelegate) {
-    return oldDelegate.ticks != ticks || oldDelegate.color != color;
-  }
-}
-
-
-/// 阅读区底部信息：左侧章节名，右侧页码与系统时间。
-class _BottomInfoRow extends StatelessWidget {
-  final String chapterTitle;
-  final int current;
-  final int total;
-  final bool showPageNumbers;
-
-  const _BottomInfoRow({
-    required this.chapterTitle,
-    required this.current,
-    required this.total,
-    required this.showPageNumbers,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final style = theme.textTheme.labelSmall?.copyWith(
-      color: theme.colorScheme.onSurface.withValues(alpha: 0.6),
-    );
-    return IgnorePointer(
-      child: Row(
-        children: [
-          Expanded(
-            child: Text(
-              chapterTitle,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: style,
-            ),
-          ),
-          const SizedBox(width: 12),
-          StreamBuilder<DateTime>(
-            stream: Stream<DateTime>.periodic(
-              const Duration(seconds: 30),
-              (_) => DateTime.now(),
-            ),
-            initialData: DateTime.now(),
-            builder: (context, snapshot) {
-              final now = snapshot.data ?? DateTime.now();
-              final clock = '${now.hour.toString().padLeft(2, '0')}:'
-                  '${now.minute.toString().padLeft(2, '0')}';
-              final pages =
-                  showPageNumbers && total > 0 ? '${current + 1}/$total  ' : '';
-              return Text('$pages$clock', style: style);
-            },
-          ),
-        ],
-      ),
-    );
-  }
-}
