@@ -380,7 +380,6 @@ class _ReaderScreenState extends State<ReaderScreen> {
       );
     }
 
-    final chapterId = chapterDetail.chapterId;
     final direction = state.readerSettings.direction;
     final Widget content;
     if (paymentDetail != null) {
