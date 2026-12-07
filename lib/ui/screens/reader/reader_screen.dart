@@ -330,6 +330,7 @@ class _ReaderScreenState extends State<ReaderScreen> {
     final paymentInfo = chapterDetail.paymentInfo;
     final loadingStatus = state.loadingStatus;
     final fontSize = state.fontSize;
+    final chapterId = chapterDetail.chapterId;
 
     // 鸿蒙上出现过「请求成功但整页空白」的情况：内容元素为空时给出明确提示，
     // 而不是留一块白屏让人无法判断。
@@ -379,7 +380,6 @@ class _ReaderScreenState extends State<ReaderScreen> {
       );
     }
 
-    final chapterId = chapterDetail.chapterId;
     final chapterId = chapterDetail.chapterId;
     final direction = state.readerSettings.direction;
     final Widget content;
