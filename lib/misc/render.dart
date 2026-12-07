@@ -1,6 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:masiro/data/repository/model/chapter_detail.dart';
 
+/// 纯空白文本元素（正文源码里的换行、缩进、空行）。
+///
+/// HTML 里这类空白在浏览器中会被折叠、不占高度；阅读器也必须一致地忽略，
+/// 否则上下模式会凭空多出一大段空行，而左右模式（分页器）本来就跳过它们。
+bool isBlankTextElement(ChapterContentElement element) =>
+    element is TextContent && element.text.trim().isEmpty;
+
 int getFirstVisibleCharacterIndex(
   String text,
   TextStyle? style,

@@ -60,6 +60,27 @@ class ChapterContentScrollState extends State<ChapterContentScroll> {
 
   late final ItemScrollController itemScrollController;
 
+  /// 构建单个内容元素。
+  ///
+  /// 纯空白文本（源码换行/空行）直接给零高度：左右模式的分页器本来就跳过它们，
+  /// 上下模式如果照常渲染，就会出现「两段之间一大片空白」且两模式对不上。
+  Widget _buildElement(BuildContext context, int index, Size windowSize) {
+    final element = widget.content.elements[index];
+    if (isBlankTextElement(element)) {
+      return const SizedBox.shrink();
+    }
+    return switch (element) {
+      TextContent() => Padding(
+          padding: EdgeInsets.symmetric(
+            horizontal: widget.padding?.left ?? 0,
+          ),
+          child: Text(element.text, style: style),
+        ),
+      // 图片铺满宽度：上下模式不再受左右留白影响。
+      ImageContent() => _buildImage(context, element, windowSize),
+    };
+  }
+
   /// 鸿蒙走普通 ListView，需要自己算初始滚动偏移，
   /// 否则切换阅读方向后会从本章第一行开始。
   late ScrollController listController = ScrollController();
@@ -88,6 +109,10 @@ class ChapterContentScrollState extends State<ChapterContentScroll> {
     var acc = 0.0;
     for (var i = 0; i < elements.length; i++) {
       final element = elements[i];
+      if (isBlankTextElement(element)) {
+        // 纯空白元素渲染成零高度，测高时也要跳过，否则位置会越算越靠后。
+        continue;
+      }
       if (element is TextContent) {
         final painter = TextPainter(
           text: TextSpan(text: element.text, style: style),
@@ -129,6 +154,9 @@ class ChapterContentScrollState extends State<ChapterContentScroll> {
     var offset = 0.0;
     for (var i = 0; i < index; i++) {
       final element = elements[i];
+      if (isBlankTextElement(element)) {
+        continue;
+      }
       if (element is TextContent) {
         final painter = TextPainter(
           text: TextSpan(text: element.text, style: style),
@@ -369,19 +397,8 @@ class ChapterContentScrollState extends State<ChapterContentScroll> {
           bottom: padding?.bottom ?? 0,
         ),
         itemCount: elements.length,
-        itemBuilder: (BuildContext context, int index) {
-          final e = elements[index];
-          return switch (e) {
-            TextContent() => Padding(
-                padding: EdgeInsets.symmetric(
-                  horizontal: padding?.left ?? 0,
-                ),
-                child: Text(e.text, style: style),
-              ),
-            // 图片铺满宽度：上下模式不再受左右留白影响。
-            ImageContent() => _buildImage(context, e, windowSize)
-          };
-        },
+        itemBuilder: (BuildContext context, int index) =>
+            _buildElement(context, index, windowSize),
         ),
       );
     }
@@ -396,18 +413,8 @@ class ChapterContentScrollState extends State<ChapterContentScroll> {
         bottom: padding?.bottom ?? 0,
       ),
       itemCount: elements.length,
-      itemBuilder: (BuildContext context, int index) {
-        final e = elements[index];
-        return switch (e) {
-          TextContent() => Padding(
-              padding: EdgeInsets.symmetric(
-                horizontal: padding?.left ?? 0,
-              ),
-              child: Text(e.text, style: style),
-            ),
-          ImageContent() => _buildImage(context, e, windowSize)
-        };
-      },
+      itemBuilder: (BuildContext context, int index) =>
+          _buildElement(context, index, windowSize),
     );
   }
 

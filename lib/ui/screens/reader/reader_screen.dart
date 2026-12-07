@@ -13,6 +13,7 @@ import 'package:masiro/misc/chapter.dart';
 import 'package:masiro/misc/context.dart';
 import 'package:masiro/misc/easy_refresh.dart';
 import 'package:masiro/misc/platform.dart';
+import 'package:masiro/misc/render.dart';
 import 'package:masiro/misc/router.dart';
 import 'package:masiro/misc/toast.dart';
 import 'package:masiro/misc/volume_keys.dart';
@@ -430,9 +431,12 @@ class _ReaderScreenState extends State<ReaderScreen> {
     final chapterId = chapterDetail.chapterId;
     // 进入新章节时丢弃旧位置，使用章节加载时的初始位置。
     if (_lastPositionChapterId != chapterId) {
+      final elements = chapterDetail.content.elements;
+      final blankCount = elements.where(isBlankTextElement).length;
       getIt<Logger>().i(
         'reader-diag: chapter change old=${_lastPositionChapterId ?? '-'} '
-        'new=$chapterId, reset lastPosition (was $_lastPosition)',
+        'new=$chapterId, elements=${elements.length} '
+        'blankText=$blankCount, reset lastPosition (was $_lastPosition)',
       );
       _lastPositionChapterId = chapterId;
       _lastPosition = null;

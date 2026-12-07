@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:masiro/data/repository/model/chapter_detail.dart';
+import 'package:masiro/misc/render.dart';
 
 /// 一页里的一段内容：文字用元素内字符区间表示，图片整段占位。
 class PageFragment {
@@ -63,10 +64,10 @@ List<ReaderPage> paginateChapter({
           ]),
         );
       case TextContent():
-        final text = element.text;
-        if (text.trim().isEmpty) {
+        if (isBlankTextElement(element)) {
           continue;
         }
+        final text = element.text;
         final painter = TextPainter(
           text: TextSpan(text: text, style: style),
           textDirection: TextDirection.ltr,

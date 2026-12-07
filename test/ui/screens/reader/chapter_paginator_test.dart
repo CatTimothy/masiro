@@ -79,6 +79,25 @@ void main() {
     expect(imagePages.single.fragments, hasLength(1));
   });
 
+  test('纯空白段落被跳过（与上下模式一致，不额外产生空行）', () {
+    final elements = <ChapterContentElement>[
+      TextContent(text: '第一段。'),
+      TextContent(text: '\n\n\n'),
+      TextContent(text: '   '),
+      TextContent(text: '第二段。'),
+    ];
+
+    final pages = paginateChapter(
+      elements: elements,
+      style: _style,
+      width: 320,
+      height: 480,
+    );
+
+    expect(_flattenText(pages, elements), '第一段。第二段。');
+    expect(pages.single.fragments, hasLength(2));
+  });
+
   test('尺寸非法时返回空页列表', () {
     final pages = paginateChapter(
       elements: [TextContent(text: '内容')],
