@@ -11,6 +11,9 @@ import 'package:scrollable_positioned_list/scrollable_positioned_list.dart';
 
 class ChapterContentScroll extends StatefulWidget {
   final ChapterContent content;
+
+  /// 滚动进度变化（0~1），用于右侧章节进度条。
+  final ValueChanged<double>? onProgressChanged;
   final EdgeInsets? padding;
   final ReadPosition position;
   final void Function(ReadPosition position)? onPositionChange;
@@ -22,14 +25,15 @@ class ChapterContentScroll extends StatefulWidget {
     this.padding,
     this.position = startPosition,
     this.onPositionChange,
+    this.onProgressChanged,
     required this.fontSize,
   });
 
   @override
-  State<ChapterContentScroll> createState() => _ChapterContentScrollState();
+  State<ChapterContentScroll> createState() => ChapterContentScrollState();
 }
 
-class _ChapterContentScrollState extends State<ChapterContentScroll> {
+class ChapterContentScrollState extends State<ChapterContentScroll> {
   /// 点击正文图片：全屏查看（复用详情页封面的查看器，带返回/下载/黑底）。
   Widget _buildImage(BuildContext context, ImageContent image, Size windowSize) {
     return GestureDetector(
@@ -52,6 +56,16 @@ class _ChapterContentScrollState extends State<ChapterContentScroll> {
   late TextStyle style;
 
   late (int, double) Function() getScrollListInitialPosition;
+
+  /// 右侧进度条拖到某个比例：跳到对应元素。
+  void seekToRatio(double ratio) {
+    final total = widget.content.elements.length;
+    if (total == 0 || !itemScrollController.isAttached) {
+      return;
+    }
+    final index = (ratio.clamp(0.0, 1.0) * (total - 1)).round();
+    itemScrollController.jumpTo(index: index, alignment: 0);
+  }
 
   @override
   void initState() {
@@ -156,6 +170,18 @@ class _ChapterContentScrollState extends State<ChapterContentScroll> {
   }
 
   void _onItemPositionsChange() {
+    final total = widget.content.elements.length;
+    if (total > 1) {
+      final positions = itemPositionsListener.itemPositions.value;
+      if (positions.isNotEmpty) {
+        final maxVisible = positions
+            .map((position) => position.index)
+            .reduce((a, b) => a > b ? a : b);
+        widget.onProgressChanged?.call(
+          (maxVisible / (total - 1)).clamp(0.0, 1.0),
+        );
+      }
+    }
     if (widget.onPositionChange == null) {
       return;
     }
