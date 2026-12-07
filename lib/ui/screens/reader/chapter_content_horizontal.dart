@@ -6,6 +6,7 @@ import 'package:masiro/data/repository/model/chapter_detail.dart';
 import 'package:masiro/data/repository/model/read_position.dart';
 import 'package:masiro/data/repository/model/reader_direction.dart';
 import 'package:masiro/di/get_it.dart';
+import 'package:masiro/misc/render.dart';
 import 'package:masiro/misc/router.dart';
 import 'package:masiro/ui/screens/reader/chapter_paginator.dart';
 import 'package:masiro/ui/widgets/cached_image.dart';
@@ -22,6 +23,9 @@ class ChapterContentHorizontal extends StatefulWidget {
 
   /// 进入本章时直接落到最后一页。
   final bool openAtEnd;
+
+  /// 是否显示原文段落之间的空行（阅读设置，默认隐藏）。
+  final bool showOriginalBlank;
 
   /// 仅在切换阅读方向时递增，避免滚动/进度更新导致反复重置。
   final int restoreToken;
@@ -40,6 +44,7 @@ class ChapterContentHorizontal extends StatefulWidget {
     this.onCenterTap,
     this.openAtEnd = false,
     this.restoreToken = 0,
+    this.showOriginalBlank = false,
   });
 
   @override
@@ -64,6 +69,7 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal> {
     // 否则会拿上一章的页片段去截取新章节的文本（RangeError / 灰块）。
     if (!identical(oldWidget.content, widget.content) ||
         oldWidget.openAtEnd != widget.openAtEnd ||
+        oldWidget.showOriginalBlank != widget.showOriginalBlank ||
         oldWidget.restoreToken != widget.restoreToken) {
       _controller?.dispose();
       _controller = null;
@@ -265,6 +271,7 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal> {
             style: style,
             width: contentWidth,
             height: contentHeight - 28,
+            includeBlankText: widget.showOriginalBlank,
           );
           if (_pages.isEmpty) {
             _pages = const [
@@ -352,6 +359,13 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal> {
 
   Widget _buildText(PageFragment fragment, TextStyle style) {
     final element = widget.content.elements[fragment.elementIndex];
+    // 标题块整段渲染（字号层级由 chapterHeadingStyle 决定）。
+    if (element is HeadingContent) {
+      return Text(
+        element.text,
+        style: chapterHeadingStyle(style, element.level),
+      );
+    }
     if (element is! TextContent) {
       return const SizedBox.shrink();
     }

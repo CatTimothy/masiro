@@ -307,6 +307,14 @@ class AppLocalizationsEn extends AppLocalizations {
       'Use volume keys to turn pages while reading';
 
   @override
+  String get readerShowOriginalBlank => 'Show original blank lines';
+
+  @override
+  String get readerShowOriginalBlankHint =>
+      'Keep the blank lines between paragraphs from the original '
+      '(hidden by default)';
+
+  @override
   String get readerMarginVertical => 'Vertical margin';
 
   @override

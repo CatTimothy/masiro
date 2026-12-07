@@ -65,8 +65,17 @@ jobs:
       - name: 调试包改名（bundleName 追加 .debug）
         if: inputs.enable_debug_tools != false
         run: |
-          sed -i 's#com.qingnovel.masiro.harmony#com.qingnovel.masiro.harmony.debug#g' ohos/AppScope/app.json5
-          grep bundleName ohos/AppScope/app.json5
+          # 应用包名 + 桌面快捷方式（快捷方式里的 wants.bundleName 写死了正式包名，
+          # 不改的话长按图标的快捷方式会指向不存在的包，点了没反应）。
+          files=(
+            ohos/AppScope/app.json5
+            ohos/entry/src/main/resources/base/profile/shortcuts_config.json
+          )
+          for file in "${files[@]}"; do
+            sed -i 's#com.qingnovel.masiro.harmony#com.qingnovel.masiro.harmony.debug#g' "$file"
+          done
+          grep -n bundleName ohos/AppScope/app.json5 \
+            ohos/entry/src/main/resources/base/profile/shortcuts_config.json
 
       - name: 构建 HAP
         run: |

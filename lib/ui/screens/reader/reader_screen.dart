@@ -355,6 +355,11 @@ class _ReaderScreenState extends State<ReaderScreen> {
                   onVolumeKeysChanged: (enabled) {
                     bloc.add(ReaderScreenVolumeKeysChanged(enabled: enabled));
                   },
+                  onShowOriginalBlankChanged: (enabled) {
+                    bloc.add(
+                      ReaderScreenShowOriginalBlankChanged(enabled: enabled),
+                    );
+                  },
                 );
               },
             );
@@ -499,6 +504,7 @@ class _ReaderScreenState extends State<ReaderScreen> {
       ),
       position: position,
       restoreToken: _restoreToken,
+      showOriginalBlank: state.readerSettings.showOriginalBlank,
       onPositionChange: (value) {
         _lastPosition = value;
         bloc.add(ReaderScreenPositionChanged(position: value));
@@ -527,6 +533,7 @@ class _ReaderScreenState extends State<ReaderScreen> {
         key: _keyForChapter(chapterId),
         openAtEnd: state.openAtEnd,
         restoreToken: _restoreToken,
+        showOriginalBlank: state.readerSettings.showOriginalBlank,
         fontSize: fontSize,
         content: chapterDetail.content,
         direction: direction,

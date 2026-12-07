@@ -31,4 +31,32 @@ void main() {
         );
     expect(blankTexts, isEmpty);
   });
+
+  testWidgets('打开「显示原文空白」后空行照常渲染（与左右模式一致）', (tester) async {
+    final content = ChapterContent(
+      elements: <ChapterContentElement>[
+        TextContent(text: '第一段。'),
+        TextContent(text: '　　'),
+        TextContent(text: '第二段。'),
+      ],
+    );
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: ChapterContentScroll(
+            content: content,
+            fontSize: 16,
+            showOriginalBlank: true,
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+
+    final blankTexts = tester.widgetList<Text>(find.byType(Text)).where(
+          (text) => text.data != null && text.data!.trim().isEmpty,
+        );
+    expect(blankTexts, isNotEmpty);
+  });
 }

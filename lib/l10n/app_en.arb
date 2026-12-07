@@ -96,6 +96,8 @@
   "readerMarginHorizontal": "Horizontal margin",
   "volumeKeysPageTurn": "Volume key paging",
   "volumeKeysPageTurnHint": "Use volume keys to turn pages while reading",
+  "readerShowOriginalBlank": "Show original blank lines",
+  "readerShowOriginalBlankHint": "Keep the blank lines between paragraphs from the original (hidden by default)",
   "readerMarginVertical": "Vertical margin",
   "addAnAccount": "Add account",
   "novelComments": "Novel comments",

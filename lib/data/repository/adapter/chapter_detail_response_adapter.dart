@@ -3,22 +3,79 @@ import 'package:html/parser.dart';
 import 'package:masiro/data/network/response/chapter_detail_response.dart';
 import 'package:masiro/data/repository/adapter/volume_response_adapter.dart';
 import 'package:masiro/data/repository/model/chapter_detail.dart';
+import 'package:masiro/data/repository/model/volume.dart';
 
 ChapterDetail chapterDetailResponseToChapterDetail(ChapterDetailResponse d) {
   final volumes = volumeResponseToVolumeList(d.volumes, d.chapters);
   final chapterContent = _htmlToChapterContent(d.rawHtml);
+  final elements = applyChapterHeading(
+    elements: chapterContent.elements,
+    chapterTitle: d.title,
+    volumeTitle: _volumeTitleFor(volumes, d.chapterId),
+  );
   final paymentInfo = d.paymentInfo == null
       ? null
       : _paymentInfoResponseToPaymentInfo(d.paymentInfo!);
   return ChapterDetail(
     chapterId: d.chapterId,
     title: d.title,
-    content: chapterContent,
+    content: ChapterContent(elements: elements),
     textContent: d.textContent,
     csrfToken: d.csrfToken,
     volumes: volumes,
     paymentInfo: paymentInfo,
   );
+}
+
+/// 当前章节所属的「大章节」（卷）标题，例如「第二章 旅行的狼啊、胸怀大志吧」。
+String? _volumeTitleFor(List<Volume> volumes, int chapterId) {
+  for (final volume in volumes) {
+    if (volume.chapters.any((chapter) => chapter.id == chapterId)) {
+      final title = volume.title.trim();
+      if (title.isNotEmpty) {
+        return title;
+      }
+    }
+  }
+  return null;
+}
+
+/// 把正文首行里重复的「大章节 + 小节」换成两行标题块。
+///
+/// 站点正文第一行形如 `旅行的狼啊、胸怀大志吧篇.7◆稀有道具重于性命`，
+/// 大章节和小节挤在同一行；这里拆成两行（大章节、小节），并丢掉这行重复文本。
+/// 作品名（小说标题）不显示。
+List<ChapterContentElement> applyChapterHeading({
+  required List<ChapterContentElement> elements,
+  required String chapterTitle,
+  String? volumeTitle,
+}) {
+  final title = chapterTitle.trim();
+  if (title.isEmpty) {
+    return elements;
+  }
+  final headings = <ChapterContentElement>[];
+  final volume = volumeTitle?.trim() ?? '';
+  if (volume.isNotEmpty && volume != title) {
+    headings.add(HeadingContent(level: 1, text: volume));
+  }
+  headings.add(HeadingContent(level: 2, text: title));
+  if (headings.isEmpty) {
+    return elements;
+  }
+
+  // 首行是「卷名篇.小节」这类重复标题时去掉（前缀只有标题本身那么长）。
+  var rest = elements;
+  if (elements.isNotEmpty) {
+    final first = elements.first;
+    if (first is TextContent) {
+      final text = first.text.trim();
+      if (text.endsWith(title) && text.length <= title.length + 40) {
+        rest = elements.sublist(1);
+      }
+    }
+  }
+  return [...headings, ...rest];
 }
 
 PaymentInfo _paymentInfoResponseToPaymentInfo(PaymentInfoResponse response) {

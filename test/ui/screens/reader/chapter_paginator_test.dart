@@ -98,6 +98,55 @@ void main() {
     expect(pages.single.fragments, hasLength(2));
   });
 
+  test('标题块按标题字号参与分页（不丢字）', () {
+    const headingText = '第二章 旅行的狼啊、胸怀大志吧';
+    final elements = <ChapterContentElement>[
+      HeadingContent(level: 1, text: headingText),
+      TextContent(text: '正文。'),
+    ];
+
+    final pages = paginateChapter(
+      elements: elements,
+      style: _style,
+      width: 320,
+      height: 480,
+    );
+
+    final headingFragments = pages
+        .expand((page) => page.fragments)
+        .where((fragment) => fragment.elementIndex == 0)
+        .toList();
+    expect(headingFragments, isNotEmpty);
+    expect(headingFragments.first.start, 0);
+    expect(headingFragments.last.end, headingText.length);
+  });
+
+  test('显示原文空白时纯空白段落参与分页', () {
+    final elements = <ChapterContentElement>[
+      TextContent(text: '第一段。'),
+      TextContent(text: '　　'),
+      TextContent(text: '第二段。'),
+      TextContent(text: '　　'),
+      TextContent(text: '第三段。'),
+    ];
+
+    final hidden = paginateChapter(
+      elements: elements,
+      style: _style,
+      width: 320,
+      height: 40,
+    );
+    final shown = paginateChapter(
+      elements: elements,
+      style: _style,
+      width: 320,
+      height: 40,
+      includeBlankText: true,
+    );
+
+    expect(shown.length, greaterThan(hidden.length));
+  });
+
   test('尺寸非法时返回空页列表', () {
     final pages = paginateChapter(
       elements: [TextContent(text: '内容')],

@@ -679,6 +679,18 @@ abstract class AppLocalizations {
   /// **'阅读时按音量键翻上一页/下一页'**
   String get volumeKeysPageTurnHint;
 
+  /// No description provided for @readerShowOriginalBlank.
+  ///
+  /// In zh, this message translates to:
+  /// **'显示原文空白'**
+  String get readerShowOriginalBlank;
+
+  /// No description provided for @readerShowOriginalBlankHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'按原文显示段落之间的空行（默认隐藏）'**
+  String get readerShowOriginalBlankHint;
+
   /// No description provided for @readerMarginVertical.
   ///
   /// In zh, this message translates to:

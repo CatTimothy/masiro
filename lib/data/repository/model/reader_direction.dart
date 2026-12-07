@@ -37,6 +37,9 @@ class ReaderSettings extends Equatable {
   /// 音量键翻页开关。
   final bool volumeKeysPageTurn;
 
+  /// 是否显示原文段落之间的空行（默认隐藏）。
+  final bool showOriginalBlank;
+
   const ReaderSettings({
     this.direction = ReaderDirection.vertical,
     this.perNovel = false,
@@ -44,6 +47,7 @@ class ReaderSettings extends Equatable {
     this.horizontalMargin = 20,
     this.verticalMargin = 12,
     this.volumeKeysPageTurn = true,
+    this.showOriginalBlank = false,
   });
 
   ReaderSettings copyWith({
@@ -53,6 +57,7 @@ class ReaderSettings extends Equatable {
     double? horizontalMargin,
     double? verticalMargin,
     bool? volumeKeysPageTurn,
+    bool? showOriginalBlank,
   }) {
     return ReaderSettings(
       direction: direction ?? this.direction,
@@ -61,6 +66,7 @@ class ReaderSettings extends Equatable {
       horizontalMargin: horizontalMargin ?? this.horizontalMargin,
       verticalMargin: verticalMargin ?? this.verticalMargin,
       volumeKeysPageTurn: volumeKeysPageTurn ?? this.volumeKeysPageTurn,
+      showOriginalBlank: showOriginalBlank ?? this.showOriginalBlank,
     );
   }
 
@@ -72,5 +78,6 @@ class ReaderSettings extends Equatable {
         horizontalMargin,
         verticalMargin,
         volumeKeysPageTurn,
+        showOriginalBlank,
       ];
 }

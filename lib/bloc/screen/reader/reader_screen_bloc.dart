@@ -48,6 +48,9 @@ class ReaderScreenBloc extends Bloc<ReaderScreenEvent, ReaderScreenState> {
     );
     on<ReaderScreenMarginsChanged>(_onReaderScreenMarginsChanged);
     on<ReaderScreenVolumeKeysChanged>(_onReaderScreenVolumeKeysChanged);
+    on<ReaderScreenShowOriginalBlankChanged>(
+      _onReaderScreenShowOriginalBlankChanged,
+    );
   }
 
   Future<void> _onRequestReaderScreenChapterDetail(
@@ -95,6 +98,7 @@ class ReaderScreenBloc extends Bloc<ReaderScreenEvent, ReaderScreenState> {
         horizontalMargin: preferences.readerMarginH,
         verticalMargin: preferences.readerMarginV,
         volumeKeysPageTurn: preferences.volumeKeysPageTurn,
+        showOriginalBlank: preferences.showOriginalBlank,
       );
       emit(
         ReaderScreenLoadedState(
@@ -274,6 +278,28 @@ class ReaderScreenBloc extends Bloc<ReaderScreenEvent, ReaderScreenState> {
       loadedState.copyWith(
         readerSettings: loadedState.readerSettings.copyWith(
           volumeKeysPageTurn: event.enabled,
+        ),
+      ),
+    );
+  }
+
+  Future<void> _onReaderScreenShowOriginalBlankChanged(
+    ReaderScreenShowOriginalBlankChanged event,
+    Emitter<ReaderScreenState> emit,
+  ) async {
+    if (state is! ReaderScreenLoadedState) {
+      return;
+    }
+    try {
+      await PreferencesRepository().setShowOriginalBlank(event.enabled);
+    } catch (_) {
+      // 持久化失败也不影响本次会话的开关状态。
+    }
+    final loadedState = state as ReaderScreenLoadedState;
+    emit(
+      loadedState.copyWith(
+        readerSettings: loadedState.readerSettings.copyWith(
+          showOriginalBlank: event.enabled,
         ),
       ),
     );

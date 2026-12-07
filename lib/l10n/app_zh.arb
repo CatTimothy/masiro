@@ -96,6 +96,8 @@
   "readerMarginHorizontal": "左右留白",
   "volumeKeysPageTurn": "音量键翻页",
   "volumeKeysPageTurnHint": "阅读时按音量键翻上一页/下一页",
+  "readerShowOriginalBlank": "显示原文空白",
+  "readerShowOriginalBlankHint": "按原文显示段落之间的空行（默认隐藏）",
   "readerMarginVertical": "上下留白",
   "addAnAccount": "添加账号",
   "novelComments": "小说评论",

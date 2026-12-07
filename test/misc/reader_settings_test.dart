@@ -44,6 +44,14 @@ void main() {
     expect(preferences.autoNextChapter, isFalse);
   });
 
+  test('显示原文空白默认关闭，可开启', () async {
+    final preferences = PreferencesRepository();
+    expect(preferences.showOriginalBlank, isFalse);
+
+    await preferences.setShowOriginalBlank(true);
+    expect(preferences.showOriginalBlank, isTrue);
+  });
+
   test('左右/上下留白默认可读写', () async {
     final preferences = PreferencesRepository();
     expect(preferences.readerMarginH, 20);

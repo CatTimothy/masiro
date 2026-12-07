@@ -98,3 +98,12 @@ final class ReaderScreenVolumeKeysChanged extends ReaderScreenEvent {
   @override
   List<Object> get props => [enabled];
 }
+
+final class ReaderScreenShowOriginalBlankChanged extends ReaderScreenEvent {
+  final bool enabled;
+
+  ReaderScreenShowOriginalBlankChanged({required this.enabled});
+
+  @override
+  List<Object> get props => [enabled];
+}

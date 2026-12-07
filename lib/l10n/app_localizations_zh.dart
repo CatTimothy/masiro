@@ -306,6 +306,12 @@ class AppLocalizationsZh extends AppLocalizations {
   String get volumeKeysPageTurnHint => '阅读时按音量键翻上一页/下一页';
 
   @override
+  String get readerShowOriginalBlank => '显示原文空白';
+
+  @override
+  String get readerShowOriginalBlankHint => '按原文显示段落之间的空行（默认隐藏）';
+
+  @override
   String get readerMarginVertical => '上下留白';
 
   @override

@@ -114,6 +114,16 @@ class PreferencesRepository {
     await _prefs.setBool(_volumeKeysKey, value);
   }
 
+  static const _showOriginalBlankKey = 'reader_show_original_blank';
+
+  /// 显示原文空行：默认关闭（站点原文段落间普遍带一个空行）。
+  bool get showOriginalBlank =>
+      _prefs.getBool(_showOriginalBlankKey) ?? false;
+
+  Future<void> setShowOriginalBlank(bool value) async {
+    await _prefs.setBool(_showOriginalBlankKey, value);
+  }
+
   Future<void> setReaderMarginV(double value) async {
     await _prefs.setDouble(_readerMarginVKey, value);
   }

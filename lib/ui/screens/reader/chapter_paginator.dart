@@ -30,11 +30,15 @@ class ReaderPage {
 ///
 /// 关键点：**跨元素累积高度**。早期实现按元素单独分页，导致每个段落
 /// 结尾都会换页，一页只剩几行字。
+///
+/// [includeBlankText] 对应阅读设置「显示原文空白」：为 true 时纯空白段落
+/// 也参与分页（原文段落间的空行会显示出来），为 false 时跳过。
 List<ReaderPage> paginateChapter({
   required List<ChapterContentElement> elements,
   required TextStyle style,
   required double width,
   required double height,
+  bool includeBlankText = false,
 }) {
   final pages = <ReaderPage>[];
   if (width <= 0 || height <= 0) {
@@ -52,6 +56,69 @@ List<ReaderPage> paginateChapter({
     }
   }
 
+  /// 把一个文字元素（正文段落或标题块）按行切进当前页。
+  void paginateText(int index, String text, TextStyle textStyle) {
+    final painter = TextPainter(
+      text: TextSpan(text: text, style: textStyle),
+      textDirection: TextDirection.ltr,
+    )..layout(maxWidth: width);
+    final metrics = painter.computeLineMetrics();
+    if (metrics.isEmpty) {
+      return;
+    }
+
+    final lineStartChars = <int>[];
+    final lineHeights = <double>[];
+    var y = 0.0;
+    for (final metric in metrics) {
+      lineStartChars.add(
+        painter
+            .getPositionForOffset(Offset(0, y + metric.height / 2))
+            .offset,
+      );
+      lineHeights.add(metric.height);
+      y += metric.height;
+    }
+
+    var line = 0;
+    while (line < metrics.length) {
+      final remaining = height - usedHeight;
+      var used = 0.0;
+      var endLine = line;
+      while (endLine < metrics.length &&
+          used + lineHeights[endLine] <= remaining) {
+        used += lineHeights[endLine];
+        endLine++;
+      }
+      // 当前页一行都放不下：换页重试；若新页也放不下，至少放一行防死循环。
+      if (endLine == line) {
+        if (currentFragments.isNotEmpty) {
+          flush();
+          continue;
+        }
+        endLine = line + 1;
+      }
+      final startChar = lineStartChars[line];
+      final endChar =
+          endLine < metrics.length ? lineStartChars[endLine] : text.length;
+      currentFragments.add(
+        PageFragment(
+          elementIndex: index,
+          start: startChar,
+          end: endChar,
+          isImage: false,
+        ),
+      );
+      usedHeight += lineHeights
+          .sublist(line, endLine)
+          .fold<double>(0, (sum, value) => sum + value);
+      line = endLine;
+      if (usedHeight >= height - 1) {
+        flush();
+      }
+    }
+  }
+
   for (var index = 0; index < elements.length; index++) {
     final element = elements[index];
     switch (element) {
@@ -63,70 +130,17 @@ List<ReaderPage> paginateChapter({
             PageFragment(elementIndex: index, start: 0, end: 0, isImage: true),
           ]),
         );
+      case HeadingContent():
+        paginateText(
+          index,
+          element.text,
+          chapterHeadingStyle(style, element.level),
+        );
       case TextContent():
-        if (isBlankTextElement(element)) {
+        if (!includeBlankText && isBlankTextElement(element)) {
           continue;
         }
-        final text = element.text;
-        final painter = TextPainter(
-          text: TextSpan(text: text, style: style),
-          textDirection: TextDirection.ltr,
-        )..layout(maxWidth: width);
-        final metrics = painter.computeLineMetrics();
-        if (metrics.isEmpty) {
-          continue;
-        }
-
-        final lineStartChars = <int>[];
-        final lineHeights = <double>[];
-        var y = 0.0;
-        for (final metric in metrics) {
-          lineStartChars.add(
-            painter
-                .getPositionForOffset(Offset(0, y + metric.height / 2))
-                .offset,
-          );
-          lineHeights.add(metric.height);
-          y += metric.height;
-        }
-
-        var line = 0;
-        while (line < metrics.length) {
-          final remaining = height - usedHeight;
-          var used = 0.0;
-          var endLine = line;
-          while (endLine < metrics.length &&
-              used + lineHeights[endLine] <= remaining) {
-            used += lineHeights[endLine];
-            endLine++;
-          }
-          // 当前页一行都放不下：换页重试；若新页也放不下，至少放一行防死循环。
-          if (endLine == line) {
-            if (currentFragments.isNotEmpty) {
-              flush();
-              continue;
-            }
-            endLine = line + 1;
-          }
-          final startChar = lineStartChars[line];
-          final endChar =
-              endLine < metrics.length ? lineStartChars[endLine] : text.length;
-          currentFragments.add(
-            PageFragment(
-              elementIndex: index,
-              start: startChar,
-              end: endChar,
-              isImage: false,
-            ),
-          );
-          usedHeight += lineHeights
-              .sublist(line, endLine)
-              .fold<double>(0, (sum, value) => sum + value);
-          line = endLine;
-          if (usedHeight >= height - 1) {
-            flush();
-          }
-        }
+        paginateText(index, element.text, style);
     }
   }
 

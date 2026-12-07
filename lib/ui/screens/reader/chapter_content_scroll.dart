@@ -25,6 +25,9 @@ class ChapterContentScroll extends StatefulWidget {
   /// 否则会形成 setState → 重建 → 重置滚动 → 再 setState 的循环。
   final int restoreToken;
 
+  /// 是否显示原文段落之间的空行（阅读设置，默认隐藏）。
+  final bool showOriginalBlank;
+
   const ChapterContentScroll({
     super.key,
     required this.content,
@@ -34,6 +37,7 @@ class ChapterContentScroll extends StatefulWidget {
     this.onProgressChanged,
     required this.fontSize,
     this.restoreToken = 0,
+    this.showOriginalBlank = false,
   });
 
   @override
@@ -60,25 +64,57 @@ class ChapterContentScrollState extends State<ChapterContentScroll> {
 
   late final ItemScrollController itemScrollController;
 
+  /// ListView 自身的 key，用于把元素位置换算成滚动偏移。
+  final GlobalKey _listKey = GlobalKey();
+
+  /// 每个内容元素一把 key：滚动到目标元素后可以读到它的真实布局偏移。
+  final Map<int, GlobalKey> _elementKeys = <int, GlobalKey>{};
+
+  /// 最近一次上报的位置（切换字号/空白开关后按它重新对齐）。
+  ReadPosition? _lastReportedPosition;
+
+  GlobalKey _elementKey(int index) =>
+      _elementKeys.putIfAbsent(index, () => GlobalKey());
+
   /// 构建单个内容元素。
   ///
-  /// 纯空白文本（源码换行/空行）直接给零高度：左右模式的分页器本来就跳过它们，
-  /// 上下模式如果照常渲染，就会出现「两段之间一大片空白」且两模式对不上。
-  Widget _buildElement(BuildContext context, int index, Size windowSize) {
+  /// 纯空白文本（源码里的空行）是否渲染由阅读设置决定：隐藏时给零高度，
+  /// 显示时与原文一致地占一行（左右模式的分页器用同一开关）。
+  Widget _buildElement(
+    BuildContext context,
+    int index,
+    Size windowSize, {
+    bool withKey = false,
+  }) {
     final element = widget.content.elements[index];
-    if (isBlankTextElement(element)) {
-      return const SizedBox.shrink();
-    }
-    return switch (element) {
-      TextContent() => Padding(
-          padding: EdgeInsets.symmetric(
-            horizontal: widget.padding?.left ?? 0,
+    final horizontalPadding = EdgeInsets.symmetric(
+      horizontal: widget.padding?.left ?? 0,
+    );
+    final Widget child;
+    if (isBlankTextElement(element) && !widget.showOriginalBlank) {
+      child = const SizedBox.shrink();
+    } else {
+      child = switch (element) {
+        HeadingContent() => Padding(
+            padding: horizontalPadding,
+            child: Text(
+              element.text,
+              style: chapterHeadingStyle(style, element.level),
+            ),
           ),
-          child: Text(element.text, style: style),
-        ),
-      // 图片铺满宽度：上下模式不再受左右留白影响。
-      ImageContent() => _buildImage(context, element, windowSize),
-    };
+        TextContent() => Padding(
+            padding: horizontalPadding,
+            child: Text(element.text, style: style),
+          ),
+        // 图片铺满宽度：上下模式不再受左右留白影响。
+        ImageContent() => _buildImage(context, element, windowSize),
+      };
+    }
+    // 实测用：拿到每个元素的真实位置，位置还原不再依赖 TextPainter 估算。
+    if (!withKey) {
+      return child;
+    }
+    return KeyedSubtree(key: _elementKey(index), child: child);
   }
 
   /// 鸿蒙走普通 ListView，需要自己算初始滚动偏移，
@@ -95,8 +131,116 @@ class ChapterContentScrollState extends State<ChapterContentScroll> {
 
   late (int, double) Function() getScrollListInitialPosition;
 
-  /// 由滚动像素反推「元素 + 元素内字符」：用于上报阅读位置。
-  /// 返回 null 表示无法精确到字符（例如落在图片上）。
+  /// 元素里的文字（标题块与正文都算文字；图片返回 null）。
+  String? _textOf(ChapterContentElement element) {
+    return switch (element) {
+      TextContent() => element.text,
+      HeadingContent() => element.text,
+      ImageContent() => null,
+    };
+  }
+
+  /// 某个元素顶部在滚动内容里的真实偏移；元素还没被 ListView 建出来时返回 null。
+  ///
+  /// 这是「实测」而不是估算：图片加载后高度会变，用 TextPainter 估的偏移
+  /// 会越滚越偏（表现就是切方向后差半页）。
+  double? _measuredElementOffset(int index) {
+    final childContext = _elementKeys[index]?.currentContext;
+    final listContext = _listKey.currentContext;
+    if (childContext == null || listContext == null) {
+      return null;
+    }
+    if (!listController.hasClients) {
+      return null;
+    }
+    final child = childContext.findRenderObject();
+    final listBox = listContext.findRenderObject();
+    if (child is! RenderBox || listBox is! RenderBox) {
+      return null;
+    }
+    if (!child.attached || !listBox.attached) {
+      return null;
+    }
+    final dy = child.localToGlobal(Offset.zero).dy -
+        listBox.localToGlobal(Offset.zero).dy;
+    final paddingTop = widget.padding?.top ?? 0;
+    return listController.position.pixels + dy - paddingTop;
+  }
+
+  /// 当前屏幕顶端所在的元素（顶部已滚过的最后一个元素）。
+  ({int index, double offset})? _firstVisibleElement() {
+    if (!listController.hasClients) {
+      return null;
+    }
+    final pixels = listController.position.pixels;
+    ({int index, double offset})? above;
+    ({int index, double offset})? below;
+    for (final index in _elementKeys.keys) {
+      final offset = _measuredElementOffset(index);
+      if (offset == null) {
+        continue;
+      }
+      if (offset <= pixels) {
+        if (above == null || offset > above.offset) {
+          above = (index: index, offset: offset);
+        }
+      } else if (below == null || offset < below.offset) {
+        below = (index: index, offset: offset);
+      }
+    }
+    return above ?? below;
+  }
+
+  TextStyle _styleOfElement(ChapterContentElement element) =>
+      chapterElementStyle(style, element);
+
+  /// 元素内第 [dyInElement] 像素处对应的字符下标。
+  int _characterIndexAt(int index, double dyInElement) {
+    final element = widget.content.elements[index];
+    final text = _textOf(element);
+    if (text == null || text.isEmpty) {
+      return 0;
+    }
+    final size = MediaQuery.sizeOf(context);
+    final padding = widget.padding ?? EdgeInsets.zero;
+    final width = size.width - padding.left - padding.right;
+    final painter = TextPainter(
+      text: TextSpan(text: text, style: _styleOfElement(element)),
+      textDirection: TextDirection.ltr,
+    )..layout(maxWidth: width);
+    final dy = dyInElement.clamp(0.0, painter.height);
+    return painter.getPositionForOffset(Offset(0, dy)).offset;
+  }
+
+  /// 元素内某个字符相对元素顶部的像素偏移。
+  double _offsetWithinElement(int index, int charIndex) {
+    final element = widget.content.elements[index];
+    final text = _textOf(element);
+    if (text == null || charIndex <= 0) {
+      return 0;
+    }
+    final size = MediaQuery.sizeOf(context);
+    final padding = widget.padding ?? EdgeInsets.zero;
+    final width = size.width - padding.left - padding.right;
+    final painter = TextPainter(
+      text: TextSpan(text: text, style: _styleOfElement(element)),
+      textDirection: TextDirection.ltr,
+    )..layout(maxWidth: width);
+    final caret = charIndex.clamp(0, text.length);
+    return painter.getOffsetForCaret(TextPosition(offset: caret), Rect.zero).dy;
+  }
+
+  /// 用实测位置反推当前阅读位置；元素都没建出来时返回 null。
+  ({int index, int? charIndex})? _measuredPosition(double pixels) {
+    final first = _firstVisibleElement();
+    if (first == null) {
+      return null;
+    }
+    final dy = pixels - first.offset;
+    return (index: first.index, charIndex: _characterIndexAt(first.index, dy));
+  }
+
+  /// 估算：由滚动像素反推「元素 + 元素内字符」（实测不可用时的兜底）。
   ({int index, int? charIndex}) _positionForOffset(double pixels) {
     final elements = widget.content.elements;
     if (elements.isEmpty) {
@@ -109,20 +253,20 @@ class ChapterContentScrollState extends State<ChapterContentScroll> {
     var acc = 0.0;
     for (var i = 0; i < elements.length; i++) {
       final element = elements[i];
-      if (isBlankTextElement(element)) {
-        // 纯空白元素渲染成零高度，测高时也要跳过，否则位置会越算越靠后。
+      if (isBlankTextElement(element) && !widget.showOriginalBlank) {
+        // 隐藏时不渲染，测高也要跳过，否则位置会越算越靠后。
         continue;
       }
-      if (element is TextContent) {
+      final text = _textOf(element);
+      if (text != null) {
         final painter = TextPainter(
-          text: TextSpan(text: element.text, style: style),
+          text: TextSpan(text: text, style: _styleOfElement(element)),
           textDirection: TextDirection.ltr,
         )..layout(maxWidth: width);
         final next = acc + painter.height;
         if (next >= target) {
           final dy = (target - acc).clamp(0.0, painter.height);
-          final caret =
-              painter.getPositionForOffset(Offset(0, dy)).offset;
+          final caret = painter.getPositionForOffset(Offset(0, dy)).offset;
           return (index: i, charIndex: caret);
         }
         acc = next;
@@ -154,12 +298,13 @@ class ChapterContentScrollState extends State<ChapterContentScroll> {
     var offset = 0.0;
     for (var i = 0; i < index; i++) {
       final element = elements[i];
-      if (isBlankTextElement(element)) {
+      if (isBlankTextElement(element) && !widget.showOriginalBlank) {
         continue;
       }
-      if (element is TextContent) {
+      final text = _textOf(element);
+      if (text != null) {
         final painter = TextPainter(
-          text: TextSpan(text: element.text, style: style),
+          text: TextSpan(text: text, style: _styleOfElement(element)),
           textDirection: TextDirection.ltr,
         )..layout(maxWidth: width);
         offset += painter.height;
@@ -169,18 +314,54 @@ class ChapterContentScrollState extends State<ChapterContentScroll> {
       }
     }
     final current = elements[index];
-    if (current is TextContent && widget.position.elementCharacterIndex != null) {
-      final painter = TextPainter(
-        text: TextSpan(text: current.text, style: style),
-        textDirection: TextDirection.ltr,
-      )..layout(maxWidth: width);
-      final top = painter.getOffsetForCaret(
-        TextPosition(offset: widget.position.elementCharacterIndex!),
-        Rect.zero,
-      ).dy;
-      offset += top;
+    if (_textOf(current) != null &&
+        widget.position.elementCharacterIndex != null) {
+      offset += _offsetWithinElement(index, widget.position.elementCharacterIndex!);
     }
     return offset < 0 ? 0 : offset;
+  }
+
+  /// 跳到 [position] 指向的元素，再用实测位置校正（图片高度不确定，估算只能当起点）。
+  void _alignToPosition(ReadPosition position, int attempts) {
+    if (!mounted) {
+      return;
+    }
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || !listController.hasClients) {
+        return;
+      }
+      final positionState = listController.position;
+      final total = widget.content.elements.length;
+      if (total == 0) {
+        return;
+      }
+      final index = position.elementIndex.clamp(0, total - 1);
+      final measured = _measuredElementOffset(index);
+      if (measured == null) {
+        // 目标元素还没建出来：先按比例滚过去，下一帧再测。
+        if (attempts <= 1) {
+          return;
+        }
+        final ratio = (index + 0.5) / total;
+        final max = positionState.maxScrollExtent;
+        listController.jumpTo((max * ratio).clamp(0.0, max));
+        _alignToPosition(position, attempts - 1);
+        return;
+      }
+      final target =
+          measured + _offsetWithinElement(index, position.elementCharacterIndex ?? 0);
+      final delta = target - listController.position.pixels;
+      if (delta.abs() > 0.5) {
+        final max = positionState.maxScrollExtent;
+        listController.jumpTo(
+          (listController.position.pixels + delta).clamp(0.0, max),
+        );
+      }
+      // 再校正一次：第一帧图片可能还没布局完。
+      if (attempts > 1) {
+        _alignToPosition(position, attempts - 1);
+      }
+    });
   }
 
   /// 右侧进度条拖到某个比例：跳到对应元素。
@@ -262,6 +443,8 @@ class ChapterContentScrollState extends State<ChapterContentScroll> {
         'elements=${widget.content.elements.length} '
         'initialOffset=${offset.toStringAsFixed(1)} fontSize=${widget.fontSize}',
       );
+      // 估算只当起点：等元素建出来后用实测位置校正。
+      _alignToPosition(widget.position, 3);
     }
   }
 
@@ -269,9 +452,12 @@ class ChapterContentScrollState extends State<ChapterContentScroll> {
   void didUpdateWidget(covariant ChapterContentScroll oldWidget) {
     super.didUpdateWidget(oldWidget);
 
-    if (oldWidget.fontSize != widget.fontSize) {
+    if (oldWidget.fontSize != widget.fontSize ||
+        oldWidget.showOriginalBlank != widget.showOriginalBlank) {
       final defaultTextStyle = DefaultTextStyle.of(context).style;
       style = defaultTextStyle.copyWith(fontSize: widget.fontSize.toDouble());
+      // 字号/空行开关会改变整体高度：按最近上报的位置重新对齐。
+      _alignToPosition(_lastReportedPosition ?? widget.position, 2);
     }
 
     // 切换阅读方向时外层会用同一把 GlobalKey 复用本 State，
@@ -293,6 +479,7 @@ class ChapterContentScrollState extends State<ChapterContentScroll> {
           'initialOffset=${offset.toStringAsFixed(1)}',
         );
         setState(() {});
+        _alignToPosition(widget.position, 3);
       } else {
         void restore() {
           if (!itemScrollController.isAttached) {
@@ -351,20 +538,22 @@ class ChapterContentScrollState extends State<ChapterContentScroll> {
           // 否则切换方向时拿不到当前位置（会回到章首）。
           final total = widget.content.elements.length;
           if (max > 0 && total > 1) {
-            // 按元素实际高度反推出「元素 + 字符」，定位可精确到行。
-            final loc = _positionForOffset(metrics.pixels);
+            // 优先用实测的元素位置反推「元素 + 字符」（图片高度不准时也不漂）。
+            final loc =
+                _measuredPosition(metrics.pixels) ??
+                _positionForOffset(metrics.pixels);
             if (loc.index != _lastReportedIndex ||
                 loc.charIndex != _lastReportedChar) {
               _lastReportedIndex = loc.index;
               _lastReportedChar = loc.charIndex;
-              widget.onPositionChange?.call(
-                ReadPosition(
-                  elementIndex: loc.index,
-                  // 存像素偏移：回到上下模式时可直接精确还原。
-                  elementTopOffset: metrics.pixels,
-                  elementCharacterIndex: loc.charIndex,
-                ),
+              final reported = ReadPosition(
+                elementIndex: loc.index,
+                // 存像素偏移：回到上下模式时可直接精确还原。
+                elementTopOffset: metrics.pixels,
+                elementCharacterIndex: loc.charIndex,
               );
+              _lastReportedPosition = reported;
+              widget.onPositionChange?.call(reported);
             }
           }
           if (max > 0) {
@@ -391,6 +580,7 @@ class ChapterContentScrollState extends State<ChapterContentScroll> {
           return false;
         },
         child: ListView.builder(
+        key: _listKey,
         controller: listController,
         padding: EdgeInsets.only(
           top: padding?.top ?? 0,
@@ -398,7 +588,7 @@ class ChapterContentScrollState extends State<ChapterContentScroll> {
         ),
         itemCount: elements.length,
         itemBuilder: (BuildContext context, int index) =>
-            _buildElement(context, index, windowSize),
+            _buildElement(context, index, windowSize, withKey: true),
         ),
       );
     }
@@ -429,6 +619,14 @@ class ChapterContentScrollState extends State<ChapterContentScroll> {
     switch (element) {
       case ImageContent():
         return (index, position.elementTopOffset / height);
+      case HeadingContent():
+        final topOffset = getTextElementTopOffset(
+          element.text,
+          chapterHeadingStyle(style, element.level),
+          width,
+          position.elementCharacterIndex ?? 0,
+        );
+        return (index, topOffset / height);
       case TextContent():
         final topOffset = getTextElementTopOffset(
           element.text,
@@ -538,10 +736,11 @@ class ChapterContentScrollState extends State<ChapterContentScroll> {
       return;
     }
 
-    if (firstVisibleItemContent is TextContent) {
+    final firstVisibleText = _textOf(firstVisibleItemContent);
+    if (firstVisibleText != null) {
       final elementCharacterIndex = getFirstVisibleCharacterIndex(
-        firstVisibleItemContent.text,
-        style,
+        firstVisibleText,
+        _styleOfElement(firstVisibleItemContent),
         width,
         topOffset.abs(),
       );
