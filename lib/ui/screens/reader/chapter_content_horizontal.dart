@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 
 import 'package:logger/logger.dart';
 import 'package:masiro/data/repository/model/chapter_detail.dart';
 import 'package:masiro/data/repository/model/read_position.dart';
 import 'package:masiro/data/repository/model/reader_direction.dart';
 import 'package:masiro/di/get_it.dart';
+import 'package:masiro/misc/router.dart';
 import 'package:masiro/ui/screens/reader/chapter_paginator.dart';
 import 'package:masiro/ui/widgets/cached_image.dart';
 
@@ -319,11 +321,18 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal> {
           final element = widget.content.elements[imageFragments.first
               .elementIndex];
           if (element is ImageContent) {
-            return CachedImage(
-              url: element.src,
-              width: constraints.maxWidth,
-              height: constraints.maxHeight,
-              fit: BoxFit.contain,
+            // 与上下模式一致：点图片进全屏查看器。
+            return GestureDetector(
+              onTap: () => context.push(
+                RoutePath.imageViewer,
+                extra: {'url': element.src},
+              ),
+              child: CachedImage(
+                url: element.src,
+                width: constraints.maxWidth,
+                height: constraints.maxHeight,
+                fit: BoxFit.contain,
+              ),
             );
           }
         }
