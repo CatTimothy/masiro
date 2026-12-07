@@ -82,6 +82,10 @@ class _ReaderScreenState extends State<ReaderScreen> {
 
   bool _volumeKeysEnabled = false;
 
+  /// ReaderScreen 自己的 context 在 BlocProvider 之上，拿不到 bloc，
+  /// 所以在 buildLoadedScreen（builder context）里把 bloc 存下来给音量键用。
+  ReaderScreenBloc? _blocRef;
+
   @override
   void initState() {
     super.initState();
@@ -129,7 +133,7 @@ class _ReaderScreenState extends State<ReaderScreen> {
 
   /// 音量键：上=上一页，下=下一页（左右与上下模式都支持）。
   void _onVolumeKey(bool next) {
-    final state = context.read<ReaderScreenBloc>().state;
+    final state = _blocRef?.state;
     if (state is! ReaderScreenLoadedState) {
       return;
     }
@@ -207,6 +211,7 @@ class _ReaderScreenState extends State<ReaderScreen> {
     ReaderScreenLoadedState state,
   ) {
     final bloc = context.read<ReaderScreenBloc>();
+    _blocRef = bloc;
     final chapterDetail = state.chapterDetail;
     final isHudVisible = state.isHudVisible;
     final fontSize = state.fontSize;
