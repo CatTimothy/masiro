@@ -88,6 +88,10 @@ class _ReaderScreenState extends State<ReaderScreen> {
   ReadPosition? _lastPosition;
   int? _lastPositionChapterId;
 
+  /// 只在阅读方向切换时递增，用来通知内容组件按新位置重建滚动控制。
+  int _restoreToken = 0;
+  String? _lastDirectionName;
+
   /// ReaderScreen 自己的 context 在 BlocProvider 之上，拿不到 bloc，
   /// 所以在 buildLoadedScreen（builder context）里把 bloc 存下来给音量键用。
   ReaderScreenBloc? _blocRef;
@@ -434,6 +438,15 @@ class _ReaderScreenState extends State<ReaderScreen> {
       _lastPosition = null;
     }
     final position = _lastPosition ?? state.position;
+    final directionName = state.readerSettings.direction.name;
+    if (_lastDirectionName != null && _lastDirectionName != directionName) {
+      _restoreToken++;
+      getIt<Logger>().i(
+        'reader-diag: direction changed '
+        '${_lastDirectionName} -> $directionName, restoreToken=$_restoreToken',
+      );
+    }
+    _lastDirectionName = directionName;
     getIt<Logger>().i(
       'reader-diag: build content chapter=$chapterId '
       'dir=${state.readerSettings.direction.name} '
@@ -508,6 +521,7 @@ class _ReaderScreenState extends State<ReaderScreen> {
       content = ChapterContentHorizontal(
         key: _keyForChapter(chapterId),
         openAtEnd: state.openAtEnd,
+        restoreToken: _restoreToken,
         fontSize: fontSize,
         content: chapterDetail.content,
         direction: direction,

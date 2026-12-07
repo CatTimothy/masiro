@@ -22,6 +22,9 @@ class ChapterContentHorizontal extends StatefulWidget {
 
   /// 进入本章时直接落到最后一页。
   final bool openAtEnd;
+
+  /// 仅在切换阅读方向时递增，避免滚动/进度更新导致反复重置。
+  final int restoreToken;
   final VoidCallback? onCenterTap;
 
   const ChapterContentHorizontal({
@@ -36,6 +39,7 @@ class ChapterContentHorizontal extends StatefulWidget {
     this.onPageChanged,
     this.onCenterTap,
     this.openAtEnd = false,
+    this.restoreToken = 0,
   });
 
   @override
@@ -60,7 +64,7 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal> {
     // 否则会拿上一章的页片段去截取新章节的文本（RangeError / 灰块）。
     if (!identical(oldWidget.content, widget.content) ||
         oldWidget.openAtEnd != widget.openAtEnd ||
-        oldWidget.position != widget.position) {
+        oldWidget.restoreToken != widget.restoreToken) {
       _controller?.dispose();
       _controller = null;
       _pages = const [];

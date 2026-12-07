@@ -21,6 +21,10 @@ class ChapterContentScroll extends StatefulWidget {
   final void Function(ReadPosition position)? onPositionChange;
   final int fontSize;
 
+  /// 仅在「切换阅读方向」时递增；滚动过程中位置变化不会触发重建，
+  /// 否则会形成 setState → 重建 → 重置滚动 → 再 setState 的循环。
+  final int restoreToken;
+
   const ChapterContentScroll({
     super.key,
     required this.content,
@@ -29,6 +33,7 @@ class ChapterContentScroll extends StatefulWidget {
     this.onPositionChange,
     this.onProgressChanged,
     required this.fontSize,
+    this.restoreToken = 0,
   });
 
   @override
@@ -219,7 +224,7 @@ class ChapterContentScrollState extends State<ChapterContentScroll> {
 
     // 切换阅读方向时外层会用同一把 GlobalKey 复用本 State，
     // 必须按新位置重建滚动控制，否则会沿用上一次的位置。
-    if (oldWidget.position != widget.position) {
+    if (oldWidget.restoreToken != widget.restoreToken) {
       _lastEmittedProgress = -1;
       _lastReportedIndex = -1;
       if (isOhos) {
