@@ -165,12 +165,11 @@ class _ReaderScreenState extends State<ReaderScreen> {
           nextChapterId: nextChapter?.id,
           onNavigateTo: (targetId) {
             _lastReadChapterIdForPopResult = targetId;
-            final isNext = nextChapter?.id == targetId;
+            // 底栏的「上一章/下一章」按钮都从新章节第一页开始。
             bloc.add(
               ReaderScreenChapterNavigated(
                 chapterId: targetId,
-                startAtBeginning: isNext,
-                startAtEnd: !isNext,
+                startAtBeginning: true,
               ),
             );
           },
@@ -217,13 +216,12 @@ class _ReaderScreenState extends State<ReaderScreen> {
             );
           },
         ),
-        Positioned(
-          left: 16,
-          right: 16,
-          bottom: isHudVisible
-              ? bottomBarHeight + MediaQuery.of(context).padding.bottom + 4
-              : MediaQuery.of(context).padding.bottom + 8,
-          child: _BottomInfoRow(
+        if (!isHudVisible)
+          Positioned(
+            left: 16,
+            right: 16,
+            bottom: MediaQuery.of(context).padding.bottom + 8,
+            child: _BottomInfoRow(
             chapterTitle: chapterDetail.title,
             current: _pageIndex,
             total: _pageCount,
@@ -234,7 +232,7 @@ class _ReaderScreenState extends State<ReaderScreen> {
           Positioned(
             left: 12,
             right: 12,
-            bottom: bottomBarHeight + MediaQuery.of(context).padding.bottom + 4,
+            bottom: bottomBarHeight + MediaQuery.of(context).padding.bottom,
             child: _ReaderFooterStrip(
               chapterTitle: chapterDetail.title,
               onChapterListClicked: () =>
@@ -509,8 +507,8 @@ class _ReaderFooterStrip extends StatelessWidget {
 
     return Material(
       color: colorScheme.surface,
-      elevation: 2,
-      borderRadius: BorderRadius.circular(12),
+      elevation: 0,
+      borderRadius: const BorderRadius.vertical(top: Radius.circular(12)),
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
         child: Column(
@@ -562,50 +560,45 @@ class _ReaderFooterStrip extends StatelessWidget {
                   ),
                 ],
               ),
-            InkWell(
-              onTap: onChapterListClicked,
-              child: Padding(
-                padding: const EdgeInsets.symmetric(vertical: 6),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: Row(
-                        children: [
-                          Flexible(
-                            child: Text(
-                              chapterTitle,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: theme.textTheme.bodySmall,
-                            ),
-                          ),
-                          const SizedBox(width: 4),
-                          const Icon(Icons.list_rounded, size: 16),
-                        ],
-                      ),
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 6),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      chapterTitle,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.bodySmall,
                     ),
-                    const SizedBox(width: 8),
+                  ),
+                  // 只有右侧这个按钮会打开章节列表。
+                  IconButton(
+                    visualDensity: VisualDensity.compact,
+                    tooltip: '章节列表',
+                    onPressed: onChapterListClicked,
+                    icon: const Icon(Icons.list_rounded, size: 18),
+                  ),
+                  const SizedBox(width: 4),
                     Text(
                       showProgress ? '${pageIndex + 1}/$pageCount' : '',
                       style: theme.textTheme.labelSmall,
                     ),
                     const SizedBox(width: 6),
-                    StreamBuilder<DateTime>(
-                      stream: Stream<DateTime>.periodic(
-                        const Duration(seconds: 30),
-                        (_) => DateTime.now(),
-                      ),
-                      initialData: DateTime.now(),
-                      builder: (context, snapshot) {
-                        final now = snapshot.data ?? DateTime.now();
-                        final text =
-                            '${now.hour.toString().padLeft(2, '0')}:'
-                            '${now.minute.toString().padLeft(2, '0')}';
-                        return Text(text, style: theme.textTheme.labelSmall);
-                      },
+                  StreamBuilder<DateTime>(
+                    stream: Stream<DateTime>.periodic(
+                      const Duration(seconds: 30),
+                      (_) => DateTime.now(),
                     ),
-                  ],
-                ),
+                    initialData: DateTime.now(),
+                    builder: (context, snapshot) {
+                      final now = snapshot.data ?? DateTime.now();
+                      final text = '${now.hour.toString().padLeft(2, '0')}:'
+                          '${now.minute.toString().padLeft(2, '0')}';
+                      return Text(text, style: theme.textTheme.labelSmall);
+                    },
+                  ),
+                ],
               ),
             ),
           ],

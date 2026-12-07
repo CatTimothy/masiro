@@ -31,8 +31,8 @@ class BottomBar extends StatelessWidget {
     final bottomPadding = MediaQuery.of(context).padding.bottom;
     final theme = context.theme();
     // 与阅读页顶栏 / safe area 保持同一个浅色，避免底部颜色更深一截。
-    final backgroundColor =
-        theme.appBarTheme.backgroundColor ?? theme.colorScheme.surface;
+    // 明确用不透明的 surface：收起动画期间不能透出下面的文字。
+    final backgroundColor = theme.colorScheme.surface;
 
     return AnimatedPositioned(
       left: 0,
@@ -41,7 +41,10 @@ class BottomBar extends StatelessWidget {
       duration: _duration,
       curve: _curve,
       child: Container(
-        color: backgroundColor,
+        decoration: BoxDecoration(
+          color: backgroundColor,
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(12)),
+        ),
         height: bottomBarHeight,
         padding: EdgeInsets.only(
           bottom: bottomPadding,
