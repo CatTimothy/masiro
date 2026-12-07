@@ -49,6 +49,7 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal> {
   EdgeInsets? _lastPadding;
   int _currentPage = 0;
   bool _switching = false;
+  DateTime? _lastBoundaryAt;
 
   @override
   void didUpdateWidget(covariant ChapterContentHorizontal oldWidget) {
@@ -162,6 +163,12 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal> {
     if (_switching) {
       return;
     }
+    final now = DateTime.now();
+    if (_lastBoundaryAt != null &&
+        now.difference(_lastBoundaryAt!).inMilliseconds < 800) {
+      return;
+    }
+    _lastBoundaryAt = now;
     _switching = true;
     widget.onBoundary(next);
     // 没有哨兵页：界面先停在当前页，等新章节内容回来后由 didUpdateWidget 重建。
@@ -242,10 +249,21 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal> {
         _ensureController();
         final controller = _controller!;
 
-        return GestureDetector(
-          behavior: HitTestBehavior.opaque,
-          onTapUp: (details) => _handleTap(details.localPosition, size.width),
-          child: PageView.builder(
+        return NotificationListener<OverscrollNotification>(
+          // 滑到首/末页继续拖动 → 切上一章/下一章（符合直觉）。
+          onNotification: (notification) {
+            final page = controller.page ?? 0;
+            if (page <= 0.01) {
+              _handleBoundary(false);
+            } else if (page >= _pages.length - 1.01) {
+              _handleBoundary(true);
+            }
+            return false;
+          },
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTapUp: (details) => _handleTap(details.localPosition, size.width),
+            child: PageView.builder(
             controller: controller,
             reverse: widget.direction.isRightToLeft,
             itemCount: _itemCount,
@@ -257,6 +275,7 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal> {
                 child: _buildPage(page, style),
               );
             },
+            ),
           ),
         );
       },

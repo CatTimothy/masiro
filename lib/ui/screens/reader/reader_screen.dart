@@ -45,7 +45,20 @@ class _ReaderScreenState extends State<ReaderScreen> {
   int _pageIndex = 0;
   int _pageCount = 0;
 
-  final _horizontalKey = GlobalKey<ChapterContentHorizontalState>();
+  /// 每章一个 key：AnimatedSwitcher 过渡期间新旧两章会同时在树上，
+  /// 共用一个 GlobalKey 会触发「Multiple widgets used the same GlobalKey」，
+  /// 表现就是页数/内容串到上一章。
+  final Map<int, GlobalKey<ChapterContentHorizontalState>> _horizontalKeys = {};
+
+  GlobalKey<ChapterContentHorizontalState> _keyForChapter(int chapterId) {
+    if (_horizontalKeys.length > 3) {
+      _horizontalKeys.remove(_horizontalKeys.keys.first);
+    }
+    return _horizontalKeys.putIfAbsent(
+      chapterId,
+      () => GlobalKey<ChapterContentHorizontalState>(),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -229,7 +242,8 @@ class _ReaderScreenState extends State<ReaderScreen> {
               pageIndex: _pageIndex,
               pageCount: _pageCount,
               showProgress: state.readerSettings.direction.isHorizontal,
-              onSeek: (page) => _horizontalKey.currentState?.seekToPage(page),
+              onSeek: (page) =>
+                  _keyForChapter(chapterId).currentState?.seekToPage(page),
             ),
           ),
       ],
@@ -336,7 +350,7 @@ class _ReaderScreenState extends State<ReaderScreen> {
       content = paymentDetail;
     } else if (direction.isHorizontal) {
       content = ChapterContentHorizontal(
-        key: _horizontalKey,
+        key: _keyForChapter(chapterId),
         openAtEnd: state.openAtEnd,
         fontSize: fontSize,
         content: chapterDetail.content,
@@ -383,6 +397,7 @@ class _ReaderScreenState extends State<ReaderScreen> {
     }
 
     final readerContent = content;
+    // 当前章节的 key 在进度条回调里按 chapterId 取用。
 
     return isDesktop
         ? Listener(
