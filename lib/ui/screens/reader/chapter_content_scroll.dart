@@ -149,12 +149,21 @@ class ChapterContentScrollState extends State<ChapterContentScroll> {
         },
         child: ListView.builder(
         controller: listController,
-        padding: padding,
+        padding: EdgeInsets.only(
+          top: padding?.top ?? 0,
+          bottom: padding?.bottom ?? 0,
+        ),
         itemCount: elements.length,
         itemBuilder: (BuildContext context, int index) {
           final e = elements[index];
           return switch (e) {
-            TextContent() => Text(e.text, style: style),
+            TextContent() => Padding(
+                padding: EdgeInsets.symmetric(
+                  horizontal: padding?.left ?? 0,
+                ),
+                child: Text(e.text, style: style),
+              ),
+            // 图片铺满宽度：上下模式不再受左右留白影响。
             ImageContent() => _buildImage(context, e, windowSize)
           };
         },
@@ -167,12 +176,20 @@ class ChapterContentScrollState extends State<ChapterContentScroll> {
       initialAlignment: initialAlignment,
       itemScrollController: itemScrollController,
       itemPositionsListener: itemPositionsListener,
-      padding: padding,
+      padding: EdgeInsets.only(
+        top: padding?.top ?? 0,
+        bottom: padding?.bottom ?? 0,
+      ),
       itemCount: elements.length,
       itemBuilder: (BuildContext context, int index) {
         final e = elements[index];
         return switch (e) {
-          TextContent() => Text(e.text, style: style),
+          TextContent() => Padding(
+              padding: EdgeInsets.symmetric(
+                horizontal: padding?.left ?? 0,
+              ),
+              child: Text(e.text, style: style),
+            ),
           ImageContent() => _buildImage(context, e, windowSize)
         };
       },

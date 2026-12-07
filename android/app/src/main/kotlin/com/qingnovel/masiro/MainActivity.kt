@@ -175,6 +175,24 @@ class MainActivity : FlutterActivity() {
         })
     }
 
+    override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+        // FlutterView 有时会把音量键吞掉，导致 onKeyDown 收不到；
+        // 这里在分发阶段就拦截，保证两种路径都能翻页。
+        if (volumeListening &&
+            (event.keyCode == KeyEvent.KEYCODE_VOLUME_UP ||
+                event.keyCode == KeyEvent.KEYCODE_VOLUME_DOWN)
+        ) {
+            if (event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0) {
+                Log.i("MasiroVolume", "dispatch key=${event.keyCode}")
+                volumeSink?.success(
+                    if (event.keyCode == KeyEvent.KEYCODE_VOLUME_UP) 1 else 2,
+                )
+            }
+            return true
+        }
+        return super.dispatchKeyEvent(event)
+    }
+
     override fun onKeyDown(keyCode: Int, event: KeyEvent?): Boolean {
         if (volumeListening) {
             Log.i("MasiroVolume", "key=$keyCode")
