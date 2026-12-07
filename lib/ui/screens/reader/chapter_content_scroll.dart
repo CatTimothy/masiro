@@ -68,6 +68,35 @@ class ChapterContentScrollState extends State<ChapterContentScroll> {
 
   late (int, double) Function() getScrollListInitialPosition;
 
+  /// 反过来：根据滚动像素估算当前所处元素下标，用于上报阅读位置。
+  int _elementIndexForOffset(double pixels) {
+    final elements = widget.content.elements;
+    if (elements.isEmpty) {
+      return 0;
+    }
+    final size = MediaQuery.sizeOf(context).size;
+    final padding = widget.padding ?? EdgeInsets.zero;
+    final width = size.width - padding.left - padding.right;
+    final target = pixels - padding.top;
+    var acc = 0.0;
+    for (var i = 0; i < elements.length; i++) {
+      final element = elements[i];
+      if (element is TextContent) {
+        final painter = TextPainter(
+          text: TextSpan(text: element.text, style: style),
+          textDirection: TextDirection.ltr,
+        )..layout(maxWidth: width);
+        acc += painter.height;
+      } else if (element is ImageContent) {
+        acc += width * 0.75;
+      }
+      if (acc >= target) {
+        return i;
+      }
+    }
+    return elements.length - 1;
+  }
+
   /// 估算鸿蒙 ListView 的初始滚动偏移：累加前面文本元素的高度。
   double _ohosInitialOffset() {
     final size = MediaQuery.of(context).size;
@@ -264,9 +293,8 @@ class ChapterContentScrollState extends State<ChapterContentScroll> {
           // 否则切换方向时拿不到当前位置（会回到章首）。
           final total = widget.content.elements.length;
           if (max > 0 && total > 1) {
-            final index = (metrics.pixels / max * (total - 1))
-                .round()
-                .clamp(0, total - 1);
+            // 按元素实际高度反推下标（比 pixels/max 的比例更准）。
+            final index = _elementIndexForOffset(metrics.pixels);
             if (index != _lastReportedIndex) {
               _lastReportedIndex = index;
               widget.onPositionChange?.call(
