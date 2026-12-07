@@ -470,3 +470,56 @@ class _ReaderScreenState extends State<ReaderScreen> {
 }
 
 
+
+/// 阅读区底部信息：左侧章节名，右侧页码与系统时间（顶栏底栏收起时显示）。
+class _BottomInfoRow extends StatelessWidget {
+  final String chapterTitle;
+  final int current;
+  final int total;
+  final bool showPageNumbers;
+
+  const _BottomInfoRow({
+    required this.chapterTitle,
+    required this.current,
+    required this.total,
+    required this.showPageNumbers,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final style = theme.textTheme.labelSmall?.copyWith(
+      color: theme.colorScheme.onSurface.withValues(alpha: 0.6),
+    );
+    return IgnorePointer(
+      child: Row(
+        children: [
+          Expanded(
+            child: Text(
+              chapterTitle,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: style,
+            ),
+          ),
+          const SizedBox(width: 12),
+          StreamBuilder<DateTime>(
+            stream: Stream<DateTime>.periodic(
+              const Duration(seconds: 30),
+              (_) => DateTime.now(),
+            ),
+            initialData: DateTime.now(),
+            builder: (context, snapshot) {
+              final now = snapshot.data ?? DateTime.now();
+              final clock = '${now.hour.toString().padLeft(2, '0')}:'
+                  '${now.minute.toString().padLeft(2, '0')}';
+              final pages =
+                  showPageNumbers && total > 0 ? '${current + 1}/$total  ' : '';
+              return Text('$pages$clock', style: style);
+            },
+          ),
+        ],
+      ),
+    );
+  }
+}
