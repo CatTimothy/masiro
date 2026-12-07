@@ -53,7 +53,6 @@ class BottomBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const horizontalPadding = 8.0;
     final bottomPadding = MediaQuery.of(context).padding.bottom;
     final theme = context.theme();
     final colorScheme = theme.colorScheme;
