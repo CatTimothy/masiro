@@ -75,7 +75,7 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal> {
     super.dispose();
   }
 
-  int get _itemCount => _pages.length + 2;
+  int get _itemCount => _pages.length;
 
   /// 拖动进度条时跳到指定页（传入的是内容页下标，从 0 开始）。
   void seekToPage(int index) {
@@ -83,7 +83,7 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal> {
     if (controller == null || _pages.isEmpty) {
       return;
     }
-    final target = index.clamp(0, _pages.length - 1) + 1;
+    final target = index.clamp(0, _pages.length - 1);
     if ((controller.page ?? 1).round() == target) {
       return;
     }
@@ -135,29 +135,18 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal> {
       'position(e=${widget.position.elementIndex}, '
       'c=${widget.position.elementCharacterIndex}) -> page=$_currentPage',
     );
-    // +1 跳过首页的「上一章」哨兵页。
-    _controller = PageController(initialPage: _currentPage + 1);
+    _controller = PageController(initialPage: _currentPage);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       widget.onPageChanged?.call(_currentPage, _pages.length);
     });
   }
 
   void _onPageChanged(int index) {
-    if (index == 0) {
-      _handleBoundary(false);
+    if (index < 0 || index >= _pages.length) {
       return;
     }
-    if (index == _itemCount - 1) {
-      _handleBoundary(true);
-      return;
-    }
-    final contentIndex = index - 1;
-    if (contentIndex < 0 || contentIndex >= _pages.length) {
-      return;
-    }
-    _currentPage = contentIndex;
-    getIt<Logger>().d('reader page changed: $contentIndex/${_pages.length}');
-    final anchor = _pages[contentIndex].anchor;
+    _currentPage = index;
+    final anchor = _pages[index].anchor;
     widget.onPositionChange(
       ReadPosition(
         elementIndex: anchor.elementIndex,
@@ -166,7 +155,7 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal> {
         articleCharacterIndex: anchor.isImage ? null : anchor.start,
       ),
     );
-    widget.onPageChanged?.call(contentIndex, _pages.length);
+    widget.onPageChanged?.call(index, _pages.length);
   }
 
   void _handleBoundary(bool next) {
@@ -175,12 +164,7 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal> {
     }
     _switching = true;
     widget.onBoundary(next);
-    // 章节加载由外层完成，这里只把页面退回到内容页，避免停在哨兵页。
-    final controller = _controller;
-    if (controller != null && controller.hasClients) {
-      final target = next ? _pages.length : 1;
-      controller.jumpToPage(target);
-    }
+    // 没有哨兵页：界面先停在当前页，等新章节内容回来后由 didUpdateWidget 重建。
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _switching = false;
     });
@@ -193,8 +177,8 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal> {
       return;
     }
     if (ratio < 0.3) {
-      final page = controller.page ?? 1;
-      if (page > 1.5) {
+      final page = controller.page ?? 0;
+      if (page > 0.5) {
         controller.previousPage(
           duration: const Duration(milliseconds: 220),
           curve: Curves.easeOut,
@@ -205,8 +189,8 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal> {
       return;
     }
     if (ratio > 0.7) {
-      final page = controller.page ?? 1;
-      if (page < _pages.length - 0.5) {
+      final page = controller.page ?? 0;
+      if (page < _pages.length - 1.5) {
         controller.nextPage(
           duration: const Duration(milliseconds: 220),
           curve: Curves.easeOut,
@@ -267,10 +251,7 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal> {
             itemCount: _itemCount,
             onPageChanged: _onPageChanged,
             itemBuilder: (context, index) {
-              if (index == 0 || index == _itemCount - 1) {
-                return _buildSentinel(next: index == _itemCount - 1);
-              }
-              final page = _pages[index - 1];
+              final page = _pages[index];
               return Padding(
                 padding: padding,
                 child: _buildPage(page, style),
@@ -279,23 +260,6 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal> {
           ),
         );
       },
-    );
-  }
-
-  Widget _buildSentinel({required bool next}) {
-    return Center(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          const SizedBox(
-            width: 28,
-            height: 28,
-            child: CircularProgressIndicator(strokeWidth: 2.5),
-          ),
-          const SizedBox(height: 12),
-          Text(next ? '加载下一章…' : '加载上一章…'),
-        ],
-      ),
     );
   }
 
