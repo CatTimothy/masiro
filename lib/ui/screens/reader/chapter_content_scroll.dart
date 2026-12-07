@@ -67,17 +67,19 @@ class ChapterContentScrollState extends State<ChapterContentScroll> {
   double _lastEmittedProgress = -1;
   int _lastLoggedElement = -1;
   int _lastReportedIndex = -1;
+  int? _lastReportedChar;
   late final ItemPositionsListener itemPositionsListener;
 
   late TextStyle style;
 
   late (int, double) Function() getScrollListInitialPosition;
 
-  /// 反过来：根据滚动像素估算当前所处元素下标，用于上报阅读位置。
-  int _elementIndexForOffset(double pixels) {
+  /// 由滚动像素反推「元素 + 元素内字符」：用于上报阅读位置。
+  /// 返回 null 表示无法精确到字符（例如落在图片上）。
+  ({int index, int? charIndex}) _positionForOffset(double pixels) {
     final elements = widget.content.elements;
     if (elements.isEmpty) {
-      return 0;
+      return (index: 0, charIndex: null);
     }
     final size = MediaQuery.sizeOf(context);
     final padding = widget.padding ?? EdgeInsets.zero;
@@ -91,15 +93,23 @@ class ChapterContentScrollState extends State<ChapterContentScroll> {
           text: TextSpan(text: element.text, style: style),
           textDirection: TextDirection.ltr,
         )..layout(maxWidth: width);
-        acc += painter.height;
+        final next = acc + painter.height;
+        if (next >= target) {
+          final dy = (target - acc).clamp(0.0, painter.height);
+          final caret =
+              painter.getPositionForOffset(Offset(0, dy)).offset;
+          return (index: i, charIndex: caret);
+        }
+        acc = next;
       } else if (element is ImageContent) {
-        acc += width * 0.75;
-      }
-      if (acc >= target) {
-        return i;
+        final next = acc + width * 0.75;
+        if (next >= target) {
+          return (index: i, charIndex: null);
+        }
+        acc = next;
       }
     }
-    return elements.length - 1;
+    return (index: elements.length - 1, charIndex: null);
   }
 
   /// 估算鸿蒙 ListView 的初始滚动偏移：累加前面文本元素的高度。
@@ -241,6 +251,7 @@ class ChapterContentScrollState extends State<ChapterContentScroll> {
     if (oldWidget.restoreToken != widget.restoreToken) {
       _lastEmittedProgress = -1;
       _lastReportedIndex = -1;
+      _lastReportedChar = null;
       if (isOhos) {
         final offset = _ohosInitialOffset();
         if (listController.hasClients) {
@@ -312,16 +323,18 @@ class ChapterContentScrollState extends State<ChapterContentScroll> {
           // 否则切换方向时拿不到当前位置（会回到章首）。
           final total = widget.content.elements.length;
           if (max > 0 && total > 1) {
-            // 按元素实际高度反推下标（比 pixels/max 的比例更准）。
-            final index = _elementIndexForOffset(metrics.pixels);
-            if (index != _lastReportedIndex) {
-              _lastReportedIndex = index;
+            // 按元素实际高度反推出「元素 + 字符」，定位可精确到行。
+            final loc = _positionForOffset(metrics.pixels);
+            if (loc.index != _lastReportedIndex ||
+                loc.charIndex != _lastReportedChar) {
+              _lastReportedIndex = loc.index;
+              _lastReportedChar = loc.charIndex;
               widget.onPositionChange?.call(
                 ReadPosition(
-                  elementIndex: index,
+                  elementIndex: loc.index,
                   // 存像素偏移：回到上下模式时可直接精确还原。
                   elementTopOffset: metrics.pixels,
-                  elementCharacterIndex: 0,
+                  elementCharacterIndex: loc.charIndex,
                 ),
               );
             }
