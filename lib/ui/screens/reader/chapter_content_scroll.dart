@@ -74,7 +74,7 @@ class ChapterContentScrollState extends State<ChapterContentScroll> {
     if (elements.isEmpty) {
       return 0;
     }
-    final size = MediaQuery.sizeOf(context).size;
+    final size = MediaQuery.sizeOf(context);
     final padding = widget.padding ?? EdgeInsets.zero;
     final width = size.width - padding.left - padding.right;
     final target = pixels - padding.top;
