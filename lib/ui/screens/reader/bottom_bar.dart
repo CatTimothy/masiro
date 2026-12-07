@@ -64,18 +64,14 @@ class BottomBar extends StatelessWidget {
       bottom: isVisible ? 0.0 : -(_contentHeight + bottomPadding),
       duration: _duration,
       curve: _curve,
-      child: Container(
-        // 整块只有一个不透明背景：进度条 + 信息行 + 图标行一起滑动。
-        decoration: BoxDecoration(
-          color: colorScheme.surface,
-          borderRadius: const BorderRadius.vertical(top: Radius.circular(12)),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withValues(alpha: 0.08),
-              blurRadius: 8,
-            ),
-          ],
-        ),
+      child: Material(
+        // 用不透明 Material 保证滑动过程中不出现任何透明度变化。
+        type: MaterialType.canvas,
+        color: colorScheme.surface,
+        elevation: 0,
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(12)),
+        clipBehavior: Clip.antiAlias,
+        child: Padding(
         padding: EdgeInsets.only(bottom: bottomPadding),
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -132,6 +128,7 @@ class BottomBar extends StatelessWidget {
               ),
             ),
           ],
+        ),
         ),
       ),
     );

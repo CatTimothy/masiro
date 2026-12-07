@@ -63,6 +63,8 @@ class _ReaderScreenState extends State<ReaderScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      // 明确底色，避免任何“透出下层”的视觉。
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       body: SafeArea(
         child: PopScope(
           canPop: false,
