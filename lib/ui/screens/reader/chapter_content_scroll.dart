@@ -91,6 +91,9 @@ class ChapterContentScrollState extends State<ChapterContentScroll> {
           textDirection: TextDirection.ltr,
         )..layout(maxWidth: width);
         offset += painter.height;
+      } else if (element is ImageContent) {
+        // 图片以 4:3 估算高度：图片的真实高度要等加载后才知道。
+        offset += width * 0.75;
       }
     }
     final current = elements[index];
@@ -167,9 +170,11 @@ class ChapterContentScrollState extends State<ChapterContentScroll> {
       listController.dispose();
       listController = ScrollController(initialScrollOffset: offset);
       getIt<Logger>().i(
-        'reader-diag: ohos scroll init pos=${widget.position} '
-        'elements=${widget.content.elements.length} initialOffset=$offset '
-        'fontSize=${widget.fontSize}',
+        'reader-diag: ohos scroll init '
+        'pos=(e${widget.position.elementIndex},c${widget.position.elementCharacterIndex},'
+        't${widget.position.elementTopOffset.toStringAsFixed(1)}) '
+        'elements=${widget.content.elements.length} '
+        'initialOffset=${offset.toStringAsFixed(1)} fontSize=${widget.fontSize}',
       );
     }
   }

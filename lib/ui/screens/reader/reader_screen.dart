@@ -437,8 +437,12 @@ class _ReaderScreenState extends State<ReaderScreen> {
     getIt<Logger>().i(
       'reader-diag: build content chapter=$chapterId '
       'dir=${state.readerSettings.direction.name} '
-      'statePos=${state.position} lastPos=$_lastPosition -> use=$position '
-      'openAtEnd=${state.openAtEnd}',
+      'statePos=(e${state.position.elementIndex},c${state.position.elementCharacterIndex},'
+      't${state.position.elementTopOffset.toStringAsFixed(1)}) '
+      'lastPos=(e${_lastPosition?.elementIndex},c${_lastPosition?.elementCharacterIndex},'
+      't${_lastPosition?.elementTopOffset.toStringAsFixed(1)}) '
+      'use=(e${position.elementIndex},c${position.elementCharacterIndex},'
+      't${position.elementTopOffset.toStringAsFixed(1)})',
     );
 
     // 鸿蒙上出现过「请求成功但整页空白」的情况：内容元素为空时给出明确提示，
