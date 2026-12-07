@@ -443,7 +443,7 @@ class _ReaderScreenState extends State<ReaderScreen> {
       _restoreToken++;
       getIt<Logger>().i(
         'reader-diag: direction changed '
-        '${_lastDirectionName} -> $directionName, restoreToken=$_restoreToken',
+        '$_lastDirectionName -> $directionName, restoreToken=$_restoreToken',
       );
     }
     _lastDirectionName = directionName;
