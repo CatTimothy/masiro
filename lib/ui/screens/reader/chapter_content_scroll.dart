@@ -52,12 +52,53 @@ class ChapterContentScrollState extends State<ChapterContentScroll> {
   }
 
   late final ItemScrollController itemScrollController;
-  final ScrollController listController = ScrollController();
+
+  /// 鸿蒙走普通 ListView，需要自己算初始滚动偏移，
+  /// 否则切换阅读方向后会从本章第一行开始。
+  late ScrollController listController = ScrollController();
+  bool _ohosOffsetReady = false;
+  double _lastEmittedProgress = -1;
   late final ItemPositionsListener itemPositionsListener;
 
   late TextStyle style;
 
   late (int, double) Function() getScrollListInitialPosition;
+
+  /// 估算鸿蒙 ListView 的初始滚动偏移：累加前面文本元素的高度。
+  double _ohosInitialOffset() {
+    final size = MediaQuery.of(context).size;
+    final padding = widget.padding ?? EdgeInsets.zero;
+    final width = size.width - padding.left - padding.right;
+    final elements = widget.content.elements;
+    final index = widget.position.elementIndex.clamp(0, elements.length - 1);
+    if (index == 0) {
+      return 0;
+    }
+    var offset = 0.0;
+    for (var i = 0; i < index; i++) {
+      final element = elements[i];
+      if (element is TextContent) {
+        final painter = TextPainter(
+          text: TextSpan(text: element.text, style: style),
+          textDirection: TextDirection.ltr,
+        )..layout(maxWidth: width);
+        offset += painter.height;
+      }
+    }
+    final current = elements[index];
+    if (current is TextContent && widget.position.elementCharacterIndex != null) {
+      final painter = TextPainter(
+        text: TextSpan(text: current.text, style: style),
+        textDirection: TextDirection.ltr,
+      )..layout(maxWidth: width);
+      final top = painter.getOffsetForCaret(
+        TextPosition(offset: widget.position.elementCharacterIndex!),
+        Rect.zero,
+      ).dy;
+      offset += top;
+    }
+    return offset < 0 ? 0 : offset;
+  }
 
   /// 右侧进度条拖到某个比例：跳到对应元素。
   void seekToRatio(double ratio) {
@@ -100,6 +141,7 @@ class ChapterContentScrollState extends State<ChapterContentScroll> {
     getScrollListInitialPosition = onceFn<(int, double)>(
       () => _positionToScrollItemIndexAndAlignment(widget.position),
     );
+
   }
 
   @override
@@ -108,6 +150,14 @@ class ChapterContentScrollState extends State<ChapterContentScroll> {
 
     final defaultTextStyle = DefaultTextStyle.of(context).style;
     style = defaultTextStyle.copyWith(fontSize: widget.fontSize.toDouble());
+    // 鸿蒙 ListView 需要初始偏移：在 style 就绪后计算一次，
+    // 否则切换阅读方向会从本章第一行开始。
+    if (isOhos && !_ohosOffsetReady) {
+      _ohosOffsetReady = true;
+      final offset = _ohosInitialOffset();
+      listController.dispose();
+      listController = ScrollController(initialScrollOffset: offset);
+    }
   }
 
   @override
@@ -122,6 +172,7 @@ class ChapterContentScrollState extends State<ChapterContentScroll> {
 
   @override
   void dispose() {
+    listController.dispose();
     itemPositionsListener.itemPositions.removeListener(_onItemPositionsChange);
     super.dispose();
   }
@@ -140,11 +191,23 @@ class ChapterContentScrollState extends State<ChapterContentScroll> {
     if (isOhos) {
       return NotificationListener<ScrollNotification>(
         onNotification: (notification) {
-          final max = notification.metrics.maxScrollExtent;
+          // 只处理正常滚动，忽略回弹/越界造成的抖动。
+          if (notification is! ScrollUpdateNotification &&
+              notification is! ScrollEndNotification) {
+            return false;
+          }
+          final metrics = notification.metrics;
+          if (metrics.outOfRange) {
+            return false;
+          }
+          final max = metrics.maxScrollExtent;
           if (max > 0) {
-            widget.onProgressChanged?.call(
-              (notification.metrics.pixels / max).clamp(0.0, 1.0),
-            );
+            final ratio = (metrics.pixels / max).clamp(0.0, 1.0);
+            // 过滤 1% 以内的抖动（图片加载会改变 maxScrollExtent）。
+            if ((ratio - _lastEmittedProgress).abs() > 0.01) {
+              _lastEmittedProgress = ratio;
+              widget.onProgressChanged?.call(ratio);
+            }
           }
           return false;
         },
