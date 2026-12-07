@@ -9,6 +9,10 @@ on:
         required: false
         type: string
         default: masiro-debug-harmonyos
+      enable_debug_tools:
+        required: false
+        type: boolean
+        default: true
 
 env:
   FLUTTER_OHOS_TAG: '3.44.9+ohos-1.0.0-beta'
