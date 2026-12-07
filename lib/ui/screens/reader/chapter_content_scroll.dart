@@ -203,6 +203,20 @@ class ChapterContentScrollState extends State<ChapterContentScroll> {
       final offset = _ohosInitialOffset();
       listController.dispose();
       listController = ScrollController(initialScrollOffset: offset);
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!listController.hasClients) {
+          return;
+        }
+        final max = listController.position.maxScrollExtent;
+        if (max > 0) {
+          final ratio =
+              (listController.position.pixels / max).clamp(0.0, 1.0);
+          if ((ratio - _lastEmittedProgress).abs() > 0.005) {
+            _lastEmittedProgress = ratio;
+            widget.onProgressChanged?.call(ratio);
+          }
+        }
+      });
       getIt<Logger>().i(
         'reader-diag: ohos scroll init '
         'pos=(e${widget.position.elementIndex},c${widget.position.elementCharacterIndex},'

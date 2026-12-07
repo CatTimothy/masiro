@@ -106,30 +106,27 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal> {
       return _pages.length - 1;
     }
     final position = widget.position;
-    // 往前翻章时用「最后一个元素 + 无字符位置」表示章尾，直接落到最后一页。
-    if (position.elementCharacterIndex == null &&
-        widget.content.elements.isNotEmpty &&
-        position.elementIndex >= widget.content.elements.length - 1 &&
-        position.elementTopOffset == 0 &&
-        _pages.isNotEmpty) {
-      return _pages.length - 1;
-    }
+    final targetElement = position.elementIndex;
+    final targetChar = position.elementCharacterIndex ?? 0;
+
+    // 一页可能跨越多个元素；用「页起点 <= 目标位置」选最后一页，
+    // 否则目标正好落在某元素开头时会被错判到下一页。
+    int? found;
     for (var i = 0; i < _pages.length; i++) {
       final anchor = _pages[i].anchor;
-      if (anchor.elementIndex == position.elementIndex && anchor.isImage) {
-        return i;
-      }
-      if (anchor.elementIndex == position.elementIndex &&
-          position.elementCharacterIndex != null &&
-          position.elementCharacterIndex! >= anchor.start &&
-          position.elementCharacterIndex! < anchor.end) {
-        return i;
+      final startsBefore = anchor.elementIndex < targetElement ||
+          (anchor.elementIndex == targetElement && anchor.start <= targetChar);
+      if (startsBefore) {
+        found = i;
+      } else {
+        break;
       }
     }
-    final fallback = _pages.indexWhere(
-      (page) => page.anchor.elementIndex >= position.elementIndex,
-    );
-    return fallback < 0 ? 0 : fallback;
+    if (found != null) {
+      return found;
+    }
+    // 目标在当前分页之前（例如章首位置），退回第一页。
+    return 0;
   }
 
   void _ensureController() {
