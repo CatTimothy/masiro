@@ -94,6 +94,8 @@
   "noPreviousChapter": "已經是第一章了",
   "noNextChapter": "已經是最後一章了",
   "readerMarginHorizontal": "左右留白",
+  "volumeKeysPageTurn": "音量鍵翻頁",
+  "volumeKeysPageTurnHint": "閱讀時按音量鍵翻上一頁/下一頁",
   "readerMarginVertical": "上下留白",
   "addAnAccount": "新增帳號",
   "novelComments": "小說評論",

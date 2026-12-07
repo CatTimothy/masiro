@@ -11,6 +11,7 @@ class SettingsSheet extends StatefulWidget {
       onDirectionChanged;
   final void Function(bool autoNextChapter) onAutoNextChapterChanged;
   final void Function(double horizontal, double vertical) onMarginsChanged;
+  final void Function(bool enabled) onVolumeKeysChanged;
 
   const SettingsSheet({
     super.key,
@@ -20,6 +21,7 @@ class SettingsSheet extends StatefulWidget {
     required this.onDirectionChanged,
     required this.onAutoNextChapterChanged,
     required this.onMarginsChanged,
+    required this.onVolumeKeysChanged,
   });
 
   @override
@@ -170,6 +172,18 @@ class _SettingsSheetState extends State<SettingsSheet> {
                 ),
               ),
             ],
+          ),
+          SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            value: settings.volumeKeysPageTurn,
+            title: Text(localizations.volumeKeysPageTurn),
+            subtitle: Text(localizations.volumeKeysPageTurnHint),
+            onChanged: (value) {
+              setState(() {
+                settings = settings.copyWith(volumeKeysPageTurn: value);
+              });
+              widget.onVolumeKeysChanged(value);
+            },
           ),
         ],
       ),

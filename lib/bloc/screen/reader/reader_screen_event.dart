@@ -89,3 +89,12 @@ final class ReaderScreenMarginsChanged extends ReaderScreenEvent {
   @override
   List<Object> get props => [horizontal, vertical];
 }
+
+final class ReaderScreenVolumeKeysChanged extends ReaderScreenEvent {
+  final bool enabled;
+
+  ReaderScreenVolumeKeysChanged({required this.enabled});
+
+  @override
+  List<Object> get props => [enabled];
+}

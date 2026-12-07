@@ -105,6 +105,15 @@ class PreferencesRepository {
 
   double get readerMarginV => _prefs.getDouble(_readerMarginVKey) ?? 12;
 
+  static const _volumeKeysKey = 'volume_keys_page_turn';
+
+  /// 音量键翻页：默认开启。
+  bool get volumeKeysPageTurn => _prefs.getBool(_volumeKeysKey) ?? true;
+
+  Future<void> setVolumeKeysPageTurn(bool value) async {
+    await _prefs.setBool(_volumeKeysKey, value);
+  }
+
   Future<void> setReaderMarginV(double value) async {
     await _prefs.setDouble(_readerMarginVKey, value);
   }

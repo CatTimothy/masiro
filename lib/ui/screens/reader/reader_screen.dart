@@ -79,11 +79,21 @@ class _ReaderScreenState extends State<ReaderScreen> {
     );
   }
 
+  bool _volumeKeysEnabled = false;
+
   @override
   void initState() {
     super.initState();
+  }
+
+  /// 设置里的「音量键翻页」变化时同步原生开关。
+  void _syncVolumeKeys(bool enabled) {
+    if (_volumeKeysEnabled == enabled) {
+      return;
+    }
+    _volumeKeysEnabled = enabled;
     VolumeKeys.setEnabled(
-      true,
+      enabled,
       onVolumeUp: () => _onVolumeKey(false),
       onVolumeDown: () => _onVolumeKey(true),
     );
@@ -179,6 +189,7 @@ class _ReaderScreenState extends State<ReaderScreen> {
     final isHudVisible = state.isHudVisible;
     final fontSize = state.fontSize;
 
+    _syncVolumeKeys(state.readerSettings.volumeKeysPageTurn);
     final volumes = chapterDetail.volumes;
     final chapterId = chapterDetail.chapterId;
     final nextChapter = getNextChapter(volumes, chapterId);
@@ -302,6 +313,9 @@ class _ReaderScreenState extends State<ReaderScreen> {
                         vertical: vertical,
                       ),
                     );
+                  },
+                  onVolumeKeysChanged: (enabled) {
+                    bloc.add(ReaderScreenVolumeKeysChanged(enabled: enabled));
                   },
                 );
               },

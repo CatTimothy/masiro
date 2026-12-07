@@ -34,12 +34,16 @@ class ReaderSettings extends Equatable {
   /// 上下留白（像素）。
   final double verticalMargin;
 
+  /// 音量键翻页开关。
+  final bool volumeKeysPageTurn;
+
   const ReaderSettings({
     this.direction = ReaderDirection.vertical,
     this.perNovel = false,
     this.autoNextChapter = true,
     this.horizontalMargin = 20,
     this.verticalMargin = 12,
+    this.volumeKeysPageTurn = true,
   });
 
   ReaderSettings copyWith({
@@ -48,6 +52,7 @@ class ReaderSettings extends Equatable {
     bool? autoNextChapter,
     double? horizontalMargin,
     double? verticalMargin,
+    bool? volumeKeysPageTurn,
   }) {
     return ReaderSettings(
       direction: direction ?? this.direction,
@@ -55,6 +60,7 @@ class ReaderSettings extends Equatable {
       autoNextChapter: autoNextChapter ?? this.autoNextChapter,
       horizontalMargin: horizontalMargin ?? this.horizontalMargin,
       verticalMargin: verticalMargin ?? this.verticalMargin,
+      volumeKeysPageTurn: volumeKeysPageTurn ?? this.volumeKeysPageTurn,
     );
   }
 
@@ -65,5 +71,6 @@ class ReaderSettings extends Equatable {
         autoNextChapter,
         horizontalMargin,
         verticalMargin,
+        volumeKeysPageTurn,
       ];
 }

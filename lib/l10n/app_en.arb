@@ -94,6 +94,8 @@
   "noPreviousChapter": "This is the first chapter",
   "noNextChapter": "This is the last chapter",
   "readerMarginHorizontal": "Horizontal margin",
+  "volumeKeysPageTurn": "Volume key paging",
+  "volumeKeysPageTurnHint": "Use volume keys to turn pages while reading",
   "readerMarginVertical": "Vertical margin",
   "addAnAccount": "Add account",
   "novelComments": "Novel comments",

@@ -169,29 +169,22 @@ class MainActivity : FlutterActivity() {
         })
     }
 
-    override fun onKeyDown(keyCode: Int, event: KeyEvent?): Boolean {
+    override fun dispatchKeyEvent(event: KeyEvent): Boolean {
         if (volumeKeysEnabled) {
-            when (keyCode) {
-                KeyEvent.KEYCODE_VOLUME_UP -> {
-                    volumeChannel?.invokeMethod("volumeUp", null)
-                    return true
+            val isVolume = event.keyCode == KeyEvent.KEYCODE_VOLUME_UP ||
+                event.keyCode == KeyEvent.KEYCODE_VOLUME_DOWN
+            if (isVolume) {
+                // 只在下按时触发一次，抬起也吞掉，避免系统调音量。
+                if (event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0) {
+                    val method =
+                        if (event.keyCode == KeyEvent.KEYCODE_VOLUME_UP) "volumeUp"
+                        else "volumeDown"
+                    volumeChannel?.invokeMethod(method, null)
                 }
-                KeyEvent.KEYCODE_VOLUME_DOWN -> {
-                    volumeChannel?.invokeMethod("volumeDown", null)
-                    return true
-                }
+                return true
             }
         }
-        return super.onKeyDown(keyCode, event)
-    }
-
-    override fun onKeyUp(keyCode: Int, event: KeyEvent?): Boolean {
-        if (volumeKeysEnabled &&
-            (keyCode == KeyEvent.KEYCODE_VOLUME_UP || keyCode == KeyEvent.KEYCODE_VOLUME_DOWN)
-        ) {
-            return true
-        }
-        return super.onKeyUp(keyCode, event)
+        return super.dispatchKeyEvent(event)
     }
 
     override fun onNewIntent(intent: Intent) {

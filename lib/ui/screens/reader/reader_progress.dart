@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 /// 阅读进度条（左右与上下共用同一套绘制，保证样式统一）：
 /// 一条两头圆角的粗线，内部均匀分布小圆点，圆点直径小于线粗，
 /// 右侧/末端有可拖动的圆形滑块。
-class ReaderProgressBar extends StatelessWidget {
+class ReaderProgressBar extends StatefulWidget {
   /// 0~1。
   final double ratio;
 
@@ -29,6 +29,16 @@ class ReaderProgressBar extends StatelessWidget {
   });
 
   @override
+  State<ReaderProgressBar> createState() => _ReaderProgressBarState();
+}
+
+class _ReaderProgressBarState extends State<ReaderProgressBar> {
+  /// 拖动过程中的临时比例，松手时用它跳转（而不是父级还没更新的旧值）。
+  double? _dragRatio;
+
+  double get _ratio => (_dragRatio ?? widget.ratio).clamp(0.0, 1.0);
+
+  @override
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
     return LayoutBuilder(
@@ -38,7 +48,15 @@ class ReaderProgressBar extends StatelessWidget {
           if (width <= 0) {
             return;
           }
-          onChanged((local.dx / width).clamp(0.0, 1.0));
+          final value = (local.dx / width).clamp(0.0, 1.0);
+          setState(() => _dragRatio = value);
+          widget.onChanged(value);
+        }
+
+        void finish() {
+          final value = _ratio;
+          widget.onChangeEnd(value);
+          setState(() => _dragRatio = null);
         }
 
         return GestureDetector(
@@ -46,16 +64,16 @@ class ReaderProgressBar extends StatelessWidget {
           onTapDown: (details) => update(details.localPosition),
           onHorizontalDragStart: (details) => update(details.localPosition),
           onHorizontalDragUpdate: (details) => update(details.localPosition),
-          onHorizontalDragEnd: (_) => onChangeEnd(ratio),
-          onTapUp: (_) => onChangeEnd(ratio),
+          onHorizontalDragEnd: (_) => finish(),
+          onTapUp: (_) => finish(),
           child: SizedBox(
-            height: thickness + 12,
+            height: widget.thickness + 12,
             width: width,
             child: CustomPaint(
               painter: _ReaderProgressPainter(
-                ratio: ratio.clamp(0.0, 1.0),
-                dotCount: dotCount,
-                thickness: thickness,
+                ratio: _ratio,
+                dotCount: widget.dotCount,
+                thickness: widget.thickness,
                 trackColor: colorScheme.onSurface.withValues(alpha: 0.12),
                 fillColor: colorScheme.primary,
                 dotColor: colorScheme.onSurface.withValues(alpha: 0.28),
