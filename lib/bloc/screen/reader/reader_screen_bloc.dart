@@ -68,6 +68,7 @@ class ReaderScreenBloc extends Bloc<ReaderScreenEvent, ReaderScreenState> {
         ReadingMode.scroll,
       );
       final elements = chapterDetail.content.elements;
+      final openAtEnd = _startAtEnd;
       final ReadPosition initialPosition;
       if (_startAtBeginning || elements.isEmpty) {
         initialPosition = startPosition;
@@ -99,6 +100,7 @@ class ReaderScreenBloc extends Bloc<ReaderScreenEvent, ReaderScreenState> {
           position: initialPosition,
           fontSize: appConfig.fontSize,
           readerSettings: settings,
+          openAtEnd: openAtEnd,
         ),
       );
     } catch (e, stackTrace) {

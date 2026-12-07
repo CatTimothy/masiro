@@ -6,6 +6,7 @@ import 'package:masiro/bloc/screen/reader/reader_screen_event.dart';
 import 'package:masiro/bloc/screen/reader/reader_screen_state.dart';
 import 'package:masiro/misc/chapter.dart';
 import 'package:masiro/misc/context.dart';
+import 'package:masiro/misc/easy_refresh.dart';
 import 'package:masiro/misc/platform.dart';
 import 'package:masiro/misc/router.dart';
 import 'package:masiro/misc/toast.dart';
@@ -66,7 +67,7 @@ class _ReaderScreenState extends State<ReaderScreen> {
                   case ReaderScreenInitialState():
                     return const Center(child: CircularProgressIndicator());
                   case ReaderScreenErrorState():
-                    return ErrorMessage(failure: state.failure);
+                    return buildReaderError(context, state);
                   case ReaderScreenLoadedState():
                     return buildLoadedScreen(context, state);
                 }
@@ -74,6 +75,30 @@ class _ReaderScreenState extends State<ReaderScreen> {
             ),
           ),
         ),
+      ),
+    );
+  }
+
+  /// 阅读页加载失败时可下拉重试（与首页/收藏页一致）。
+  Widget buildReaderError(
+    BuildContext context,
+    ReaderScreenErrorState state,
+  ) {
+    final bloc = context.read<ReaderScreenBloc>();
+    return EasyRefresh(
+      header: classicHeader(context),
+      onRefresh: () async {
+        bloc.add(
+          ReaderScreenChapterDetailRequested(chapterId: widget.chapterId),
+        );
+      },
+      child: ListView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding: const EdgeInsets.all(20),
+        children: [
+          SizedBox(height: MediaQuery.sizeOf(context).height * 0.2),
+          ErrorMessage(failure: state.failure),
+        ],
       ),
     );
   }
@@ -284,6 +309,7 @@ class _ReaderScreenState extends State<ReaderScreen> {
     } else if (direction.isHorizontal) {
       content = ChapterContentHorizontal(
         key: _horizontalKey,
+        openAtEnd: state.openAtEnd,
         fontSize: fontSize,
         content: chapterDetail.content,
         direction: direction,
@@ -499,14 +525,41 @@ class _ReaderFooterStrip extends StatelessWidget {
                 child: Row(
                   children: [
                     Expanded(
-                      child: Text(
-                        chapterTitle,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: theme.textTheme.bodySmall,
+                      child: Row(
+                        children: [
+                          Flexible(
+                            child: Text(
+                              chapterTitle,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: theme.textTheme.bodySmall,
+                            ),
+                          ),
+                          const SizedBox(width: 4),
+                          const Icon(Icons.list_rounded, size: 16),
+                        ],
                       ),
                     ),
-                    const Icon(Icons.list_rounded, size: 18),
+                    const SizedBox(width: 8),
+                    Text(
+                      showProgress ? '${pageIndex + 1}/$pageCount' : '',
+                      style: theme.textTheme.labelSmall,
+                    ),
+                    const SizedBox(width: 6),
+                    StreamBuilder<DateTime>(
+                      stream: Stream<DateTime>.periodic(
+                        const Duration(seconds: 30),
+                        (_) => DateTime.now(),
+                      ),
+                      initialData: DateTime.now(),
+                      builder: (context, snapshot) {
+                        final now = snapshot.data ?? DateTime.now();
+                        final text =
+                            '${now.hour.toString().padLeft(2, '0')}:'
+                            '${now.minute.toString().padLeft(2, '0')}';
+                        return Text(text, style: theme.textTheme.labelSmall);
+                      },
+                    ),
                   ],
                 ),
               ),

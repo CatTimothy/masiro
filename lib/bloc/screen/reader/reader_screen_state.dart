@@ -31,6 +31,9 @@ class ReaderScreenLoadedState extends ReaderScreenState {
   final int fontSize;
   final ReaderSettings readerSettings;
 
+  /// 进入本章时直接跳到最后一页（往前翻章用）。
+  final bool openAtEnd;
+
   ReaderScreenLoadedState({
     required this.chapterDetail,
     this.isHudVisible = false,
@@ -39,6 +42,7 @@ class ReaderScreenLoadedState extends ReaderScreenState {
     this.loadingStatus = LoadingStatus.success,
     required this.fontSize,
     this.readerSettings = const ReaderSettings(),
+    this.openAtEnd = false,
   });
 
   ReaderScreenLoadedState copyWith({
@@ -49,6 +53,7 @@ class ReaderScreenLoadedState extends ReaderScreenState {
     LoadingStatus? loadingStatus,
     int? fontSize,
     ReaderSettings? readerSettings,
+    bool? openAtEnd,
   }) {
     return ReaderScreenLoadedState(
       chapterDetail: chapterDetail ?? this.chapterDetail,
@@ -58,6 +63,7 @@ class ReaderScreenLoadedState extends ReaderScreenState {
       loadingStatus: loadingStatus ?? this.loadingStatus,
       fontSize: fontSize ?? this.fontSize,
       readerSettings: readerSettings ?? this.readerSettings,
+      openAtEnd: openAtEnd ?? this.openAtEnd,
     );
   }
 
@@ -69,5 +75,7 @@ class ReaderScreenLoadedState extends ReaderScreenState {
         position,
         loadingStatus,
         fontSize,
+        readerSettings,
+        openAtEnd,
       ];
 }

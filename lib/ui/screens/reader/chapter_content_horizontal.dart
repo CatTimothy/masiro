@@ -18,6 +18,9 @@ class ChapterContentHorizontal extends StatefulWidget {
   final ValueChanged<ReadPosition> onPositionChange;
   final ValueChanged<bool> onBoundary;
   final void Function(int current, int total)? onPageChanged;
+
+  /// 进入本章时直接落到最后一页。
+  final bool openAtEnd;
   final VoidCallback? onCenterTap;
 
   const ChapterContentHorizontal({
@@ -31,6 +34,7 @@ class ChapterContentHorizontal extends StatefulWidget {
     required this.onBoundary,
     this.onPageChanged,
     this.onCenterTap,
+    this.openAtEnd = false,
   });
 
   @override
@@ -73,6 +77,9 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal> {
   }
 
   int _pageForPosition() {
+    if (widget.openAtEnd && _pages.isNotEmpty) {
+      return _pages.length - 1;
+    }
     final position = widget.position;
     // 往前翻章时用「最后一个元素 + 无字符位置」表示章尾，直接落到最后一页。
     if (position.elementCharacterIndex == null &&
