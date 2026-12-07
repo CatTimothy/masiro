@@ -61,6 +61,7 @@ class ChapterContentScrollState extends State<ChapterContentScroll> {
   bool _ohosOffsetReady = false;
   double _lastEmittedProgress = -1;
   int _lastLoggedElement = -1;
+  int _lastReportedIndex = -1;
   late final ItemPositionsListener itemPositionsListener;
 
   late TextStyle style;
@@ -74,6 +75,10 @@ class ChapterContentScrollState extends State<ChapterContentScroll> {
     final width = size.width - padding.left - padding.right;
     final elements = widget.content.elements;
     final index = widget.position.elementIndex.clamp(0, elements.length - 1);
+    // 上下模式自己上报的像素偏移可直接精确还原。
+    if (widget.position.elementTopOffset > 0) {
+      return widget.position.elementTopOffset;
+    }
     if (index == 0) {
       return 0;
     }
@@ -200,9 +205,9 @@ class ChapterContentScrollState extends State<ChapterContentScroll> {
     if (isOhos) {
       return NotificationListener<ScrollNotification>(
         onNotification: (notification) {
-          // 只处理正常滚动，忽略回弹/越界造成的抖动。
-          if (notification is! ScrollUpdateNotification &&
-              notification is! ScrollEndNotification) {
+          // 只处理带方向的滚动更新；ScrollEnd（delta=0）会让比例回退，直接忽略。
+          if (notification is! ScrollUpdateNotification ||
+              (notification.scrollDelta ?? 0) == 0) {
             return false;
           }
           final metrics = notification.metrics;
@@ -210,11 +215,28 @@ class ChapterContentScrollState extends State<ChapterContentScroll> {
             return false;
           }
           final max = metrics.maxScrollExtent;
+          // ListView 分支没有 itemPositionsListener，需要自己上报阅读位置，
+          // 否则切换方向时拿不到当前位置（会回到章首）。
+          final total = widget.content.elements.length;
+          if (max > 0 && total > 1) {
+            final index = (metrics.pixels / max * (total - 1))
+                .round()
+                .clamp(0, total - 1);
+            if (index != _lastReportedIndex) {
+              _lastReportedIndex = index;
+              widget.onPositionChange?.call(
+                ReadPosition(
+                  elementIndex: index,
+                  // 存像素偏移：回到上下模式时可直接精确还原。
+                  elementTopOffset: metrics.pixels,
+                  elementCharacterIndex: 0,
+                ),
+              );
+            }
+          }
           if (max > 0) {
             final ratio = (metrics.pixels / max).clamp(0.0, 1.0);
-            final delta = notification is ScrollUpdateNotification
-                ? (notification.scrollDelta ?? 0)
-                : 0.0;
+            final delta = notification.scrollDelta ?? 0.0;
             // 图片懒加载会临时改变 maxScrollExtent，导致比例瞬间回退；
             // 按滚动方向做单调过滤，避免滑块来回抽搐。
             if (delta > 0 && ratio < _lastEmittedProgress) {
