@@ -689,7 +689,8 @@ class _VerticalScrubber extends StatelessWidget {
       ),
       padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 2),
       child: RotatedBox(
-        quarterTurns: 3,
+        // 旋转 90°：进度 0 在顶部，随阅读向下增长（之前 270° 会让它从底部往上走）。
+        quarterTurns: 1,
         child: ReaderProgressBar(
           ratio: progress,
           dotCount: 32,
