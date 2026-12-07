@@ -219,8 +219,27 @@ class ChapterContentScrollState extends State<ChapterContentScroll> {
     }
   }
 
-  /// 音量键翻页：上下滚动模式按当前可见的第一个元素前进/后退一屏。
+  /// 音量键翻页：上下滚动模式每次滚动 1/3 屏高，手感与左右翻页一致。
   void scrollByPage(bool next) {
+    final viewport = MediaQuery.sizeOf(context).height;
+    final delta = viewport / 3;
+
+    // 鸿蒙走普通 ListView，直接按像素滚动。
+    if (isOhos) {
+      if (!listController.hasClients) {
+        return;
+      }
+      final position = listController.position;
+      final target = (position.pixels + (next ? delta : -delta))
+          .clamp(position.minScrollExtent, position.maxScrollExtent);
+      listController.animateTo(
+        target,
+        duration: const Duration(milliseconds: 220),
+        curve: Curves.easeOut,
+      );
+      return;
+    }
+
     if (!itemScrollController.isAttached) {
       return;
     }
@@ -228,13 +247,14 @@ class ChapterContentScrollState extends State<ChapterContentScroll> {
     if (positions.isEmpty) {
       return;
     }
-    final total = widget.content.elements.length;
-    final first = positions
-        .map((position) => position.index)
-        .reduce((a, b) => a < b ? a : b);
-    final target = (first + (next ? 1 : -1)).clamp(0, total - 1);
+    // 以当前可见的第一个元素为锚点，把它的 leadingEdge 上移/下移 1/3 屏。
+    final anchor = positions.reduce(
+      (a, b) => a.itemLeadingEdge < b.itemLeadingEdge ? a : b,
+    );
+    final alignment = anchor.itemLeadingEdge + (next ? -1 / 3 : 1 / 3);
     itemScrollController.scrollTo(
-      index: target,
+      index: anchor.index,
+      alignment: alignment,
       duration: const Duration(milliseconds: 220),
       curve: Curves.easeOut,
     );
