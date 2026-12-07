@@ -12,7 +12,7 @@ class VolumeKeys {
   VolumeKeys._();
 
   static const _channel = EventChannel('com.qingnovel.masiro/volume');
-  static StreamSubscription<int>? _subscription;
+  static StreamSubscription<dynamic>? _subscription;
 
   /// 1 = 音量上，2 = 音量下。
   static void attach({
@@ -23,13 +23,16 @@ class VolumeKeys {
       return;
     }
     _subscription?.cancel();
-    _subscription = _channel.receiveBroadcastStream().listen((event) {
-      if (event == 1) {
-        onVolumeUp();
-      } else if (event == 2) {
-        onVolumeDown();
-      }
-    }, onError: (Object _) {});
+    _subscription = _channel.receiveBroadcastStream().listen(
+      (event) {
+        if (event == 1) {
+          onVolumeUp();
+        } else if (event == 2) {
+          onVolumeDown();
+        }
+      },
+      onError: (Object _) {},
+    );
   }
 
   static Future<void> detach() async {
