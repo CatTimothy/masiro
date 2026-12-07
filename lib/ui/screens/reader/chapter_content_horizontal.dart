@@ -177,6 +177,34 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal> {
     });
   }
 
+  /// 音量键翻页：与点按左右区域的行为一致。
+  void turnPage(bool next) {
+    final controller = _controller;
+    if (controller == null) {
+      return;
+    }
+    final page = controller.page ?? 0;
+    if (next) {
+      if (page < _pages.length - 1.5) {
+        controller.nextPage(
+          duration: const Duration(milliseconds: 220),
+          curve: Curves.easeOut,
+        );
+      } else {
+        _handleBoundary(true);
+      }
+    } else {
+      if (page > 0.5) {
+        controller.previousPage(
+          duration: const Duration(milliseconds: 220),
+          curve: Curves.easeOut,
+        );
+      } else {
+        _handleBoundary(false);
+      }
+    }
+  }
+
   void _handleTap(Offset localPosition, double width) {
     final ratio = localPosition.dx / width;
     final controller = _controller;

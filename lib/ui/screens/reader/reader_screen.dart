@@ -13,6 +13,7 @@ import 'package:masiro/misc/easy_refresh.dart';
 import 'package:masiro/misc/platform.dart';
 import 'package:masiro/misc/router.dart';
 import 'package:masiro/misc/toast.dart';
+import 'package:masiro/misc/volume_keys.dart';
 import 'package:masiro/ui/screens/reader/bottom_bar.dart';
 import 'package:masiro/ui/screens/reader/chapter_content_horizontal.dart';
 import 'package:masiro/ui/screens/reader/chapter_content_scroll.dart';
@@ -55,6 +56,9 @@ class _ReaderScreenState extends State<ReaderScreen> {
   /// 上下滚动模式的章节进度（0~1）。
   double _verticalProgress = 0;
 
+  /// 拖动竖向进度条后短暂忽略滚动回传的进度，避免滑块被拉回原处。
+  DateTime? _suppressVerticalProgress;
+
   GlobalKey<ChapterContentScrollState> _scrollKeyFor(int chapterId) {
     if (_scrollKeys.length > 3) {
       _scrollKeys.remove(_scrollKeys.keys.first);
@@ -73,6 +77,36 @@ class _ReaderScreenState extends State<ReaderScreen> {
       chapterId,
       () => GlobalKey<ChapterContentHorizontalState>(),
     );
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    VolumeKeys.setEnabled(
+      true,
+      onVolumeUp: () => _onVolumeKey(false),
+      onVolumeDown: () => _onVolumeKey(true),
+    );
+  }
+
+  @override
+  void dispose() {
+    VolumeKeys.setEnabled(false);
+    super.dispose();
+  }
+
+  /// 音量键：上=上一页，下=下一页（左右与上下模式都支持）。
+  void _onVolumeKey(bool next) {
+    final state = context.read<ReaderScreenBloc>().state;
+    if (state is! ReaderScreenLoadedState) {
+      return;
+    }
+    final chapterId = state.chapterDetail.chapterId;
+    if (state.readerSettings.direction.isHorizontal) {
+      _keyForChapter(chapterId).currentState?.turnPage(next);
+    } else {
+      _scrollKeyFor(chapterId).currentState?.scrollByPage(next);
+    }
   }
 
   @override
@@ -191,6 +225,10 @@ class _ReaderScreenState extends State<ReaderScreen> {
                 setState(() => _verticalProgress = value);
               },
               onSeekEnd: (value) {
+                _suppressVerticalProgress = DateTime.now().add(
+                  const Duration(milliseconds: 600),
+                );
+                setState(() => _verticalProgress = value);
                 _scrollKeyFor(chapterId)
                     .currentState
                     ?.seekToRatio(value);
@@ -359,6 +397,11 @@ class _ReaderScreenState extends State<ReaderScreen> {
     final scrollReader = ChapterContentScroll(
       key: _scrollKeyFor(chapterId),
       onProgressChanged: (progress) {
+        final suppress = _suppressVerticalProgress;
+        if (suppress != null &&
+            DateTime.now().isBefore(suppress)) {
+          return;
+        }
         if ((_verticalProgress - progress).abs() > 0.001 && mounted) {
           setState(() => _verticalProgress = progress);
         }

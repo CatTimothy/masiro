@@ -169,6 +169,27 @@ class ChapterContentScrollState extends State<ChapterContentScroll> {
     }
   }
 
+  /// 音量键翻页：上下滚动模式按当前可见的第一个元素前进/后退一屏。
+  void scrollByPage(bool next) {
+    if (!itemScrollController.isAttached) {
+      return;
+    }
+    final positions = itemPositionsListener.itemPositions.value;
+    if (positions.isEmpty) {
+      return;
+    }
+    final total = widget.content.elements.length;
+    final first = positions
+        .map((position) => position.index)
+        .reduce((a, b) => a < b ? a : b);
+    final target = (first + (next ? 1 : -1)).clamp(0, total - 1);
+    itemScrollController.scrollTo(
+      index: target,
+      duration: const Duration(milliseconds: 220),
+      curve: Curves.easeOut,
+    );
+  }
+
   void _onItemPositionsChange() {
     final total = widget.content.elements.length;
     if (total > 1) {

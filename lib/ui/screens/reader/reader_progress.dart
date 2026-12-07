@@ -128,11 +128,13 @@ class _ReaderProgressPainter extends CustomPainter {
       );
     }
 
-    // 内部小圆点：直径小于轨道粗细。
+    // 内部小圆点：直径小于轨道粗细；两端向内收缩，避免超出圆角。
     final dotRadius = (thickness * 0.18).clamp(1.0, 3.0);
-    final step = size.width / (dotCount - 1);
+    final inset = radius + 1;
+    final usable = (size.width - inset * 2).clamp(1.0, double.infinity);
+    final step = usable / (dotCount - 1);
     for (var i = 0; i < dotCount; i++) {
-      final x = i * step;
+      final x = inset + i * step;
       if (x < 0 || x > size.width) {
         continue;
       }
@@ -141,16 +143,20 @@ class _ReaderProgressPainter extends CustomPainter {
       canvas.drawCircle(Offset(x, centerY), dotRadius, paint);
     }
 
-    // 可拖动滑块：圆形，带一圈背景色描边，视觉上更清晰。
-    final thumbX = (size.width * ratio).clamp(radius, size.width - radius);
+    // 可拖动滑块：比轨道更大，带背景色描边，且始终限制在轨道范围内。
+    final thumbRadius = radius + 3;
+    final thumbX = (size.width * ratio).clamp(
+      thumbRadius,
+      (size.width - thumbRadius).clamp(thumbRadius, double.infinity),
+    );
     canvas.drawCircle(
       Offset(thumbX, centerY),
-      radius + 2,
+      thumbRadius + 1.5,
       Paint()..color = thumbBorderColor,
     );
     canvas.drawCircle(
       Offset(thumbX, centerY),
-      radius,
+      thumbRadius,
       Paint()..color = thumbColor,
     );
   }

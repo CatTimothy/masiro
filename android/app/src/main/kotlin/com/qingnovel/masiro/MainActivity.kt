@@ -2,6 +2,7 @@ package com.qingnovel.masiro
 
 import android.app.Activity
 import android.content.Intent
+import android.view.KeyEvent
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
@@ -12,6 +13,11 @@ class MainActivity : FlutterActivity() {
     private var backChannel: MethodChannel? = null
     private val deepLinkChannelName = "com.qingnovel.masiro/deeplink"
     private var deepLinkChannel: MethodChannel? = null
+    private val volumeChannelName = "com.qingnovel.masiro/volume"
+    private var volumeChannel: MethodChannel? = null
+
+    /** 阅读页开启后拦截音量键做翻页；其他页面保持系统音量行为。 */
+    private var volumeKeysEnabled = false
     private var pendingDeepLink: String? = null
 
     private var pendingResult: MethodChannel.Result? = null
@@ -33,6 +39,17 @@ class MainActivity : FlutterActivity() {
                 intent = Intent()
             } else {
                 result.notImplemented()
+            }
+        }
+        volumeChannel =
+            MethodChannel(flutterEngine.dartExecutor.binaryMessenger, volumeChannelName)
+        volumeChannel?.setMethodCallHandler { call, result ->
+            when (call.method) {
+                "setEnabled" -> {
+                    volumeKeysEnabled = call.argument<Boolean>("enabled") ?: false
+                    result.success(null)
+                }
+                else -> result.notImplemented()
             }
         }
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, channelName)
@@ -150,6 +167,31 @@ class MainActivity : FlutterActivity() {
                 finish()
             }
         })
+    }
+
+    override fun onKeyDown(keyCode: Int, event: KeyEvent?): Boolean {
+        if (volumeKeysEnabled) {
+            when (keyCode) {
+                KeyEvent.KEYCODE_VOLUME_UP -> {
+                    volumeChannel?.invokeMethod("volumeUp", null)
+                    return true
+                }
+                KeyEvent.KEYCODE_VOLUME_DOWN -> {
+                    volumeChannel?.invokeMethod("volumeDown", null)
+                    return true
+                }
+            }
+        }
+        return super.onKeyDown(keyCode, event)
+    }
+
+    override fun onKeyUp(keyCode: Int, event: KeyEvent?): Boolean {
+        if (volumeKeysEnabled &&
+            (keyCode == KeyEvent.KEYCODE_VOLUME_UP || keyCode == KeyEvent.KEYCODE_VOLUME_DOWN)
+        ) {
+            return true
+        }
+        return super.onKeyUp(keyCode, event)
     }
 
     override fun onNewIntent(intent: Intent) {
