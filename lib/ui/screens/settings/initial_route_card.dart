@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:masiro/misc/choice_dialog.dart';
 import 'package:masiro/data/repository/preferences_repository.dart';
 import 'package:masiro/misc/context.dart';
 import 'package:masiro/misc/toast.dart';
@@ -37,23 +38,14 @@ class _InitialRouteCardState extends State<InitialRouteCard> {
 
   Future<void> _pick() async {
     final localizations = context.localizations();
-    final selected = await showDialog<String>(
+    final selected = await showChoiceDialog<String>(
       context: context,
-      builder: (context) {
-        return SimpleDialog(
-          title: Text(localizations.initialPage),
-          children: [
-            for (final route in InitialRouteOptions.all)
-              ListTile(
-                title: Text(_labelOf(context, route)),
-                trailing: route == _initialRoute
-                    ? const Icon(Icons.check_rounded)
-                    : null,
-                onTap: () => Navigator.of(context).pop(route),
-              ),
-          ],
-        );
-      },
+      title: localizations.initialPage,
+      selected: _initialRoute,
+      options: [
+        for (final route in InitialRouteOptions.all)
+          (route, _labelOf(context, route)),
+      ],
     );
     if (selected == null) {
       return;

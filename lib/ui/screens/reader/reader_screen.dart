@@ -180,7 +180,7 @@ class _ReaderScreenState extends State<ReaderScreen> {
           AnimatedPositioned(
             duration: const Duration(milliseconds: 300),
             curve: Curves.easeOutCubic,
-            right: isHudVisible ? 0 : -44,
+            right: isHudVisible ? 8 : -48,
             top: MediaQuery.sizeOf(context).height * 0.25,
             bottom: MediaQuery.sizeOf(context).height * 0.25,
             child: _VerticalScrubber(
@@ -188,8 +188,34 @@ class _ReaderScreenState extends State<ReaderScreen> {
               progress: _verticalProgress,
               onSeek: (value) {
                 setState(() => _verticalProgress = value);
-                _scrollKeyFor(chapterId).currentState?.seekToRatio(value);
               },
+              onSeekEnd: (value) {
+                _scrollKeyFor(chapterId)
+                    .currentState
+                    ?.seekToRatio(value);
+              },
+            ),
+          ),
+        if (!isHudVisible)
+          Positioned(
+            left: 0,
+            right: 0,
+            bottom: 0,
+            child: Container(
+              color: Theme.of(context).colorScheme.surface,
+              padding: EdgeInsets.only(
+                left: 16,
+                right: 16,
+                top: 6,
+                bottom: MediaQuery.of(context).padding.bottom + 6,
+              ),
+              child: _BottomInfoRow(
+            chapterTitle: chapterDetail.title,
+            current: _pageIndex,
+            total: _pageCount,
+                showPageNumbers:
+                    state.readerSettings.direction.isHorizontal,
+              ),
             ),
           ),
         BottomBar(
@@ -256,28 +282,6 @@ class _ReaderScreenState extends State<ReaderScreen> {
               _keyForChapter(chapterId).currentState?.seekToPage(page),
           onChapterListClicked: () => _showChapterList(context, state),
         ),
-        if (!isHudVisible)
-          Positioned(
-            left: 0,
-            right: 0,
-            bottom: 0,
-            child: Container(
-              color: Theme.of(context).colorScheme.surface,
-              padding: EdgeInsets.only(
-                left: 16,
-                right: 16,
-                top: 6,
-                bottom: MediaQuery.of(context).padding.bottom + 6,
-              ),
-              child: _BottomInfoRow(
-            chapterTitle: chapterDetail.title,
-            current: _pageIndex,
-            total: _pageCount,
-                showPageNumbers:
-                    state.readerSettings.direction.isHorizontal,
-              ),
-            ),
-          ),
       ],
     );
   }
@@ -579,11 +583,13 @@ class _VerticalScrubber extends StatelessWidget {
   final bool visible;
   final double progress;
   final ValueChanged<double> onSeek;
+  final ValueChanged<double> onSeekEnd;
 
   const _VerticalScrubber({
     required this.visible,
     required this.progress,
     required this.onSeek,
+    required this.onSeekEnd,
   });
 
   @override
@@ -616,6 +622,7 @@ class _VerticalScrubber extends StatelessWidget {
                   value: progress.clamp(0.0, 1.0),
                   label: '${(progress * 100).round()}%',
                   onChanged: onSeek,
+                  onChangeEnd: onSeekEnd,
                 ),
               ),
             ],

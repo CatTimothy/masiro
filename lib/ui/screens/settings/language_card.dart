@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:masiro/misc/choice_dialog.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:masiro/bloc/global/app_locale_cubit.dart';
 import 'package:masiro/misc/context.dart';
@@ -28,23 +29,14 @@ class LanguageCard extends StatelessWidget {
 
   Future<void> _pick(BuildContext context, AppLanguage current) async {
     final cubit = context.read<AppLocaleCubit>();
-    final selected = await showDialog<AppLanguage>(
+    final selected = await showChoiceDialog<AppLanguage>(
       context: context,
-      builder: (context) {
-        return SimpleDialog(
-          title: Text(context.localizations().language),
-          children: [
-            for (final language in AppLanguage.values)
-              ListTile(
-                title: Text(_labelOf(context, language)),
-                trailing: language == current
-                    ? const Icon(Icons.check_rounded)
-                    : null,
-                onTap: () => Navigator.of(context).pop(language),
-              ),
-          ],
-        );
-      },
+      title: context.localizations().language,
+      selected: current,
+      options: [
+        for (final language in AppLanguage.values)
+          (language, _labelOf(context, language)),
+      ],
     );
     if (selected == null) {
       return;

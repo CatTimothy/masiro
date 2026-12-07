@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:masiro/misc/choice_dialog.dart';
 import 'package:masiro/data/repository/preferences_repository.dart';
 import 'package:masiro/misc/context.dart';
 import 'package:masiro/misc/home_tab_notifier.dart';
@@ -45,26 +46,14 @@ class _HomeRefreshCardState extends State<HomeRefreshCard> {
   }
 
   Future<void> _pick() async {
-    final selected = await showDialog<int>(
+    final selected = await showChoiceDialog<int>(
       context: context,
-      builder: (context) => SimpleDialog(
-        title: Text(context.localizations().homeRefreshInterval),
-        children: [
-          for (final minutes in PreferencesRepository.homeRefreshOptions)
-            SimpleDialogOption(
-              onPressed: () => Navigator.of(context).pop(minutes),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(vertical: 10),
-                child: Row(
-                  children: [
-                    Expanded(child: Text(_label(context, minutes))),
-                    if (minutes == _minutes) const Icon(Icons.check),
-                  ],
-                ),
-              ),
-            ),
-        ],
-      ),
+      title: context.localizations().homeRefreshInterval,
+      selected: _minutes,
+      options: [
+        for (final minutes in PreferencesRepository.homeRefreshOptions)
+          (minutes, _label(context, minutes)),
+      ],
     );
     if (selected == null || !mounted) {
       return;
