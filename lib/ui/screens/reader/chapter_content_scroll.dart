@@ -43,9 +43,10 @@ class ChapterContentScrollState extends State<ChapterContentScroll> {
       ),
       child: CachedImage(
         url: image.src,
+        // 高度留空：按图片原始比例显示，不再撑满整屏导致上下大块留白。
         width: windowSize.width,
-        height: windowSize.height,
-        fit: BoxFit.contain,
+        height: null,
+        fit: BoxFit.fitWidth,
       ),
     );
   }

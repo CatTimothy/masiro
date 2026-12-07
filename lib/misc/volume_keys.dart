@@ -2,6 +2,8 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
+import 'package:masiro/di/get_it.dart';
+import 'package:logger/logger.dart';
 
 /// 音量键翻页。
 ///
@@ -22,16 +24,18 @@ class VolumeKeys {
     if (!defaultTargetPlatform.isAndroidOrOhos) {
       return;
     }
+    getIt<Logger>().i('volume: attach');
     _subscription?.cancel();
     _subscription = _channel.receiveBroadcastStream().listen(
       (event) {
+        getIt<Logger>().i('volume: event=$event');
         if (event == 1) {
           onVolumeUp();
         } else if (event == 2) {
           onVolumeDown();
         }
       },
-      onError: (Object _) {},
+      onError: (Object error) => getIt<Logger>().e('volume: error', error: error),
     );
   }
 
