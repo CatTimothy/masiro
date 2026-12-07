@@ -175,13 +175,16 @@ class _ReaderScreenState extends State<ReaderScreen> {
           isVisible: isHudVisible,
           onNavigateBack: () => _backToPrevScreen(context),
         ),
-        // 上下滚动模式：屏幕右侧中部显示章节进度条。
+        // 上下滚动模式：右侧中部进度条，随顶栏底栏一起出现。
         if (!state.readerSettings.direction.isHorizontal)
-          Positioned(
-            right: 0,
+          AnimatedPositioned(
+            duration: const Duration(milliseconds: 300),
+            curve: Curves.easeOutCubic,
+            right: isHudVisible ? 0 : -44,
             top: MediaQuery.sizeOf(context).height * 0.25,
             bottom: MediaQuery.sizeOf(context).height * 0.25,
             child: _VerticalScrubber(
+              visible: isHudVisible,
               progress: _verticalProgress,
               onSeek: (value) {
                 setState(() => _verticalProgress = value);
@@ -573,30 +576,75 @@ class _BottomInfoRow extends StatelessWidget {
 
 /// 上下滚动模式的竖向进度条：带刻度、可拖动。
 class _VerticalScrubber extends StatelessWidget {
+  final bool visible;
   final double progress;
   final ValueChanged<double> onSeek;
 
-  const _VerticalScrubber({required this.progress, required this.onSeek});
+  const _VerticalScrubber({
+    required this.visible,
+    required this.progress,
+    required this.onSeek,
+  });
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final trackColor = theme.colorScheme.onSurface.withValues(alpha: 0.25);
     return SizedBox(
-      width: 36,
+      width: 40,
       child: RotatedBox(
         quarterTurns: 3,
-        child: SliderTheme(
-          data: SliderTheme.of(context).copyWith(
-            trackHeight: 2,
-            overlayShape: const RoundSliderOverlayShape(overlayRadius: 12),
-            thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 6),
-          ),
-          child: Slider(
-            value: progress.clamp(0.0, 1.0),
-            label: '${(progress * 100).round()}%',
-            onChanged: onSeek,
+        child: SizedBox(
+          height: 40,
+          child: Stack(
+            alignment: Alignment.center,
+            children: [
+              Positioned.fill(
+                child: CustomPaint(
+                  painter: _VerticalTicksPainter(color: trackColor),
+                ),
+              ),
+              SliderTheme(
+                data: SliderTheme.of(context).copyWith(
+                  trackHeight: 2,
+                  overlayShape:
+                      const RoundSliderOverlayShape(overlayRadius: 14),
+                  thumbShape:
+                      const RoundSliderThumbShape(enabledThumbRadius: 7),
+                ),
+                child: Slider(
+                  value: progress.clamp(0.0, 1.0),
+                  label: '${(progress * 100).round()}%',
+                  onChanged: onSeek,
+                ),
+              ),
+            ],
           ),
         ),
       ),
     );
   }
+}
+
+class _VerticalTicksPainter extends CustomPainter {
+  final Color color;
+
+  _VerticalTicksPainter({required this.color});
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..color = color
+      ..strokeWidth = 1;
+    final y = size.height / 2;
+    const ticks = 40;
+    for (var i = 0; i < ticks; i++) {
+      final x = size.width * i / (ticks - 1);
+      canvas.drawLine(Offset(x, y - 5), Offset(x, y + 5), paint);
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _VerticalTicksPainter oldDelegate) =>
+      oldDelegate.color != color;
 }

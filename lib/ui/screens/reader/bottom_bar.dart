@@ -58,10 +58,14 @@ class BottomBar extends StatelessWidget {
     final theme = context.theme();
     final colorScheme = theme.colorScheme;
 
+    // 收起时要完全滑出屏幕底部（Stack 在 SafeArea 内，需要额外加上系统安全区）。
+    final screenBottomInset = MediaQuery.of(context).padding.bottom;
     return AnimatedPositioned(
       left: 0,
       right: 0,
-      bottom: isVisible ? 0.0 : -(_contentHeight + bottomPadding),
+      bottom: isVisible
+          ? 0.0
+          : -(_contentHeight + bottomPadding + screenBottomInset + 8),
       duration: _duration,
       curve: _curve,
       child: Material(
