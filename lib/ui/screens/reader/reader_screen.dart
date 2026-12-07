@@ -1,5 +1,6 @@
 import 'package:easy_refresh/easy_refresh.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:logger/logger.dart';
@@ -84,6 +85,23 @@ class _ReaderScreenState extends State<ReaderScreen> {
   @override
   void initState() {
     super.initState();
+    HardwareKeyboard.instance.addHandler(_onHardwareKey);
+  }
+
+  /// 硬件/系统音量键兜底：部分平台会把音量键转成逻辑键交给 Flutter。
+  bool _onHardwareKey(KeyEvent event) {
+    if (!_volumeKeysEnabled || event is! KeyDownEvent) {
+      return false;
+    }
+    if (event.logicalKey == LogicalKeyboardKey.audioVolumeUp) {
+      _onVolumeKey(false);
+      return true;
+    }
+    if (event.logicalKey == LogicalKeyboardKey.audioVolumeDown) {
+      _onVolumeKey(true);
+      return true;
+    }
+    return false;
   }
 
   /// 设置里的「音量键翻页」变化时同步原生开关。
@@ -101,6 +119,7 @@ class _ReaderScreenState extends State<ReaderScreen> {
 
   @override
   void dispose() {
+    HardwareKeyboard.instance.removeHandler(_onHardwareKey);
     VolumeKeys.setEnabled(false);
     super.dispose();
   }

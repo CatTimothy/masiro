@@ -64,7 +64,12 @@ class ChapterContentScrollState extends State<ChapterContentScroll> {
       return;
     }
     final index = (ratio.clamp(0.0, 1.0) * (total - 1)).round();
-    itemScrollController.jumpTo(index: index, alignment: 0);
+    itemScrollController.scrollTo(
+      index: index,
+      alignment: 0,
+      duration: const Duration(milliseconds: 260),
+      curve: Curves.easeOut,
+    );
   }
 
   @override

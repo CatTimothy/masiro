@@ -2,6 +2,7 @@ package com.qingnovel.masiro
 
 import android.app.Activity
 import android.content.Intent
+import android.util.Log
 import android.view.KeyEvent
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
@@ -47,6 +48,7 @@ class MainActivity : FlutterActivity() {
             when (call.method) {
                 "setEnabled" -> {
                     volumeKeysEnabled = call.argument<Boolean>("enabled") ?: false
+                    Log.i("MasiroVolume", "setEnabled=$volumeKeysEnabled")
                     result.success(null)
                 }
                 else -> result.notImplemented()
@@ -175,6 +177,7 @@ class MainActivity : FlutterActivity() {
                 event.keyCode == KeyEvent.KEYCODE_VOLUME_DOWN
             if (isVolume) {
                 // 只在下按时触发一次，抬起也吞掉，避免系统调音量。
+                Log.i("MasiroVolume", "key=${event.keyCode} action=${event.action}")
                 if (event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0) {
                     val method =
                         if (event.keyCode == KeyEvent.KEYCODE_VOLUME_UP) "volumeUp"
