@@ -6,7 +6,9 @@ import 'package:masiro/misc/helper.dart';
 import 'package:masiro/misc/platform.dart';
 import 'package:masiro/misc/render.dart';
 import 'package:masiro/misc/router.dart';
+import 'package:masiro/di/get_it.dart';
 import 'package:masiro/ui/widgets/cached_image.dart';
+import 'package:logger/logger.dart';
 import 'package:scrollable_positioned_list/scrollable_positioned_list.dart';
 
 class ChapterContentScroll extends StatefulWidget {
@@ -58,6 +60,7 @@ class ChapterContentScrollState extends State<ChapterContentScroll> {
   late ScrollController listController = ScrollController();
   bool _ohosOffsetReady = false;
   double _lastEmittedProgress = -1;
+  int _lastLoggedElement = -1;
   late final ItemPositionsListener itemPositionsListener;
 
   late TextStyle style;
@@ -158,6 +161,11 @@ class ChapterContentScrollState extends State<ChapterContentScroll> {
       final offset = _ohosInitialOffset();
       listController.dispose();
       listController = ScrollController(initialScrollOffset: offset);
+      getIt<Logger>().i(
+        'reader-diag: ohos scroll init pos=$position(offsetWidget=${widget.position}) '
+        'elements=${widget.content.elements.length} initialOffset=$offset '
+        'fontSize=${widget.fontSize}',
+      );
     }
   }
 
@@ -216,6 +224,11 @@ class ChapterContentScrollState extends State<ChapterContentScroll> {
               return false;
             }
             if ((ratio - _lastEmittedProgress).abs() > 0.005) {
+              getIt<Logger>().i(
+                'reader-diag: progress pixels=${metrics.pixels.toStringAsFixed(1)} '
+                'max=${max.toStringAsFixed(1)} ratio=${ratio.toStringAsFixed(4)} '
+                'delta=$delta last=${_lastEmittedProgress.toStringAsFixed(4)}',
+              );
               _lastEmittedProgress = ratio;
               widget.onProgressChanged?.call(ratio);
             }
@@ -363,6 +376,13 @@ class ChapterContentScrollState extends State<ChapterContentScroll> {
 
     final elements = widget.content.elements;
     final elementIndex = firstVisibleItem.index;
+    if (elementIndex != _lastLoggedElement) {
+      _lastLoggedElement = elementIndex;
+      getIt<Logger>().i(
+        'reader-diag: visible element=$elementIndex/${elements.length - 1} '
+        'leading=${firstVisibleItem.itemLeadingEdge.toStringAsFixed(3)}',
+      );
+    }
     final firstVisibleItemContent = elements[elementIndex];
     final topOffset = firstVisibleItem.itemLeadingEdge * height;
 

@@ -426,10 +426,20 @@ class _ReaderScreenState extends State<ReaderScreen> {
     final chapterId = chapterDetail.chapterId;
     // 进入新章节时丢弃旧位置，使用章节加载时的初始位置。
     if (_lastPositionChapterId != chapterId) {
+      getIt<Logger>().i(
+        'reader-diag: chapter change old=${_lastPositionChapterId ?? '-'} '
+        'new=$chapterId, reset lastPosition (was $_lastPosition)',
+      );
       _lastPositionChapterId = chapterId;
       _lastPosition = null;
     }
     final position = _lastPosition ?? state.position;
+    getIt<Logger>().i(
+      'reader-diag: build content chapter=$chapterId '
+      'dir=${state.readerSettings.direction.name} '
+      'statePos=${state.position} lastPos=$_lastPosition -> use=$position '
+      'openAtEnd=${state.openAtEnd}',
+    );
 
     // 鸿蒙上出现过「请求成功但整页空白」的情况：内容元素为空时给出明确提示，
     // 而不是留一块白屏让人无法判断。
