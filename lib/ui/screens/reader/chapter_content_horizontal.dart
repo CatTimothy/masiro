@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
+
+import 'package:logger/logger.dart';
 import 'package:masiro/data/repository/model/chapter_detail.dart';
+import 'package:masiro/di/get_it.dart';
 import 'package:masiro/data/repository/model/read_position.dart';
 import 'package:masiro/data/repository/model/reader_direction.dart';
 import 'package:masiro/ui/screens/reader/chapter_paginator.dart';
@@ -112,6 +115,11 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal> {
       return;
     }
     _currentPage = _pageForPosition();
+    getIt<Logger>().i(
+      'reader pages: total=${_pages.length} openAtEnd=${widget.openAtEnd} '
+      'position(e=${widget.position.elementIndex}, '
+      'c=${widget.position.elementCharacterIndex}) -> page=$_currentPage',
+    );
     // +1 跳过首页的「上一章」哨兵页。
     _controller = PageController(initialPage: _currentPage + 1);
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -133,6 +141,7 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal> {
       return;
     }
     _currentPage = contentIndex;
+    getIt<Logger>().d('reader page changed: $contentIndex/${_pages.length}');
     final anchor = _pages[contentIndex].anchor;
     widget.onPositionChange(
       ReadPosition(

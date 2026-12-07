@@ -2,9 +2,11 @@ import 'package:easy_refresh/easy_refresh.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
+import 'package:logger/logger.dart';
 import 'package:masiro/bloc/screen/reader/reader_screen_bloc.dart';
 import 'package:masiro/bloc/screen/reader/reader_screen_event.dart';
 import 'package:masiro/bloc/screen/reader/reader_screen_state.dart';
+import 'package:masiro/di/get_it.dart';
 import 'package:masiro/misc/chapter.dart';
 import 'package:masiro/misc/context.dart';
 import 'package:masiro/misc/easy_refresh.dart';
@@ -195,6 +197,19 @@ class _ReaderScreenState extends State<ReaderScreen> {
             );
           },
         ),
+        Positioned(
+          left: 16,
+          right: 16,
+          bottom: isHudVisible
+              ? bottomBarHeight + MediaQuery.of(context).padding.bottom + 4
+              : MediaQuery.of(context).padding.bottom + 8,
+          child: _BottomInfoRow(
+            chapterTitle: chapterDetail.title,
+            current: _pageIndex,
+            total: _pageCount,
+            showPageNumbers: state.readerSettings.direction.isHorizontal,
+          ),
+        ),
         if (isHudVisible)
           Positioned(
             left: 12,
@@ -237,6 +252,11 @@ class _ReaderScreenState extends State<ReaderScreen> {
           .toast();
       return;
     }
+    getIt<Logger>().i(
+      'reader boundary: chapter=${state.chapterDetail.chapterId} -> '
+      '$targetId next=$next flags=(begin=$next, end=${!next}) '
+      'page=$_pageIndex/$_pageCount',
+    );
     _lastBoundaryAt = now;
     _lastReadChapterIdForPopResult = targetId;
     // 往后翻从新章开头开始，往前翻直接落到上一章末尾。
@@ -596,5 +616,59 @@ class _TicksPainter extends CustomPainter {
   @override
   bool shouldRepaint(covariant _TicksPainter oldDelegate) {
     return oldDelegate.ticks != ticks || oldDelegate.color != color;
+  }
+}
+
+
+/// 阅读区底部信息：左侧章节名，右侧页码与系统时间。
+class _BottomInfoRow extends StatelessWidget {
+  final String chapterTitle;
+  final int current;
+  final int total;
+  final bool showPageNumbers;
+
+  const _BottomInfoRow({
+    required this.chapterTitle,
+    required this.current,
+    required this.total,
+    required this.showPageNumbers,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final style = theme.textTheme.labelSmall?.copyWith(
+      color: theme.colorScheme.onSurface.withValues(alpha: 0.6),
+    );
+    return IgnorePointer(
+      child: Row(
+        children: [
+          Expanded(
+            child: Text(
+              chapterTitle,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: style,
+            ),
+          ),
+          const SizedBox(width: 12),
+          StreamBuilder<DateTime>(
+            stream: Stream<DateTime>.periodic(
+              const Duration(seconds: 30),
+              (_) => DateTime.now(),
+            ),
+            initialData: DateTime.now(),
+            builder: (context, snapshot) {
+              final now = snapshot.data ?? DateTime.now();
+              final clock = '${now.hour.toString().padLeft(2, '0')}:'
+                  '${now.minute.toString().padLeft(2, '0')}';
+              final pages =
+                  showPageNumbers && total > 0 ? '${current + 1}/$total  ' : '';
+              return Text('$pages$clock', style: style);
+            },
+          ),
+        ],
+      ),
+    );
   }
 }
