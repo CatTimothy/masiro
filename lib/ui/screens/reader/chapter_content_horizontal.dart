@@ -51,6 +51,25 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal> {
   bool _switching = false;
 
   @override
+  void didUpdateWidget(covariant ChapterContentHorizontal oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    // GlobalKey 会让 State 在章节切换时被复用：内容变了必须丢弃旧分页，
+    // 否则会拿上一章的页片段去截取新章节的文本（RangeError / 灰块）。
+    if (!identical(oldWidget.content, widget.content) ||
+        oldWidget.openAtEnd != widget.openAtEnd ||
+        oldWidget.position != widget.position) {
+      _controller?.dispose();
+      _controller = null;
+      _pages = const [];
+      _lastSize = null;
+      _lastPadding = null;
+      _lastFontSize = 0;
+      _currentPage = 0;
+      _switching = false;
+    }
+  }
+
+  @override
   void dispose() {
     _controller?.dispose();
     super.dispose();
@@ -223,7 +242,7 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal> {
             elements: widget.content.elements,
             style: style,
             width: contentWidth,
-            height: contentHeight - 6,
+            height: contentHeight - 28,
           );
           if (_pages.isEmpty) {
             _pages = const [
@@ -315,10 +334,8 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal> {
     if (element is! TextContent) {
       return const SizedBox.shrink();
     }
-    final text = element.text.substring(
-      fragment.start.clamp(0, element.text.length),
-      fragment.end.clamp(0, element.text.length),
-    );
-    return Text(text, style: style);
+    final start = fragment.start.clamp(0, element.text.length);
+    final end = fragment.end.clamp(start, element.text.length);
+    return Text(element.text.substring(start, end), style: style);
   }
 }

@@ -150,9 +150,16 @@ class _ReaderScreenState extends State<ReaderScreen> {
           isVisible: isHudVisible,
           prevChapterId: prevChapter?.id,
           nextChapterId: nextChapter?.id,
-          onNavigateTo: (chapterId) {
-            _lastReadChapterIdForPopResult = chapterId;
-            bloc.add(ReaderScreenChapterNavigated(chapterId: chapterId));
+          onNavigateTo: (targetId) {
+            _lastReadChapterIdForPopResult = targetId;
+            final isNext = nextChapter?.id == targetId;
+            bloc.add(
+              ReaderScreenChapterNavigated(
+                chapterId: targetId,
+                startAtBeginning: isNext,
+                startAtEnd: !isNext,
+              ),
+            );
           },
           onSettingsClicked: () {
             showModalBottomSheet<void>(
@@ -303,7 +310,7 @@ class _ReaderScreenState extends State<ReaderScreen> {
       padding: EdgeInsets.symmetric(
         horizontal: state.readerSettings.horizontalMargin +
             (isDesktop ? 100 : 0),
-        vertical: state.readerSettings.verticalMargin + kToolbarHeight,
+        vertical: state.readerSettings.verticalMargin + kToolbarHeight + 20,
       ),
       position: state.position,
       onPositionChange: (position) =>
