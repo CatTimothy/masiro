@@ -453,17 +453,18 @@ class _ReaderScreenState extends State<ReaderScreen> {
     var position = _lastPosition ?? state.position;
     var centerOnPosition = false;
     final directionName = state.readerSettings.direction.name;
-    if (_lastDirectionName != null && _lastDirectionName != directionName) {
+    final previousDirection = _lastDirectionName;
+    if (previousDirection != null && previousDirection != directionName) {
       _restoreToken++;
       // 同一位置来回切模式时，直接回到「上次离开该模式时」的位置，
       // 不要用另一个模式的中间位置再算一遍（会越切越偏）。
       // 没有真正移动过（位置只差一两个元素）时保留上次记下的位置，
       // 避免来回切模式被「重排后的微小偏移」累积带偏。
       final live = _lastPosition ?? state.position;
-      final cachedOld = _modePositions[_lastDirectionName];
+      final cachedOld = _modePositions[previousDirection];
       if (cachedOld == null ||
           (cachedOld.elementIndex - live.elementIndex).abs() > 2) {
-        _modePositions[_lastDirectionName] = live;
+        _modePositions[previousDirection] = live;
       }
       final saved = _modePositions[directionName];
       if (saved != null) {
@@ -472,10 +473,10 @@ class _ReaderScreenState extends State<ReaderScreen> {
       // 上下 → 左右：把当前（视口中间的）位置做锚点居中排版，
       // 保证屏幕上正在读的那句话落在页面中间。
       // 如果是回到上次离开左右时的位置（saved），它本来就是页首，不用再居中。
-      centerOnPosition = _lastDirectionName == 'vertical' && saved == null;
+      centerOnPosition = previousDirection == 'vertical' && saved == null;
       getIt<Logger>().i(
         'reader-diag: direction changed '
-        '$_lastDirectionName -> $directionName, restoreToken=$_restoreToken '
+        '$previousDirection -> $directionName, restoreToken=$_restoreToken '
         'center=$centerOnPosition saved=${_modePositions[directionName] != null}',
       );
     }
