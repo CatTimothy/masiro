@@ -3,7 +3,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
-import 'package:share_plus/share_plus.dart';
 import 'package:logger/logger.dart';
 import 'package:masiro/bloc/screen/reader/reader_screen_bloc.dart';
 import 'package:masiro/bloc/screen/reader/reader_screen_event.dart';
@@ -28,6 +27,7 @@ import 'package:masiro/ui/screens/reader/reader_progress.dart';
 import 'package:masiro/ui/screens/reader/settings_sheet.dart';
 import 'package:masiro/ui/screens/reader/top_bar.dart';
 import 'package:masiro/ui/widgets/error_message.dart';
+import 'package:share_plus/share_plus.dart';
 
 const _filesChannel = MethodChannel('com.qingnovel.masiro/files');
 
