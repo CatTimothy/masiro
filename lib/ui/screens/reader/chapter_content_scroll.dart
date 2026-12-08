@@ -179,11 +179,7 @@ class ChapterContentScrollState extends State<ChapterContentScroll> {
   }
 
   /// 当前屏幕顶端所在的元素（顶部已滚过的最后一个元素）。
-  ({int index, double offset})? _firstVisibleElement() {
-    if (!listController.hasClients) {
-      return null;
-    }
-    final pixels = listController.position.pixels;
+  ({int index, double offset})? _firstVisibleElement(double pixels) {
     ({int index, double offset})? above;
     ({int index, double offset})? below;
     for (final index in _elementKeys.keys) {
@@ -240,7 +236,10 @@ class ChapterContentScrollState extends State<ChapterContentScroll> {
 
   /// 用实测位置反推当前阅读位置；元素都没建出来时返回 null。
   ({int index, int? charIndex})? _measuredPosition(double pixels) {
-    final first = _firstVisibleElement();
+    if (!listController.hasClients) {
+      return null;
+    }
+    final first = _firstVisibleElement(pixels);
     if (first == null) {
       return null;
     }
@@ -473,7 +472,11 @@ class ChapterContentScrollState extends State<ChapterContentScroll> {
         'initialOffset=${offset.toStringAsFixed(1)} fontSize=${widget.fontSize}',
       );
       // 估算只当起点：等元素建出来后用实测位置校正。
-      _alignToPosition(widget.position, 3);
+      // 位置自带像素偏移（从上下模式离开时记下的）就按像素还原，
+      // 不要再按字符对齐，否则会被估算误差拉偏几十像素。
+      if (widget.position.elementTopOffset <= 0) {
+        _alignToPosition(widget.position, 3);
+      }
     }
   }
 
