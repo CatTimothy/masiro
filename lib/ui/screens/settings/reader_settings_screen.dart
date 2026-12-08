@@ -22,6 +22,7 @@ class _ReaderSettingsScreenState extends State<ReaderSettingsScreen> {
   final PreferencesRepository _prefs = PreferencesRepository();
 
   int _fontSize = defaultFontSize;
+  bool _fontSizeLoaded = false;
   ReaderDirection _direction = ReaderDirection.vertical;
   bool _autoNextChapter = true;
   double _marginH = 20;
@@ -54,7 +55,10 @@ class _ReaderSettingsScreenState extends State<ReaderSettingsScreen> {
     final config =
         await getIt<AppConfigurationRepository>().getAppConfiguration();
     if (mounted) {
-      setState(() => _fontSize = config.fontSize);
+      setState(() {
+        _fontSize = config.fontSize;
+        _fontSizeLoaded = true;
+      });
     }
   }
 
@@ -83,7 +87,19 @@ class _ReaderSettingsScreenState extends State<ReaderSettingsScreen> {
               children: [
                 Text(localizations.fontSize),
                 Expanded(
-                  child: Slider(
+                  // 字号存在数据库里，读完再显示滑块，避免先跳到最小值再回弹
+                  child: !_fontSizeLoaded
+                      ? const SizedBox(
+                          height: 48,
+                          child: Center(
+                            child: SizedBox(
+                              width: 16,
+                              height: 16,
+                              child: CircularProgressIndicator(strokeWidth: 2),
+                            ),
+                          ),
+                        )
+                      : Slider(
                     value: _fontSize.toDouble(),
                     min: 12,
                     max: 32,
