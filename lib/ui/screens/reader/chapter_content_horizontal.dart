@@ -71,7 +71,9 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal> {
   /// 重排后仍落在包含它的那一页，避免整页内容往后跳。
   ReadPosition? _pendingAnchor;
 
-  /// 上次排版用的内容宽度 / 页高（重排前用它算「中间那一行」）。
+  /// 上次排版用的样式 / 内容宽度 / 页高：
+  /// 重排前要用**旧**的参数去量旧页面，才能算准「中间那一行」。
+  TextStyle? _lastStyle;
   double? _lastContentWidth;
   double? _lastPageHeight;
   DateTime? _lastBoundaryAt;
@@ -91,16 +93,14 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal> {
           oldWidget.openAtEnd == widget.openAtEnd &&
           oldWidget.restoreToken == widget.restoreToken;
       final anchor =
-          layoutOnly && _pages.isNotEmpty && _currentPage < _pages.length
-              ? _middleOfPage(
-                  _pages[_currentPage],
-                  DefaultTextStyle.of(context).style.copyWith(
-                    fontSize: widget.fontSize.toDouble(),
-                  ),
-                  _lastContentWidth ?? 0,
-                  _lastPageHeight ?? 0,
-                )
-              : null;
+              layoutOnly && _pages.isNotEmpty && _currentPage < _pages.length
+          ? _middleOfPage(
+              _pages[_currentPage],
+              _lastStyle ?? DefaultTextStyle.of(context).style,
+              _lastContentWidth ?? 0,
+              _lastPageHeight ?? 0,
+            )
+          : null;
       _controller?.dispose();
       _controller = null;
       _pages = const [];
@@ -373,15 +373,18 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal> {
             _lastSize != size ||
             _lastFontSize != widget.fontSize.toDouble() ||
             _lastPadding != padding) {
+          // 旧页面是按**上一次**的样式/宽度/页高排的，必须用旧参数去量，
+          // 否则旋转（宽高都变）时算出来的「中间那一行」是错的。
           final anchor = _pages.isNotEmpty && _currentPage < _pages.length
               ? _middleOfPage(
                   _pages[_currentPage],
-                  style,
-                  contentWidth,
-                  contentHeight - 28,
+                  _lastStyle ?? style,
+                  _lastContentWidth ?? contentWidth,
+                  _lastPageHeight ?? contentHeight - 28,
                 )
               : (_pendingAnchor ??
                   (widget.centerOnPosition ? widget.position : null));
+          _lastStyle = style;
           _lastContentWidth = contentWidth;
           _lastPageHeight = contentHeight - 28;
           _lastSize = size;

@@ -328,6 +328,52 @@ class ChapterContentScrollState extends State<ChapterContentScroll> {
     return offset < 0 ? 0 : offset;
   }
 
+  /// 当前视口正中那一行对应的位置（取不到时返回 null）。
+  ReadPosition? _currentMiddlePosition() {
+    if (isOhos) {
+      if (!listController.hasClients) {
+        return null;
+      }
+      final pixels = listController.position.pixels +
+          listController.position.viewportDimension / 2;
+      final loc = _measuredPosition(pixels);
+      if (loc == null) {
+        return null;
+      }
+      return ReadPosition(
+        elementIndex: loc.index,
+        elementTopOffset: 0,
+        elementCharacterIndex: loc.charIndex,
+      );
+    }
+    return _lastReportedPosition;
+  }
+
+  /// 非鸿蒙（ScrollablePositionedList）：把 [position] 那一行放到视口正中。
+  void _alignPositionedListToMiddle(ReadPosition position) {
+    if (!itemScrollController.isAttached) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) {
+          _alignPositionedListToMiddle(position);
+        }
+      });
+      return;
+    }
+    final viewport = MediaQuery.sizeOf(context).height;
+    if (viewport <= 0) {
+      return;
+    }
+    final index = position.elementIndex
+        .clamp(0, widget.content.elements.length - 1);
+    final dy = _offsetWithinElement(index, position.elementCharacterIndex ?? 0);
+    final alignment = (viewport / 2 - dy) / viewport;
+    itemScrollController.jumpTo(index: index, alignment: alignment);
+    getIt<Logger>().i(
+      'reader-diag: positioned list rotate align e=$index '
+      'c=${position.elementCharacterIndex} alignment=${alignment.toStringAsFixed(3)}',
+    );
+  }
+
   /// 跳到 [position] 指向的元素，再用实测位置校正（图片高度不确定，估算只能当起点）。
   void _alignToPosition(
     ReadPosition position,
@@ -438,10 +484,17 @@ class ChapterContentScrollState extends State<ChapterContentScroll> {
     final sizeChanged =
         _lastViewportSize != null && _lastViewportSize != viewportSize;
     _lastViewportSize = viewportSize;
-    if (isOhos && sizeChanged) {
+    if (sizeChanged) {
       // 旋转/分屏：宽度变了，同一像素偏移对应不同的内容。
-      // 按最近上报的“视口中间那一行”重新对齐到中间，位置才不会跳。
-      _alignToPosition(_lastReportedPosition ?? widget.position, 2, center: true);
+      // 取「视口中间那一行」重新对齐到中间，内容才不会跳走。
+      final middle = _currentMiddlePosition() ??
+          _lastReportedPosition ??
+          widget.position;
+      if (isOhos) {
+        _alignToPosition(middle, 2, center: true);
+      } else {
+        _alignPositionedListToMiddle(middle);
+      }
     }
     // 鸿蒙 ListView 需要初始偏移：在 style 就绪后计算一次，
     // 否则切换阅读方向会从本章第一行开始。
