@@ -83,6 +83,19 @@ List<ReaderPage> paginateChapter({
   if (anchorIndex == null) {
     return _packForward(blocks, 0, height);
   }
+  if (alignToStart) {
+    // 旋转/换字号：从锚点字符处切一行，保证新页第一行从同一个字开始。
+    final block = blocks[anchorIndex];
+    if (block.start < centerOn.charIndex) {
+      blocks[anchorIndex] = _Block(
+        kind: block.kind,
+        elementIndex: block.elementIndex,
+        start: centerOn.charIndex,
+        end: block.end,
+        height: block.height,
+      );
+    }
+  }
   // alignToStart：锚点就是这一页的第一行（旋转/换字号时保证页首不变）。
   // 否则从锚点往前退半页，让锚点落在页面中间。
   var startIndex = anchorIndex;
@@ -172,6 +185,7 @@ void _addTextBlocks(
     );
     y += metric.height;
   }
+  final firstBlock = blocks.length;
   for (var line = 0; line < metrics.length; line++) {
     final start = lineStartChars[line];
     final end = line + 1 < lineStartChars.length
@@ -185,6 +199,56 @@ void _addTextBlocks(
         end: end,
         height: metrics[line].height,
       ),
+    );
+  }
+  if (element is TextContent && element.notes.isNotEmpty) {
+    _mergeRubyLines(blocks, index, element.notes, firstBlock);
+  }
+}
+
+/// 注音（ruby）不能被分页切开：被注音文字跨行时，把这几行合成一个块，
+/// 保证「文字 + 上方标注」总在同一页里。
+void _mergeRubyLines(
+  List<_Block> blocks,
+  int elementIndex,
+  List<RubyNote> notes,
+  int firstBlock,
+) {
+  for (final note in notes) {
+    var first = -1;
+    var last = -1;
+    for (var i = firstBlock; i < blocks.length; i++) {
+      final block = blocks[i];
+      if (block.elementIndex != elementIndex) {
+        continue;
+      }
+      if (block.end <= note.start || block.start >= note.end) {
+        continue;
+      }
+      if (first < 0) {
+        first = i;
+      }
+      last = i;
+    }
+    if (first < 0 || last <= first) {
+      continue;
+    }
+    var height = 0.0;
+    for (var i = first; i <= last; i++) {
+      height += blocks[i].height;
+    }
+    blocks.replaceRange(
+      first,
+      last + 1,
+      [
+        _Block(
+          kind: _BlockKind.text,
+          elementIndex: elementIndex,
+          start: blocks[first].start,
+          end: blocks[last].end,
+          height: height,
+        ),
+      ],
     );
   }
 }

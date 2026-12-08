@@ -174,6 +174,67 @@ void main() {
     expect(page.fragments.length, greaterThan(fragmentIndex + 1));
   });
 
+  test('alignToStart：新页第一行从锚点字符开始（横竖屏页首不变）', () {
+    final elements = <ChapterContentElement>[
+      for (var i = 0; i < 40; i++)
+        TextContent(text: '第 $i 段，内容内容内容内容内容内容内容内容内容。'),
+    ];
+
+    final pages = paginateChapter(
+      elements: elements,
+      style: _style,
+      width: 320,
+      height: 480,
+      centerOn: (elementIndex: 20, charIndex: 5),
+      alignToStart: true,
+    );
+
+    final pageIndex = pages.indexWhere(
+      (page) => page.fragments.any(
+        (f) => f.elementIndex == 20 && f.start <= 5 && f.end > 5,
+      ),
+    );
+    expect(pageIndex, greaterThanOrEqualTo(0));
+    final page = pages[pageIndex];
+    expect(page.fragments.first.elementIndex, 20);
+    expect(page.fragments.first.start, 5);
+  });
+
+  test('注音不会被分页切开（跨行的注音整段留在同一页）', () {
+    final text = '${'前文' * 40}${'被注音的文字' * 8}${'后文' * 40}';
+    final note = RubyNote(
+      start: 80,
+      end: 80 + 6 * 8,
+      note: 'Annotation',
+    );
+    final elements = <ChapterContentElement>[
+      TextContent(text: text, notes: [note]),
+    ];
+
+    final pages = paginateChapter(
+      elements: elements,
+      style: _style,
+      width: 200,
+      height: 60,
+    );
+
+    expect(_flattenText(pages, elements), text);
+    var fullNotePages = 0;
+    for (final page in pages) {
+      for (final fragment in page.fragments) {
+        final overlaps = fragment.start < note.end && fragment.end > note.start;
+        if (!overlaps) {
+          continue;
+        }
+        // 要么完整包含注音，要么完全不相交
+        expect(fragment.start <= note.start, isTrue);
+        expect(fragment.end >= note.end, isTrue);
+        fullNotePages++;
+      }
+    }
+    expect(fullNotePages, greaterThan(0));
+  });
+
   test('centerOn 在章首时退化为普通分页', () {
     final elements = <ChapterContentElement>[
       for (var i = 0; i < 10; i++) TextContent(text: '第 $i 段。'),
