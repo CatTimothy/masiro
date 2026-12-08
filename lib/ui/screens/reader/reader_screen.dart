@@ -463,7 +463,7 @@ class _ReaderScreenState extends State<ReaderScreen> {
   ) {
     final bloc = context.read<ReaderScreenBloc>();
     final chapterDetail = state.chapterDetail;
-    final content = _contentWithIndent(
+    final readerContent = _contentWithIndent(
       chapterDetail.content,
       state.readerSettings.firstLineIndent,
     );
@@ -536,7 +536,7 @@ class _ReaderScreenState extends State<ReaderScreen> {
 
     // 鸿蒙上出现过「请求成功但整页空白」的情况：内容元素为空时给出明确提示，
     // 而不是留一块白屏让人无法判断。
-    final hasContent = content.elements.isNotEmpty;
+    final hasContent = readerContent.elements.isNotEmpty;
     if (loadingStatus.isLoading() && !hasContent) {
       return const Center(
         child: SizedBox(
@@ -563,7 +563,7 @@ class _ReaderScreenState extends State<ReaderScreen> {
         }
       },
       fontSize: fontSize,
-      content: content,
+      content: readerContent,
       padding: EdgeInsets.symmetric(
         horizontal: state.readerSettings.horizontalMargin +
             (isDesktop ? 100 : 0),
@@ -603,7 +603,7 @@ class _ReaderScreenState extends State<ReaderScreen> {
         showOriginalBlank: state.readerSettings.showOriginalBlank,
         centerOnPosition: centerOnPosition,
         fontSize: fontSize,
-        content: content,
+        content: readerContent,
         direction: direction,
         padding: EdgeInsets.symmetric(
           horizontal: state.readerSettings.horizontalMargin,
