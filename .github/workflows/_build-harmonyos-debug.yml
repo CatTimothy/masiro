@@ -91,6 +91,10 @@ jobs:
             ohos/entry/src/main/resources/zh_TW/element/string.json
           sed -i 's#"value": "masiro"#"value": "masiro test"#' \
             ohos/entry/src/main/resources/en_US/element/string.json
+          # 调试包换图标（绿色主题）
+          cp assets/icon/debug_icon.png ohos/AppScope/resources/base/media/icon_default.png
+          cp assets/icon/debug_icon.png ohos/entry/src/main/resources/base/media/icon_default.png
+          cp assets/icon/debug_icon.png ohos/AppScope/resources/base/media/app_icon.png
           grep -h -A1 "app_name\|EntryAbility_label" \
             ohos/AppScope/resources/*/element/string.json \
             ohos/entry/src/main/resources/*/element/string.json | head -30

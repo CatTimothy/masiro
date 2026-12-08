@@ -4,6 +4,7 @@ import 'package:logger/logger.dart';
 import 'package:masiro/data/network/home_sections_parser.dart';
 import 'package:masiro/data/network/masiro_api.dart';
 import 'package:masiro/data/network/novel_filter_parser.dart';
+import 'package:masiro/data/network/response/paged_novel_response.dart';
 import 'package:masiro/data/network/response/recent_updates_response.dart';
 import 'package:masiro/data/repository/adapter/chapter_detail_response_adapter.dart';
 import 'package:masiro/data/repository/adapter/comment_response_adapter.dart';
@@ -29,9 +30,10 @@ class MasiroRepository {
       page: 1,
       keyword: keyword,
     );
+    _logNovelKeysOnce();
     final total = firstPage.pages;
     if (total == 1) {
-      return firstPage.novels.map(novelResponseToNovel).toList();
+      return _filterR17(firstPage.novels.map(novelResponseToNovel).toList());
     }
 
     // Fetch all pages if the total number is more than one.
@@ -44,7 +46,32 @@ class MasiroRepository {
       allNovels.addAll(nextPage.novels.map(novelResponseToNovel));
     }
 
-    return allNovels;
+    return _filterR17(allNovels);
+  }
+
+  /// 第一次拉到列表时把原始字段名写进日志，便于确认 r17 的真实字段。
+  void _logNovelKeysOnce() {
+    if (_novelKeysLogged) {
+      return;
+    }
+    _novelKeysLogged = true;
+    final keys = NovelResponse.lastRawKeys;
+    if (keys != null) {
+      getIt<Logger>().i(
+        'novel json keys=${keys.join(',')} r17Raw=${NovelResponse.lastRawR17}',
+      );
+    }
+  }
+
+  static bool _novelKeysLogged = false;
+
+  /// 设置里开启「屏蔽 R17」时把 R17 作品过滤掉。
+  List<Novel> _filterR17(List<Novel> novels) {
+    if (!PreferencesRepository().hideR17) {
+      return novels;
+    }
+    final filtered = novels.where((novel) => !novel.r17).toList();
+    return filtered;
   }
 
   Future<NovelDetail> getNovelDetail(int novelId) async {
@@ -99,7 +126,8 @@ class MasiroRepository {
       order: order,
       tags: tags,
     );
-    final novels = response.novels.map(novelResponseToNovel).toList();
+    _logNovelKeysOnce();
+    final novels = _filterR17(response.novels.map(novelResponseToNovel).toList());
     return PagedData<Novel>(
       data: novels,
       page: int.parse(response.page),

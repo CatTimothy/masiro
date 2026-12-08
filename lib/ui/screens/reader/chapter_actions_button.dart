@@ -27,19 +27,21 @@ class _ChapterActionsButtonState extends State<ChapterActionsButton> {
   static const double _buttonSize = 48;
   static const double _gap = 10;
 
-  /// 相对屏幕的归一化位置（按钮左上角）；null 表示没拖过，用右下角默认。
+  /// 默认高度：按钮中心在屏幕高度的这个比例处。
+  static const double _defaultCenterRatio = 0.74;
+
+  /// 默认离右边的距离。
+  static const double _edgeMargin = 20;
+
+  /// 相对屏幕的归一化位置（按钮左上角）；null 表示没拖过。
   double? _x;
   double? _y;
   bool _expanded = false;
 
-  /// 默认离右边、下边的距离。
-  static const double _edgeMargin = 20;
-
   @override
   void initState() {
     super.initState();
-    // 位置带版本号：旧版本写的过时默认位置会被忽略；用户拖过的任何位置
-    // （包括恰好和旧默认一样）都会正常恢复。
+    // 位置带版本号：旧版本写的过时默认位置会被忽略。
     final saved = PreferencesRepository().chapterActionsPosition;
     if (saved != null) {
       _x = saved.x;
@@ -47,44 +49,38 @@ class _ChapterActionsButtonState extends State<ChapterActionsButton> {
     }
   }
 
+  double get _itemsHeight => 3 * (_buttonSize + _gap);
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final count = widget.likeCount;
     return LayoutBuilder(
       builder: (context, constraints) {
         final width = constraints.maxWidth;
         final height = constraints.maxHeight;
-        const expandedHeight = 3 * (_buttonSize + _gap);
         final spanX = (width - _buttonSize).clamp(1.0, double.infinity);
         final spanY = (height - _buttonSize).clamp(1.0, double.infinity);
-
-        // 按钮收起时的位置（默认贴右下角，留出边距）
-        final buttonLeft = _x == null
+        final left = _x == null
             ? (width - _buttonSize - _edgeMargin)
                 .clamp(0.0, width - _buttonSize)
             : (_x! * spanX).clamp(0.0, width - _buttonSize);
         final buttonTop = _y == null
-            ? (height - _buttonSize - _edgeMargin)
+            ? (height * _defaultCenterRatio - _buttonSize / 2)
                 .clamp(0.0, height - _buttonSize)
             : (_y! * spanY).clamp(0.0, height - _buttonSize);
 
         return Stack(
           clipBehavior: Clip.none,
           children: [
-            AnimatedPositioned(
-              duration: const Duration(milliseconds: 180),
-              curve: Curves.easeOut,
-              left: buttonLeft,
-              // 以按钮为基准向上长：整体高度变大时，把 top 往上挪，
-              // 按钮本身位置不变，展开的三个功能出现在按钮上方。
-              top: buttonTop - (_expanded ? expandedHeight : 0),
+            Positioned(
+              left: left,
+              // 上方固定预留展开区：展开时按钮不动，只有三个功能出现。
+              top: buttonTop - _itemsHeight,
               child: GestureDetector(
                 behavior: HitTestBehavior.opaque,
                 onPanUpdate: (details) {
                   setState(() {
-                    _x = ((buttonLeft + details.delta.dx) / spanX)
-                        .clamp(0.0, 1.0);
+                    _x = ((left + details.delta.dx) / spanX).clamp(0.0, 1.0);
                     _y = ((buttonTop + details.delta.dy) / spanY)
                         .clamp(0.0, 1.0);
                   });
@@ -93,67 +89,53 @@ class _ChapterActionsButtonState extends State<ChapterActionsButton> {
                   final x = _x;
                   final y = _y;
                   if (x != null && y != null) {
-                    PreferencesRepository()
-                        .setChapterActionsPosition(x, y);
+                    PreferencesRepository().setChapterActionsPosition(x, y);
                   }
                 },
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.end,
                   children: [
-                    if (_expanded) ...[
-                      _action(
-                        theme: theme,
-                        icon: Icons.thumb_up_alt_rounded,
-                        label: count == null ? null : '$count',
-                        onTap: () {
-                          setState(() => _expanded = false);
-                          widget.onLike();
-                        },
-                      ),
-                      const SizedBox(height: _gap),
-                      _action(
-                        theme: theme,
-                        icon: Icons.share_rounded,
-                        label: '分享',
-                        onTap: () {
-                          setState(() => _expanded = false);
-                          widget.onShare();
-                        },
-                      ),
-                      const SizedBox(height: _gap),
-                      _action(
-                        theme: theme,
-                        icon: Icons.favorite_rounded,
-                        label: '打赏',
-                        onTap: () {
-                          setState(() => _expanded = false);
-                          widget.onReward();
-                        },
-                      ),
-                      const SizedBox(height: _gap),
-                    ],
-                    Material(
-                      color: theme.colorScheme.primaryContainer,
-                      shape: const CircleBorder(),
-                      elevation: 3,
-                      child: InkWell(
-                        customBorder: const CircleBorder(),
-                        onTap: () => setState(() => _expanded = !_expanded),
-                        child: SizedBox(
-                          width: _buttonSize,
-                          height: _buttonSize,
-                          child: AnimatedRotation(
-                            turns: _expanded ? 0.125 : 0,
-                            duration: const Duration(milliseconds: 180),
-                            child: Icon(
-                              Icons.add_rounded,
-                              color: theme.colorScheme.onPrimaryContainer,
+                    SizedBox(
+                      height: _itemsHeight,
+                      child: Align(
+                        alignment: Alignment.bottomRight,
+                        child: AnimatedOpacity(
+                          opacity: _expanded ? 1 : 0,
+                          duration: const Duration(milliseconds: 160),
+                          child: IgnorePointer(
+                            ignoring: !_expanded,
+                            child: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              crossAxisAlignment: CrossAxisAlignment.end,
+                              children: [
+                                _action(
+                                  theme: theme,
+                                  icon: Icons.thumb_up_alt_rounded,
+                                  label: widget.likeCount?.toString(),
+                                  onTap: _onAction(widget.onLike),
+                                ),
+                                const SizedBox(height: _gap),
+                                _action(
+                                  theme: theme,
+                                  icon: Icons.share_rounded,
+                                  label: '分享',
+                                  onTap: _onAction(widget.onShare),
+                                ),
+                                const SizedBox(height: _gap),
+                                _action(
+                                  theme: theme,
+                                  icon: Icons.favorite_rounded,
+                                  label: '打赏',
+                                  onTap: _onAction(widget.onReward),
+                                ),
+                              ],
                             ),
                           ),
                         ),
                       ),
                     ),
+                    _mainButton(theme),
                   ],
                 ),
               ),
@@ -161,6 +143,37 @@ class _ChapterActionsButtonState extends State<ChapterActionsButton> {
           ],
         );
       },
+    );
+  }
+
+  VoidCallback _onAction(VoidCallback action) {
+    return () {
+      setState(() => _expanded = false);
+      action();
+    };
+  }
+
+  Widget _mainButton(ThemeData theme) {
+    return Material(
+      color: theme.colorScheme.primaryContainer,
+      shape: const CircleBorder(),
+      elevation: 3,
+      child: InkWell(
+        customBorder: const CircleBorder(),
+        onTap: () => setState(() => _expanded = !_expanded),
+        child: SizedBox(
+          width: _buttonSize,
+          height: _buttonSize,
+          child: AnimatedRotation(
+            turns: _expanded ? 0.125 : 0,
+            duration: const Duration(milliseconds: 180),
+            child: Icon(
+              Icons.add_rounded,
+              color: theme.colorScheme.onPrimaryContainer,
+            ),
+          ),
+        ),
+      ),
     );
   }
 

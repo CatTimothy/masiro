@@ -321,6 +321,12 @@ class AppLocalizationsZh extends AppLocalizations {
   String get readerSettings => '阅读设置';
 
   @override
+  String get settingsHideR17 => '屏蔽 R17 作品';
+
+  @override
+  String get settingsHideR17Hint => '列表里不显示带 R17 标签的作品';
+
+  @override
   String get readerShowChapterActions => '阅读页悬浮按钮';
 
   @override

@@ -133,6 +133,15 @@ class PreferencesRepository {
     await _prefs.setBool(_firstLineIndentKey, value);
   }
 
+  static const _hideR17Key = 'hide_r17';
+
+  /// 屏蔽 R17 作品：默认开启。
+  bool get hideR17 => _prefs.getBool(_hideR17Key) ?? true;
+
+  Future<void> setHideR17(bool value) async {
+    await _prefs.setBool(_hideR17Key, value);
+  }
+
   static const _showChapterActionsKey = 'reader_chapter_actions';
   static const _allowTextSelectionKey = 'reader_text_selection';
   static const _chapterActionsXKey = 'reader_chapter_actions_x';

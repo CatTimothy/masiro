@@ -30,6 +30,10 @@ class PagedNovelResponse {
 }
 
 class NovelResponse {
+  /// 调试用：第一次解析时记录原始 JSON 的字段名，方便确认 r17 的真实字段。
+  static List<String>? lastRawKeys;
+  static Object? lastRawR17;
+
   int id;
   String title;
   String brief;
@@ -39,6 +43,9 @@ class NovelResponse {
   String? newUpTime;
   String? newUpContent;
   int lvLimit;
+
+  /// 站点对 R17 作品的标记（字段名待确认，多个候选都试一遍）。
+  bool r17;
 
   NovelResponse({
     required this.id,
@@ -50,11 +57,21 @@ class NovelResponse {
     required this.newUpTime,
     required this.newUpContent,
     required this.lvLimit,
+    required this.r17,
   });
 
   factory NovelResponse.fromJson(Map<String, dynamic> json) {
     final rawLvLimit = json['lv_limit'];
     final lvLimit = rawLvLimit is String ? int.parse(rawLvLimit) : rawLvLimit;
+    final rawR17 = json['r17'] ?? json['is_r17'] ?? json['r18'] ?? json['is_r18'];
+    if (lastRawKeys == null) {
+      lastRawKeys = json.keys.map((e) => e.toString()).toList();
+      lastRawR17 = rawR17;
+    }
+    final r17 = rawR17 == 1 ||
+        rawR17 == '1' ||
+        rawR17 == true ||
+        rawR17 == 'true';
     return NovelResponse(
       id: json['id'],
       title: json['title'],
@@ -65,6 +82,7 @@ class NovelResponse {
       newUpTime: json['new_up_time'],
       newUpContent: json['new_up_content'],
       lvLimit: lvLimit,
+      r17: r17,
     );
   }
 }

@@ -326,6 +326,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get readerSettings => 'Reading settings';
 
   @override
+  String get settingsHideR17 => 'Hide R17 works';
+
+  @override
+  String get settingsHideR17Hint => 'Hide novels tagged R17 from lists';
+
+  @override
   String get readerShowChapterActions => 'Floating reader actions';
 
   @override

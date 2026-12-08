@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
+import 'package:share_plus/share_plus.dart';
 import 'package:logger/logger.dart';
 import 'package:masiro/bloc/screen/reader/reader_screen_bloc.dart';
 import 'package:masiro/bloc/screen/reader/reader_screen_event.dart';
@@ -27,6 +28,8 @@ import 'package:masiro/ui/screens/reader/reader_progress.dart';
 import 'package:masiro/ui/screens/reader/settings_sheet.dart';
 import 'package:masiro/ui/screens/reader/top_bar.dart';
 import 'package:masiro/ui/widgets/error_message.dart';
+
+const _filesChannel = MethodChannel('com.qingnovel.masiro/files');
 
 class ReaderScreen extends StatefulWidget {
   final int novelId;
@@ -757,34 +760,113 @@ class _ReaderScreenState extends State<ReaderScreen> {
     String action,
   ) {
     final url = 'https://masiro.me/admin/novelReading?cid=${detail.chapterId}';
-    final script = action == 'like'
-        ? "document.querySelector('.do-thumbs-up2')?.click();"
-        : "document.querySelector('.btn-heart')?.click();";
+    final selector =
+        action == 'like' ? '.do-thumbs-up2' : '.btn-heart';
+    final script = _chapterActionScript(selector, action);
     context.push(
       RoutePath.webView,
       extra: {
         'url': url,
         'title': action == 'like' ? '点赞' : '打赏',
         'script': script,
+        'channel': 'MasiroDiag',
         'popAfterScript': action == 'like',
       },
     );
   }
 
-  /// 分享：复制章节短链（站内 `https://masi.ro/c<id>`）。
+  /// 站内操作的注入脚本：记录网络请求、等元素出现后点击、回报结果。
+  String _chapterActionScript(String selector, String action) {
+    return '''
+(function () {
+  try {
+    if (!window.__masiroHooked) {
+      window.__masiroHooked = true;
+      function log(s) { try { MasiroDiag.postMessage(s); } catch (e) {} }
+      var of = window.fetch;
+      if (of) {
+        window.fetch = function (input, init) {
+          try {
+            log('fetch ' + (init && init.method || 'GET') + ' ' +
+                (typeof input === 'string' ? input : (input && input.url)));
+            if (init && init.body) log('fetch-body ' + init.body);
+          } catch (e) {}
+          return of.apply(this, arguments);
+        };
+      }
+      var oo = XMLHttpRequest.prototype.open;
+      XMLHttpRequest.prototype.open = function (method, url) {
+        try { log('xhr ' + method + ' ' + url); } catch (e) {}
+        return oo.apply(this, arguments);
+      };
+      var os = XMLHttpRequest.prototype.send;
+      XMLHttpRequest.prototype.send = function (body) {
+        try { if (body) log('xhr-body ' + body); } catch (e) {}
+        return os.apply(this, arguments);
+      };
+      log('hook-installed');
+    }
+    var tries = 0;
+    var timer = setInterval(function () {
+      tries++;
+      var el = document.querySelector('$selector');
+      if (el) {
+        clearInterval(timer);
+        try { MasiroDiag.postMessage('click $action'); } catch (e) {}
+        el.click();
+        setTimeout(function () {
+          try {
+            var n = document.querySelector('#likeShare .thumbs-up span');
+            MasiroDiag.postMessage('after $action count=' +
+                (n ? n.textContent.trim() : '?'));
+          } catch (e) {}
+        }, 3000);
+      } else if (tries > 40) {
+        clearInterval(timer);
+        try { MasiroDiag.postMessage('missing $selector'); } catch (e) {}
+      }
+    }, 500);
+  } catch (e) { try { MasiroDiag.postMessage('error ' + e); } catch (err) {} }
+})();
+''';
+  }
+
+  /// 分享章节：手机走系统分享面板，桌面复制链接并轻提示。
   Future<void> _shareChapter(
     BuildContext context,
     ChapterDetail detail,
   ) async {
-    final link =
-        detail.shareUrl ?? 'https://masi.ro/c${detail.chapterId}';
+    final link = detail.shareUrl ?? 'https://masi.ro/c${detail.chapterId}';
+    final text = '${detail.title} $link';
+
+    // 鸿蒙：走原生分享通道（和日志分享同一个方法）。
+    if (isOhos) {
+      try {
+        final shared = await _filesChannel.invokeMethod<bool>(
+          'shareText',
+          {'text': text},
+        );
+        if (shared ?? false) {
+          return;
+        }
+      } catch (_) {
+        // 分享不可用时回落到复制。
+      }
+    } else if (isMobilePhone) {
+      // 安卓 / iOS：系统分享面板
+      try {
+        await SharePlus.instance.share(ShareParams(text: text));
+        return;
+      } catch (_) {
+        // 没有分享面板时回落到复制。
+      }
+    }
+
     await Clipboard.setData(ClipboardData(text: link));
     if (!context.mounted) {
       return;
     }
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text('已复制链接：$link')),
-    );
+    '已复制链接：$link'.toast();
   }
 
   /// 底栏章节名点击后，列出本书全部章节供跳转。

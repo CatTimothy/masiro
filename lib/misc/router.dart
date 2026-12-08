@@ -164,6 +164,7 @@ GoRouter buildRouter({required String initialLocation}) => GoRouter(
           title: params['title'] as String?,
           scriptAfterLoad: params['script'] as String?,
           popAfterScript: params['popAfterScript'] as bool? ?? false,
+          javascriptChannelName: params['channel'] as String?,
         );
       },
     ),

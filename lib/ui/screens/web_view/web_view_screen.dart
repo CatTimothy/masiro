@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:logger/logger.dart';
+import 'package:masiro/di/get_it.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 
 /// 通用网页查看页：用于公告详情、推荐内容等站内页面。
@@ -10,6 +12,7 @@ class WebViewScreen extends StatefulWidget {
     this.title,
     this.scriptAfterLoad,
     this.popAfterScript = false,
+    this.javascriptChannelName,
   });
 
   final String url;
@@ -20,6 +23,9 @@ class WebViewScreen extends StatefulWidget {
 
   /// 执行完 JS 后自动返回（点赞这类不需要用户停留的操作）。
   final bool popAfterScript;
+
+  /// 网页里可以通过这个 channel 把调试信息/结果回传给 App（会写进日志）。
+  final String? javascriptChannelName;
 
   @override
   State<WebViewScreen> createState() => _WebViewScreenState();
@@ -32,7 +38,17 @@ class _WebViewScreenState extends State<WebViewScreen> {
   void initState() {
     super.initState();
     _controller = WebViewController()
-      ..setJavaScriptMode(JavaScriptMode.unrestricted)
+      ..setJavaScriptMode(JavaScriptMode.unrestricted);
+    final channelName = widget.javascriptChannelName;
+    if (channelName != null && channelName.isNotEmpty) {
+      _controller.addJavaScriptChannel(
+        channelName,
+        onMessageReceived: (message) {
+          getIt<Logger>().i('webview-js: ${message.message}');
+        },
+      );
+    }
+    _controller
       ..setNavigationDelegate(
         NavigationDelegate(
           onPageFinished: (_) async {

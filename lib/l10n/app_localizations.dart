@@ -709,6 +709,18 @@ abstract class AppLocalizations {
   /// **'阅读页悬浮按钮'**
   String get readerSettings;
 
+  /// No description provided for @settingsHideR17.
+  ///
+  /// In zh, this message translates to:
+  /// **'屏蔽 R17 作品'**
+  String get settingsHideR17;
+
+  /// No description provided for @settingsHideR17Hint.
+  ///
+  /// In zh, this message translates to:
+  /// **'列表里不显示带 R17 标签的作品'**
+  String get settingsHideR17Hint;
+
   /// No description provided for @readerShowChapterActions.
   ///
   /// In zh, this message translates to:

@@ -70,6 +70,19 @@ jobs:
           sed -i 's#>masiro<#>masiro test<#' android/app/src/main/res/values-en/strings.xml
           grep -h -A1 'name="app_name"' android/app/src/main/res/values*/strings.xml
 
+      - name: 调试包图标（绿色主题）
+        if: inputs.enable_debug_tools != false
+        run: |
+          # 调试包换图标：用完整图形（去掉自适应图标，避免系统按方形底合成）
+          rm -f android/app/src/main/res/mipmap-anydpi-v26/launcher_icon.xml
+          for d in mdpi hdpi xhdpi xxhdpi xxxhdpi; do
+            cp assets/icon/debug_icon.png \
+              "android/app/src/main/res/mipmap-$d/launcher_icon.png"
+          done
+          sed -i 's#\#547dd1#\#67e8c7#' \
+            android/app/src/main/res/values/colors.xml
+          grep -n "ic_launcher_background" android/app/src/main/res/values/colors.xml
+
       - name: Build APK
         env:
           EXTRA_DEFINE: ${{ inputs.extra_define }}
