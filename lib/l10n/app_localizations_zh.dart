@@ -318,6 +318,21 @@ class AppLocalizationsZh extends AppLocalizations {
   String get readerFirstLineIndentHint => '段落首行缩进两字；原文已有空格的段落保持原样';
 
   @override
+  String get readerSettings => '阅读设置';
+
+  @override
+  String get readerShowChapterActions => '阅读页悬浮按钮';
+
+  @override
+  String get readerShowChapterActionsHint => '显示可拖动的点赞 / 分享 / 打赏按钮';
+
+  @override
+  String get readerAllowTextSelection => '长按复制文字';
+
+  @override
+  String get readerAllowTextSelectionHint => '长按正文可选择并复制';
+
+  @override
   String get readerMarginVertical => '上下留白';
 
   @override

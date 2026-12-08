@@ -160,6 +160,8 @@ GoRouter buildRouter({required String initialLocation}) => GoRouter(
         return WebViewScreen(
           url: params['url'] as String? ?? '',
           title: params['title'] as String?,
+          scriptAfterLoad: params['script'] as String?,
+          popAfterScript: params['popAfterScript'] as bool? ?? false,
         );
       },
     ),

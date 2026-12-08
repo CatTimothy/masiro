@@ -116,3 +116,21 @@ final class ReaderScreenFirstLineIndentChanged extends ReaderScreenEvent {
   @override
   List<Object> get props => [enabled];
 }
+
+final class ReaderScreenChapterActionsChanged extends ReaderScreenEvent {
+  final bool enabled;
+
+  ReaderScreenChapterActionsChanged({required this.enabled});
+
+  @override
+  List<Object> get props => [enabled];
+}
+
+final class ReaderScreenTextSelectionChanged extends ReaderScreenEvent {
+  final bool enabled;
+
+  ReaderScreenTextSelectionChanged({required this.enabled});
+
+  @override
+  List<Object> get props => [enabled];
+}

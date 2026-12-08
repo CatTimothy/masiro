@@ -14,6 +14,8 @@ class SettingsSheet extends StatefulWidget {
   final void Function(bool enabled) onVolumeKeysChanged;
   final void Function(bool enabled) onShowOriginalBlankChanged;
   final void Function(bool enabled) onFirstLineIndentChanged;
+  final void Function(bool enabled) onShowChapterActionsChanged;
+  final void Function(bool enabled) onAllowTextSelectionChanged;
 
   const SettingsSheet({
     super.key,
@@ -26,6 +28,8 @@ class SettingsSheet extends StatefulWidget {
     required this.onVolumeKeysChanged,
     required this.onShowOriginalBlankChanged,
     required this.onFirstLineIndentChanged,
+    required this.onShowChapterActionsChanged,
+    required this.onAllowTextSelectionChanged,
   });
 
   @override
@@ -176,6 +180,30 @@ class _SettingsSheetState extends State<SettingsSheet> {
                 ),
               ),
             ],
+          ),
+          SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            value: settings.showChapterActions,
+            title: Text(localizations.readerShowChapterActions),
+            subtitle: Text(localizations.readerShowChapterActionsHint),
+            onChanged: (value) {
+              setState(() {
+                settings = settings.copyWith(showChapterActions: value);
+              });
+              widget.onShowChapterActionsChanged(value);
+            },
+          ),
+          SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            value: settings.allowTextSelection,
+            title: Text(localizations.readerAllowTextSelection),
+            subtitle: Text(localizations.readerAllowTextSelectionHint),
+            onChanged: (value) {
+              setState(() {
+                settings = settings.copyWith(allowTextSelection: value);
+              });
+              widget.onAllowTextSelectionChanged(value);
+            },
           ),
           SwitchListTile(
             contentPadding: EdgeInsets.zero,

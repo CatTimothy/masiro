@@ -703,6 +703,36 @@ abstract class AppLocalizations {
   /// **'段落首行缩进两字；原文已有空格的段落保持原样'**
   String get readerFirstLineIndentHint;
 
+  /// No description provided for @readerShowChapterActions.
+  ///
+  /// In zh, this message translates to:
+  /// **'阅读页悬浮按钮'**
+  String get readerSettings;
+
+  /// No description provided for @readerShowChapterActions.
+  ///
+  /// In zh, this message translates to:
+  /// **'阅读页悬浮按钮'**
+  String get readerShowChapterActions;
+
+  /// No description provided for @readerShowChapterActionsHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'显示可拖动的点赞 / 分享 / 打赏按钮'**
+  String get readerShowChapterActionsHint;
+
+  /// No description provided for @readerAllowTextSelection.
+  ///
+  /// In zh, this message translates to:
+  /// **'长按复制文字'**
+  String get readerAllowTextSelection;
+
+  /// No description provided for @readerAllowTextSelectionHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'长按正文可选择并复制'**
+  String get readerAllowTextSelectionHint;
+
   /// No description provided for @readerMarginVertical.
   ///
   /// In zh, this message translates to:

@@ -14,11 +14,13 @@ import 'package:masiro/misc/chapter.dart';
 import 'package:masiro/misc/context.dart';
 import 'package:masiro/misc/easy_refresh.dart';
 import 'package:masiro/misc/platform.dart';
+import 'package:masiro/misc/route_path.dart';
 import 'package:masiro/misc/render.dart';
 import 'package:masiro/misc/router.dart';
 import 'package:masiro/misc/toast.dart';
 import 'package:masiro/misc/volume_keys.dart';
 import 'package:masiro/ui/screens/reader/bottom_bar.dart';
+import 'package:masiro/ui/screens/reader/chapter_actions_button.dart';
 import 'package:masiro/ui/screens/reader/chapter_content_horizontal.dart';
 import 'package:masiro/ui/screens/reader/chapter_content_scroll.dart';
 import 'package:masiro/ui/screens/reader/payment_detail.dart';
@@ -402,6 +404,16 @@ class _ReaderScreenState extends State<ReaderScreen> {
                       ReaderScreenFirstLineIndentChanged(enabled: enabled),
                     );
                   },
+                  onShowChapterActionsChanged: (enabled) {
+                    bloc.add(
+                      ReaderScreenChapterActionsChanged(enabled: enabled),
+                    );
+                  },
+                  onAllowTextSelectionChanged: (enabled) {
+                    bloc.add(
+                      ReaderScreenTextSelectionChanged(enabled: enabled),
+                    );
+                  },
                 );
               },
             );
@@ -661,10 +673,15 @@ class _ReaderScreenState extends State<ReaderScreen> {
       );
     }
 
-    final contentWidget = content;
-    // 当前章节的 key 在进度条回调里按 chapterId 取用。
+    Widget contentWidget = content;
+    if (state.readerSettings.allowTextSelection &&
+        paymentDetail == null) {
+      // 长按选择文字复制
+      contentWidget = SelectionArea(child: contentWidget);
+    }
 
-    return isDesktop
+    // 当前章节的 key 在进度条回调里按 chapterId 取用。
+    final body = isDesktop
         ? Listener(
             behavior: HitTestBehavior.opaque,
             onPointerDown: (event) => _toggleHud(context),
@@ -675,6 +692,100 @@ class _ReaderScreenState extends State<ReaderScreen> {
             onTap: () => _toggleHud(context),
             child: contentWidget,
           );
+
+    final metaText = _chapterMetaText(chapterDetail);
+    return Stack(
+      children: [
+        Positioned.fill(child: body),
+        if (metaText != null)
+          // 创建/更新时间：固定在标题下方、正文上方，一行显示
+          Positioned(
+            top: MediaQuery.paddingOf(context).top + 4,
+            left: 20,
+            right: 20,
+            child: IgnorePointer(
+              child: Text(
+                metaText,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                textAlign: TextAlign.center,
+                style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                      fontSize: 11,
+                      color: Theme.of(context)
+                          .colorScheme
+                          .onSurface
+                          .withValues(alpha: 0.55),
+                    ),
+              ),
+            ),
+          ),
+        if (state.readerSettings.showChapterActions && paymentDetail == null)
+          Positioned.fill(
+            child: ChapterActionsButton(
+              likeCount: chapterDetail.likeCount,
+              onLike: () => _openChapterAction(context, chapterDetail, 'like'),
+              onShare: () => _shareChapter(context, chapterDetail),
+              onReward: () =>
+                  _openChapterAction(context, chapterDetail, 'reward'),
+            ),
+          ),
+      ],
+    );
+  }
+
+  /// 标题与正文之间的「创建 / 更新」时间，两者必须在一行里显示。
+  String? _chapterMetaText(ChapterDetail detail) {
+    final created = detail.createdAt;
+    final updated = detail.updatedAt;
+    if (created == null && updated == null) {
+      return null;
+    }
+    final parts = <String>[];
+    if (created != null) {
+      parts.add('创建 $created');
+    }
+    if (updated != null) {
+      parts.add('更新 $updated');
+    }
+    return parts.join('   ');
+  }
+
+  /// 点赞 / 打赏都走站内页面：在 WebView 里点一下对应按钮，
+  /// 复用站点自己的登录态和接口。
+  void _openChapterAction(
+    BuildContext context,
+    ChapterDetail detail,
+    String action,
+  ) {
+    final url = 'https://masiro.me/admin/novelReading?cid=${detail.chapterId}';
+    final script = action == 'like'
+        ? "document.querySelector('.do-thumbs-up2')?.click();"
+        : "document.querySelector('.btn-heart')?.click();";
+    context.push(
+      RoutePath.webView,
+      extra: {
+        'url': url,
+        'title': action == 'like' ? '点赞' : '打赏',
+        'script': script,
+        'popAfterScript': action == 'like',
+      },
+    );
+  }
+
+  /// 分享：复制章节短链（站内 `https://masi.ro/c<id>`）。
+  Future<void> _shareChapter(
+    BuildContext context,
+    ChapterDetail detail,
+  ) async {
+    final link =
+        detail.shareUrl ?? 'https://masi.ro/c${detail.chapterId}';
+    await Clipboard.setData(ClipboardData(text: link));
+    if (!context.mounted) {
+      return;
+    }
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text('已复制链接：$link')),
+    );
   }
 
   /// 底栏章节名点击后，列出本书全部章节供跳转。

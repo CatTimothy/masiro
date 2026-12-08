@@ -323,6 +323,23 @@ class AppLocalizationsEn extends AppLocalizations {
       'with spaces are kept as-is';
 
   @override
+  String get readerSettings => 'Reading settings';
+
+  @override
+  String get readerShowChapterActions => 'Floating reader actions';
+
+  @override
+  String get readerShowChapterActionsHint =>
+      'Show a draggable like / share / reward button';
+
+  @override
+  String get readerAllowTextSelection => 'Long-press to copy';
+
+  @override
+  String get readerAllowTextSelectionHint =>
+      'Long-press the text to select and copy';
+
+  @override
   String get readerMarginVertical => 'Vertical margin';
 
   @override

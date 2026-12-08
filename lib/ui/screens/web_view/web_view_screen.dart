@@ -4,10 +4,22 @@ import 'package:webview_flutter/webview_flutter.dart';
 
 /// 通用网页查看页：用于公告详情、推荐内容等站内页面。
 class WebViewScreen extends StatefulWidget {
-  const WebViewScreen({super.key, required this.url, this.title});
+  const WebViewScreen({
+    super.key,
+    required this.url,
+    this.title,
+    this.scriptAfterLoad,
+    this.popAfterScript = false,
+  });
 
   final String url;
   final String? title;
+
+  /// 页面加载完成后执行的 JS（用于站内点赞 / 打赏这类 AJAX 操作）。
+  final String? scriptAfterLoad;
+
+  /// 执行完 JS 后自动返回（点赞这类不需要用户停留的操作）。
+  final bool popAfterScript;
 
   @override
   State<WebViewScreen> createState() => _WebViewScreenState();
@@ -21,6 +33,23 @@ class _WebViewScreenState extends State<WebViewScreen> {
     super.initState();
     _controller = WebViewController()
       ..setJavaScriptMode(JavaScriptMode.unrestricted)
+      ..setNavigationDelegate(
+        NavigationDelegate(
+          onPageFinished: (_) async {
+            final script = widget.scriptAfterLoad;
+            if (script == null || script.isEmpty) {
+              return;
+            }
+            await _controller.runJavaScript(script);
+            if (widget.popAfterScript && mounted) {
+              await Future<void>.delayed(const Duration(milliseconds: 800));
+              if (mounted) {
+                context.pop();
+              }
+            }
+          },
+        ),
+      )
       ..loadRequest(Uri.parse(widget.url));
   }
 

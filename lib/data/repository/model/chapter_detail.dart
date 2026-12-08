@@ -11,6 +11,16 @@ class ChapterDetail extends Equatable {
 
   final PaymentInfo? paymentInfo;
 
+  /// 创建 / 更新时间（站点展示的原文，例如 `2021-05-23 10:17:42`）。
+  final String? createdAt;
+  final String? updatedAt;
+
+  /// 点赞数。
+  final int? likeCount;
+
+  /// 分享链接（例如 `https://masi.ro/c2529`）。
+  final String? shareUrl;
+
   const ChapterDetail({
     required this.chapterId,
     required this.title,
@@ -19,6 +29,10 @@ class ChapterDetail extends Equatable {
     required this.csrfToken,
     required this.volumes,
     required this.paymentInfo,
+    this.createdAt,
+    this.updatedAt,
+    this.likeCount,
+    this.shareUrl,
   });
 
   @override

@@ -43,6 +43,12 @@ class ReaderSettings extends Equatable {
   /// 首行缩进：段落首行缩进两字（原文已有空格的段落保持原样）。
   final bool firstLineIndent;
 
+  /// 阅读页悬浮按钮（点赞/分享/打赏），默认显示。
+  final bool showChapterActions;
+
+  /// 长按文字可复制，默认关闭。
+  final bool allowTextSelection;
+
   const ReaderSettings({
     this.direction = ReaderDirection.vertical,
     this.perNovel = false,
@@ -52,6 +58,8 @@ class ReaderSettings extends Equatable {
     this.volumeKeysPageTurn = true,
     this.showOriginalBlank = false,
     this.firstLineIndent = true,
+    this.showChapterActions = true,
+    this.allowTextSelection = false,
   });
 
   ReaderSettings copyWith({
@@ -63,6 +71,8 @@ class ReaderSettings extends Equatable {
     bool? volumeKeysPageTurn,
     bool? showOriginalBlank,
     bool? firstLineIndent,
+    bool? showChapterActions,
+    bool? allowTextSelection,
   }) {
     return ReaderSettings(
       direction: direction ?? this.direction,
@@ -73,6 +83,8 @@ class ReaderSettings extends Equatable {
       volumeKeysPageTurn: volumeKeysPageTurn ?? this.volumeKeysPageTurn,
       showOriginalBlank: showOriginalBlank ?? this.showOriginalBlank,
       firstLineIndent: firstLineIndent ?? this.firstLineIndent,
+      showChapterActions: showChapterActions ?? this.showChapterActions,
+      allowTextSelection: allowTextSelection ?? this.allowTextSelection,
     );
   }
 
@@ -86,5 +98,7 @@ class ReaderSettings extends Equatable {
         volumeKeysPageTurn,
         showOriginalBlank,
         firstLineIndent,
+        showChapterActions,
+        allowTextSelection,
       ];
 }

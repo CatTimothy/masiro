@@ -54,6 +54,12 @@ class ReaderScreenBloc extends Bloc<ReaderScreenEvent, ReaderScreenState> {
     on<ReaderScreenFirstLineIndentChanged>(
       _onReaderScreenFirstLineIndentChanged,
     );
+    on<ReaderScreenChapterActionsChanged>(
+      _onReaderScreenChapterActionsChanged,
+    );
+    on<ReaderScreenTextSelectionChanged>(
+      _onReaderScreenTextSelectionChanged,
+    );
   }
 
   Future<void> _onRequestReaderScreenChapterDetail(
@@ -103,6 +109,8 @@ class ReaderScreenBloc extends Bloc<ReaderScreenEvent, ReaderScreenState> {
         volumeKeysPageTurn: preferences.volumeKeysPageTurn,
         showOriginalBlank: preferences.showOriginalBlank,
         firstLineIndent: preferences.firstLineIndent,
+        showChapterActions: preferences.showChapterActions,
+        allowTextSelection: preferences.allowTextSelection,
       );
       emit(
         ReaderScreenLoadedState(
@@ -326,6 +334,50 @@ class ReaderScreenBloc extends Bloc<ReaderScreenEvent, ReaderScreenState> {
       loadedState.copyWith(
         readerSettings: loadedState.readerSettings.copyWith(
           firstLineIndent: event.enabled,
+        ),
+      ),
+    );
+  }
+
+  Future<void> _onReaderScreenChapterActionsChanged(
+    ReaderScreenChapterActionsChanged event,
+    Emitter<ReaderScreenState> emit,
+  ) async {
+    if (state is! ReaderScreenLoadedState) {
+      return;
+    }
+    try {
+      await PreferencesRepository().setShowChapterActions(event.enabled);
+    } catch (_) {
+      // 持久化失败不影响本次会话。
+    }
+    final loadedState = state as ReaderScreenLoadedState;
+    emit(
+      loadedState.copyWith(
+        readerSettings: loadedState.readerSettings.copyWith(
+          showChapterActions: event.enabled,
+        ),
+      ),
+    );
+  }
+
+  Future<void> _onReaderScreenTextSelectionChanged(
+    ReaderScreenTextSelectionChanged event,
+    Emitter<ReaderScreenState> emit,
+  ) async {
+    if (state is! ReaderScreenLoadedState) {
+      return;
+    }
+    try {
+      await PreferencesRepository().setAllowTextSelection(event.enabled);
+    } catch (_) {
+      // 持久化失败不影响本次会话。
+    }
+    final loadedState = state as ReaderScreenLoadedState;
+    emit(
+      loadedState.copyWith(
+        readerSettings: loadedState.readerSettings.copyWith(
+          allowTextSelection: event.enabled,
         ),
       ),
     );

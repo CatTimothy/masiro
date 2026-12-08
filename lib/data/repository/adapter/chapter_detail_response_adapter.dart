@@ -24,6 +24,10 @@ ChapterDetail chapterDetailResponseToChapterDetail(ChapterDetailResponse d) {
     csrfToken: d.csrfToken,
     volumes: volumes,
     paymentInfo: paymentInfo,
+    createdAt: d.createdAt,
+    updatedAt: d.updatedAt,
+    likeCount: d.likeCount,
+    shareUrl: d.shareUrl,
   );
 }
 

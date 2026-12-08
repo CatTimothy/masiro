@@ -13,6 +13,16 @@ class ChapterDetailResponse {
 
   PaymentInfoResponse? paymentInfo;
 
+  /// 章节创建 / 更新时间（站点 `#modify-time-box` 里的原文）。
+  String? createdAt;
+  String? updatedAt;
+
+  /// 点赞数（`#likeShare .thumbs-up` 里的数字）。
+  int? likeCount;
+
+  /// 分享链接（`input.share-hide` 的值）。
+  String? shareUrl;
+
   ChapterDetailResponse({
     required this.chapterId,
     required this.title,
@@ -22,6 +32,10 @@ class ChapterDetailResponse {
     required this.chapters,
     required this.rawHtml,
     required this.paymentInfo,
+    this.createdAt,
+    this.updatedAt,
+    this.likeCount,
+    this.shareUrl,
   });
 
   factory ChapterDetailResponse.fromHtml(String html) {
@@ -35,6 +49,22 @@ class ChapterDetailResponse {
     final volumesJson = document.getElementById('f-chapters-json')?.text;
     final List<VolumeResponse> volumes =
         volumesJson != null ? volumeResponseFromJson(volumesJson) : [];
+    final modifySpans = querySelectorAll('#modify-time-box span')
+        .map((e) => e.text.trim())
+        .toList();
+    String? createdAt;
+    String? updatedAt;
+    for (final text in modifySpans) {
+      if (text.startsWith('创建')) {
+        createdAt = text.replaceFirst(RegExp(r'^创建[:：]\s*'), '');
+      } else if (text.startsWith('更新')) {
+        updatedAt = text.replaceFirst(RegExp(r'^更新[:：]\s*'), '');
+      }
+    }
+    final likeText =
+        querySelector('#likeShare .thumbs-up span')?.text.trim() ?? '';
+    final likeCount = int.tryParse(likeText);
+    final shareUrl = querySelector('input.share-hide')?.attributes['value'];
     final chaptersJson = document.getElementById('chapters-json')?.text;
     final List<ChapterResponse> chapters =
         chaptersJson != null ? chapterResponseFromJson(chaptersJson) : [];
@@ -53,6 +83,10 @@ class ChapterDetailResponse {
       chapters: chapters,
       rawHtml: html,
       paymentInfo: paymentInfo,
+      createdAt: createdAt,
+      updatedAt: updatedAt,
+      likeCount: likeCount,
+      shareUrl: shareUrl,
     );
   }
 }

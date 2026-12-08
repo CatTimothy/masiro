@@ -133,6 +133,36 @@ class PreferencesRepository {
     await _prefs.setBool(_firstLineIndentKey, value);
   }
 
+  static const _showChapterActionsKey = 'reader_chapter_actions';
+  static const _allowTextSelectionKey = 'reader_text_selection';
+  static const _chapterActionsXKey = 'reader_chapter_actions_x';
+  static const _chapterActionsYKey = 'reader_chapter_actions_y';
+
+  /// 阅读页悬浮按钮（点赞/分享/打赏），默认开启。
+  bool get showChapterActions =>
+      _prefs.getBool(_showChapterActionsKey) ?? true;
+
+  Future<void> setShowChapterActions(bool value) async {
+    await _prefs.setBool(_showChapterActionsKey, value);
+  }
+
+  /// 长按文字复制，默认关闭。
+  bool get allowTextSelection =>
+      _prefs.getBool(_allowTextSelectionKey) ?? false;
+
+  Future<void> setAllowTextSelection(bool value) async {
+    await _prefs.setBool(_allowTextSelectionKey, value);
+  }
+
+  /// 悬浮按钮位置（相对屏幕右下角的偏移比例，0~1），跨会话记忆。
+  double? get chapterActionsX => _prefs.getDouble(_chapterActionsXKey);
+  double? get chapterActionsY => _prefs.getDouble(_chapterActionsYKey);
+
+  Future<void> setChapterActionsPosition(double x, double y) async {
+    await _prefs.setDouble(_chapterActionsXKey, x);
+    await _prefs.setDouble(_chapterActionsYKey, y);
+  }
+
   Future<void> setReaderMarginV(double value) async {
     await _prefs.setDouble(_readerMarginVKey, value);
   }
