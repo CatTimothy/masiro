@@ -202,7 +202,7 @@ void main() {
 
   test('注音不会被分页切开（跨行的注音整段留在同一页）', () {
     final text = '${'前文' * 40}${'被注音的文字' * 8}${'后文' * 40}';
-    final note = RubyNote(
+    final note = const RubyNote(
       start: 80,
       end: 80 + 6 * 8,
       note: 'Annotation',
