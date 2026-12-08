@@ -1,4 +1,3 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:masiro/data/network/response/chapter_detail_response.dart';
 import 'package:masiro/data/repository/adapter/chapter_detail_response_adapter.dart';
@@ -20,55 +19,52 @@ ChapterDetail _parse(String body, {String title = '测试小节'}) {
 }
 
 void main() {
-  test('ruby 注音保留文字并记录标注区间（括号内容变小字）', () {
+  test('ruby 注音：正文只留被注音的字，标注单独记录', () {
     final detail = _parse(
       '低仿<ruby>同胞<rp>(</rp><rt>Friend</rt><rp>)</rp></ruby>天晴。',
     );
     final text = detail.content.elements.whereType<TextContent>().single;
 
-    expect(text.text, '低仿同胞(Friend)天晴。');
-    expect(text.notes, hasLength(1));
+    expect(text.text, '低仿同胞天晴。');
     final note = text.notes.single;
-    expect(text.text.substring(note.start, note.end), '(Friend)');
+    expect(text.text.substring(note.start, note.end), '同胞');
+    expect(note.note, 'Friend');
   });
 
-  test('渲染用的 span 里，注音比正文小一号字', () {
-    final detail = _parse(
-      '好<ruby>同胞<rp>(</rp><rt>Friend</rt><rp>)</rp></ruby>啊。',
-    );
-    final text = detail.content.elements.whereType<TextContent>().single;
-    final span = chapterTextSpan(text, const TextStyle(fontSize: 20));
-
-    final runs = <String>[];
-    final sizes = <double?>[];
-    span.visitChildren((InlineSpan child) {
-      if (child is TextSpan) {
-        runs.add(child.text ?? '');
-        sizes.add(child.style?.fontSize);
-      }
-      return true;
-    });
-
-    expect(runs.join(), text.text);
-    final noteIndex = runs.indexWhere((run) => run.contains('Friend'));
-    expect(noteIndex, isNonNegative);
-    expect(sizes[noteIndex], lessThan(20));
-  });
-
-  test('连续文本里的多个注音都能定位', () {
+  test('多个注音都能定位', () {
     final detail = _parse(
       '<ruby>切换<rp>(</rp><rt>Switch</rt><rp>)</rp></ruby>'
       '和<ruby>临战<rp>(</rp><rt>Active</rt><rp>)</rp></ruby>。',
     );
     final text = detail.content.elements.whereType<TextContent>().single;
 
-    expect(text.text, '切换(Switch)和临战(Active)。');
-    expect(text.notes, hasLength(2));
+    expect(text.text, '切换和临战。');
     expect(
       text.notes
-          .map((note) => text.text.substring(note.start, note.end))
+          .map((note) => '${text.text.substring(note.start, note.end)}'
+              '=${note.note}')
           .toList(),
-      ['(Switch)', '(Active)'],
+      ['切换=Switch', '临战=Active'],
     );
+  });
+
+  test('分页片段里的注音区间按片段裁剪', () {
+    final element = TextContent(
+      text: '切换和临战。',
+      notes: const [
+        RubyNote(start: 0, end: 2, note: 'Switch'),
+        RubyNote(start: 3, end: 5, note: 'Active'),
+      ],
+    );
+
+    final runs = rubyRunsFor(element, start: 1, end: 4);
+
+    expect(runs, hasLength(2));
+    expect(runs[0].start, 0);
+    expect(runs[0].end, 1);
+    expect(runs[0].note, 'Switch');
+    expect(runs[1].start, 2);
+    expect(runs[1].end, 3);
+    expect(runs[1].note, 'Active');
   });
 }

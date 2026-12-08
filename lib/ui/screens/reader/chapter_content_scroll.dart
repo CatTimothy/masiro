@@ -8,6 +8,7 @@ import 'package:masiro/misc/helper.dart';
 import 'package:masiro/misc/platform.dart';
 import 'package:masiro/misc/render.dart';
 import 'package:masiro/misc/router.dart';
+import 'package:masiro/ui/screens/reader/ruby_text.dart';
 import 'package:masiro/ui/widgets/cached_image.dart';
 import 'package:scrollable_positioned_list/scrollable_positioned_list.dart';
 
@@ -108,7 +109,11 @@ class ChapterContentScrollState extends State<ChapterContentScroll> {
           ),
         TextContent() => Padding(
             padding: horizontalPadding,
-            child: Text.rich(chapterTextSpan(element, style)),
+            child: RubyText(
+              span: chapterTextSpan(element, style),
+              rubies: rubyRunsFor(element),
+              noteStyle: rubyNoteStyle(style),
+            ),
           ),
         // 图片铺满宽度：上下模式不再受左右留白影响。
         ImageContent() => _buildImage(context, element, windowSize),

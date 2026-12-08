@@ -43,18 +43,23 @@ class ChapterContent extends Equatable {
 
 sealed class ChapterContentElement extends Equatable {}
 
-/// 行内注音（ruby）：[start, end) 是 `text` 里标注文字的下标区间。
+/// 行内注音（ruby）：`text` 的 [start, end) 是被注音的文字，[note] 是标注。
 ///
 /// 站点把注音写成 `<ruby>同胞<rp>(</rp><rt>Friend</rt><rp>)</rp></ruby>`，
-/// 解析后文本是 `同胞(Friend)`，括号内的文字按小一号字渲染。
+/// 解析后正文仍是「同胞」，标注「Friend」单独保存，渲染时画在文字上方。
 class RubyNote extends Equatable {
   final int start;
   final int end;
+  final String note;
 
-  const RubyNote({required this.start, required this.end});
+  const RubyNote({
+    required this.start,
+    required this.end,
+    required this.note,
+  });
 
   @override
-  List<Object?> get props => [start, end];
+  List<Object?> get props => [start, end, note];
 }
 
 class TextContent extends ChapterContentElement {

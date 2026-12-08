@@ -1,3 +1,4 @@
+import 'package:equatable/equatable.dart';
 import 'package:flutter/material.dart';
 import 'package:masiro/data/repository/model/chapter_detail.dart';
 
@@ -24,16 +25,59 @@ TextStyle chapterHeadingStyle(TextStyle base, int level) {
 /// 标题块与正文之间固定的一行空行（不受「显示原文空白」开关影响）。
 double chapterHeadingGap(TextStyle base) => (base.fontSize ?? 16) * 0.9;
 
-/// 行内注音（ruby）标注文字的字号：比正文小一号。
+/// 注音（ruby）标注文字的字号：比正文小一号。
 TextStyle rubyNoteStyle(TextStyle base) =>
-    base.copyWith(fontSize: (base.fontSize ?? 16) * 0.7);
+    base.copyWith(fontSize: (base.fontSize ?? 16) * 0.55, height: 1.1);
+
+/// 一段注音：标注要画在 `span` 里 [start, end) 这些字的上方。
+class RubyRun extends Equatable {
+  final int start;
+  final int end;
+  final String note;
+
+  const RubyRun({required this.start, required this.end, required this.note});
+
+  @override
+  List<Object?> get props => [start, end, note];
+}
+
+/// 取某段文字（可传分页片段区间）里的注音，下标相对 [start]。
+List<RubyRun> rubyRunsFor(
+  ChapterContentElement element, {
+  int? start,
+  int? end,
+}) {
+  if (element is! TextContent || element.notes.isEmpty) {
+    return const [];
+  }
+  final from = (start ?? 0).clamp(0, element.text.length);
+  final to = (end ?? element.text.length).clamp(from, element.text.length);
+  final runs = <RubyRun>[];
+  for (final note in element.notes) {
+    final noteStart = note.start.clamp(from, to);
+    final noteEnd = note.end.clamp(noteStart, to);
+    if (noteEnd <= noteStart) {
+      continue;
+    }
+    runs.add(
+      RubyRun(
+        start: noteStart - from,
+        end: noteEnd - from,
+        note: note.note,
+      ),
+    );
+  }
+  return runs;
+}
 
 /// 把一个内容元素转成「渲染与量高共用」的 [TextSpan]。
 ///
 /// 分页量高、位置反推、实际渲染都用它，三者才能一致：
 /// - 标题块整段用标题字号；
-/// - 注音标注（[RubyNote]）用小一号字；
-/// - [start]/[end] 用于分页片段：只渲染区间内的字符，注音区间按裁剪后的位置重算。
+/// - [start]/[end] 用于分页片段：只渲染区间内的字符。
+///
+/// 注音（ruby）标注不参与排版：它画在文字上方（见 `ui/.../ruby_text.dart`），
+/// 所以量高结果和渲染完全一致，分页与位置不会因此漂移。
 TextSpan chapterTextSpan(
   ChapterContentElement element,
   TextStyle style, {
@@ -51,38 +95,7 @@ TextSpan chapterTextSpan(
   }
   final from = (start ?? 0).clamp(0, element.text.length);
   final to = (end ?? element.text.length).clamp(from, element.text.length);
-  final text = element.text.substring(from, to);
-  if (element.notes.isEmpty) {
-    return TextSpan(text: text, style: style);
-  }
-  final children = <InlineSpan>[];
-  var cursor = 0;
-  for (final note in element.notes) {
-    final noteStart = (note.start - from).clamp(0, text.length);
-    final noteEnd = (note.end - from).clamp(noteStart, text.length);
-    if (noteEnd <= 0 || noteStart >= text.length) {
-      continue;
-    }
-    if (noteStart > cursor) {
-      children.add(
-        TextSpan(text: text.substring(cursor, noteStart), style: style),
-      );
-    }
-    children.add(
-      TextSpan(
-        text: text.substring(noteStart, noteEnd),
-        style: rubyNoteStyle(style),
-      ),
-    );
-    cursor = noteEnd;
-  }
-  if (children.isEmpty) {
-    return TextSpan(text: text, style: style);
-  }
-  if (cursor < text.length) {
-    children.add(TextSpan(text: text.substring(cursor), style: style));
-  }
-  return TextSpan(children: children);
+  return TextSpan(text: element.text.substring(from, to), style: style);
 }
 
 int getFirstVisibleCharacterIndex(

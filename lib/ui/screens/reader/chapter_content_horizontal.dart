@@ -9,6 +9,7 @@ import 'package:masiro/di/get_it.dart';
 import 'package:masiro/misc/render.dart';
 import 'package:masiro/misc/router.dart';
 import 'package:masiro/ui/screens/reader/chapter_paginator.dart';
+import 'package:masiro/ui/screens/reader/ruby_text.dart';
 import 'package:masiro/ui/widgets/cached_image.dart';
 
 class ChapterContentHorizontal extends StatefulWidget {
@@ -374,6 +375,10 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal> {
     }
     final start = fragment.start.clamp(0, element.text.length);
     final end = fragment.end.clamp(start, element.text.length);
-    return Text.rich(chapterTextSpan(element, style, start: start, end: end));
+    return RubyText(
+      span: chapterTextSpan(element, style, start: start, end: end),
+      rubies: rubyRunsFor(element, start: start, end: end),
+      noteStyle: rubyNoteStyle(style),
+    );
   }
 }
