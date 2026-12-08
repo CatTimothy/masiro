@@ -76,6 +76,15 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal> {
         oldWidget.openAtEnd != widget.openAtEnd ||
         oldWidget.showOriginalBlank != widget.showOriginalBlank ||
         oldWidget.restoreToken != widget.restoreToken) {
+      // 只是排版变化（空白开关）：先记住当前页中间的内容，
+      // 重排后仍以它为中心，不要整页往后跳。
+      final layoutOnly = identical(oldWidget.content, widget.content) &&
+          oldWidget.openAtEnd == widget.openAtEnd &&
+          oldWidget.restoreToken == widget.restoreToken;
+      final anchor =
+          layoutOnly && _pages.isNotEmpty && _currentPage < _pages.length
+              ? _middleOfPage(_pages[_currentPage])
+              : null;
       _controller?.dispose();
       _controller = null;
       _pages = const [];
@@ -84,7 +93,7 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal> {
       _lastFontSize = 0;
       _currentPage = 0;
       _switching = false;
-      _pendingAnchor = null;
+      _pendingAnchor = anchor;
     }
   }
 
@@ -294,9 +303,9 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal> {
             _lastSize != size ||
             _lastFontSize != widget.fontSize.toDouble() ||
             _lastPadding != padding) {
-          if (_pages.isNotEmpty && _currentPage < _pages.length) {
-            _pendingAnchor = _middleOfPage(_pages[_currentPage]);
-          }
+          final anchor = _pages.isNotEmpty && _currentPage < _pages.length
+              ? _middleOfPage(_pages[_currentPage])
+              : _pendingAnchor;
           _lastSize = size;
           _lastFontSize = widget.fontSize.toDouble();
           _lastPadding = padding;
@@ -306,7 +315,14 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal> {
             width: contentWidth,
             height: contentHeight - 28,
             includeBlankText: widget.showOriginalBlank,
+            centerOn: anchor == null
+                ? null
+                : (
+                    elementIndex: anchor.elementIndex,
+                    charIndex: anchor.elementCharacterIndex ?? 0,
+                  ),
           );
+          _pendingAnchor = anchor;
           if (_pages.isEmpty) {
             _pages = const [
               ReaderPage([

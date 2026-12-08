@@ -147,6 +147,55 @@ void main() {
     expect(shown.length, greaterThan(hidden.length));
   });
 
+  test('centerOn：锚点所在的页前后都有内容（锚点落在页面中间）', () {
+    final elements = <ChapterContentElement>[
+      for (var i = 0; i < 40; i++)
+        TextContent(text: '第 $i 段，内容内容内容内容内容内容内容内容内容。'),
+    ];
+
+    final pages = paginateChapter(
+      elements: elements,
+      style: _style,
+      width: 320,
+      height: 480,
+      centerOn: (elementIndex: 20, charIndex: 0),
+    );
+
+    final original = elements.whereType<TextContent>().map((e) => e.text).join();
+    expect(_flattenText(pages, elements), original);
+
+    final pageIndex =
+        pages.indexWhere((page) => page.fragments.any((f) => f.elementIndex == 20));
+    expect(pageIndex, greaterThan(0));
+    final page = pages[pageIndex];
+    final fragmentIndex =
+        page.fragments.indexWhere((f) => f.elementIndex == 20);
+    expect(fragmentIndex, greaterThan(0));
+    expect(page.fragments.length, greaterThan(fragmentIndex + 1));
+  });
+
+  test('centerOn 在章首时退化为普通分页', () {
+    final elements = <ChapterContentElement>[
+      for (var i = 0; i < 10; i++) TextContent(text: '第 $i 段。'),
+    ];
+
+    final plain = paginateChapter(
+      elements: elements,
+      style: _style,
+      width: 320,
+      height: 480,
+    );
+    final centered = paginateChapter(
+      elements: elements,
+      style: _style,
+      width: 320,
+      height: 480,
+      centerOn: (elementIndex: 0, charIndex: 0),
+    );
+
+    expect(centered.length, plain.length);
+  });
+
   test('尺寸非法时返回空页列表', () {
     final pages = paginateChapter(
       elements: [TextContent(text: '内容')],
