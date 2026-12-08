@@ -200,7 +200,11 @@ void _appendText(
         notes: <RubyNote>[
           ...last.notes,
           for (final note in notes)
-            RubyNote(start: note.start + offset, end: note.end + offset),
+            RubyNote(
+              start: note.start + offset,
+              end: note.end + offset,
+              note: note.note,
+            ),
         ],
       ),
     );

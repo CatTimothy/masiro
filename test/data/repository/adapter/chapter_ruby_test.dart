@@ -41,8 +41,10 @@ void main() {
     expect(text.text, '切换和临战。');
     expect(
       text.notes
-          .map((note) => '${text.text.substring(note.start, note.end)}'
-              '=${note.note}')
+          .map(
+            (note) =>
+                '${text.text.substring(note.start, note.end)}=${note.note}',
+          )
           .toList(),
       ['切换=Switch', '临战=Active'],
     );
