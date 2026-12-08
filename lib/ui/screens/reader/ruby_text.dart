@@ -92,10 +92,14 @@ class _RubyPainter extends CustomPainter {
     if (metrics.isEmpty) {
       return;
     }
-    final lineTops = <double>[];
+    // 用「行首字符」定位注音属于哪一行：鸿蒙上 getBoxesForSelection 的
+    // top 和行盒偶尔对不上，会把标注画到下一行（压住文字、看起来像吞字）。
+    final lineStartChars = <int>[];
     var top = 0.0;
     for (final metric in metrics) {
-      lineTops.add(top);
+      lineStartChars.add(
+        layout.getPositionForOffset(Offset(0, top + metric.height / 2)).offset,
+      );
       top += metric.height;
     }
     for (final run in rubies) {
@@ -114,9 +118,8 @@ class _RubyPainter extends CustomPainter {
       }
       // 字号统一（不按文字宽度缩放），否则同一段里标注忽大忽小。
       final note = _layoutNote(run.note, noteStyle);
-      final lineIndex = _lineForY(box.top, metrics, lineTops);
-      final baseline =
-          lineIndex == null ? box.bottom : metrics[lineIndex].baseline;
+      final lineIndex = _lineForChar(lineStartChars, run.start);
+      final baseline = metrics[lineIndex].baseline;
       final dx = box.left + (boxWidth - note.width) / 2;
       // 标注底边放在基线往上 0.98em：与文字顶留出一点空隙。
       final dy = baseline - baseFontSize * 0.98 - note.height;
@@ -132,17 +135,16 @@ class _RubyPainter extends CustomPainter {
     )..layout();
   }
 
-  int? _lineForY(
-    double y,
-    List<LineMetrics> metrics,
-    List<double> lineTops,
-  ) {
-    for (var i = 0; i < metrics.length; i++) {
-      if (y >= lineTops[i] - 0.5 && y < lineTops[i] + metrics[i].height) {
-        return i;
+  int _lineForChar(List<int> lineStartChars, int charIndex) {
+    var index = 0;
+    for (var i = 0; i < lineStartChars.length; i++) {
+      if (lineStartChars[i] <= charIndex) {
+        index = i;
+      } else {
+        break;
       }
     }
-    return null;
+    return index;
   }
 
   @override

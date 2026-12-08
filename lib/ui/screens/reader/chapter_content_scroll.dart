@@ -478,8 +478,13 @@ class ChapterContentScrollState extends State<ChapterContentScroll> {
         oldWidget.showOriginalBlank != widget.showOriginalBlank) {
       final defaultTextStyle = DefaultTextStyle.of(context).style;
       style = defaultTextStyle.copyWith(fontSize: widget.fontSize.toDouble());
-      // 字号/空行开关会改变整体高度：按最近上报的位置重新对齐。
-      _alignToPosition(_lastReportedPosition ?? widget.position, 2);
+      // 字号/空行开关会改变整体高度：按最近上报的“视口中间那一行”
+      // 重新对齐到中间，内容不会整体跳走。
+      _alignToPosition(
+        _lastReportedPosition ?? widget.position,
+        2,
+        center: true,
+      );
     }
 
     // 切换阅读方向时外层会用同一把 GlobalKey 复用本 State，
@@ -501,7 +506,11 @@ class ChapterContentScrollState extends State<ChapterContentScroll> {
           'initialOffset=${offset.toStringAsFixed(1)}',
         );
         setState(() {});
-        _alignToPosition(widget.position, 3);
+        // 位置自带上下模式的像素偏移时直接按像素还原（最精确）；
+        // 只有从左右模式过来（没有像素）才按「元素 + 字符」对到页首。
+        if (widget.position.elementTopOffset <= 0) {
+          _alignToPosition(widget.position, 3);
+        }
       } else {
         void restore() {
           if (!itemScrollController.isAttached) {

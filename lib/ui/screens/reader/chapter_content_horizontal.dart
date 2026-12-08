@@ -28,6 +28,10 @@ class ChapterContentHorizontal extends StatefulWidget {
   /// 是否显示原文段落之间的空行（阅读设置，默认隐藏）。
   final bool showOriginalBlank;
 
+  /// 传入的 position 是否来自上下模式（视口中间那一行）：
+  /// 为 true 时以它为中心排这一页，保证“中间那句话”落在页面中间。
+  final bool centerOnPosition;
+
   /// 仅在切换阅读方向时递增，避免滚动/进度更新导致反复重置。
   final int restoreToken;
   final VoidCallback? onCenterTap;
@@ -46,6 +50,7 @@ class ChapterContentHorizontal extends StatefulWidget {
     this.openAtEnd = false,
     this.restoreToken = 0,
     this.showOriginalBlank = false,
+    this.centerOnPosition = false,
   });
 
   @override
@@ -305,7 +310,8 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal> {
             _lastPadding != padding) {
           final anchor = _pages.isNotEmpty && _currentPage < _pages.length
               ? _middleOfPage(_pages[_currentPage])
-              : _pendingAnchor;
+              : (_pendingAnchor ??
+                  (widget.centerOnPosition ? widget.position : null));
           _lastSize = size;
           _lastFontSize = widget.fontSize.toDouble();
           _lastPadding = padding;
