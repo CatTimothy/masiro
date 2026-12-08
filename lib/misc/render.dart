@@ -27,7 +27,7 @@ double chapterHeadingGap(TextStyle base) => (base.fontSize ?? 16) * 0.9;
 
 /// 注音（ruby）标注文字的样式：比正文小一号，行高收紧。
 TextStyle rubyNoteStyle(TextStyle base) => base.copyWith(
-      fontSize: (base.fontSize ?? 16) * 0.62,
+      fontSize: (base.fontSize ?? 16) * 0.7,
       height: 1,
     );
 
@@ -36,7 +36,7 @@ TextStyle rubyNoteStyle(TextStyle base) => base.copyWith(
 ///
 /// 分页量高与实际渲染都用同一个 span，所以不会造成位置漂移。
 TextStyle rubyBaseStyle(TextStyle base) => base.copyWith(
-      height: (base.height ?? 1.45) + 0.4,
+      height: (base.height ?? 1.45) + 0.8,
       leadingDistribution: TextLeadingDistribution.even,
     );
 

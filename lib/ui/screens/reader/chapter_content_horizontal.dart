@@ -61,6 +61,10 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal> {
   EdgeInsets? _lastPadding;
   int _currentPage = 0;
   bool _switching = false;
+
+  /// 重排（换字号/旋转屏幕）前记录的锚点：取原页面中间的内容，
+  /// 重排后仍落在包含它的那一页，避免整页内容往后跳。
+  ReadPosition? _pendingAnchor;
   DateTime? _lastBoundaryAt;
 
   @override
@@ -80,6 +84,7 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal> {
       _lastFontSize = 0;
       _currentPage = 0;
       _switching = false;
+      _pendingAnchor = null;
     }
   }
 
@@ -108,11 +113,11 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal> {
     );
   }
 
-  int _pageForPosition() {
+  int _pageForPosition([ReadPosition? override]) {
     if (widget.openAtEnd && _pages.isNotEmpty) {
       return _pages.length - 1;
     }
-    final position = widget.position;
+    final position = override ?? widget.position;
     final targetElement = position.elementIndex;
     final targetChar = position.elementCharacterIndex ?? 0;
 
@@ -130,24 +135,6 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal> {
       }
     }
     if (found != null) {
-      // 当前位置落在该页最后一段的后半截时，页首对齐到下一页：
-      // 切方向前看到的是这一行在屏幕顶部，翻过去正好接上（否则它落在页底）。
-      if (found + 1 < _pages.length) {
-        final fragments = _pages[found].fragments;
-        final lastIndex = fragments.length - 1;
-        final fragment = fragments[lastIndex];
-        final inside = fragment.elementIndex == targetElement &&
-            targetChar >= fragment.start &&
-            targetChar <= fragment.end;
-        final span = fragment.end - fragment.start;
-        if (inside && span > 0 && (targetChar - fragment.start) / span >= 0.5) {
-          getIt<Logger>().i(
-            'reader-diag: page for position: target 落在页尾，改取下一页 '
-            '${found + 1}',
-          );
-          found = found + 1;
-        }
-      }
       getIt<Logger>().i(
         'reader-diag: page for position '
         'target=(e$targetElement,c$targetChar) page=$found '
@@ -161,11 +148,26 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal> {
     return 0;
   }
 
+  /// 取一页中间那一行（按片段数折中），用于换字号/旋转后的重新定位。
+  ReadPosition _middleOfPage(ReaderPage page) {
+    if (page.fragments.isEmpty) {
+      return widget.position;
+    }
+    final fragment = page.fragments[page.fragments.length ~/ 2];
+    return ReadPosition(
+      elementIndex: fragment.elementIndex,
+      elementTopOffset: 0,
+      elementCharacterIndex: fragment.isImage ? null : fragment.start,
+    );
+  }
+
   void _ensureController() {
     if (_controller != null) {
       return;
     }
-    _currentPage = _pageForPosition();
+    final anchor = _pendingAnchor;
+    _pendingAnchor = null;
+    _currentPage = _pageForPosition(anchor);
     getIt<Logger>().i(
       'reader pages: total=${_pages.length} openAtEnd=${widget.openAtEnd} '
       'position(e=${widget.position.elementIndex}, '
@@ -292,6 +294,9 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal> {
             _lastSize != size ||
             _lastFontSize != widget.fontSize.toDouble() ||
             _lastPadding != padding) {
+          if (_pages.isNotEmpty && _currentPage < _pages.length) {
+            _pendingAnchor = _middleOfPage(_pages[_currentPage]);
+          }
           _lastSize = size;
           _lastFontSize = widget.fontSize.toDouble();
           _lastPadding = padding;

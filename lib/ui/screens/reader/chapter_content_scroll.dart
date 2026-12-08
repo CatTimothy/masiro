@@ -131,6 +131,7 @@ class ChapterContentScrollState extends State<ChapterContentScroll> {
   /// 否则切换阅读方向后会从本章第一行开始。
   late ScrollController listController = ScrollController();
   bool _ohosOffsetReady = false;
+  Size? _lastViewportSize;
   double _lastEmittedProgress = -1;
   int _lastLoggedElement = -1;
   int _lastReportedIndex = -1;
@@ -329,7 +330,11 @@ class ChapterContentScrollState extends State<ChapterContentScroll> {
   }
 
   /// 跳到 [position] 指向的元素，再用实测位置校正（图片高度不确定，估算只能当起点）。
-  void _alignToPosition(ReadPosition position, int attempts) {
+  void _alignToPosition(
+    ReadPosition position,
+    int attempts, {
+    bool center = false,
+  }) {
     if (!mounted) {
       return;
     }
@@ -352,11 +357,12 @@ class ChapterContentScrollState extends State<ChapterContentScroll> {
         final ratio = (index + 0.5) / total;
         final max = positionState.maxScrollExtent;
         listController.jumpTo((max * ratio).clamp(0.0, max));
-        _alignToPosition(position, attempts - 1);
+        _alignToPosition(position, attempts - 1, center: center);
         return;
       }
-      final target =
-          measured + _offsetWithinElement(index, position.elementCharacterIndex ?? 0);
+      final target = measured +
+          _offsetWithinElement(index, position.elementCharacterIndex ?? 0) -
+          (center ? positionState.viewportDimension / 2 : 0);
       final delta = target - listController.position.pixels;
       if (delta.abs() > 0.5) {
         final max = positionState.maxScrollExtent;
@@ -366,7 +372,7 @@ class ChapterContentScrollState extends State<ChapterContentScroll> {
       }
       // 再校正一次：第一帧图片可能还没布局完。
       if (attempts > 1) {
-        _alignToPosition(position, attempts - 1);
+        _alignToPosition(position, attempts - 1, center: center);
       }
     });
   }
@@ -422,6 +428,15 @@ class ChapterContentScrollState extends State<ChapterContentScroll> {
 
     final defaultTextStyle = DefaultTextStyle.of(context).style;
     style = defaultTextStyle.copyWith(fontSize: widget.fontSize.toDouble());
+    final viewportSize = MediaQuery.sizeOf(context);
+    final sizeChanged =
+        _lastViewportSize != null && _lastViewportSize != viewportSize;
+    _lastViewportSize = viewportSize;
+    if (isOhos && sizeChanged) {
+      // 旋转/分屏：宽度变了，同一像素偏移对应不同的内容。
+      // 按最近上报的“视口中间那一行”重新对齐到中间，位置才不会跳。
+      _alignToPosition(_lastReportedPosition ?? widget.position, 2, center: true);
+    }
     // 鸿蒙 ListView 需要初始偏移：在 style 就绪后计算一次，
     // 否则切换阅读方向会从本章第一行开始。
     if (isOhos && !_ohosOffsetReady) {
@@ -545,10 +560,12 @@ class ChapterContentScrollState extends State<ChapterContentScroll> {
           // 否则切换方向时拿不到当前位置（会回到章首）。
           final total = widget.content.elements.length;
           if (max > 0 && total > 1) {
-            // 优先用实测的元素位置反推「元素 + 字符」（图片高度不准时也不漂）。
-            final loc =
-                _measuredPosition(metrics.pixels) ??
-                _positionForOffset(metrics.pixels);
+            // 以视口中间那一行为准（切方向时中间内容保持在视野里），
+            // 像素偏移仍记录视口顶部，回到上下模式可以精确还原。
+            final middlePixels =
+                metrics.pixels + metrics.viewportDimension / 2;
+            final loc = _measuredPosition(middlePixels) ??
+                _positionForOffset(middlePixels);
             if (loc.index != _lastReportedIndex ||
                 loc.charIndex != _lastReportedChar) {
               _lastReportedIndex = loc.index;
@@ -701,53 +718,61 @@ class ChapterContentScrollState extends State<ChapterContentScroll> {
     final width = size.width - padding.left - padding.right;
     final height = size.height;
 
-    // Find item with the minimum `itemLeadingEdge` value,
-    // as it represents the first visible item in the scroll list.
-    final firstVisibleItem = itemPositionsListener.itemPositions.value
-        .reduce((a, b) => a.itemLeadingEdge < b.itemLeadingEdge ? a : b);
+    // 以「视口中间那一行」为准：切到左右模式时能落在同一页上
+    // （用视口顶部那一行的话，切过去时它往往已经掉到页底了）。
+    final visible = itemPositionsListener.itemPositions.value;
+    if (visible.isEmpty) {
+      return;
+    }
+    ItemPosition? middleItem;
+    for (final position in visible) {
+      if (position.itemLeadingEdge <= 0.5 &&
+          (middleItem == null ||
+              position.itemLeadingEdge > middleItem.itemLeadingEdge)) {
+        middleItem = position;
+      }
+    }
+    middleItem ??= visible.reduce(
+      (a, b) => a.itemLeadingEdge < b.itemLeadingEdge ? a : b,
+    );
 
     final elements = widget.content.elements;
-    final elementIndex = firstVisibleItem.index;
+    final elementIndex = middleItem.index;
+    final middleContent = elements[elementIndex];
+    final elementOffset = middleItem.itemLeadingEdge * height;
+
     if (elementIndex != _lastLoggedElement) {
       _lastLoggedElement = elementIndex;
       getIt<Logger>().i(
-        'reader-diag: visible element=$elementIndex/${elements.length - 1} '
-        'leading=${firstVisibleItem.itemLeadingEdge.toStringAsFixed(3)}',
+        'reader-diag: middle element=$elementIndex/${elements.length - 1} '
+        'leading=${middleItem.itemLeadingEdge.toStringAsFixed(3)}',
       );
     }
-    final firstVisibleItemContent = elements[elementIndex];
-    final topOffset = firstVisibleItem.itemLeadingEdge * height;
 
-    // If the `firstVisibleItem.itemLeadingEdge` is greater than 0,
-    // it indicates that the first item of `ChapterContent.elements` has not been scrolled past.
-    // Therefore, we can directly notify the parent widget of the current position.
-    if (firstVisibleItem.itemLeadingEdge > 0) {
-      widget.onPositionChange!(startPosition);
-      return;
-    }
-
-    if (firstVisibleItemContent is ImageContent) {
+    if (middleContent is ImageContent) {
       widget.onPositionChange!(
         ReadPosition(
           elementIndex: elementIndex,
-          elementTopOffset: topOffset,
+          elementTopOffset: elementOffset,
         ),
       );
       return;
     }
 
-    final firstVisibleText = _textOf(firstVisibleItemContent);
-    if (firstVisibleText != null) {
+    final middleText = _textOf(middleContent);
+    if (middleText != null) {
+      // 视口正中间在元素内的偏移（元素顶部可能已在视口上方）。
+      final dyInElement = (0.5 - middleItem.itemLeadingEdge) * height;
       final elementCharacterIndex = getFirstVisibleCharacterIndex(
-        chapterTextSpan(firstVisibleItemContent, style),
+        chapterTextSpan(middleContent, style),
         style,
         width,
-        topOffset.abs(),
+        dyInElement < 0 ? 0 : dyInElement,
       );
       widget.onPositionChange!(
         ReadPosition(
           elementIndex: elementIndex,
-          elementTopOffset: topOffset,
+          elementTopOffset: elementOffset,
           elementCharacterIndex: elementCharacterIndex,
           articleCharacterIndex: getArticleCharacterIndex(
             elements,
@@ -760,3 +785,4 @@ class ChapterContentScrollState extends State<ChapterContentScroll> {
     }
   }
 }
+
