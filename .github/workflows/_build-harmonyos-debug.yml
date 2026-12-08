@@ -84,7 +84,16 @@ jobs:
             ohos/AppScope/resources/zh_TW/element/string.json
           sed -i 's#"value": "masiro"#"value": "masiro test"#' \
             ohos/AppScope/resources/en_US/element/string.json
-          grep -h app_name -A1 ohos/AppScope/resources/*/element/string.json | head -20
+          sed -i 's#"value": "真白萌"#"value": "真白萌测试"#' \
+            ohos/entry/src/main/resources/base/element/string.json \
+            ohos/entry/src/main/resources/zh_CN/element/string.json
+          sed -i 's#"value": "真白萌"#"value": "真白萌測試"#' \
+            ohos/entry/src/main/resources/zh_TW/element/string.json
+          sed -i 's#"value": "masiro"#"value": "masiro test"#' \
+            ohos/entry/src/main/resources/en_US/element/string.json
+          grep -h -A1 "app_name\|EntryAbility_label" \
+            ohos/AppScope/resources/*/element/string.json \
+            ohos/entry/src/main/resources/*/element/string.json | head -30
 
       - name: 构建 HAP
         run: |

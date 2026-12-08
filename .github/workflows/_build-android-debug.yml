@@ -59,6 +59,17 @@ jobs:
             echo "keyAlias=$KEY_ALIAS"
             echo "storeFile=key.jks"
           } > android/key.properties
+      - name: 调试包改名（真白萌测试）
+        if: inputs.enable_debug_tools != false
+        run: |
+          # 桌面显示名：简体 真白萌测试 / 繁体 真白萌測試 / 英文 masiro test
+          sed -i 's#>真白萌<#>真白萌测试<#' android/app/src/main/res/values/strings.xml
+          sed -i 's#>真白萌<#>真白萌測試<#' \
+            android/app/src/main/res/values-zh-rHK/strings.xml \
+            android/app/src/main/res/values-zh-rTW/strings.xml
+          sed -i 's#>masiro<#>masiro test<#' android/app/src/main/res/values-en/strings.xml
+          grep -h -A1 'name="app_name"' android/app/src/main/res/values*/strings.xml
+
       - name: Build APK
         env:
           EXTRA_DEFINE: ${{ inputs.extra_define }}
