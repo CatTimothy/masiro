@@ -175,12 +175,25 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal> {
     final anchor = _pendingAnchor;
     _pendingAnchor = null;
     _currentPage = _pageForPosition(anchor);
+    var headText = '-';
+    if (_pages.isNotEmpty) {
+      final head = _pages[_currentPage].fragments.first;
+      final element = widget.content.elements[head.elementIndex];
+      if (element is TextContent) {
+        final start = head.start.clamp(0, element.text.length);
+        final end = (start + 12).clamp(start, element.text.length);
+        headText = element.text.substring(start, end);
+      } else {
+        headText = '<image/heading>';
+      }
+    }
     getIt<Logger>().i(
       'reader-diag: horizontal layout total=${_pages.length} '
       'anchor=${anchor == null ? '-' : '(e${anchor.elementIndex},c${anchor.elementCharacterIndex})'} '
       'page=$_currentPage '
       'first=(e${_pages.isEmpty ? '-' : _pages.first.anchor.elementIndex},'
-      'c${_pages.isEmpty ? '-' : _pages.first.anchor.start})',
+      'c${_pages.isEmpty ? '-' : _pages.first.anchor.start}) '
+      'headText=$headText',
     );
     getIt<Logger>().i(
       'reader pages: total=${_pages.length} openAtEnd=${widget.openAtEnd} '

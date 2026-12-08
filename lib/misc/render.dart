@@ -36,8 +36,9 @@ TextStyle rubyNoteStyle(TextStyle base) => base.copyWith(
 ///
 /// 分页量高与实际渲染都用同一个 span，所以不会造成位置漂移。
 TextStyle rubyBaseStyle(TextStyle base) => base.copyWith(
-      height: (base.height ?? 1.45) + 0.8,
-      leadingDistribution: TextLeadingDistribution.even,
+      // 只给「被注音的那几个字」加一点行高：多出来的空间按比例落在文字上方，
+      // 给标注让位；下面的行不受影响（比例分配，不是均分）。
+      height: (base.height ?? 1.45) + 0.5,
     );
 
 /// 一段注音：标注要画在 `span` 里 [start, end) 这些字的上方。
