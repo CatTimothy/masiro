@@ -121,12 +121,19 @@ TextSpan chapterTextSpan(
         TextSpan(text: text.substring(cursor, run.start), style: style),
       );
     }
+    // 只让「注音第一个字」所在的那一行变高（行高取行内最大值），
+    // 被注音文字跨行时，第二行不会再被撑开。
     children.add(
       TextSpan(
-        text: text.substring(run.start, run.end),
+        text: text.substring(run.start, run.start + 1),
         style: rubyBaseStyle(style),
       ),
     );
+    if (run.end > run.start + 1) {
+      children.add(
+        TextSpan(text: text.substring(run.start + 1, run.end), style: style),
+      );
+    }
     cursor = run.end;
   }
   if (cursor < text.length) {

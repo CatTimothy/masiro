@@ -212,6 +212,10 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal> {
     }
     _currentPage = index;
     final anchor = _pages[index].anchor;
+    getIt<Logger>().i(
+      'reader-diag: page changed index=$index/${_pages.length} '
+      'anchor=(e${anchor.elementIndex},c${anchor.start})',
+    );
     widget.onPositionChange(
       ReadPosition(
         elementIndex: anchor.elementIndex,
