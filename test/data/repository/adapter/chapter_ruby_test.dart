@@ -27,7 +27,7 @@ void main() {
     expect(text.text, '低仿同胞(Friend)天晴。');
     expect(text.notes, hasLength(1));
     final note = text.notes.single;
-    expect(text.text.substring(note.start, note.end), 'Friend');
+    expect(text.text.substring(note.start, note.end), '(Friend)');
   });
 
   test('连续文本里的多个注音都能定位', () {
@@ -43,7 +43,7 @@ void main() {
       text.notes
           .map((note) => text.text.substring(note.start, note.end))
           .toList(),
-      ['Switch', 'Active'],
+      ['(Switch)', '(Active)'],
     );
   });
 }

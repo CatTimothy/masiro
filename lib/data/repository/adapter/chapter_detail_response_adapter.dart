@@ -234,10 +234,11 @@ void _appendRuby(Element node, List<ChapterContentElement> list) {
     _appendText(list, baseText, const []);
     return;
   }
-  final start = baseText.length + 1;
+  // 连括号一起记入注音区间：整段「(Friend)」用小一号字，看起来像行内上标。
+  final start = baseText.length;
   _appendText(
     list,
     '$baseText($noteText)',
-    [RubyNote(start: start, end: start + noteText.length)],
+    [RubyNote(start: start, end: start + noteText.length + 2)],
   );
 }
