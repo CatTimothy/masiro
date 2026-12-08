@@ -132,6 +132,9 @@ class ChapterContentScrollState extends State<ChapterContentScroll> {
   late ScrollController listController = ScrollController();
   bool _ohosOffsetReady = false;
   Size? _lastViewportSize;
+
+  /// 反复旋转时复用的锚点：没有翻页/滚动就不要重新算（否则每次都会漂）。
+  ReadPosition? _rotationAnchor;
   double _lastEmittedProgress = -1;
   int _lastLoggedElement = -1;
   int _lastReportedIndex = -1;
@@ -490,10 +493,22 @@ class ChapterContentScrollState extends State<ChapterContentScroll> {
       final middle = _currentMiddlePosition() ??
           _lastReportedPosition ??
           widget.position;
+      final saved = _rotationAnchor;
+      // 没有真正移动（位置只差一两个元素）就复用上次的锚点，不再重算。
+      final reuse = saved != null &&
+          (saved.elementIndex - middle.elementIndex).abs() <= 2;
+      final target = reuse ? saved : middle;
+      _rotationAnchor = target;
+      getIt<Logger>().i(
+        'reader-diag: viewport size changed '
+        'middle=(e${middle.elementIndex},c${middle.elementCharacterIndex}) '
+        'reuse=$reuse '
+        'target=(e${target.elementIndex},c${target.elementCharacterIndex})',
+      );
       if (isOhos) {
-        _alignToPosition(middle, 2, center: true);
+        _alignToPosition(target, 2, center: true);
       } else {
-        _alignPositionedListToMiddle(middle);
+        _alignPositionedListToMiddle(target);
       }
     }
     // 鸿蒙 ListView 需要初始偏移：在 style 就绪后计算一次，
