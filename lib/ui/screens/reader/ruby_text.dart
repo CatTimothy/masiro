@@ -101,6 +101,8 @@ class _RubyPainter extends CustomPainter {
       );
       top += metric.height;
     }
+    var lastNoteRight = double.negativeInfinity;
+    var lastNoteLine = -1;
     for (final run in rubies) {
       final boxes = layout.getBoxesForSelection(
         TextSelection(baseOffset: run.start, extentOffset: run.end),
