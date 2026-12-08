@@ -166,6 +166,34 @@ class MasiroRepository {
     return DateTime.now().difference(at).inSeconds < minutes * 60;
   }
 
+  /// 最近更新里过滤 R17（设置开启时）。
+  RecentUpdatesResponse _filterRecentR17(RecentUpdatesResponse response) {
+    if (!PreferencesRepository().hideR17) {
+      return response;
+    }
+    return RecentUpdatesResponse(
+      code: response.code,
+      msg: response.msg,
+      groups: [
+        for (final group in response.groups)
+          group.where((item) => !item.r17).toList(),
+      ],
+    );
+  }
+
+  /// 章节点赞 / 取消点赞。
+  Future<bool> setChapterThumbUp(
+    int chapterId, {
+    required bool up,
+    required String csrfToken,
+  }) {
+    return MasiroApi.setChapterThumbUp(
+      chapterId,
+      up: up,
+      csrfToken: csrfToken,
+    );
+  }
+
   /// 首页：最近更新。
   ///
   /// `data` 是第一组（翻译）与第二组（原创），对应站点上的两个切换项。
@@ -182,7 +210,8 @@ class MasiroRepository {
       return cached;
     }
     final response = await MasiroApi.getRecentUpdates();
-    _recentUpdatesCache = response;
+    final filtered = _filterRecentR17(response);
+    _recentUpdatesCache = filtered;
     _recentUpdatesAt = DateTime.now();
     return response;
   }
@@ -223,7 +252,11 @@ class MasiroRepository {
 
   /// 首页：随机推荐。
   Future<List<RecentUpdateItem>> getRandomNovels() async {
-    return MasiroApi.getRandomNovels();
+    final items = await MasiroApi.getRandomNovels();
+    if (!PreferencesRepository().hideR17) {
+      return items;
+    }
+    return items.where((item) => !item.r17).toList();
   }
 
   /// 调试：抓小说详情页里收藏按钮区域（`.btn-box`）与所有 form。

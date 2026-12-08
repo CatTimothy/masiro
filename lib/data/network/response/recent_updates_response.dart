@@ -7,6 +7,7 @@ class RecentUpdateItem {
     required this.chapterContent,
     required this.updatedAt,
     this.levelLimit = 0,
+    this.tags = '',
   });
 
   factory RecentUpdateItem.fromJson(Map<String, dynamic> json) {
@@ -17,6 +18,7 @@ class RecentUpdateItem {
       chapterContent: json['new_up_content'] as String? ?? '',
       updatedAt: json['new_up_time'] as String? ?? '',
       levelLimit: json['lv_limit'] as int? ?? 0,
+      tags: _recentTags(json['tags']),
     );
   }
 
@@ -26,6 +28,34 @@ class RecentUpdateItem {
   final String chapterContent;
   final String updatedAt;
   final int levelLimit;
+
+  /// 站点标签原文（用来判断是否 R17）。
+  final String tags;
+
+  /// 是否带 R17 标签。
+  bool get r17 {
+    final lower = tags.toLowerCase();
+    return lower.contains('r17') ||
+        lower.contains('r-18') ||
+        lower.contains('r18');
+  }
+}
+
+/// `tags` 可能是字符串 / 数组 / 对象数组，统一拍平。
+String _recentTags(Object? raw) {
+  if (raw == null) {
+    return '';
+  }
+  if (raw is String) {
+    return raw;
+  }
+  if (raw is List) {
+    return raw.map(_recentTags).join(',');
+  }
+  if (raw is Map) {
+    return raw.values.map(_recentTags).join(',');
+  }
+  return raw.toString();
 }
 
 /// `admin/recentUpdates` 的响应。

@@ -72,6 +72,51 @@ class MasiroApi {
     return false;
   }
 
+  /// 章节点赞 / 取消点赞（站点用 `/admin/doThumbUp` 与 `/admin/cancelThumbUp`）。
+  ///
+  /// 参数来自网页里实际的 XHR：`id=<chapterId>&type=1&_token=<csrf>`，
+  /// 返回 JSON，`code=1` 表示成功。
+  static Future<bool> setChapterThumbUp(
+    int chapterId, {
+    required bool up,
+    required String csrfToken,
+  }) async {
+    final path = up ? 'admin/doThumbUp' : 'admin/cancelThumbUp';
+    try {
+      final response = await _dio
+          .post<dynamic>(
+            path,
+            data: {
+              'id': chapterId,
+              'type': 1,
+              '_token': csrfToken,
+            },
+            options: Options(
+              headers: {
+                'Referer':
+                    'https://masiro.me/admin/novelReading?cid=$chapterId',
+                'X-CSRF-TOKEN': csrfToken,
+                'X-Requested-With': 'XMLHttpRequest',
+              },
+              validateStatus: (status) => status != null && status < 500,
+            ),
+          )
+          .timeout(const Duration(seconds: 10));
+      final status = response.statusCode ?? 0;
+      if (status < 200 || status >= 400) {
+        return false;
+      }
+      final data = response.data;
+      if (data is Map) {
+        final code = data['code'];
+        return code == 1 || code == '1' || code == null;
+      }
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
   /// 随机推荐（首页第六个板块）。返回 `{"code":1,"data":[{...}]}`。
   static Future<List<RecentUpdateItem>> getRandomNovels() async {
     final response = await _dio.get(

@@ -12,6 +12,7 @@ Novel novelResponseToNovel(NovelResponse n) {
     lastUpdated: n.newUpContent,
     lastUpdatedTime: n.newUpTime,
     lvLimit: n.lvLimit,
+    tags: n.tags,
     r17: n.r17,
   );
 }

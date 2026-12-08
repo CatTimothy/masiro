@@ -7,6 +7,7 @@ import 'package:logger/logger.dart';
 import 'package:masiro/bloc/screen/reader/reader_screen_bloc.dart';
 import 'package:masiro/bloc/screen/reader/reader_screen_event.dart';
 import 'package:masiro/bloc/screen/reader/reader_screen_state.dart';
+import 'package:masiro/data/repository/masiro_repository.dart';
 import 'package:masiro/data/repository/model/chapter_detail.dart';
 import 'package:masiro/data/repository/model/read_position.dart';
 import 'package:masiro/di/get_it.dart';
@@ -724,8 +725,9 @@ class _ReaderScreenState extends State<ReaderScreen> {
         if (state.readerSettings.showChapterActions && paymentDetail == null)
           Positioned.fill(
             child: ChapterActionsButton(
-              likeCount: chapterDetail.likeCount,
-              onLike: () => _openChapterAction(context, chapterDetail, 'like'),
+              likeCount: (chapterDetail.likeCount ?? 0) +
+                  (_likeDeltas[chapterDetail.chapterId] ?? 0),
+              onLike: () => _toggleLike(context, chapterDetail),
               onShare: () => _shareChapter(context, chapterDetail),
               onReward: () =>
                   _openChapterAction(context, chapterDetail, 'reward'),
@@ -773,6 +775,35 @@ class _ReaderScreenState extends State<ReaderScreen> {
         'popAfterScript': action == 'like',
       },
     );
+  }
+
+  /// 点赞 / 取消点赞：直接调站点的 `/admin/doThumbUp`、`/admin/cancelThumbUp`。
+  Future<void> _toggleLike(BuildContext context, ChapterDetail detail) async {
+    final chapterId = detail.chapterId;
+    final wasLiked = _likedChapters.contains(chapterId);
+    final ok = await getIt<MasiroRepository>().setChapterThumbUp(
+      chapterId,
+      up: !wasLiked,
+      csrfToken: detail.csrfToken,
+    );
+    if (!context.mounted) {
+      return;
+    }
+    if (!ok) {
+      '点赞失败，请检查登录状态或网络'.toast();
+      return;
+    }
+    setState(() {
+      final delta = _likeDeltas[chapterId] ?? 0;
+      if (wasLiked) {
+        _likedChapters.remove(chapterId);
+        _likeDeltas[chapterId] = delta - 1;
+      } else {
+        _likedChapters.add(chapterId);
+        _likeDeltas[chapterId] = delta + 1;
+      }
+    });
+    (wasLiked ? '已取消点赞' : '已点赞').toast();
   }
 
   /// 站内操作的注入脚本：记录网络请求、等元素出现后点击、回报结果。
