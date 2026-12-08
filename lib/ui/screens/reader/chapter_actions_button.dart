@@ -63,8 +63,7 @@ class _ChapterActionsButtonState extends State<ChapterActionsButton> {
       builder: (context, constraints) {
         final width = constraints.maxWidth;
         final height = constraints.maxHeight;
-        const items = 3;
-        final expandedHeight = items * (_buttonSize + _gap);
+        const expandedHeight = 3 * (_buttonSize + _gap);
         final spanX = (width - _buttonSize).clamp(1.0, double.infinity);
         final spanY = (height - _buttonSize).clamp(1.0, double.infinity);
 
