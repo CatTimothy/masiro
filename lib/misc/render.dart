@@ -31,15 +31,7 @@ TextStyle rubyNoteStyle(TextStyle base) => base.copyWith(
       height: 1,
     );
 
-/// 被注音的那几个字：行高单独加高一点，**只有这一行**变高（Flutter 的行高
-/// 取该行所有 span 的最大值），给文字上方的标注留出空间。
-///
-/// 分页量高与实际渲染都用同一个 span，所以不会造成位置漂移。
-TextStyle rubyBaseStyle(TextStyle base) => base.copyWith(
-      // 只给「被注音的那几个字」加一点行高：多出来的空间按比例落在文字上方，
-      // 给标注让位；下面的行不受影响（比例分配，不是均分）。
-      height: (base.height ?? 1.45) + 0.5,
-    );
+
 
 /// 一段注音：标注要画在 `span` 里 [start, end) 这些字的上方。
 class RubyRun extends Equatable {
@@ -121,19 +113,11 @@ TextSpan chapterTextSpan(
         TextSpan(text: text.substring(cursor, run.start), style: style),
       );
     }
-    // 只让「注音第一个字」所在的那一行变高（行高取行内最大值），
-    // 被注音文字跨行时，第二行不会再被撑开。
+    // 注音不改行高：标注画在行间空隙里（和羊皮纸阅读器一致），
+    // 这样不会把某一行撑开、也不会让上下两行间距不一致。
     children.add(
-      TextSpan(
-        text: text.substring(run.start, run.start + 1),
-        style: rubyBaseStyle(style),
-      ),
+      TextSpan(text: text.substring(run.start, run.end), style: style),
     );
-    if (run.end > run.start + 1) {
-      children.add(
-        TextSpan(text: text.substring(run.start + 1, run.end), style: style),
-      );
-    }
     cursor = run.end;
   }
   if (cursor < text.length) {

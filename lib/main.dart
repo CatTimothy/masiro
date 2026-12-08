@@ -179,18 +179,39 @@ class BootstrapLoadingApp extends StatelessWidget {
               MediaQuery.platformBrightnessOf(context) == Brightness.dark;
           return Scaffold(
             backgroundColor:
-                isDark ? const Color(0xFF121212) : const Color(0xFFF3EFFA),
-            body: const Center(
+                isDark ? const Color(0xFF121212) : const Color(0xFFF8F6FC),
+            body: Center(
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  SizedBox(
-                    width: 32,
-                    height: 32,
-                    child: CircularProgressIndicator(strokeWidth: 3),
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(22),
+                    child: Image.asset(
+                      'assets/icon/icon.png',
+                      width: 88,
+                      height: 88,
+                      fit: BoxFit.cover,
+                    ),
                   ),
-                  SizedBox(height: 16),
-                  Text('真白萌 启动中…'),
+                  const SizedBox(height: 18),
+                  Text(
+                    '真白萌',
+                    style: TextStyle(
+                      fontSize: 20,
+                      fontWeight: FontWeight.w600,
+                      letterSpacing: 2,
+                      color: isDark ? Colors.white70 : Colors.black87,
+                    ),
+                  ),
+                  const SizedBox(height: 22),
+                  SizedBox(
+                    width: 26,
+                    height: 26,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2.6,
+                      color: isDark ? Colors.white54 : const Color(0xFF547DD1),
+                    ),
+                  ),
                 ],
               ),
             ),

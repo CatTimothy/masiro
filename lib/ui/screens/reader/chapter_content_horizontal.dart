@@ -202,6 +202,17 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal> {
     );
     _controller = PageController(initialPage: _currentPage);
     WidgetsBinding.instance.addPostFrameCallback((_) {
+      // 旋转/重排后 PageView 可能还停在旧页号，强制对齐到算出来的那一页。
+      final controller = _controller;
+      if (controller != null && controller.hasClients) {
+        final shown = (controller.page ?? 0).round();
+        if (shown != _currentPage) {
+          getIt<Logger>().i(
+            'reader-diag: page fix shown=$shown -> $_currentPage',
+          );
+          controller.jumpToPage(_currentPage);
+        }
+      }
       widget.onPageChanged?.call(_currentPage, _pages.length);
     });
   }

@@ -3,8 +3,7 @@ import 'package:masiro/misc/render.dart';
 
 /// 正文文字：带注音（ruby）时在原文上方叠一层小字标注。
 ///
-/// 标注本身不进 TextSpan、不占排版空间；只有被注音的那几个字行高略高
-/// （见 `rubyBaseStyle`），所以：
+/// 标注本身不进 TextSpan、不占排版空间，所以：
 /// - 与网页一致：标注压在被注音文字的正上方，只有那一行变高；
 /// - 分页量高、位置反算、实际渲染用的是同一套 span，不会漂移。
 class RubyText extends StatelessWidget {
