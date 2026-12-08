@@ -208,7 +208,7 @@ void main() {
       note: 'Annotation',
     );
     final elements = <ChapterContentElement>[
-      TextContent(text: text, notes: [note]),
+      TextContent(text: text, notes: const [note]),
     ];
 
     final pages = paginateChapter(
