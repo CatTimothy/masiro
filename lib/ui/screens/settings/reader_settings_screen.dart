@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:masiro/data/repository/app_configuration_repository.dart';
-import 'package:masiro/data/repository/model/app_configuration.dart';
 import 'package:masiro/data/repository/model/reader_direction.dart';
 import 'package:masiro/data/repository/preferences_repository.dart';
 import 'package:masiro/di/get_it.dart';
+import 'package:masiro/misc/constant.dart';
 import 'package:masiro/misc/context.dart';
 
 /// 阅读设置页（更多 → 设置 → 阅读设置）。
