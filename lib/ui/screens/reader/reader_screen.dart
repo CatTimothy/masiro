@@ -52,24 +52,33 @@ class _ReaderScreenState extends State<ReaderScreen> {
   int _pageCount = 0;
 
   /// 首行缩进处理后的内容缓存（每章 + 开关组合一次）。
-  int? _indentCacheSource;
-  bool? _indentCacheEnabled;
-  ChapterContent? _indentCache;
+  int? _contentCacheSource;
+  bool? _contentCacheIndent;
+  bool? _contentCacheNarrow;
+  ChapterContent? _contentCache;
 
-  ChapterContent _contentWithIndent(
-    ChapterContent content,
-    bool indent,
-  ) {
+  /// 首行缩进 + 窄屏注音换行处理后的内容（同一章只算一次）。
+  ChapterContent _preparedContent(
+    ChapterContent content, {
+    required bool indent,
+    required bool narrow,
+  }) {
     final source = identityHashCode(content);
-    if (_indentCacheSource == source &&
-        _indentCacheEnabled == indent &&
-        _indentCache != null) {
-      return _indentCache!;
+    if (_contentCacheSource == source &&
+        _contentCacheIndent == indent &&
+        _contentCacheNarrow == narrow &&
+        _contentCache != null) {
+      return _contentCache!;
     }
-    _indentCacheSource = source;
-    _indentCacheEnabled = indent;
-    _indentCache = applyFirstLineIndent(content, indent);
-    return _indentCache!;
+    var prepared = applyFirstLineIndent(content, indent);
+    if (narrow) {
+      prepared = applyRubyLineBreaks(prepared);
+    }
+    _contentCacheSource = source;
+    _contentCacheIndent = indent;
+    _contentCacheNarrow = narrow;
+    _contentCache = prepared;
+    return prepared;
   }
 
   /// 每章一个 key：AnimatedSwitcher 过渡期间新旧两章会同时在树上，
@@ -463,9 +472,11 @@ class _ReaderScreenState extends State<ReaderScreen> {
   ) {
     final bloc = context.read<ReaderScreenBloc>();
     final chapterDetail = state.chapterDetail;
-    final readerContent = _contentWithIndent(
+    final readerContent = _preparedContent(
       chapterDetail.content,
-      state.readerSettings.firstLineIndent,
+      indent: state.readerSettings.firstLineIndent,
+      // 窄屏（手机竖屏）里每组注音独占一行，宽屏保持行内排版
+      narrow: MediaQuery.sizeOf(context).width < 700,
     );
     final paymentInfo = chapterDetail.paymentInfo;
     final loadingStatus = state.loadingStatus;

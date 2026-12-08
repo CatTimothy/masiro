@@ -184,11 +184,14 @@ class BootstrapLoadingApp extends StatelessWidget {
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  Image.asset(
-                    'assets/icon/splash_round.png',
-                    width: 104,
-                    height: 104,
-                    fit: BoxFit.contain,
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(24),
+                    child: Image.asset(
+                      'assets/icon/icon.png',
+                      width: 104,
+                      height: 104,
+                      fit: BoxFit.cover,
+                    ),
                   ),
                   const SizedBox(height: 18),
                   Text(

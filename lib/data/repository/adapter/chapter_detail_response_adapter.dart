@@ -128,7 +128,6 @@ ChapterContent _htmlToChapterContent(String html) {
         (node as Element).localName != 'img') {
       final List<ChapterContentElement> elementsOfNode = [];
       _traverseNodeToExtractContent(node, elementsOfNode);
-      _breakBeforeFirstRuby(elementsOfNode);
       elements.addAll(elementsOfNode);
     }
   }
@@ -245,31 +244,4 @@ void _appendRuby(Element node, List<ChapterContentElement> list) {
     baseText,
     [RubyNote(start: 0, end: baseText.length, note: noteText)],
   );
-}
-
-/// 同一段里有两组以上注音时，在第一组注音的文字前换一行：
-/// 第一组从行首开始，第二组跟着排在同一行，两组标注都能完整显示。
-void _breakBeforeFirstRuby(List<ChapterContentElement> elements) {
-  for (var i = 0; i < elements.length; i++) {
-    final element = elements[i];
-    if (element is! TextContent || element.notes.length < 2) {
-      continue;
-    }
-    final first = element.notes.first;
-    if (first.start <= 0) {
-      continue;
-    }
-    final text = element.text;
-    elements[i] = TextContent(
-      text: '${text.substring(0, first.start)}\n${text.substring(first.start)}',
-      notes: <RubyNote>[
-        for (final note in element.notes)
-          RubyNote(
-            start: note.start + 1,
-            end: note.end + 1,
-            note: note.note,
-          ),
-      ],
-    );
-  }
 }

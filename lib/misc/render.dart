@@ -86,12 +86,53 @@ ChapterContent applyFirstLineIndent(ChapterContent content, bool enabled) {
   return ChapterContent(elements: elements);
 }
 
+/// 窄屏时让每一组注音独占一行：在每组注音的文字前补一个换行，
+/// 标注才有完整的横向空间，不会被裁掉或叠在一起。
+///
+/// 宽屏（平板/桌面）不处理，保持原来的行内排版。
+ChapterContent applyRubyLineBreaks(ChapterContent content) {
+  final elements = <ChapterContentElement>[];
+  for (final element in content.elements) {
+    if (element is! TextContent || element.notes.isEmpty) {
+      elements.add(element);
+      continue;
+    }
+    final text = element.text;
+    final buffer = StringBuffer();
+    final notes = <RubyNote>[];
+    var cursor = 0;
+    for (final note in element.notes) {
+      if (note.start < cursor || note.start > text.length) {
+        continue;
+      }
+      buffer.write(text.substring(cursor, note.start));
+      final needsBreak = buffer.isNotEmpty && !buffer.toString().endsWith('\n');
+      if (needsBreak) {
+        buffer.write('\n');
+      }
+      final noteStart = buffer.length;
+      buffer.write(text.substring(note.start, note.end));
+      notes.add(
+        RubyNote(
+          start: noteStart,
+          end: buffer.length,
+          note: note.note,
+        ),
+      );
+      cursor = note.end;
+    }
+    buffer.write(text.substring(cursor));
+    elements.add(TextContent(text: buffer.toString(), notes: notes));
+  }
+  return ChapterContent(elements: elements);
+}
+
 /// 被注音的文字：行高略高一点，给上方的标注留出空间。
 ///
 /// 只作用在注音的那几个字上，靠「行高取行内最大值」只影响这一行；
 /// 分页量高和实际渲染用同一个 span，所以不会造成位置漂移。
 TextStyle rubyBaseStyle(TextStyle base) => base.copyWith(
-      height: (base.height ?? 1.45) + 0.7,
+      height: (base.height ?? 1.45) + 1.0,
       leadingDistribution: TextLeadingDistribution.even,
     );
 
