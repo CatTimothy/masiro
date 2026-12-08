@@ -71,11 +71,8 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal> {
   /// 重排后仍落在包含它的那一页，避免整页内容往后跳。
   ReadPosition? _pendingAnchor;
 
-  /// 上次排版用的样式 / 内容宽度 / 页高：
-  /// 重排前要用**旧**的参数去量旧页面，才能算准「中间那一行」。
-  TextStyle? _lastStyle;
-  double? _lastContentWidth;
-  double? _lastPageHeight;
+  /// 上次排版时的「显示原文空白」开关（变化时重新分页）。
+  bool? _lastShowBlank;
   DateTime? _lastBoundaryAt;
 
   @override
@@ -85,22 +82,7 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal> {
     // 否则会拿上一章的页片段去截取新章节的文本（RangeError / 灰块）。
     if (!identical(oldWidget.content, widget.content) ||
         oldWidget.openAtEnd != widget.openAtEnd ||
-        oldWidget.showOriginalBlank != widget.showOriginalBlank ||
         oldWidget.restoreToken != widget.restoreToken) {
-      // 只是排版变化（空白开关）：先记住当前页中间的内容，
-      // 重排后仍以它为中心，不要整页往后跳。
-      final layoutOnly = identical(oldWidget.content, widget.content) &&
-          oldWidget.openAtEnd == widget.openAtEnd &&
-          oldWidget.restoreToken == widget.restoreToken;
-      final anchor =
-              layoutOnly && _pages.isNotEmpty && _currentPage < _pages.length
-          ? _middleOfPage(
-              _pages[_currentPage],
-              _lastStyle ?? DefaultTextStyle.of(context).style,
-              _lastContentWidth ?? 0,
-              _lastPageHeight ?? 0,
-            )
-          : null;
       _controller?.dispose();
       _controller = null;
       _pages = const [];
@@ -109,7 +91,7 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal> {
       _lastFontSize = 0;
       _currentPage = 0;
       _switching = false;
-      _pendingAnchor = anchor;
+      _pendingAnchor = null;
     }
   }
 
@@ -173,63 +155,16 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal> {
     return 0;
   }
 
-  /// 取一页「视觉中间」那一行的字符（按高度算，不是按片段数折中）。
-  ///
-  /// 换字号 / 旋转屏幕 / 切换空白开关后，用这个点做锚点重排，
-  /// 中间那句话才会仍在页面中间。
-  ReadPosition _middleOfPage(
-    ReaderPage page,
-    TextStyle style,
-    double width,
-    double pageHeight,
-  ) {
-    if (page.fragments.isEmpty || pageHeight <= 0) {
+  /// 取一页的第一行（页面锚点）：重排后用它保证页首那句话不变。
+  ReadPosition _firstOfPage(ReaderPage page) {
+    if (page.fragments.isEmpty) {
       return widget.position;
     }
-    final half = pageHeight / 2;
-    var acc = 0.0;
-    for (final fragment in page.fragments) {
-      final element = widget.content.elements[fragment.elementIndex];
-      if (fragment.isImage) {
-        if (acc + pageHeight >= half) {
-          return ReadPosition(
-            elementIndex: fragment.elementIndex,
-            elementTopOffset: 0,
-          );
-        }
-        acc += pageHeight;
-        continue;
-      }
-      final span = chapterTextSpan(
-        element,
-        style,
-        start: fragment.start,
-        end: fragment.end,
-      );
-      final painter = TextPainter(
-        text: span,
-        textDirection: TextDirection.ltr,
-      )..layout(maxWidth: width);
-      final height = painter.height;
-      if (acc + height >= half) {
-        final dy = (half - acc).clamp(0.0, height);
-        final offset = painter.getPositionForOffset(Offset(0, dy)).offset;
-        final textLength = span.toPlainText().length;
-        final charIndex =
-            (fragment.start + offset).clamp(0, fragment.start + textLength);
-        return ReadPosition(
-          elementIndex: fragment.elementIndex,
-          elementTopOffset: 0,
-          elementCharacterIndex: charIndex,
-        );
-      }
-      acc += height;
-    }
-    final last = page.fragments.last;
+    final fragment = page.fragments.first;
     return ReadPosition(
-      elementIndex: last.elementIndex,
+      elementIndex: fragment.elementIndex,
       elementTopOffset: 0,
-      elementCharacterIndex: last.isImage ? null : last.start,
+      elementCharacterIndex: fragment.isImage ? null : fragment.start,
     );
   }
 
@@ -372,21 +307,18 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal> {
         if (_pages.isEmpty ||
             _lastSize != size ||
             _lastFontSize != widget.fontSize.toDouble() ||
+            _lastShowBlank != widget.showOriginalBlank ||
             _lastPadding != padding) {
-          // 旧页面是按**上一次**的样式/宽度/页高排的，必须用旧参数去量，
-          // 否则旋转（宽高都变）时算出来的「中间那一行」是错的。
-          final anchor = _pages.isNotEmpty && _currentPage < _pages.length
-              ? _middleOfPage(
-                  _pages[_currentPage],
-                  _lastStyle ?? style,
-                  _lastContentWidth ?? contentWidth,
-                  _lastPageHeight ?? contentHeight - 28,
-                )
-              : (_pendingAnchor ??
-                  (widget.centerOnPosition ? widget.position : null));
-          _lastStyle = style;
-          _lastContentWidth = contentWidth;
-          _lastPageHeight = contentHeight - 28;
+          // 旋转 / 换字号 / 切换空白开关：以「当前页第一行」为锚点重排，
+          // 保证新页的第一句话跟旧页相同（羊皮纸阅读器的做法）。
+          final layoutAnchor =
+              _pages.isNotEmpty && _currentPage < _pages.length
+                  ? _firstOfPage(_pages[_currentPage])
+                  : null;
+          final anchor = layoutAnchor ??
+              (widget.centerOnPosition ? widget.position : null);
+          _pendingAnchor = anchor;
+          _lastShowBlank = widget.showOriginalBlank;
           _lastSize = size;
           _lastFontSize = widget.fontSize.toDouble();
           _lastPadding = padding;
@@ -396,6 +328,7 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal> {
             width: contentWidth,
             height: contentHeight - 28,
             includeBlankText: widget.showOriginalBlank,
+            alignToStart: layoutAnchor != null,
             centerOn: anchor == null
                 ? null
                 : (

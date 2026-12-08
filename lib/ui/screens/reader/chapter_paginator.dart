@@ -62,6 +62,7 @@ List<ReaderPage> paginateChapter({
   required double height,
   bool includeBlankText = false,
   ({int elementIndex, int charIndex})? centerOn,
+  bool alignToStart = false,
 }) {
   if (width <= 0 || height <= 0) {
     return const [];
@@ -82,10 +83,11 @@ List<ReaderPage> paginateChapter({
   if (anchorIndex == null) {
     return _packForward(blocks, 0, height);
   }
-  // 从锚点往前退半页，作为这一页的起点，锚点就落在页面中间。
+  // alignToStart：锚点就是这一页的第一行（旋转/换字号时保证页首不变）。
+  // 否则从锚点往前退半页，让锚点落在页面中间。
   var startIndex = anchorIndex;
-  var used = 0.0;
-  while (startIndex > 0 && used < height / 2) {
+  var used = alignToStart ? height : 0.0;
+  while (!alignToStart && startIndex > 0 && used < height / 2) {
     final previous = blocks[startIndex - 1];
     if (previous.kind == _BlockKind.image) {
       break;
