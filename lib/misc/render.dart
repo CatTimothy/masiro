@@ -31,10 +31,11 @@ TextStyle rubyNoteStyle(TextStyle base) => base.copyWith(
       height: 1,
     );
 
-/// 带注音的段落：行高整体加宽一点，给文字上方的标注留出空间。
+/// 被注音的那几个字：行高单独加高一点，**只有这一行**变高（Flutter 的行高
+/// 取该行所有 span 的最大值），给文字上方的标注留出空间。
 ///
-/// 分页量高与实际渲染都用这个样式，所以加宽不会造成位置漂移。
-TextStyle rubyParagraphStyle(TextStyle base) => base.copyWith(
+/// 分页量高与实际渲染都用同一个 span，所以不会造成位置漂移。
+TextStyle rubyBaseStyle(TextStyle base) => base.copyWith(
       height: (base.height ?? 1.45) + 0.4,
       leadingDistribution: TextLeadingDistribution.even,
     );
@@ -105,9 +106,32 @@ TextSpan chapterTextSpan(
   }
   final from = (start ?? 0).clamp(0, element.text.length);
   final to = (end ?? element.text.length).clamp(from, element.text.length);
-  final textStyle =
-      element.notes.isEmpty ? style : rubyParagraphStyle(style);
-  return TextSpan(text: element.text.substring(from, to), style: textStyle);
+  final text = element.text.substring(from, to);
+  final runs = rubyRunsFor(element, start: from, end: to);
+  if (runs.isEmpty) {
+    return TextSpan(text: text, style: style);
+  }
+  // 只把被注音的文字换成更高行高的 span → 只有这一行变高。
+  final children = <InlineSpan>[];
+  var cursor = 0;
+  for (final run in runs) {
+    if (run.start > cursor) {
+      children.add(
+        TextSpan(text: text.substring(cursor, run.start), style: style),
+      );
+    }
+    children.add(
+      TextSpan(
+        text: text.substring(run.start, run.end),
+        style: rubyBaseStyle(style),
+      ),
+    );
+    cursor = run.end;
+  }
+  if (cursor < text.length) {
+    children.add(TextSpan(text: text.substring(cursor), style: style));
+  }
+  return TextSpan(children: children);
 }
 
 int getFirstVisibleCharacterIndex(

@@ -3,9 +3,10 @@ import 'package:masiro/misc/render.dart';
 
 /// 正文文字：带注音（ruby）时在原文上方叠一层小字标注。
 ///
-/// 标注**不参与排版**（不进 TextSpan、不改行高），所以：
-/// - 与网页一致：标注压在被注音文字的正上方；
-/// - 分页量高、位置反算、实际渲染仍然完全一致，不会因为注音漂移。
+/// 标注本身不进 TextSpan、不占排版空间；只有被注音的那几个字行高略高
+/// （见 `rubyBaseStyle`），所以：
+/// - 与网页一致：标注压在被注音文字的正上方，只有那一行变高；
+/// - 分页量高、位置反算、实际渲染用的是同一套 span，不会漂移。
 class RubyText extends StatelessWidget {
   final InlineSpan span;
 
@@ -14,11 +15,15 @@ class RubyText extends StatelessWidget {
 
   final TextStyle noteStyle;
 
+  /// 正文字号：用来算标注与被注音文字之间的间距。
+  final double baseFontSize;
+
   const RubyText({
     super.key,
     required this.span,
     required this.rubies,
     required this.noteStyle,
+    required this.baseFontSize,
   });
 
   @override
@@ -40,6 +45,8 @@ class RubyText extends StatelessWidget {
                     span: span,
                     rubies: rubies,
                     noteStyle: noteStyle,
+                    baseFontSize: baseFontSize,
+                    textScaler: MediaQuery.textScalerOf(context),
                     // 与 Text 使用同一个换行宽度，标注才能压在正确的字上。
                     width: constraints.maxWidth,
                   ),
@@ -58,12 +65,16 @@ class _RubyPainter extends CustomPainter {
   final List<RubyRun> rubies;
   final TextStyle noteStyle;
   final double width;
+  final double baseFontSize;
+  final TextScaler textScaler;
 
   const _RubyPainter({
     required this.span,
     required this.rubies,
     required this.noteStyle,
     required this.width,
+    required this.baseFontSize,
+    required this.textScaler,
   });
 
   @override
@@ -75,7 +86,18 @@ class _RubyPainter extends CustomPainter {
     final layout = TextPainter(
       text: span,
       textDirection: TextDirection.ltr,
+      textScaler: textScaler,
     )..layout(maxWidth: maxWidth);
+    final metrics = layout.computeLineMetrics();
+    if (metrics.isEmpty) {
+      return;
+    }
+    final lineTops = <double>[];
+    var top = 0.0;
+    for (final metric in metrics) {
+      lineTops.add(top);
+      top += metric.height;
+    }
     for (final run in rubies) {
       final boxes = layout.getBoxesForSelection(
         TextSelection(baseOffset: run.start, extentOffset: run.end),
@@ -86,13 +108,31 @@ class _RubyPainter extends CustomPainter {
       final note = TextPainter(
         text: TextSpan(text: run.note, style: noteStyle),
         textDirection: TextDirection.ltr,
+        textScaler: textScaler,
       )..layout();
       for (final box in boxes) {
+        final lineIndex = _lineForY(box.top, metrics, lineTops);
+        final baseline =
+            lineIndex == null ? box.bottom : metrics[lineIndex].baseline;
         final dx = box.left + (box.right - box.left - note.width) / 2;
-        final dy = box.top - note.height + 3;
+        // 标注底边放在基线往上 0.98em：与文字顶留出一点空隙。
+        final dy = baseline - baseFontSize * 0.98 - note.height;
         note.paint(canvas, Offset(dx, dy));
       }
     }
+  }
+
+  int? _lineForY(
+    double y,
+    List<LineMetrics> metrics,
+    List<double> lineTops,
+  ) {
+    for (var i = 0; i < metrics.length; i++) {
+      if (y >= lineTops[i] - 0.5 && y < lineTops[i] + metrics[i].height) {
+        return i;
+      }
+    }
+    return null;
   }
 
   @override

@@ -379,6 +379,7 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal> {
       span: chapterTextSpan(element, style, start: start, end: end),
       rubies: rubyRunsFor(element, start: start, end: end),
       noteStyle: rubyNoteStyle(style),
+      baseFontSize: style.fontSize ?? 16,
     );
   }
 }

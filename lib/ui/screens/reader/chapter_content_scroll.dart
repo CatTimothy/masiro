@@ -113,6 +113,7 @@ class ChapterContentScrollState extends State<ChapterContentScroll> {
               span: chapterTextSpan(element, style),
               rubies: rubyRunsFor(element),
               noteStyle: rubyNoteStyle(style),
+              baseFontSize: style.fontSize ?? 16,
             ),
           ),
         // 图片铺满宽度：上下模式不再受左右留白影响。

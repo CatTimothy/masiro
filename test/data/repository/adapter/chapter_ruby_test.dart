@@ -60,10 +60,17 @@ void main() {
     );
 
     final plainHeight = chapterTextSpan(plain, style).style?.height;
-    final rubyHeight = chapterTextSpan(ruby, style).style?.height;
+    final spans = <TextSpan>[];
+    chapterTextSpan(ruby, style).visitChildren((InlineSpan child) {
+      if (child is TextSpan) {
+        spans.add(child);
+      }
+      return true;
+    });
+    final rubyBase = spans.firstWhere((span) => span.text == '同胞');
 
-    expect(rubyHeight, isNotNull);
-    expect(rubyHeight!, greaterThan(plainHeight ?? 1.45));
+    expect(rubyBase.style?.height, isNotNull);
+    expect(rubyBase.style!.height!, greaterThan(plainHeight ?? 1.45));
   });
 
   test('分页片段里的注音区间按片段裁剪', () {
