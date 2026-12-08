@@ -27,21 +27,26 @@ class _ChapterActionsButtonState extends State<ChapterActionsButton> {
   static const double _buttonSize = 48;
   static const double _gap = 10;
 
-  /// 相对屏幕的归一化位置（左上角），默认贴右侧中间偏下。
-  double _x = 0.84;
-  double _y = 0.68;
+  /// 相对屏幕的归一化位置（左上角）；null 表示还没拖过，用右下角默认位置。
+  double? _x;
+  double? _y;
   bool _expanded = false;
+
+  /// 默认离右边、下边的距离。
+  static const double _edgeMargin = 20;
 
   @override
   void initState() {
     super.initState();
     final prefs = PreferencesRepository();
-    _x = prefs.chapterActionsX ?? _x;
-    _y = prefs.chapterActionsY ?? _y;
+    _x = prefs.chapterActionsX;
+    _y = prefs.chapterActionsY;
   }
 
-  void _savePosition() {
-    PreferencesRepository().setChapterActionsPosition(_x, _y);
+  void _savePosition(double x, double y) {
+    _x = x;
+    _y = y;
+    PreferencesRepository().setChapterActionsPosition(x, y);
   }
 
   @override
@@ -52,9 +57,16 @@ class _ChapterActionsButtonState extends State<ChapterActionsButton> {
       builder: (context, constraints) {
         final width = constraints.maxWidth;
         final height = constraints.maxHeight;
-        final left = (_x * (width - _buttonSize)).clamp(0.0, width - _buttonSize);
-        final top =
-            (_y * (height - _buttonSize)).clamp(0.0, height - _buttonSize);
+        final spanX = (width - _buttonSize).clamp(1.0, double.infinity);
+        final spanY = (height - _buttonSize).clamp(1.0, double.infinity);
+        // 默认贴右下角，并留出边距；拖动过就按记忆的相对位置。
+        final left = _x == null
+            ? (width - _buttonSize - _edgeMargin).clamp(0.0, width - _buttonSize)
+            : (_x! * spanX).clamp(0.0, width - _buttonSize);
+        final top = _y == null
+            ? (height - _buttonSize - _edgeMargin)
+                .clamp(0.0, height - _buttonSize)
+            : (_y! * spanY).clamp(0.0, height - _buttonSize);
         return Stack(
           clipBehavior: Clip.none,
           children: [
@@ -65,15 +77,17 @@ class _ChapterActionsButtonState extends State<ChapterActionsButton> {
                 behavior: HitTestBehavior.opaque,
                 onPanUpdate: (details) {
                   setState(() {
-                    _x = ((left + details.delta.dx) /
-                            (width - _buttonSize).clamp(1.0, double.infinity))
-                        .clamp(0.0, 1.0);
-                    _y = ((top + details.delta.dy) /
-                            (height - _buttonSize).clamp(1.0, double.infinity))
-                        .clamp(0.0, 1.0);
+                    _x = ((left + details.delta.dx) / spanX).clamp(0.0, 1.0);
+                    _y = ((top + details.delta.dy) / spanY).clamp(0.0, 1.0);
                   });
                 },
-                onPanEnd: (_) => _savePosition(),
+                onPanEnd: (_) {
+                  final x = _x;
+                  final y = _y;
+                  if (x != null && y != null) {
+                    _savePosition(x, y);
+                  }
+                },
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.end,

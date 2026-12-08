@@ -22,6 +22,8 @@ import 'package:masiro/ui/screens/reader/reader_screen.dart';
 import 'package:masiro/ui/screens/search/search_input_screen.dart';
 import 'package:masiro/ui/screens/search/search_screen.dart';
 import 'package:masiro/ui/screens/settings/settings_screen.dart';
+import 'package:masiro/ui/screens/settings/reader_settings_screen.dart';
+import 'package:masiro/ui/screens/settings/reader_settings_screen.dart';
 import 'package:masiro/ui/screens/settings/theme_screen.dart';
 import 'package:masiro/ui/screens/web_view/web_view_screen.dart';
 import 'package:masiro/ui/widgets/router_outlet_with_nav_bar.dart';
@@ -47,6 +49,7 @@ class RoutePath {
   static const String comments = '/comments';
   static const String logs = '/logs';
   static const String theme = '/theme';
+  static const String readerSettings = '/reader-settings';
 }
 
 final GlobalKey<NavigatorState> _rootNavigatorKey =
@@ -175,6 +178,12 @@ GoRouter buildRouter({required String initialLocation}) => GoRouter(
       path: RoutePath.theme,
       builder: (context, state) {
         return const ThemeScreen();
+      },
+    ),
+    GoRoute(
+      path: RoutePath.readerSettings,
+      builder: (context, state) {
+        return const ReaderSettingsScreen();
       },
     ),
     GoRoute(
