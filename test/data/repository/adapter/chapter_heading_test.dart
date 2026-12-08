@@ -23,6 +23,22 @@ void main() {
     expect((elements[2] as TextContent).text, '　　但死瞄着脖子攻击，并打出会心。');
   });
 
+  test('标题后面紧跟的空行被去掉（标题与正文之间固定一行间距）', () {
+    final elements = applyChapterHeading(
+      elements: <ChapterContentElement>[
+        TextContent(text: '　　旅行的狼啊、胸怀大志吧篇.7◆稀有道具重于性命'),
+        TextContent(text: '　　'),
+        TextContent(text: '　　正文第一段。'),
+      ],
+      chapterTitle: '7◆稀有道具重于性命',
+      volumeTitle: '第二章 旅行的狼啊、胸怀大志吧',
+    );
+
+    expect(elements, hasLength(3));
+    expect(elements[2], isA<TextContent>());
+    expect((elements[2] as TextContent).text, '　　正文第一段。');
+  });
+
   test('首行不是重复标题时正文保持原样', () {
     final elements = applyChapterHeading(
       elements: <ChapterContentElement>[

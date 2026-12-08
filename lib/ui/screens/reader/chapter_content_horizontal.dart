@@ -361,9 +361,12 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal> {
     final element = widget.content.elements[fragment.elementIndex];
     // 标题块整段渲染（字号层级由 chapterHeadingStyle 决定）。
     if (element is HeadingContent) {
-      return Text(
-        element.text,
-        style: chapterHeadingStyle(style, element.level),
+      return Padding(
+        padding: EdgeInsets.only(bottom: chapterHeadingGap(style)),
+        child: Text(
+          element.text,
+          style: chapterHeadingStyle(style, element.level),
+        ),
       );
     }
     if (element is! TextContent) {
@@ -371,6 +374,6 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal> {
     }
     final start = fragment.start.clamp(0, element.text.length);
     final end = fragment.end.clamp(start, element.text.length);
-    return Text(element.text.substring(start, end), style: style);
+    return Text.rich(chapterTextSpan(element, style, start: start, end: end));
   }
 }

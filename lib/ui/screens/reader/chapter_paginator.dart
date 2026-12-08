@@ -57,9 +57,10 @@ List<ReaderPage> paginateChapter({
   }
 
   /// 把一个文字元素（正文段落或标题块）按行切进当前页。
-  void paginateText(int index, String text, TextStyle textStyle) {
+  void paginateText(int index, InlineSpan span) {
+    final text = span.toPlainText();
     final painter = TextPainter(
-      text: TextSpan(text: text, style: textStyle),
+      text: span,
       textDirection: TextDirection.ltr,
     )..layout(maxWidth: width);
     final metrics = painter.computeLineMetrics();
@@ -131,16 +132,17 @@ List<ReaderPage> paginateChapter({
           ]),
         );
       case HeadingContent():
-        paginateText(
-          index,
-          element.text,
-          chapterHeadingStyle(style, element.level),
-        );
+        paginateText(index, chapterTextSpan(element, style));
+        // 标题与正文之间固定留一行间距（与「显示原文空白」开关无关）。
+        usedHeight += chapterHeadingGap(style);
+        if (usedHeight >= height - 1) {
+          flush();
+        }
       case TextContent():
         if (!includeBlankText && isBlankTextElement(element)) {
           continue;
         }
-        paginateText(index, element.text, style);
+        paginateText(index, chapterTextSpan(element, style));
     }
   }
 

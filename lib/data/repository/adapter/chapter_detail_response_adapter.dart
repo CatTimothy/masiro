@@ -75,6 +75,16 @@ List<ChapterContentElement> applyChapterHeading({
       }
     }
   }
+  // 标题后面紧跟的空行元素去掉：标题与正文之间统一用固定的一行间距，
+  // 否则「显示原文空白」打开时会再多出一个空行（变成两行）。
+  while (rest.isNotEmpty) {
+    final head = rest.first;
+    if (head is TextContent && head.text.trim().isEmpty) {
+      rest = rest.sublist(1);
+      continue;
+    }
+    break;
+  }
   return [...headings, ...rest];
 }
 
@@ -101,8 +111,7 @@ ChapterContent _htmlToChapterContent(String html) {
 
     // Extract text from a text node child
     if (node.nodeType == Node.TEXT_NODE) {
-      final text = node.text ?? '';
-      elements.add(TextContent(text: text));
+      _appendText(elements, node.text ?? '', const []);
       continue;
     }
 
@@ -147,14 +156,14 @@ void _traverseNodeToExtractContent(
   final nodeType = node.nodeType;
 
   if (nodeType == Node.TEXT_NODE) {
-    final text = node.text ?? '';
-    if (contentElementList.isNotEmpty &&
-        contentElementList.last is TextContent) {
-      final last = contentElementList.removeLast() as TextContent;
-      contentElementList.add(last.copyWith(text: last.text + text));
-    } else {
-      contentElementList.add(TextContent(text: text));
-    }
+    _appendText(contentElementList, node.text ?? '', const []);
+    return;
+  }
+
+  // <ruby>同胞<rp>(</rp><rt>Friend</rt><rp>)</rp></ruby>：保留「同胞(Friend)」，
+  // 括号内的标注文字用小一号字渲染（见 misc/render.dart 的 chapterTextSpan）。
+  if (nodeType == Node.ELEMENT_NODE && (node as Element).localName == 'ruby') {
+    _appendRuby(node, contentElementList);
     return;
   }
 
@@ -174,4 +183,61 @@ void _traverseNodeToExtractContent(
   for (final e in node.nodes) {
     _traverseNodeToExtractContent(e, contentElementList);
   }
+}
+
+/// 追加一段文字（含注音区间），并合并到上一个 [TextContent] 上。
+void _appendText(
+  List<ChapterContentElement> list,
+  String text,
+  List<RubyNote> notes,
+) {
+  if (list.isNotEmpty && list.last is TextContent) {
+    final last = list.removeLast() as TextContent;
+    final offset = last.text.length;
+    list.add(
+      TextContent(
+        text: last.text + text,
+        notes: <RubyNote>[
+          ...last.notes,
+          for (final note in notes)
+            RubyNote(start: note.start + offset, end: note.end + offset),
+        ],
+      ),
+    );
+    return;
+  }
+  list.add(TextContent(text: text, notes: notes));
+}
+
+/// 解析 `<ruby>`：正文取 `<ruby>` 的文字，标注取 `<rt>` 的文字，忽略 `<rp>` 括号。
+void _appendRuby(Element node, List<ChapterContentElement> list) {
+  final base = StringBuffer();
+  final note = StringBuffer();
+  for (final child in node.nodes) {
+    if (child.nodeType == Node.TEXT_NODE) {
+      base.write(child.text ?? '');
+      continue;
+    }
+    if (child.nodeType != Node.ELEMENT_NODE) {
+      continue;
+    }
+    final element = child as Element;
+    if (element.localName == 'rt') {
+      note.write(element.text);
+    } else if (element.localName != 'rp') {
+      base.write(element.text);
+    }
+  }
+  final baseText = base.toString();
+  final noteText = note.toString().trim();
+  if (noteText.isEmpty) {
+    _appendText(list, baseText, const []);
+    return;
+  }
+  final start = baseText.length + 1;
+  _appendText(
+    list,
+    '$baseText($noteText)',
+    [RubyNote(start: start, end: start + noteText.length)],
+  );
 }

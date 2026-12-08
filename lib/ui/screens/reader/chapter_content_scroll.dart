@@ -96,7 +96,11 @@ class ChapterContentScrollState extends State<ChapterContentScroll> {
     } else {
       child = switch (element) {
         HeadingContent() => Padding(
-            padding: horizontalPadding,
+            padding: EdgeInsets.only(
+              left: horizontalPadding.left,
+              right: horizontalPadding.right,
+              bottom: chapterHeadingGap(style),
+            ),
             child: Text(
               element.text,
               style: chapterHeadingStyle(style, element.level),
@@ -104,7 +108,7 @@ class ChapterContentScrollState extends State<ChapterContentScroll> {
           ),
         TextContent() => Padding(
             padding: horizontalPadding,
-            child: Text(element.text, style: style),
+            child: Text.rich(chapterTextSpan(element, style)),
           ),
         // 图片铺满宽度：上下模式不再受左右留白影响。
         ImageContent() => _buildImage(context, element, windowSize),
@@ -191,9 +195,6 @@ class ChapterContentScrollState extends State<ChapterContentScroll> {
     return above ?? below;
   }
 
-  TextStyle _styleOfElement(ChapterContentElement element) =>
-      chapterElementStyle(style, element);
-
   /// 元素内第 [dyInElement] 像素处对应的字符下标。
   int _characterIndexAt(int index, double dyInElement) {
     final element = widget.content.elements[index];
@@ -205,7 +206,7 @@ class ChapterContentScrollState extends State<ChapterContentScroll> {
     final padding = widget.padding ?? EdgeInsets.zero;
     final width = size.width - padding.left - padding.right;
     final painter = TextPainter(
-      text: TextSpan(text: text, style: _styleOfElement(element)),
+      text: chapterTextSpan(element, style),
       textDirection: TextDirection.ltr,
     )..layout(maxWidth: width);
     final dy = dyInElement.clamp(0.0, painter.height);
@@ -223,7 +224,7 @@ class ChapterContentScrollState extends State<ChapterContentScroll> {
     final padding = widget.padding ?? EdgeInsets.zero;
     final width = size.width - padding.left - padding.right;
     final painter = TextPainter(
-      text: TextSpan(text: text, style: _styleOfElement(element)),
+      text: chapterTextSpan(element, style),
       textDirection: TextDirection.ltr,
     )..layout(maxWidth: width);
     final caret = charIndex.clamp(0, text.length);
@@ -260,7 +261,7 @@ class ChapterContentScrollState extends State<ChapterContentScroll> {
       final text = _textOf(element);
       if (text != null) {
         final painter = TextPainter(
-          text: TextSpan(text: text, style: _styleOfElement(element)),
+          text: chapterTextSpan(element, style),
           textDirection: TextDirection.ltr,
         )..layout(maxWidth: width);
         final next = acc + painter.height;
@@ -304,7 +305,7 @@ class ChapterContentScrollState extends State<ChapterContentScroll> {
       final text = _textOf(element);
       if (text != null) {
         final painter = TextPainter(
-          text: TextSpan(text: text, style: _styleOfElement(element)),
+          text: chapterTextSpan(element, style),
           textDirection: TextDirection.ltr,
         )..layout(maxWidth: width);
         offset += painter.height;
@@ -620,16 +621,9 @@ class ChapterContentScrollState extends State<ChapterContentScroll> {
       case ImageContent():
         return (index, position.elementTopOffset / height);
       case HeadingContent():
-        final topOffset = getTextElementTopOffset(
-          element.text,
-          chapterHeadingStyle(style, element.level),
-          width,
-          position.elementCharacterIndex ?? 0,
-        );
-        return (index, topOffset / height);
       case TextContent():
         final topOffset = getTextElementTopOffset(
-          element.text,
+          chapterTextSpan(element, style),
           style,
           width,
           position.elementCharacterIndex ?? 0,
@@ -739,8 +733,8 @@ class ChapterContentScrollState extends State<ChapterContentScroll> {
     final firstVisibleText = _textOf(firstVisibleItemContent);
     if (firstVisibleText != null) {
       final elementCharacterIndex = getFirstVisibleCharacterIndex(
-        firstVisibleText,
-        _styleOfElement(firstVisibleItemContent),
+        chapterTextSpan(firstVisibleItemContent, style),
+        style,
         width,
         topOffset.abs(),
       );
