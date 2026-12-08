@@ -1,7 +1,9 @@
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:masiro/data/network/response/chapter_detail_response.dart';
 import 'package:masiro/data/repository/adapter/chapter_detail_response_adapter.dart';
 import 'package:masiro/data/repository/model/chapter_detail.dart';
+import 'package:masiro/misc/render.dart';
 
 ChapterDetail _parse(String body, {String title = '测试小节'}) {
   final response = ChapterDetailResponse(
@@ -28,6 +30,29 @@ void main() {
     expect(text.notes, hasLength(1));
     final note = text.notes.single;
     expect(text.text.substring(note.start, note.end), '(Friend)');
+  });
+
+  test('渲染用的 span 里，注音比正文小一号字', () {
+    final detail = _parse(
+      '好<ruby>同胞<rp>(</rp><rt>Friend</rt><rp>)</rp></ruby>啊。',
+    );
+    final text = detail.content.elements.whereType<TextContent>().single;
+    final span = chapterTextSpan(text, const TextStyle(fontSize: 20));
+
+    final runs = <String>[];
+    final sizes = <double?>[];
+    span.visitChildren((InlineSpan child) {
+      if (child is TextSpan) {
+        runs.add(child.text ?? '');
+        sizes.add(child.style?.fontSize);
+      }
+      return true;
+    });
+
+    expect(runs.join(), text.text);
+    final noteIndex = runs.indexWhere((run) => run.contains('Friend'));
+    expect(noteIndex, isNonNegative);
+    expect(sizes[noteIndex], lessThan(20));
   });
 
   test('连续文本里的多个注音都能定位', () {
