@@ -1,3 +1,4 @@
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:masiro/data/network/response/chapter_detail_response.dart';
 import 'package:masiro/data/repository/adapter/chapter_detail_response_adapter.dart';
@@ -48,6 +49,21 @@ void main() {
           .toList(),
       ['切换=Switch', '临战=Active'],
     );
+  });
+
+  test('带注音的段落行高更大，给标注留空间', () {
+    const style = TextStyle(fontSize: 20);
+    final plain = TextContent(text: '普通段落');
+    final ruby = TextContent(
+      text: '同胞',
+      notes: const [RubyNote(start: 0, end: 2, note: 'Friend')],
+    );
+
+    final plainHeight = chapterTextSpan(plain, style).style?.height;
+    final rubyHeight = chapterTextSpan(ruby, style).style?.height;
+
+    expect(rubyHeight, isNotNull);
+    expect(rubyHeight!, greaterThan(plainHeight ?? 1.45));
   });
 
   test('分页片段里的注音区间按片段裁剪', () {

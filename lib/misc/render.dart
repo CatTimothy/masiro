@@ -25,9 +25,19 @@ TextStyle chapterHeadingStyle(TextStyle base, int level) {
 /// 标题块与正文之间固定的一行空行（不受「显示原文空白」开关影响）。
 double chapterHeadingGap(TextStyle base) => (base.fontSize ?? 16) * 0.9;
 
-/// 注音（ruby）标注文字的字号：比正文小一号。
-TextStyle rubyNoteStyle(TextStyle base) =>
-    base.copyWith(fontSize: (base.fontSize ?? 16) * 0.55, height: 1.1);
+/// 注音（ruby）标注文字的样式：比正文小一号，行高收紧。
+TextStyle rubyNoteStyle(TextStyle base) => base.copyWith(
+      fontSize: (base.fontSize ?? 16) * 0.5,
+      height: 1,
+    );
+
+/// 带注音的段落：行高整体加宽一点，给文字上方的标注留出空间。
+///
+/// 分页量高与实际渲染都用这个样式，所以加宽不会造成位置漂移。
+TextStyle rubyParagraphStyle(TextStyle base) => base.copyWith(
+      height: (base.height ?? 1.45) + 0.4,
+      leadingDistribution: TextLeadingDistribution.even,
+    );
 
 /// 一段注音：标注要画在 `span` 里 [start, end) 这些字的上方。
 class RubyRun extends Equatable {
@@ -95,7 +105,9 @@ TextSpan chapterTextSpan(
   }
   final from = (start ?? 0).clamp(0, element.text.length);
   final to = (end ?? element.text.length).clamp(from, element.text.length);
-  return TextSpan(text: element.text.substring(from, to), style: style);
+  final textStyle =
+      element.notes.isEmpty ? style : rubyParagraphStyle(style);
+  return TextSpan(text: element.text.substring(from, to), style: textStyle);
 }
 
 int getFirstVisibleCharacterIndex(

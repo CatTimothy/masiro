@@ -89,7 +89,7 @@ class _RubyPainter extends CustomPainter {
       )..layout();
       for (final box in boxes) {
         final dx = box.left + (box.right - box.left - note.width) / 2;
-        final dy = box.top - note.height + 2;
+        final dy = box.top - note.height + 3;
         note.paint(canvas, Offset(dx, dy));
       }
     }
