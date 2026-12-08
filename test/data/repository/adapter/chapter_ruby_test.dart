@@ -51,7 +51,7 @@ void main() {
     );
   });
 
-  test('注音不改变行高（标注画在行间空隙里）', () {
+  test('被注音的字行高更高，普通字不变', () {
     const style = TextStyle(fontSize: 20);
     final plain = TextContent(text: '普通段落');
     final ruby = TextContent(
@@ -68,10 +68,9 @@ void main() {
       return true;
     });
 
-    expect(spans.map((s) => s.text).join(), '同胞');
-    for (final span in spans) {
-      expect(span.style?.height, plainHeight);
-    }
+    final base = spans.firstWhere((span) => span.text == '同胞');
+    expect(base.style?.height, isNotNull);
+    expect(base.style!.height!, greaterThan(plainHeight ?? 1.45));
   });
 
   test('分页片段里的注音区间按片段裁剪', () {

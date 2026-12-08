@@ -33,6 +33,14 @@ TextStyle rubyNoteStyle(TextStyle base) => base.copyWith(
 
 
 
+/// 被注音的文字：行高略高一点，给上方的标注留出空间。
+///
+/// 只作用在注音的那几个字上，靠「行高取行内最大值」只影响这一行；
+/// 分页量高和实际渲染用同一个 span，所以不会造成位置漂移。
+TextStyle rubyBaseStyle(TextStyle base) => base.copyWith(
+      height: (base.height ?? 1.45) + 0.5,
+    );
+
 /// 一段注音：标注要画在 `span` 里 [start, end) 这些字的上方。
 class RubyRun extends Equatable {
   final int start;
@@ -113,10 +121,12 @@ TextSpan chapterTextSpan(
         TextSpan(text: text.substring(cursor, run.start), style: style),
       );
     }
-    // 注音不改行高：标注画在行间空隙里（和羊皮纸阅读器一致），
-    // 这样不会把某一行撑开、也不会让上下两行间距不一致。
+    // 被注音的字用略高的行高 → 只有带标注的那一行变高
     children.add(
-      TextSpan(text: text.substring(run.start, run.end), style: style),
+      TextSpan(
+        text: text.substring(run.start, run.end),
+        style: rubyBaseStyle(style),
+      ),
     );
     cursor = run.end;
   }
