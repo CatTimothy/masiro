@@ -70,6 +70,10 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal> {
   /// 重排（换字号/旋转屏幕）前记录的锚点：取原页面中间的内容，
   /// 重排后仍落在包含它的那一页，避免整页内容往后跳。
   ReadPosition? _pendingAnchor;
+
+  /// 上次排版用的内容宽度 / 页高（重排前用它算「中间那一行」）。
+  double? _lastContentWidth;
+  double? _lastPageHeight;
   DateTime? _lastBoundaryAt;
 
   @override
@@ -88,7 +92,14 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal> {
           oldWidget.restoreToken == widget.restoreToken;
       final anchor =
           layoutOnly && _pages.isNotEmpty && _currentPage < _pages.length
-              ? _middleOfPage(_pages[_currentPage])
+              ? _middleOfPage(
+                  _pages[_currentPage],
+                  DefaultTextStyle.of(context).style.copyWith(
+                    fontSize: widget.fontSize.toDouble(),
+                  ),
+                  _lastContentWidth ?? 0,
+                  _lastPageHeight ?? 0,
+                )
               : null;
       _controller?.dispose();
       _controller = null;
@@ -162,16 +173,63 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal> {
     return 0;
   }
 
-  /// 取一页中间那一行（按片段数折中），用于换字号/旋转后的重新定位。
-  ReadPosition _middleOfPage(ReaderPage page) {
-    if (page.fragments.isEmpty) {
+  /// 取一页「视觉中间」那一行的字符（按高度算，不是按片段数折中）。
+  ///
+  /// 换字号 / 旋转屏幕 / 切换空白开关后，用这个点做锚点重排，
+  /// 中间那句话才会仍在页面中间。
+  ReadPosition _middleOfPage(
+    ReaderPage page,
+    TextStyle style,
+    double width,
+    double pageHeight,
+  ) {
+    if (page.fragments.isEmpty || pageHeight <= 0) {
       return widget.position;
     }
-    final fragment = page.fragments[page.fragments.length ~/ 2];
+    final half = pageHeight / 2;
+    var acc = 0.0;
+    for (final fragment in page.fragments) {
+      final element = widget.content.elements[fragment.elementIndex];
+      if (fragment.isImage) {
+        if (acc + pageHeight >= half) {
+          return ReadPosition(
+            elementIndex: fragment.elementIndex,
+            elementTopOffset: 0,
+          );
+        }
+        acc += pageHeight;
+        continue;
+      }
+      final span = chapterTextSpan(
+        element,
+        style,
+        start: fragment.start,
+        end: fragment.end,
+      );
+      final painter = TextPainter(
+        text: span,
+        textDirection: TextDirection.ltr,
+      )..layout(maxWidth: width);
+      final height = painter.height;
+      if (acc + height >= half) {
+        final dy = (half - acc).clamp(0.0, height);
+        final offset = painter.getPositionForOffset(Offset(0, dy)).offset;
+        final textLength = span.toPlainText().length;
+        final charIndex =
+            (fragment.start + offset).clamp(0, fragment.start + textLength);
+        return ReadPosition(
+          elementIndex: fragment.elementIndex,
+          elementTopOffset: 0,
+          elementCharacterIndex: charIndex,
+        );
+      }
+      acc += height;
+    }
+    final last = page.fragments.last;
     return ReadPosition(
-      elementIndex: fragment.elementIndex,
+      elementIndex: last.elementIndex,
       elementTopOffset: 0,
-      elementCharacterIndex: fragment.isImage ? null : fragment.start,
+      elementCharacterIndex: last.isImage ? null : last.start,
     );
   }
 
@@ -182,6 +240,13 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal> {
     final anchor = _pendingAnchor;
     _pendingAnchor = null;
     _currentPage = _pageForPosition(anchor);
+    getIt<Logger>().i(
+      'reader-diag: horizontal layout total=${_pages.length} '
+      'anchor=${anchor == null ? '-' : '(e${anchor.elementIndex},c${anchor.elementCharacterIndex})'} '
+      'page=$_currentPage '
+      'first=(e${_pages.isEmpty ? '-' : _pages.first.anchor.elementIndex},'
+      'c${_pages.isEmpty ? '-' : _pages.first.anchor.start})',
+    );
     getIt<Logger>().i(
       'reader pages: total=${_pages.length} openAtEnd=${widget.openAtEnd} '
       'position(e=${widget.position.elementIndex}, '
@@ -309,9 +374,16 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal> {
             _lastFontSize != widget.fontSize.toDouble() ||
             _lastPadding != padding) {
           final anchor = _pages.isNotEmpty && _currentPage < _pages.length
-              ? _middleOfPage(_pages[_currentPage])
+              ? _middleOfPage(
+                  _pages[_currentPage],
+                  style,
+                  contentWidth,
+                  contentHeight - 28,
+                )
               : (_pendingAnchor ??
                   (widget.centerOnPosition ? widget.position : null));
+          _lastContentWidth = contentWidth;
+          _lastPageHeight = contentHeight - 28;
           _lastSize = size;
           _lastFontSize = widget.fontSize.toDouble();
           _lastPadding = padding;

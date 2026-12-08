@@ -364,6 +364,13 @@ class ChapterContentScrollState extends State<ChapterContentScroll> {
           _offsetWithinElement(index, position.elementCharacterIndex ?? 0) -
           (center ? positionState.viewportDimension / 2 : 0);
       final delta = target - listController.position.pixels;
+      getIt<Logger>().i(
+        'reader-diag: align pos=(e${position.elementIndex},'
+        'c${position.elementCharacterIndex}) center=$center '
+        'target=${target.toStringAsFixed(1)} '
+        'pixels=${listController.position.pixels.toStringAsFixed(1)} '
+        'delta=${delta.toStringAsFixed(1)}',
+      );
       if (delta.abs() > 0.5) {
         final max = positionState.maxScrollExtent;
         listController.jumpTo(
@@ -586,6 +593,12 @@ class ChapterContentScrollState extends State<ChapterContentScroll> {
                 elementCharacterIndex: loc.charIndex,
               );
               _lastReportedPosition = reported;
+              getIt<Logger>().i(
+                'reader-diag: ohos position=(e${reported.elementIndex},'
+                'c${reported.elementCharacterIndex}) '
+                'pixels=${metrics.pixels.toStringAsFixed(1)} '
+                'middlePixels=${middlePixels.toStringAsFixed(1)}',
+              );
               widget.onPositionChange?.call(reported);
             }
           }

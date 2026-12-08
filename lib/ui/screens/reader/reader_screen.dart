@@ -56,6 +56,9 @@ class _ReaderScreenState extends State<ReaderScreen> {
   /// 每个阅读模式上次离开时的位置：来回切模式时直接复用，避免重复换算产生漂移。
   final Map<String, ReadPosition> _modePositions = {};
 
+  /// 进入当前模式时用的位置（用于判断用户是否移动过）。
+  ReadPosition? _modeEnterPosition;
+
   final Map<int, GlobalKey<ChapterContentHorizontalState>> _horizontalKeys = {};
   final Map<int, GlobalKey<ChapterContentScrollState>> _scrollKeys = {};
 
@@ -461,15 +464,19 @@ class _ReaderScreenState extends State<ReaderScreen> {
       // 没有真正移动过（位置只差一两个元素）时保留上次记下的位置，
       // 避免来回切模式被「重排后的微小偏移」累积带偏。
       final live = _lastPosition ?? state.position;
-      final cachedOld = _modePositions[previousDirection];
-      if (cachedOld == null ||
-          (cachedOld.elementIndex - live.elementIndex).abs() > 2) {
-        _modePositions[previousDirection] = live;
+      final entered = _modeEnterPosition;
+      final moved = entered == null ||
+          (entered.elementIndex - live.elementIndex).abs() > 1;
+      _modePositions[previousDirection] = live;
+      if (moved) {
+        // 在刚才那个模式里移动过：目标模式之前记的位置已经过期。
+        _modePositions.remove(directionName);
       }
       final saved = _modePositions[directionName];
       if (saved != null) {
         position = saved;
       }
+      _modeEnterPosition = position;
       // 上下 → 左右：把当前（视口中间的）位置做锚点居中排版，
       // 保证屏幕上正在读的那句话落在页面中间。
       // 如果是回到上次离开左右时的位置（saved），它本来就是页首，不用再居中。
@@ -477,7 +484,11 @@ class _ReaderScreenState extends State<ReaderScreen> {
       getIt<Logger>().i(
         'reader-diag: direction changed '
         '$previousDirection -> $directionName, restoreToken=$_restoreToken '
-        'center=$centerOnPosition saved=${_modePositions[directionName] != null}',
+        'center=$centerOnPosition saved=${_modePositions[directionName] != null} '
+        'moved=$moved live=(e${live.elementIndex},'
+        'c${live.elementCharacterIndex},t${live.elementTopOffset.toStringAsFixed(1)}) '
+        'use=(e${position.elementIndex},c${position.elementCharacterIndex},'
+        't${position.elementTopOffset.toStringAsFixed(1)})',
       );
     }
     _lastDirectionName = directionName;
