@@ -130,6 +130,24 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal> {
       }
     }
     if (found != null) {
+      // 当前位置落在该页最后一段的后半截时，页首对齐到下一页：
+      // 切方向前看到的是这一行在屏幕顶部，翻过去正好接上（否则它落在页底）。
+      if (found + 1 < _pages.length) {
+        final fragments = _pages[found].fragments;
+        final lastIndex = fragments.length - 1;
+        final fragment = fragments[lastIndex];
+        final inside = fragment.elementIndex == targetElement &&
+            targetChar >= fragment.start &&
+            targetChar <= fragment.end;
+        final span = fragment.end - fragment.start;
+        if (inside && span > 0 && (targetChar - fragment.start) / span >= 0.5) {
+          getIt<Logger>().i(
+            'reader-diag: page for position: target 落在页尾，改取下一页 '
+            '${found + 1}',
+          );
+          found = found + 1;
+        }
+      }
       getIt<Logger>().i(
         'reader-diag: page for position '
         'target=(e$targetElement,c$targetChar) page=$found '

@@ -116,9 +116,9 @@ class _RubyPainter extends CustomPainter {
       var note = _layoutNote(run.note, noteStyleFitted);
       if (boxWidth > 0 && note.width > boxWidth) {
         // 标注比文字还宽时按比例缩小，避免压到相邻的注音。
-        final scale = (boxWidth / note.width).clamp(0.4, 1.0);
+        final scale = (boxWidth / note.width).clamp(0.6, 1.0);
         noteStyleFitted = noteStyle.copyWith(
-          fontSize: (noteStyle.fontSize ?? baseFontSize * 0.5) * scale,
+          fontSize: (noteStyle.fontSize ?? baseFontSize * 0.62) * scale,
         );
         note = _layoutNote(run.note, noteStyleFitted);
       }
