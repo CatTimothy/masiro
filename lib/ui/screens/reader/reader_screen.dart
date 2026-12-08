@@ -648,19 +648,19 @@ class _ReaderScreenState extends State<ReaderScreen> {
       );
     }
 
-    final readerContent = content;
+    final contentWidget = content;
     // 当前章节的 key 在进度条回调里按 chapterId 取用。
 
     return isDesktop
         ? Listener(
             behavior: HitTestBehavior.opaque,
             onPointerDown: (event) => _toggleHud(context),
-            child: readerContent,
+            child: contentWidget,
           )
         : GestureDetector(
             behavior: HitTestBehavior.opaque,
             onTap: () => _toggleHud(context),
-            child: readerContent,
+            child: contentWidget,
           );
   }
 
