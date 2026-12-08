@@ -38,7 +38,8 @@ TextStyle rubyNoteStyle(TextStyle base) => base.copyWith(
 /// 只作用在注音的那几个字上，靠「行高取行内最大值」只影响这一行；
 /// 分页量高和实际渲染用同一个 span，所以不会造成位置漂移。
 TextStyle rubyBaseStyle(TextStyle base) => base.copyWith(
-      height: (base.height ?? 1.45) + 0.5,
+      height: (base.height ?? 1.45) + 0.7,
+      leadingDistribution: TextLeadingDistribution.even,
     );
 
 /// 一段注音：标注要画在 `span` 里 [start, end) 这些字的上方。
