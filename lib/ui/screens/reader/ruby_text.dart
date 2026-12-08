@@ -101,8 +101,8 @@ class _RubyPainter extends CustomPainter {
       );
       top += metric.height;
     }
-    var lastNoteRight = double.negativeInfinity;
-    var lastNoteLine = -1;
+    // 每行已画标注的右边界：避免同一行相邻注音叠在一起
+    final noteRights = <int, double>{};
     for (final run in rubies) {
       final boxes = layout.getBoxesForSelection(
         TextSelection(baseOffset: run.start, extentOffset: run.end),
@@ -121,7 +121,14 @@ class _RubyPainter extends CustomPainter {
       final note = _layoutNote(run.note, noteStyle);
       final lineIndex = _lineForChar(lineStartChars, run.start);
       final baseline = metrics[lineIndex].baseline;
-      final dx = box.left + (boxWidth - note.width) / 2;
+      var dx = box.left + (boxWidth - note.width) / 2;
+      // 夹在页面宽度内，避免标注被裁掉
+      dx = dx.clamp(0.0, (maxWidth - note.width).clamp(0.0, maxWidth));
+      final lastRight = noteRights[lineIndex];
+      if (lastRight != null && dx < lastRight + 2) {
+        dx = lastRight + 2;
+      }
+      noteRights[lineIndex] = dx + note.width;
       // 标注底边放在基线往上 0.98em：与文字顶留出一点空隙。
       final dy = baseline - baseFontSize * 0.98 - note.height;
       note.paint(canvas, Offset(dx, dy));
