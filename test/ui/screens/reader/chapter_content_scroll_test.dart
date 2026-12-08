@@ -3,6 +3,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:masiro/data/repository/model/chapter_detail.dart';
 import 'package:masiro/ui/screens/reader/chapter_content_scroll.dart';
 
+/// 取 Text 的纯文字（Text.rich 的 data 为 null，需要从 textSpan 取）。
+String? _plainText(Text text) => text.data ?? text.textSpan?.toPlainText();
+
 void main() {
   testWidgets('上下模式不渲染纯空白段落（否则两段之间会多出一大段空行）', (
     tester,
@@ -27,7 +30,7 @@ void main() {
     expect(find.text('第一段。'), findsOneWidget);
     expect(find.text('第二段。'), findsOneWidget);
     final blankTexts = tester.widgetList<Text>(find.byType(Text)).where(
-          (text) => text.data != null && text.data!.trim().isEmpty,
+          (text) => _plainText(text)?.trim().isEmpty ?? false,
         );
     expect(blankTexts, isEmpty);
   });
@@ -55,7 +58,7 @@ void main() {
     await tester.pump();
 
     final blankTexts = tester.widgetList<Text>(find.byType(Text)).where(
-          (text) => text.data != null && text.data!.trim().isEmpty,
+          (text) => _plainText(text)?.trim().isEmpty ?? false,
         );
     expect(blankTexts, isNotEmpty);
   });
