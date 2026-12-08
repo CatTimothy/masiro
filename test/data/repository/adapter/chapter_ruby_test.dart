@@ -51,7 +51,7 @@ void main() {
     );
   });
 
-  test('带注音的段落行高更大，给标注留空间', () {
+  test('注音不改变行高（标注画在行间空隙里）', () {
     const style = TextStyle(fontSize: 20);
     final plain = TextContent(text: '普通段落');
     final ruby = TextContent(
@@ -67,14 +67,11 @@ void main() {
       }
       return true;
     });
-    // 只有注音的第一个字加高（行高取行内最大值 → 只有那一行变高）
-    final first = spans.firstWhere((span) => span.text == '同');
-    expect(first.style?.height, isNotNull);
-    expect(first.style!.height!, greaterThan(plainHeight ?? 1.45));
 
-    // 同一个注音后面的字保持普通行高
-    final rest = spans.firstWhere((span) => span.text == '胞');
-    expect(rest.style?.height, plainHeight);
+    expect(spans.map((s) => s.text).join(), '同胞');
+    for (final span in spans) {
+      expect(span.style?.height, plainHeight);
+    }
   });
 
   test('分页片段里的注音区间按片段裁剪', () {
