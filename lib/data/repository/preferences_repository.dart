@@ -154,13 +154,28 @@ class PreferencesRepository {
     await _prefs.setBool(_allowTextSelectionKey, value);
   }
 
-  /// 悬浮按钮位置（相对屏幕右下角的偏移比例，0~1），跨会话记忆。
-  double? get chapterActionsX => _prefs.getDouble(_chapterActionsXKey);
-  double? get chapterActionsY => _prefs.getDouble(_chapterActionsYKey);
+  /// 位置记录的版本：2 起才有意义（旧版本写的是过时的默认位置，直接作废）。
+  static const _chapterActionsVersionKey = 'reader_chapter_actions_pos_v';
+  static const _chapterActionsVersion = 2;
+
+  /// 悬浮按钮位置（归一化 0~1，按钮左上角）；null 表示没拖过，用默认右下角。
+  ({double x, double y})? get chapterActionsPosition {
+    final version = _prefs.getInt(_chapterActionsVersionKey) ?? 0;
+    if (version < _chapterActionsVersion) {
+      return null;
+    }
+    final x = _prefs.getDouble(_chapterActionsXKey);
+    final y = _prefs.getDouble(_chapterActionsYKey);
+    if (x == null || y == null) {
+      return null;
+    }
+    return (x: x, y: y);
+  }
 
   Future<void> setChapterActionsPosition(double x, double y) async {
     await _prefs.setDouble(_chapterActionsXKey, x);
     await _prefs.setDouble(_chapterActionsYKey, y);
+    await _prefs.setInt(_chapterActionsVersionKey, _chapterActionsVersion);
   }
 
   Future<void> setReaderMarginV(double value) async {

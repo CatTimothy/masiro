@@ -27,10 +27,6 @@ class _ChapterActionsButtonState extends State<ChapterActionsButton> {
   static const double _buttonSize = 48;
   static const double _gap = 10;
 
-  /// 旧版本写入的默认位置，命中时按「没拖过」处理，换成新的右下角默认。
-  static const double _legacyX = 0.84;
-  static const double _legacyY = 0.68;
-
   /// 相对屏幕的归一化位置（按钮左上角）；null 表示没拖过，用右下角默认。
   double? _x;
   double? _y;
@@ -42,16 +38,12 @@ class _ChapterActionsButtonState extends State<ChapterActionsButton> {
   @override
   void initState() {
     super.initState();
-    final prefs = PreferencesRepository();
-    final x = prefs.chapterActionsX;
-    final y = prefs.chapterActionsY;
-    final legacy = x != null &&
-        y != null &&
-        (x - _legacyX).abs() < 0.02 &&
-        (y - _legacyY).abs() < 0.02;
-    if (x != null && y != null && !legacy) {
-      _x = x;
-      _y = y;
+    // 位置带版本号：旧版本写的过时默认位置会被忽略；用户拖过的任何位置
+    // （包括恰好和旧默认一样）都会正常恢复。
+    final saved = PreferencesRepository().chapterActionsPosition;
+    if (saved != null) {
+      _x = saved.x;
+      _y = saved.y;
     }
   }
 
