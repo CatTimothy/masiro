@@ -105,21 +105,39 @@ class _RubyPainter extends CustomPainter {
       if (boxes.isEmpty) {
         continue;
       }
-      final note = TextPainter(
-        text: TextSpan(text: run.note, style: noteStyle),
-        textDirection: TextDirection.ltr,
-        textScaler: textScaler,
-      )..layout();
-      for (final box in boxes) {
-        final lineIndex = _lineForY(box.top, metrics, lineTops);
-        final baseline =
-            lineIndex == null ? box.bottom : metrics[lineIndex].baseline;
-        final dx = box.left + (box.right - box.left - note.width) / 2;
-        // 标注底边放在基线往上 0.98em：与文字顶留出一点空隙。
-        final dy = baseline - baseFontSize * 0.98 - note.height;
-        note.paint(canvas, Offset(dx, dy));
+      // 被注音的文字可能跨行（选区会返回多个盒）：只在第一行画一次，
+      // 否则同一个标注会被重复画到每一行上。
+      final box = boxes.first;
+      final boxWidth = box.right - box.left;
+      if (boxWidth <= 0) {
+        continue;
       }
+      var noteStyleFitted = noteStyle;
+      var note = _layoutNote(run.note, noteStyleFitted);
+      if (boxWidth > 0 && note.width > boxWidth) {
+        // 标注比文字还宽时按比例缩小，避免压到相邻的注音。
+        final scale = (boxWidth / note.width).clamp(0.4, 1.0);
+        noteStyleFitted = noteStyle.copyWith(
+          fontSize: (noteStyle.fontSize ?? baseFontSize * 0.5) * scale,
+        );
+        note = _layoutNote(run.note, noteStyleFitted);
+      }
+      final lineIndex = _lineForY(box.top, metrics, lineTops);
+      final baseline =
+          lineIndex == null ? box.bottom : metrics[lineIndex].baseline;
+      final dx = box.left + (boxWidth - note.width) / 2;
+      // 标注底边放在基线往上 0.98em：与文字顶留出一点空隙。
+      final dy = baseline - baseFontSize * 0.98 - note.height;
+      note.paint(canvas, Offset(dx, dy));
     }
+  }
+
+  TextPainter _layoutNote(String text, TextStyle style) {
+    return TextPainter(
+      text: TextSpan(text: text, style: style),
+      textDirection: TextDirection.ltr,
+      textScaler: textScaler,
+    )..layout();
   }
 
   int? _lineForY(

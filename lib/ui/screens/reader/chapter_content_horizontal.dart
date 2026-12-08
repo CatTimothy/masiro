@@ -130,6 +130,13 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal> {
       }
     }
     if (found != null) {
+      getIt<Logger>().i(
+        'reader-diag: page for position '
+        'target=(e$targetElement,c$targetChar) page=$found '
+        'anchor=(e${_pages[found].anchor.elementIndex},'
+        'c${_pages[found].anchor.start}) '
+        'next=${found + 1 < _pages.length ? '(e${_pages[found + 1].anchor.elementIndex},c${_pages[found + 1].anchor.start})' : '-'}',
+      );
       return found;
     }
     // 目标在当前分页之前（例如章首位置），退回第一页。
@@ -258,7 +265,10 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal> {
           fontSize: widget.fontSize.toDouble(),
         );
         final contentWidth = size.width - padding.horizontal;
-        final contentHeight = size.height - padding.vertical;
+        // 首行上方的注音要画在文字上方：留一条等高的空隙（分页高度同步扣掉），
+        // 否则第一行的注音会被 ClipRect 裁掉。
+        final rubyInset = style.fontSize! * 0.7;
+        final contentHeight = size.height - padding.vertical - rubyInset;
 
         if (_pages.isEmpty ||
             _lastSize != size ||
@@ -311,7 +321,7 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal> {
               final page = _pages[index];
               return Padding(
                 padding: padding,
-                child: _buildPage(page, style),
+                child: _buildPage(page, style, rubyInset),
               );
             },
             ),
@@ -321,7 +331,7 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal> {
     );
   }
 
-  Widget _buildPage(ReaderPage page, TextStyle style) {
+  Widget _buildPage(ReaderPage page, TextStyle style, double topInset) {
     return LayoutBuilder(
       builder: (context, constraints) {
         final imageFragments =
@@ -346,12 +356,15 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal> {
           }
         }
         return ClipRect(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              for (final fragment in page.fragments)
-                _buildText(fragment, style),
-            ],
+          child: Padding(
+            padding: EdgeInsets.only(top: topInset),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                for (final fragment in page.fragments)
+                  _buildText(fragment, style),
+              ],
+            ),
           ),
         );
       },
