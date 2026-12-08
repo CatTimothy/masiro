@@ -13,6 +13,7 @@ class SettingsSheet extends StatefulWidget {
   final void Function(double horizontal, double vertical) onMarginsChanged;
   final void Function(bool enabled) onVolumeKeysChanged;
   final void Function(bool enabled) onShowOriginalBlankChanged;
+  final void Function(bool enabled) onFirstLineIndentChanged;
 
   const SettingsSheet({
     super.key,
@@ -24,6 +25,7 @@ class SettingsSheet extends StatefulWidget {
     required this.onMarginsChanged,
     required this.onVolumeKeysChanged,
     required this.onShowOriginalBlankChanged,
+    required this.onFirstLineIndentChanged,
   });
 
   @override
@@ -174,6 +176,18 @@ class _SettingsSheetState extends State<SettingsSheet> {
                 ),
               ),
             ],
+          ),
+          SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            value: settings.firstLineIndent,
+            title: Text(localizations.readerFirstLineIndent),
+            subtitle: Text(localizations.readerFirstLineIndentHint),
+            onChanged: (value) {
+              setState(() {
+                settings = settings.copyWith(firstLineIndent: value);
+              });
+              widget.onFirstLineIndentChanged(value);
+            },
           ),
           SwitchListTile(
             contentPadding: EdgeInsets.zero,

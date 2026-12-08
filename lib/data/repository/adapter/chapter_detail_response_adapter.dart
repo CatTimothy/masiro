@@ -239,9 +239,23 @@ void _appendRuby(Element node, List<ChapterContentElement> list) {
     return;
   }
   // 正文只保留被注音的文字，标注单独存起来（渲染时画在文字上方）。
+  // 底文较长时先换行：让带注音的这句独占一行，标注才有上方空间，
+  // 也不会出现「标注压在上一行文字上」的情况。
+  final existing = list.isNotEmpty && list.last is TextContent
+      ? (list.last as TextContent).text
+      : '';
+  final needBreak =
+      baseText.length > 4 && existing.isNotEmpty && !existing.endsWith('\n');
+  final prefix = needBreak ? '\n' : '';
   _appendText(
     list,
-    baseText,
-    [RubyNote(start: 0, end: baseText.length, note: noteText)],
+    '$prefix$baseText',
+    [
+      RubyNote(
+        start: prefix.length,
+        end: prefix.length + baseText.length,
+        note: noteText,
+      ),
+    ],
   );
 }

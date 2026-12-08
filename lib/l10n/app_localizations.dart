@@ -691,6 +691,18 @@ abstract class AppLocalizations {
   /// **'按原文显示段落之间的空行（默认隐藏）'**
   String get readerShowOriginalBlankHint;
 
+  /// No description provided for @readerFirstLineIndent.
+  ///
+  /// In zh, this message translates to:
+  /// **'首行缩进'**
+  String get readerFirstLineIndent;
+
+  /// No description provided for @readerFirstLineIndentHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'段落首行缩进两字；原文已有空格的段落保持原样'**
+  String get readerFirstLineIndentHint;
+
   /// No description provided for @readerMarginVertical.
   ///
   /// In zh, this message translates to:

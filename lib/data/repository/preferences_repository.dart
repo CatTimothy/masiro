@@ -124,6 +124,15 @@ class PreferencesRepository {
     await _prefs.setBool(_showOriginalBlankKey, value);
   }
 
+  static const _firstLineIndentKey = 'reader_first_line_indent';
+
+  /// 首行缩进：默认开启。
+  bool get firstLineIndent => _prefs.getBool(_firstLineIndentKey) ?? true;
+
+  Future<void> setFirstLineIndent(bool value) async {
+    await _prefs.setBool(_firstLineIndentKey, value);
+  }
+
   Future<void> setReaderMarginV(double value) async {
     await _prefs.setDouble(_readerMarginVKey, value);
   }

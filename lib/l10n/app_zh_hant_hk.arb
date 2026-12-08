@@ -98,6 +98,8 @@
   "volumeKeysPageTurnHint": "閱讀時按音量鍵翻上一頁/下一頁",
   "readerShowOriginalBlank": "顯示原文空白",
   "readerShowOriginalBlankHint": "按原文顯示段落之間的空行（預設隱藏）",
+  "readerFirstLineIndent": "首行縮進",
+  "readerFirstLineIndentHint": "段落首行縮進兩字；原文已有空格的段落保持原樣",
   "readerMarginVertical": "上下留白",
   "addAnAccount": "新增帳號",
   "novelComments": "小說評論",

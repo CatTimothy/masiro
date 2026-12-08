@@ -7,6 +7,7 @@ import 'package:logger/logger.dart';
 import 'package:masiro/bloc/screen/reader/reader_screen_bloc.dart';
 import 'package:masiro/bloc/screen/reader/reader_screen_event.dart';
 import 'package:masiro/bloc/screen/reader/reader_screen_state.dart';
+import 'package:masiro/data/repository/model/chapter_detail.dart';
 import 'package:masiro/data/repository/model/read_position.dart';
 import 'package:masiro/di/get_it.dart';
 import 'package:masiro/misc/chapter.dart';
@@ -49,6 +50,27 @@ class _ReaderScreenState extends State<ReaderScreen> {
   /// 左右翻页的页码信息，用于底部进度条。
   int _pageIndex = 0;
   int _pageCount = 0;
+
+  /// 首行缩进处理后的内容缓存（每章 + 开关组合一次）。
+  int? _indentCacheSource;
+  bool? _indentCacheEnabled;
+  ChapterContent? _indentCache;
+
+  ChapterContent _contentWithIndent(
+    ChapterContent content,
+    bool indent,
+  ) {
+    final source = identityHashCode(content);
+    if (_indentCacheSource == source &&
+        _indentCacheEnabled == indent &&
+        _indentCache != null) {
+      return _indentCache!;
+    }
+    _indentCacheSource = source;
+    _indentCacheEnabled = indent;
+    _indentCache = applyFirstLineIndent(content, indent);
+    return _indentCache!;
+  }
 
   /// 每章一个 key：AnimatedSwitcher 过渡期间新旧两章会同时在树上，
   /// 共用一个 GlobalKey 会触发「Multiple widgets used the same GlobalKey」，
@@ -366,6 +388,11 @@ class _ReaderScreenState extends State<ReaderScreen> {
                       ReaderScreenShowOriginalBlankChanged(enabled: enabled),
                     );
                   },
+                  onFirstLineIndentChanged: (enabled) {
+                    bloc.add(
+                      ReaderScreenFirstLineIndentChanged(enabled: enabled),
+                    );
+                  },
                 );
               },
             );
@@ -436,6 +463,10 @@ class _ReaderScreenState extends State<ReaderScreen> {
   ) {
     final bloc = context.read<ReaderScreenBloc>();
     final chapterDetail = state.chapterDetail;
+    final content = _contentWithIndent(
+      chapterDetail.content,
+      state.readerSettings.firstLineIndent,
+    );
     final paymentInfo = chapterDetail.paymentInfo;
     final loadingStatus = state.loadingStatus;
     final fontSize = state.fontSize;
@@ -505,7 +536,7 @@ class _ReaderScreenState extends State<ReaderScreen> {
 
     // 鸿蒙上出现过「请求成功但整页空白」的情况：内容元素为空时给出明确提示，
     // 而不是留一块白屏让人无法判断。
-    final hasContent = chapterDetail.content.elements.isNotEmpty;
+    final hasContent = content.elements.isNotEmpty;
     if (loadingStatus.isLoading() && !hasContent) {
       return const Center(
         child: SizedBox(
@@ -532,7 +563,7 @@ class _ReaderScreenState extends State<ReaderScreen> {
         }
       },
       fontSize: fontSize,
-      content: chapterDetail.content,
+      content: content,
       padding: EdgeInsets.symmetric(
         horizontal: state.readerSettings.horizontalMargin +
             (isDesktop ? 100 : 0),
@@ -572,7 +603,7 @@ class _ReaderScreenState extends State<ReaderScreen> {
         showOriginalBlank: state.readerSettings.showOriginalBlank,
         centerOnPosition: centerOnPosition,
         fontSize: fontSize,
-        content: chapterDetail.content,
+        content: content,
         direction: direction,
         padding: EdgeInsets.symmetric(
           horizontal: state.readerSettings.horizontalMargin,

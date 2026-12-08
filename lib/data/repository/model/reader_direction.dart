@@ -40,6 +40,9 @@ class ReaderSettings extends Equatable {
   /// 是否显示原文段落之间的空行（默认隐藏）。
   final bool showOriginalBlank;
 
+  /// 首行缩进：段落首行缩进两字（原文已有空格的段落保持原样）。
+  final bool firstLineIndent;
+
   const ReaderSettings({
     this.direction = ReaderDirection.vertical,
     this.perNovel = false,
@@ -48,6 +51,7 @@ class ReaderSettings extends Equatable {
     this.verticalMargin = 12,
     this.volumeKeysPageTurn = true,
     this.showOriginalBlank = false,
+    this.firstLineIndent = true,
   });
 
   ReaderSettings copyWith({
@@ -58,6 +62,7 @@ class ReaderSettings extends Equatable {
     double? verticalMargin,
     bool? volumeKeysPageTurn,
     bool? showOriginalBlank,
+    bool? firstLineIndent,
   }) {
     return ReaderSettings(
       direction: direction ?? this.direction,
@@ -67,6 +72,7 @@ class ReaderSettings extends Equatable {
       verticalMargin: verticalMargin ?? this.verticalMargin,
       volumeKeysPageTurn: volumeKeysPageTurn ?? this.volumeKeysPageTurn,
       showOriginalBlank: showOriginalBlank ?? this.showOriginalBlank,
+      firstLineIndent: firstLineIndent ?? this.firstLineIndent,
     );
   }
 
@@ -79,5 +85,6 @@ class ReaderSettings extends Equatable {
         verticalMargin,
         volumeKeysPageTurn,
         showOriginalBlank,
+        firstLineIndent,
       ];
 }

@@ -33,6 +33,59 @@ TextStyle rubyNoteStyle(TextStyle base) => base.copyWith(
 
 
 
+/// 首行缩进：开启时给没有空格的段落补两个全角空格；
+/// 关闭时把段首的空格去掉（视觉上不缩进）。
+///
+/// 原文自己就带段首空格的段落，开启时保持原样。
+ChapterContent applyFirstLineIndent(ChapterContent content, bool enabled) {
+  final elements = <ChapterContentElement>[];
+  for (final element in content.elements) {
+    if (element is! TextContent || element.text.trim().isEmpty) {
+      elements.add(element);
+      continue;
+    }
+    final text = element.text;
+    var leading = 0;
+    while (leading < text.length) {
+      final char = text[leading];
+      if (char == ' ' || char == '\u3000' || char == '\t') {
+        leading++;
+      } else {
+        break;
+      }
+    }
+    var newText = text;
+    var delta = 0;
+    if (enabled) {
+      if (leading == 0) {
+        newText = '　　$text';
+        delta = 2;
+      }
+    } else if (leading > 0) {
+      newText = text.substring(leading);
+      delta = -leading;
+    }
+    if (delta == 0) {
+      elements.add(element);
+      continue;
+    }
+    elements.add(
+      TextContent(
+        text: newText,
+        notes: <RubyNote>[
+          for (final note in element.notes)
+            RubyNote(
+              start: (note.start + delta).clamp(0, newText.length),
+              end: (note.end + delta).clamp(0, newText.length),
+              note: note.note,
+            ),
+        ],
+      ),
+    );
+  }
+  return ChapterContent(elements: elements);
+}
+
 /// 被注音的文字：行高略高一点，给上方的标注留出空间。
 ///
 /// 只作用在注音的那几个字上，靠「行高取行内最大值」只影响这一行；

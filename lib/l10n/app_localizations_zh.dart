@@ -312,6 +312,12 @@ class AppLocalizationsZh extends AppLocalizations {
   String get readerShowOriginalBlankHint => '按原文显示段落之间的空行（默认隐藏）';
 
   @override
+  String get readerFirstLineIndent => '首行缩进';
+
+  @override
+  String get readerFirstLineIndentHint => '段落首行缩进两字；原文已有空格的段落保持原样';
+
+  @override
   String get readerMarginVertical => '上下留白';
 
   @override

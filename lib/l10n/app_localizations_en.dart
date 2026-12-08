@@ -315,6 +315,14 @@ class AppLocalizationsEn extends AppLocalizations {
       '(hidden by default)';
 
   @override
+  String get readerFirstLineIndent => 'First-line indent';
+
+  @override
+  String get readerFirstLineIndentHint =>
+      'Indent the first line of paragraphs; paragraphs that already start '
+      'with spaces are kept as-is';
+
+  @override
   String get readerMarginVertical => 'Vertical margin';
 
   @override

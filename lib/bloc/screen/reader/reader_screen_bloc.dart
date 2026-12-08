@@ -51,6 +51,9 @@ class ReaderScreenBloc extends Bloc<ReaderScreenEvent, ReaderScreenState> {
     on<ReaderScreenShowOriginalBlankChanged>(
       _onReaderScreenShowOriginalBlankChanged,
     );
+    on<ReaderScreenFirstLineIndentChanged>(
+      _onReaderScreenFirstLineIndentChanged,
+    );
   }
 
   Future<void> _onRequestReaderScreenChapterDetail(
@@ -99,6 +102,7 @@ class ReaderScreenBloc extends Bloc<ReaderScreenEvent, ReaderScreenState> {
         verticalMargin: preferences.readerMarginV,
         volumeKeysPageTurn: preferences.volumeKeysPageTurn,
         showOriginalBlank: preferences.showOriginalBlank,
+        firstLineIndent: preferences.firstLineIndent,
       );
       emit(
         ReaderScreenLoadedState(
@@ -300,6 +304,28 @@ class ReaderScreenBloc extends Bloc<ReaderScreenEvent, ReaderScreenState> {
       loadedState.copyWith(
         readerSettings: loadedState.readerSettings.copyWith(
           showOriginalBlank: event.enabled,
+        ),
+      ),
+    );
+  }
+
+  Future<void> _onReaderScreenFirstLineIndentChanged(
+    ReaderScreenFirstLineIndentChanged event,
+    Emitter<ReaderScreenState> emit,
+  ) async {
+    if (state is! ReaderScreenLoadedState) {
+      return;
+    }
+    try {
+      await PreferencesRepository().setFirstLineIndent(event.enabled);
+    } catch (_) {
+      // 持久化失败不影响本次会话。
+    }
+    final loadedState = state as ReaderScreenLoadedState;
+    emit(
+      loadedState.copyWith(
+        readerSettings: loadedState.readerSettings.copyWith(
+          firstLineIndent: event.enabled,
         ),
       ),
     );
