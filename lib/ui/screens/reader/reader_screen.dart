@@ -56,6 +56,10 @@ class _ReaderScreenState extends State<ReaderScreen> {
   int _pageIndex = 0;
   int _pageCount = 0;
 
+  /// 本会话里点赞过的章节 / 点赞数增量（按章记忆）。
+  final Set<int> _likedChapters = <int>{};
+  final Map<int, int> _likeDeltas = <int, int>{};
+
   /// 首行缩进处理后的内容缓存（每章 + 开关组合一次）。
   int? _contentCacheSource;
   bool? _contentCacheIndent;
