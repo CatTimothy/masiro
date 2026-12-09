@@ -526,26 +526,19 @@ class _ReaderScreenState extends State<ReaderScreen> {
       // 不要用另一个模式的中间位置再算一遍（会越切越偏）。
       // 没有真正移动过（位置只差一两个元素）时保留上次记下的位置，
       // 避免来回切模式被「重排后的微小偏移」累积带偏。
-      // 用「当前模式自己的widget」报出的位置当锚点：
-      // 上下模式取视口顶部那一行，左右模式取当前页页首。
-      // 这样不会用到另一个模式遗留的旧位置（那是越切越偏的根源）。
-      final basePosition = _lastPosition ?? state.position;
-      final liveByMode = previousDirection == 'vertical'
-          ? _scrollKeys[chapterId]?.currentState?.topVisiblePosition()
-          : _horizontalKeys[chapterId]?.currentState?.currentPagePosition();
-      final live = liveByMode ?? basePosition;
+      final live = _lastPosition ?? state.position;
       final entered = _modeEnterPosition;
-      final moved =
-          entered == null || (entered.elementIndex - live.elementIndex).abs() > 1;
+      final moved = entered == null ||
+          (entered.elementIndex - live.elementIndex).abs() > 1;
       _modePositions[previousDirection] = live;
       if (moved) {
         // 在刚才那个模式里移动过：目标模式之前记的位置已经过期。
         _modePositions.remove(directionName);
       }
       final saved = _modePositions[directionName];
-      // 没有该模式的旧位置时用刚算出的 live（上下模式是视口顶部那一行），
-      // 不要继续沿用 _lastPosition（上下模式里它是视口中间，会偏半页）。
-      position = saved ?? live;
+      if (saved != null) {
+        position = saved;
+      }
       _modeEnterPosition = position;
       // 上下 → 左右：把当前（视口中间的）位置做锚点居中排版，
       // 保证屏幕上正在读的那句话落在页面中间。

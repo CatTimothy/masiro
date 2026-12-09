@@ -364,9 +364,7 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal> {
             width: contentWidth,
             height: contentHeight - 28,
             includeBlankText: widget.showOriginalBlank,
-            // 从上下模式过来（centerOnPosition）时也按字符切开，
-            // 让新页第一句正好是上下模式视口顶部那一句。
-            alignToStart: layoutAnchor != null || widget.centerOnPosition,
+            alignToStart: layoutAnchor != null,
             centerOn: anchor == null
                 ? null
                 : (

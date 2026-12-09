@@ -83,29 +83,7 @@ class _ChapterActionsButtonState extends State<ChapterActionsButton> {
               left: left,
               // 上方固定预留展开区：展开时按钮不动，只有三个功能出现。
               top: buttonTop - _itemsHeight,
-              child: GestureDetector(
-                behavior: HitTestBehavior.opaque,
-                onPanUpdate: (details) {
-                  setState(() {
-                    final newLeft =
-                        (left + details.delta.dx).clamp(0.0, maxLeft);
-                    final newTop =
-                        (buttonTop + details.delta.dy).clamp(0.0, maxTop);
-                    _right = width - _buttonSize - newLeft;
-                    _bottom = height - _buttonSize - newTop;
-                  });
-                },
-                onPanEnd: (_) {
-                  final right = _right;
-                  final bottom = _bottom;
-                  if (right != null && bottom != null) {
-                    PreferencesRepository().setChapterActionsPosition(
-                      right: right,
-                      bottom: bottom,
-                    );
-                  }
-                },
-                child: Column(
+              child: Column(
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.end,
                   children: [
@@ -158,10 +136,34 @@ class _ChapterActionsButtonState extends State<ChapterActionsButton> {
                         ),
                       ),
                     ),
-                    _mainButton(theme),
+                    // 只有主按钮能拖动：收起时上方那块空白不能拦截手势，
+                    // 否则在按钮上方滑动会把按钮一起拖走。
+                    GestureDetector(
+                      behavior: HitTestBehavior.opaque,
+                      onPanUpdate: (details) {
+                        setState(() {
+                          final newLeft =
+                              (left + details.delta.dx).clamp(0.0, maxLeft);
+                          final newTop =
+                              (buttonTop + details.delta.dy).clamp(0.0, maxTop);
+                          _right = width - _buttonSize - newLeft;
+                          _bottom = height - _buttonSize - newTop;
+                        });
+                      },
+                      onPanEnd: (_) {
+                        final right = _right;
+                        final bottom = _bottom;
+                        if (right != null && bottom != null) {
+                          PreferencesRepository().setChapterActionsPosition(
+                            right: right,
+                            bottom: bottom,
+                          );
+                        }
+                      },
+                      child: _mainButton(theme),
+                    ),
                   ],
                 ),
-              ),
             ),
           ],
         );
