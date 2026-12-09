@@ -454,6 +454,8 @@ class MasiroApi {
   }) async {
     final isChapter = chapterId != null;
     final path = isChapter ? 'admin/chapterComment' : 'admin/novelComment';
+    // 站点是从 wangEditor 取 innerHTML 提交的，这里保证一定是 HTML（块级元素 + <br>）
+    final html = _commentToHtml(content);
     final referer = isChapter
         ? 'https://masiro.me/admin/novelReading?cid=$chapterId'
         : 'https://masiro.me/admin/novelView?novel_id=$novelId';
@@ -468,7 +470,7 @@ class MasiroApi {
               'reply_user': replyUser,
               '_token': csrfToken,
               'page': '',
-              'comment': content,
+              'comment': html,
             },
             options: Options(
               headers: {
@@ -512,6 +514,17 @@ class MasiroApi {
       getIt<Logger>().i('comment-post failed: $error');
       return (ok: false, msg: null);
     }
+  }
+
+  /// 把输入内容包成站点期望的 HTML（已有块级标签就不重复包）。
+  static String _commentToHtml(String content) {
+    final trimmed = content.trim();
+    final hasBlock = RegExp(
+      r'<(p|div|blockquote|ul|ol|h[1-6])\b',
+      caseSensitive: false,
+    ).hasMatch(trimmed);
+    final body = trimmed.replaceAll('\r\n', '\n').replaceAll('\n', '<br>');
+    return hasBlock ? body : '<p>$body</p>';
   }
 
   static Map<String, dynamic>? _tryDecodeJson(String raw) {

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_widget_from_html_core/flutter_widget_from_html_core.dart';
 import 'package:masiro/data/repository/masiro_repository.dart';
 import 'package:masiro/data/repository/model/comment.dart';
 import 'package:masiro/di/get_it.dart';
@@ -356,7 +357,12 @@ class _CommentEditorDialogState extends State<_CommentEditorDialog> {
                     ),
                     borderRadius: BorderRadius.circular(8),
                   ),
-                  child: SelectableText(widget.controller.text),
+                  child: HtmlWidget(
+                    widget.controller.text.isEmpty
+                        ? '<p></p>'
+                        : widget.controller.text
+                            .replaceAll('\n', '<br>'),
+                  ),
                 ),
             ],
           ),
