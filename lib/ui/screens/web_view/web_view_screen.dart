@@ -1,8 +1,11 @@
+import 'dart:io';
+
 import 'package:file_selector/file_selector.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:logger/logger.dart';
 import 'package:masiro/di/get_it.dart';
+import 'package:path_provider/path_provider.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 import 'package:webview_flutter_android/webview_flutter_android.dart';
 
@@ -46,14 +49,26 @@ class _WebViewScreenState extends State<WebViewScreen> {
     final platform = _controller.platform;
     if (platform is AndroidWebViewController) {
       platform.setOnShowFileSelector((params) async {
+        final logger = getIt<Logger>();
         try {
+          logger.i(
+            'webview file chooser opened accept=${params.acceptTypes} '
+            'multiple=${params.mode}',
+          );
           final file = await openFile();
           if (file == null) {
+            logger.i('webview file chooser cancelled');
             return const <String>[];
           }
-          return [file.path];
+          // 复制到 app 缓存目录，保证 WebView 的 FileProvider 能读到
+          final dir = await getTemporaryDirectory();
+          final name = file.path.split('/').last;
+          final target = '${dir.path}/webview_upload_$name';
+          await File(file.path).copy(target);
+          logger.i('webview file chooser picked ${file.path} -> $target');
+          return [target];
         } catch (error) {
-          getIt<Logger>().i('webview file picker failed: $error');
+          logger.i('webview file picker failed: $error');
           return const <String>[];
         }
       });
