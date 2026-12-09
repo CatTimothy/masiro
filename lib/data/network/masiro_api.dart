@@ -1,4 +1,5 @@
 import 'package:dio/dio.dart';
+import 'package:logger/logger.dart';
 import 'package:masiro/data/network/response/chapter_detail_response.dart';
 import 'package:masiro/data/network/response/common_response.dart';
 import 'package:masiro/data/network/response/novel_detail_response.dart';
