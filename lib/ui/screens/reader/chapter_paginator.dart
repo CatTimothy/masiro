@@ -275,7 +275,9 @@ int? _blockIndexFor(
       }
       return i;
     }
-    break;
+    // 锚点落在图片 / 空行这类非文本元素上：用后面第一段文本当页首，
+    // 否则会退到前面那半页，来回切换越切越偏。
+    return i;
   }
   return found;
 }
