@@ -459,7 +459,7 @@ class MasiroRepository {
     if (token.isEmpty) {
       return (ok: false, msg: '无法获取评论 token，请重新打开页面');
     }
-    return MasiroApi.postComment(
+    var result = await MasiroApi.postComment(
       chapterId: chapterId,
       novelId: novelId,
       content: content,
@@ -468,6 +468,26 @@ class MasiroRepository {
       topId: topId,
       replyUser: replyUser,
     );
+    if (!result.ok && result.msg == 'csrf') {
+      // token 过期：重新取一次再发
+      final fresh = await MasiroApi.fetchCsrfToken(
+        chapterId: chapterId,
+        novelId: novelId,
+      );
+      if (fresh.isNotEmpty) {
+        _csrfTokens[key] = fresh;
+        result = await MasiroApi.postComment(
+          chapterId: chapterId,
+          novelId: novelId,
+          content: content,
+          csrfToken: fresh,
+          parentId: parentId,
+          topId: topId,
+          replyUser: replyUser,
+        );
+      }
+    }
+    return result;
   }
 
   Future<PagedData<Comment>> getChapterComments({

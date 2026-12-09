@@ -179,21 +179,34 @@ class _CommentEditorDialogState extends State<_CommentEditorDialog> {
       context: context,
       builder: (context) {
         return SafeArea(
-          child: GridView.count(
-            crossAxisCount: 10,
-            padding: const EdgeInsets.all(12),
-            children: [
-              for (final emoji in _emojis)
-                InkWell(
-                  onTap: () {
-                    _insert(emoji);
-                    Navigator.of(context).pop();
-                  },
-                  child: Center(
-                    child: Text(emoji, style: const TextStyle(fontSize: 22)),
-                  ),
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(12, 12, 12, 12),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Wrap(
+                  children: [
+                    for (final emoji in _emojis)
+                      InkWell(
+                        onTap: () {
+                          _insert(emoji);
+                          Navigator.of(context).pop();
+                        },
+                        child: SizedBox(
+                          width: 40,
+                          height: 40,
+                          child: Center(
+                            child: Text(
+                              emoji,
+                              style: const TextStyle(fontSize: 22),
+                            ),
+                          ),
+                        ),
+                      ),
+                  ],
                 ),
-            ],
+              ],
+            ),
           ),
         );
       },
@@ -229,7 +242,10 @@ class _CommentEditorDialogState extends State<_CommentEditorDialog> {
     }
     setState(() {
       _sending = false;
-      _error = result.msg ?? localizations.commentFailed;
+      final msg = result.msg;
+      _error = (msg == null || msg.isEmpty || msg.contains('Exception'))
+          ? localizations.commentFailed
+          : msg;
     });
   }
 

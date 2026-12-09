@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:dio/dio.dart';
 import 'package:logger/logger.dart';
 import 'package:masiro/data/network/response/chapter_detail_response.dart';
@@ -477,25 +479,50 @@ class MasiroApi {
                     'application/x-www-form-urlencoded; charset=UTF-8',
                 'Accept': 'application/json, text/javascript, */*; q=0.01',
               },
-              validateStatus: (status) => status != null && status < 500,
+              // 不按状态码抛异常：4xx/5xx 也要拿到 body 才能判断原因
+              validateStatus: (status) => status != null,
+              responseType: ResponseType.plain,
+              followRedirects: false,
             ),
           )
-          .timeout(const Duration(seconds: 10));
+          .timeout(const Duration(seconds: 15));
       final status = response.statusCode ?? 0;
-      final data = response.data;
+      final raw = response.data?.toString() ?? '';
       getIt<Logger>().i(
-        'comment-post path=$path status=$status body=${data.toString()}',
+        'comment-post path=$path status=$status body=${raw.length > 500 ? raw.substring(0, 500) : raw}',
       );
-      if (status < 200 || status >= 400) {
-        return (ok: false, msg: 'HTTP $status');
+      if (status == 419) {
+        return (ok: false, msg: 'csrf');
       }
-      if (data is Map) {
-        final code = data['code'];
-        return (ok: code == 1 || code == '1', msg: data['msg']?.toString());
+      if (status < 200 || status >= 300) {
+        final location = response.headers.value('location') ?? '';
+        return (ok: false, msg: 'HTTP $status ${location.isEmpty ? '' : location}'
+            .trim());
       }
-      return (ok: false, msg: null);
+      final decoded = _tryDecodeJson(raw);
+      if (decoded != null) {
+        final code = decoded['code'];
+        return (ok: code == 1 || code == '1', msg: decoded['msg']?.toString());
+      }
+      if (raw.contains('登录')) {
+        return (ok: false, msg: '未登录或登录已失效');
+      }
+      return (ok: false, msg: raw.isEmpty ? null : raw.substring(0, 120));
     } catch (error) {
-      return (ok: false, msg: '$error');
+      getIt<Logger>().i('comment-post failed: $error');
+      return (ok: false, msg: null);
+    }
+  }
+
+  static Map<String, dynamic>? _tryDecodeJson(String raw) {
+    if (raw.isEmpty) {
+      return null;
+    }
+    try {
+      final value = jsonDecode(raw);
+      return value is Map<String, dynamic> ? value : null;
+    } catch (_) {
+      return null;
     }
   }
 
