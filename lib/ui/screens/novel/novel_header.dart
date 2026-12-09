@@ -8,7 +8,7 @@ import 'package:masiro/misc/router.dart';
 import 'package:masiro/misc/url.dart';
 import 'package:masiro/ui/widgets/cached_image.dart';
 
-class NovelHeader extends StatelessWidget {
+class NovelHeader extends StatefulWidget {
   final NovelDetailHeader header;
 
   /// 上次读到的章节名，为空时不显示。
@@ -17,7 +17,35 @@ class NovelHeader extends StatelessWidget {
   const NovelHeader({super.key, required this.header, this.lastReadChapterTitle});
 
   @override
+  State<NovelHeader> createState() => _NovelHeaderState();
+}
+
+class _NovelHeaderState extends State<NovelHeader> {
+  final GlobalKey _infoKey = GlobalKey();
+
+  /// 右侧信息块的实际高度：宽屏时让封面按比例长到同样高。
+  double? _infoHeight;
+
+  void _measureInfo() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) {
+        return;
+      }
+      final box = _infoKey.currentContext?.findRenderObject() as RenderBox?;
+      final height = box?.size.height;
+      if (height == null || height <= 0) {
+        return;
+      }
+      if (_infoHeight == null || (_infoHeight! - height).abs() > 1) {
+        setState(() => _infoHeight = height);
+      }
+    });
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final header = widget.header;
+    final lastReadChapterTitle = widget.lastReadChapterTitle;
     final localizations = context.localizations();
     final textTheme = context.textTheme();
     const coverWidth = 160.0;
@@ -35,6 +63,7 @@ class NovelHeader extends StatelessWidget {
       ),
     );
     final info = SelectionArea(
+      key: _infoKey,
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -134,16 +163,27 @@ class NovelHeader extends StatelessWidget {
             ],
           );
         }
-        // 宽屏保持「封面在左、信息在右」，并让封面高度与右侧信息一致。
-        return IntrinsicHeight(
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              SizedBox(width: coverWidth, child: cover),
-              const SizedBox(width: 20),
-              Expanded(child: info),
-            ],
-          ),
+        // 宽屏保持「封面在左、信息在右」，封面按原始比例长到和右侧信息一样高。
+        final infoHeight = _infoHeight ?? coverWidth / coverRatio;
+        var coverHeight = infoHeight;
+        var coverW = coverHeight * coverRatio;
+        final maxCoverWidth = constraints.maxWidth * 0.45;
+        if (coverW > maxCoverWidth) {
+          coverW = maxCoverWidth;
+          coverHeight = coverW / coverRatio;
+        }
+        _measureInfo();
+        return Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            SizedBox(
+              width: coverW,
+              height: coverHeight,
+              child: cover,
+            ),
+            const SizedBox(width: 20),
+            Expanded(child: info),
+          ],
         );
       },
     );

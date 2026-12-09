@@ -33,7 +33,7 @@ class _ChapterActionsButtonState extends State<ChapterActionsButton> {
   static const double _buttonGap = 22;
 
   /// 默认高度：按钮中心在屏幕高度的这个比例处。
-  static const double _defaultCenterRatio = 0.74;
+  static const double _defaultCenterRatio = 0.8;
 
   /// 默认离右边的距离。
   static const double _edgeMargin = 20;

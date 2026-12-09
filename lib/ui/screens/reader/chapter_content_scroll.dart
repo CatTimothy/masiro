@@ -237,6 +237,50 @@ class ChapterContentScrollState extends State<ChapterContentScroll> {
     return painter.getOffsetForCaret(TextPosition(offset: caret), Rect.zero).dy;
   }
 
+  /// 当前视口「顶部」对应的位置（方向切换时用它当锚点，避免用中间位置造成偏移）。
+  ReadPosition? topVisiblePosition() {
+    // 鸿蒙：普通 ListView，按像素反推顶部位置。
+    if (isOhos) {
+      if (!mounted || !listController.hasClients) {
+        return null;
+      }
+      final loc = _measuredPosition(listController.position.pixels);
+      if (loc == null) {
+        return null;
+      }
+      return ReadPosition(
+        elementIndex: loc.index,
+        elementTopOffset: 0,
+        elementCharacterIndex: loc.charIndex,
+        articleCharacterIndex: loc.charIndex,
+      );
+    }
+    // 安卓：ScrollablePositionedList，用可见项里最靠上的那一项当锚点。
+    if (!mounted) {
+      return null;
+    }
+    final visible = itemPositionsListener.itemPositions.value;
+    if (visible.isEmpty || widget.content.elements.isEmpty) {
+      return null;
+    }
+    ItemPosition? top;
+    for (final position in visible) {
+      if (position.itemLeadingEdge <= 0 &&
+          (top == null || position.itemLeadingEdge > top.itemLeadingEdge)) {
+        top = position;
+      }
+    }
+    top ??= visible.reduce(
+      (a, b) => a.itemLeadingEdge < b.itemLeadingEdge ? a : b,
+    );
+    return ReadPosition(
+      elementIndex: top.index,
+      elementTopOffset: 0,
+      elementCharacterIndex: 0,
+      articleCharacterIndex: 0,
+    );
+  }
+
   /// 用实测位置反推当前阅读位置；元素都没建出来时返回 null。
   ({int index, int? charIndex})? _measuredPosition(double pixels) {
     if (!listController.hasClients) {
