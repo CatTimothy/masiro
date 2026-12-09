@@ -788,7 +788,9 @@ class ChapterContentScrollState extends State<ChapterContentScroll> {
           width,
           position.elementCharacterIndex ?? 0,
         );
-        return (index, topOffset / height);
+        // 要让这个字落在视口顶部，元素顶部必须落到视口上方 topOffset 处，
+        // 所以 alignment 取负值（0 会把元素顶部对到视口顶部，等于少滚 topOffset）。
+        return (index, -topOffset / height);
     }
   }
 
