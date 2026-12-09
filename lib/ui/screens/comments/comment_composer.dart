@@ -57,14 +57,29 @@ class _CommentEditorDialogState extends State<_CommentEditorDialog> {
   final Set<int> _atUserIds = {};
 
   /// 贴吧表情：站点图床 https://masiro.me/smiley/<n>.png
-  static List<int> get _smileyIndexes => [
-        for (var i = 1; i <= 50; i++)
-          if (i != 20) i,
-      ];
+  /// 编号按站点实际存在的取（37~42、44、45 不存在，会显示成空白）。
+  static const List<int> _smileyIndexes = [
+    1, 2, 3, 4, 5, 6, 7, 8, 9, 10,
+    11, 12, 13, 14, 15, 16, 17, 18, 19,
+    21, 22, 23, 24, 25, 26, 27, 28, 29, 30,
+    31, 32, 33, 34, 35, 36, 43, 46, 47, 48,
+    49, 50,
+  ];
 
   /// 新浪表情（外链，抓取到的部分；后续按日志补全）。
   static const List<(String, String)> _sinaEmojis = [
-    ('浮云', 'http://img.t.sinajs.cn/t35/style/images/common/face/ext/normal/bc/fuyun_thumb.gif'),
+    (
+      '草泥马',
+      'http://img.t.sinajs.cn/t35/style/images/common/face/ext/normal/7a/shenshou_thumb.gif',
+    ),
+    (
+      '神马',
+      'http://img.t.sinajs.cn/t35/style/images/common/face/ext/normal/60/horse2_thumb.gif',
+    ),
+    (
+      '浮云',
+      'http://img.t.sinajs.cn/t35/style/images/common/face/ext/normal/bc/fuyun_thumb.gif',
+    ),
   ];
 
   /// emoji 一组用 Unicode 字符（站点按文字保存，显示一致）。

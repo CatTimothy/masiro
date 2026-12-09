@@ -83,7 +83,7 @@ class _CommentsScreenState extends State<CommentsScreen> {
               actions: [
                 IconButton(
                   tooltip: localizations.comment,
-                  onPressed: () => _postComment(),
+                  onPressed: () => _postComment(context),
                   icon: const Icon(Icons.add_comment_rounded),
                 ),
                 IconButton(
@@ -135,7 +135,7 @@ class _CommentsScreenState extends State<CommentsScreen> {
                 return CommentCard(
                   comment: comment,
                   page: state.page,
-                  onPosted: _reload,
+                  onPosted: () => bloc.reload(),
                 );
               },
             )
@@ -187,20 +187,15 @@ class _CommentsScreenState extends State<CommentsScreen> {
   }
 
   /// 发表新评论（顶层，parent/top 都是 0）。
-  Future<void> _postComment() async {
+  Future<void> _postComment(BuildContext blocContext) async {
     final posted = await showCommentComposer(
       context,
       chapterId: widget.chapterId,
       novelId: widget.novelId,
     );
     if (posted) {
-      await _reload();
+      await blocContext.read<CommentsScreenBloc>().reload();
     }
-  }
-
-  /// 重新加载第一页（发表/删除后调用，避免只刷新不重新请求）。
-  Future<void> _reload() async {
-    await context.read<CommentsScreenBloc>().reload();
   }
 
   void _selectPage(CommentsScreenState state) {
