@@ -135,7 +135,7 @@ class _CommentsScreenState extends State<CommentsScreen> {
                 return CommentCard(
                   comment: comment,
                   page: state.page,
-                  onPosted: () => _easyRefreshController.callRefresh(),
+                  onPosted: _reload,
                 );
               },
             )
@@ -194,8 +194,13 @@ class _CommentsScreenState extends State<CommentsScreen> {
       novelId: widget.novelId,
     );
     if (posted) {
-      await _easyRefreshController.callRefresh();
+      await _reload();
     }
+  }
+
+  /// 重新加载第一页（发表/删除后调用，避免只刷新不重新请求）。
+  Future<void> _reload() async {
+    await context.read<CommentsScreenBloc>().reload();
   }
 
   void _selectPage(CommentsScreenState state) {

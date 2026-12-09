@@ -688,6 +688,17 @@ class AppLocalizationsEn extends AppLocalizations {
   String get commentDeleteFailed => 'Delete failed, please retry';
 
   @override
+  String get commentReport => 'Report';
+
+  @override
+  String get commentReportHint =>
+      'The report API is not captured yet. Tap open, then report a comment on '
+      'that page and export the log.';
+
+  @override
+  String get commentReportOpen => 'Open capture page';
+
+  @override
   String get send => 'Send';
 
   @override

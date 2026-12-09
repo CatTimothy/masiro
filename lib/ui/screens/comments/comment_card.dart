@@ -5,7 +5,9 @@ import 'package:masiro/data/repository/masiro_repository.dart';
 import 'package:masiro/data/repository/model/comment.dart';
 import 'package:masiro/di/get_it.dart';
 import 'package:masiro/misc/color_compat.dart';
+import 'package:masiro/misc/comment_probe.dart';
 import 'package:masiro/misc/context.dart';
+import 'package:masiro/misc/router.dart';
 import 'package:masiro/misc/toast.dart';
 import 'package:masiro/misc/url.dart';
 import 'package:masiro/ui/screens/comments/comment_card_header.dart';
@@ -72,10 +74,45 @@ class _CommentCardState extends State<CommentCard> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  CommentCardHeader(
-                    comment: comment,
-                    parentComment: parentComment,
-                    replyIndex: widget.replyIndex,
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Expanded(
+                        child: CommentCardHeader(
+                          comment: comment,
+                          parentComment: parentComment,
+                          replyIndex: widget.replyIndex,
+                        ),
+                      ),
+                      PopupMenuButton<String>(
+                        padding: EdgeInsets.zero,
+                        iconSize: 18,
+                        tooltip: '',
+                        onSelected: (value) {
+                          if (value == 'delete') {
+                            _delete(context);
+                          } else if (value == 'report') {
+                            _report(context);
+                          }
+                        },
+                        itemBuilder: (context) => [
+                          if (_isMine)
+                            PopupMenuItem(
+                              value: 'delete',
+                              child: Text(
+                                context.localizations().commentDelete,
+                              ),
+                            )
+                          else
+                            PopupMenuItem(
+                              value: 'report',
+                              child: Text(
+                                context.localizations().commentReport,
+                              ),
+                            ),
+                        ],
+                      ),
+                    ],
                   ),
                   spacing,
                   SelectionArea(
@@ -105,26 +142,6 @@ class _CommentCardState extends State<CommentCard> {
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        if (_isMine) ...[
-                          TextButton.icon(
-                            onPressed: () => _delete(context),
-                            icon: const Icon(
-                              Icons.delete_outline_rounded,
-                              size: 18,
-                            ),
-                            label: Text(
-                              context.localizations().commentDelete,
-                              style: const TextStyle(fontSize: 12),
-                            ),
-                            style: TextButton.styleFrom(
-                              visualDensity: VisualDensity.compact,
-                              padding:
-                                  const EdgeInsets.symmetric(horizontal: 8),
-                              foregroundColor:
-                                  Theme.of(context).colorScheme.error,
-                            ),
-                          ),
-                        ],
                         TextButton.icon(
                           onPressed: () => _reply(context),
                       icon: const Icon(Icons.reply_rounded, size: 18),
@@ -159,6 +176,44 @@ class _CommentCardState extends State<CommentCard> {
   bool get _isMine {
     final myId = getIt<MasiroRepository>().myUserId;
     return myId != null && myId == widget.comment.userId;
+  }
+
+  /// 举报他人的评论：接口还没抓到，先在 WebView 里打开同一页让用户操作，
+  /// 抓取脚本会把举报请求记进日志。
+  Future<void> _report(BuildContext context) async {
+    final localizations = context.localizations();
+    final comment = widget.comment;
+    final url = comment.chapterId > 0
+        ? 'https://masiro.me/admin/novelReading?cid=${comment.chapterId}'
+        : 'https://masiro.me/admin/novelView?novel_id=${comment.novelId}';
+    await showDialog<void>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(localizations.commentReport),
+        content: Text(localizations.commentReportHint),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(),
+            child: Text(localizations.cancel),
+          ),
+          FilledButton(
+            onPressed: () {
+              Navigator.of(dialogContext).pop();
+              context.push(
+                RoutePath.webView,
+                extra: {
+                  'url': url,
+                  'title': localizations.commentReport,
+                  'script': commentProbeScript,
+                  'channel': 'MasiroDiag',
+                },
+              );
+            },
+            child: Text(localizations.commentReportOpen),
+          ),
+        ],
+      ),
+    );
   }
 
   /// 删除自己的评论（站点 `deleteChapterComment` / `deleteComment`）。

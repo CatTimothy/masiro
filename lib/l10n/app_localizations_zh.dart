@@ -681,6 +681,16 @@ class AppLocalizationsZh extends AppLocalizations {
   String get commentDeleteFailed => '删除失败，请稍后重试';
 
   @override
+  String get commentReport => '举报';
+
+  @override
+  String get commentReportHint =>
+      '举报接口还没抓取。点「打开抓取页」后在该页面点要举报的评论 → 右上角 ⋯ → 举报，提交后导出日志即可。';
+
+  @override
+  String get commentReportOpen => '打开抓取页';
+
+  @override
   String get send => '发送';
 
   @override

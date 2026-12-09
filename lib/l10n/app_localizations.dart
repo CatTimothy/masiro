@@ -1405,6 +1405,21 @@ abstract class AppLocalizations {
   /// **'删除失败，请稍后重试'**
   String get commentDeleteFailed;
 
+  /// No description provided for @commentReport.
+  ///
+  /// In zh, this message translates to:
+  /// **'举报'**
+  String get commentReport;
+
+  /// No description provided for @commentReportHint.
+  String get commentReportHint;
+
+  /// No description provided for @commentReportOpen.
+  ///
+  /// In zh, this message translates to:
+  /// **'打开抓取页'**
+  String get commentReportOpen;
+
   /// No description provided for @send.
   ///
   /// In zh, this message translates to:

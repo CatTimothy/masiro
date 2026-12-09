@@ -62,6 +62,20 @@ class _CommentEditorDialogState extends State<_CommentEditorDialog> {
           if (i != 20) i,
       ];
 
+  /// 新浪表情（外链，抓取到的部分；后续按日志补全）。
+  static const List<(String, String)> _sinaEmojis = [
+    ('浮云', 'http://img.t.sinajs.cn/t35/style/images/common/face/ext/normal/bc/fuyun_thumb.gif'),
+  ];
+
+  /// emoji 一组用 Unicode 字符（站点按文字保存，显示一致）。
+  static const List<String> _unicodeEmojis = [
+    '😀', '😄', '😁', '😆', '😅', '😂', '🙂', '😉', '😊', '😍',
+    '😘', '😜', '🤪', '🤔', '😐', '😑', '😶', '🙄', '😏', '😣',
+    '😥', '😮', '😯', '😪', '😫', '😴', '😌', '😔', '😢', '😭',
+    '😤', '😠', '😡', '🤬', '😱', '😨', '😰', '👍', '👎', '👏',
+    '🙏', '🤝', '💪', '🎉', '🔥', '💯', '❤️', '💔', '🌹', '☕',
+  ];
+
   String get _selectionText {
     final selection = widget.controller.selection;
     final text = widget.controller.text;
@@ -308,42 +322,121 @@ class _CommentEditorDialogState extends State<_CommentEditorDialog> {
   }
 
   void _showEmojiPicker() {
+    var tab = 0;
     showModalBottomSheet<void>(
       context: context,
-      builder: (context) {
-        return SafeArea(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.all(12),
-            child: Wrap(
-              children: [
-                for (final index in _smileyIndexes)
-                  InkWell(
-                    onTap: () {
-                      _insert(
+      builder: (sheetContext) {
+        return StatefulBuilder(
+          builder: (sheetContext, setSheetState) {
+            Widget grid;
+            if (tab == 0) {
+              grid = Wrap(
+                children: [
+                  for (final index in _smileyIndexes)
+                    _emojiCell(
+                      sheetContext,
+                      Image.network(
+                        'https://masiro.me/smiley/$index.png',
+                        width: 28,
+                        height: 28,
+                        errorBuilder: (_, __, ___) =>
+                            const Icon(Icons.emoji_emotions_outlined),
+                      ),
+                      () => _insert(
                         '<img src="https://masiro.me/smiley/$index.png" '
                         'alt="[表情]" data-w-e="1">',
-                      );
-                      Navigator.of(context).pop();
-                    },
-                    child: SizedBox(
-                      width: 44,
-                      height: 44,
-                      child: Center(
-                        child: Image.network(
-                          'https://masiro.me/smiley/$index.png',
-                          width: 28,
-                          height: 28,
-                          errorBuilder: (_, __, ___) =>
-                              const Icon(Icons.emoji_emotions_outlined),
-                        ),
                       ),
                     ),
+                ],
+              );
+            } else if (tab == 1) {
+              grid = Wrap(
+                children: [
+                  for (final (name, url) in _sinaEmojis)
+                    _emojiCell(
+                      sheetContext,
+                      Image.network(
+                        url,
+                        width: 28,
+                        height: 28,
+                        errorBuilder: (_, __, ___) =>
+                            const Icon(Icons.emoji_emotions_outlined),
+                      ),
+                      () => _insert(
+                        '<img src="$url" alt="[$name]" data-w-e="1">',
+                      ),
+                    ),
+                ],
+              );
+            } else {
+              grid = Wrap(
+                children: [
+                  for (final emoji in _unicodeEmojis)
+                    _emojiCell(
+                      sheetContext,
+                      Text(emoji, style: const TextStyle(fontSize: 22)),
+                      () => _insert(emoji),
+                    ),
+                ],
+              );
+            }
+            return SafeArea(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Row(
+                    children: [
+                      for (final (index, label) in const [
+                        (0, '贴吧'),
+                        (1, '新浪'),
+                        (2, 'emoji'),
+                      ])
+                        Expanded(
+                          child: TextButton(
+                            onPressed: () => setSheetState(() => tab = index),
+                            child: Text(
+                              label,
+                              style: TextStyle(
+                                fontWeight: tab == index
+                                    ? FontWeight.w700
+                                    : FontWeight.w400,
+                              ),
+                            ),
+                          ),
+                        ),
+                      IconButton(
+                        onPressed: () => Navigator.of(sheetContext).pop(),
+                        icon: const Icon(Icons.close_rounded, size: 18),
+                      ),
+                    ],
                   ),
-              ],
-            ),
-          ),
+                  const Divider(height: 1),
+                  Flexible(
+                    child: SingleChildScrollView(
+                      padding: const EdgeInsets.all(12),
+                      child: grid,
+                    ),
+                  ),
+                ],
+              ),
+            );
+          },
         );
       },
+    );
+  }
+
+  Widget _emojiCell(BuildContext context, Widget child, VoidCallback onTap) {
+    return InkWell(
+      onTap: () {
+        onTap();
+        Navigator.of(context).pop();
+      },
+      child: SizedBox(
+        width: 44,
+        height: 44,
+        child: Center(child: child),
+      ),
     );
   }
 
