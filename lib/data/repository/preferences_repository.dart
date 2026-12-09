@@ -133,6 +133,16 @@ class PreferencesRepository {
     await _prefs.setBool(_firstLineIndentKey, value);
   }
 
+  static const _likedChapterPrefix = 'reader_liked_';
+
+  /// 某章是否已点赞（站点页面不反映点赞状态，只能本地记）。
+  bool isChapterLiked(int chapterId) =>
+      _prefs.getBool('$_likedChapterPrefix$chapterId') ?? false;
+
+  Future<void> setChapterLiked(int chapterId, bool liked) async {
+    await _prefs.setBool('$_likedChapterPrefix$chapterId', liked);
+  }
+
   static const _hideR17Key = 'hide_r17';
 
   /// 屏蔽 R17 作品：默认开启。

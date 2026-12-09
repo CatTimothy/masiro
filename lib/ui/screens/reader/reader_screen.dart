@@ -780,23 +780,19 @@ class _ReaderScreenState extends State<ReaderScreen> {
     );
   }
 
-  /// 点赞 / 取消点赞：调 `/admin/doThumbUp`、`/admin/cancelThumbUp`，
-  /// 成功后重新从章节页读一次真实状态（数字 + 是否已点赞），保证和网页一致。
+  /// 点赞 / 取消点赞。
+  ///
+  /// 站点章节页不反映「是否已点赞」（页面始终是 do-thumbs-up2），
+  /// 所以状态本地记录；数字直接用接口返回的 `num`（站点实时值）。
   Future<void> _toggleLike(BuildContext context, ChapterDetail detail) async {
     final chapterId = detail.chapterId;
     final repository = getIt<MasiroRepository>();
+    final prefs = PreferencesRepository();
     final known = _likeStates[chapterId];
-    final state = known ??
-        (count: detail.likeCount, liked: detail.liked);
-    final wasLiked = state.liked;
-    if (!context.mounted) {
-      return;
-    }
-    if (known == null) {
-      setState(() => _likeStates[chapterId] = state);
-    }
+    final wasLiked = known?.liked ?? prefs.isChapterLiked(chapterId);
+    final baseCount = known?.count ?? detail.likeCount;
 
-    final ok = await repository.setChapterThumbUp(
+    final result = await repository.setChapterThumbUp(
       chapterId,
       up: !wasLiked,
       csrfToken: detail.csrfToken,
@@ -804,26 +800,34 @@ class _ReaderScreenState extends State<ReaderScreen> {
     if (!context.mounted) {
       return;
     }
-    if (!ok) {
-      // 失败时也以页面为准同步一次，避免数字和网页对不上
-      final current = await repository.getChapterLikeState(chapterId);
-      if (context.mounted) {
-        setState(() => _likeStates[chapterId] = current);
+
+    if (!result.ok) {
+      // 站点拒绝：通常是状态和站点不一致（站点已点过/已取消）。
+      // 把本地状态取反，避免一直卡在错误状态。
+      await prefs.setChapterLiked(chapterId, !wasLiked);
+      if (!context.mounted) {
+        return;
       }
-      '点赞失败，请检查登录状态或网络'.toast();
+      setState(() {
+        _likeStates[chapterId] = (
+          count: baseCount,
+          liked: !wasLiked,
+        );
+      });
+      (result.msg ?? '操作失败，已同步站点状态').toast();
       return;
     }
-    // 以页面为准刷新数字/状态
-    final latest = await repository.getChapterLikeState(chapterId);
+
+    await prefs.setChapterLiked(chapterId, !wasLiked);
     if (!context.mounted) {
       return;
     }
-    setState(() => _likeStates[chapterId] = latest);
-    if (latest.liked == wasLiked) {
-      // 站点没接受这次操作（比如重复点赞/取消），提示一下并保持同步
-      '操作未生效，请稍后重试'.toast();
-      return;
-    }
+    setState(() {
+      _likeStates[chapterId] = (
+        count: result.num ?? baseCount,
+        liked: !wasLiked,
+      );
+    });
     (wasLiked ? '已取消点赞' : '已点赞').toast();
   }
 

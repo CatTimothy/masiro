@@ -77,7 +77,7 @@ class MasiroApi {
   ///
   /// 参数来自网页里实际的 XHR：`id=<chapterId>&type=1&_token=<csrf>`，
   /// 返回 JSON，`code=1` 表示成功。
-  static Future<bool> setChapterThumbUp(
+  static Future<({bool ok, int? num, String? msg})> setChapterThumbUp(
     int chapterId, {
     required bool up,
     required String csrfToken,
@@ -109,16 +109,22 @@ class MasiroApi {
         'thumb-up path=$path status=$status body=${raw.length > 300 ? raw.substring(0, 300) : raw}',
       );
       if (status < 200 || status >= 400) {
-        return false;
+        return (ok: false, num: null, msg: 'HTTP $status');
       }
       final data = response.data;
       if (data is Map) {
         final code = data['code'];
-        return code == 1 || code == '1' || code == null;
+        final ok = code == 1 || code == '1' || code == null;
+        final rawNum = data['num'];
+        final num = rawNum is int
+            ? rawNum
+            : (rawNum is String ? int.tryParse(rawNum) : null);
+        final msg = data['msg']?.toString();
+        return (ok: ok, num: num, msg: msg);
       }
-      return true;
-    } catch (_) {
-      return false;
+      return (ok: true, num: null, msg: null);
+    } catch (error) {
+      return (ok: false, num: null, msg: '$error');
     }
   }
 
