@@ -201,12 +201,16 @@ class MasiroApi {
   }
 
   /// 调试用：抓取任意页面/脚本内容（带登录态）。
-  static Future<String> fetchPlain(String path) async {
+  static Future<String> fetchPlain(String path, {bool noCache = true}) async {
     final response = await _dio.get<String>(
       path,
       options: Options(
         responseType: ResponseType.plain,
-        headers: {'Referer': MasiroUrl.novelsUrl},
+        headers: {
+          'Referer': MasiroUrl.novelsUrl,
+          if (noCache) 'Cache-Control': 'no-cache',
+          if (noCache) 'Pragma': 'no-cache',
+        },
       ),
     );
     return response.data ?? '';

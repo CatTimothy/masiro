@@ -38,7 +38,8 @@ class _WebViewScreenState extends State<WebViewScreen> {
   void initState() {
     super.initState();
     _controller = WebViewController()
-      ..setJavaScriptMode(JavaScriptMode.unrestricted);
+      ..setJavaScriptMode(JavaScriptMode.unrestricted)
+      ..clearCache();
     final channelName = widget.javascriptChannelName;
     if (channelName != null && channelName.isNotEmpty) {
       _controller.addJavaScriptChannel(
@@ -66,7 +67,15 @@ class _WebViewScreenState extends State<WebViewScreen> {
           },
         ),
       )
-      ..loadRequest(Uri.parse(widget.url));
+      // 站内页面（打赏/点赞）会用缓存页面，先清一次缓存再加载，
+      // 否则页面上的点赞数/打赏数可能是旧的。
+      ..loadRequest(
+        Uri.parse(widget.url),
+        headers: const {
+          'Cache-Control': 'no-cache',
+          'Pragma': 'no-cache',
+        },
+      );
   }
 
   @override
