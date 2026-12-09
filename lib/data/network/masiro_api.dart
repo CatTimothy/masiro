@@ -122,6 +122,42 @@ class MasiroApi {
     }
   }
 
+  /// 读取章节的点赞状态：数字 + 是否已点赞（从章节页 `#likeShare` 解析）。
+  ///
+  /// 站点在已点赞时会给 `span` 加 `cancel`/`undo`/`active` 之类的 class，
+  /// 这里两种都兼容，并把原始片段写进日志便于确认。
+  static Future<({int? count, bool liked})> fetchChapterLikeState(
+    int chapterId,
+  ) async {
+    try {
+      final html = await fetchPlain('admin/novelReading?cid=$chapterId');
+      final likeIndex = html.indexOf('likeShare');
+      final snippet = likeIndex >= 0
+          ? html.substring(
+              likeIndex,
+              (likeIndex + 300).clamp(0, html.length),
+            )
+          : '';
+      getIt<Logger>().i('like-state html=${snippet.replaceAll('\n', ' ')}');
+      final spanMatch = RegExp(
+        r'<span[^>]*class="([^"]*thumbs-up[^"]*)"[^>]*>(.*?)</span>\s*</span>',
+        dotAll: true,
+      ).firstMatch(snippet);
+      final classes = spanMatch?.group(1) ?? '';
+      final body = spanMatch?.group(2) ?? '';
+      final countMatch = RegExp(r'\d+').firstMatch(body);
+      final count = countMatch == null ? null : int.tryParse(countMatch.group(0)!);
+      final liked = classes.contains('cancel') ||
+          classes.contains('undo') ||
+          classes.contains('active') ||
+          classes.contains('is-thumb-up');
+      return (count: count, liked: liked);
+    } catch (error) {
+      getIt<Logger>().i('like-state failed: $error');
+      return (count: null, liked: false);
+    }
+  }
+
   /// 随机推荐（首页第六个板块）。返回 `{"code":1,"data":[{...}]}`。
   static Future<List<RecentUpdateItem>> getRandomNovels() async {
     final response = await _dio.get(

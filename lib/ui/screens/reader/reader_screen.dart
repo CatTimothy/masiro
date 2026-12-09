@@ -56,9 +56,8 @@ class _ReaderScreenState extends State<ReaderScreen> {
   int _pageIndex = 0;
   int _pageCount = 0;
 
-  /// 本会话里点赞过的章节 / 点赞数增量（按章记忆）。
-  final Set<int> _likedChapters = <int>{};
-  final Map<int, int> _likeDeltas = <int, int>{};
+  /// 本会话里每章的点赞状态（以站点页面为准，按章记忆）。
+  final Map<int, ({int? count, bool liked})> _likeStates = {};
 
   /// 首行缩进处理后的内容缓存（每章 + 开关组合一次）。
   int? _contentCacheSource;
@@ -729,8 +728,8 @@ class _ReaderScreenState extends State<ReaderScreen> {
         if (state.readerSettings.showChapterActions && paymentDetail == null)
           Positioned.fill(
             child: ChapterActionsButton(
-              likeCount: (chapterDetail.likeCount ?? 0) +
-                  (_likeDeltas[chapterDetail.chapterId] ?? 0),
+              likeCount: _likeStates[chapterDetail.chapterId]?.count ??
+                  chapterDetail.likeCount,
               onLike: () => _toggleLike(context, chapterDetail),
               onShare: () => _shareChapter(context, chapterDetail),
               onReward: () =>
@@ -781,11 +780,23 @@ class _ReaderScreenState extends State<ReaderScreen> {
     );
   }
 
-  /// 点赞 / 取消点赞：直接调站点的 `/admin/doThumbUp`、`/admin/cancelThumbUp`。
+  /// 点赞 / 取消点赞：调 `/admin/doThumbUp`、`/admin/cancelThumbUp`，
+  /// 成功后重新从章节页读一次真实状态（数字 + 是否已点赞），保证和网页一致。
   Future<void> _toggleLike(BuildContext context, ChapterDetail detail) async {
     final chapterId = detail.chapterId;
-    final wasLiked = _likedChapters.contains(chapterId);
-    final ok = await getIt<MasiroRepository>().setChapterThumbUp(
+    final repository = getIt<MasiroRepository>();
+    final known = _likeStates[chapterId];
+    final state =
+        known ?? await repository.getChapterLikeState(chapterId);
+    final wasLiked = state.liked;
+    if (!context.mounted) {
+      return;
+    }
+    if (known == null) {
+      setState(() => _likeStates[chapterId] = state);
+    }
+
+    final ok = await repository.setChapterThumbUp(
       chapterId,
       up: !wasLiked,
       csrfToken: detail.csrfToken,
@@ -797,16 +808,12 @@ class _ReaderScreenState extends State<ReaderScreen> {
       '点赞失败，请检查登录状态或网络'.toast();
       return;
     }
-    setState(() {
-      final delta = _likeDeltas[chapterId] ?? 0;
-      if (wasLiked) {
-        _likedChapters.remove(chapterId);
-        _likeDeltas[chapterId] = delta - 1;
-      } else {
-        _likedChapters.add(chapterId);
-        _likeDeltas[chapterId] = delta + 1;
-      }
-    });
+    // 以页面为准刷新数字/状态
+    final latest = await repository.getChapterLikeState(chapterId);
+    if (!context.mounted) {
+      return;
+    }
+    setState(() => _likeStates[chapterId] = latest);
     (wasLiked ? '已取消点赞' : '已点赞').toast();
   }
 

@@ -194,6 +194,11 @@ class MasiroRepository {
     );
   }
 
+  /// 章节当前点赞状态（数字 + 是否已点赞）。
+  Future<({int? count, bool liked})> getChapterLikeState(int chapterId) {
+    return MasiroApi.fetchChapterLikeState(chapterId);
+  }
+
   /// 首页：最近更新。
   ///
   /// `data` 是第一组（翻译）与第二组（原创），对应站点上的两个切换项。
