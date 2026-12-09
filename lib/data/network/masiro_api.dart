@@ -131,6 +131,56 @@ class MasiroApi {
     }
   }
 
+  /// 打赏（站点 `/admin/pay`）。
+  ///
+  /// 表单：`pay_user=<译者uid>&cost=<金额>&type=0`，
+  /// 需要 X-CSRF-TOKEN / X-Requested-With 头；返回 {code:1,msg:打赏成功！}
+  static Future<({bool ok, String? msg})> rewardChapter({
+    required int payUser,
+    required int cost,
+    required String csrfToken,
+    required int chapterId,
+  }) async {
+    try {
+      final response = await _dio
+          .post<dynamic>(
+            'admin/pay',
+            data: {
+              'pay_user': payUser,
+              'cost': cost,
+              'type': 0,
+            },
+            options: Options(
+              headers: {
+                'Referer':
+                    'https://masiro.me/admin/novelReading?cid=$chapterId',
+                'X-CSRF-TOKEN': csrfToken,
+                'X-Requested-With': 'XMLHttpRequest',
+              },
+              validateStatus: (status) => status != null && status < 500,
+            ),
+          )
+          .timeout(const Duration(seconds: 10));
+      final status = response.statusCode ?? 0;
+      final raw = response.data?.toString() ?? '';
+      getIt<Logger>().i(
+        'reward status=$status body=${raw.length > 300 ? raw.substring(0, 300) : raw}',
+      );
+      if (status < 200 || status >= 400) {
+        return (ok: false, msg: 'HTTP $status');
+      }
+      final data = response.data;
+      if (data is Map) {
+        final code = data['code'];
+        final ok = code == 1 || code == '1' || code == null;
+        return (ok: ok, msg: data['msg']?.toString());
+      }
+      return (ok: true, msg: null);
+    } catch (error) {
+      return (ok: false, msg: '$error');
+    }
+  }
+
   /// 读取章节的点赞状态：数字 + 是否已点赞（从章节页 `#likeShare` 解析）。
   ///
   /// 站点在已点赞时会给 `span` 加 `cancel`/`undo`/`active` 之类的 class，

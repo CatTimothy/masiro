@@ -625,6 +625,24 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get restoreHomeTabOnLaunchHint => '关闭时每次打开 App 都从「翻译」开始';
+
+  @override
+  String get reward => '打赏';
+
+  @override
+  String get rewardTaxTitle => '税率：';
+
+  @override
+  String get rewardTaxPrincipal => '本金 (G)';
+
+  @override
+  String get rewardTaxAmount => '税金 (G)';
+
+  @override
+  String get rewardAmountHint => '金额';
+
+  @override
+  String get rewardFailed => '打赏失败，请检查登录状态或网络';
 }
 
 /// The translations for Chinese, as used in Hong Kong, using the Han script (`zh_Hant_HK`).

@@ -1296,6 +1296,42 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'关闭时每次打开 App 都从「翻译」开始'**
   String get restoreHomeTabOnLaunchHint;
+
+  /// No description provided for @reward.
+  ///
+  /// In zh, this message translates to:
+  /// **'打赏'**
+  String get reward;
+
+  /// No description provided for @rewardTaxTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'税率：'**
+  String get rewardTaxTitle;
+
+  /// No description provided for @rewardTaxPrincipal.
+  ///
+  /// In zh, this message translates to:
+  /// **'本金 (G)'**
+  String get rewardTaxPrincipal;
+
+  /// No description provided for @rewardTaxAmount.
+  ///
+  /// In zh, this message translates to:
+  /// **'税金 (G)'**
+  String get rewardTaxAmount;
+
+  /// No description provided for @rewardAmountHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'金额'**
+  String get rewardAmountHint;
+
+  /// No description provided for @rewardFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'打赏失败，请检查登录状态或网络'**
+  String get rewardFailed;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

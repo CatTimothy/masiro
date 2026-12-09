@@ -228,6 +228,21 @@ class MasiroRepository {
     );
   }
 
+  /// 章节打赏。
+  Future<({bool ok, String? msg})> rewardChapter({
+    required int payUser,
+    required int cost,
+    required String csrfToken,
+    required int chapterId,
+  }) {
+    return MasiroApi.rewardChapter(
+      payUser: payUser,
+      cost: cost,
+      csrfToken: csrfToken,
+      chapterId: chapterId,
+    );
+  }
+
   /// 章节当前点赞状态（数字 + 是否已点赞）。
   Future<({int? count, bool liked})> getChapterLikeState(int chapterId) {
     return MasiroApi.fetchChapterLikeState(chapterId);

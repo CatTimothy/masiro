@@ -26,6 +26,9 @@ class ChapterDetailResponse {
   /// 当前账号是否已点赞（`#likeShare .thumbs-up` 的 class 里带 cancel/undo/active）。
   bool liked = false;
 
+  /// 打赏收款人（章节译者/上传者）的 uid，来自 `#likeShare i.btn-heart` 的 data-uid。
+  int? rewardUserId;
+
   ChapterDetailResponse({
     required this.chapterId,
     required this.title,
@@ -69,6 +72,8 @@ class ChapterDetailResponse {
     final likeCount = int.tryParse(likeText);
     final likeClasses =
         querySelector('#likeShare .thumbs-up')?.classes.join(' ') ?? '';
+    final rewardUid =
+        int.tryParse(querySelector('.btn-heart')?.attributes['data-uid'] ?? '');
     final liked = likeClasses.contains('cancel') ||
         likeClasses.contains('undo') ||
         likeClasses.contains('active') ||
@@ -96,7 +101,9 @@ class ChapterDetailResponse {
       updatedAt: updatedAt,
       likeCount: likeCount,
       shareUrl: shareUrl,
-    )..liked = liked;
+    )
+      ..liked = liked
+      ..rewardUserId = rewardUid;
   }
 }
 

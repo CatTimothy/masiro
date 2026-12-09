@@ -198,5 +198,11 @@
   "doubleBackToExitDescription": "开启后需连续按两次返回键才退出 App",
   "pressAgainToExit": "再按一次返回退出",
   "restoreHomeTabOnLaunch": "启动时恢复上次分页",
-  "restoreHomeTabOnLaunchHint": "关闭时每次打开 App 都从「翻译」开始"
+  "restoreHomeTabOnLaunchHint": "关闭时每次打开 App 都从「翻译」开始",
+  "reward": "打赏",
+  "rewardTaxTitle": "税率：",
+  "rewardTaxPrincipal": "本金 (G)",
+  "rewardTaxAmount": "税金 (G)",
+  "rewardAmountHint": "金额",
+  "rewardFailed": "打赏失败，请检查登录状态或网络"
 }

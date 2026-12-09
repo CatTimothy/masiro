@@ -24,6 +24,9 @@ class ChapterDetail extends Equatable {
   /// 当前账号是否已点赞本章。
   final bool liked;
 
+  /// 打赏收款人 uid（站点章节页 data-uid）。
+  final int? rewardUserId;
+
   const ChapterDetail({
     required this.chapterId,
     required this.title,
@@ -37,6 +40,7 @@ class ChapterDetail extends Equatable {
     this.likeCount,
     this.shareUrl,
     this.liked = false,
+    this.rewardUserId,
   });
 
   @override
@@ -47,6 +51,7 @@ class ChapterDetail extends Equatable {
         textContent,
         volumes,
         csrfToken,
+        rewardUserId,
       ];
 }
 

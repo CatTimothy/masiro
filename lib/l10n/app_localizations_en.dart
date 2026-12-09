@@ -634,5 +634,23 @@ class AppLocalizationsEn extends AppLocalizations {
   String get restoreHomeTabOnLaunch => 'Restore last tab on launch';
 
   @override
+  String get reward => 'Reward';
+
+  @override
+  String get rewardTaxTitle => 'Tax rate:';
+
+  @override
+  String get rewardTaxPrincipal => 'Principal (G)';
+
+  @override
+  String get rewardTaxAmount => 'Tax (G)';
+
+  @override
+  String get rewardAmountHint => 'Amount';
+
+  @override
+  String get rewardFailed => 'Reward failed, check your login or network';
+
+  @override
   String get restoreHomeTabOnLaunchHint => 'When off, the app always starts on the first tab';
 }

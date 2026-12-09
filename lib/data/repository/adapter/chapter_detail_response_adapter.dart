@@ -29,6 +29,7 @@ ChapterDetail chapterDetailResponseToChapterDetail(ChapterDetailResponse d) {
     likeCount: d.likeCount,
     shareUrl: d.shareUrl,
     liked: d.liked,
+    rewardUserId: d.rewardUserId,
   );
 }
 

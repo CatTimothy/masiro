@@ -26,6 +26,7 @@ import 'package:masiro/ui/screens/reader/chapter_content_horizontal.dart';
 import 'package:masiro/ui/screens/reader/chapter_content_scroll.dart';
 import 'package:masiro/ui/screens/reader/payment_detail.dart';
 import 'package:masiro/ui/screens/reader/reader_progress.dart';
+import 'package:masiro/ui/screens/reader/reward_dialog.dart';
 import 'package:masiro/ui/screens/reader/settings_sheet.dart';
 import 'package:masiro/ui/screens/reader/top_bar.dart';
 import 'package:masiro/ui/widgets/error_message.dart';
@@ -746,8 +747,7 @@ class _ReaderScreenState extends State<ReaderScreen> {
                   chapterDetail.likeCount,
               onLike: () => _toggleLike(context, chapterDetail),
               onShare: () => _shareChapter(context, chapterDetail),
-              onReward: () =>
-                  _openChapterAction(context, chapterDetail, 'reward'),
+              onReward: () => _rewardChapter(context, chapterDetail),
             ),
           ),
       ],
@@ -1041,6 +1041,40 @@ class _ReaderScreenState extends State<ReaderScreen> {
   } catch (e) { try { MasiroDiag.postMessage('error ' + e); } catch (err) {} }
 })();
 ''';
+  }
+
+  /// 打赏：弹出与网页一致的税率表 + 金额输入，成功后提示站点返回的消息。
+  Future<void> _rewardChapter(
+    BuildContext context,
+    ChapterDetail detail,
+  ) async {
+    final payUser = detail.rewardUserId;
+    if (payUser == null) {
+      // 解析不到收款人（站点结构变化）时回退到网页打赏
+      _openChapterAction(context, detail, 'reward');
+      return;
+    }
+    final cost = await showDialog<int>(
+      context: context,
+      builder: (_) => const RewardDialog(),
+    );
+    if (cost == null || !context.mounted) {
+      return;
+    }
+    final result = await getIt<MasiroRepository>().rewardChapter(
+      payUser: payUser,
+      cost: cost,
+      csrfToken: detail.csrfToken,
+      chapterId: detail.chapterId,
+    );
+    if (!context.mounted) {
+      return;
+    }
+    if (result.ok) {
+      (result.msg ?? '打赏成功！').toast();
+    } else {
+      (result.msg ?? context.localizations().rewardFailed).toast();
+    }
   }
 
   /// 分享章节：手机走系统分享面板，桌面复制链接并轻提示。
