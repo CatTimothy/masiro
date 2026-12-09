@@ -707,36 +707,32 @@ class _ReaderScreenState extends State<ReaderScreen> {
           );
 
     final metaText = _chapterMetaText(chapterDetail);
-    return Stack(
+    // 时间条放在正文上面、独占一行：正文（包括注音）不会滚到它下面被遮住。
+    final metaBar = metaText == null
+        ? null
+        : Container(
+            color: Theme.of(context).scaffoldBackgroundColor,
+            padding: EdgeInsets.only(
+              top: MediaQuery.paddingOf(context).top + 6,
+              bottom: 6,
+            ),
+            child: Text(
+              metaText,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              textAlign: TextAlign.center,
+              style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                    fontSize: 11,
+                    color: Theme.of(context)
+                        .colorScheme
+                        .onSurface
+                        .withValues(alpha: 0.55),
+                  ),
+            ),
+          );
+    final contentStack = Stack(
       children: [
         Positioned.fill(child: body),
-        if (metaText != null)
-          // 创建/更新时间：固定在标题下方、正文上方，一行显示
-          Positioned(
-            top: MediaQuery.paddingOf(context).top,
-            left: 0,
-            right: 0,
-            child: IgnorePointer(
-              // 给时间和正文之间垫一层底色，滚动时文字不会和时间叠在一起。
-              child: Container(
-                color: Theme.of(context).scaffoldBackgroundColor,
-                padding: const EdgeInsets.symmetric(vertical: 6),
-                child: Text(
-                  metaText,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  textAlign: TextAlign.center,
-                  style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                        fontSize: 11,
-                        color: Theme.of(context)
-                            .colorScheme
-                            .onSurface
-                            .withValues(alpha: 0.55),
-                      ),
-                ),
-              ),
-            ),
-          ),
         if (state.readerSettings.showChapterActions && paymentDetail == null)
           Positioned.fill(
             child: ChapterActionsButton(
@@ -749,6 +745,15 @@ class _ReaderScreenState extends State<ReaderScreen> {
                   _openChapterAction(context, chapterDetail, 'reward'),
             ),
           ),
+      ],
+    );
+    if (metaBar == null) {
+      return contentStack;
+    }
+    return Column(
+      children: [
+        metaBar,
+        Expanded(child: contentStack),
       ],
     );
   }
