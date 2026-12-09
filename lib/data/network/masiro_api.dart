@@ -77,7 +77,8 @@ class MasiroApi {
   ///
   /// 参数来自网页里实际的 XHR：`id=<chapterId>&type=1&_token=<csrf>`，
   /// 返回 JSON，`code=1` 表示成功。
-  static Future<({bool ok, int? num, String? msg})> setChapterThumbUp(
+  static Future<({bool ok, bool alreadyDone, int? num, String? msg})>
+      setChapterThumbUp(
     int chapterId, {
     required bool up,
     required String csrfToken,
@@ -109,22 +110,24 @@ class MasiroApi {
         'thumb-up path=$path status=$status body=${raw.length > 300 ? raw.substring(0, 300) : raw}',
       );
       if (status < 200 || status >= 400) {
-        return (ok: false, num: null, msg: 'HTTP $status');
+        return (ok: false, alreadyDone: false, num: null, msg: 'HTTP $status');
       }
       final data = response.data;
       if (data is Map) {
         final code = data['code'];
         final ok = code == 1 || code == '1' || code == null;
+        // code = -1：站点认为状态已经是目标状态（已点过赞 / 已取消）。
+        final alreadyDone = code == -1 || code == '-1';
         final rawNum = data['num'];
         final num = rawNum is int
             ? rawNum
             : (rawNum is String ? int.tryParse(rawNum) : null);
         final msg = data['msg']?.toString();
-        return (ok: ok, num: num, msg: msg);
+        return (ok: ok, alreadyDone: alreadyDone, num: num, msg: msg);
       }
-      return (ok: true, num: null, msg: null);
+      return (ok: true, alreadyDone: false, num: null, msg: null);
     } catch (error) {
-      return (ok: false, num: null, msg: '$error');
+      return (ok: false, alreadyDone: false, num: null, msg: '$error');
     }
   }
 

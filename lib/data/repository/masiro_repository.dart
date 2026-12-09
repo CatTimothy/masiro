@@ -182,7 +182,8 @@ class MasiroRepository {
   }
 
   /// 章节点赞 / 取消点赞。
-  Future<({bool ok, int? num, String? msg})> setChapterThumbUp(
+  Future<({bool ok, bool alreadyDone, int? num, String? msg})>
+      setChapterThumbUp(
     int chapterId, {
     required bool up,
     required String csrfToken,

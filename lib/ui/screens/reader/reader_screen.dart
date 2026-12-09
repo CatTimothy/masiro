@@ -802,20 +802,25 @@ class _ReaderScreenState extends State<ReaderScreen> {
       return;
     }
 
-    if (!result.ok) {
-      // 站点拒绝：通常是状态和站点不一致（站点已点过/已取消）。
-      // 把本地状态取反，避免一直卡在错误状态。
+    if (!result.ok && !result.alreadyDone) {
+      // 真的失败（网络/登录）：本地状态保持不变
+      (result.msg ?? '点赞失败，请检查登录状态或网络').toast();
+      return;
+    }
+    if (result.alreadyDone) {
+      // 站点认为「已经是目标状态」：说明之前就点过（老版本留下的记录），
+      // 直接把状态对齐，不再报错——第一次点击也算成功。
       await prefs.setChapterLiked(chapterId, !wasLiked);
       if (!context.mounted) {
         return;
       }
       setState(() {
         _likeStates[chapterId] = (
-          count: baseCount,
+          count: result.num ?? baseCount,
           liked: !wasLiked,
         );
       });
-      (result.msg ?? '操作失败，已同步站点状态').toast();
+      (wasLiked ? '已取消点赞' : '已点赞').toast();
       return;
     }
 
