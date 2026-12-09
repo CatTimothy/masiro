@@ -21,6 +21,7 @@ import 'package:masiro/data/repository/model/profile.dart';
 import 'package:masiro/data/repository/preferences_repository.dart';
 import 'package:masiro/di/get_it.dart';
 import 'package:masiro/misc/filter_form_dump.dart';
+import 'package:masiro/misc/zh_conversion.dart';
 // TODO(qixiao): Create error handlers or interceptors to globally handle errors.
 
 @lazySingleton
@@ -118,21 +119,53 @@ class MasiroRepository {
     String? order,
     String? tags,
   }) async {
-    final response = await MasiroApi.searchNovels(
-      page: page ?? 1,
-      keyword: keyword,
-      isOriginal: isOriginal,
-      status: status,
-      order: order,
-      tags: tags,
-    );
-    _logNovelKeysOnce();
-    final novels = _filterR17(response.novels.map(novelResponseToNovel).toList());
+    final pageNumber = page ?? 1;
+    final raw = keyword?.trim() ?? '';
+    // 搜索同时查简体 / 繁体：先把关键词转出两种写法（去重），
+    // 一次输入就能同时搜到「轮回」和「輪迴」。
+    final variants = <String>{};
+    if (raw.isEmpty) {
+      variants.add('');
+    } else {
+      variants.add(raw);
+      variants.add(ZhConversion.toSimplified(raw));
+      variants.add(ZhConversion.toTraditional(raw));
+    }
+
+    final merged = <Novel>[];
+    final seen = <int>{};
+    var totalPages = 0;
+    var totalCount = 0;
+    String? responsePage;
+    for (final variant in variants) {
+      final response = await MasiroApi.searchNovels(
+        page: pageNumber,
+        keyword: variant.isEmpty ? keyword : variant,
+        isOriginal: isOriginal,
+        status: status,
+        order: order,
+        tags: tags,
+      );
+      _logNovelKeysOnce();
+      for (final novel in response.novels.map(novelResponseToNovel)) {
+        if (seen.add(novel.id)) {
+          merged.add(novel);
+        }
+      }
+      if (response.pages > totalPages) {
+        totalPages = response.pages;
+      }
+      if (response.total > totalCount) {
+        totalCount = response.total;
+      }
+      responsePage ??= response.page;
+    }
+
     return PagedData<Novel>(
-      data: novels,
-      page: int.parse(response.page),
-      totalCount: response.total,
-      totalPages: response.pages,
+      data: _filterR17(merged),
+      page: int.parse(responsePage ?? '$pageNumber'),
+      totalCount: totalCount,
+      totalPages: totalPages,
     );
   }
 
