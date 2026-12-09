@@ -28,11 +28,24 @@ const String commentProbeScript = r'''
           log('fetch-body ' + b);
         }
       } catch (e) {}
-      return of.apply(this, arguments);
+      var result = of.apply(this, arguments);
+      try {
+        var url2 = typeof input === 'string' ? input : (input && input.url);
+        result.then(function (res) {
+          try {
+            res.clone().text().then(function (t) {
+              log('fetch-response ' + url2 + ' status=' + res.status +
+                  ' body=' + String(t).substring(0, 1500));
+            });
+          } catch (e) {}
+        });
+      } catch (e) {}
+      return result;
     };
   }
   var oo = XMLHttpRequest.prototype.open;
   var os = XMLHttpRequest.prototype.send;
+  var orsc = XMLHttpRequest.prototype.send;
   XMLHttpRequest.prototype.open = function (m, u) {
     this.__m = m;
     this.__u = u;
@@ -44,6 +57,14 @@ const String commentProbeScript = r'''
       if (body) {
         log('xhr-body ' + (typeof body === 'string' ? body : '[formdata]'));
       }
+      var self = this;
+      self.addEventListener('load', function () {
+        try {
+          var text = self.responseText || '';
+          log('xhr-response ' + self.__u + ' status=' + self.status +
+              ' body=' + text.substring(0, 1500));
+        } catch (e) {}
+      });
     } catch (e) {}
     return os.apply(this, arguments);
   };

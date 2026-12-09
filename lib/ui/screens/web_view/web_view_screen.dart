@@ -1,3 +1,4 @@
+import 'package:file_selector/file_selector.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:logger/logger.dart';
@@ -40,6 +41,23 @@ class _WebViewScreenState extends State<WebViewScreen> {
     _controller = WebViewController()
       ..setJavaScriptMode(JavaScriptMode.unrestricted)
       ..clearCache();
+    // 网页里点「上传图片」时弹出系统文件选择器（仅 Android 的 WebView 支持）
+    try {
+      _controller.setOnShowFileSelector((params) async {
+        try {
+          final file = await openFile();
+          if (file == null) {
+            return const <String>[];
+          }
+          return [file.path];
+        } catch (error) {
+          getIt<Logger>().i('webview file picker failed: $error');
+          return const <String>[];
+        }
+      });
+    } catch (error) {
+      getIt<Logger>().i('webview setOnShowFileSelector unsupported: $error');
+    }
     final channelName = widget.javascriptChannelName;
     if (channelName != null && channelName.isNotEmpty) {
       _controller.addJavaScriptChannel(
