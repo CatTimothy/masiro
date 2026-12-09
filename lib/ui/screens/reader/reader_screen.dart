@@ -834,6 +834,11 @@ class _ReaderScreenState extends State<ReaderScreen> {
         try { log('xhr ' + method + ' ' + url); } catch (e) {}
         return oo.apply(this, arguments);
       };
+      var oh = XMLHttpRequest.prototype.setRequestHeader;
+      XMLHttpRequest.prototype.setRequestHeader = function (name, value) {
+        try { log('xhr-header ' + name + ': ' + value); } catch (e) {}
+        return oh.apply(this, arguments);
+      };
       var os = XMLHttpRequest.prototype.send;
       XMLHttpRequest.prototype.send = function (body) {
         try { if (body) log('xhr-body ' + body); } catch (e) {}

@@ -103,6 +103,10 @@ class MasiroApi {
           )
           .timeout(const Duration(seconds: 10));
       final status = response.statusCode ?? 0;
+      final raw = response.data?.toString() ?? '';
+      getIt<Logger>().i(
+        'thumb-up path=$path status=$status body=${raw.length > 300 ? raw.substring(0, 300) : raw}',
+      );
       if (status < 200 || status >= 400) {
         return false;
       }
