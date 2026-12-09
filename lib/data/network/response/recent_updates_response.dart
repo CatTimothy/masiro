@@ -1,3 +1,5 @@
+import 'package:masiro/misc/html_entities.dart';
+
 /// 最近更新条目。
 class RecentUpdateItem {
   const RecentUpdateItem({
@@ -13,7 +15,7 @@ class RecentUpdateItem {
   factory RecentUpdateItem.fromJson(Map<String, dynamic> json) {
     return RecentUpdateItem(
       novelId: json['id'] as int? ?? 0,
-      title: json['title'] as String? ?? '',
+      title: decodeHtmlEntities(json['title'] as String? ?? ''),
       coverImage: json['cover_img'] as String? ?? '',
       chapterContent: json['new_up_content'] as String? ?? '',
       updatedAt: json['new_up_time'] as String? ?? '',
