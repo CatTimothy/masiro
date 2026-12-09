@@ -193,16 +193,6 @@ class BootstrapLoadingApp extends StatelessWidget {
                       fit: BoxFit.cover,
                     ),
                   ),
-                  const SizedBox(height: 18),
-                  Text(
-                    '真白萌',
-                    style: TextStyle(
-                      fontSize: 26,
-                      fontWeight: FontWeight.w600,
-                      letterSpacing: 2,
-                      color: isDark ? Colors.white70 : Colors.black87,
-                    ),
-                  ),
                   const SizedBox(height: 22),
                   SizedBox(
                     width: 26,

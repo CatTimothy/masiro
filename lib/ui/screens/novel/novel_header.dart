@@ -30,8 +30,6 @@ class NovelHeader extends StatelessWidget {
         borderRadius: BorderRadius.circular(8),
         child: CachedImage(
           url: header.coverImg.toUrl(),
-          width: coverWidth,
-          height: coverWidth / coverRatio,
           fit: BoxFit.cover,
         ),
       ),
@@ -59,7 +57,8 @@ class NovelHeader extends StatelessWidget {
           ),
           if (header.tags.isNotEmpty)
             Padding(
-              padding: const EdgeInsets.only(top: 6),
+              // 上下留白一致，避免标签块上下间距不一样
+              padding: const EdgeInsets.symmetric(vertical: 6),
               child: Wrap(
                 spacing: 6,
                 runSpacing: 6,
@@ -123,18 +122,28 @@ class NovelHeader extends StatelessWidget {
           return Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Center(child: cover),
+              Center(
+                child: SizedBox(
+                  width: coverWidth,
+                  height: coverWidth / coverRatio,
+                  child: cover,
+                ),
+              ),
               const SizedBox(height: 16),
               info,
             ],
           );
         }
-        return Row(
-          children: [
-            cover,
-            const SizedBox(width: 20),
-            Expanded(child: info),
-          ],
+        // 宽屏保持「封面在左、信息在右」，并让封面高度与右侧信息一致。
+        return IntrinsicHeight(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              SizedBox(width: coverWidth, child: cover),
+              const SizedBox(width: 20),
+              Expanded(child: info),
+            ],
+          ),
         );
       },
     );

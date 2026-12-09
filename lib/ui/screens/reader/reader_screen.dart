@@ -57,11 +57,8 @@ class _ReaderScreenState extends State<ReaderScreen> {
   int _pageIndex = 0;
   int _pageCount = 0;
 
-  /// 当前阅读模式里用户是否真的滚动/翻页过。
-  ///
-  /// 上下模式的位置是「屏幕中间」，左右模式是「页首」，两者天然差半页；
-  /// 用元素下标比较会永远判定为「移动过」，导致每次切换都重新计算。
-  bool _userMovedInMode = false;
+  /// 进入当前模式时用的位置（用于判断用户是否移动过）。
+  ReadPosition? _modeEnterPosition;
 
   /// 本会话里每章的点赞状态（以站点页面为准，按章记忆）。
   final Map<int, ({int? count, bool liked})> _likeStates = {};
@@ -518,7 +515,6 @@ class _ReaderScreenState extends State<ReaderScreen> {
       _lastPositionChapterId = chapterId;
       _lastPosition = null;
       _modePositions.clear();
-      _userMovedInMode = false;
     }
     var position = _lastPosition ?? state.position;
     var centerOnPosition = false;
@@ -531,8 +527,9 @@ class _ReaderScreenState extends State<ReaderScreen> {
       // 没有真正移动过（位置只差一两个元素）时保留上次记下的位置，
       // 避免来回切模式被「重排后的微小偏移」累积带偏。
       final live = _lastPosition ?? state.position;
-      final moved = _userMovedInMode;
-      _userMovedInMode = false;
+      final entered = _modeEnterPosition;
+      final moved =
+          entered == null || (entered.elementIndex - live.elementIndex).abs() > 1;
       _modePositions[previousDirection] = live;
       if (moved) {
         // 在刚才那个模式里移动过：目标模式之前记的位置已经过期。
@@ -542,6 +539,7 @@ class _ReaderScreenState extends State<ReaderScreen> {
       if (saved != null) {
         position = saved;
       }
+      _modeEnterPosition = position;
       // 上下 → 左右：把当前（视口中间的）位置做锚点居中排版，
       // 保证屏幕上正在读的那句话落在页面中间。
       // 如果是回到上次离开左右时的位置（saved），它本来就是页首，不用再居中。
@@ -703,37 +701,33 @@ class _ReaderScreenState extends State<ReaderScreen> {
           );
 
     final metaText = _chapterMetaText(chapterDetail);
-    final positionedBody = NotificationListener<ScrollStartNotification>(
-      onNotification: (notification) {
-        if (notification.dragDetails != null) {
-          _userMovedInMode = true;
-        }
-        return false;
-      },
-      child: body,
-    );
     return Stack(
       children: [
-        Positioned.fill(child: positionedBody),
+        Positioned.fill(child: body),
         if (metaText != null)
           // 创建/更新时间：固定在标题下方、正文上方，一行显示
           Positioned(
-            top: MediaQuery.paddingOf(context).top + 4,
-            left: 20,
-            right: 20,
+            top: MediaQuery.paddingOf(context).top,
+            left: 0,
+            right: 0,
             child: IgnorePointer(
-              child: Text(
-                metaText,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                textAlign: TextAlign.center,
-                style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                      fontSize: 11,
-                      color: Theme.of(context)
-                          .colorScheme
-                          .onSurface
-                          .withValues(alpha: 0.55),
-                    ),
+              // 给时间和正文之间垫一层底色，滚动时文字不会和时间叠在一起。
+              child: Container(
+                color: Theme.of(context).scaffoldBackgroundColor,
+                padding: const EdgeInsets.symmetric(vertical: 6),
+                child: Text(
+                  metaText,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  textAlign: TextAlign.center,
+                  style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                        fontSize: 11,
+                        color: Theme.of(context)
+                            .colorScheme
+                            .onSurface
+                            .withValues(alpha: 0.55),
+                      ),
+                ),
               ),
             ),
           ),
