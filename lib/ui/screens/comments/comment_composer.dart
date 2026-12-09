@@ -6,13 +6,7 @@ import 'package:masiro/di/get_it.dart';
 import 'package:masiro/misc/context.dart';
 import 'package:masiro/misc/toast.dart';
 
-/// 评论 / 回复编辑弹窗（原生富文本子集）。
-///
-/// 站点评论的 `comment` 字段是 HTML（wangEditor 的 innerHTML），所以这里
-/// 用带格式标记的文本编辑，提交前就是 HTML：
-/// - 加粗 `<strong>`、删除线 `<s>`、引用 `<blockquote>`、链接 `<a href>`；
-/// - 表情先用 Unicode emoji（站点图片表情等拿到上传/表情资源接口再补）；
-/// - @ 用户先按纯文字「@名字」插入（站点按 uid 的 @ 需要用户列表接口）。
+/// 评论 / 回复编辑弹窗（原生，输出站点接受的 HTML）。
 Future<bool> showCommentComposer(
   BuildContext context, {
   required int? chapterId,
@@ -21,7 +15,6 @@ Future<bool> showCommentComposer(
 }) async {
   final controller = TextEditingController();
   final postedMessage = context.localizations().commentPosted;
-
   final sent = await showDialog<bool>(
     context: context,
     builder: (dialogContext) => _CommentEditorDialog(
@@ -60,14 +53,14 @@ class _CommentEditorDialogState extends State<_CommentEditorDialog> {
   var _error = '';
   var _showPreview = true;
 
-  /// 常用表情（Unicode，站点按普通文字保存/显示）。
-  static const _emojis = [
-    '😀', '😄', '😁', '😆', '😅', '😂', '🙂', '😉', '😊', '😍',
-    '😘', '😜', '🤪', '🤔', '🤨', '😐', '😑', '😶', '🙄', '😏',
-    '😣', '😥', '😮', '😯', '😪', '😫', '🥱', '😴', '😌', '😔',
-    '😢', '😭', '😤', '😠', '😡', '🤬', '😱', '😨', '😰', '😥',
-    '👍', '👎', '👏', '🙏', '🤝', '💪', '🎉', '🔥', '💯', '❤️',
-  ];
+  /// 评论里 @ 的 uid（提交时要带 `at`，否则站点 PHP 会 500）。
+  final Set<int> _atUserIds = {};
+
+  /// 贴吧表情：站点图床 https://masiro.me/smiley/<n>.png
+  static List<int> get _smileyIndexes => [
+        for (var i = 1; i <= 50; i++)
+          if (i != 20) i,
+      ];
 
   String get _selectionText {
     final selection = widget.controller.selection;
@@ -78,7 +71,6 @@ class _CommentEditorDialogState extends State<_CommentEditorDialog> {
     return text.substring(selection.start, selection.end);
   }
 
-  /// 用 [before]/[after] 包住选中文字；没有选中就插入 [placeholder]。
   void _wrap(String before, String after, {String placeholder = '文字'}) {
     final controller = widget.controller;
     final text = controller.text;
@@ -86,7 +78,6 @@ class _CommentEditorDialogState extends State<_CommentEditorDialog> {
     final selected = _selectionText;
     final inner = selected.isEmpty ? placeholder : selected;
     final inserted = '$before$inner$after';
-
     if (selection.isValid) {
       final next = text.replaceRange(selection.start, selection.end, inserted);
       controller.value = TextEditingValue(
@@ -98,7 +89,8 @@ class _CommentEditorDialogState extends State<_CommentEditorDialog> {
       );
     } else {
       controller.text = text + inserted;
-      controller.selection = TextSelection.collapsed(offset: controller.text.length);
+      controller.selection =
+          TextSelection.collapsed(offset: controller.text.length);
     }
     setState(() {});
   }
@@ -175,37 +167,178 @@ class _CommentEditorDialogState extends State<_CommentEditorDialog> {
     _wrap('<a href="$url">', '</a>', placeholder: inner);
   }
 
+  /// 插入网络图片（站点「网络图片」那一路，不走 5G 上传）。
+  Future<void> _insertImageByUrl() async {
+    final urlController = TextEditingController();
+    final url = await showDialog<String>(
+      context: context,
+      builder: (context) {
+        final localizations = context.localizations();
+        return AlertDialog(
+          title: Text(localizations.commentImage),
+          content: TextField(
+            controller: urlController,
+            autofocus: true,
+            keyboardType: TextInputType.url,
+            decoration: InputDecoration(
+              hintText: localizations.commentImageHint,
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(null),
+              child: Text(localizations.cancel),
+            ),
+            FilledButton(
+              onPressed: () =>
+                  Navigator.of(context).pop(urlController.text.trim()),
+              child: Text(localizations.commentLinkInsert),
+            ),
+          ],
+        );
+      },
+    );
+    urlController.dispose();
+    if (url == null || url.isEmpty) {
+      return;
+    }
+    _insert('<img src="$url" alt="[图片]" data-w-e="1" style="max-width:300px;">');
+  }
+
+  /// @ 用户：调站点 `/admin/searchUser`，插入 `<span class="at-u" data-id=…>`。
+  Future<void> _insertAtUser() async {
+    final localizations = context.localizations();
+    final searchController = TextEditingController();
+    var results = <({int id, String name, String? avatar})>[];
+    var loading = false;
+    var searched = false;
+
+    final picked = await showDialog<({int id, String name})>(
+      context: context,
+      builder: (dialogContext) {
+        return StatefulBuilder(
+          builder: (dialogContext, setState) {
+            Future<void> search() async {
+              final keyword = searchController.text.trim();
+              if (keyword.isEmpty) {
+                return;
+              }
+              setState(() => loading = true);
+              final users =
+                  await getIt<MasiroRepository>().searchUsers(keyword);
+              if (!dialogContext.mounted) {
+                return;
+              }
+              setState(() {
+                loading = false;
+                searched = true;
+                results = users;
+              });
+            }
+
+            return AlertDialog(
+              title: Text(localizations.commentMention),
+              content: SizedBox(
+                width: 420,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    TextField(
+                      controller: searchController,
+                      autofocus: true,
+                      onSubmitted: (_) => search(),
+                      decoration: InputDecoration(
+                        hintText: localizations.commentMentionHint,
+                        suffixIcon: IconButton(
+                          onPressed: search,
+                          icon: const Icon(Icons.search_rounded),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    if (loading)
+                      const Padding(
+                        padding: EdgeInsets.all(12),
+                        child: CircularProgressIndicator(),
+                      )
+                    else if (searched && results.isEmpty)
+                      Padding(
+                        padding: const EdgeInsets.all(12),
+                        child: Text(localizations.commentMentionEmpty),
+                      )
+                    else
+                      SizedBox(
+                        height: 240,
+                        child: ListView(
+                          children: [
+                            for (final user in results)
+                              ListTile(
+                                dense: true,
+                                title: Text(user.name),
+                                subtitle: Text('uid ${user.id}'),
+                                onTap: () => Navigator.of(dialogContext)
+                                    .pop((id: user.id, name: user.name)),
+                              ),
+                          ],
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.of(dialogContext).pop(null),
+                  child: Text(localizations.cancel),
+                ),
+              ],
+            );
+          },
+        );
+      },
+    );
+    searchController.dispose();
+    if (picked == null) {
+      return;
+    }
+    _atUserIds.add(picked.id);
+    _insert(
+      '<span class="at-u" data-id="${picked.id}" '
+      'style="color:DarkTurquoise;">@${picked.name}</span>&nbsp;',
+    );
+  }
+
   void _showEmojiPicker() {
     showModalBottomSheet<void>(
       context: context,
       builder: (context) {
         return SafeArea(
           child: SingleChildScrollView(
-            padding: const EdgeInsets.fromLTRB(12, 12, 12, 12),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
+            padding: const EdgeInsets.all(12),
+            child: Wrap(
               children: [
-                Wrap(
-                  children: [
-                    for (final emoji in _emojis)
-                      InkWell(
-                        onTap: () {
-                          _insert(emoji);
-                          Navigator.of(context).pop();
-                        },
-                        child: SizedBox(
-                          width: 40,
-                          height: 40,
-                          child: Center(
-                            child: Text(
-                              emoji,
-                              style: const TextStyle(fontSize: 22),
-                            ),
-                          ),
+                for (final index in _smileyIndexes)
+                  InkWell(
+                    onTap: () {
+                      _insert(
+                        '<img src="https://masiro.me/smiley/$index.png" '
+                        'alt="[表情]" data-w-e="1">',
+                      );
+                      Navigator.of(context).pop();
+                    },
+                    child: SizedBox(
+                      width: 44,
+                      height: 44,
+                      child: Center(
+                        child: Image.network(
+                          'https://masiro.me/smiley/$index.png',
+                          width: 28,
+                          height: 28,
+                          errorBuilder: (_, __, ___) =>
+                              const Icon(Icons.emoji_emotions_outlined),
                         ),
                       ),
-                  ],
-                ),
+                    ),
+                  ),
               ],
             ),
           ),
@@ -233,6 +366,7 @@ class _CommentEditorDialogState extends State<_CommentEditorDialog> {
       parentId: replyTo?.id ?? 0,
       topId: replyTo == null ? 0 : (replyTo.parentId > 0 ? replyTo.topId : replyTo.id),
       replyUser: replyTo?.userId ?? 0,
+      atUserIds: _atUserIds.toList(),
     );
     if (!mounted) {
       return;
@@ -287,7 +421,6 @@ class _CommentEditorDialogState extends State<_CommentEditorDialog> {
                 ),
                 const SizedBox(height: 8),
               ],
-              // 工具栏
               Wrap(
                 spacing: 4,
                 children: [
@@ -317,8 +450,13 @@ class _CommentEditorDialogState extends State<_CommentEditorDialog> {
                     icon: const Icon(Icons.emoji_emotions_outlined),
                   ),
                   IconButton(
+                    tooltip: localizations.commentImage,
+                    onPressed: _insertImageByUrl,
+                    icon: const Icon(Icons.image_outlined),
+                  ),
+                  IconButton(
                     tooltip: localizations.commentMention,
-                    onPressed: () => _insert('@'),
+                    onPressed: _insertAtUser,
                     icon: const Icon(Icons.alternate_email_rounded),
                   ),
                   IconButton(
@@ -360,8 +498,7 @@ class _CommentEditorDialogState extends State<_CommentEditorDialog> {
                   child: HtmlWidget(
                     widget.controller.text.isEmpty
                         ? '<p></p>'
-                        : widget.controller.text
-                            .replaceAll('\n', '<br>'),
+                        : widget.controller.text.replaceAll('\n', '<br>'),
                   ),
                 ),
             ],

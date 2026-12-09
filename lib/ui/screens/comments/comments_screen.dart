@@ -4,6 +4,8 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:masiro/bloc/screen/comments/comments_screen_bloc.dart';
 import 'package:masiro/bloc/screen/comments/comments_screen_state.dart';
+import 'package:masiro/data/repository/masiro_repository.dart';
+import 'package:masiro/di/get_it.dart';
 import 'package:masiro/misc/context.dart';
 import 'package:masiro/misc/easy_refresh.dart';
 import 'package:masiro/misc/platform.dart';
@@ -35,6 +37,7 @@ class _CommentsScreenState extends State<CommentsScreen> {
   @override
   void initState() {
     super.initState();
+    _loadMyUserId();
     _scrollController = ScrollController();
     if (isDesktop) {
       _scrollController.addListener(_onScroll);
@@ -131,6 +134,7 @@ class _CommentsScreenState extends State<CommentsScreen> {
                 final comment = comments[index];
                 return CommentCard(
                   comment: comment,
+                  page: state.page,
                   onPosted: () => _easyRefreshController.callRefresh(),
                 );
               },
@@ -162,6 +166,17 @@ class _CommentsScreenState extends State<CommentsScreen> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _easyRefreshController.callLoad();
     });
+  }
+
+  /// 拉一次当前账号 uid，决定「删除评论」按钮是否显示。
+  Future<void> _loadMyUserId() async {
+    await getIt<MasiroRepository>().ensureMyUserId(
+      chapterId: widget.chapterId,
+      novelId: widget.novelId,
+    );
+    if (mounted) {
+      setState(() {});
+    }
   }
 
   bool get _isBottom {

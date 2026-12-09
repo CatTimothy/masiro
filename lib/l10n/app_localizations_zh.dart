@@ -660,6 +660,27 @@ class AppLocalizationsZh extends AppLocalizations {
   String get commentPreview => '预览';
 
   @override
+  String get commentImage => '网络图片';
+
+  @override
+  String get commentImageHint => '图片链接';
+
+  @override
+  String get commentMentionHint => '搜索用户名';
+
+  @override
+  String get commentMentionEmpty => '没有找到用户';
+
+  @override
+  String get commentDelete => '删除评论';
+
+  @override
+  String get commentDeleted => '已删除';
+
+  @override
+  String get commentDeleteFailed => '删除失败，请稍后重试';
+
+  @override
   String get send => '发送';
 
   @override

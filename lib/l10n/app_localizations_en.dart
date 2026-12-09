@@ -667,6 +667,27 @@ class AppLocalizationsEn extends AppLocalizations {
   String get commentPreview => 'Preview';
 
   @override
+  String get commentImage => 'Image URL';
+
+  @override
+  String get commentImageHint => 'Image link';
+
+  @override
+  String get commentMentionHint => 'Search user name';
+
+  @override
+  String get commentMentionEmpty => 'No user found';
+
+  @override
+  String get commentDelete => 'Delete comment';
+
+  @override
+  String get commentDeleted => 'Deleted';
+
+  @override
+  String get commentDeleteFailed => 'Delete failed, please retry';
+
+  @override
   String get send => 'Send';
 
   @override

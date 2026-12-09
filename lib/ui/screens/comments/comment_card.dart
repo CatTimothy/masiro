@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_widget_from_html_core/flutter_widget_from_html_core.dart';
+import 'package:masiro/data/repository/masiro_repository.dart';
 import 'package:masiro/data/repository/model/comment.dart';
+import 'package:masiro/di/get_it.dart';
 import 'package:masiro/misc/color_compat.dart';
 import 'package:masiro/misc/context.dart';
 import 'package:masiro/misc/toast.dart';
@@ -19,12 +21,16 @@ class CommentCard extends StatefulWidget {
   /// 发表/回复成功后刷新列表。
   final VoidCallback? onPosted;
 
+  /// 当前展示的页码（删除评论时提交给站点）。
+  final int page;
+
   const CommentCard({
     super.key,
     required this.comment,
     this.parentComment,
     this.replyIndex,
     this.onPosted,
+    this.page = 1,
   });
 
   @override
@@ -96,8 +102,29 @@ class _CommentCardState extends State<CommentCard> {
                   spacing,
                   Align(
                     alignment: Alignment.centerRight,
-                    child: TextButton.icon(
-                      onPressed: () => _reply(context),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        if (_isMine) ...[
+                          TextButton.icon(
+                            onPressed: () => _delete(context),
+                            icon: const Icon(Icons.delete_outline_rounded,
+                                size: 18),
+                            label: Text(
+                              context.localizations().commentDelete,
+                              style: const TextStyle(fontSize: 12),
+                            ),
+                            style: TextButton.styleFrom(
+                              visualDensity: VisualDensity.compact,
+                              padding:
+                                  const EdgeInsets.symmetric(horizontal: 8),
+                              foregroundColor:
+                                  Theme.of(context).colorScheme.error,
+                            ),
+                          ),
+                        ],
+                        TextButton.icon(
+                          onPressed: () => _reply(context),
                       icon: const Icon(Icons.reply_rounded, size: 18),
                       label: Text(
                         context.localizations().reply,
@@ -107,6 +134,8 @@ class _CommentCardState extends State<CommentCard> {
                         visualDensity: VisualDensity.compact,
                         padding: const EdgeInsets.symmetric(horizontal: 8),
                       ),
+                        ),
+                      ],
                     ),
                   ),
                   if (replies.isNotEmpty)
@@ -114,6 +143,7 @@ class _CommentCardState extends State<CommentCard> {
                       comment: comment,
                       replies: replies,
                       onPosted: widget.onPosted,
+                      page: widget.page,
                     ),
                 ],
               ),
@@ -122,6 +152,52 @@ class _CommentCardState extends State<CommentCard> {
         ),
       ),
     );
+  }
+
+  bool get _isMine {
+    final myId = getIt<MasiroRepository>().myUserId;
+    return myId != null && myId == widget.comment.userId;
+  }
+
+  /// 删除自己的评论（站点 `deleteChapterComment` / `deleteComment`）。
+  Future<void> _delete(BuildContext context) async {
+    final localizations = context.localizations();
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(localizations.commentDelete),
+        content: Text(localizations.commentDelete),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: Text(localizations.cancel),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(context).pop(true),
+            child: Text(localizations.confirm),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true) {
+      return;
+    }
+    final comment = widget.comment;
+    final result = await getIt<MasiroRepository>().deleteComment(
+      chapterId: comment.chapterId > 0 ? comment.chapterId : null,
+      novelId: comment.chapterId > 0 ? null : comment.novelId,
+      commentId: comment.id,
+      page: widget.page,
+    );
+    if (!context.mounted) {
+      return;
+    }
+    if (result.ok) {
+      localizations.commentDeleted.toast();
+      widget.onPosted?.call();
+    } else {
+      (result.msg ?? localizations.commentDeleteFailed).toast();
+    }
   }
 
   /// 回复这条评论（回复的回复会把 top_id 指回顶层评论）。

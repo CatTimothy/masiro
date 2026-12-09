@@ -451,6 +451,7 @@ class MasiroApi {
     int parentId = 0,
     int topId = 0,
     int replyUser = 0,
+    List<int> atUserIds = const [],
   }) async {
     final isChapter = chapterId != null;
     final path = isChapter ? 'admin/chapterComment' : 'admin/novelComment';
@@ -471,6 +472,8 @@ class MasiroApi {
               '_token': csrfToken,
               'page': '',
               'comment': html,
+              // @ 的 uid 列表：站点会 json_decode，缺这个字段会直接 500
+              'at': jsonEncode(atUserIds),
             },
             options: Options(
               headers: {
@@ -536,6 +539,100 @@ class MasiroApi {
       return value is Map<String, dynamic> ? value : null;
     } catch (_) {
       return null;
+    }
+  }
+
+  /// 搜索用户（评论 @ 用）：`GET /admin/searchUser?keyword=…`
+  static Future<List<({int id, String name, String? avatar})>> searchUsers(
+    String keyword,
+  ) async {
+    try {
+      final response = await _dio.get<dynamic>(
+        'admin/searchUser',
+        queryParameters: {'keyword': keyword},
+        options: Options(
+          headers: {
+            'X-Requested-With': 'XMLHttpRequest',
+            'Accept': 'application/json, text/javascript, */*; q=0.01',
+          },
+          validateStatus: (status) => status != null,
+          responseType: ResponseType.plain,
+        ),
+      );
+      final raw = response.data?.toString() ?? '';
+      getIt<Logger>().i('user-search status=${response.statusCode} body=${raw.length > 400 ? raw.substring(0, 400) : raw}');
+      final decoded = jsonDecode(raw);
+      final list = decoded is List ? decoded : (decoded is Map ? decoded['data'] : null);
+      if (list is! List) {
+        return const [];
+      }
+      final users = <({int id, String name, String? avatar})>[];
+      for (final item in list) {
+        if (item is! Map) {
+          continue;
+        }
+        final id = int.tryParse('${item['id'] ?? item['uid'] ?? ''}');
+        final name = '${item['name'] ?? item['username'] ?? item['title'] ?? ''}';
+        if (id == null || name.isEmpty) {
+          continue;
+        }
+        users.add((id: id, name: name, avatar: item['avatar']?.toString()));
+      }
+      return users;
+    } catch (error) {
+      getIt<Logger>().i('user-search failed: $error');
+      return const [];
+    }
+  }
+
+  /// 删除自己的评论。
+  ///
+  /// 章节评论 `POST /admin/deleteChapterComment`，作品评论 `POST /admin/deleteComment`，
+  /// 表单 `id=<评论id>&page=<页码>`。
+  static Future<({bool ok, String? msg})> deleteComment({
+    required int? chapterId,
+    required int? novelId,
+    required int commentId,
+    required int page,
+    required String csrfToken,
+  }) async {
+    final isChapter = chapterId != null;
+    final path = isChapter ? 'admin/deleteChapterComment' : 'admin/deleteComment';
+    final referer = isChapter
+        ? 'https://masiro.me/admin/novelReading?cid=$chapterId'
+        : 'https://masiro.me/admin/novelView?novel_id=$novelId';
+    try {
+      final response = await _dio
+          .post<dynamic>(
+            path,
+            data: {'id': commentId, 'page': page},
+            options: Options(
+              headers: {
+                'Referer': referer,
+                'X-CSRF-TOKEN': csrfToken,
+                'X-Requested-With': 'XMLHttpRequest',
+                'Content-Type':
+                    'application/x-www-form-urlencoded; charset=UTF-8',
+                'Accept': 'application/json, text/javascript, */*; q=0.01',
+              },
+              validateStatus: (status) => status != null,
+              responseType: ResponseType.plain,
+              followRedirects: false,
+            ),
+          )
+          .timeout(const Duration(seconds: 15));
+      final status = response.statusCode ?? 0;
+      final raw = response.data?.toString() ?? '';
+      getIt<Logger>().i('comment-delete path=$path status=$status body=$raw');
+      final decoded = _tryDecodeJson(raw);
+      if (decoded != null) {
+        final code = decoded['code'];
+        return (ok: code == 1 || code == '1', msg: decoded['msg']?.toString());
+      }
+      return (ok: status >= 200 && status < 300, msg: null);
+    } catch (error) {
+      getIt<Logger>().i('comment-delete failed: $error');
+      return (ok: false, msg: null);
     }
   }
 

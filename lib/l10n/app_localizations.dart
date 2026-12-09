@@ -1363,6 +1363,48 @@ abstract class AppLocalizations {
   /// **'预览'**
   String get commentPreview;
 
+  /// No description provided for @commentImage.
+  ///
+  /// In zh, this message translates to:
+  /// **'网络图片'**
+  String get commentImage;
+
+  /// No description provided for @commentImageHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'图片链接'**
+  String get commentImageHint;
+
+  /// No description provided for @commentMentionHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'搜索用户名'**
+  String get commentMentionHint;
+
+  /// No description provided for @commentMentionEmpty.
+  ///
+  /// In zh, this message translates to:
+  /// **'没有找到用户'**
+  String get commentMentionEmpty;
+
+  /// No description provided for @commentDelete.
+  ///
+  /// In zh, this message translates to:
+  /// **'删除评论'**
+  String get commentDelete;
+
+  /// No description provided for @commentDeleted.
+  ///
+  /// In zh, this message translates to:
+  /// **'已删除'**
+  String get commentDeleted;
+
+  /// No description provided for @commentDeleteFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'删除失败，请稍后重试'**
+  String get commentDeleteFailed;
+
   /// No description provided for @send.
   ///
   /// In zh, this message translates to:

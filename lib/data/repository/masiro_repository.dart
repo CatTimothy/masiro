@@ -436,6 +436,122 @@ class MasiroRepository {
 
   final Map<String, String> _csrfTokens = {};
 
+  /// 当前账号 uid（从页面 `.user_id` 解析，用于判断「自己的评论」）。
+  int? myUserId;
+
+  /// 确保拿到当前账号 uid（评论删除按钮要用），顺带缓存 token。
+  Future<int?> ensureMyUserId({int? chapterId, int? novelId}) async {
+    if (myUserId != null) {
+      return myUserId;
+    }
+    final key = chapterId != null ? 'c$chapterId' : 'n$novelId';
+    final html = await MasiroApi.fetchPlain(
+      chapterId != null
+          ? 'admin/novelReading?cid=$chapterId'
+          : 'admin/novelView?novel_id=$novelId',
+    );
+    _readUserId(html);
+    final token = _tokenFromHtml(html);
+    if (token.isNotEmpty) {
+      _csrfTokens[key] = token;
+    }
+    return myUserId;
+  }
+
+  /// 删除自己的评论。
+  Future<({bool ok, String? msg})> deleteComment({
+    required int? chapterId,
+    required int? novelId,
+    required int commentId,
+    required int page,
+  }) async {
+    final key = chapterId != null ? 'c$chapterId' : 'n$novelId';
+    var token = _csrfTokens[key];
+    if (token == null || token.isEmpty) {
+      final html = await MasiroApi.fetchPlain(
+        chapterId != null
+            ? 'admin/novelReading?cid=$chapterId'
+            : 'admin/novelView?novel_id=$novelId',
+      );
+      token = _tokenFromHtml(html);
+      _readUserId(html);
+      if (token.isNotEmpty) {
+        _csrfTokens[key] = token;
+      }
+    }
+    if (token.isEmpty) {
+      return (ok: false, msg: '无法获取评论 token，请重新打开页面');
+    }
+    return MasiroApi.deleteComment(
+      chapterId: chapterId,
+      novelId: novelId,
+      commentId: commentId,
+      page: page,
+      csrfToken: token,
+    );
+  }
+
+  /// 搜索用户（@ 用）。
+  Future<List<({int id, String name, String? avatar})>> searchUsers(
+    String keyword,
+  ) {
+    return MasiroApi.searchUsers(keyword);
+  }
+
+  /// 回查第一页评论，确认内容是否已经发出去（用于「500 但实际成功」）。
+  Future<bool> _commentExists({
+    required int? chapterId,
+    required int? novelId,
+    required String text,
+  }) async {
+    final plain = text
+        .replaceAll(RegExp(r'<[^>]+>'), '')
+        .replaceAll('&nbsp;', ' ')
+        .replaceAll(RegExp(r'\s+'), ' ')
+        .trim();
+    if (plain.isEmpty) {
+      return false;
+    }
+    final needle = plain.substring(0, plain.length < 10 ? plain.length : 10);
+    try {
+      final paged = chapterId != null
+          ? await getChapterComments(
+              chapterId: chapterId,
+              page: 1,
+              pageSize: 10,
+            )
+          : await getNovelComments(novelId: novelId!, page: 1, pageSize: 10);
+      for (final comment in paged.data) {
+        if (comment.content.contains(needle)) {
+          return true;
+        }
+        for (final reply in comment.replies) {
+          if (reply.content.contains(needle)) {
+            return true;
+          }
+        }
+      }
+    } catch (_) {
+      return false;
+    }
+    return false;
+  }
+
+  String _tokenFromHtml(String html) {
+    return RegExp(r'name="_token"\s+value="([^"]+)"').firstMatch(html)?.group(1) ??
+        RegExp(r'value="([^"]+)"\s+name="_token"').firstMatch(html)?.group(1) ??
+        '';
+  }
+
+  void _readUserId(String html) {
+    final match = RegExp(r'class="user_id"\s+value="(\d+)"').firstMatch(html) ??
+        RegExp(r'value="(\d+)"\s+class="user_id"').firstMatch(html);
+    final id = int.tryParse(match?.group(1) ?? '');
+    if (id != null) {
+      myUserId = id;
+    }
+  }
+
   /// 发表评论 / 回复（token 按页面缓存，避免重复拉 HTML）。
   Future<({bool ok, String? msg})> postComment({
     required int? chapterId,
@@ -444,14 +560,18 @@ class MasiroRepository {
     int parentId = 0,
     int topId = 0,
     int replyUser = 0,
+    List<int> atUserIds = const [],
   }) async {
     final key = chapterId != null ? 'c$chapterId' : 'n$novelId';
     var token = _csrfTokens[key];
     if (token == null || token.isEmpty) {
-      token = await MasiroApi.fetchCsrfToken(
-        chapterId: chapterId,
-        novelId: novelId,
+      final html = await MasiroApi.fetchPlain(
+        chapterId != null
+            ? 'admin/novelReading?cid=$chapterId'
+            : 'admin/novelView?novel_id=$novelId',
       );
+      token = _tokenFromHtml(html);
+      _readUserId(html);
       if (token.isNotEmpty) {
         _csrfTokens[key] = token;
       }
@@ -467,14 +587,22 @@ class MasiroRepository {
       parentId: parentId,
       topId: topId,
       replyUser: replyUser,
+      atUserIds: atUserIds,
     );
+    if (!result.ok &&
+        (result.msg ?? '').startsWith('HTTP 5') &&
+        await _commentExists(chapterId: chapterId, novelId: novelId, text: content)) {
+      // 站点把评论写进去了，但响应是 500（服务端后续处理出错）：按成功算
+      return (ok: true, msg: null);
+    }
     if (!result.ok && result.msg == 'csrf') {
       // token 过期：重新取一次再发
-      final fresh = await MasiroApi.fetchCsrfToken(
-        chapterId: chapterId,
-        novelId: novelId,
-      );
-      if (fresh.isNotEmpty) {
+      final fresh = await MasiroApi.fetchPlain(
+        chapterId != null
+            ? 'admin/novelReading?cid=$chapterId'
+            : 'admin/novelView?novel_id=$novelId',
+      ).then(_tokenFromHtml);
+      if (fresh != null && fresh.isNotEmpty) {
         _csrfTokens[key] = fresh;
         result = await MasiroApi.postComment(
           chapterId: chapterId,
@@ -484,6 +612,7 @@ class MasiroRepository {
           parentId: parentId,
           topId: topId,
           replyUser: replyUser,
+          atUserIds: atUserIds,
         );
       }
     }
