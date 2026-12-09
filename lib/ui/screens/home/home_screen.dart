@@ -29,6 +29,7 @@ import 'package:masiro/misc/sign_in_notifier.dart';
 import 'package:masiro/misc/time_ago.dart';
 import 'package:masiro/misc/toast.dart';
 import 'package:masiro/misc/url.dart';
+import 'package:masiro/misc/zh_conversion.dart';
 import 'package:masiro/ui/widgets/cached_image.dart';
 import 'package:masiro/ui/widgets/error_message.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -335,7 +336,7 @@ class _HomeScreenState extends State<HomeScreen>
                     children: [
                       for (final item in sections.announcements)
                         _LinkRow(
-                          title: item.title,
+                          title: ZhConversion.convert(item.title),
                           onTap: () => context.push(
                             RoutePath.webView,
                             extra: {
@@ -568,14 +569,14 @@ class _UpdateTile extends StatelessWidget {
           const SizedBox(height: 6),
           if (showTitle) ...[
             Text(
-              item.title,
+              ZhConversion.convert(item.title),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: textTheme.bodyMedium,
             ),
             const SizedBox(height: 2),
             Text(
-              item.chapterContent,
+              ZhConversion.convert(item.chapterContent),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: textTheme.bodySmall,
@@ -584,7 +585,7 @@ class _UpdateTile extends StatelessWidget {
             Text(timeAgo(item.updatedAt), style: textTheme.labelSmall),
           ] else ...[
             Text(
-              item.chapterContent,
+              ZhConversion.convert(item.chapterContent),
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
               style: textTheme.bodySmall,
