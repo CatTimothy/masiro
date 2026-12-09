@@ -729,6 +729,7 @@ class _ReaderScreenState extends State<ReaderScreen> {
         if (state.readerSettings.showChapterActions && paymentDetail == null)
           Positioned.fill(
             child: ChapterActionsButton(
+              onSearch: () => _openChapterSearch(context, state),
               likeCount: _likeStates[chapterDetail.chapterId]?.count ??
                   chapterDetail.likeCount,
               onLike: () => _toggleLike(context, chapterDetail),
@@ -739,6 +740,136 @@ class _ReaderScreenState extends State<ReaderScreen> {
           ),
       ],
     );
+  }
+
+  /// 文内搜索：在当前章节正文里找关键词，点结果跳到对应位置。
+  Future<void> _openChapterSearch(
+    BuildContext context,
+    ReaderScreenLoadedState state,
+  ) async {
+    final content = state.chapterDetail.content;
+    final hits = await showModalBottomSheet<
+        ({int elementIndex, int charIndex, String snippet})>(
+      context: context,
+      isScrollControlled: true,
+      builder: (sheetContext) {
+        final controller = TextEditingController();
+        var results = <({int elementIndex, int charIndex, String snippet})>[];
+        return StatefulBuilder(
+          builder: (context, setSheetState) {
+            void search(String raw) {
+              final keyword = raw.trim();
+              final next = <({int elementIndex, int charIndex, String snippet})>[];
+              if (keyword.isNotEmpty) {
+                final lower = keyword.toLowerCase();
+                for (var i = 0; i < content.elements.length; i++) {
+                  final element = content.elements[i];
+                  if (element is! TextContent) {
+                    continue;
+                  }
+                  final text = element.text;
+                  final haystack = text.toLowerCase();
+                  var from = 0;
+                  while (next.length < 200) {
+                    final index = haystack.indexOf(lower, from);
+                    if (index < 0) {
+                      break;
+                    }
+                    final start = (index - 12).clamp(0, text.length);
+                    final end = (index + keyword.length + 12).clamp(0, text.length);
+                    next.add((
+                      elementIndex: i,
+                      charIndex: index,
+                      snippet: text.substring(start, end).replaceAll('\n', ' '),
+                    ));
+                    from = index + keyword.length;
+                  }
+                }
+              }
+              setSheetState(() => results = next);
+            }
+
+            return Padding(
+              padding: EdgeInsets.only(
+                bottom: MediaQuery.viewInsetsOf(context).bottom,
+              ),
+              child: SizedBox(
+                height: MediaQuery.sizeOf(context).height * 0.6,
+                child: Column(
+                  children: [
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+                      child: TextField(
+                        controller: controller,
+                        autofocus: true,
+                        decoration: const InputDecoration(
+                          prefixIcon: Icon(Icons.search_rounded),
+                          hintText: '文内搜索',
+                          border: OutlineInputBorder(),
+                          isDense: true,
+                        ),
+                        onChanged: search,
+                      ),
+                    ),
+                    Expanded(
+                      child: results.isEmpty
+                          ? Center(
+                              child: Text(
+                                controller.text.isEmpty
+                                    ? '输入关键词搜索本章'
+                                    : '没有找到匹配内容',
+                              ),
+                            )
+                          : ListView.separated(
+                              itemCount: results.length,
+                              separatorBuilder: (_, __) =>
+                                  const Divider(height: 1),
+                              itemBuilder: (context, index) {
+                                final hit = results[index];
+                                return ListTile(
+                                  dense: true,
+                                  title: Text(
+                                    hit.snippet,
+                                    maxLines: 2,
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                  onTap: () => Navigator.of(sheetContext)
+                                      .pop(hit),
+                                );
+                              },
+                            ),
+                    ),
+                  ],
+                ),
+              ),
+            );
+          },
+        );
+      },
+    );
+    if (hits == null || !context.mounted) {
+      return;
+    }
+    _jumpToReadPosition(
+      context,
+      ReadPosition(
+        elementIndex: hits.elementIndex,
+        elementTopOffset: 0,
+        elementCharacterIndex: hits.charIndex,
+        articleCharacterIndex: hits.charIndex,
+      ),
+    );
+  }
+
+  /// 跳到指定位置（重新对齐当前阅读模式）。
+  void _jumpToReadPosition(BuildContext context, ReadPosition position) {
+    final bloc = context.read<ReaderScreenBloc>();
+    setState(() {
+      _lastPosition = position;
+      _restoreToken++;
+      _modePositions.clear();
+    });
+    bloc.add(ReaderScreenPositionChanged(position: position));
   }
 
   /// 标题与正文之间的「创建 / 更新」时间，两者必须在一行里显示。

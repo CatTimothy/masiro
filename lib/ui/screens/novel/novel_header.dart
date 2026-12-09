@@ -65,6 +65,53 @@ class NovelHeader extends StatelessWidget {
                   '${localizations.status}: ${header.status}',
                   style: textTheme.bodyLarge,
                 ),
+                if (header.tags.isNotEmpty)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 6),
+                    child: Wrap(
+                      spacing: 6,
+                      runSpacing: 6,
+                      children: [
+                        for (final tag in header.tags)
+                          Chip(
+                            label: Text(tag),
+                            visualDensity: VisualDensity.compact,
+                            materialTapTargetSize:
+                                MaterialTapTargetSize.shrinkWrap,
+                            labelStyle: textTheme.bodySmall,
+                          ),
+                      ],
+                    ),
+                  ),
+                if (header.updateTitle != null)
+                  Text(
+                    '更新: ${header.updateTitle}'
+                    '${header.updateTime == null ? '' : ' ${header.updateTime}'}',
+                    style: textTheme.bodyLarge,
+                  ),
+                if (header.comments != null ||
+                    header.likes != null ||
+                    header.collections != null ||
+                    header.views != null)
+                  Text(
+                    '热度: '
+                    '${header.comments ?? '-'}评论 '
+                    '${header.likes ?? '-'}点赞 '
+                    '${header.collections ?? '-'}收藏 '
+                    '${header.views ?? '-'}阅读',
+                    style: textTheme.bodyLarge,
+                  ),
+                if (header.words != null || header.chapterCount != null)
+                  Text(
+                    '字数: ${header.words ?? '-'}字'
+                    '共 ${header.chapterCount ?? '-'}话',
+                    style: textTheme.bodyLarge,
+                  ),
+                if ((header.originalInfo ?? '').isNotEmpty)
+                  Text(
+                    header.originalInfo!,
+                    style: textTheme.bodyLarge,
+                  ),
                 if (lastReadChapterTitle != null)
                   Text(
                     '${localizations.continueReading}: $lastReadChapterTitle',

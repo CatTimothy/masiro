@@ -13,6 +13,16 @@ NovelDetail novelDetailResponseToNovelDetail(NovelDetailResponse d) {
     isFavorite: d.header.isFavorite,
     csrfToken: d.header.csrfToken,
     coverImg: d.header.coverImg,
+    tags: d.header.tags,
+    comments: d.header.comments,
+    likes: d.header.likes,
+    collections: d.header.collections,
+    views: d.header.views,
+    words: d.header.words,
+    chapterCount: d.header.chapterCount,
+    updateTitle: d.header.updateTitle,
+    updateTime: d.header.updateTime,
+    originalInfo: d.header.originalInfo,
   );
   final volumes = volumeResponseToVolumeList(d.volumes, d.chapters);
   return NovelDetail(

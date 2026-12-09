@@ -331,6 +331,18 @@ class PreferencesRepository {
     await _prefs.remove(_historyKey);
   }
 
+  /// 删除单条阅读历史。
+  Future<void> removeReadingHistory(int novelId) async {
+    final list = readingHistory
+        .where((item) => item['novelId'] != novelId)
+        .toList();
+    if (list.isEmpty) {
+      await _prefs.remove(_historyKey);
+      return;
+    }
+    await _prefs.setString(_historyKey, jsonEncode(list));
+  }
+
   /// 上次自动签到的日期（yyyy-MM-dd），用于每天只跑一次。
   String? get lastAutoSignInDate => _prefs.getString(_lastAutoSignInKey);
 

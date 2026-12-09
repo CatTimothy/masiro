@@ -52,7 +52,34 @@ class _HistoryScreenState extends State<HistoryScreen> {
               separatorBuilder: (_, __) => const SizedBox(height: 8),
               itemBuilder: (context, index) {
                 final item = _items[index];
-                return Card(
+                final rawNovelId = item['novelId'];
+                final itemNovelId = rawNovelId is int
+                    ? rawNovelId
+                    : int.tryParse('$rawNovelId');
+                return Dismissible(
+                  key: ValueKey('history-${itemNovelId ?? index}'),
+                  direction: DismissDirection.endToStart,
+                  background: Container(
+                    alignment: Alignment.centerRight,
+                    padding: const EdgeInsets.only(right: 20),
+                    color: Theme.of(context).colorScheme.errorContainer,
+                    child: Icon(
+                      Icons.delete_outline_rounded,
+                      color: Theme.of(context).colorScheme.onErrorContainer,
+                    ),
+                  ),
+                  onDismissed: (_) async {
+                    if (itemNovelId != null) {
+                      await _prefs.removeReadingHistory(itemNovelId);
+                    }
+                    if (mounted) {
+                      setState(() {
+                        _items = List<Map<String, dynamic>>.from(_items)
+                          ..removeWhere((e) => e['novelId'] == item['novelId']);
+                      });
+                    }
+                  },
+                  child: Card(
                   child: ListTile(
                     leading: ClipRRect(
                       borderRadius: BorderRadius.circular(4),
@@ -68,7 +95,31 @@ class _HistoryScreenState extends State<HistoryScreen> {
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                     ),
-                    trailing: const Icon(Icons.chevron_right_rounded),
+                    trailing: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        IconButton(
+                          tooltip: localizations.clearHistory,
+                          icon: const Icon(Icons.delete_outline_rounded),
+                          onPressed: () async {
+                            if (itemNovelId != null) {
+                              await _prefs.removeReadingHistory(itemNovelId);
+                            }
+                            if (!mounted) {
+                              return;
+                            }
+                            setState(() {
+                              _items =
+                                  List<Map<String, dynamic>>.from(_items)
+                                    ..removeWhere(
+                                      (e) => e['novelId'] == item['novelId'],
+                                    );
+                            });
+                          },
+                        ),
+                        const Icon(Icons.chevron_right_rounded),
+                      ],
+                    ),
                     onTap: () {
                       // 历史里的 novelId 来自 JSON，可能是 int 也可能被序列化成字符串，
                       // 统一转成 int，避免详情页拿到非法 id 后渲染空白。
@@ -86,6 +137,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
                       );
                     },
                   ),
+                ),
                 );
               },
             ),

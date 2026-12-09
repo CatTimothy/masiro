@@ -7,6 +7,7 @@ class ChapterActionsButton extends StatefulWidget {
   const ChapterActionsButton({
     super.key,
     required this.likeCount,
+    required this.onSearch,
     required this.onLike,
     required this.onShare,
     required this.onReward,
@@ -15,6 +16,7 @@ class ChapterActionsButton extends StatefulWidget {
   /// 点赞数（null 时不显示数字）。
   final int? likeCount;
 
+  final VoidCallback onSearch;
   final VoidCallback onLike;
   final VoidCallback onShare;
   final VoidCallback onReward;
@@ -52,7 +54,10 @@ class _ChapterActionsButtonState extends State<ChapterActionsButton> {
     }
   }
 
-  double get _itemsHeight => 3 * _buttonSize + 2 * _gap + _buttonGap;
+  static const int _itemCount = 4;
+
+  double get _itemsHeight =>
+      _itemCount * _buttonSize + (_itemCount - 1) * _gap + _buttonGap;
 
   @override
   Widget build(BuildContext context) {
@@ -114,6 +119,13 @@ class _ChapterActionsButtonState extends State<ChapterActionsButton> {
                                 mainAxisSize: MainAxisSize.min,
                                 crossAxisAlignment: CrossAxisAlignment.end,
                                 children: [
+                                  _action(
+                                    theme: theme,
+                                    icon: Icons.search_rounded,
+                                    label: '文内搜索',
+                                    onTap: _onAction(widget.onSearch),
+                                  ),
+                                  const SizedBox(height: _gap),
                                   _action(
                                     theme: theme,
                                     icon: Icons.thumb_up_alt_rounded,
