@@ -135,7 +135,7 @@ class _CommentsScreenState extends State<CommentsScreen> {
                 return CommentCard(
                   comment: comment,
                   page: state.page,
-                  onPosted: () => bloc.reload(),
+                  onPosted: () => bloc.jumpToPage(state.page),
                 );
               },
             )
@@ -196,7 +196,7 @@ class _CommentsScreenState extends State<CommentsScreen> {
     if (!posted || !blocContext.mounted) {
       return;
     }
-    await blocContext.read<CommentsScreenBloc>().reload();
+    await blocContext.read<CommentsScreenBloc>().reloadLastPage();
   }
 
   void _selectPage(CommentsScreenState state) {

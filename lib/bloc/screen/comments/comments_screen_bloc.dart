@@ -113,9 +113,21 @@ class CommentsScreenBloc extends _CommentsScreenBloc {
     return result.page + 1 <= result.totalPages;
   }
 
-  /// 重新拉第一页（发表/删除评论后用）。
+  /// 重新拉第一页。
   Future<void> reload() async {
     final result = await _getPagedComment(1);
+    add(CommentsScreenRefreshed(pagedData: result));
+  }
+
+  /// 发表评论后刷新到「最后一页」（新评论出现在最后）。
+  Future<void> reloadLastPage() async {
+    final first = await _getPagedComment(1);
+    final last = first.totalPages;
+    if (last <= 1) {
+      add(CommentsScreenRefreshed(pagedData: first));
+      return;
+    }
+    final result = await _getPagedComment(last);
     add(CommentsScreenRefreshed(pagedData: result));
   }
 
