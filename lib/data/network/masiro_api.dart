@@ -585,6 +585,51 @@ class MasiroApi {
     }
   }
 
+  /// 举报评论：`POST /admin/tipoffComment`
+  ///
+  /// 表单 `comment_id`、`tip_off_user`、`comment_type`（1 作品 / 2 章节 / 3 论坛）、`reason`。
+  static Future<({bool ok, String? msg})> reportComment({
+    required int commentId,
+    required int tipOffUser,
+    required int commentType,
+    required String reason,
+  }) async {
+    try {
+      final response = await _dio
+          .post<dynamic>(
+            'admin/tipoffComment',
+            data: {
+              'comment_id': commentId,
+              'tip_off_user': tipOffUser,
+              'comment_type': commentType,
+              'reason': reason,
+            },
+            options: Options(
+              headers: {
+                'X-Requested-With': 'XMLHttpRequest',
+                'Accept': 'application/json, text/javascript, */*; q=0.01',
+              },
+              validateStatus: (status) => status != null,
+              responseType: ResponseType.plain,
+            ),
+          )
+          .timeout(const Duration(seconds: 15));
+      final raw = response.data?.toString() ?? '';
+      getIt<Logger>().i(
+        'comment-report status=${response.statusCode} body=$raw',
+      );
+      final decoded = _tryDecodeJson(raw);
+      if (decoded != null) {
+        final code = decoded['code'];
+        return (ok: code == 1 || code == '1', msg: decoded['msg']?.toString());
+      }
+      return (ok: false, msg: null);
+    } catch (error) {
+      getIt<Logger>().i('comment-report failed: $error');
+      return (ok: false, msg: null);
+    }
+  }
+
   /// 删除自己的评论。
   ///
   /// 章节评论 `POST /admin/deleteChapterComment`，作品评论 `POST /admin/deleteComment`，

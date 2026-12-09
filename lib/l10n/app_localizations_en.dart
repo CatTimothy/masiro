@@ -691,12 +691,16 @@ class AppLocalizationsEn extends AppLocalizations {
   String get commentReport => 'Report';
 
   @override
-  String get commentReportHint =>
-      'The report API is not captured yet. Tap open, then report a comment on '
-      'that page and export the log.';
+  String get commentReportReason => 'Report reason';
 
   @override
-  String get commentReportOpen => 'Open capture page';
+  String get commentReportEmpty => 'Reason cannot be empty';
+
+  @override
+  String get commentReported => 'Reported';
+
+  @override
+  String get commentReportFailed => 'Report failed, please retry';
 
   @override
   String get send => 'Send';

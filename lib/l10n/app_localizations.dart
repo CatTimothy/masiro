@@ -1411,14 +1411,29 @@ abstract class AppLocalizations {
   /// **'举报'**
   String get commentReport;
 
-  /// No description provided for @commentReportHint.
-  String get commentReportHint;
-
-  /// No description provided for @commentReportOpen.
+  /// No description provided for @commentReportReason.
   ///
   /// In zh, this message translates to:
-  /// **'打开抓取页'**
-  String get commentReportOpen;
+  /// **'举报理由'**
+  String get commentReportReason;
+
+  /// No description provided for @commentReportEmpty.
+  ///
+  /// In zh, this message translates to:
+  /// **'举报理由不能为空'**
+  String get commentReportEmpty;
+
+  /// No description provided for @commentReported.
+  ///
+  /// In zh, this message translates to:
+  /// **'举报成功'**
+  String get commentReported;
+
+  /// No description provided for @commentReportFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'举报失败，请稍后重试'**
+  String get commentReportFailed;
 
   /// No description provided for @send.
   ///

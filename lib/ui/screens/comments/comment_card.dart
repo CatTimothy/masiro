@@ -6,9 +6,7 @@ import 'package:masiro/data/repository/masiro_repository.dart';
 import 'package:masiro/data/repository/model/comment.dart';
 import 'package:masiro/di/get_it.dart';
 import 'package:masiro/misc/color_compat.dart';
-import 'package:masiro/misc/comment_probe.dart';
 import 'package:masiro/misc/context.dart';
-import 'package:masiro/misc/router.dart';
 import 'package:masiro/misc/toast.dart';
 import 'package:masiro/misc/url.dart';
 import 'package:masiro/ui/screens/comments/comment_card_header.dart';
@@ -179,42 +177,84 @@ class _CommentCardState extends State<CommentCard> {
     return myId != null && myId == widget.comment.userId;
   }
 
-  /// 举报他人的评论：接口还没抓到，先在 WebView 里打开同一页让用户操作，
-  /// 抓取脚本会把举报请求记进日志。
+  /// 举报他人的评论：`POST /admin/tipoffComment`。
   Future<void> _report(BuildContext context) async {
     final localizations = context.localizations();
+    final reasonController = TextEditingController();
+    var sending = false;
+    var error = '';
     final comment = widget.comment;
-    final url = comment.chapterId > 0
-        ? 'https://masiro.me/admin/novelReading?cid=${comment.chapterId}'
-        : 'https://masiro.me/admin/novelView?novel_id=${comment.novelId}';
-    await showDialog<void>(
+
+    final reason = await showDialog<String>(
       context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: Text(localizations.commentReport),
-        content: Text(localizations.commentReportHint),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(),
-            child: Text(localizations.cancel),
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (dialogContext, setState) => AlertDialog(
+          title: Text(localizations.commentReport),
+          content: SizedBox(
+            width: 420,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                TextField(
+                  controller: reasonController,
+                  autofocus: true,
+                  minLines: 3,
+                  maxLines: 6,
+                  maxLength: 200,
+                  decoration: InputDecoration(
+                    hintText: localizations.commentReportReason,
+                    border: const OutlineInputBorder(),
+                    errorText: error.isEmpty ? null : error,
+                  ),
+                ),
+              ],
+            ),
           ),
-          FilledButton(
-            onPressed: () {
-              Navigator.of(dialogContext).pop();
-              context.push(
-                RoutePath.webView,
-                extra: {
-                  'url': url,
-                  'title': localizations.commentReport,
-                  'script': commentProbeScript,
-                  'channel': 'MasiroDiag',
-                },
-              );
-            },
-            child: Text(localizations.commentReportOpen),
-          ),
-        ],
+          actions: [
+            TextButton(
+              onPressed:
+                  sending ? null : () => Navigator.of(dialogContext).pop(null),
+              child: Text(localizations.cancel),
+            ),
+            FilledButton(
+              onPressed: sending
+                  ? null
+                  : () {
+                      final text = reasonController.text.trim();
+                      if (text.isEmpty) {
+                        setState(() => error = localizations.commentReportEmpty);
+                        return;
+                      }
+                      Navigator.of(dialogContext).pop(text);
+                    },
+              child: Text(localizations.confirm),
+            ),
+          ],
+        ),
       ),
     );
+    reasonController.dispose();
+    if (reason == null) {
+      return;
+    }
+    sending = true;
+    final result = await getIt<MasiroRepository>().reportComment(
+      commentId: comment.id,
+      tipOffUser: comment.userId,
+      // 1 = 作品评论，2 = 章节评论
+      commentType: comment.chapterId > 0 ? 2 : 1,
+      reason: reason,
+    );
+    sending = false;
+    if (!context.mounted) {
+      return;
+    }
+    final msg = result.msg;
+    if (result.ok) {
+      (msg ?? localizations.commentReported).toast();
+    } else {
+      (msg ?? localizations.commentReportFailed).toast();
+    }
   }
 
   /// 删除自己的评论（站点 `deleteChapterComment` / `deleteComment`）。

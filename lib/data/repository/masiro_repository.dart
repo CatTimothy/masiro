@@ -458,6 +458,21 @@ class MasiroRepository {
     return myUserId;
   }
 
+  /// 举报评论。
+  Future<({bool ok, String? msg})> reportComment({
+    required int commentId,
+    required int tipOffUser,
+    required int commentType,
+    required String reason,
+  }) {
+    return MasiroApi.reportComment(
+      commentId: commentId,
+      tipOffUser: tipOffUser,
+      commentType: commentType,
+      reason: reason,
+    );
+  }
+
   /// 删除自己的评论。
   Future<({bool ok, String? msg})> deleteComment({
     required int? chapterId,
