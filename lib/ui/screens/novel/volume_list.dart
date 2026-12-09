@@ -73,13 +73,32 @@ class _VolumeListState extends State<VolumeList> {
       },
       body: Column(
         children: panel.volume.chapters.map((c) {
+          final status = buildListTileTrailing(context, c.limitLv, c.cost);
           return ListTile(
             title: Text(
               c.title,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
             ),
-            trailing: buildListTileTrailing(context, c.limitLv, c.cost),
+            // 右侧：更新日期（和网页端一致），标题过长会省略
+            trailing: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (status != null) ...[
+                  status,
+                  const SizedBox(width: 8),
+                ],
+                Text(
+                  _formatChapterDate(c.updatedTime),
+                  style: context.textTheme().bodySmall?.copyWith(
+                        color: Theme.of(context)
+                            .colorScheme
+                            .onSurfaceVariant
+                            .withValues(alpha: 0.8),
+                      ),
+                ),
+              ],
+            ),
             selected: c.id == widget.lastReadChapterId,
             onTap: () => widget.onTap(c, panel.volume),
           );
@@ -119,4 +138,13 @@ class _VolumePanel {
     required this.volume,
     this.isExpanded = false,
   });
+}
+
+/// 章节列表右侧的日期，格式 `yy-MM-dd`（与站点一致）。
+String _formatChapterDate(DateTime time) {
+  final local = time.toLocal();
+  final year = (local.year % 100).toString().padLeft(2, '0');
+  final month = local.month.toString().padLeft(2, '0');
+  final day = local.day.toString().padLeft(2, '0');
+  return '$year-$month-$day';
 }

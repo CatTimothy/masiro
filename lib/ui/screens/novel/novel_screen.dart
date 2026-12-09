@@ -1,5 +1,6 @@
 import 'package:easy_refresh/easy_refresh.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:masiro/bloc/screen/novel/novel_screen_bloc.dart';
@@ -12,6 +13,8 @@ import 'package:masiro/misc/chapter.dart';
 import 'package:masiro/misc/context.dart';
 import 'package:masiro/misc/easy_refresh.dart';
 import 'package:masiro/misc/router.dart';
+import 'package:masiro/misc/share.dart';
+import 'package:masiro/misc/toast.dart';
 import 'package:masiro/misc/url.dart';
 import 'package:masiro/ui/screens/novel/expandable_brief.dart';
 import 'package:masiro/ui/screens/novel/novel_header.dart';
@@ -124,6 +127,10 @@ class _NovelScreenState extends State<NovelScreen> {
       title: Text(localizations.detail),
       actions: [
         IconButton(
+          onPressed: () => _shareNovel(context),
+          icon: const Icon(Icons.share_rounded),
+        ),
+        IconButton(
           onPressed: () {
             bloc.add(
               isFavorite
@@ -138,6 +145,26 @@ class _NovelScreenState extends State<NovelScreen> {
         ),
       ],
     );
+  }
+
+  /// 分享作品：手机走系统分享，桌面复制短链。
+  Future<void> _shareNovel(BuildContext context) async {
+    final bloc = context.read<NovelScreenBloc>();
+    final state = bloc.state;
+    final title = state is NovelScreenLoadedState
+        ? state.novelDetail.header.title
+        : '';
+    final link = 'https://masiro.ro/n${widget.novelId}';
+    final text = title.isEmpty ? link : '$title $link';
+    final shared = await trySystemShare(text);
+    if (shared || !context.mounted) {
+      return;
+    }
+    await Clipboard.setData(ClipboardData(text: link));
+    if (!context.mounted) {
+      return;
+    }
+    '已复制链接：$link'.toast();
   }
 
   /// 记录到本地阅读历史（每次打开详情页刷新时间）。
