@@ -179,7 +179,7 @@ class _CommentsScreenState extends State<CommentsScreen> {
       novelId: widget.novelId,
     );
     if (posted) {
-      _easyRefreshController.callRefresh();
+      await _easyRefreshController.callRefresh();
     }
   }
 
