@@ -23,7 +23,6 @@ class _BriefLinkCardState extends State<BriefLinkCard> {
   Widget build(BuildContext context) {
     final localizations = context.localizations();
     return Card(
-      margin: EdgeInsets.zero,
       child: SwitchListTile(
         value: _inApp,
         secondary: const Icon(Icons.link_rounded),

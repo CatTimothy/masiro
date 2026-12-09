@@ -23,7 +23,6 @@ class _HideR17CardState extends State<HideR17Card> {
   Widget build(BuildContext context) {
     final localizations = context.localizations();
     return Card(
-      margin: EdgeInsets.zero,
       child: SwitchListTile(
         value: _enabled,
         secondary: const Icon(Icons.visibility_off_outlined),
