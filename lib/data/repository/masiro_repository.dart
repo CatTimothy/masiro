@@ -434,6 +434,42 @@ class MasiroRepository {
     return response.msg;
   }
 
+  final Map<String, String> _csrfTokens = {};
+
+  /// 发表评论 / 回复（token 按页面缓存，避免重复拉 HTML）。
+  Future<({bool ok, String? msg})> postComment({
+    required int? chapterId,
+    required int? novelId,
+    required String content,
+    int parentId = 0,
+    int topId = 0,
+    int replyUser = 0,
+  }) async {
+    final key = chapterId != null ? 'c$chapterId' : 'n$novelId';
+    var token = _csrfTokens[key];
+    if (token == null || token.isEmpty) {
+      token = await MasiroApi.fetchCsrfToken(
+        chapterId: chapterId,
+        novelId: novelId,
+      );
+      if (token.isNotEmpty) {
+        _csrfTokens[key] = token;
+      }
+    }
+    if (token.isEmpty) {
+      return (ok: false, msg: '无法获取评论 token，请重新打开页面');
+    }
+    return MasiroApi.postComment(
+      chapterId: chapterId,
+      novelId: novelId,
+      content: content,
+      csrfToken: token,
+      parentId: parentId,
+      topId: topId,
+      replyUser: replyUser,
+    );
+  }
+
   Future<PagedData<Comment>> getChapterComments({
     required int chapterId,
     required int page,

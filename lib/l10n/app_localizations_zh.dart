@@ -627,6 +627,24 @@ class AppLocalizationsZh extends AppLocalizations {
   String get restoreHomeTabOnLaunchHint => '关闭时每次打开 App 都从「翻译」开始';
 
   @override
+  String get comment => '评论';
+
+  @override
+  String get send => '发送';
+
+  @override
+  String get commentInputHint => '说点什么…';
+
+  @override
+  String get commentEmpty => '评论内容不能为空';
+
+  @override
+  String get commentFailed => '评论失败，请稍后重试';
+
+  @override
+  String get commentPosted => '评论成功';
+
+  @override
   String get reward => '打赏';
 
   @override

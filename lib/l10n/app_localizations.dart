@@ -1301,6 +1301,42 @@ abstract class AppLocalizations {
   ///
   /// In zh, this message translates to:
   /// **'打赏'**
+  String get comment;
+
+  /// No description provided for @send.
+  ///
+  /// In zh, this message translates to:
+  /// **'发送'**
+  String get send;
+
+  /// No description provided for @commentInputHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'说点什么…'**
+  String get commentInputHint;
+
+  /// No description provided for @commentEmpty.
+  ///
+  /// In zh, this message translates to:
+  /// **'评论内容不能为空'**
+  String get commentEmpty;
+
+  /// No description provided for @commentFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'评论失败，请稍后重试'**
+  String get commentFailed;
+
+  /// No description provided for @commentPosted.
+  ///
+  /// In zh, this message translates to:
+  /// **'评论成功'**
+  String get commentPosted;
+
+  /// No description provided for @reward.
+  ///
+  /// In zh, this message translates to:
+  /// **'打赏'**
   String get reward;
 
   /// No description provided for @rewardTaxTitle.

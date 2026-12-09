@@ -8,6 +8,7 @@ import 'package:masiro/misc/context.dart';
 import 'package:masiro/misc/easy_refresh.dart';
 import 'package:masiro/misc/platform.dart';
 import 'package:masiro/ui/screens/comments/comment_card.dart';
+import 'package:masiro/ui/screens/comments/comment_composer.dart';
 import 'package:masiro/ui/screens/comments/pagination_dialog.dart';
 import 'package:masiro/ui/widgets/message.dart';
 
@@ -78,6 +79,11 @@ class _CommentsScreenState extends State<CommentsScreen> {
               title: Text(title),
               actions: [
                 IconButton(
+                  tooltip: localizations.comment,
+                  onPressed: () => _postComment(),
+                  icon: const Icon(Icons.add_comment_rounded),
+                ),
+                IconButton(
                   onPressed: () => _selectPage(state),
                   icon: const Icon(Icons.receipt_long_rounded),
                 ),
@@ -123,7 +129,10 @@ class _CommentsScreenState extends State<CommentsScreen> {
               itemCount: comments.length,
               itemBuilder: (context, index) {
                 final comment = comments[index];
-                return CommentCard(comment: comment);
+                return CommentCard(
+                  comment: comment,
+                  onPosted: () => _easyRefreshController.callRefresh(),
+                );
               },
             )
           : LayoutBuilder(
@@ -160,6 +169,18 @@ class _CommentsScreenState extends State<CommentsScreen> {
     final maxScroll = _scrollController.position.maxScrollExtent;
     final currentScroll = _scrollController.offset;
     return currentScroll >= (maxScroll - 5.0);
+  }
+
+  /// 发表新评论（顶层，parent/top 都是 0）。
+  Future<void> _postComment() async {
+    final posted = await showCommentComposer(
+      context,
+      chapterId: widget.chapterId,
+      novelId: widget.novelId,
+    );
+    if (posted) {
+      _easyRefreshController.callRefresh();
+    }
   }
 
   void _selectPage(CommentsScreenState state) {

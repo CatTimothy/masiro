@@ -634,6 +634,24 @@ class AppLocalizationsEn extends AppLocalizations {
   String get restoreHomeTabOnLaunch => 'Restore last tab on launch';
 
   @override
+  String get comment => 'Comment';
+
+  @override
+  String get send => 'Send';
+
+  @override
+  String get commentInputHint => 'Say something…';
+
+  @override
+  String get commentEmpty => 'Comment cannot be empty';
+
+  @override
+  String get commentFailed => 'Comment failed, please retry';
+
+  @override
+  String get commentPosted => 'Comment posted';
+
+  @override
   String get reward => 'Reward';
 
   @override

@@ -437,6 +437,83 @@ class MasiroApi {
     return isFound && response.headers.value('location') == MasiroUrl.adminUrl;
   }
 
+  /// 发表评论 / 回复。
+  ///
+  /// 章节评论 `POST /admin/chapterComment`，作品评论 `POST /admin/novelComment`，
+  /// 表单：chapter_id|novel_id、parent_id、top_id、reply_user、_token、comment。
+  static Future<({bool ok, String? msg})> postComment({
+    required int? chapterId,
+    required int? novelId,
+    required String content,
+    required String csrfToken,
+    int parentId = 0,
+    int topId = 0,
+    int replyUser = 0,
+  }) async {
+    final isChapter = chapterId != null;
+    final path = isChapter ? 'admin/chapterComment' : 'admin/novelComment';
+    final referer = isChapter
+        ? 'https://masiro.me/admin/novelReading?cid=$chapterId'
+        : 'https://masiro.me/admin/novelView?novel_id=$novelId';
+    try {
+      final response = await _dio
+          .post<dynamic>(
+            path,
+            data: {
+              if (isChapter) 'chapter_id': chapterId else 'novel_id': novelId,
+              'parent_id': parentId,
+              'top_id': topId,
+              'reply_user': replyUser,
+              '_token': csrfToken,
+              'page': '',
+              'comment': content,
+            },
+            options: Options(
+              headers: {
+                'Referer': referer,
+                'X-CSRF-TOKEN': csrfToken,
+                'X-Requested-With': 'XMLHttpRequest',
+                'Content-Type':
+                    'application/x-www-form-urlencoded; charset=UTF-8',
+                'Accept': 'application/json, text/javascript, */*; q=0.01',
+              },
+              validateStatus: (status) => status != null && status < 500,
+            ),
+          )
+          .timeout(const Duration(seconds: 10));
+      final status = response.statusCode ?? 0;
+      final data = response.data;
+      getIt<Logger>().i(
+        'comment-post path=$path status=$status body=${data.toString()}',
+      );
+      if (status < 200 || status >= 400) {
+        return (ok: false, msg: 'HTTP $status');
+      }
+      if (data is Map) {
+        final code = data['code'];
+        return (ok: code == 1 || code == '1', msg: data['msg']?.toString());
+      }
+      return (ok: false, msg: null);
+    } catch (error) {
+      return (ok: false, msg: '$error');
+    }
+  }
+
+  /// 取页面里的 CSRF token（评论表单的 `_token`）。
+  static Future<String> fetchCsrfToken({
+    int? chapterId,
+    int? novelId,
+  }) async {
+    final html = await fetchPlain(
+      chapterId != null
+          ? 'admin/novelReading?cid=$chapterId'
+          : 'admin/novelView?novel_id=$novelId',
+    );
+    return RegExp(r'name="_token"\s+value="([^"]+)"').firstMatch(html)?.group(1) ??
+        RegExp(r'value="([^"]+)"\s+name="_token"').firstMatch(html)?.group(1) ??
+        '';
+  }
+
   static Future<PagedCommentResponse> getChapterComments({
     required int chapterId,
     required int page,
