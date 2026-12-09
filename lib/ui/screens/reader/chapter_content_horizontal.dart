@@ -156,6 +156,14 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal> {
   }
 
   /// 取一页的第一行（页面锚点）：重排后用它保证页首那句话不变。
+  /// 当前页的页首位置（方向切换时用这个当锚点，避免用到别处遗留的旧位置）。
+  ReadPosition? currentPagePosition() {
+    if (_pages.isEmpty || _currentPage >= _pages.length) {
+      return null;
+    }
+    return _firstOfPage(_pages[_currentPage]);
+  }
+
   ReadPosition _firstOfPage(ReaderPage page) {
     if (page.fragments.isEmpty) {
       return widget.position;
