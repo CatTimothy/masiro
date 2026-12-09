@@ -6,6 +6,7 @@ import 'package:masiro/misc/context.dart';
 import 'package:masiro/misc/platform.dart';
 import 'package:masiro/misc/router.dart';
 import 'package:masiro/misc/url.dart';
+import 'package:masiro/misc/zh_conversion.dart';
 import 'package:masiro/ui/widgets/cached_image.dart';
 
 class NovelHeader extends StatefulWidget {
@@ -45,6 +46,7 @@ class _NovelHeaderState extends State<NovelHeader> {
   @override
   Widget build(BuildContext context) {
     final header = widget.header;
+    String zh(String value) => ZhConversion.convert(value);
     final lastReadChapterTitle = widget.lastReadChapterTitle;
     final localizations = context.localizations();
     final textTheme = context.textTheme();
@@ -70,18 +72,18 @@ class _NovelHeaderState extends State<NovelHeader> {
         children: [
           Padding(
             padding: const EdgeInsets.only(bottom: 10),
-            child: Text(header.title, style: textTheme.titleLarge),
+            child: Text(zh(header.title), style: textTheme.titleLarge),
           ),
           Text(
-            '${localizations.author}: ${header.author}',
+            '${localizations.author}: ${zh(header.author)}',
             style: textTheme.bodyLarge,
           ),
           Text(
-            '${localizations.translator}: ${header.translators.join(', ')}',
+            '${localizations.translator}: ${zh(header.translators.join(', '))}',
             style: textTheme.bodyLarge,
           ),
           Text(
-            '${localizations.status}: ${header.status}',
+            '${localizations.status}: ${zh(header.status)}',
             style: textTheme.bodyLarge,
           ),
           if (header.tags.isNotEmpty)
@@ -94,7 +96,7 @@ class _NovelHeaderState extends State<NovelHeader> {
                 children: [
                   for (final tag in header.tags)
                     Chip(
-                      label: Text(tag),
+                      label: Text(zh(tag)),
                       visualDensity: VisualDensity.compact,
                       materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
                       labelStyle: textTheme.bodySmall,

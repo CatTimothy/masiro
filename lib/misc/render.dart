@@ -1,6 +1,7 @@
 import 'package:equatable/equatable.dart';
 import 'package:flutter/material.dart';
 import 'package:masiro/data/repository/model/chapter_detail.dart';
+import 'package:masiro/misc/zh_conversion.dart';
 
 /// 纯空白文本元素（正文源码里的换行、缩进、空行）。
 ///
@@ -193,7 +194,7 @@ TextSpan chapterTextSpan(
 }) {
   if (element is HeadingContent) {
     return TextSpan(
-      text: element.text,
+      text: ZhConversion.convert(element.text),
       style: chapterHeadingStyle(style, element.level),
     );
   }
@@ -202,7 +203,8 @@ TextSpan chapterTextSpan(
   }
   final from = (start ?? 0).clamp(0, element.text.length);
   final to = (end ?? element.text.length).clamp(from, element.text.length);
-  final text = element.text.substring(from, to);
+  // 简繁转换（字符级 1:1，不改变长度，位置索引不受影响）
+  final text = ZhConversion.convert(element.text.substring(from, to));
   final runs = rubyRunsFor(element, start: from, end: to);
   if (runs.isEmpty) {
     return TextSpan(text: text, style: style);

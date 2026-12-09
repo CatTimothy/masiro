@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:masiro/data/repository/model/volume.dart';
 import 'package:masiro/misc/context.dart';
+import 'package:masiro/misc/zh_conversion.dart';
 import 'package:masiro/ui/widgets/manual_tooltip.dart';
 
 class VolumeList extends StatefulWidget {
@@ -61,7 +62,7 @@ class _VolumeListState extends State<VolumeList> {
       headerBuilder: (BuildContext context, bool isExpanded) {
         return ListTile(
           title: Text(
-            panel.volume.title,
+            ZhConversion.convert(panel.volume.title),
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600),
@@ -76,7 +77,7 @@ class _VolumeListState extends State<VolumeList> {
           final status = buildListTileTrailing(context, c.limitLv, c.cost);
           return ListTile(
             title: Text(
-              c.title,
+              ZhConversion.convert(c.title),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
             ),

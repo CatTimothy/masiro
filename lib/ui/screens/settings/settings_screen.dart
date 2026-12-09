@@ -11,6 +11,7 @@ import 'package:masiro/ui/screens/settings/language_card.dart';
 import 'package:masiro/ui/screens/settings/logs_card.dart';
 import 'package:masiro/ui/screens/settings/reader_settings_card.dart';
 import 'package:masiro/ui/screens/settings/theme_card.dart';
+import 'package:masiro/ui/screens/settings/zh_variant_card.dart';
 
 /// 设置页：偏好相关的入口（主题、日志等）。
 ///
@@ -40,6 +41,7 @@ class SettingsScreen extends StatelessWidget {
             ReaderSettingsCard(),
             HideR17Card(),
             BriefLinkCard(),
+            ZhVariantCard(),
             AutoSignInCard(),
             BackExitCard(),
             RememberHomeTabCard(),

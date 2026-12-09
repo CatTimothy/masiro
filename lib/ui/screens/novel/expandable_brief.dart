@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:masiro/data/repository/preferences_repository.dart';
 import 'package:masiro/misc/context.dart';
 import 'package:masiro/misc/router.dart';
+import 'package:masiro/misc/zh_conversion.dart';
 import 'package:masiro/ui/widgets/after_layout.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -47,7 +48,7 @@ class _ExpandableBriefState extends State<ExpandableBrief> {
       decoration: TextDecoration.underline,
       decorationColor: Theme.of(context).colorScheme.primary,
     );
-    final text = widget.brief;
+    final text = ZhConversion.convert(widget.brief);
     final spans = <InlineSpan>[];
     var cursor = 0;
     for (final match in _linkPattern.allMatches(text)) {

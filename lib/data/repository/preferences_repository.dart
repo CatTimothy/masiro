@@ -143,6 +143,15 @@ class PreferencesRepository {
     await _prefs.setBool('$_likedChapterPrefix$chapterId', liked);
   }
 
+  static const _zhVariantKey = 'zh_variant';
+
+  /// 简繁转换：none / simplified / traditional（默认不转换）。
+  String get zhVariant => _prefs.getString(_zhVariantKey) ?? 'none';
+
+  Future<void> setZhVariant(String value) async {
+    await _prefs.setString(_zhVariantKey, value);
+  }
+
   static const _briefLinkInAppKey = 'novel_brief_link_in_app';
 
   /// 简介里的链接是否用应用内 WebView 打开（默认用系统浏览器）。

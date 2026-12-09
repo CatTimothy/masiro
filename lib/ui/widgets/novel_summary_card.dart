@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:masiro/misc/context.dart';
+import 'package:masiro/misc/zh_conversion.dart';
 import 'package:masiro/misc/url.dart';
 import 'package:masiro/ui/widgets/cached_image.dart';
 import 'package:masiro/ui/widgets/manual_tooltip.dart';
@@ -92,7 +93,7 @@ class NovelSummaryCard extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      title,
+                      ZhConversion.convert(title),
                       maxLines: titleMaxLines,
                       overflow: TextOverflow.ellipsis,
                       style: textTheme.titleSmall,
@@ -100,7 +101,7 @@ class NovelSummaryCard extends StatelessWidget {
                     if (author != null && author!.isNotEmpty) ...[
                       const SizedBox(height: 4),
                       Text(
-                        author!,
+                        ZhConversion.convert(author!),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: textTheme.bodySmall,

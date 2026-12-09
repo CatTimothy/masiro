@@ -13,6 +13,7 @@ import 'package:masiro/misc/cookie.dart';
 import 'package:masiro/misc/deep_link_handler.dart';
 import 'package:masiro/misc/platform.dart';
 import 'package:masiro/misc/router.dart';
+import 'package:masiro/misc/zh_conversion.dart';
 import 'package:masiro/ui/app.dart';
 import 'package:window_manager/window_manager.dart';
 
@@ -68,6 +69,8 @@ Future<void> main() async {
   final migrationMs = startupWatch.elapsedMilliseconds - getItMs;
 
   await PreferencesRepository.init();
+  // 简繁转换设置（默认不转换）
+  ZhConversion.apply(PreferencesRepository().zhVariant);
   // 未登录（没有 cookie）时直接进登录页，避免首页/收藏以游客身份请求报错。
   final cookies = await getCookies();
   final initialLocation = cookies.isEmpty

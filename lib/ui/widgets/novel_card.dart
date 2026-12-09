@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:masiro/misc/context.dart';
+import 'package:masiro/misc/zh_conversion.dart';
 import 'package:masiro/misc/platform.dart';
 import 'package:masiro/misc/url.dart';
 import 'package:masiro/ui/widgets/cached_image.dart';
@@ -86,7 +87,7 @@ class NovelCard extends StatelessWidget {
                           right: titlePaddingRight,
                         ),
                         child: Text(
-                          title,
+                          ZhConversion.convert(title),
                           style: textTheme.titleMedium,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
@@ -98,12 +99,12 @@ class NovelCard extends StatelessWidget {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
-                              '${localizations.author}: ${author ?? '-'}',
+                              '${localizations.author}: ${ZhConversion.convert(author ?? '-')}',
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                             ),
                             Text(
-                              '${localizations.brief}: $brief',
+                              '${localizations.brief}: ${ZhConversion.convert(brief)}',
                               maxLines: isDesktop ? 3 : 2,
                               overflow: TextOverflow.ellipsis,
                             ),

@@ -326,6 +326,23 @@ class AppLocalizationsEn extends AppLocalizations {
   String get readerSettings => 'Reading settings';
 
   @override
+  String get zhVariant => 'Chinese variant';
+
+  @override
+  String get zhVariantHint =>
+      'Only readable content (titles, chapters, brief) is converted; '
+      'UI text is unchanged';
+
+  @override
+  String get zhVariantNone => 'No conversion';
+
+  @override
+  String get zhVariantSimplified => 'Convert all to Simplified';
+
+  @override
+  String get zhVariantTraditional => 'Convert all to Traditional';
+
+  @override
   String get novelBriefLinkInApp => 'Open brief links in app';
 
   @override

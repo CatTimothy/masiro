@@ -321,6 +321,21 @@ class AppLocalizationsZh extends AppLocalizations {
   String get readerSettings => '阅读设置';
 
   @override
+  String get zhVariant => '简繁转换';
+
+  @override
+  String get zhVariantHint => '只转换可阅读的内容（标题、正文、简介等），不影响界面文字';
+
+  @override
+  String get zhVariantNone => '不转换';
+
+  @override
+  String get zhVariantSimplified => '一律转换成简体';
+
+  @override
+  String get zhVariantTraditional => '一律转换成繁体';
+
+  @override
   String get novelBriefLinkInApp => '简介链接用应用内打开';
 
   @override

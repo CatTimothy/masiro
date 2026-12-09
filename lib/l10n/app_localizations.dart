@@ -713,6 +713,36 @@ abstract class AppLocalizations {
   ///
   /// In zh, this message translates to:
   /// **'屏蔽 R17 作品'**
+  String get zhVariant;
+
+  /// No description provided for @zhVariantHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'只转换可阅读的内容（标题、正文、简介等），不影响界面文字'**
+  String get zhVariantHint;
+
+  /// No description provided for @zhVariantNone.
+  ///
+  /// In zh, this message translates to:
+  /// **'不转换'**
+  String get zhVariantNone;
+
+  /// No description provided for @zhVariantSimplified.
+  ///
+  /// In zh, this message translates to:
+  /// **'一律转换成简体'**
+  String get zhVariantSimplified;
+
+  /// No description provided for @zhVariantTraditional.
+  ///
+  /// In zh, this message translates to:
+  /// **'一律转换成繁体'**
+  String get zhVariantTraditional;
+
+  /// No description provided for @novelBriefLinkInApp.
+  ///
+  /// In zh, this message translates to:
+  /// **'简介链接用应用内打开'**
   String get novelBriefLinkInApp;
 
   /// No description provided for @novelBriefLinkInAppHint.
