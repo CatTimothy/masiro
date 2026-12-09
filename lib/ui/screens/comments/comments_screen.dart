@@ -193,9 +193,10 @@ class _CommentsScreenState extends State<CommentsScreen> {
       chapterId: widget.chapterId,
       novelId: widget.novelId,
     );
-    if (posted) {
-      await blocContext.read<CommentsScreenBloc>().reload();
+    if (!posted || !blocContext.mounted) {
+      return;
     }
+    await blocContext.read<CommentsScreenBloc>().reload();
   }
 
   void _selectPage(CommentsScreenState state) {
