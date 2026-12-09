@@ -1301,6 +1301,12 @@ abstract class AppLocalizations {
   ///
   /// In zh, this message translates to:
   /// **'打赏'**
+  String get probeCommentEditor;
+
+  /// No description provided for @comment.
+  ///
+  /// In zh, this message translates to:
+  /// **'评论'**
   String get comment;
 
   /// No description provided for @commentBold.

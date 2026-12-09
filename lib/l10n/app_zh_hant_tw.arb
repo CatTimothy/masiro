@@ -199,6 +199,7 @@
   "pressAgainToExit": "再按一次返回退出",
   "restoreHomeTabOnLaunch": "啟動時恢復上次分頁",
   "restoreHomeTabOnLaunchHint": "關閉時每次開啟 App 都從「翻譯」開始",
+  "probeCommentEditor": "抓取評論編輯器（表情/@/圖片）",
   "comment": "評論",
   "commentBold": "加粗",
   "commentStrike": "刪除線",

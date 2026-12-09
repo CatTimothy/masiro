@@ -627,6 +627,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get restoreHomeTabOnLaunchHint => '关闭时每次打开 App 都从「翻译」开始';
 
   @override
+  String get probeCommentEditor => '抓取评论编辑器（表情/@/图片）';
+
+  @override
   String get comment => '评论';
 
   @override

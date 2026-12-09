@@ -634,6 +634,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get restoreHomeTabOnLaunch => 'Restore last tab on launch';
 
   @override
+  String get probeCommentEditor => 'Probe comment editor (emoji/@/image)';
+
+  @override
   String get comment => 'Comment';
 
   @override

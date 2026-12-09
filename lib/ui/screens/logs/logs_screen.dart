@@ -8,7 +8,9 @@ import 'package:go_router/go_router.dart';
 import 'package:masiro/data/network/failure_mapper.dart';
 import 'package:masiro/data/repository/masiro_repository.dart';
 import 'package:masiro/di/get_it.dart';
+import 'package:masiro/misc/comment_probe.dart';
 import 'package:masiro/misc/context.dart';
+import 'package:masiro/misc/router.dart';
 import 'package:masiro/misc/debug_tools.dart';
 import 'package:masiro/misc/desktop_save.dart';
 import 'package:masiro/misc/failure_message.dart';
@@ -220,6 +222,8 @@ class _LogsScreenState extends State<LogsScreen>
             _dump('probe');
           } else if (value == 'dumpCollectForm') {
             _dump('collectForm');
+          } else if (value == 'probeCommentEditor') {
+            _probeCommentEditor();
           }
         },
         itemBuilder: (context) => [
@@ -247,6 +251,10 @@ class _LogsScreenState extends State<LogsScreen>
             PopupMenuItem(
               value: 'dumpCollectForm',
               child: Text(localizations.dumpCollectForm),
+            ),
+            PopupMenuItem(
+              value: 'probeCommentEditor',
+              child: Text(localizations.probeCommentEditor),
             ),
           ],
         ],
@@ -485,6 +493,19 @@ class _LogsScreenState extends State<LogsScreen>
   }
 
   /// 调试入口：把站点原始数据写进日志。
+  /// 打开站点原生的评论框，抓表情 / @ / 图片上传的请求与图片地址。
+  Future<void> _probeCommentEditor() async {
+    await context.push(
+      RoutePath.webView,
+      extra: {
+        'url': 'https://masiro.me/admin/novelView?novel_id=70',
+        'title': context.localizations().probeCommentEditor,
+        'script': commentProbeScript,
+        'channel': 'MasiroDiag',
+      },
+    );
+  }
+
   Future<void> _dump(String kind) async {
     final localizations = context.localizations();
     final repository = getIt<MasiroRepository>();
