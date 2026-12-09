@@ -108,8 +108,10 @@ class _CommentCardState extends State<CommentCard> {
                         if (_isMine) ...[
                           TextButton.icon(
                             onPressed: () => _delete(context),
-                            icon: const Icon(Icons.delete_outline_rounded,
-                                size: 18),
+                            icon: const Icon(
+                              Icons.delete_outline_rounded,
+                              size: 18,
+                            ),
                             label: Text(
                               context.localizations().commentDelete,
                               style: const TextStyle(fontSize: 12),

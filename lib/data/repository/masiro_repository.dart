@@ -602,7 +602,7 @@ class MasiroRepository {
             ? 'admin/novelReading?cid=$chapterId'
             : 'admin/novelView?novel_id=$novelId',
       ).then(_tokenFromHtml);
-      if (fresh != null && fresh.isNotEmpty) {
+      if (fresh.isNotEmpty) {
         _csrfTokens[key] = fresh;
         result = await MasiroApi.postComment(
           chapterId: chapterId,
