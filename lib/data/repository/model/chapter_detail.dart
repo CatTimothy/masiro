@@ -21,6 +21,9 @@ class ChapterDetail extends Equatable {
   /// 分享链接（例如 `https://masi.ro/c2529`）。
   final String? shareUrl;
 
+  /// 当前账号是否已点赞本章。
+  final bool liked;
+
   const ChapterDetail({
     required this.chapterId,
     required this.title,
@@ -33,6 +36,7 @@ class ChapterDetail extends Equatable {
     this.updatedAt,
     this.likeCount,
     this.shareUrl,
+    this.liked = false,
   });
 
   @override

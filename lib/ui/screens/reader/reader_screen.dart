@@ -786,8 +786,8 @@ class _ReaderScreenState extends State<ReaderScreen> {
     final chapterId = detail.chapterId;
     final repository = getIt<MasiroRepository>();
     final known = _likeStates[chapterId];
-    final state =
-        known ?? await repository.getChapterLikeState(chapterId);
+    final state = known ??
+        (count: detail.likeCount, liked: detail.liked);
     final wasLiked = state.liked;
     if (!context.mounted) {
       return;
@@ -805,6 +805,11 @@ class _ReaderScreenState extends State<ReaderScreen> {
       return;
     }
     if (!ok) {
+      // 失败时也以页面为准同步一次，避免数字和网页对不上
+      final current = await repository.getChapterLikeState(chapterId);
+      if (context.mounted) {
+        setState(() => _likeStates[chapterId] = current);
+      }
       '点赞失败，请检查登录状态或网络'.toast();
       return;
     }
@@ -814,6 +819,11 @@ class _ReaderScreenState extends State<ReaderScreen> {
       return;
     }
     setState(() => _likeStates[chapterId] = latest);
+    if (latest.liked == wasLiked) {
+      // 站点没接受这次操作（比如重复点赞/取消），提示一下并保持同步
+      '操作未生效，请稍后重试'.toast();
+      return;
+    }
     (wasLiked ? '已取消点赞' : '已点赞').toast();
   }
 

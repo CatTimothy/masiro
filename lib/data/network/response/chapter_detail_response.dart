@@ -23,6 +23,9 @@ class ChapterDetailResponse {
   /// 分享链接（`input.share-hide` 的值）。
   String? shareUrl;
 
+  /// 当前账号是否已点赞（`#likeShare .thumbs-up` 的 class 里带 cancel/undo/active）。
+  bool liked = false;
+
   ChapterDetailResponse({
     required this.chapterId,
     required this.title,
@@ -64,6 +67,12 @@ class ChapterDetailResponse {
     final likeText =
         querySelector('#likeShare .thumbs-up span')?.text.trim() ?? '';
     final likeCount = int.tryParse(likeText);
+    final likeClasses =
+        querySelector('#likeShare .thumbs-up')?.classes.join(' ') ?? '';
+    final liked = likeClasses.contains('cancel') ||
+        likeClasses.contains('undo') ||
+        likeClasses.contains('active') ||
+        likeClasses.contains('is-thumb-up');
     final shareUrl = querySelector('input.share-hide')?.attributes['value'];
     final chaptersJson = document.getElementById('chapters-json')?.text;
     final List<ChapterResponse> chapters =
@@ -87,7 +96,7 @@ class ChapterDetailResponse {
       updatedAt: updatedAt,
       likeCount: likeCount,
       shareUrl: shareUrl,
-    );
+    )..liked = liked;
   }
 }
 

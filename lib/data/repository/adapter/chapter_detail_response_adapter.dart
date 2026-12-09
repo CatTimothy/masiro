@@ -28,6 +28,7 @@ ChapterDetail chapterDetailResponseToChapterDetail(ChapterDetailResponse d) {
     updatedAt: d.updatedAt,
     likeCount: d.likeCount,
     shareUrl: d.shareUrl,
+    liked: d.liked,
   );
 }
 
