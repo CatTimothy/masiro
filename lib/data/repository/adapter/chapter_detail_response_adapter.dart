@@ -4,6 +4,9 @@ import 'package:masiro/data/network/response/chapter_detail_response.dart';
 import 'package:masiro/data/repository/adapter/volume_response_adapter.dart';
 import 'package:masiro/data/repository/model/chapter_detail.dart';
 import 'package:masiro/data/repository/model/volume.dart';
+import 'package:logger/logger.dart';
+import 'package:masiro/di/get_it.dart';
+import 'package:masiro/misc/debug_tools.dart';
 
 ChapterDetail chapterDetailResponseToChapterDetail(ChapterDetailResponse d) {
   final volumes = volumeResponseToVolumeList(d.volumes, d.chapters);
@@ -13,6 +16,9 @@ ChapterDetail chapterDetailResponseToChapterDetail(ChapterDetailResponse d) {
     chapterTitle: d.title,
     volumeTitle: _volumeTitleFor(volumes, d.chapterId),
   );
+  if (showDebugTools) {
+    _dumpElements(d.chapterId, elements);
+  }
   final paymentInfo = d.paymentInfo == null
       ? null
       : _paymentInfoResponseToPaymentInfo(d.paymentInfo!);
@@ -250,4 +256,31 @@ void _appendRuby(Element node, List<ChapterContentElement> list) {
     baseText,
     [RubyNote(start: 0, end: baseText.length, note: noteText)],
   );
+}
+
+
+/// 调试用：把解析出来的正文元素逐条写进日志，便于定位「段落丢失/乱码」。
+void _dumpElements(int chapterId, List<ChapterContentElement> elements) {
+  final logger = getIt<Logger>();
+  logger.i('reader-dump cid=$chapterId count=${elements.length}');
+  for (var i = 0; i < elements.length; i++) {
+    final element = elements[i];
+    if (element is TextContent) {
+      final text = element.text;
+      final head = text.length > 24 ? text.substring(0, 24) : text;
+      final codes = text.codeUnits
+          .where((unit) => unit == 0xFFFD || unit == 0xFFFE)
+          .length;
+      logger.i(
+        'reader-dump[$i] text len=${text.length} notes=${element.notes.length} '
+        'bad=$codes head=${head.replaceAll('\n', '⏎')}',
+      );
+    } else if (element is HeadingContent) {
+      logger.i('reader-dump[$i] heading=${element.text}');
+    } else if (element is ImageContent) {
+      logger.i('reader-dump[$i] image=${element.src}');
+    } else {
+      logger.i('reader-dump[$i] ${element.runtimeType}');
+    }
+  }
 }
