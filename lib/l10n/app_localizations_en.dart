@@ -637,6 +637,33 @@ class AppLocalizationsEn extends AppLocalizations {
   String get comment => 'Comment';
 
   @override
+  String get commentBold => 'Bold';
+
+  @override
+  String get commentStrike => 'Strikethrough';
+
+  @override
+  String get commentQuote => 'Quote';
+
+  @override
+  String get commentLink => 'Link';
+
+  @override
+  String get commentLinkText => 'Link text';
+
+  @override
+  String get commentLinkInsert => 'Insert';
+
+  @override
+  String get commentEmoji => 'Emoji';
+
+  @override
+  String get commentMention => '@User';
+
+  @override
+  String get commentPreview => 'Preview';
+
+  @override
   String get send => 'Send';
 
   @override

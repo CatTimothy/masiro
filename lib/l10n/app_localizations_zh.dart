@@ -630,6 +630,33 @@ class AppLocalizationsZh extends AppLocalizations {
   String get comment => '评论';
 
   @override
+  String get commentBold => '加粗';
+
+  @override
+  String get commentStrike => '删除线';
+
+  @override
+  String get commentQuote => '引用';
+
+  @override
+  String get commentLink => '链接';
+
+  @override
+  String get commentLinkText => '链接文字';
+
+  @override
+  String get commentLinkInsert => '插入';
+
+  @override
+  String get commentEmoji => '表情';
+
+  @override
+  String get commentMention => '@用户';
+
+  @override
+  String get commentPreview => '预览';
+
+  @override
   String get send => '发送';
 
   @override

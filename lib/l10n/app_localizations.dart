@@ -1303,6 +1303,60 @@ abstract class AppLocalizations {
   /// **'打赏'**
   String get comment;
 
+  /// No description provided for @commentBold.
+  ///
+  /// In zh, this message translates to:
+  /// **'加粗'**
+  String get commentBold;
+
+  /// No description provided for @commentStrike.
+  ///
+  /// In zh, this message translates to:
+  /// **'删除线'**
+  String get commentStrike;
+
+  /// No description provided for @commentQuote.
+  ///
+  /// In zh, this message translates to:
+  /// **'引用'**
+  String get commentQuote;
+
+  /// No description provided for @commentLink.
+  ///
+  /// In zh, this message translates to:
+  /// **'链接'**
+  String get commentLink;
+
+  /// No description provided for @commentLinkText.
+  ///
+  /// In zh, this message translates to:
+  /// **'链接文字'**
+  String get commentLinkText;
+
+  /// No description provided for @commentLinkInsert.
+  ///
+  /// In zh, this message translates to:
+  /// **'插入'**
+  String get commentLinkInsert;
+
+  /// No description provided for @commentEmoji.
+  ///
+  /// In zh, this message translates to:
+  /// **'表情'**
+  String get commentEmoji;
+
+  /// No description provided for @commentMention.
+  ///
+  /// In zh, this message translates to:
+  /// **'@用户'**
+  String get commentMention;
+
+  /// No description provided for @commentPreview.
+  ///
+  /// In zh, this message translates to:
+  /// **'预览'**
+  String get commentPreview;
+
   /// No description provided for @send.
   ///
   /// In zh, this message translates to:
