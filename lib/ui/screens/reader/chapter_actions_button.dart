@@ -25,7 +25,10 @@ class ChapterActionsButton extends StatefulWidget {
 
 class _ChapterActionsButtonState extends State<ChapterActionsButton> {
   static const double _buttonSize = 48;
-  static const double _gap = 10;
+  static const double _gap = 12;
+
+  /// 展开的三个功能与主按钮之间留出的空隙。
+  static const double _buttonGap = 22;
 
   /// 默认高度：按钮中心在屏幕高度的这个比例处。
   static const double _defaultCenterRatio = 0.74;
@@ -49,7 +52,7 @@ class _ChapterActionsButtonState extends State<ChapterActionsButton> {
     }
   }
 
-  double get _itemsHeight => 3 * (_buttonSize + _gap);
+  double get _itemsHeight => 3 * _buttonSize + 2 * _gap + _buttonGap;
 
   @override
   Widget build(BuildContext context) {
@@ -98,38 +101,41 @@ class _ChapterActionsButtonState extends State<ChapterActionsButton> {
                   children: [
                     SizedBox(
                       height: _itemsHeight,
-                      child: Align(
-                        alignment: Alignment.bottomRight,
-                        child: AnimatedOpacity(
-                          opacity: _expanded ? 1 : 0,
-                          duration: const Duration(milliseconds: 160),
-                          child: IgnorePointer(
-                            ignoring: !_expanded,
-                            child: Column(
-                              mainAxisSize: MainAxisSize.min,
-                              crossAxisAlignment: CrossAxisAlignment.end,
-                              children: [
-                                _action(
-                                  theme: theme,
-                                  icon: Icons.thumb_up_alt_rounded,
-                                  label: widget.likeCount?.toString(),
-                                  onTap: _onAction(widget.onLike),
-                                ),
-                                const SizedBox(height: _gap),
-                                _action(
-                                  theme: theme,
-                                  icon: Icons.share_rounded,
-                                  label: '分享',
-                                  onTap: _onAction(widget.onShare),
-                                ),
-                                const SizedBox(height: _gap),
-                                _action(
-                                  theme: theme,
-                                  icon: Icons.favorite_rounded,
-                                  label: '打赏',
-                                  onTap: _onAction(widget.onReward),
-                                ),
-                              ],
+                      child: Padding(
+                        padding: const EdgeInsets.only(bottom: _buttonGap),
+                        child: Align(
+                          alignment: Alignment.bottomRight,
+                          child: AnimatedOpacity(
+                            opacity: _expanded ? 1 : 0,
+                            duration: const Duration(milliseconds: 160),
+                            child: IgnorePointer(
+                              ignoring: !_expanded,
+                              child: Column(
+                                mainAxisSize: MainAxisSize.min,
+                                crossAxisAlignment: CrossAxisAlignment.end,
+                                children: [
+                                  _action(
+                                    theme: theme,
+                                    icon: Icons.thumb_up_alt_rounded,
+                                    label: widget.likeCount?.toString(),
+                                    onTap: _onAction(widget.onLike),
+                                  ),
+                                  const SizedBox(height: _gap),
+                                  _action(
+                                    theme: theme,
+                                    icon: Icons.share_rounded,
+                                    label: '分享',
+                                    onTap: _onAction(widget.onShare),
+                                  ),
+                                  const SizedBox(height: _gap),
+                                  _action(
+                                    theme: theme,
+                                    icon: Icons.favorite_rounded,
+                                    label: '打赏',
+                                    onTap: _onAction(widget.onReward),
+                                  ),
+                                ],
+                              ),
                             ),
                           ),
                         ),
