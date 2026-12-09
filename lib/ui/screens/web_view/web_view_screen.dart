@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:logger/logger.dart';
 import 'package:masiro/di/get_it.dart';
 import 'package:webview_flutter/webview_flutter.dart';
+import 'package:webview_flutter_android/webview_flutter_android.dart';
 
 /// 通用网页查看页：用于公告详情、推荐内容等站内页面。
 class WebViewScreen extends StatefulWidget {
@@ -42,8 +43,9 @@ class _WebViewScreenState extends State<WebViewScreen> {
       ..setJavaScriptMode(JavaScriptMode.unrestricted)
       ..clearCache();
     // 网页里点「上传图片」时弹出系统文件选择器（仅 Android 的 WebView 支持）
-    try {
-      _controller.setOnShowFileSelector((params) async {
+    final platform = _controller.platform;
+    if (platform is AndroidWebViewController) {
+      platform.setOnShowFileSelector((params) async {
         try {
           final file = await openFile();
           if (file == null) {
@@ -55,8 +57,8 @@ class _WebViewScreenState extends State<WebViewScreen> {
           return const <String>[];
         }
       });
-    } catch (error) {
-      getIt<Logger>().i('webview setOnShowFileSelector unsupported: $error');
+    } else {
+      getIt<Logger>().i('webview file chooser unsupported on this platform');
     }
     final channelName = widget.javascriptChannelName;
     if (channelName != null && channelName.isNotEmpty) {

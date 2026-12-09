@@ -44,6 +44,7 @@ dependencies:
   isar: *isar_version
   isar_flutter_libs: *isar_version
   webview_flutter: ^4.9.0
+  webview_flutter_android: ^3.16.7
   # 固定在具体 commit：上游包已停止维护，跟随 master 会导致构建不可复现
   # （见 docs/ROADMAP.md 第 3 节 P0）。升级时改成新的 commit 并单独提交。
   webview_cookie_manager:
