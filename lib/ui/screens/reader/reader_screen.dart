@@ -778,11 +778,13 @@ class _ReaderScreenState extends State<ReaderScreen> {
                     final start = (index - 12).clamp(0, text.length);
                     final end =
                         (index + keyword.length + 12).clamp(0, text.length);
-                    next.add((
+                    final hit = (
                       elementIndex: i,
                       charIndex: index,
-                      snippet: text.substring(start, end).replaceAll('\n', ' '),
-                    ));
+                      snippet:
+                          text.substring(start, end).replaceAll('\n', ' '),
+                    );
+                    next.add(hit);
                     from = index + keyword.length;
                   }
                 }
