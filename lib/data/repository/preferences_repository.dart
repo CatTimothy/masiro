@@ -173,12 +173,13 @@ class PreferencesRepository {
     await _prefs.setBool(_allowTextSelectionKey, value);
   }
 
-  /// 位置记录的版本：2 起才有意义（旧版本写的是过时的默认位置，直接作废）。
+  /// 位置记录的版本：3 起才是「距右下角像素」（旧版归一化坐标旋转会跑位）。
   static const _chapterActionsVersionKey = 'reader_chapter_actions_pos_v';
-  static const _chapterActionsVersion = 2;
+  static const _chapterActionsVersion = 3;
 
-  /// 悬浮按钮位置（归一化 0~1，按钮左上角）；null 表示没拖过，用默认右下角。
-  ({double x, double y})? get chapterActionsPosition {
+  /// 悬浮按钮位置：按钮右下角到屏幕右下角的像素距离。
+  /// null 表示没拖过，用默认位置。
+  ({double right, double bottom})? get chapterActionsPosition {
     final version = _prefs.getInt(_chapterActionsVersionKey) ?? 0;
     if (version < _chapterActionsVersion) {
       return null;
@@ -188,12 +189,15 @@ class PreferencesRepository {
     if (x == null || y == null) {
       return null;
     }
-    return (x: x, y: y);
+    return (right: x, bottom: y);
   }
 
-  Future<void> setChapterActionsPosition(double x, double y) async {
-    await _prefs.setDouble(_chapterActionsXKey, x);
-    await _prefs.setDouble(_chapterActionsYKey, y);
+  Future<void> setChapterActionsPosition({
+    required double right,
+    required double bottom,
+  }) async {
+    await _prefs.setDouble(_chapterActionsXKey, right);
+    await _prefs.setDouble(_chapterActionsYKey, bottom);
     await _prefs.setInt(_chapterActionsVersionKey, _chapterActionsVersion);
   }
 

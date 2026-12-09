@@ -57,6 +57,12 @@ class _ReaderScreenState extends State<ReaderScreen> {
   int _pageIndex = 0;
   int _pageCount = 0;
 
+  /// 当前阅读模式里用户是否真的滚动/翻页过。
+  ///
+  /// 上下模式的位置是「屏幕中间」，左右模式是「页首」，两者天然差半页；
+  /// 用元素下标比较会永远判定为「移动过」，导致每次切换都重新计算。
+  bool _userMovedInMode = false;
+
   /// 本会话里每章的点赞状态（以站点页面为准，按章记忆）。
   final Map<int, ({int? count, bool liked})> _likeStates = {};
 
@@ -515,6 +521,7 @@ class _ReaderScreenState extends State<ReaderScreen> {
       _lastPositionChapterId = chapterId;
       _lastPosition = null;
       _modePositions.clear();
+      _userMovedInMode = false;
     }
     var position = _lastPosition ?? state.position;
     var centerOnPosition = false;
@@ -527,9 +534,8 @@ class _ReaderScreenState extends State<ReaderScreen> {
       // 没有真正移动过（位置只差一两个元素）时保留上次记下的位置，
       // 避免来回切模式被「重排后的微小偏移」累积带偏。
       final live = _lastPosition ?? state.position;
-      final entered = _modeEnterPosition;
-      final moved = entered == null ||
-          (entered.elementIndex - live.elementIndex).abs() > 1;
+      final moved = _userMovedInMode;
+      _userMovedInMode = false;
       _modePositions[previousDirection] = live;
       if (moved) {
         // 在刚才那个模式里移动过：目标模式之前记的位置已经过期。
@@ -701,9 +707,18 @@ class _ReaderScreenState extends State<ReaderScreen> {
           );
 
     final metaText = _chapterMetaText(chapterDetail);
+    final positionedBody = NotificationListener<ScrollStartNotification>(
+      onNotification: (notification) {
+        if (notification.dragDetails != null) {
+          _userMovedInMode = true;
+        }
+        return false;
+      },
+      child: body,
+    );
     return Stack(
       children: [
-        Positioned.fill(child: body),
+        Positioned.fill(child: positionedBody),
         if (metaText != null)
           // 创建/更新时间：固定在标题下方、正文上方，一行显示
           Positioned(
@@ -870,7 +885,6 @@ class _ReaderScreenState extends State<ReaderScreen> {
     setState(() {
       _lastPosition = position;
       _restoreToken++;
-      _modePositions.clear();
     });
     bloc.add(ReaderScreenPositionChanged(position: position));
   }

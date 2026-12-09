@@ -21,112 +21,122 @@ class NovelHeader extends StatelessWidget {
     final localizations = context.localizations();
     final textTheme = context.textTheme();
     const coverWidth = 160.0;
-
-    return Row(
-      children: [
-        GestureDetector(
-          onTap: () => context.push(
-            RoutePath.imageViewer,
-            extra: {'url': header.coverImg.toUrl()},
-          ),
-          child: ClipRRect(
-            borderRadius: BorderRadius.circular(8),
-            child: CachedImage(
-              url: header.coverImg.toUrl(),
-              width: coverWidth,
-              height: coverWidth / coverRatio,
-              fit: BoxFit.cover,
-            ),
-          ),
+    final cover = GestureDetector(
+      onTap: () => context.push(
+        RoutePath.imageViewer,
+        extra: {'url': header.coverImg.toUrl()},
+      ),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(8),
+        child: CachedImage(
+          url: header.coverImg.toUrl(),
+          width: coverWidth,
+          height: coverWidth / coverRatio,
+          fit: BoxFit.cover,
         ),
-        const SizedBox(width: 20),
-        Expanded(
-          child: SelectionArea(
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 10),
-                  child: Text(
-                    header.title,
-                    style: textTheme.titleLarge,
-                  ),
-                ),
-                Text(
-                  '${localizations.author}: ${header.author}',
-                  style: textTheme.bodyLarge,
-                ),
-                Text(
-                  '${localizations.translator}: ${header.translators.join(', ')}',
-                  style: textTheme.bodyLarge,
-                ),
-                Text(
-                  '${localizations.status}: ${header.status}',
-                  style: textTheme.bodyLarge,
-                ),
-                if (header.tags.isNotEmpty)
-                  Padding(
-                    padding: const EdgeInsets.only(top: 6),
-                    child: Wrap(
-                      spacing: 6,
-                      runSpacing: 6,
-                      children: [
-                        for (final tag in header.tags)
-                          Chip(
-                            label: Text(tag),
-                            visualDensity: VisualDensity.compact,
-                            materialTapTargetSize:
-                                MaterialTapTargetSize.shrinkWrap,
-                            labelStyle: textTheme.bodySmall,
-                          ),
-                      ],
+      ),
+    );
+    final info = SelectionArea(
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Padding(
+            padding: const EdgeInsets.only(bottom: 10),
+            child: Text(header.title, style: textTheme.titleLarge),
+          ),
+          Text(
+            '${localizations.author}: ${header.author}',
+            style: textTheme.bodyLarge,
+          ),
+          Text(
+            '${localizations.translator}: ${header.translators.join(', ')}',
+            style: textTheme.bodyLarge,
+          ),
+          Text(
+            '${localizations.status}: ${header.status}',
+            style: textTheme.bodyLarge,
+          ),
+          if (header.tags.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.only(top: 6),
+              child: Wrap(
+                spacing: 6,
+                runSpacing: 6,
+                children: [
+                  for (final tag in header.tags)
+                    Chip(
+                      label: Text(tag),
+                      visualDensity: VisualDensity.compact,
+                      materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                      labelStyle: textTheme.bodySmall,
                     ),
-                  ),
-                if (header.updateTitle != null)
-                  Text(
-                    '更新: ${header.updateTitle}'
-                    '${header.updateTime == null ? '' : ' ${header.updateTime}'}',
-                    style: textTheme.bodyLarge,
-                  ),
-                if (header.comments != null ||
-                    header.likes != null ||
-                    header.collections != null ||
-                    header.views != null)
-                  Text(
-                    '热度: '
-                    '${header.comments ?? '-'}评论 '
-                    '${header.likes ?? '-'}点赞 '
-                    '${header.collections ?? '-'}收藏 '
-                    '${header.views ?? '-'}阅读',
-                    style: textTheme.bodyLarge,
-                  ),
-                if (header.words != null || header.chapterCount != null)
-                  Text(
-                    '字数: ${header.words ?? '-'}字'
-                    '共 ${header.chapterCount ?? '-'}话',
-                    style: textTheme.bodyLarge,
-                  ),
-                if ((header.originalInfo ?? '').isNotEmpty)
-                  Text(
-                    header.originalInfo!,
-                    style: textTheme.bodyLarge,
-                  ),
-                if (lastReadChapterTitle != null)
-                  Text(
-                    '${localizations.continueReading}: $lastReadChapterTitle',
-                    style: textTheme.bodyLarge,
-                  ),
-                if (isDesktop)
-                  Text(
-                    '${localizations.originalBook}: ${header.originalBook}',
-                    style: textTheme.bodyLarge,
-                  ),
-              ],
+                ],
+              ),
             ),
-          ),
-        ),
-      ],
+          if (header.updateTitle != null)
+            Text(
+              '更新: ${header.updateTitle}'
+              '${header.updateTime == null ? '' : ' ${header.updateTime}'}',
+              style: textTheme.bodyLarge,
+            ),
+          if (header.comments != null ||
+              header.likes != null ||
+              header.collections != null ||
+              header.views != null)
+            Text(
+              '热度: '
+              '${header.comments ?? '-'}评论 '
+              '${header.likes ?? '-'}点赞 '
+              '${header.collections ?? '-'}收藏 '
+              '${header.views ?? '-'}阅读',
+              style: textTheme.bodyLarge,
+            ),
+          if (header.words != null || header.chapterCount != null)
+            Text(
+              '字数: ${header.words ?? '-'}字'
+              '共 ${header.chapterCount ?? '-'}话',
+              style: textTheme.bodyLarge,
+            ),
+          if ((header.originalInfo ?? '').isNotEmpty)
+            Text(header.originalInfo!, style: textTheme.bodyLarge),
+          if (lastReadChapterTitle != null)
+            Text(
+              '${localizations.continueReading}: $lastReadChapterTitle',
+              style: textTheme.bodyLarge,
+            ),
+          if (isDesktop)
+            Text(
+              '${localizations.originalBook}: ${header.originalBook}',
+              style: textTheme.bodyLarge,
+            ),
+        ],
+      ),
+    );
+
+    // 窄屏（手机竖屏）时右侧信息会超过封面高度，观感很差：
+    // 直接把信息放到封面下方，宽度和下面的简介一致。
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final stack = constraints.maxWidth < 560;
+        if (stack) {
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Center(child: cover),
+              const SizedBox(height: 16),
+              info,
+            ],
+          );
+        }
+        return Row(
+          children: [
+            cover,
+            const SizedBox(width: 20),
+            Expanded(child: info),
+          ],
+        );
+      },
     );
   }
 }

@@ -38,9 +38,9 @@ class _ChapterActionsButtonState extends State<ChapterActionsButton> {
   /// 默认离右边的距离。
   static const double _edgeMargin = 20;
 
-  /// 相对屏幕的归一化位置（按钮左上角）；null 表示没拖过。
-  double? _x;
-  double? _y;
+  /// 距右边 / 下边的像素；null 表示没拖过（用默认位置）。
+  double? _right;
+  double? _bottom;
   bool _expanded = false;
 
   @override
@@ -49,8 +49,8 @@ class _ChapterActionsButtonState extends State<ChapterActionsButton> {
     // 位置带版本号：旧版本写的过时默认位置会被忽略。
     final saved = PreferencesRepository().chapterActionsPosition;
     if (saved != null) {
-      _x = saved.x;
-      _y = saved.y;
+      _right = saved.right;
+      _bottom = saved.bottom;
     }
   }
 
@@ -66,16 +66,15 @@ class _ChapterActionsButtonState extends State<ChapterActionsButton> {
       builder: (context, constraints) {
         final width = constraints.maxWidth;
         final height = constraints.maxHeight;
-        final spanX = (width - _buttonSize).clamp(1.0, double.infinity);
-        final spanY = (height - _buttonSize).clamp(1.0, double.infinity);
-        final left = _x == null
-            ? (width - _buttonSize - _edgeMargin)
-                .clamp(0.0, width - _buttonSize)
-            : (_x! * spanX).clamp(0.0, width - _buttonSize);
-        final buttonTop = _y == null
-            ? (height * _defaultCenterRatio - _buttonSize / 2)
-                .clamp(0.0, height - _buttonSize)
-            : (_y! * spanY).clamp(0.0, height - _buttonSize);
+        // 位置按「距右下角的像素」保存：旋转屏幕时相对角落不变。
+        final right = _right ?? _edgeMargin;
+        final bottom = _bottom ??
+            (height * (1 - _defaultCenterRatio) - _buttonSize / 2)
+                .clamp(_edgeMargin, height);
+        final maxLeft = (width - _buttonSize).clamp(0.0, double.infinity);
+        final maxTop = (height - _buttonSize).clamp(0.0, double.infinity);
+        final left = (width - _buttonSize - right).clamp(0.0, maxLeft);
+        final buttonTop = (height - _buttonSize - bottom).clamp(0.0, maxTop);
 
         return Stack(
           clipBehavior: Clip.none,
@@ -88,16 +87,22 @@ class _ChapterActionsButtonState extends State<ChapterActionsButton> {
                 behavior: HitTestBehavior.opaque,
                 onPanUpdate: (details) {
                   setState(() {
-                    _x = ((left + details.delta.dx) / spanX).clamp(0.0, 1.0);
-                    _y = ((buttonTop + details.delta.dy) / spanY)
-                        .clamp(0.0, 1.0);
+                    final newLeft =
+                        (left + details.delta.dx).clamp(0.0, maxLeft);
+                    final newTop =
+                        (buttonTop + details.delta.dy).clamp(0.0, maxTop);
+                    _right = width - _buttonSize - newLeft;
+                    _bottom = height - _buttonSize - newTop;
                   });
                 },
                 onPanEnd: (_) {
-                  final x = _x;
-                  final y = _y;
-                  if (x != null && y != null) {
-                    PreferencesRepository().setChapterActionsPosition(x, y);
+                  final right = _right;
+                  final bottom = _bottom;
+                  if (right != null && bottom != null) {
+                    PreferencesRepository().setChapterActionsPosition(
+                      right: right,
+                      bottom: bottom,
+                    );
                   }
                 },
                 child: Column(
