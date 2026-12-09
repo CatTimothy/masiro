@@ -776,7 +776,8 @@ class _ReaderScreenState extends State<ReaderScreen> {
                       break;
                     }
                     final start = (index - 12).clamp(0, text.length);
-                    final end = (index + keyword.length + 12).clamp(0, text.length);
+                    final end =
+                        (index + keyword.length + 12).clamp(0, text.length);
                     next.add((
                       elementIndex: i,
                       charIndex: index,
