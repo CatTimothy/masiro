@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:masiro/misc/context.dart';
 import 'package:masiro/ui/screens/settings/auto_sign_in_card.dart';
 import 'package:masiro/ui/screens/settings/back_exit_card.dart';
+import 'package:masiro/ui/screens/settings/brief_link_card.dart';
 import 'package:masiro/ui/screens/settings/hide_r17_card.dart';
 import 'package:masiro/ui/screens/settings/home_refresh_card.dart';
 import 'package:masiro/ui/screens/settings/initial_route_card.dart';
@@ -38,6 +39,7 @@ class SettingsScreen extends StatelessWidget {
             HomeRefreshCard(),
             ReaderSettingsCard(),
             HideR17Card(),
+            BriefLinkCard(),
             AutoSignInCard(),
             BackExitCard(),
             RememberHomeTabCard(),

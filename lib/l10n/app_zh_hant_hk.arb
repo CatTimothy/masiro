@@ -101,6 +101,8 @@
   "readerFirstLineIndent": "首行縮進",
   "readerFirstLineIndentHint": "段落首行縮進兩字；原文已有空格的段落保持原樣",
   "readerSettings": "閱讀設定",
+  "novelBriefLinkInApp": "簡介鏈接用應用內打開",
+  "novelBriefLinkInAppHint": "關閉時用系統瀏覽器打開簡介裡的鏈接",
   "settingsHideR17": "屏蔽 R17 作品",
   "settingsHideR17Hint": "列表裡不顯示帶 R17 標籤的作品",
   "readerShowChapterActions": "閱讀頁懸浮按鈕",

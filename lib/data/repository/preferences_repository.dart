@@ -143,6 +143,15 @@ class PreferencesRepository {
     await _prefs.setBool('$_likedChapterPrefix$chapterId', liked);
   }
 
+  static const _briefLinkInAppKey = 'novel_brief_link_in_app';
+
+  /// 简介里的链接是否用应用内 WebView 打开（默认用系统浏览器）。
+  bool get briefLinkInApp => _prefs.getBool(_briefLinkInAppKey) ?? false;
+
+  Future<void> setBriefLinkInApp(bool value) async {
+    await _prefs.setBool(_briefLinkInAppKey, value);
+  }
+
   static const _hideR17Key = 'hide_r17';
 
   /// 屏蔽 R17 作品：默认开启。

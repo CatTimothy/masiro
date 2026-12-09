@@ -326,6 +326,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get readerSettings => 'Reading settings';
 
   @override
+  String get novelBriefLinkInApp => 'Open brief links in app';
+
+  @override
+  String get novelBriefLinkInAppHint =>
+      'When off, links in the brief open in the system browser';
+
+  @override
   String get settingsHideR17 => 'Hide R17 works';
 
   @override

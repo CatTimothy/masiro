@@ -713,6 +713,18 @@ abstract class AppLocalizations {
   ///
   /// In zh, this message translates to:
   /// **'屏蔽 R17 作品'**
+  String get novelBriefLinkInApp;
+
+  /// No description provided for @novelBriefLinkInAppHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'关闭时用系统浏览器打开简介里的链接'**
+  String get novelBriefLinkInAppHint;
+
+  /// No description provided for @settingsHideR17.
+  ///
+  /// In zh, this message translates to:
+  /// **'屏蔽 R17 作品'**
   String get settingsHideR17;
 
   /// No description provided for @settingsHideR17Hint.
