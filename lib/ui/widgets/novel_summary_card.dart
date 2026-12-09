@@ -119,7 +119,7 @@ class NovelSummaryCard extends StatelessWidget {
                     if (meta != null && meta!.isNotEmpty) ...[
                       const SizedBox(height: 4),
                       Text(
-                        meta!,
+                        ZhConversion.convert(meta!),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: textTheme.bodySmall?.copyWith(
