@@ -542,9 +542,9 @@ class _ReaderScreenState extends State<ReaderScreen> {
         _modePositions.remove(directionName);
       }
       final saved = _modePositions[directionName];
-      if (saved != null) {
-        position = saved;
-      }
+      // 没有该模式的旧位置时用刚算出的 live（上下模式是视口顶部那一行），
+      // 不要继续沿用 _lastPosition（上下模式里它是视口中间，会偏半页）。
+      position = saved ?? live;
       _modeEnterPosition = position;
       // 上下 → 左右：把当前（视口中间的）位置做锚点居中排版，
       // 保证屏幕上正在读的那句话落在页面中间。
