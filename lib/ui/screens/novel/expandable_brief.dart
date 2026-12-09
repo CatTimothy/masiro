@@ -75,7 +75,7 @@ class _ExpandableBriefState extends State<ExpandableBrief> {
       if (!context.mounted) {
         return;
       }
-      context.push(
+      await context.push(
         RoutePath.webView,
         extra: {'url': url, 'title': url},
       );
@@ -87,7 +87,7 @@ class _ExpandableBriefState extends State<ExpandableBrief> {
         mode: LaunchMode.externalApplication,
       );
       if (!opened && context.mounted) {
-        context.push(
+        await context.push(
           RoutePath.webView,
           extra: {'url': url, 'title': url},
         );
@@ -96,7 +96,7 @@ class _ExpandableBriefState extends State<ExpandableBrief> {
       if (!context.mounted) {
         return;
       }
-      context.push(
+      await context.push(
         RoutePath.webView,
         extra: {'url': url, 'title': url},
       );
