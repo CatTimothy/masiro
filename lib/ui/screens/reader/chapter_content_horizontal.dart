@@ -359,6 +359,60 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal> {
     widget.onCenterTap?.call();
   }
 
+  /// 调试用：左右模式的布局探针。
+  void _logLayoutProbe(
+    Size size,
+    EdgeInsets padding,
+    double contentWidth,
+    TextStyle style,
+  ) {
+    if (!mounted || !getIt.isRegistered<Logger>()) {
+      return;
+    }
+    final logger = getIt<Logger>();
+    logger.i(
+      'reader-probe(h): screenW=${size.width.toStringAsFixed(1)} '
+      'padL=${padding.left.toStringAsFixed(1)} '
+      'padR=${padding.right.toStringAsFixed(1)} '
+      'contentW=${contentWidth.toStringAsFixed(1)} '
+      'pages=${_pages.length} current=$_currentPage',
+    );
+    final page = _pages[_currentPage];
+    if (page.fragments.isEmpty) {
+      return;
+    }
+    final fragment = page.fragments.first;
+    if (fragment.elementIndex >= widget.content.elements.length) {
+      return;
+    }
+    final element = widget.content.elements[fragment.elementIndex];
+    if (element is! TextContent) {
+      return;
+    }
+    final painter = TextPainter(
+      text: chapterTextSpan(
+        element,
+        style,
+        start: fragment.start,
+        end: fragment.end,
+      ),
+      textDirection: TextDirection.ltr,
+    )..layout(maxWidth: contentWidth);
+    var maxLine = 0.0;
+    for (final line in painter.computeLineMetrics()) {
+      if (line.width > maxLine) {
+        maxLine = line.width;
+      }
+    }
+    logger.i(
+      'reader-probe(h): page=$_currentPage '
+      'element=${fragment.elementIndex} '
+      'maxLineW=${maxLine.toStringAsFixed(1)} '
+      'trailingBlank=${(contentWidth - maxLine).toStringAsFixed(1)}',
+    );
+    painter.dispose();
+  }
+
   @override
   Widget build(BuildContext context) {
     final padding = widget.padding;
@@ -369,6 +423,14 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal> {
           fontSize: widget.fontSize.toDouble(),
         );
         final contentWidth = size.width - padding.horizontal;
+        // 调试探针（左右模式）：打印屏幕宽/左右留白/内容宽，以及当前页首段的墨迹宽度
+        if (showDebugTools &&
+            _pages.isNotEmpty &&
+            _currentPage < _pages.length) {
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            _logLayoutProbe(size, padding, contentWidth, style);
+          });
+        }
         // 首行上方的注音要画在文字上方：留一条等高的空隙（分页高度同步扣掉），
         // 否则第一行的注音会被 ClipRect 裁掉。
         final rubyInset = style.fontSize! * 0.7;
