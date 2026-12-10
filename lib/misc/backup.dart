@@ -4,6 +4,8 @@ import 'dart:typed_data';
 
 import 'package:crypto/crypto.dart';
 import 'package:encrypt/encrypt.dart';
+import 'package:flutter/material.dart';
+import 'package:masiro/data/database/dao/app_configuration_dao.dart';
 import 'package:masiro/data/database/dao/user_dao.dart';
 import 'package:masiro/data/database/entity/current_cookie_entity.dart';
 import 'package:masiro/data/database/entity/user_entity.dart';
@@ -27,6 +29,7 @@ class BackupService {
     final users = await userDao.getUserList();
     final current = await userDao.getCurrentCookie();
     final prefs = await SharedPreferences.getInstance();
+    final config = await getIt<AppConfigurationDao>().getAppConfiguration();
 
     final map = <String, dynamic>{
       'app': 'masiro',
@@ -56,6 +59,13 @@ class BackupService {
       'prefs': {
         for (final key in prefs.getKeys()) key: _encodePref(prefs.get(key)),
       },
+      'config': config == null
+          ? null
+          : {
+              'themeMode': config.themeMode.name,
+              'themeColor': config.themeColor,
+              'fontSize': config.fontSize,
+            },
     };
     final plain = jsonEncode(map);
     final encrypted = _encrypt(plain, password);
@@ -144,6 +154,24 @@ class BackupService {
             CurrentCookieEntity(
               userId: userId,
               cookieList: cookies,
+            ),
+          );
+        }
+      }
+
+      final config = map['config'];
+      if (config is Map) {
+        final dao = getIt<AppConfigurationDao>();
+        final old = await dao.getAppConfiguration();
+        if (old != null) {
+          await dao.putAppConfiguration(
+            old.copyWith(
+              themeMode: ThemeMode.values.firstWhere(
+                (mode) => mode.name == '${config['themeMode']}',
+                orElse: () => old.themeMode,
+              ),
+              themeColor: _asInt(config['themeColor']) ?? old.themeColor,
+              fontSize: _asInt(config['fontSize']) ?? old.fontSize,
             ),
           );
         }
