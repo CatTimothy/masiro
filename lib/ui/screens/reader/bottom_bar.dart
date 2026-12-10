@@ -31,9 +31,17 @@ class BottomBar extends StatelessWidget {
   final ValueChanged<int> onSeek;
   final VoidCallback onChapterListClicked;
 
+  /// 底栏底色（纸张生效时由阅读页传入）。
+  final Color? backgroundColor;
+
+  /// 底栏文字/图标颜色。
+  final Color? foregroundColor;
+
   const BottomBar({
     super.key,
     required this.isVisible,
+    this.backgroundColor,
+    this.foregroundColor,
     this.prevChapterId,
     this.nextChapterId,
     required this.onNavigateTo,
@@ -71,11 +79,13 @@ class BottomBar extends StatelessWidget {
       child: Material(
         // 用不透明 Material 保证滑动过程中不出现任何透明度变化。
         type: MaterialType.canvas,
-        color: colorScheme.surface,
+        color: backgroundColor ?? colorScheme.surface,
         elevation: 0,
         borderRadius: const BorderRadius.vertical(top: Radius.circular(12)),
         clipBehavior: Clip.antiAlias,
-        child: Padding(
+        child: _BarForeground(
+          color: foregroundColor,
+          child: Padding(
         padding: EdgeInsets.only(bottom: bottomPadding),
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -133,6 +143,7 @@ class BottomBar extends StatelessWidget {
             ),
           ],
         ),
+          ),
         ),
       ),
     );
@@ -237,6 +248,30 @@ class _ChapterRow extends StatelessWidget {
         ),
         const SizedBox(width: 12),
       ],
+    );
+  }
+}
+
+
+/// 把底栏文字/图标统一染成指定颜色（纸张黑底白字）。
+class _BarForeground extends StatelessWidget {
+  final Color? color;
+  final Widget child;
+
+  const _BarForeground({required this.color, required this.child});
+
+  @override
+  Widget build(BuildContext context) {
+    final foreground = color;
+    if (foreground == null) {
+      return child;
+    }
+    return IconTheme.merge(
+      data: IconThemeData(color: foreground),
+      child: DefaultTextStyle.merge(
+        style: TextStyle(color: foreground),
+        child: child,
+      ),
     );
   }
 }

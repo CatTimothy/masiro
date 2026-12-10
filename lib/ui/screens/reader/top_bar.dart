@@ -7,12 +7,20 @@ class TopBar extends StatelessWidget {
   final String title;
   final bool isVisible;
 
+  /// 顶栏底色（纸张生效时由阅读页传入）。
+  final Color? backgroundColor;
+
+  /// 顶栏文字/图标颜色。
+  final Color? foregroundColor;
+
   final void Function() onNavigateBack;
 
   const TopBar({
     super.key,
     required this.title,
     required this.isVisible,
+    this.backgroundColor,
+    this.foregroundColor,
     required this.onNavigateBack,
   });
 
@@ -28,7 +36,9 @@ class TopBar extends StatelessWidget {
       child: AppBar(
         // 内容滚到底部时不要变深（Material 3 的 scrolledUnderElevation 会加深背景）。
         scrolledUnderElevation: 0,
-        backgroundColor: Theme.of(context).colorScheme.surface,
+        backgroundColor:
+            backgroundColor ?? Theme.of(context).colorScheme.surface,
+        foregroundColor: foregroundColor,
         surfaceTintColor: Colors.transparent,
         leading: IconButton(
           onPressed: onNavigateBack,

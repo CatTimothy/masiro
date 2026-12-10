@@ -143,6 +143,28 @@ class ReaderPaper {
 
   bool get hasBackground => mode != ReaderPaperMode.theme;
 
+  /// 顶栏/底栏底色：羊皮纸和自定义图片用黑色，纯色跟随纸张底色。
+  Color barColor(BuildContext context) {
+    if (!hasBackground) {
+      return Theme.of(context).colorScheme.surface;
+    }
+    if (mode == ReaderPaperMode.color) {
+      return surfaceColor(context);
+    }
+    return const Color(0xFF000000);
+  }
+
+  /// 顶栏/底栏文字与图标颜色。
+  Color barForeground(BuildContext context) {
+    if (!hasBackground) {
+      return Theme.of(context).colorScheme.onSurface;
+    }
+    if (mode == ReaderPaperMode.color) {
+      return effectiveTextColor(context);
+    }
+    return const Color(0xFFFFFFFF);
+  }
+
   /// 是否使用深色纸张：手动开了深色，或应用处于夜间模式。
   bool useDark(BuildContext context) =>
       dark || Theme.of(context).brightness == Brightness.dark;
@@ -297,5 +319,23 @@ class ReaderBackground extends StatelessWidget {
 
     child = RepaintBoundary(child: SizedBox.expand(child: child));
     return fill ? Positioned.fill(child: child) : child;
+  }
+}
+
+
+/// 一条与阅读背景一致的「纸带」：
+/// 纯色 → 纯色；内置纸张/自定义图片 → 同一张背景图（按条带尺寸铺满）。
+/// 用于创建/更新时间栏和底部章节信息栏，避免出现白条或文字重叠。
+class PaperBand extends StatelessWidget {
+  final ReaderPaper paper;
+
+  const PaperBand({super.key, required this.paper});
+
+  @override
+  Widget build(BuildContext context) {
+    if (!paper.hasBackground) {
+      return ColoredBox(color: paper.surfaceColor(context));
+    }
+    return ReaderBackground(paper: paper, fill: false);
   }
 }

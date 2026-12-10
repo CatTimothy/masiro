@@ -58,6 +58,9 @@ class _ReaderScreenState extends State<ReaderScreen> {
   /// 阅读页纸张（背景色/背景图），来自本地设置。
   ReaderPaper _paper = ReaderPaper.load();
 
+  /// 顶栏/底栏当前是否可见（外层状态栏色带用）。
+  bool _hudVisible = false;
+
   /// 保存纸张设置并立即刷新阅读页。
   void _updatePaper(ReaderPaper paper) {
     setState(() => _paper = paper);
@@ -256,10 +259,40 @@ class _ReaderScreenState extends State<ReaderScreen> {
       child: Scaffold(
         // 明确底色，避免任何“透出下层”的视觉；有纸张时用纸张底色。
         backgroundColor: theme.scaffoldBackgroundColor,
-        body: Stack(
+        body: Builder(
+        builder: (context) {
+          final barColor = _paper.barColor(context);
+          final statusBarLight = barColor.computeLuminance() < 0.5;
+          final showBarStrip = _hudVisible && _paper.hasBackground;
+          return AnnotatedRegion<SystemUiOverlayStyle>(
+            value: SystemUiOverlayStyle(
+              statusBarColor: Colors.transparent,
+              statusBarIconBrightness: statusBarLight
+                  ? Brightness.light
+                  : Brightness.dark,
+              statusBarBrightness: statusBarLight
+                  ? Brightness.dark
+                  : Brightness.light,
+              systemNavigationBarColor: showBarStrip
+                  ? barColor
+                  : Colors.transparent,
+              systemNavigationBarIconBrightness: statusBarLight
+                  ? Brightness.light
+                  : Brightness.dark,
+            ),
+            child: Stack(
           children: [
             // 纸张背景铺满整屏（含状态栏/导航栏区域）
             ReaderBackground(paper: _paper),
+            // 呼出顶栏时，状态栏区域与顶栏同色（黑底白字）
+            if (showBarStrip)
+              Positioned(
+                top: 0,
+                left: 0,
+                right: 0,
+                height: MediaQuery.paddingOf(context).top,
+                child: ColoredBox(color: barColor),
+              ),
             SafeArea(
               child: PopScope(
                 canPop: false,
@@ -295,10 +328,11 @@ class _ReaderScreenState extends State<ReaderScreen> {
             ),
           ],
         ),
+          );
+        },
       ),
     );
   }
-
 
   /// 阅读设置面板。
   ///
@@ -395,6 +429,7 @@ class _ReaderScreenState extends State<ReaderScreen> {
     final chapterDetail = state.chapterDetail;
     final isHudVisible = state.isHudVisible;
 
+    _hudVisible = isHudVisible;
     _applyVolumeKeys(state.readerSettings.volumeKeysPageTurn);
     final volumes = chapterDetail.volumes;
     final chapterId = chapterDetail.chapterId;
@@ -428,6 +463,12 @@ class _ReaderScreenState extends State<ReaderScreen> {
         TopBar(
           title: chapterDetail.title,
           isVisible: isHudVisible,
+          backgroundColor: _paper.hasBackground
+              ? _paper.barColor(context)
+              : null,
+          foregroundColor: _paper.hasBackground
+              ? _paper.barForeground(context)
+              : null,
           onNavigateBack: () => _backToPrevScreen(context),
         ),
         // 上下滚动模式：右侧中部进度条，随顶栏底栏一起出现。
@@ -460,27 +501,35 @@ class _ReaderScreenState extends State<ReaderScreen> {
             left: 0,
             right: 0,
             bottom: 0,
-            child: Container(
-              color: _paper.hasBackground
-                  ? Colors.transparent
-                  : Theme.of(context).colorScheme.surface,
-              padding: EdgeInsets.only(
-                left: 16,
-                right: 16,
-                top: 6,
-                bottom: MediaQuery.of(context).padding.bottom + 6,
-              ),
-              child: _BottomInfoRow(
-            chapterTitle: chapterDetail.title,
-            current: _pageIndex,
-            total: _pageCount,
-                showPageNumbers:
-                    state.readerSettings.direction.isHorizontal,
-              ),
+            child: Stack(
+              children: [
+                Positioned.fill(child: PaperBand(paper: _paper)),
+                Padding(
+                  padding: EdgeInsets.only(
+                    left: 16,
+                    right: 16,
+                    top: 6,
+                    bottom: MediaQuery.of(context).padding.bottom + 6,
+                  ),
+                  child: _BottomInfoRow(
+                    chapterTitle: chapterDetail.title,
+                    current: _pageIndex,
+                    total: _pageCount,
+                    showPageNumbers:
+                        state.readerSettings.direction.isHorizontal,
+                  ),
+                ),
+              ],
             ),
           ),
         BottomBar(
           isVisible: isHudVisible,
+          backgroundColor: _paper.hasBackground
+              ? _paper.barColor(context)
+              : null,
+          foregroundColor: _paper.hasBackground
+              ? _paper.barForeground(context)
+              : null,
           prevChapterId: prevChapter?.id,
           nextChapterId: nextChapter?.id,
           onNavigateTo: (targetId) {
@@ -789,25 +838,26 @@ class _ReaderScreenState extends State<ReaderScreen> {
             right: 0,
             child: IgnorePointer(
               // 给时间和正文之间垫一层底色，滚动时文字不会和时间叠在一起。
-              child: Container(
-                color: _paper.hasBackground
-                    ? Colors.transparent
-                    : Theme.of(context).scaffoldBackgroundColor,
-                // 只垫在时间文字附近：下方留白收到最小，给注音让位
-                padding: const EdgeInsets.only(top: 4, bottom: 1),
-                child: Text(
-                  metaText,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  textAlign: TextAlign.center,
-                  style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                        fontSize: 11,
-                        color: Theme.of(context)
-                            .colorScheme
-                            .onSurface
-                            .withValues(alpha: 0.55),
-                      ),
-                ),
+              child: Stack(
+                children: [
+                  Positioned.fill(child: PaperBand(paper: _paper)),
+                  Padding(
+                    // 只垫在时间文字附近：下方留白收到最小，给注音让位
+                    padding: const EdgeInsets.only(top: 4, bottom: 1),
+                    child: Text(
+                      metaText,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      textAlign: TextAlign.center,
+                      style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                            fontSize: 11,
+                            color: _paper
+                                .effectiveTextColor(context)
+                                .withValues(alpha: 0.55),
+                          ),
+                    ),
+                  ),
+                ],
               ),
             ),
           ),
