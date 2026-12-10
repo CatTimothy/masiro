@@ -259,7 +259,19 @@ class PreferencesRepository {
           return [for (final item in decoded) '$item'];
         }
       } catch (_) {
-        // 不是 JSON：当成分隔字符串
+        // 不是合法 JSON（例如备份里是 List.toString() 的 "[a, b]"）：
+        // 去掉方括号后按逗号拆开。
+        if (raw.startsWith('[') && raw.endsWith(']')) {
+          final inner = raw.substring(1, raw.length - 1).trim();
+          if (inner.isEmpty) {
+            return const [];
+          }
+          return [
+            for (final item in inner.split(','))
+              if (item.trim().isNotEmpty)
+                item.trim().replaceAll('"', '').replaceAll("'", ''),
+          ];
+        }
       }
       return [for (final item in raw.split('||')) if (item.isNotEmpty) item];
     }

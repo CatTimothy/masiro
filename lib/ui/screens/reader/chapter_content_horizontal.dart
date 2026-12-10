@@ -72,6 +72,11 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal> {
   /// 重排后仍落在包含它的那一页，避免整页内容往后跳。
   ReadPosition? _pendingAnchor;
 
+  /// 当前页「居中排版用的锚点」。在用户翻页前，方向切换要复用它，
+  /// 否则每次切回左右都会把页面首行当锚点，内容一轮轮往前漂。
+  ReadPosition? _pageCenterAnchor;
+  int? _pageCenterAnchorIndex;
+
   /// 上次排版时的「显示原文空白」开关（变化时重新分页）。
   bool? _lastShowBlank;
   DateTime? _lastBoundaryAt;
@@ -162,6 +167,12 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal> {
     if (_pages.isEmpty || _currentPage >= _pages.length) {
       return null;
     }
+    // 没翻页且在「居中排版」页上：返回排版时用的锚点，
+    // 保证左右↔上下来回切时锚点内容不变。
+    final center = _pageCenterAnchor;
+    if (center != null && _pageCenterAnchorIndex == _currentPage) {
+      return center;
+    }
     return _firstOfPage(_pages[_currentPage]);
   }
 
@@ -212,6 +223,9 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal> {
     if (showDebugTools) {
       _dumpPageFragments();
     }
+    if (_pageCenterAnchor != null) {
+      _pageCenterAnchorIndex = _currentPage;
+    }
     _controller = PageController(initialPage: _currentPage);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       // 旋转/重排后 PageView 可能还停在旧页号，强制对齐到算出来的那一页。
@@ -245,6 +259,11 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal> {
       return;
     }
     _currentPage = index;
+    // 用户翻页了：清理「居中锚点」，之后按页首算位置。
+    if (_pageCenterAnchorIndex != null && _pageCenterAnchorIndex != index) {
+      _pageCenterAnchor = null;
+      _pageCenterAnchorIndex = null;
+    }
     final anchor = _pages[index].anchor;
     getIt<Logger>().i(
       'reader-diag: page changed index=$index/${_pages.length} '
@@ -369,6 +388,8 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal> {
           final anchor = layoutAnchor ??
               (widget.centerOnPosition ? widget.position : null);
           _pendingAnchor = anchor;
+          _pageCenterAnchor = widget.centerOnPosition ? anchor : null;
+          _pageCenterAnchorIndex = null;
           _lastShowBlank = widget.showOriginalBlank;
           _lastSize = size;
           _lastFontSize = widget.fontSize.toDouble();

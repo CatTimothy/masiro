@@ -240,8 +240,11 @@ class BackupService {
     if (value is double) {
       return {'t': 'd', 'v': value};
     }
-    if (value is List<String>) {
-      return {'t': 'l', 'v': value};
+    if (value is List) {
+      return {
+        't': 'l',
+        'v': [for (final item in value) '$item'],
+      };
     }
     return {'t': 's', 'v': '$value'};
   }
