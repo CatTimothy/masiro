@@ -168,7 +168,13 @@ class ReaderPaper {
           ? Colors.white
           : const Color(0xFF1F1F1F);
     }
-    return dark ? const Color(0xFFE8E8E8) : const Color(0xFF1F1F1F);
+    const lightText = Color(0xFFE8E8E8);
+    const darkText = Color(0xFF1F1F1F);
+    if (mode == ReaderPaperMode.color) {
+      // 深色纯色（黑/深灰）也要反色，按亮度判断，而不是只看深色开关
+      return color.computeLuminance() < 0.45 ? lightText : darkText;
+    }
+    return dark ? lightText : darkText;
   }
 
   ReaderPaper copyWith({

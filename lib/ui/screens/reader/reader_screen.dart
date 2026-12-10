@@ -57,6 +57,9 @@ class _ReaderScreenState extends State<ReaderScreen> {
   /// 阅读页纸张（背景色/背景图），来自本地设置。
   ReaderPaper _paper = ReaderPaper.load();
 
+  /// 应用原本的主题（不含纸张覆盖），给设置面板等弹窗用。
+  ThemeData? _baseTheme;
+
   /// 保存纸张设置并立即刷新阅读页。
   void _updatePaper(ReaderPaper paper) {
     setState(() => _paper = paper);
@@ -249,6 +252,8 @@ class _ReaderScreenState extends State<ReaderScreen> {
 
   @override
   Widget build(BuildContext context) {
+    // 记录应用原本的主题：弹窗/底部面板要用它，不能被纸张主题染色
+    _baseTheme = Theme.of(context);
     final theme = _paperTheme(context);
     return Theme(
       data: theme,
@@ -398,7 +403,9 @@ class _ReaderScreenState extends State<ReaderScreen> {
             right: 0,
             bottom: 0,
             child: Container(
-              color: Theme.of(context).colorScheme.surface,
+              color: _paper.hasBackground
+                  ? Colors.transparent
+                  : Theme.of(context).colorScheme.surface,
               padding: EdgeInsets.only(
                 left: 16,
                 right: 16,
@@ -433,7 +440,8 @@ class _ReaderScreenState extends State<ReaderScreen> {
               showDragHandle: true,
               context: context,
               builder: (BuildContext context) {
-                return SettingsSheet(
+                final baseTheme = _baseTheme;
+                final sheet = SettingsSheet(
                   fontSize: fontSize,
                   paper: _paper,
                   onPaperChanged: _updatePaper,
@@ -486,6 +494,9 @@ class _ReaderScreenState extends State<ReaderScreen> {
                     );
                   },
                 );
+                return baseTheme == null
+                    ? sheet
+                    : Theme(data: baseTheme, child: sheet);
               },
             );
           },
@@ -783,7 +794,9 @@ class _ReaderScreenState extends State<ReaderScreen> {
             child: IgnorePointer(
               // 给时间和正文之间垫一层底色，滚动时文字不会和时间叠在一起。
               child: Container(
-                color: Theme.of(context).scaffoldBackgroundColor,
+                color: _paper.hasBackground
+                    ? Colors.transparent
+                    : Theme.of(context).scaffoldBackgroundColor,
                 // 只垫在时间文字附近：下方留白收到最小，给注音让位
                 padding: const EdgeInsets.only(top: 4, bottom: 1),
                 child: Text(
