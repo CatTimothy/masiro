@@ -460,6 +460,32 @@ class _ReaderScreenState extends State<ReaderScreen>
       ),
       child: Stack(
       children: [
+        // 正文只在这里避让状态栏/导航栏；顶栏底栏自己处理安全区
+        SafeArea(
+          child: SizedBox.expand(
+          child: AnimatedSwitcher(
+            duration: const Duration(milliseconds: 260),
+            switchInCurve: Curves.easeOut,
+            switchOutCurve: Curves.easeIn,
+            child: KeyedSubtree(
+            // 章节或阅读方向变化时都做一次淡入淡出，避免硬切。
+            key: ValueKey<String>(
+                '$chapterId-${state.readerSettings.direction.name}',
+              ),
+              child: DefaultTextStyle.merge(
+                style: TextStyle(color: _paper.effectiveTextColor(context)),
+                child: buildReaderContent(
+                  context,
+                  state,
+                  prevChapter?.id,
+                  nextChapter?.id,
+                  isHudVisible: isHudVisible,
+                ),
+              ),
+            ),
+          ),
+        ),
+        ),
         // 创建/更新时间栏：贴在最外层，位置只由真实状态栏高度决定
         if (_chapterMetaText(chapterDetail) != null)
           Positioned(
@@ -491,32 +517,6 @@ class _ReaderScreenState extends State<ReaderScreen>
               ),
             ),
           ),
-        // 正文只在这里避让状态栏/导航栏；顶栏底栏自己处理安全区
-        SafeArea(
-          child: SizedBox.expand(
-          child: AnimatedSwitcher(
-            duration: const Duration(milliseconds: 260),
-            switchInCurve: Curves.easeOut,
-            switchOutCurve: Curves.easeIn,
-            child: KeyedSubtree(
-            // 章节或阅读方向变化时都做一次淡入淡出，避免硬切。
-            key: ValueKey<String>(
-                '$chapterId-${state.readerSettings.direction.name}',
-              ),
-              child: DefaultTextStyle.merge(
-                style: TextStyle(color: _paper.effectiveTextColor(context)),
-                child: buildReaderContent(
-                  context,
-                  state,
-                  prevChapter?.id,
-                  nextChapter?.id,
-                  isHudVisible: isHudVisible,
-                ),
-              ),
-            ),
-          ),
-        ),
-        ),
         TopBar(
           title: chapterDetail.title,
           isVisible: isHudVisible,
