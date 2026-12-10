@@ -5,6 +5,7 @@ import 'package:logger/logger.dart';
 import 'package:masiro/data/repository/model/chapter_detail.dart';
 import 'package:masiro/data/repository/model/read_position.dart';
 import 'package:masiro/di/get_it.dart';
+import 'package:masiro/misc/debug_tools.dart';
 import 'package:masiro/misc/helper.dart';
 import 'package:masiro/misc/platform.dart';
 import 'package:masiro/misc/render.dart';
@@ -679,12 +680,83 @@ class ChapterContentScrollState extends State<ChapterContentScroll> {
     super.dispose();
   }
 
+  /// 调试用：打印内容框左右边界、文本项实际位置、以及每行墨迹宽度。
+  void _logLayoutProbe(Size windowSize, EdgeInsets? padding, TextStyle style) {
+    if (!mounted) {
+      return;
+    }
+    final logger = getIt<Logger>();
+    final contentWidth =
+        windowSize.width - (padding?.left ?? 0) - (padding?.right ?? 0);
+    logger.i(
+      'reader-probe: screenW=${windowSize.width.toStringAsFixed(1)} '
+      'padL=${(padding?.left ?? 0).toStringAsFixed(1)} '
+      'padR=${(padding?.right ?? 0).toStringAsFixed(1)} '
+      'contentW=${contentWidth.toStringAsFixed(1)}',
+    );
+    // 前 3 个文本元素的实际布局矩形
+    var logged = 0;
+    for (final entry in _elementKeys.entries) {
+      if (logged >= 3) {
+        break;
+      }
+      final box = entry.value.currentContext?.findRenderObject();
+      if (box is! RenderBox || !box.hasSize) {
+        continue;
+      }
+      final origin = box.localToGlobal(Offset.zero);
+      logger.i(
+        'reader-probe: element=${entry.key} '
+        'left=${origin.dx.toStringAsFixed(1)} '
+        'width=${box.size.width.toStringAsFixed(1)} '
+        'rightMargin=${(windowSize.width - origin.dx - box.size.width).toStringAsFixed(1)}',
+      );
+      logged++;
+    }
+    // 第一段正文的每行墨迹宽度（TextPainter 复算）
+    for (final element in widget.content.elements) {
+      if (element is! TextContent) {
+        continue;
+      }
+      final painter = TextPainter(
+        text: chapterTextSpan(element, style),
+        textDirection: TextDirection.ltr,
+      )..layout(maxWidth: contentWidth);
+      var maxLine = 0.0;
+      var minLine = double.infinity;
+      final metrics = painter.computeLineMetrics();
+      for (final line in metrics) {
+        if (line.width > maxLine) {
+          maxLine = line.width;
+        }
+        if (line.width < minLine) {
+          minLine = line.width;
+        }
+      }
+      logger.i(
+        'reader-probe: textLines=${metrics.length} '
+        'minLineW=${minLine.toStringAsFixed(1)} '
+        'maxLineW=${maxLine.toStringAsFixed(1)} '
+        'trailingBlank=${(contentWidth - maxLine).toStringAsFixed(1)}',
+      );
+      painter.dispose();
+      break;
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final content = widget.content;
     final padding = widget.padding;
     final elements = content.elements;
     final windowSize = MediaQuery.of(context).size;
+
+    // 调试探针：临时打印左右留白与每行实际宽度，用于定位「左右不对称」
+    if (showDebugTools) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        _logLayoutProbe(windowSize, padding, style);
+      });
+    }
 
     final (initialIndex, initialAlignment) = getScrollListInitialPosition();
 
