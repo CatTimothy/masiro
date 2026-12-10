@@ -15,6 +15,9 @@ class TopBar extends StatelessWidget {
 
   final void Function() onNavigateBack;
 
+  /// 文内搜索（放大镜），null 时不显示。
+  final VoidCallback? onSearch;
+
   const TopBar({
     super.key,
     required this.title,
@@ -22,6 +25,7 @@ class TopBar extends StatelessWidget {
     this.backgroundColor,
     this.foregroundColor,
     required this.onNavigateBack,
+    this.onSearch,
   });
 
   @override
@@ -45,6 +49,14 @@ class TopBar extends StatelessWidget {
           icon: const Icon(Icons.arrow_back_rounded),
         ),
         title: Text(title),
+        actions: [
+          if (onSearch != null)
+            IconButton(
+              tooltip: '文内搜索',
+              onPressed: onSearch,
+              icon: const Icon(Icons.search_rounded),
+            ),
+        ],
       ),
     );
   }

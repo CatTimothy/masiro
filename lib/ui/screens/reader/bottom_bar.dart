@@ -103,7 +103,11 @@ class BottomBar extends StatelessWidget {
             return Theme(
               data: barTheme,
               child: Padding(
-        padding: EdgeInsets.only(bottom: bottomPadding),
+        padding: EdgeInsets.only(
+          bottom: bottomPadding,
+          left: MediaQuery.paddingOf(context).left,
+          right: MediaQuery.paddingOf(context).right,
+        ),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [

@@ -475,6 +475,7 @@ class _ReaderScreenState extends State<ReaderScreen> {
               ? _paper.barForeground(context)
               : null,
           onNavigateBack: () => _backToPrevScreen(context),
+          onSearch: () => _openChapterSearch(context, state),
         ),
         // 上下滚动模式：右侧中部进度条，随顶栏底栏一起出现。
         if (!state.readerSettings.direction.isHorizontal)
@@ -512,8 +513,8 @@ class _ReaderScreenState extends State<ReaderScreen> {
                 Positioned.fill(child: PaperBand(paper: _paper)),
                 Padding(
                   padding: EdgeInsets.only(
-                    left: 16,
-                    right: 16,
+                    left: 16 + MediaQuery.paddingOf(context).left,
+                    right: 16 + MediaQuery.paddingOf(context).right,
                     top: 6,
                     bottom: MediaQuery.of(context).padding.bottom + 6,
                   ),
@@ -568,6 +569,43 @@ class _ReaderScreenState extends State<ReaderScreen> {
       ],
       ),
     );
+  }
+
+
+  /// 悬浮按钮展开后的底色：
+  /// 羊皮纸/图片纸张保持米白；其他配色深色底要比栏亮、浅色底要比栏暗。
+  Color _actionsItemColor(BuildContext context) {
+    final paperMode = _paper.mode;
+    if (paperMode == ReaderPaperMode.builtin ||
+        paperMode == ReaderPaperMode.image) {
+      return const Color(0xFFF5EBDC);
+    }
+    final bar = _paper.hasBackground
+        ? _paper.barColor(context)
+        : Theme.of(context).colorScheme.surface;
+    return bar.computeLuminance() < 0.5
+        ? Color.lerp(bar, Colors.white, 0.24)!
+        : Color.lerp(bar, Colors.black, 0.12)!;
+  }
+
+  Color _actionsItemForegroundColor(BuildContext context) {
+    final color = _actionsItemColor(context);
+    return color.computeLuminance() < 0.5
+        ? const Color(0xFFF5F5F5)
+        : const Color(0xFF1F1F1F);
+  }
+
+  /// 悬浮按钮距底部的距离：底栏（含进度条/信息行）之上。
+  double _actionsBottomOffset(
+    BuildContext context,
+    ReaderScreenLoadedState state,
+  ) {
+    final bottomInset = MediaQuery.paddingOf(context).bottom;
+    final bars =
+        bottomBarHeight +
+        34 +
+        (state.readerSettings.direction.isHorizontal ? 40 : 0);
+    return bottomInset + bars + 14;
   }
 
   /// 读到章节末尾/开头继续翻页时，按设置切到下一章/上一章。
@@ -837,15 +875,22 @@ class _ReaderScreenState extends State<ReaderScreen> {
       children: [
         Positioned.fill(child: body),
         if (state.readerSettings.showChapterActions && paymentDetail == null)
-          Positioned.fill(
-            child: ChapterActionsButton(
-              onSearch: () => _openChapterSearch(context, state),
-              likeCount: _likeStates[chapterDetail.chapterId]?.count ??
-                  chapterDetail.likeCount,
-              onLike: () => _toggleLike(context, chapterDetail),
-              onShare: () => _shareChapter(context, chapterDetail),
-              onReward: () => _rewardChapter(context, chapterDetail),
-            ),
+          ChapterActionsButton(
+            visible: isHudVisible,
+            likeCount: _likeStates[chapterDetail.chapterId]?.count ??
+                chapterDetail.likeCount,
+            onLike: () => _toggleLike(context, chapterDetail),
+            onShare: () => _shareChapter(context, chapterDetail),
+            onReward: () => _rewardChapter(context, chapterDetail),
+            barColor: _paper.hasBackground
+                ? _paper.barColor(context)
+                : Theme.of(context).colorScheme.surface,
+            foregroundColor: _paper.hasBackground
+                ? _paper.barForeground(context)
+                : Theme.of(context).colorScheme.onSurface,
+            itemColor: _actionsItemColor(context),
+            itemForegroundColor: _actionsItemForegroundColor(context),
+            bottomOffset: _actionsBottomOffset(context, state),
           ),
       ],
     );
