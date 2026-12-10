@@ -61,19 +61,6 @@ class _ReaderScreenState extends State<ReaderScreen>
   bool _rotating = false;
   Timer? _rotateTimer;
 
-  @override
-  void initState() {
-    super.initState();
-    WidgetsBinding.instance.addObserver(this);
-  }
-
-  @override
-  void dispose() {
-    WidgetsBinding.instance.removeObserver(this);
-    _rotateTimer?.cancel();
-    super.dispose();
-  }
-
   Size? _lastMetricsSize;
 
   @override
@@ -207,6 +194,7 @@ class _ReaderScreenState extends State<ReaderScreen>
   void initState() {
     super.initState();
     HardwareKeyboard.instance.addHandler(_onHardwareKey);
+    WidgetsBinding.instance.addObserver(this);
   }
 
   /// 硬件/系统音量键兜底：部分平台会把音量键转成逻辑键交给 Flutter。
@@ -245,6 +233,8 @@ class _ReaderScreenState extends State<ReaderScreen>
   void dispose() {
     HardwareKeyboard.instance.removeHandler(_onHardwareKey);
     VolumeKeys.detach();
+    WidgetsBinding.instance.removeObserver(this);
+    _rotateTimer?.cancel();
     super.dispose();
   }
 
