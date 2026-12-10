@@ -238,7 +238,15 @@ class ChapterContentScrollState extends State<ChapterContentScroll> {
   }
 
   /// 当前视口「顶部」对应的位置（方向切换时用它当锚点，避免用中间位置造成偏移）。
+  /// 刚按外部位置对齐过、用户还没手动滚动时记录的位置。
+  /// 方向切换优先用它，避免被「可见项测量」的误差带偏。
+  ReadPosition? _anchorOverride;
+
   ReadPosition? topVisiblePosition() {
+    final override = _anchorOverride;
+    if (override != null) {
+      return override;
+    }
     // 鸿蒙：普通 ListView，按像素反推顶部位置。
     if (isOhos) {
       if (!mounted || !listController.hasClients) {
@@ -612,6 +620,7 @@ class ChapterContentScrollState extends State<ChapterContentScroll> {
     // 切换阅读方向时外层会用同一把 GlobalKey 复用本 State，
     // 必须按新位置重建滚动控制，否则会沿用上一次的位置。
     if (oldWidget.restoreToken != widget.restoreToken) {
+      _anchorOverride = widget.position;
       _lastEmittedProgress = -1;
       _lastReportedIndex = -1;
       _lastReportedChar = null;
@@ -640,6 +649,7 @@ class ChapterContentScrollState extends State<ChapterContentScroll> {
           }
           final (index, alignment) =
               _positionToScrollItemIndexAndAlignment(widget.position);
+          _anchorOverride = widget.position;
           itemScrollController.jumpTo(index: index, alignment: alignment);
           getIt<Logger>().i(
             'reader-diag: positioned list re-init index=$index '
@@ -754,18 +764,26 @@ class ChapterContentScrollState extends State<ChapterContentScroll> {
       );
     }
 
-    return ScrollablePositionedList.builder(
-      initialScrollIndex: initialIndex,
-      initialAlignment: initialAlignment,
-      itemScrollController: itemScrollController,
-      itemPositionsListener: itemPositionsListener,
-      padding: EdgeInsets.only(
-        top: padding?.top ?? 0,
-        bottom: padding?.bottom ?? 0,
+    return NotificationListener<UserScrollNotification>(
+      onNotification: (notification) {
+        if (notification.direction != ScrollDirection.idle) {
+          _anchorOverride = null;
+        }
+        return false;
+      },
+      child: ScrollablePositionedList.builder(
+        initialScrollIndex: initialIndex,
+        initialAlignment: initialAlignment,
+        itemScrollController: itemScrollController,
+        itemPositionsListener: itemPositionsListener,
+        padding: EdgeInsets.only(
+          top: padding?.top ?? 0,
+          bottom: padding?.bottom ?? 0,
+        ),
+        itemCount: elements.length,
+        itemBuilder: (BuildContext context, int index) =>
+            _buildElement(context, index, windowSize),
       ),
-      itemCount: elements.length,
-      itemBuilder: (BuildContext context, int index) =>
-          _buildElement(context, index, windowSize),
     );
   }
 
