@@ -151,8 +151,8 @@ class ReaderPaper {
       case ReaderPaperMode.color:
         return dark ? const Color(0xFF1E1E1E) : color;
       case ReaderPaperMode.builtin:
-        final builtin = builtinPaperById(builtin) ?? builtinPapers.first;
-        return dark ? const Color(0xFF1E1E1E) : builtin.baseColor;
+        final builtinPaper = builtinPaperById(builtin) ?? builtinPapers.first;
+        return dark ? const Color(0xFF1E1E1E) : builtinPaper.baseColor;
       case ReaderPaperMode.image:
         return dark ? const Color(0xFF1E1E1E) : const Color(0xFFF3DDB3);
     }

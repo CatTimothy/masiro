@@ -247,6 +247,7 @@ class _ReaderScreenState extends State<ReaderScreen> {
     );
   }
 
+  @override
   Widget build(BuildContext context) {
     final theme = _paperTheme(context);
     return Theme(
