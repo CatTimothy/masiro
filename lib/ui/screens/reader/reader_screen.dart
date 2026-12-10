@@ -416,12 +416,14 @@ class _ReaderScreenState extends State<ReaderScreen> {
             left: 0,
             right: 0,
             child: IgnorePointer(
-              child: Container(
-                color: _paper.hasBackground
-                    ? _paper.surfaceColor(context)
-                    : Theme.of(context).scaffoldBackgroundColor,
-                padding: const EdgeInsets.only(top: 4, bottom: 1),
-                child: Text(
+              // 用与阅读背景一致的纸张（纯色/羊皮纸/自定义图片），而不是纯底色
+              child: Stack(
+                fit: StackFit.passthrough,
+                children: [
+                  Positioned.fill(child: PaperBand(paper: _paper)),
+                  Padding(
+                    padding: const EdgeInsets.only(top: 4, bottom: 1),
+                    child: Text(
                   _chapterMetaText(chapterDetail)!,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
@@ -432,7 +434,9 @@ class _ReaderScreenState extends State<ReaderScreen> {
                             .effectiveTextColor(context)
                             .withValues(alpha: 0.55),
                       ),
-                ),
+                    ),
+                  ),
+                ],
               ),
             ),
           ),
@@ -502,23 +506,26 @@ class _ReaderScreenState extends State<ReaderScreen> {
             left: 0,
             right: 0,
             bottom: 0,
-            child: Container(
-              color: _paper.hasBackground
-                  ? _paper.surfaceColor(context)
-                  : Theme.of(context).colorScheme.surface,
-              padding: EdgeInsets.only(
-                left: 16,
-                right: 16,
-                top: 6,
-                bottom: MediaQuery.of(context).padding.bottom + 6,
-              ),
-              child: _BottomInfoRow(
+            child: Stack(
+              fit: StackFit.passthrough,
+              children: [
+                Positioned.fill(child: PaperBand(paper: _paper)),
+                Padding(
+                  padding: EdgeInsets.only(
+                    left: 16,
+                    right: 16,
+                    top: 6,
+                    bottom: MediaQuery.of(context).padding.bottom + 6,
+                  ),
+                  child: _BottomInfoRow(
                 chapterTitle: chapterDetail.title,
                 current: _pageIndex,
                 total: _pageCount,
-                showPageNumbers:
-                    state.readerSettings.direction.isHorizontal,
-              ),
+                    showPageNumbers:
+                        state.readerSettings.direction.isHorizontal,
+                  ),
+                ),
+              ],
             ),
           ),
         BottomBar(
