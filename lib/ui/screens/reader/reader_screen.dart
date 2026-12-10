@@ -904,290 +904,28 @@ class _ReaderScreenState extends State<ReaderScreen> {
     ReaderScreenLoadedState state,
   ) async {
     final content = state.chapterDetail.content;
-    final hits = await showModalBottomSheet<
+    final rootContext =
+        Navigator.of(context, rootNavigator: true).overlay?.context ?? context;
+    final hit = await showModalBottomSheet<
         ({int elementIndex, int charIndex, String snippet})>(
-      context: context,
+      context: rootContext,
       isScrollControlled: true,
-      builder: (sheetContext) {
-        final controller = TextEditingController();
-        var results = <({int elementIndex, int charIndex, String snippet})>[];
-        return StatefulBuilder(
-          builder: (context, setSheetState) {
-            void search(String raw) {
-              final keyword = raw.trim();
-              final next = <({int elementIndex, int charIndex, String snippet})>[];
-              if (keyword.isNotEmpty) {
-                final lower = keyword.toLowerCase();
-                for (var i = 0; i < content.elements.length; i++) {
-                  final element = content.elements[i];
-                  if (element is! TextContent) {
-                    continue;
-                  }
-                  final text = element.text;
-                  final haystack = text.toLowerCase();
-                  var from = 0;
-                  while (next.length < 200) {
-                    final index = haystack.indexOf(lower, from);
-                    if (index < 0) {
-                      break;
-                    }
-                    final start = (index - 12).clamp(0, text.length);
-                    final end =
-                        (index + keyword.length + 12).clamp(0, text.length);
-                    final hit = (
-                      elementIndex: i,
-                      charIndex: index,
-                      snippet:
-                          text.substring(start, end).replaceAll('\n', ' '),
-                    );
-                    next.add(hit);
-                    from = index + keyword.length;
-                  }
-                }
-              }
-              setSheetState(() => results = next);
-            }
-
-            return Padding(
-              padding: EdgeInsets.only(
-                bottom: MediaQuery.viewInsetsOf(context).bottom,
-              ),
-              child: SizedBox(
-                height: MediaQuery.sizeOf(context).height * 0.6,
-                child: Column(
-                  children: [
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
-                      child: TextField(
-                        controller: controller,
-                        autofocus: true,
-                        decoration: const InputDecoration(
-                          prefixIcon: Icon(Icons.search_rounded),
-                          hintText: '文内搜索',
-                          border: OutlineInputBorder(),
-                          isDense: true,
-                        ),
-                        onChanged: search,
-                      ),
-                    ),
-                    Expanded(
-                      child: results.isEmpty
-                          ? Center(
-                              child: Text(
-                                controller.text.isEmpty
-                                    ? '输入关键词搜索本章'
-                                    : '没有找到匹配内容',
-                              ),
-                            )
-                          : ListView.separated(
-                              itemCount: results.length,
-                              separatorBuilder: (_, __) =>
-                                  const Divider(height: 1),
-                              itemBuilder: (context, index) {
-                                final hit = results[index];
-                                return ListTile(
-                                  dense: true,
-                                  title: Text(
-                                    hit.snippet,
-                                    maxLines: 2,
-                                    overflow: TextOverflow.ellipsis,
-                                  ),
-                                  onTap: () => Navigator.of(sheetContext)
-                                      .pop(hit),
-                                );
-                              },
-                            ),
-                    ),
-                  ],
-                ),
-              ),
-            );
-          },
-        );
-      },
+      builder: (sheetContext) => ChapterSearchSheet(content: content),
     );
-    if (hits == null || !context.mounted) {
+    if (hit == null || !context.mounted) {
       return;
     }
     _jumpToReadPosition(
       context,
       ReadPosition(
-        elementIndex: hits.elementIndex,
+        elementIndex: hit.elementIndex,
         elementTopOffset: 0,
-        elementCharacterIndex: hits.charIndex,
-        articleCharacterIndex: hits.charIndex,
+        elementCharacterIndex: hit.charIndex,
+        articleCharacterIndex: hit.charIndex,
       ),
     );
   }
 
-  /// 跳到指定位置（重新对齐当前阅读模式）。
-  void _jumpToReadPosition(BuildContext context, ReadPosition position) {
-    final bloc = context.read<ReaderScreenBloc>();
-    setState(() {
-      _lastPosition = position;
-      _restoreToken++;
-    });
-    bloc.add(ReaderScreenPositionChanged(position: position));
-  }
-
-  /// 标题与正文之间的「创建 / 更新」时间，两者必须在一行里显示。
-  String? _chapterMetaText(ChapterDetail detail) {
-    final created = detail.createdAt;
-    final updated = detail.updatedAt;
-    if (created == null && updated == null) {
-      return null;
-    }
-    final parts = <String>[];
-    if (created != null) {
-      parts.add('创建 $created');
-    }
-    if (updated != null) {
-      parts.add('更新 $updated');
-    }
-    return parts.join('   ');
-  }
-
-  /// 点赞 / 打赏都走站内页面：在 WebView 里点一下对应按钮，
-  /// 复用站点自己的登录态和接口。
-  void _openChapterAction(
-    BuildContext context,
-    ChapterDetail detail,
-    String action,
-  ) {
-    final url = 'https://masiro.me/admin/novelReading?cid=${detail.chapterId}';
-    final selector =
-        action == 'like' ? '.do-thumbs-up2' : '.btn-heart';
-    final script = _chapterActionScript(selector, action);
-    context.push(
-      RoutePath.webView,
-      extra: {
-        'url': url,
-        'title': action == 'like' ? '点赞' : '打赏',
-        'script': script,
-        'channel': 'MasiroDiag',
-        'popAfterScript': action == 'like',
-      },
-    );
-  }
-
-  /// 点赞 / 取消点赞。
-  ///
-  /// 站点章节页不反映「是否已点赞」（页面始终是 do-thumbs-up2），
-  /// 所以状态本地记录；数字直接用接口返回的 `num`（站点实时值）。
-  Future<void> _toggleLike(BuildContext context, ChapterDetail detail) async {
-    final chapterId = detail.chapterId;
-    final repository = getIt<MasiroRepository>();
-    final prefs = PreferencesRepository();
-    final known = _likeStates[chapterId];
-    final wasLiked = known?.liked ?? prefs.isChapterLiked(chapterId);
-    final baseCount = known?.count ?? detail.likeCount;
-
-    final result = await repository.setChapterThumbUp(
-      chapterId,
-      up: !wasLiked,
-      csrfToken: detail.csrfToken,
-    );
-    if (!context.mounted) {
-      return;
-    }
-
-    if (!result.ok && !result.alreadyDone) {
-      // 真的失败（网络/登录）：本地状态保持不变
-      (result.msg ?? '点赞失败，请检查登录状态或网络').toast();
-      return;
-    }
-    if (result.alreadyDone) {
-      // 站点认为「已经是目标状态」：说明之前就点过（老版本留下的记录），
-      // 直接把状态对齐，不再报错——第一次点击也算成功。
-      await prefs.setChapterLiked(chapterId, !wasLiked);
-      if (!context.mounted) {
-        return;
-      }
-      setState(() {
-        _likeStates[chapterId] = (
-          count: result.num ?? baseCount,
-          liked: !wasLiked,
-        );
-      });
-      (wasLiked ? '已取消点赞' : '已点赞').toast();
-      return;
-    }
-
-    await prefs.setChapterLiked(chapterId, !wasLiked);
-    if (!context.mounted) {
-      return;
-    }
-    setState(() {
-      _likeStates[chapterId] = (
-        count: result.num ?? baseCount,
-        liked: !wasLiked,
-      );
-    });
-    (wasLiked ? '已取消点赞' : '已点赞').toast();
-  }
-
-  /// 站内操作的注入脚本：记录网络请求、等元素出现后点击、回报结果。
-  String _chapterActionScript(String selector, String action) {
-    return '''
-(function () {
-  try {
-    if (!window.__masiroHooked) {
-      window.__masiroHooked = true;
-      function log(s) { try { MasiroDiag.postMessage(s); } catch (e) {} }
-      var of = window.fetch;
-      if (of) {
-        window.fetch = function (input, init) {
-          try {
-            log('fetch ' + (init && init.method || 'GET') + ' ' +
-                (typeof input === 'string' ? input : (input && input.url)));
-            if (init && init.body) log('fetch-body ' + init.body);
-          } catch (e) {}
-          return of.apply(this, arguments);
-        };
-      }
-      var oo = XMLHttpRequest.prototype.open;
-      XMLHttpRequest.prototype.open = function (method, url) {
-        try { log('xhr ' + method + ' ' + url); } catch (e) {}
-        return oo.apply(this, arguments);
-      };
-      var oh = XMLHttpRequest.prototype.setRequestHeader;
-      XMLHttpRequest.prototype.setRequestHeader = function (name, value) {
-        try { log('xhr-header ' + name + ': ' + value); } catch (e) {}
-        return oh.apply(this, arguments);
-      };
-      var os = XMLHttpRequest.prototype.send;
-      XMLHttpRequest.prototype.send = function (body) {
-        try { if (body) log('xhr-body ' + body); } catch (e) {}
-        return os.apply(this, arguments);
-      };
-      log('hook-installed');
-    }
-    var tries = 0;
-    var timer = setInterval(function () {
-      tries++;
-      var el = document.querySelector('$selector');
-      if (el) {
-        clearInterval(timer);
-        try { MasiroDiag.postMessage('click $action'); } catch (e) {}
-        el.click();
-        setTimeout(function () {
-          try {
-            var n = document.querySelector('#likeShare .thumbs-up span');
-            MasiroDiag.postMessage('after $action count=' +
-                (n ? n.textContent.trim() : '?'));
-          } catch (e) {}
-        }, 3000);
-      } else if (tries > 40) {
-        clearInterval(timer);
-        try { MasiroDiag.postMessage('missing $selector'); } catch (e) {}
-      }
-    }, 500);
-  } catch (e) { try { MasiroDiag.postMessage('error ' + e); } catch (err) {} }
-})();
-''';
-  }
-
-  /// 打赏：弹出与网页一致的税率表 + 金额输入，成功后提示站点返回的消息。
   Future<void> _rewardChapter(
     BuildContext context,
     ChapterDetail detail,
@@ -1198,8 +936,12 @@ class _ReaderScreenState extends State<ReaderScreen> {
       _openChapterAction(context, detail, 'reward');
       return;
     }
+    // 用根 navigator 的 context：避免弹窗继承阅读页的纸张主题
+    // （否则输入框会变成纸张底色，看不清）
+    final dialogContext =
+        Navigator.of(context, rootNavigator: true).overlay?.context ?? context;
     final cost = await showDialog<int>(
-      context: context,
+      context: dialogContext,
       builder: (_) => const RewardDialog(),
     );
     if (cost == null || !context.mounted) {
@@ -1524,6 +1266,119 @@ class _ReaderSettingsPanelState extends State<_ReaderSettingsPanel> {
         ),
         SizedBox(height: widget.bottomInset + 8),
       ],
+    );
+  }
+}
+
+/// 文内搜索面板。
+///
+/// 单独做成 StatefulWidget：TextEditingController 与结果列表在面板生命周期内
+/// 只创建一次。之前写在 showModalBottomSheet 的 builder 里，键盘弹出/收起
+/// 触发重建时会把 controller 重建，导致输入的文字和结果被清空、收起也很卡。
+class ChapterSearchSheet extends StatefulWidget {
+  final ChapterContent content;
+
+  const ChapterSearchSheet({super.key, required this.content});
+
+  @override
+  State<ChapterSearchSheet> createState() => _ChapterSearchSheetState();
+}
+
+class _ChapterSearchSheetState extends State<ChapterSearchSheet> {
+  final TextEditingController _controller = TextEditingController();
+  var _results = <({int elementIndex, int charIndex, String snippet})>[];
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  void _search(String raw) {
+    final keyword = raw.trim();
+    final next = <({int elementIndex, int charIndex, String snippet})>[];
+    if (keyword.isNotEmpty) {
+      final lower = keyword.toLowerCase();
+      final elements = widget.content.elements;
+      for (var i = 0; i < elements.length; i++) {
+        final element = elements[i];
+        if (element is! TextContent) {
+          continue;
+        }
+        final text = element.text;
+        final haystack = text.toLowerCase();
+        var from = 0;
+        while (next.length < 200) {
+          final index = haystack.indexOf(lower, from);
+          if (index < 0) {
+            break;
+          }
+          final start = (index - 12).clamp(0, text.length);
+          final end = (index + keyword.length + 12).clamp(0, text.length);
+          next.add((
+            elementIndex: i,
+            charIndex: index,
+            snippet: text.substring(start, end).replaceAll('\n', ' '),
+          ));
+          from = index + keyword.length;
+        }
+      }
+    }
+    setState(() => _results = next);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final viewInsets = MediaQuery.viewInsetsOf(context).bottom;
+    return Padding(
+      padding: EdgeInsets.only(bottom: viewInsets),
+      child: SizedBox(
+        height: MediaQuery.sizeOf(context).height * 0.6,
+        child: Column(
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+              child: TextField(
+                controller: _controller,
+                autofocus: true,
+                textInputAction: TextInputAction.search,
+                onChanged: _search,
+                onSubmitted: _search,
+                decoration: const InputDecoration(
+                  prefixIcon: Icon(Icons.search_rounded),
+                  hintText: '文内搜索',
+                  border: OutlineInputBorder(),
+                  isDense: true,
+                ),
+              ),
+            ),
+            Expanded(
+              child: _results.isEmpty
+                  ? Center(
+                      child: Text(
+                        _controller.text.isEmpty ? '输入关键词搜索本章' : '没有找到匹配内容',
+                      ),
+                    )
+                  : ListView.separated(
+                      itemCount: _results.length,
+                      separatorBuilder: (_, __) => const Divider(height: 1),
+                      itemBuilder: (context, index) {
+                        final hit = _results[index];
+                        return ListTile(
+                          dense: true,
+                          title: Text(
+                            hit.snippet,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                          onTap: () => Navigator.of(context).pop(hit),
+                        );
+                      },
+                    ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }
