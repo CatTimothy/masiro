@@ -50,9 +50,6 @@ class _ChapterActionsButtonState extends State<ChapterActionsButton> {
   static const double _buttonSize = 48;
   static const double _gap = 12;
 
-  /// 展开的三个功能与主按钮之间留出的空隙。
-  static const double _buttonGap = 22;
-
   bool _expanded = false;
 
   @override
@@ -66,7 +63,7 @@ class _ChapterActionsButtonState extends State<ChapterActionsButton> {
   @override
   Widget build(BuildContext context) {
     final rightInset = MediaQuery.paddingOf(context).right;
-    final width = _buttonSize;
+    const width = _buttonSize;
     final children = <Widget>[
       for (final item in [
         (Icons.thumb_up_alt_rounded, widget.likeCount?.toString(), widget.onLike),
@@ -173,7 +170,7 @@ class _ItemButton extends StatelessWidget {
               Icon(icon, size: 20, color: foreground),
               if (label != null)
                 Text(
-                  label,
+                  label!,
                   maxLines: 1,
                   overflow: TextOverflow.fade,
                   softWrap: false,

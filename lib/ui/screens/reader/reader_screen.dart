@@ -459,6 +459,7 @@ class _ReaderScreenState extends State<ReaderScreen> {
                   state,
                   prevChapter?.id,
                   nextChapter?.id,
+                  isHudVisible: isHudVisible,
                 ),
               ),
             ),
@@ -652,8 +653,9 @@ class _ReaderScreenState extends State<ReaderScreen> {
     BuildContext context,
     ReaderScreenLoadedState state,
     int? prevChapterId,
-    int? nextChapterId,
-  ) {
+    int? nextChapterId, {
+    required bool isHudVisible,
+  }) {
     final bloc = context.read<ReaderScreenBloc>();
     final chapterDetail = state.chapterDetail;
     final readerContent = _preparedContent(
