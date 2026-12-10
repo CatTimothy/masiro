@@ -15,6 +15,7 @@ import 'package:masiro/misc/router.dart';
 import 'package:masiro/misc/toast.dart';
 import 'package:masiro/misc/url.dart';
 import 'package:masiro/misc/webview_cookies.dart';
+import 'package:masiro/ui/screens/settings/backup_import_dialog.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 import 'package:webview_flutter/webview_flutter.dart';
@@ -56,6 +57,20 @@ class _MobilePhoneLoginState extends State<MobilePhoneLogin> {
     _showLoginTip();
   }
 
+  /// 没登录成功时也能直接导入一份备份（账号会写进本地库）。
+  Future<void> _importBackup(BuildContext context) async {
+    final ok = await showBackupImportDialog(context);
+    if (!ok || !context.mounted) {
+      return;
+    }
+    // 导入成功后回到上一页，让主页重新读取账号
+    if (context.canPop()) {
+      context.pop();
+    } else {
+      context.go(RoutePath.home);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final localizations = context.localizations();
@@ -93,6 +108,11 @@ class _MobilePhoneLoginState extends State<MobilePhoneLogin> {
               icon: const Icon(Icons.download_rounded),
               onPressed: _exportDebugLog,
             ),
+          IconButton(
+            tooltip: localizations.backupImport,
+            icon: const Icon(Icons.settings_backup_restore_rounded),
+            onPressed: () => _importBackup(context),
+          ),
           IconButton(
             icon: const Icon(Icons.check_rounded),
             onPressed: () => _saveCookies(context),

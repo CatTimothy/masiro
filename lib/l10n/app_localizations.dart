@@ -1339,6 +1339,15 @@ abstract class AppLocalizations {
   /// No description provided for @backupFailed.
   String get backupFailed;
 
+  /// No description provided for @backupSaveFile.
+  String get backupSaveFile;
+
+  /// No description provided for @backupPickFile.
+  String get backupPickFile;
+
+  /// No description provided for @backupSaved.
+  String get backupSaved;
+
   /// No description provided for @backupNotice.
   String get backupNotice;
 

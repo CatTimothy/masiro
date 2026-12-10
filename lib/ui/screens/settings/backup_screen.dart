@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:masiro/misc/backup.dart';
+import 'package:masiro/misc/backup_file.dart';
 import 'package:masiro/misc/context.dart';
 import 'package:masiro/misc/share.dart';
 import 'package:masiro/misc/toast.dart';
+import 'package:masiro/ui/screens/settings/backup_import_dialog.dart';
 
 /// 备份与恢复：导出/导入全部数据，或只分享当前账号（都用口令加密）。
 class BackupScreen extends StatefulWidget {
@@ -155,69 +157,7 @@ class _BackupScreenState extends State<BackupScreen> {
   }
 
   Future<void> _import() async {
-    final localizations = context.localizations();
-    final contentController = TextEditingController();
-    final passwordController = TextEditingController();
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: Text(localizations.backupImport),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            TextField(
-              controller: contentController,
-              minLines: 3,
-              maxLines: 6,
-              decoration: InputDecoration(
-                hintText: localizations.backupContentHint,
-                border: const OutlineInputBorder(),
-              ),
-            ),
-            const SizedBox(height: 8),
-            TextField(
-              controller: passwordController,
-              obscureText: true,
-              decoration: InputDecoration(
-                hintText: localizations.backupPasswordHint,
-                border: const OutlineInputBorder(),
-              ),
-            ),
-          ],
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(false),
-            child: Text(localizations.cancel),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.of(dialogContext).pop(true),
-            child: Text(localizations.confirm),
-          ),
-        ],
-      ),
-    );
-    final content = contentController.text.trim();
-    final password = passwordController.text.trim();
-    contentController.dispose();
-    passwordController.dispose();
-    if (confirmed != true || content.isEmpty || password.isEmpty) {
-      return;
-    }
-    setState(() => _busy = true);
-    final result = await BackupService.import(
-      content: content,
-      password: password,
-    );
-    if (!mounted) {
-      return;
-    }
-    setState(() => _busy = false);
-    if (result.ok) {
-      localizations.backupImported(result.users).toast();
-    } else {
-      (result.error ?? localizations.backupFailed).toast();
-    }
+    await showBackupImportDialog(context);
   }
 
   Future<void> _showResult(String title, String content) async {
@@ -243,6 +183,18 @@ class _BackupScreenState extends State<BackupScreen> {
               localizations.copied.toast();
             },
             child: Text(localizations.copyLogs),
+          ),
+          TextButton(
+            onPressed: () async {
+              final path = await BackupFile.save(content);
+              if (dialogContext.mounted) {
+                Navigator.of(dialogContext).pop();
+              }
+              if (path != null) {
+                localizations.backupSaved.toast();
+              }
+            },
+            child: Text(localizations.backupSaveFile),
           ),
           FilledButton(
             onPressed: () async {

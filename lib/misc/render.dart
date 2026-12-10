@@ -14,23 +14,6 @@ bool isBlankTextElement(ChapterContentElement element) =>
 ///
 /// 只改字号/字重/行高，不加额外 Padding：分页器、测高与实际渲染用同一套样式，
 /// 位置换算才能对得上。
-/// 生僻字（如「驎」）有时不在默认字体里，补一组中文字体兜底，
-/// 避免渲染成方块/替换字符。
-const List<String> cjkFontFallback = [
-  'Noto Sans CJK SC',
-  'Noto Sans SC',
-  'Source Han Sans SC',
-  'Droid Sans Fallback',
-  'sans-serif',
-];
-
-TextStyle withCjkFallback(TextStyle style) {
-  if (style.fontFamilyFallback != null && style.fontFamilyFallback!.isNotEmpty) {
-    return style;
-  }
-  return style.copyWith(fontFamilyFallback: cjkFontFallback);
-}
-
 TextStyle chapterHeadingStyle(TextStyle base, int level) {
   final size = base.fontSize ?? 16;
   return base.copyWith(
@@ -212,7 +195,7 @@ TextSpan chapterTextSpan(
   if (element is HeadingContent) {
     return TextSpan(
       text: ZhConversion.convert(element.text),
-      style: withCjkFallback(chapterHeadingStyle(style, element.level)),
+      style: chapterHeadingStyle(style, element.level),
     );
   }
   if (element is! TextContent) {
@@ -230,7 +213,7 @@ TextSpan chapterTextSpan(
   final text = _sanitizeUtf16(
     ZhConversion.convert(element.text.substring(from, to)),
   );
-  final baseStyle = withCjkFallback(style);
+  final baseStyle = style;
   final runs = rubyRunsFor(element, start: from, end: to);
   if (runs.isEmpty) {
     return TextSpan(text: text, style: baseStyle);
@@ -248,7 +231,7 @@ TextSpan chapterTextSpan(
     children.add(
       TextSpan(
         text: text.substring(run.start, run.end),
-        style: withCjkFallback(rubyBaseStyle(style)),
+        style: rubyBaseStyle(style),
       ),
     );
     cursor = run.end;

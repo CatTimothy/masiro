@@ -666,6 +666,15 @@ class AppLocalizationsZh extends AppLocalizations {
   String get backupFailed => '备份操作失败';
 
   @override
+  String get backupSaveFile => '保存为文件';
+
+  @override
+  String get backupPickFile => '选择备份文件';
+
+  @override
+  String get backupSaved => '备份已保存';
+
+  @override
   String get backupNotice => '备份内容包含账号 cookie，请妥善保管；导入后建议重启 App 让账号生效。';
 
   @override

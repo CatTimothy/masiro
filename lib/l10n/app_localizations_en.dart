@@ -675,6 +675,15 @@ class AppLocalizationsEn extends AppLocalizations {
   String get backupFailed => 'Backup operation failed';
 
   @override
+  String get backupSaveFile => 'Save as file';
+
+  @override
+  String get backupPickFile => 'Pick backup file';
+
+  @override
+  String get backupSaved => 'Backup saved';
+
+  @override
   String get backupNotice =>
       'The backup contains account cookies. Keep it safe; restart the app '
       'after importing.';
