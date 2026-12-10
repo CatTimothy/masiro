@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:typed_data';
 import 'dart:math';
 
 import 'package:crypto/crypto.dart';
@@ -249,10 +250,16 @@ class BackupService {
 
   static String _encrypt(String plain, String password) {
     final random = Random.secure();
-    final salt = List<int>.generate(16, (_) => random.nextInt(256));
-    final iv = List<int>.generate(16, (_) => random.nextInt(256));
+    final salt = Uint8List.fromList(
+      List<int>.generate(16, (_) => random.nextInt(256)),
+    );
+    final iv = Uint8List.fromList(
+      List<int>.generate(16, (_) => random.nextInt(256)),
+    );
     final keyBytes = _deriveKey(password, salt);
-    final encrypter = Encrypter(AES(Key(keyBytes), mode: AESMode.cbc));
+    final encrypter = Encrypter(
+      AES(Key(Uint8List.fromList(keyBytes)), mode: AESMode.cbc),
+    );
     final encrypted = encrypter.encrypt(plain, iv: IV(iv));
     return [
       base64Url.encode(salt),
@@ -271,15 +278,20 @@ class BackupService {
       final iv = base64Url.decode(parts[1]);
       final data = base64Url.decode(parts[2]);
       final keyBytes = _deriveKey(password, salt);
-      final encrypter = Encrypter(AES(Key(keyBytes), mode: AESMode.cbc));
-      return encrypter.decrypt(Encrypted(data), iv: IV(iv));
+      final encrypter = Encrypter(
+        AES(Key(Uint8List.fromList(keyBytes)), mode: AESMode.cbc),
+      );
+      return encrypter.decrypt(
+        Encrypted(Uint8List.fromList(data)),
+        iv: IV(Uint8List.fromList(iv)),
+      );
     } catch (_) {
       return null;
     }
   }
 
   /// PBKDF2-SHA256（简化实现，单块 32 字节）。
-  static List<int> _deriveKey(String password, List<int> salt) {
+  static List<int> _deriveKey(String password, Uint8List salt) {
     final base = <int>[...utf8.encode(password), ...salt];
     var block = sha256.convert(base).bytes;
     for (var i = 0; i < _iterations; i++) {

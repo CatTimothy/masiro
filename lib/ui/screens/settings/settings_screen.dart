@@ -4,6 +4,7 @@ import 'package:masiro/misc/context.dart';
 import 'package:masiro/misc/router.dart';
 import 'package:masiro/ui/screens/settings/auto_sign_in_card.dart';
 import 'package:masiro/ui/screens/settings/back_exit_card.dart';
+import 'package:masiro/ui/screens/settings/backup_card.dart';
 import 'package:masiro/ui/screens/settings/brief_link_card.dart';
 import 'package:masiro/ui/screens/settings/hide_r17_card.dart';
 import 'package:masiro/ui/screens/settings/home_refresh_card.dart';
@@ -43,16 +44,7 @@ class SettingsScreen extends StatelessWidget {
             HideR17Card(),
             BriefLinkCard(),
             ZhVariantCard(),
-            Card(
-              clipBehavior: Clip.hardEdge,
-              child: ListTile(
-                leading: const Icon(Icons.backup_rounded),
-                title: Text(context.localizations().backupTitle),
-                subtitle: Text(context.localizations().backupExportHint),
-                trailing: const Icon(Icons.chevron_right_rounded),
-                onTap: () => context.push(RoutePath.backup),
-              ),
-            ),
+            BackupCard(),
             AutoSignInCard(),
             BackExitCard(),
             RememberHomeTabCard(),
