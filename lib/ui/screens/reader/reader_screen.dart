@@ -253,37 +253,47 @@ class _ReaderScreenState extends State<ReaderScreen> {
     return Theme(
       data: theme,
       child: Scaffold(
-      // 明确底色，避免任何“透出下层”的视觉；有纸张时用纸张底色。
-      backgroundColor: theme.scaffoldBackgroundColor,
-      body: SafeArea(
-        child: PopScope(
-          canPop: false,
-          onPopInvokedWithResult: (didPop, result) {
-            if (didPop) {
-              return;
-            }
-            _backToPrevScreen(context);
-          },
-          child: BlocProvider(
-            create: (_) => ReaderScreenBloc(novelId: widget.novelId)
-              ..add(
-                ReaderScreenChapterDetailRequested(chapterId: widget.chapterId),
+        // 明确底色，避免任何“透出下层”的视觉；有纸张时用纸张底色。
+        backgroundColor: theme.scaffoldBackgroundColor,
+        body: Stack(
+          children: [
+            // 纸张背景铺满整屏（含状态栏/导航栏区域）
+            ReaderBackground(paper: _paper),
+            SafeArea(
+              child: PopScope(
+                canPop: false,
+                onPopInvokedWithResult: (didPop, result) {
+                  if (didPop) {
+                    return;
+                  }
+                  _backToPrevScreen(context);
+                },
+                child: BlocProvider(
+                  create: (_) => ReaderScreenBloc(novelId: widget.novelId)
+                    ..add(
+                      ReaderScreenChapterDetailRequested(
+                        chapterId: widget.chapterId,
+                      ),
+                    ),
+                  child: BlocBuilder<ReaderScreenBloc, ReaderScreenState>(
+                    builder: (context, state) {
+                      switch (state) {
+                        case ReaderScreenInitialState():
+                          return const Center(
+                            child: CircularProgressIndicator(),
+                          );
+                        case ReaderScreenErrorState():
+                          return buildReaderError(context, state);
+                        case ReaderScreenLoadedState():
+                          return buildLoadedScreen(context, state);
+                      }
+                    },
+                  ),
+                ),
               ),
-            child: BlocBuilder<ReaderScreenBloc, ReaderScreenState>(
-              builder: (context, state) {
-                switch (state) {
-                  case ReaderScreenInitialState():
-                    return const Center(child: CircularProgressIndicator());
-                  case ReaderScreenErrorState():
-                    return buildReaderError(context, state);
-                  case ReaderScreenLoadedState():
-                    return buildLoadedScreen(context, state);
-                }
-              },
             ),
-          ),
+          ],
         ),
-      ),
       ),
     );
   }
@@ -330,8 +340,6 @@ class _ReaderScreenState extends State<ReaderScreen> {
 
     return Stack(
       children: [
-        // 纸张背景：纯色 / 内置纸张 / 自定义图片（见 ReaderBackground）
-        ReaderBackground(paper: _paper),
         SizedBox.expand(
           child: AnimatedSwitcher(
             duration: const Duration(milliseconds: 260),
