@@ -209,6 +209,7 @@
   "backupPassword": "设置密码",
   "backupPasswordHint": "备份密码（至少 4 位）",
   "backupContentHint": "粘贴备份内容",
+  "backupActivated": "备份已恢复，账号已就绪",
   "backupImported": "已恢复 {count} 个账号",
   "backupNoAccount": "当前没有登录的账号",
   "backupFailed": "备份操作失败",

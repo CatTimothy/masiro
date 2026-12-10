@@ -666,6 +666,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get backupContentHint => 'Paste backup content';
 
   @override
+  String get backupActivated => 'Backup restored, account is ready';
+
+  @override
   String backupImported(int count) => 'Restored $count accounts';
 
   @override

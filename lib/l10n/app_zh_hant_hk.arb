@@ -209,6 +209,7 @@
   "backupPassword": "設置密碼",
   "backupPasswordHint": "備份密碼（至少 4 位）",
   "backupContentHint": "粘貼備份內容",
+  "backupActivated": "備份已恢復，賬號已就緒",
   "backupImported": "已恢復 {count} 個賬號",
   "backupNoAccount": "當前沒有登錄的賬號",
   "backupFailed": "備份操作失敗",

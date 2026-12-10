@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:logger/logger.dart';
 import 'package:masiro/data/repository/user_repository.dart';
 import 'package:masiro/di/get_it.dart';
 import 'package:masiro/misc/backup.dart';
@@ -97,7 +98,11 @@ Future<bool> showBackupImportDialog(BuildContext context) async {
     return result.ok;
   }
   if (result.ok) {
-    await getIt<UserRepository>().activateImportedAccount();
+    try {
+      await getIt<UserRepository>().activateImportedAccount();
+    } catch (error) {
+      getIt<Logger>().e('activateImportedAccount failed', error: error);
+    }
     localizations.backupImported(result.users).toast();
   } else {
     (result.error ?? localizations.backupFailed).toast();

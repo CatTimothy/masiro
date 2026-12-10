@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:go_router/go_router.dart';
+import 'package:logger/logger.dart';
 import 'package:masiro/bloc/global/user/user_bloc.dart';
 import 'package:masiro/bloc/global/user/user_event.dart';
 import 'package:masiro/data/repository/user_repository.dart';
@@ -67,11 +68,16 @@ class _MobilePhoneLoginState extends State<MobilePhoneLogin> {
       return;
     }
     // 把导入的当前账号 cookie 灌回 dio，并刷新 UserBloc（否则还要再登录一次）
-    await getIt<UserRepository>().activateImportedAccount();
+    try {
+      await getIt<UserRepository>().activateImportedAccount();
+    } catch (error) {
+      getIt<Logger>().e('activateImportedAccount failed', error: error);
+    }
     if (!context.mounted) {
       return;
     }
     context.read<UserBloc>().add(UserInitialized());
+    context.localizations().backupActivated.toast();
     if (context.canPop()) {
       context.pop();
     } else {

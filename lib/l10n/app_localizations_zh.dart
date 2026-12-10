@@ -657,6 +657,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get backupContentHint => '粘贴备份内容';
 
   @override
+  String get backupActivated => '备份已恢复，账号已就绪';
+
+  @override
   String backupImported(int count) => '已恢复 $count 个账号';
 
   @override

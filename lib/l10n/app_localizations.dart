@@ -1330,6 +1330,9 @@ abstract class AppLocalizations {
   /// No description provided for @backupContentHint.
   String get backupContentHint;
 
+  /// No description provided for @backupActivated.
+  String get backupActivated;
+
   /// No description provided for @backupImported.
   String backupImported(int count);
 

@@ -209,6 +209,7 @@
   "backupPassword": "Set password",
   "backupPasswordHint": "Backup password (min 4 chars)",
   "backupContentHint": "Paste backup content",
+  "backupActivated": "Backup restored, account is ready",
   "backupImported": "Restored {count} accounts",
   "backupNoAccount": "No signed-in account",
   "backupFailed": "Backup operation failed",
