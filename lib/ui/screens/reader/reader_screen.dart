@@ -259,8 +259,7 @@ class _ReaderScreenState extends State<ReaderScreen> {
         body: Stack(
           children: [
             ReaderBackground(paper: _paper),
-            SafeArea(
-          child: PopScope(
+            PopScope(
             canPop: false,
             onPopInvokedWithResult: (didPop, result) {
               if (didPop) {
@@ -288,7 +287,6 @@ class _ReaderScreenState extends State<ReaderScreen> {
               ),
             ),
           ),
-        ),
           ],
         ),
       ),
@@ -399,8 +397,6 @@ class _ReaderScreenState extends State<ReaderScreen> {
 
     final barColor = _paper.barColor(context);
     final statusBarLight = barColor.computeLuminance() < 0.5;
-    final showBarStrip = isHudVisible && _paper.hasBackground;
-    final statusBarHeight = MediaQuery.paddingOf(context).top;
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: SystemUiOverlayStyle(
         statusBarColor: Colors.transparent,
@@ -408,25 +404,14 @@ class _ReaderScreenState extends State<ReaderScreen> {
             statusBarLight ? Brightness.light : Brightness.dark,
         statusBarBrightness:
             statusBarLight ? Brightness.dark : Brightness.light,
-        systemNavigationBarColor:
-            showBarStrip ? barColor : Colors.transparent,
         systemNavigationBarIconBrightness:
             statusBarLight ? Brightness.light : Brightness.dark,
       ),
       child: Stack(
-      // 状态栏色带要画到 SafeArea 外面，不能被 Stack 裁掉
-      clipBehavior: Clip.none,
       children: [
-        // 呼出顶栏时，状态栏区域与顶栏同色（羊皮纸/图片是黑底白字）
-        if (showBarStrip)
-          Positioned(
-            top: -statusBarHeight,
-            left: 0,
-            right: 0,
-            height: statusBarHeight,
-            child: ColoredBox(color: barColor),
-          ),
-        SizedBox.expand(
+        // 正文只在这里避让状态栏/导航栏；顶栏底栏自己处理安全区
+        SafeArea(
+          child: SizedBox.expand(
           child: AnimatedSwitcher(
             duration: const Duration(milliseconds: 260),
             switchInCurve: Curves.easeOut,
@@ -447,6 +432,7 @@ class _ReaderScreenState extends State<ReaderScreen> {
               ),
             ),
           ),
+        ),
         ),
         TopBar(
           title: chapterDetail.title,
