@@ -6,6 +6,7 @@ import 'package:file_selector/file_selector.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:masiro/data/repository/preferences_repository.dart';
+import 'package:masiro/misc/color_compat.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 
@@ -199,13 +200,13 @@ class ReaderPaper {
   Future<void> save([PreferencesRepository? repository]) async {
     final prefs = repository ?? PreferencesRepository();
     await prefs.setReaderPaperMode(mode.name);
-    await prefs.setReaderPaperColor(color.toARGB32());
+    await prefs.setReaderPaperColor(colorToArgb32(color));
     await prefs.setReaderPaperBuiltin(builtin);
     await prefs.setReaderPaperImage(imagePath);
     await prefs.setReaderPaperFit(fit.name);
     await prefs.setReaderPaperDark(dark);
     await prefs.setTextAutoColor(autoTextColor);
-    await prefs.setTextColor(textColor.toARGB32());
+    await prefs.setTextColor(colorToArgb32(textColor));
   }
 }
 

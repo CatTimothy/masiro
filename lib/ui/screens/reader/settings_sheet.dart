@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:masiro/data/repository/model/reader_direction.dart';
+import 'package:masiro/misc/color_compat.dart';
 import 'package:masiro/misc/context.dart';
 import 'package:masiro/misc/reader_paper.dart';
 
@@ -203,7 +204,7 @@ class _SettingsSheetState extends State<SettingsSheet> {
                   for (final color in paperColors)
                     _ColorDot(
                       color: color,
-                      selected: paper.color.toARGB32() == color.toARGB32(),
+                      selected: colorToArgb32(paper.color) == colorToArgb32(color),
                       onTap: () {
                         setState(() => paper = paper.copyWith(color: color));
                         widget.onPaperChanged(paper);
@@ -309,7 +310,7 @@ class _SettingsSheetState extends State<SettingsSheet> {
                 for (final color in textColors)
                   _ColorDot(
                     color: color,
-                    selected: paper.textColor.toARGB32() == color.toARGB32(),
+                    selected: colorToArgb32(paper.textColor) == colorToArgb32(color),
                     onTap: () {
                       setState(() => paper = paper.copyWith(textColor: color));
                       widget.onPaperChanged(paper);
