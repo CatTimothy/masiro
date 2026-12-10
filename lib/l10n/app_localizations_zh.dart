@@ -627,6 +627,48 @@ class AppLocalizationsZh extends AppLocalizations {
   String get restoreHomeTabOnLaunchHint => '关闭时每次打开 App 都从「翻译」开始';
 
   @override
+  String get backupTitle => '备份与恢复';
+
+  @override
+  String get backupExport => '导出备份';
+
+  @override
+  String get backupExportHint => '把所有账号、设置导出成一段加密口令';
+
+  @override
+  String get backupImport => '导入备份';
+
+  @override
+  String get backupImportHint => '粘贴备份口令与密码恢复';
+
+  @override
+  String get backupShareAccount => '分享当前账号';
+
+  @override
+  String get backupShareAccountHint => '只导出当前登录的账号（口令加密）';
+
+  @override
+  String get backupPassword => '设置密码';
+
+  @override
+  String get backupPasswordHint => '备份密码（至少 4 位）';
+
+  @override
+  String get backupContentHint => '粘贴备份内容';
+
+  @override
+  String backupImported(int count) => '已恢复 $count 个账号';
+
+  @override
+  String get backupNoAccount => '当前没有登录的账号';
+
+  @override
+  String get backupFailed => '备份操作失败';
+
+  @override
+  String get backupNotice => '备份内容包含账号 cookie，请妥善保管；导入后建议重启 App 让账号生效。';
+
+  @override
   String get probeCommentEditor => '抓取评论编辑器（表情/@/图片）';
 
   @override

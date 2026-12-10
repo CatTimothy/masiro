@@ -634,6 +634,52 @@ class AppLocalizationsEn extends AppLocalizations {
   String get restoreHomeTabOnLaunch => 'Restore last tab on launch';
 
   @override
+  String get backupTitle => 'Backup & restore';
+
+  @override
+  String get backupExport => 'Export backup';
+
+  @override
+  String get backupExportHint =>
+      'Export all accounts and settings as an encrypted token';
+
+  @override
+  String get backupImport => 'Import backup';
+
+  @override
+  String get backupImportHint => 'Paste the backup token and password';
+
+  @override
+  String get backupShareAccount => 'Share current account';
+
+  @override
+  String get backupShareAccountHint =>
+      'Export only the signed-in account (encrypted)';
+
+  @override
+  String get backupPassword => 'Set password';
+
+  @override
+  String get backupPasswordHint => 'Backup password (min 4 chars)';
+
+  @override
+  String get backupContentHint => 'Paste backup content';
+
+  @override
+  String backupImported(int count) => 'Restored $count accounts';
+
+  @override
+  String get backupNoAccount => 'No signed-in account';
+
+  @override
+  String get backupFailed => 'Backup operation failed';
+
+  @override
+  String get backupNotice =>
+      'The backup contains account cookies. Keep it safe; restart the app '
+      'after importing.';
+
+  @override
   String get probeCommentEditor => 'Probe comment editor (emoji/@/image)';
 
   @override

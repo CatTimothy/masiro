@@ -1301,6 +1301,48 @@ abstract class AppLocalizations {
   ///
   /// In zh, this message translates to:
   /// **'打赏'**
+  String get backupTitle;
+
+  /// No description provided for @backupExport.
+  String get backupExport;
+
+  /// No description provided for @backupExportHint.
+  String get backupExportHint;
+
+  /// No description provided for @backupImport.
+  String get backupImport;
+
+  /// No description provided for @backupImportHint.
+  String get backupImportHint;
+
+  /// No description provided for @backupShareAccount.
+  String get backupShareAccount;
+
+  /// No description provided for @backupShareAccountHint.
+  String get backupShareAccountHint;
+
+  /// No description provided for @backupPassword.
+  String get backupPassword;
+
+  /// No description provided for @backupPasswordHint.
+  String get backupPasswordHint;
+
+  /// No description provided for @backupContentHint.
+  String get backupContentHint;
+
+  /// No description provided for @backupImported.
+  String backupImported(int count);
+
+  /// No description provided for @backupNoAccount.
+  String get backupNoAccount;
+
+  /// No description provided for @backupFailed.
+  String get backupFailed;
+
+  /// No description provided for @backupNotice.
+  String get backupNotice;
+
+  /// No description provided for @probeCommentEditor.
   String get probeCommentEditor;
 
   /// No description provided for @comment.
