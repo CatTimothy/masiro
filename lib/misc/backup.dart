@@ -3,7 +3,7 @@ import 'dart:math';
 import 'dart:typed_data';
 
 import 'package:crypto/crypto.dart';
-import 'package:encrypt/encrypt.dart';
+import 'package:encrypt/encrypt.dart' as enc;
 import 'package:flutter/material.dart';
 import 'package:masiro/data/database/dao/app_configuration_dao.dart';
 import 'package:masiro/data/database/dao/user_dao.dart';
@@ -285,10 +285,10 @@ class BackupService {
       List<int>.generate(16, (_) => random.nextInt(256)),
     );
     final keyBytes = _deriveKey(password, salt);
-    final encrypter = Encrypter(
-      AES(Key(Uint8List.fromList(keyBytes)), mode: AESMode.cbc),
+    final encrypter = enc.Encrypter(
+      enc.AES(enc.Key(Uint8List.fromList(keyBytes)), mode: enc.AESMode.cbc),
     );
-    final encrypted = encrypter.encrypt(plain, iv: IV(iv));
+    final encrypted = encrypter.encrypt(plain, iv: enc.IV(iv));
     return [
       base64Url.encode(salt),
       base64Url.encode(iv),
@@ -306,12 +306,12 @@ class BackupService {
       final iv = base64Url.decode(parts[1]);
       final data = base64Url.decode(parts[2]);
       final keyBytes = _deriveKey(password, salt);
-      final encrypter = Encrypter(
-        AES(Key(Uint8List.fromList(keyBytes)), mode: AESMode.cbc),
+      final encrypter = enc.Encrypter(
+        enc.AES(enc.Key(Uint8List.fromList(keyBytes)), mode: enc.AESMode.cbc),
       );
       return encrypter.decrypt(
-        Encrypted(Uint8List.fromList(data)),
-        iv: IV(Uint8List.fromList(iv)),
+        enc.Encrypted(Uint8List.fromList(data)),
+        iv: enc.IV(Uint8List.fromList(iv)),
       );
     } catch (_) {
       return null;
