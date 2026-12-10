@@ -254,6 +254,10 @@ class _ReaderScreenState extends State<ReaderScreen> {
     return Theme(
       data: theme,
       child: Scaffold(
+        // 键盘弹出/收起时不要压缩阅读页：否则每开关一次键盘都会触发
+        // 重新分页（整章重排），表现为「收起输入法很卡」。
+        // 需要键盘避让的弹窗（文内搜索等）自己处理 viewInsets。
+        resizeToAvoidBottomInset: false,
         // 明确底色，避免任何“透出下层”的视觉；有纸张时用纸张底色。
         backgroundColor: theme.scaffoldBackgroundColor,
         body: Stack(
