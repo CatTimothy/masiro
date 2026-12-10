@@ -259,77 +259,40 @@ class _ReaderScreenState extends State<ReaderScreen> {
       child: Scaffold(
         // 明确底色，避免任何“透出下层”的视觉；有纸张时用纸张底色。
         backgroundColor: theme.scaffoldBackgroundColor,
-        body: Builder(
-          builder: (context) {
-            final barColor = _paper.barColor(context);
-            final statusBarLight = barColor.computeLuminance() < 0.5;
-            final showBarStrip = _hudVisible && _paper.hasBackground;
-            return AnnotatedRegion<SystemUiOverlayStyle>(
-              value: SystemUiOverlayStyle(
-                statusBarColor: Colors.transparent,
-                statusBarIconBrightness: statusBarLight
-                    ? Brightness.light
-                    : Brightness.dark,
-                statusBarBrightness: statusBarLight
-                    ? Brightness.dark
-                    : Brightness.light,
-                systemNavigationBarColor:
-                    showBarStrip ? barColor : Colors.transparent,
-                systemNavigationBarIconBrightness: statusBarLight
-                    ? Brightness.light
-                    : Brightness.dark,
+        body: Stack(
+          children: [
+            ReaderBackground(paper: _paper),
+            SafeArea(
+          child: PopScope(
+            canPop: false,
+            onPopInvokedWithResult: (didPop, result) {
+              if (didPop) {
+                return;
+              }
+              _backToPrevScreen(context);
+            },
+            child: BlocProvider(
+              create: (_) => ReaderScreenBloc(novelId: widget.novelId)..add(
+                ReaderScreenChapterDetailRequested(
+                  chapterId: widget.chapterId,
+                ),
               ),
-              child: Stack(
-                children: [
-                  // 纸张背景铺满整屏（含状态栏/导航栏区域）
-                  ReaderBackground(paper: _paper),
-                  // 呼出顶栏时，状态栏区域与顶栏同色（羊皮纸是黑底白字）
-                  if (showBarStrip)
-                    Positioned(
-                      top: 0,
-                      left: 0,
-                      right: 0,
-                      height: MediaQuery.paddingOf(context).top,
-                      child: ColoredBox(color: barColor),
-                    ),
-                  SafeArea(
-                    child: PopScope(
-                      canPop: false,
-                      onPopInvokedWithResult: (didPop, result) {
-                        if (didPop) {
-                          return;
-                        }
-                        _backToPrevScreen(context);
-                      },
-                      child: BlocProvider(
-                        create: (_) =>
-                            ReaderScreenBloc(novelId: widget.novelId)..add(
-                              ReaderScreenChapterDetailRequested(
-                                chapterId: widget.chapterId,
-                              ),
-                            ),
-                        child:
-                            BlocBuilder<ReaderScreenBloc, ReaderScreenState>(
-                          builder: (context, state) {
-                            switch (state) {
-                              case ReaderScreenInitialState():
-                                return const Center(
-                                  child: CircularProgressIndicator(),
-                                );
-                              case ReaderScreenErrorState():
-                                return buildReaderError(context, state);
-                              case ReaderScreenLoadedState():
-                                return buildLoadedScreen(context, state);
-                            }
-                          },
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
+              child: BlocBuilder<ReaderScreenBloc, ReaderScreenState>(
+                builder: (context, state) {
+                  switch (state) {
+                    case ReaderScreenInitialState():
+                      return const Center(child: CircularProgressIndicator());
+                    case ReaderScreenErrorState():
+                      return buildReaderError(context, state);
+                    case ReaderScreenLoadedState():
+                      return buildLoadedScreen(context, state);
+                  }
+                },
               ),
-            );
-          },
+            ),
+          ),
+        ),
+          ],
         ),
       ),
     );
@@ -437,8 +400,35 @@ class _ReaderScreenState extends State<ReaderScreen> {
     final nextChapter = getNextChapter(volumes, chapterId);
     final prevChapter = getPreviousChapter(volumes, chapterId);
 
-    return Stack(
+    final barColor = _paper.barColor(context);
+    final statusBarLight = barColor.computeLuminance() < 0.5;
+    final showBarStrip = isHudVisible && _paper.hasBackground;
+    final statusBarHeight = MediaQuery.paddingOf(context).top;
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: SystemUiOverlayStyle(
+        statusBarColor: Colors.transparent,
+        statusBarIconBrightness:
+            statusBarLight ? Brightness.light : Brightness.dark,
+        statusBarBrightness:
+            statusBarLight ? Brightness.dark : Brightness.light,
+        systemNavigationBarColor:
+            showBarStrip ? barColor : Colors.transparent,
+        systemNavigationBarIconBrightness:
+            statusBarLight ? Brightness.light : Brightness.dark,
+      ),
+      child: Stack(
+      // 状态栏色带要画到 SafeArea 外面，不能被 Stack 裁掉
+      clipBehavior: Clip.none,
       children: [
+        // 呼出顶栏时，状态栏区域与顶栏同色（羊皮纸/图片是黑底白字）
+        if (showBarStrip)
+          Positioned(
+            top: -statusBarHeight,
+            left: 0,
+            right: 0,
+            height: statusBarHeight,
+            child: ColoredBox(color: barColor),
+          ),
         SizedBox.expand(
           child: AnimatedSwitcher(
             duration: const Duration(milliseconds: 260),
@@ -561,6 +551,7 @@ class _ReaderScreenState extends State<ReaderScreen> {
           onChapterListClicked: () => _showChapterList(context, state),
         ),
       ],
+      ),
     );
   }
 

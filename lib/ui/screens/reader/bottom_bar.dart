@@ -83,9 +83,26 @@ class BottomBar extends StatelessWidget {
         elevation: 0,
         borderRadius: const BorderRadius.vertical(top: Radius.circular(12)),
         clipBehavior: Clip.antiAlias,
-        child: _BarForeground(
-          color: foregroundColor,
-          child: Padding(
+        child: Builder(
+          builder: (context) {
+            final fg = foregroundColor;
+            final base = Theme.of(context);
+            final barTheme = fg == null
+                ? base
+                : base.copyWith(
+                    colorScheme: base.colorScheme.copyWith(
+                      onSurface: fg,
+                      onSurfaceVariant: fg,
+                    ),
+                    textTheme: base.textTheme.apply(
+                      bodyColor: fg,
+                      displayColor: fg,
+                    ),
+                    iconTheme: base.iconTheme.copyWith(color: fg),
+                  );
+            return Theme(
+              data: barTheme,
+              child: Padding(
         padding: EdgeInsets.only(bottom: bottomPadding),
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -143,7 +160,9 @@ class BottomBar extends StatelessWidget {
             ),
           ],
         ),
-          ),
+              ),
+            );
+          },
         ),
       ),
     );
@@ -248,30 +267,6 @@ class _ChapterRow extends StatelessWidget {
         ),
         const SizedBox(width: 12),
       ],
-    );
-  }
-}
-
-
-/// 把底栏文字/图标统一染成指定颜色（纸张黑底白字）。
-class _BarForeground extends StatelessWidget {
-  final Color? color;
-  final Widget child;
-
-  const _BarForeground({required this.color, required this.child});
-
-  @override
-  Widget build(BuildContext context) {
-    final foreground = color;
-    if (foreground == null) {
-      return child;
-    }
-    return IconTheme.merge(
-      data: IconThemeData(color: foreground),
-      child: DefaultTextStyle.merge(
-        style: TextStyle(color: foreground),
-        child: child,
-      ),
     );
   }
 }
