@@ -260,76 +260,77 @@ class _ReaderScreenState extends State<ReaderScreen> {
         // 明确底色，避免任何“透出下层”的视觉；有纸张时用纸张底色。
         backgroundColor: theme.scaffoldBackgroundColor,
         body: Builder(
-        builder: (context) {
-          final barColor = _paper.barColor(context);
-          final statusBarLight = barColor.computeLuminance() < 0.5;
-          final showBarStrip = _hudVisible && _paper.hasBackground;
-          return AnnotatedRegion<SystemUiOverlayStyle>(
-            value: SystemUiOverlayStyle(
-              statusBarColor: Colors.transparent,
-              statusBarIconBrightness: statusBarLight
-                  ? Brightness.light
-                  : Brightness.dark,
-              statusBarBrightness: statusBarLight
-                  ? Brightness.dark
-                  : Brightness.light,
-              systemNavigationBarColor: showBarStrip
-                  ? barColor
-                  : Colors.transparent,
-              systemNavigationBarIconBrightness: statusBarLight
-                  ? Brightness.light
-                  : Brightness.dark,
-            ),
-            child: Stack(
-          children: [
-            // 纸张背景铺满整屏（含状态栏/导航栏区域）
-            ReaderBackground(paper: _paper),
-            // 呼出顶栏时，状态栏区域与顶栏同色（黑底白字）
-            if (showBarStrip)
-              Positioned(
-                top: 0,
-                left: 0,
-                right: 0,
-                height: MediaQuery.paddingOf(context).top,
-                child: ColoredBox(color: barColor),
+          builder: (context) {
+            final barColor = _paper.barColor(context);
+            final statusBarLight = barColor.computeLuminance() < 0.5;
+            final showBarStrip = _hudVisible && _paper.hasBackground;
+            return AnnotatedRegion<SystemUiOverlayStyle>(
+              value: SystemUiOverlayStyle(
+                statusBarColor: Colors.transparent,
+                statusBarIconBrightness: statusBarLight
+                    ? Brightness.light
+                    : Brightness.dark,
+                statusBarBrightness: statusBarLight
+                    ? Brightness.dark
+                    : Brightness.light,
+                systemNavigationBarColor:
+                    showBarStrip ? barColor : Colors.transparent,
+                systemNavigationBarIconBrightness: statusBarLight
+                    ? Brightness.light
+                    : Brightness.dark,
               ),
-            SafeArea(
-              child: PopScope(
-                canPop: false,
-                onPopInvokedWithResult: (didPop, result) {
-                  if (didPop) {
-                    return;
-                  }
-                  _backToPrevScreen(context);
-                },
-                child: BlocProvider(
-                  create: (_) => ReaderScreenBloc(novelId: widget.novelId)
-                    ..add(
-                      ReaderScreenChapterDetailRequested(
-                        chapterId: widget.chapterId,
+              child: Stack(
+                children: [
+                  // 纸张背景铺满整屏（含状态栏/导航栏区域）
+                  ReaderBackground(paper: _paper),
+                  // 呼出顶栏时，状态栏区域与顶栏同色（羊皮纸是黑底白字）
+                  if (showBarStrip)
+                    Positioned(
+                      top: 0,
+                      left: 0,
+                      right: 0,
+                      height: MediaQuery.paddingOf(context).top,
+                      child: ColoredBox(color: barColor),
+                    ),
+                  SafeArea(
+                    child: PopScope(
+                      canPop: false,
+                      onPopInvokedWithResult: (didPop, result) {
+                        if (didPop) {
+                          return;
+                        }
+                        _backToPrevScreen(context);
+                      },
+                      child: BlocProvider(
+                        create: (_) =>
+                            ReaderScreenBloc(novelId: widget.novelId)..add(
+                              ReaderScreenChapterDetailRequested(
+                                chapterId: widget.chapterId,
+                              ),
+                            ),
+                        child:
+                            BlocBuilder<ReaderScreenBloc, ReaderScreenState>(
+                          builder: (context, state) {
+                            switch (state) {
+                              case ReaderScreenInitialState():
+                                return const Center(
+                                  child: CircularProgressIndicator(),
+                                );
+                              case ReaderScreenErrorState():
+                                return buildReaderError(context, state);
+                              case ReaderScreenLoadedState():
+                                return buildLoadedScreen(context, state);
+                            }
+                          },
+                        ),
                       ),
                     ),
-                  child: BlocBuilder<ReaderScreenBloc, ReaderScreenState>(
-                    builder: (context, state) {
-                      switch (state) {
-                        case ReaderScreenInitialState():
-                          return const Center(
-                            child: CircularProgressIndicator(),
-                          );
-                        case ReaderScreenErrorState():
-                          return buildReaderError(context, state);
-                        case ReaderScreenLoadedState():
-                          return buildLoadedScreen(context, state);
-                      }
-                    },
                   ),
-                ),
+                ],
               ),
-            ),
-          ],
+            );
+          },
         ),
-          );
-        },
       ),
     );
   }
