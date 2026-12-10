@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:easy_refresh/easy_refresh.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -10,12 +12,14 @@ import 'package:masiro/bloc/screen/reader/reader_screen_state.dart';
 import 'package:masiro/data/repository/masiro_repository.dart';
 import 'package:masiro/data/repository/model/chapter_detail.dart';
 import 'package:masiro/data/repository/model/read_position.dart';
+import 'package:masiro/data/repository/model/reader_direction.dart';
 import 'package:masiro/data/repository/preferences_repository.dart';
 import 'package:masiro/di/get_it.dart';
 import 'package:masiro/misc/chapter.dart';
 import 'package:masiro/misc/context.dart';
 import 'package:masiro/misc/easy_refresh.dart';
 import 'package:masiro/misc/platform.dart';
+import 'package:masiro/misc/reader_paper.dart';
 import 'package:masiro/misc/render.dart';
 import 'package:masiro/misc/router.dart';
 import 'package:masiro/misc/toast.dart';
@@ -50,6 +54,15 @@ class ReaderScreen extends StatefulWidget {
 
 class _ReaderScreenState extends State<ReaderScreen> {
   int? _lastReadChapterIdForPopResult;
+
+  /// 阅读页纸张（背景色/背景图），来自本地设置。
+  ReaderPaper _paper = ReaderPaper.load();
+
+  /// 保存纸张设置并立即刷新阅读页。
+  void _updatePaper(ReaderPaper paper) {
+    setState(() => _paper = paper);
+    unawaited(paper.save());
+  }
 
   /// 章节边界翻页的节流，避免一次滑动触发多次切章。
   DateTime? _lastBoundaryAt;
@@ -203,39 +216,146 @@ class _ReaderScreenState extends State<ReaderScreen> {
     }
   }
 
+  /// 纸张生效时，把整个页面的 surface / 文字色都换掉，
+  /// 这样顶栏、底栏、状态栏区域都跟纸张一致。
+  ThemeData _paperTheme(BuildContext context) {
+    final base = Theme.of(context);
+    if (!_paper.hasBackground && _paper.autoTextColor) {
+      return base;
+    }
+    final surface = _paper.surfaceColor(context);
+    final foreground = _paper.effectiveTextColor(context);
+    return base.copyWith(
+      scaffoldBackgroundColor: surface,
+      colorScheme: base.colorScheme.copyWith(
+        surface: surface,
+        surfaceContainer: surface,
+        surfaceContainerHigh: surface,
+        surfaceContainerHighest: surface,
+        onSurface: foreground,
+        onSurfaceVariant: foreground,
+      ),
+      textTheme: base.textTheme.apply(
+        bodyColor: foreground,
+        displayColor: foreground,
+      ),
+      iconTheme: base.iconTheme.copyWith(color: foreground),
+      appBarTheme: base.appBarTheme.copyWith(
+        backgroundColor: surface,
+        foregroundColor: foreground,
+      ),
+      dividerColor: foreground.withValues(alpha: 0.2),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      // 明确底色，避免任何“透出下层”的视觉。
-      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
-      body: SafeArea(
-        child: PopScope(
-          canPop: false,
-          onPopInvokedWithResult: (didPop, result) {
-            if (didPop) {
-              return;
-            }
-            _backToPrevScreen(context);
-          },
-          child: BlocProvider(
-            create: (_) => ReaderScreenBloc(novelId: widget.novelId)
-              ..add(
-                ReaderScreenChapterDetailRequested(chapterId: widget.chapterId),
+    final theme = _paperTheme(context);
+    return Theme(
+      data: theme,
+      child: Scaffold(
+        // 键盘弹出/收起时不要压缩阅读页：否则每开关一次键盘都会触发
+        // 重新分页（整章重排），表现为「收起输入法很卡」。
+        // 需要键盘避让的弹窗（文内搜索等）自己处理 viewInsets。
+        resizeToAvoidBottomInset: false,
+        // 明确底色，避免任何“透出下层”的视觉；有纸张时用纸张底色。
+        backgroundColor: theme.scaffoldBackgroundColor,
+        body: Stack(
+          children: [
+            ReaderBackground(paper: _paper),
+            PopScope(
+            canPop: false,
+            onPopInvokedWithResult: (didPop, result) {
+              if (didPop) {
+                return;
+              }
+              _backToPrevScreen(context);
+            },
+            child: BlocProvider(
+              create: (_) => ReaderScreenBloc(novelId: widget.novelId)..add(
+                ReaderScreenChapterDetailRequested(
+                  chapterId: widget.chapterId,
+                ),
               ),
-            child: BlocBuilder<ReaderScreenBloc, ReaderScreenState>(
-              builder: (context, state) {
-                switch (state) {
-                  case ReaderScreenInitialState():
-                    return const Center(child: CircularProgressIndicator());
-                  case ReaderScreenErrorState():
-                    return buildReaderError(context, state);
-                  case ReaderScreenLoadedState():
-                    return buildLoadedScreen(context, state);
-                }
-              },
+              child: BlocBuilder<ReaderScreenBloc, ReaderScreenState>(
+                builder: (context, state) {
+                  switch (state) {
+                    case ReaderScreenInitialState():
+                      return const Center(child: CircularProgressIndicator());
+                    case ReaderScreenErrorState():
+                      return buildReaderError(context, state);
+                    case ReaderScreenLoadedState():
+                      return buildLoadedScreen(context, state);
+                  }
+                },
+              ),
             ),
           ),
+          ],
         ),
+      ),
+    );
+  }
+
+  /// 阅读设置面板。
+  ///
+  /// 不用 `showModalBottomSheet`：它会把打开时的 Theme 捕获下来，
+  /// 切换夜间模式后面板不会跟着变（要关掉重开）。这里用
+  /// `showGeneralDialog`，面板主题始终取当前 MaterialApp 的 Theme。
+  void _showSettingsSheet(
+    BuildContext context,
+    ReaderScreenBloc bloc,
+    ReaderScreenLoadedState state,
+  ) {
+    unawaited(
+      showGeneralDialog<void>(
+        context: context,
+        barrierDismissible: true,
+        barrierLabel: 'reader-settings',
+        barrierColor: Colors.black54,
+        transitionDuration: const Duration(milliseconds: 240),
+        pageBuilder: (dialogContext, animation, secondaryAnimation) {
+          final theme = Theme.of(dialogContext);
+          final bottomInset = MediaQuery.viewPaddingOf(dialogContext).bottom;
+          return Align(
+            alignment: Alignment.bottomCenter,
+            child: Material(
+              color: theme.colorScheme.surface,
+              borderRadius: const BorderRadius.vertical(
+                top: Radius.circular(24),
+              ),
+              clipBehavior: Clip.antiAlias,
+              child: ConstrainedBox(
+                constraints: BoxConstraints(
+                  // 与之前 showModalBottomSheet 的默认高度一致（9/16 屏高）
+                  maxHeight: MediaQuery.sizeOf(dialogContext).height * 9 / 16,
+                ),
+                child: _ReaderSettingsPanel(
+                  bloc: bloc,
+                  fontSize: state.fontSize,
+                  settings: state.readerSettings,
+                  paper: _paper,
+                  onPaperChanged: _updatePaper,
+                  bottomInset: bottomInset,
+                ),
+              ),
+            ),
+          );
+        },
+        transitionBuilder: (context, animation, secondaryAnimation, child) {
+          final curved = CurvedAnimation(
+            parent: animation,
+            curve: Curves.easeOutCubic,
+            reverseCurve: Curves.easeInCubic,
+          );
+          return SlideTransition(
+            position: Tween<Offset>(
+              begin: const Offset(0, 1),
+              end: Offset.zero,
+            ).animate(curved),
+            child: child,
+          );
+        },
       ),
     );
   }
@@ -272,7 +392,6 @@ class _ReaderScreenState extends State<ReaderScreen> {
     _blocRef = bloc;
     final chapterDetail = state.chapterDetail;
     final isHudVisible = state.isHudVisible;
-    final fontSize = state.fontSize;
 
     _applyVolumeKeys(state.readerSettings.volumeKeysPageTurn);
     final volumes = chapterDetail.volumes;
@@ -280,9 +399,54 @@ class _ReaderScreenState extends State<ReaderScreen> {
     final nextChapter = getNextChapter(volumes, chapterId);
     final prevChapter = getPreviousChapter(volumes, chapterId);
 
-    return Stack(
+    final barColor = _paper.barColor(context);
+    final statusBarLight = barColor.computeLuminance() < 0.5;
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: SystemUiOverlayStyle(
+        statusBarColor: Colors.transparent,
+        statusBarIconBrightness:
+            statusBarLight ? Brightness.light : Brightness.dark,
+        statusBarBrightness:
+            statusBarLight ? Brightness.dark : Brightness.light,
+        systemNavigationBarIconBrightness:
+            statusBarLight ? Brightness.light : Brightness.dark,
+      ),
+      child: Stack(
       children: [
-        SizedBox.expand(
+        // 创建/更新时间栏：贴在最外层，位置只由真实状态栏高度决定
+        if (_chapterMetaText(chapterDetail) != null)
+          Positioned(
+            top: MediaQuery.paddingOf(context).top,
+            left: 0,
+            right: 0,
+            child: IgnorePointer(
+              // 用与阅读背景一致的纸张（纯色/羊皮纸/自定义图片），而不是纯底色
+              child: Stack(
+                fit: StackFit.passthrough,
+                children: [
+                  Positioned.fill(child: PaperBand(paper: _paper)),
+                  Padding(
+                    padding: const EdgeInsets.only(top: 4, bottom: 1),
+                    child: Text(
+                  _chapterMetaText(chapterDetail)!,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  textAlign: TextAlign.center,
+                  style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                        fontSize: 11,
+                        color: _paper
+                            .effectiveTextColor(context)
+                            .withValues(alpha: 0.55),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        // 正文只在这里避让状态栏/导航栏；顶栏底栏自己处理安全区
+        SafeArea(
+          child: SizedBox.expand(
           child: AnimatedSwitcher(
             duration: const Duration(milliseconds: 260),
             switchInCurve: Curves.easeOut,
@@ -292,19 +456,31 @@ class _ReaderScreenState extends State<ReaderScreen> {
             key: ValueKey<String>(
                 '$chapterId-${state.readerSettings.direction.name}',
               ),
-              child: buildReaderContent(
-                context,
-                state,
-                prevChapter?.id,
-                nextChapter?.id,
+              child: DefaultTextStyle.merge(
+                style: TextStyle(color: _paper.effectiveTextColor(context)),
+                child: buildReaderContent(
+                  context,
+                  state,
+                  prevChapter?.id,
+                  nextChapter?.id,
+                  isHudVisible: isHudVisible,
+                ),
               ),
             ),
           ),
         ),
+        ),
         TopBar(
           title: chapterDetail.title,
           isVisible: isHudVisible,
+          backgroundColor: _paper.hasBackground
+              ? _paper.barColor(context)
+              : null,
+          foregroundColor: _paper.hasBackground
+              ? _paper.barForeground(context)
+              : null,
           onNavigateBack: () => _backToPrevScreen(context),
+          onSearch: () => _openChapterSearch(context, state),
         ),
         // 上下滚动模式：右侧中部进度条，随顶栏底栏一起出现。
         if (!state.readerSettings.direction.isHorizontal)
@@ -336,25 +512,36 @@ class _ReaderScreenState extends State<ReaderScreen> {
             left: 0,
             right: 0,
             bottom: 0,
-            child: Container(
-              color: Theme.of(context).colorScheme.surface,
-              padding: EdgeInsets.only(
-                left: 16,
-                right: 16,
-                top: 6,
-                bottom: MediaQuery.of(context).padding.bottom + 6,
-              ),
-              child: _BottomInfoRow(
-            chapterTitle: chapterDetail.title,
-            current: _pageIndex,
-            total: _pageCount,
-                showPageNumbers:
-                    state.readerSettings.direction.isHorizontal,
-              ),
+            child: Stack(
+              fit: StackFit.passthrough,
+              children: [
+                Positioned.fill(child: PaperBand(paper: _paper)),
+                Padding(
+                  padding: EdgeInsets.only(
+                    left: 16 + MediaQuery.paddingOf(context).left,
+                    right: 16 + MediaQuery.paddingOf(context).right,
+                    top: 6,
+                    bottom: MediaQuery.of(context).padding.bottom + 6,
+                  ),
+                  child: _BottomInfoRow(
+                chapterTitle: chapterDetail.title,
+                current: _pageIndex,
+                total: _pageCount,
+                    showPageNumbers:
+                        state.readerSettings.direction.isHorizontal,
+                  ),
+                ),
+              ],
             ),
           ),
         BottomBar(
           isVisible: isHudVisible,
+          backgroundColor: _paper.hasBackground
+              ? _paper.barColor(context)
+              : null,
+          foregroundColor: _paper.hasBackground
+              ? _paper.barForeground(context)
+              : null,
           prevChapterId: prevChapter?.id,
           nextChapterId: nextChapter?.id,
           onNavigateTo: (targetId) {
@@ -368,63 +555,7 @@ class _ReaderScreenState extends State<ReaderScreen> {
             );
           },
           onSettingsClicked: () {
-            showModalBottomSheet<void>(
-              showDragHandle: true,
-              context: context,
-              builder: (BuildContext context) {
-                return SettingsSheet(
-                  fontSize: fontSize,
-                  settings: state.readerSettings,
-                  onFontSizeChanged: (v) {
-                    bloc.add(ReaderScreenFontSizeChanged(fontSize: v));
-                  },
-                  onDirectionChanged: (direction, perNovel) {
-                    bloc.add(
-                      ReaderScreenDirectionChanged(
-                        direction: direction,
-                        perNovel: perNovel,
-                      ),
-                    );
-                  },
-                  onAutoNextChapterChanged: (enabled) {
-                    bloc.add(
-                      ReaderScreenAutoNextChapterChanged(enabled: enabled),
-                    );
-                  },
-                  onMarginsChanged: (horizontal, vertical) {
-                    bloc.add(
-                      ReaderScreenMarginsChanged(
-                        horizontal: horizontal,
-                        vertical: vertical,
-                      ),
-                    );
-                  },
-                  onVolumeKeysChanged: (enabled) {
-                    bloc.add(ReaderScreenVolumeKeysChanged(enabled: enabled));
-                  },
-                  onShowOriginalBlankChanged: (enabled) {
-                    bloc.add(
-                      ReaderScreenShowOriginalBlankChanged(enabled: enabled),
-                    );
-                  },
-                  onFirstLineIndentChanged: (enabled) {
-                    bloc.add(
-                      ReaderScreenFirstLineIndentChanged(enabled: enabled),
-                    );
-                  },
-                  onShowChapterActionsChanged: (enabled) {
-                    bloc.add(
-                      ReaderScreenChapterActionsChanged(enabled: enabled),
-                    );
-                  },
-                  onAllowTextSelectionChanged: (enabled) {
-                    bloc.add(
-                      ReaderScreenTextSelectionChanged(enabled: enabled),
-                    );
-                  },
-                );
-              },
-            );
+            _showSettingsSheet(context, bloc, state);
           },
           onCommentClicked: () {
             context.push(
@@ -441,7 +572,45 @@ class _ReaderScreenState extends State<ReaderScreen> {
           onChapterListClicked: () => _showChapterList(context, state),
         ),
       ],
+      ),
     );
+  }
+
+
+  /// 悬浮按钮展开后的底色：
+  /// 羊皮纸/图片纸张保持米白；其他配色深色底要比栏亮、浅色底要比栏暗。
+  Color _actionsItemColor(BuildContext context) {
+    final paperMode = _paper.mode;
+    if (paperMode == ReaderPaperMode.builtin ||
+        paperMode == ReaderPaperMode.image) {
+      return const Color(0xFFF5EBDC);
+    }
+    final bar = _paper.hasBackground
+        ? _paper.barColor(context)
+        : Theme.of(context).colorScheme.surface;
+    return bar.computeLuminance() < 0.5
+        ? Color.lerp(bar, Colors.white, 0.24)!
+        : Color.lerp(bar, Colors.black, 0.12)!;
+  }
+
+  Color _actionsItemForegroundColor(BuildContext context) {
+    final color = _actionsItemColor(context);
+    return color.computeLuminance() < 0.5
+        ? const Color(0xFFF5F5F5)
+        : const Color(0xFF1F1F1F);
+  }
+
+  /// 悬浮按钮距底部的距离：底栏（含进度条/信息行）之上。
+  double _actionsBottomOffset(
+    BuildContext context,
+    ReaderScreenLoadedState state,
+  ) {
+    final bottomInset = MediaQuery.paddingOf(context).bottom;
+    final bars =
+        bottomBarHeight +
+        34 +
+        (state.readerSettings.direction.isHorizontal ? 40 : 0);
+    return bottomInset + bars + 14;
   }
 
   /// 读到章节末尾/开头继续翻页时，按设置切到下一章/上一章。
@@ -488,15 +657,19 @@ class _ReaderScreenState extends State<ReaderScreen> {
     BuildContext context,
     ReaderScreenLoadedState state,
     int? prevChapterId,
-    int? nextChapterId,
-  ) {
+    int? nextChapterId, {
+    required bool isHudVisible,
+  }) {
     final bloc = context.read<ReaderScreenBloc>();
     final chapterDetail = state.chapterDetail;
     final readerContent = _preparedContent(
       chapterDetail.content,
       indent: state.readerSettings.firstLineIndent,
-      // 注音保持行内（与旧版一致）：只有超出可用宽度时才需要换行，
-      // 目前不做强制换行，避免「能放下也另起一行」和重复内容。
+      // 手机（最短边 < 600）上每组注音独占一行；平板/桌面保持行内。
+      // 用最短边而不是宽度：横竖屏切换时判定不变，内容对象不变，
+      // 左右模式的旋转锚点才不会失效。
+      // 注音保持行内（与旧版一致）：只有真的放不下时才需要换行，
+      // 目前不做强制换行，避免「能放下也另起一行」与内容重复。
       narrow: false,
     );
     final paymentInfo = chapterDetail.paymentInfo;
@@ -706,48 +879,26 @@ class _ReaderScreenState extends State<ReaderScreen> {
             child: contentWidget,
           );
 
-    final metaText = _chapterMetaText(chapterDetail);
     return Stack(
       children: [
         Positioned.fill(child: body),
-        if (metaText != null)
-          // 创建/更新时间：固定在标题下方、正文上方，一行显示
-          Positioned(
-            top: MediaQuery.paddingOf(context).top,
-            left: 0,
-            right: 0,
-            child: IgnorePointer(
-              // 给时间和正文之间垫一层底色，滚动时文字不会和时间叠在一起。
-              child: Container(
-                color: Theme.of(context).scaffoldBackgroundColor,
-                // 只垫在时间文字附近：下方留白收到最小，给注音让位
-                padding: const EdgeInsets.only(top: 4, bottom: 1),
-                child: Text(
-                  metaText,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  textAlign: TextAlign.center,
-                  style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                        fontSize: 11,
-                        color: Theme.of(context)
-                            .colorScheme
-                            .onSurface
-                            .withValues(alpha: 0.55),
-                      ),
-                ),
-              ),
-            ),
-          ),
         if (state.readerSettings.showChapterActions && paymentDetail == null)
-          Positioned.fill(
-            child: ChapterActionsButton(
-              onSearch: () => _openChapterSearch(context, state),
-              likeCount: _likeStates[chapterDetail.chapterId]?.count ??
-                  chapterDetail.likeCount,
-              onLike: () => _toggleLike(context, chapterDetail),
-              onShare: () => _shareChapter(context, chapterDetail),
-              onReward: () => _rewardChapter(context, chapterDetail),
-            ),
+          ChapterActionsButton(
+            visible: isHudVisible,
+            likeCount: _likeStates[chapterDetail.chapterId]?.count ??
+                chapterDetail.likeCount,
+            onLike: () => _toggleLike(context, chapterDetail),
+            onShare: () => _shareChapter(context, chapterDetail),
+            onReward: () => _rewardChapter(context, chapterDetail),
+            barColor: _paper.hasBackground
+                ? _paper.barColor(context)
+                : Theme.of(context).colorScheme.surface,
+            foregroundColor: _paper.hasBackground
+                ? _paper.barForeground(context)
+                : Theme.of(context).colorScheme.onSurface,
+            itemColor: _actionsItemColor(context),
+            itemForegroundColor: _actionsItemForegroundColor(context),
+            bottomOffset: _actionsBottomOffset(context, state),
           ),
       ],
     );
@@ -759,121 +910,28 @@ class _ReaderScreenState extends State<ReaderScreen> {
     ReaderScreenLoadedState state,
   ) async {
     final content = state.chapterDetail.content;
-    final hits = await showModalBottomSheet<
+    final rootContext =
+        Navigator.of(context, rootNavigator: true).overlay?.context ?? context;
+    final hit = await showModalBottomSheet<
         ({int elementIndex, int charIndex, String snippet})>(
-      context: context,
+      context: rootContext,
       isScrollControlled: true,
-      builder: (sheetContext) {
-        final controller = TextEditingController();
-        var results = <({int elementIndex, int charIndex, String snippet})>[];
-        return StatefulBuilder(
-          builder: (context, setSheetState) {
-            void search(String raw) {
-              final keyword = raw.trim();
-              final next = <({int elementIndex, int charIndex, String snippet})>[];
-              if (keyword.isNotEmpty) {
-                final lower = keyword.toLowerCase();
-                for (var i = 0; i < content.elements.length; i++) {
-                  final element = content.elements[i];
-                  if (element is! TextContent) {
-                    continue;
-                  }
-                  final text = element.text;
-                  final haystack = text.toLowerCase();
-                  var from = 0;
-                  while (next.length < 200) {
-                    final index = haystack.indexOf(lower, from);
-                    if (index < 0) {
-                      break;
-                    }
-                    final start = (index - 12).clamp(0, text.length);
-                    final end =
-                        (index + keyword.length + 12).clamp(0, text.length);
-                    final hit = (
-                      elementIndex: i,
-                      charIndex: index,
-                      snippet:
-                          text.substring(start, end).replaceAll('\n', ' '),
-                    );
-                    next.add(hit);
-                    from = index + keyword.length;
-                  }
-                }
-              }
-              setSheetState(() => results = next);
-            }
-
-            return Padding(
-              padding: EdgeInsets.only(
-                bottom: MediaQuery.viewInsetsOf(context).bottom,
-              ),
-              child: SizedBox(
-                height: MediaQuery.sizeOf(context).height * 0.6,
-                child: Column(
-                  children: [
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
-                      child: TextField(
-                        controller: controller,
-                        autofocus: true,
-                        decoration: const InputDecoration(
-                          prefixIcon: Icon(Icons.search_rounded),
-                          hintText: '文内搜索',
-                          border: OutlineInputBorder(),
-                          isDense: true,
-                        ),
-                        onChanged: search,
-                      ),
-                    ),
-                    Expanded(
-                      child: results.isEmpty
-                          ? Center(
-                              child: Text(
-                                controller.text.isEmpty
-                                    ? '输入关键词搜索本章'
-                                    : '没有找到匹配内容',
-                              ),
-                            )
-                          : ListView.separated(
-                              itemCount: results.length,
-                              separatorBuilder: (_, __) =>
-                                  const Divider(height: 1),
-                              itemBuilder: (context, index) {
-                                final hit = results[index];
-                                return ListTile(
-                                  dense: true,
-                                  title: Text(
-                                    hit.snippet,
-                                    maxLines: 2,
-                                    overflow: TextOverflow.ellipsis,
-                                  ),
-                                  onTap: () => Navigator.of(sheetContext)
-                                      .pop(hit),
-                                );
-                              },
-                            ),
-                    ),
-                  ],
-                ),
-              ),
-            );
-          },
-        );
-      },
+      builder: (sheetContext) => ChapterSearchSheet(content: content),
     );
-    if (hits == null || !context.mounted) {
+    if (hit == null || !context.mounted) {
       return;
     }
     _jumpToReadPosition(
       context,
       ReadPosition(
-        elementIndex: hits.elementIndex,
+        elementIndex: hit.elementIndex,
         elementTopOffset: 0,
-        elementCharacterIndex: hits.charIndex,
-        articleCharacterIndex: hits.charIndex,
+        elementCharacterIndex: hit.charIndex,
+        articleCharacterIndex: hit.charIndex,
       ),
     );
   }
+
 
   /// 跳到指定位置（重新对齐当前阅读模式）。
   void _jumpToReadPosition(BuildContext context, ReadPosition position) {
@@ -1043,6 +1101,7 @@ class _ReaderScreenState extends State<ReaderScreen> {
   }
 
   /// 打赏：弹出与网页一致的税率表 + 金额输入，成功后提示站点返回的消息。
+
   Future<void> _rewardChapter(
     BuildContext context,
     ChapterDetail detail,
@@ -1053,8 +1112,12 @@ class _ReaderScreenState extends State<ReaderScreen> {
       _openChapterAction(context, detail, 'reward');
       return;
     }
+    // 用根 navigator 的 context：避免弹窗继承阅读页的纸张主题
+    // （否则输入框会变成纸张底色，看不清）
+    final dialogContext =
+        Navigator.of(context, rootNavigator: true).overlay?.context ?? context;
     final cost = await showDialog<int>(
-      context: context,
+      context: dialogContext,
       builder: (_) => const RewardDialog(),
     );
     if (cost == null || !context.mounted) {
@@ -1270,6 +1333,227 @@ class _VerticalScrubber extends StatelessWidget {
           dotCount: 32,
           onChanged: onSeek,
           onChangeEnd: onSeekEnd,
+        ),
+      ),
+    );
+  }
+}
+
+
+/// 阅读设置面板内容（自绘底部面板，主题实时跟随系统/应用主题）。
+class _ReaderSettingsPanel extends StatefulWidget {
+  final ReaderScreenBloc bloc;
+  final int fontSize;
+  final ReaderSettings settings;
+  final ReaderPaper paper;
+  final void Function(ReaderPaper paper) onPaperChanged;
+  final double bottomInset;
+
+  const _ReaderSettingsPanel({
+    required this.bloc,
+    required this.fontSize,
+    required this.settings,
+    required this.paper,
+    required this.onPaperChanged,
+    required this.bottomInset,
+  });
+
+  @override
+  State<_ReaderSettingsPanel> createState() => _ReaderSettingsPanelState();
+}
+
+class _ReaderSettingsPanelState extends State<_ReaderSettingsPanel> {
+  late ReaderPaper paper = widget.paper;
+
+  void _update(ReaderPaper next) {
+    setState(() => paper = next);
+    widget.onPaperChanged(next);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final bloc = widget.bloc;
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        const SizedBox(height: 10),
+        Container(
+          width: 36,
+          height: 4,
+          decoration: BoxDecoration(
+            color: Theme.of(context).colorScheme.onSurface.withValues(
+                  alpha: 0.3,
+                ),
+            borderRadius: BorderRadius.circular(2),
+          ),
+        ),
+        Flexible(
+          child: SettingsSheet(
+            fontSize: widget.fontSize,
+            paper: paper,
+            onPaperChanged: _update,
+            settings: widget.settings,
+            onFontSizeChanged: (v) {
+              bloc.add(ReaderScreenFontSizeChanged(fontSize: v));
+            },
+            onDirectionChanged: (direction, perNovel) {
+              bloc.add(
+                ReaderScreenDirectionChanged(
+                  direction: direction,
+                  perNovel: perNovel,
+                ),
+              );
+            },
+            onAutoNextChapterChanged: (enabled) {
+              bloc.add(ReaderScreenAutoNextChapterChanged(enabled: enabled));
+            },
+            onMarginsChanged: (horizontal, vertical) {
+              bloc.add(
+                ReaderScreenMarginsChanged(
+                  horizontal: horizontal,
+                  vertical: vertical,
+                ),
+              );
+            },
+            onVolumeKeysChanged: (enabled) {
+              bloc.add(ReaderScreenVolumeKeysChanged(enabled: enabled));
+            },
+            onShowOriginalBlankChanged: (enabled) {
+              bloc.add(
+                ReaderScreenShowOriginalBlankChanged(enabled: enabled),
+              );
+            },
+            onFirstLineIndentChanged: (enabled) {
+              bloc.add(
+                ReaderScreenFirstLineIndentChanged(enabled: enabled),
+              );
+            },
+            onShowChapterActionsChanged: (enabled) {
+              bloc.add(
+                ReaderScreenChapterActionsChanged(enabled: enabled),
+              );
+            },
+            onAllowTextSelectionChanged: (enabled) {
+              bloc.add(
+                ReaderScreenTextSelectionChanged(enabled: enabled),
+              );
+            },
+          ),
+        ),
+        SizedBox(height: widget.bottomInset + 8),
+      ],
+    );
+  }
+}
+
+/// 文内搜索面板。
+///
+/// 单独做成 StatefulWidget：TextEditingController 与结果列表在面板生命周期内
+/// 只创建一次。之前写在 showModalBottomSheet 的 builder 里，键盘弹出/收起
+/// 触发重建时会把 controller 重建，导致输入的文字和结果被清空、收起也很卡。
+class ChapterSearchSheet extends StatefulWidget {
+  final ChapterContent content;
+
+  const ChapterSearchSheet({super.key, required this.content});
+
+  @override
+  State<ChapterSearchSheet> createState() => _ChapterSearchSheetState();
+}
+
+class _ChapterSearchSheetState extends State<ChapterSearchSheet> {
+  final TextEditingController _controller = TextEditingController();
+  var _results = <({int elementIndex, int charIndex, String snippet})>[];
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  void _search(String raw) {
+    final keyword = raw.trim();
+    final next = <({int elementIndex, int charIndex, String snippet})>[];
+    if (keyword.isNotEmpty) {
+      final lower = keyword.toLowerCase();
+      final elements = widget.content.elements;
+      for (var i = 0; i < elements.length; i++) {
+        final element = elements[i];
+        if (element is! TextContent) {
+          continue;
+        }
+        final text = element.text;
+        final haystack = text.toLowerCase();
+        var from = 0;
+        while (next.length < 200) {
+          final index = haystack.indexOf(lower, from);
+          if (index < 0) {
+            break;
+          }
+          final start = (index - 12).clamp(0, text.length);
+          final end = (index + keyword.length + 12).clamp(0, text.length);
+          final hit = (
+            elementIndex: i,
+            charIndex: index,
+            snippet: text.substring(start, end).replaceAll('\n', ' '),
+          );
+          next.add(hit);
+          from = index + keyword.length;
+        }
+      }
+    }
+    setState(() => _results = next);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final viewInsets = MediaQuery.viewInsetsOf(context).bottom;
+    return Padding(
+      padding: EdgeInsets.only(bottom: viewInsets),
+      child: SizedBox(
+        height: MediaQuery.sizeOf(context).height * 0.6,
+        child: Column(
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+              child: TextField(
+                controller: _controller,
+                autofocus: true,
+                textInputAction: TextInputAction.search,
+                onChanged: _search,
+                onSubmitted: _search,
+                decoration: const InputDecoration(
+                  prefixIcon: Icon(Icons.search_rounded),
+                  hintText: '文内搜索',
+                  border: OutlineInputBorder(),
+                  isDense: true,
+                ),
+              ),
+            ),
+            Expanded(
+              child: _results.isEmpty
+                  ? Center(
+                      child: Text(
+                        _controller.text.isEmpty ? '输入关键词搜索本章' : '没有找到匹配内容',
+                      ),
+                    )
+                  : ListView.separated(
+                      itemCount: _results.length,
+                      separatorBuilder: (_, __) => const Divider(height: 1),
+                      itemBuilder: (context, index) {
+                        final hit = _results[index];
+                        return ListTile(
+                          dense: true,
+                          title: Text(
+                            hit.snippet,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                          onTap: () => Navigator.of(context).pop(hit),
+                        );
+                      },
+                    ),
+            ),
+          ],
         ),
       ),
     );
