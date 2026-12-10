@@ -201,10 +201,18 @@ TextSpan chapterTextSpan(
   if (element is! TextContent) {
     return const TextSpan(text: '');
   }
-  final from = (start ?? 0).clamp(0, element.text.length);
-  final to = (end ?? element.text.length).clamp(from, element.text.length);
+  // 分页的起止是按 UTF-16 下标算的，可能落在代理对（emoji）中间；
+  // 直接 substring 会产生半个代理对 → Flutter 报
+  // 「string is not well-formed UTF-16」，整页文字渲染失败。
+  final from = _alignToCodePoint(element.text, start ?? 0);
+  final to = _alignToCodePointEnd(
+    element.text,
+    (end ?? element.text.length).clamp(from, element.text.length),
+  );
   // 简繁转换（字符级 1:1，不改变长度，位置索引不受影响）
-  final text = ZhConversion.convert(element.text.substring(from, to));
+  final text = _sanitizeUtf16(
+    ZhConversion.convert(element.text.substring(from, to)),
+  );
   final runs = rubyRunsFor(element, start: from, end: to);
   if (runs.isEmpty) {
     return TextSpan(text: text, style: style);
@@ -231,6 +239,80 @@ TextSpan chapterTextSpan(
     children.add(TextSpan(text: text.substring(cursor), style: style));
   }
   return TextSpan(children: children);
+}
+
+/// 去掉落单的代理项（数据本身损坏时也会触发同样的 UTF-16 报错）。
+String _sanitizeUtf16(String text) {
+  final units = text.codeUnits;
+  var needsFix = false;
+  for (var i = 0; i < units.length; i++) {
+    final unit = units[i];
+    if (unit >= 0xD800 && unit <= 0xDBFF) {
+      if (i + 1 >= units.length ||
+          units[i + 1] < 0xDC00 ||
+          units[i + 1] > 0xDFFF) {
+        needsFix = true;
+        break;
+      }
+      i++;
+    } else if (unit >= 0xDC00 && unit <= 0xDFFF) {
+      needsFix = true;
+      break;
+    }
+  }
+  if (!needsFix) {
+    return text;
+  }
+  final buffer = StringBuffer();
+  for (var i = 0; i < units.length; i++) {
+    final unit = units[i];
+    if (unit >= 0xD800 && unit <= 0xDBFF) {
+      if (i + 1 < units.length && units[i + 1] >= 0xDC00 && units[i + 1] <= 0xDFFF) {
+        buffer.writeCharCode(unit);
+        buffer.writeCharCode(units[i + 1]);
+        i++;
+      } else {
+        buffer.writeCharCode(0xFFFD);
+      }
+      continue;
+    }
+    if (unit >= 0xDC00 && unit <= 0xDFFF) {
+      buffer.writeCharCode(0xFFFD);
+      continue;
+    }
+    buffer.writeCharCode(unit);
+  }
+  return buffer.toString();
+}
+
+/// 把起点挪到完整字符边界（落在代理对中间时往前退一格）。
+int _alignToCodePoint(String text, int index) {
+  final i = index.clamp(0, text.length);
+  if (i <= 0 || i >= text.length) {
+    return i;
+  }
+  final unit = text.codeUnitAt(i);
+  final isLow = unit >= 0xDC00 && unit <= 0xDFFF;
+  if (!isLow) {
+    return i;
+  }
+  return i - 1;
+}
+
+/// 把终点挪到完整字符边界（切到代理对中间时把整对包含进来）。
+int _alignToCodePointEnd(String text, int index) {
+  final i = index.clamp(0, text.length);
+  if (i <= 0 || i >= text.length) {
+    return i;
+  }
+  final prev = text.codeUnitAt(i - 1);
+  final next = text.codeUnitAt(i);
+  final prevIsHigh = prev >= 0xD800 && prev <= 0xDBFF;
+  final nextIsLow = next >= 0xDC00 && next <= 0xDFFF;
+  if (prevIsHigh && nextIsLow) {
+    return (i + 1).clamp(0, text.length);
+  }
+  return i;
 }
 
 int getFirstVisibleCharacterIndex(
