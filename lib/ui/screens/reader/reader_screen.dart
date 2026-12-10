@@ -926,6 +926,176 @@ class _ReaderScreenState extends State<ReaderScreen> {
     );
   }
 
+
+  /// 跳到指定位置（重新对齐当前阅读模式）。
+  void _jumpToReadPosition(BuildContext context, ReadPosition position) {
+    final bloc = context.read<ReaderScreenBloc>();
+    setState(() {
+      _lastPosition = position;
+      _restoreToken++;
+    });
+    bloc.add(ReaderScreenPositionChanged(position: position));
+  }
+
+  /// 标题与正文之间的「创建 / 更新」时间，两者必须在一行里显示。
+  String? _chapterMetaText(ChapterDetail detail) {
+    final created = detail.createdAt;
+    final updated = detail.updatedAt;
+    if (created == null && updated == null) {
+      return null;
+    }
+    final parts = <String>[];
+    if (created != null) {
+      parts.add('创建 $created');
+    }
+    if (updated != null) {
+      parts.add('更新 $updated');
+    }
+    return parts.join('   ');
+  }
+
+  /// 点赞 / 打赏都走站内页面：在 WebView 里点一下对应按钮，
+  /// 复用站点自己的登录态和接口。
+  void _openChapterAction(
+    BuildContext context,
+    ChapterDetail detail,
+    String action,
+  ) {
+    final url = 'https://masiro.me/admin/novelReading?cid=${detail.chapterId}';
+    final selector =
+        action == 'like' ? '.do-thumbs-up2' : '.btn-heart';
+    final script = _chapterActionScript(selector, action);
+    context.push(
+      RoutePath.webView,
+      extra: {
+        'url': url,
+        'title': action == 'like' ? '点赞' : '打赏',
+        'script': script,
+        'channel': 'MasiroDiag',
+        'popAfterScript': action == 'like',
+      },
+    );
+  }
+
+  /// 点赞 / 取消点赞。
+  ///
+  /// 站点章节页不反映「是否已点赞」（页面始终是 do-thumbs-up2），
+  /// 所以状态本地记录；数字直接用接口返回的 `num`（站点实时值）。
+  Future<void> _toggleLike(BuildContext context, ChapterDetail detail) async {
+    final chapterId = detail.chapterId;
+    final repository = getIt<MasiroRepository>();
+    final prefs = PreferencesRepository();
+    final known = _likeStates[chapterId];
+    final wasLiked = known?.liked ?? prefs.isChapterLiked(chapterId);
+    final baseCount = known?.count ?? detail.likeCount;
+
+    final result = await repository.setChapterThumbUp(
+      chapterId,
+      up: !wasLiked,
+      csrfToken: detail.csrfToken,
+    );
+    if (!context.mounted) {
+      return;
+    }
+
+    if (!result.ok && !result.alreadyDone) {
+      // 真的失败（网络/登录）：本地状态保持不变
+      (result.msg ?? '点赞失败，请检查登录状态或网络').toast();
+      return;
+    }
+    if (result.alreadyDone) {
+      // 站点认为「已经是目标状态」：说明之前就点过（老版本留下的记录），
+      // 直接把状态对齐，不再报错——第一次点击也算成功。
+      await prefs.setChapterLiked(chapterId, !wasLiked);
+      if (!context.mounted) {
+        return;
+      }
+      setState(() {
+        _likeStates[chapterId] = (
+          count: result.num ?? baseCount,
+          liked: !wasLiked,
+        );
+      });
+      (wasLiked ? '已取消点赞' : '已点赞').toast();
+      return;
+    }
+
+    await prefs.setChapterLiked(chapterId, !wasLiked);
+    if (!context.mounted) {
+      return;
+    }
+    setState(() {
+      _likeStates[chapterId] = (
+        count: result.num ?? baseCount,
+        liked: !wasLiked,
+      );
+    });
+    (wasLiked ? '已取消点赞' : '已点赞').toast();
+  }
+
+  /// 站内操作的注入脚本：记录网络请求、等元素出现后点击、回报结果。
+  String _chapterActionScript(String selector, String action) {
+    return '''
+(function () {
+  try {
+    if (!window.__masiroHooked) {
+      window.__masiroHooked = true;
+      function log(s) { try { MasiroDiag.postMessage(s); } catch (e) {} }
+      var of = window.fetch;
+      if (of) {
+        window.fetch = function (input, init) {
+          try {
+            log('fetch ' + (init && init.method || 'GET') + ' ' +
+                (typeof input === 'string' ? input : (input && input.url)));
+            if (init && init.body) log('fetch-body ' + init.body);
+          } catch (e) {}
+          return of.apply(this, arguments);
+        };
+      }
+      var oo = XMLHttpRequest.prototype.open;
+      XMLHttpRequest.prototype.open = function (method, url) {
+        try { log('xhr ' + method + ' ' + url); } catch (e) {}
+        return oo.apply(this, arguments);
+      };
+      var oh = XMLHttpRequest.prototype.setRequestHeader;
+      XMLHttpRequest.prototype.setRequestHeader = function (name, value) {
+        try { log('xhr-header ' + name + ': ' + value); } catch (e) {}
+        return oh.apply(this, arguments);
+      };
+      var os = XMLHttpRequest.prototype.send;
+      XMLHttpRequest.prototype.send = function (body) {
+        try { if (body) log('xhr-body ' + body); } catch (e) {}
+        return os.apply(this, arguments);
+      };
+      log('hook-installed');
+    }
+    var tries = 0;
+    var timer = setInterval(function () {
+      tries++;
+      var el = document.querySelector('$selector');
+      if (el) {
+        clearInterval(timer);
+        try { MasiroDiag.postMessage('click $action'); } catch (e) {}
+        el.click();
+        setTimeout(function () {
+          try {
+            var n = document.querySelector('#likeShare .thumbs-up span');
+            MasiroDiag.postMessage('after $action count=' +
+                (n ? n.textContent.trim() : '?'));
+          } catch (e) {}
+        }, 3000);
+      } else if (tries > 40) {
+        clearInterval(timer);
+        try { MasiroDiag.postMessage('missing $selector'); } catch (e) {}
+      }
+    }, 500);
+  } catch (e) { try { MasiroDiag.postMessage('error ' + e); } catch (err) {} }
+})();
+''';
+  }
+
+  /// 打赏：弹出与网页一致的税率表 + 金额输入，成功后提示站点返回的消息。
+
   Future<void> _rewardChapter(
     BuildContext context,
     ChapterDetail detail,
