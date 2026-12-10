@@ -256,6 +256,17 @@ class ReaderPaper {
   }
 }
 
+
+/// 背景图解码宽度：屏幕逻辑宽度 × 像素比（避免整张大图反复缩放导致卡顿）。
+int _decodeWidth(BuildContext context) {
+  final media = MediaQuery.maybeOf(context);
+  if (media == null) {
+    return 1080;
+  }
+  final width = (media.size.width * media.devicePixelRatio).round();
+  return width.clamp(480, 2400);
+}
+
 /// 纸张背景层。
 class ReaderBackground extends StatelessWidget {
   final ReaderPaper paper;
@@ -286,6 +297,9 @@ class ReaderBackground extends StatelessWidget {
         child = Image.asset(
           builtin.cover,
           fit: BoxFit.cover,
+          // 限制解码分辨率：按屏幕宽度缓存，避免每次布局都重新缩放整张大图
+          cacheWidth: _decodeWidth(context),
+          gaplessPlayback: true,
           errorBuilder: (context, error, stackTrace) =>
               ColoredBox(color: builtin.baseColor),
         );
@@ -301,6 +315,8 @@ class ReaderBackground extends StatelessWidget {
               ReaderPaperFit.contain => BoxFit.contain,
               ReaderPaperFit.stretch => BoxFit.fill,
             },
+            cacheWidth: _decodeWidth(context),
+            gaplessPlayback: true,
             errorBuilder: (context, error, stackTrace) =>
                 const SizedBox.shrink(),
           );
