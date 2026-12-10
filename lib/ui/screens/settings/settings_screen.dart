@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:masiro/misc/context.dart';
-import 'package:masiro/misc/router.dart';
 import 'package:masiro/ui/screens/settings/auto_sign_in_card.dart';
 import 'package:masiro/ui/screens/settings/back_exit_card.dart';
 import 'package:masiro/ui/screens/settings/backup_card.dart';
