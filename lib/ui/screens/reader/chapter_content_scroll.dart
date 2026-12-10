@@ -527,7 +527,9 @@ class ChapterContentScrollState extends State<ChapterContentScroll> {
     getScrollListInitialPosition = onceFn<(int, double)>(
       () => _positionToScrollItemIndexAndAlignment(widget.position),
     );
-
+    // 首次进入上下模式（不是复用 State）：同样记住这个锚点，
+    // 用户未滚动前方向切换直接用它，避免可见项测量误差。
+    _anchorOverride = widget.position;
   }
 
   @override
