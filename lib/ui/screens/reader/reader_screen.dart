@@ -409,6 +409,33 @@ class _ReaderScreenState extends State<ReaderScreen> {
       ),
       child: Stack(
       children: [
+        // 创建/更新时间栏：贴在最外层，位置只由真实状态栏高度决定
+        if (_chapterMetaText(chapterDetail) != null)
+          Positioned(
+            top: MediaQuery.paddingOf(context).top,
+            left: 0,
+            right: 0,
+            child: IgnorePointer(
+              child: Container(
+                color: _paper.hasBackground
+                    ? _paper.surfaceColor(context)
+                    : Theme.of(context).scaffoldBackgroundColor,
+                padding: const EdgeInsets.only(top: 4, bottom: 1),
+                child: Text(
+                  _chapterMetaText(chapterDetail)!,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  textAlign: TextAlign.center,
+                  style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                        fontSize: 11,
+                        color: _paper
+                            .effectiveTextColor(context)
+                            .withValues(alpha: 0.55),
+                      ),
+                ),
+              ),
+            ),
+          ),
         // 正文只在这里避让状态栏/导航栏；顶栏底栏自己处理安全区
         SafeArea(
           child: SizedBox.expand(
@@ -475,25 +502,23 @@ class _ReaderScreenState extends State<ReaderScreen> {
             left: 0,
             right: 0,
             bottom: 0,
-            child: Stack(
-              children: [
-                Positioned.fill(child: PaperBand(paper: _paper)),
-                Padding(
-                  padding: EdgeInsets.only(
-                    left: 16,
-                    right: 16,
-                    top: 6,
-                    bottom: MediaQuery.of(context).padding.bottom + 6,
-                  ),
-                  child: _BottomInfoRow(
-                    chapterTitle: chapterDetail.title,
-                    current: _pageIndex,
-                    total: _pageCount,
-                    showPageNumbers:
-                        state.readerSettings.direction.isHorizontal,
-                  ),
-                ),
-              ],
+            child: Container(
+              color: _paper.hasBackground
+                  ? _paper.surfaceColor(context)
+                  : Theme.of(context).colorScheme.surface,
+              padding: EdgeInsets.only(
+                left: 16,
+                right: 16,
+                top: 6,
+                bottom: MediaQuery.of(context).padding.bottom + 6,
+              ),
+              child: _BottomInfoRow(
+                chapterTitle: chapterDetail.title,
+                current: _pageIndex,
+                total: _pageCount,
+                showPageNumbers:
+                    state.readerSettings.direction.isHorizontal,
+              ),
             ),
           ),
         BottomBar(
@@ -801,44 +826,9 @@ class _ReaderScreenState extends State<ReaderScreen> {
             child: contentWidget,
           );
 
-    final metaText = _chapterMetaText(chapterDetail);
     return Stack(
       children: [
         Positioned.fill(child: body),
-        if (metaText != null)
-          // 创建/更新时间：固定在标题下方、正文上方，一行显示
-          Positioned(
-            top: MediaQuery.paddingOf(context).top,
-            left: 0,
-            right: 0,
-            child: IgnorePointer(
-              // 给时间和正文之间垫一层底色，滚动时文字不会和时间叠在一起。
-              child: Stack(
-                // passthrough：按非定位子节点（文字）决定大小，
-                // 否则只有 Positioned 时宽度会塌成 0（表现为文字挤到左边）。
-                fit: StackFit.passthrough,
-                children: [
-                  Positioned.fill(child: PaperBand(paper: _paper)),
-                  Padding(
-                    // 只垫在时间文字附近：下方留白收到最小，给注音让位
-                    padding: const EdgeInsets.only(top: 4, bottom: 1),
-                    child: Text(
-                      metaText,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      textAlign: TextAlign.center,
-                      style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                            fontSize: 11,
-                            color: _paper
-                                .effectiveTextColor(context)
-                                .withValues(alpha: 0.55),
-                          ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
         if (state.readerSettings.showChapterActions && paymentDetail == null)
           Positioned.fill(
             child: ChapterActionsButton(
