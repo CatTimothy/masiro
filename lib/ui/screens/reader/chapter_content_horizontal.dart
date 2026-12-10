@@ -6,6 +6,7 @@ import 'package:masiro/data/repository/model/chapter_detail.dart';
 import 'package:masiro/data/repository/model/read_position.dart';
 import 'package:masiro/data/repository/model/reader_direction.dart';
 import 'package:masiro/di/get_it.dart';
+import 'package:masiro/misc/debug_tools.dart';
 import 'package:masiro/misc/render.dart';
 import 'package:masiro/misc/router.dart';
 import 'package:masiro/ui/screens/reader/chapter_paginator.dart';
@@ -208,6 +209,9 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal> {
       'position(e=${widget.position.elementIndex}, '
       'c=${widget.position.elementCharacterIndex}) -> page=$_currentPage',
     );
+    if (showDebugTools) {
+      _dumpPageFragments();
+    }
     _controller = PageController(initialPage: _currentPage);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       // 旋转/重排后 PageView 可能还停在旧页号，强制对齐到算出来的那一页。
@@ -223,6 +227,17 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal> {
       }
       widget.onPageChanged?.call(_currentPage, _pages.length);
     });
+  }
+
+  /// 调试：把每页的片段（元素号 + 起止字符）写进日志，定位「整段消失」。
+  void _dumpPageFragments() {
+    final logger = getIt<Logger>();
+    for (var i = 0; i < _pages.length; i++) {
+      final fragments = _pages[i].fragments
+          .map((f) => 'e${f.elementIndex}[${f.start},${f.end}]')
+          .join(' ');
+      logger.i('reader-page[$i] $fragments');
+    }
   }
 
   void _onPageChanged(int index) {

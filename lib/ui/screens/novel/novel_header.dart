@@ -6,6 +6,7 @@ import 'package:masiro/misc/context.dart';
 import 'package:masiro/misc/platform.dart';
 import 'package:masiro/misc/router.dart';
 import 'package:masiro/misc/url.dart';
+import 'package:masiro/ui/widgets/linkified_text.dart';
 import 'package:masiro/misc/zh_conversion.dart';
 import 'package:masiro/ui/widgets/cached_image.dart';
 
@@ -129,7 +130,10 @@ class _NovelHeaderState extends State<NovelHeader> {
               style: textTheme.bodyLarge,
             ),
           if ((header.originalInfo ?? '').isNotEmpty)
-            Text(header.originalInfo!, style: textTheme.bodyLarge),
+            LinkifiedText(
+              zh(header.originalInfo!),
+              style: textTheme.bodyLarge,
+            ),
           if (lastReadChapterTitle != null)
             Text(
               '${localizations.continueReading}: $lastReadChapterTitle',
