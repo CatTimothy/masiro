@@ -31,17 +31,9 @@ class BottomBar extends StatelessWidget {
   final ValueChanged<int> onSeek;
   final VoidCallback onChapterListClicked;
 
-  /// 底栏底色（纸张生效时由阅读页传入）。
-  final Color? backgroundColor;
-
-  /// 底栏文字/图标颜色。
-  final Color? foregroundColor;
-
   const BottomBar({
     super.key,
     required this.isVisible,
-    this.backgroundColor,
-    this.foregroundColor,
     this.prevChapterId,
     this.nextChapterId,
     required this.onNavigateTo,
@@ -79,35 +71,12 @@ class BottomBar extends StatelessWidget {
       child: Material(
         // 用不透明 Material 保证滑动过程中不出现任何透明度变化。
         type: MaterialType.canvas,
-        color: backgroundColor ?? colorScheme.surface,
+        color: colorScheme.surface,
         elevation: 0,
         borderRadius: const BorderRadius.vertical(top: Radius.circular(12)),
         clipBehavior: Clip.antiAlias,
-        child: Builder(
-          builder: (context) {
-            final fg = foregroundColor;
-            final base = Theme.of(context);
-            final barTheme = fg == null
-                ? base
-                : base.copyWith(
-                    colorScheme: base.colorScheme.copyWith(
-                      onSurface: fg,
-                      onSurfaceVariant: fg,
-                    ),
-                    textTheme: base.textTheme.apply(
-                      bodyColor: fg,
-                      displayColor: fg,
-                    ),
-                    iconTheme: base.iconTheme.copyWith(color: fg),
-                  );
-            return Theme(
-              data: barTheme,
-              child: Padding(
-        padding: EdgeInsets.only(
-          bottom: bottomPadding,
-          left: MediaQuery.paddingOf(context).left,
-          right: MediaQuery.paddingOf(context).right,
-        ),
+        child: Padding(
+        padding: EdgeInsets.only(bottom: bottomPadding),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -164,9 +133,6 @@ class BottomBar extends StatelessWidget {
             ),
           ],
         ),
-              ),
-            );
-          },
         ),
       ),
     );
