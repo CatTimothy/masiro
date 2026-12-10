@@ -1375,6 +1375,30 @@ abstract class AppLocalizations {
   /// **'图片链接'**
   String get commentImageHint;
 
+  /// No description provided for @commentImageByUrl.
+  ///
+  /// In zh, this message translates to:
+  /// **'网络图片（填链接）'**
+  String get commentImageByUrl;
+
+  /// No description provided for @commentImageUpload.
+  ///
+  /// In zh, this message translates to:
+  /// **'上传图片'**
+  String get commentImageUpload;
+
+  /// No description provided for @commentImageUploadHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'每张图手续费 5G'**
+  String get commentImageUploadHint;
+
+  /// No description provided for @commentImageUploadFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'图片上传失败'**
+  String get commentImageUploadFailed;
+
   /// No description provided for @commentMentionHint.
   ///
   /// In zh, this message translates to:

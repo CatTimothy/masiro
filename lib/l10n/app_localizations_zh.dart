@@ -666,6 +666,18 @@ class AppLocalizationsZh extends AppLocalizations {
   String get commentImageHint => '图片链接';
 
   @override
+  String get commentImageByUrl => '网络图片（填链接）';
+
+  @override
+  String get commentImageUpload => '上传图片';
+
+  @override
+  String get commentImageUploadHint => '每张图手续费 5G';
+
+  @override
+  String get commentImageUploadFailed => '图片上传失败';
+
+  @override
   String get commentMentionHint => '搜索用户名';
 
   @override

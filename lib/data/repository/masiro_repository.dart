@@ -458,6 +458,35 @@ class MasiroRepository {
     return myUserId;
   }
 
+  /// 上传评论图片（需要页面 token）。
+  Future<({bool ok, String? url, String? msg})> uploadCommentImage({
+    required String filePath,
+    required int? chapterId,
+    required int? novelId,
+  }) async {
+    final key = chapterId != null ? 'c$chapterId' : 'n$novelId';
+    var token = _csrfTokens[key];
+    if (token == null || token.isEmpty) {
+      final html = await MasiroApi.fetchPlain(
+        chapterId != null
+            ? 'admin/novelReading?cid=$chapterId'
+            : 'admin/novelView?novel_id=$novelId',
+      );
+      token = _tokenFromHtml(html);
+      if (token.isNotEmpty) {
+        _csrfTokens[key] = token;
+      }
+    }
+    if (token.isEmpty) {
+      return (ok: false, url: null, msg: '无法获取上传 token');
+    }
+    return MasiroApi.uploadCommentImage(
+      filePath: filePath,
+      csrfToken: token,
+      fileName: filePath.split('/').last,
+    );
+  }
+
   /// 举报评论。
   Future<({bool ok, String? msg})> reportComment({
     required int commentId,

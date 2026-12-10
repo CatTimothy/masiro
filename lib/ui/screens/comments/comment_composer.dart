@@ -1,3 +1,4 @@
+import 'package:file_selector/file_selector.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_widget_from_html_core/flutter_widget_from_html_core.dart';
 import 'package:masiro/data/repository/masiro_repository.dart';
@@ -232,6 +233,74 @@ class _CommentEditorDialogState extends State<_CommentEditorDialog> {
       return;
     }
     _insert('<img src="$url" alt="[图片]" data-w-e="1" style="max-width:300px;">');
+  }
+
+  /// 图片：网络图片（填 URL）或上传（每张 5G）。
+  Future<void> _pickImageAction() async {
+    final localizations = context.localizations();
+    final action = await showModalBottomSheet<String>(
+      context: context,
+      builder: (sheetContext) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ListTile(
+              leading: const Icon(Icons.link_rounded),
+              title: Text(localizations.commentImageByUrl),
+              onTap: () => Navigator.of(sheetContext).pop('url'),
+            ),
+            ListTile(
+              leading: const Icon(Icons.upload_file_rounded),
+              title: Text(localizations.commentImageUpload),
+              subtitle: Text(localizations.commentImageUploadHint),
+              onTap: () => Navigator.of(sheetContext).pop('upload'),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (action == 'url') {
+      await _insertImageByUrl();
+    } else if (action == 'upload') {
+      await _uploadImage();
+    }
+  }
+
+  /// 选图并上传到站点图床，成功后插入 `<img>`。
+  Future<void> _uploadImage() async {
+    final localizations = context.localizations();
+    final file = await openFile(
+      acceptedTypeGroups: const [
+        XTypeGroup(
+          label: 'images',
+          extensions: ['png', 'jpg', 'jpeg', 'gif', 'webp'],
+        ),
+      ],
+    );
+    if (file == null || !mounted) {
+      return;
+    }
+    setState(() {
+      _sending = true;
+      _error = '';
+    });
+    final result = await getIt<MasiroRepository>().uploadCommentImage(
+      filePath: file.path,
+      chapterId: widget.chapterId,
+      novelId: widget.novelId,
+    );
+    if (!mounted) {
+      return;
+    }
+    setState(() => _sending = false);
+    final url = result.url;
+    if (result.ok && url != null && url.isNotEmpty) {
+      _insert('<img src="$url" alt="[图片]" data-w-e="1" style="max-width:300px;">');
+      return;
+    }
+    setState(() {
+      _error = result.msg ?? localizations.commentImageUploadFailed;
+    });
   }
 
   /// @ 用户：调站点 `/admin/searchUser`，插入 `<span class="at-u" data-id=…>`。
@@ -559,7 +628,7 @@ class _CommentEditorDialogState extends State<_CommentEditorDialog> {
                   ),
                   IconButton(
                     tooltip: localizations.commentImage,
-                    onPressed: _insertImageByUrl,
+                    onPressed: _pickImageAction,
                     icon: const Icon(Icons.image_outlined),
                   ),
                   IconButton(

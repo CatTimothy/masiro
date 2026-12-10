@@ -13,6 +13,18 @@ const String commentProbeScript = r'''
     } catch (e) {}
   }
 
+  // 脱敏：登录/改密这类请求里的密码、token 一律替换掉，避免日志泄露
+  function redact(text) {
+    if (!text) return text;
+    var safe = String(text);
+    safe = safe.replace(/(password=)[^&\s]*/gi, '$1***');
+    safe = safe.replace(/(\"password\"\s*:\s*\")[^\"]*/gi, '$1***');
+    safe = safe.replace(/(_token=)[^&\s]*/gi, '$1***');
+    safe = safe.replace(/(\"csrf[^\"]*\"\s*:\s*\")[^\"]*/gi, '$1***');
+    safe = safe.replace(/(X-CSRF-TOKEN:\s*)[^\r\n]*/gi, '$1***');
+    return safe;
+  }
+
   // 1) 抓 fetch / XHR
   var of = window.fetch;
   if (of) {
@@ -25,7 +37,7 @@ const String commentProbeScript = r'''
           if (typeof b !== 'string') {
             try { b = JSON.stringify(b); } catch (e) { b = '[object]'; }
           }
-          log('fetch-body ' + b);
+          log('fetch-body ' + redact(b));
         }
       } catch (e) {}
       var result = of.apply(this, arguments);
@@ -35,7 +47,7 @@ const String commentProbeScript = r'''
           try {
             res.clone().text().then(function (t) {
               log('fetch-response ' + url2 + ' status=' + res.status +
-                  ' body=' + String(t).substring(0, 1500));
+                  ' body=' + redact(String(t)).substring(0, 1500));
             });
           } catch (e) {}
         });
@@ -55,14 +67,17 @@ const String commentProbeScript = r'''
     try {
       log('xhr ' + this.__m + ' ' + this.__u);
       if (body) {
-        log('xhr-body ' + (typeof body === 'string' ? body : '[formdata]'));
+        log(
+          'xhr-body ' +
+              (typeof body === 'string' ? redact(body) : '[formdata]'),
+        );
       }
       var self = this;
       self.addEventListener('load', function () {
         try {
           var text = self.responseText || '';
           log('xhr-response ' + self.__u + ' status=' + self.status +
-              ' body=' + text.substring(0, 1500));
+              ' body=' + redact(text).substring(0, 1500));
         } catch (e) {}
       });
     } catch (e) {}

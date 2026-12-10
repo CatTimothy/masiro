@@ -673,6 +673,18 @@ class AppLocalizationsEn extends AppLocalizations {
   String get commentImageHint => 'Image link';
 
   @override
+  String get commentImageByUrl => 'Image URL';
+
+  @override
+  String get commentImageUpload => 'Upload image';
+
+  @override
+  String get commentImageUploadHint => '5G per image';
+
+  @override
+  String get commentImageUploadFailed => 'Image upload failed';
+
+  @override
   String get commentMentionHint => 'Search user name';
 
   @override

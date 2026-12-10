@@ -439,6 +439,70 @@ class MasiroApi {
     return isFound && response.headers.value('location') == MasiroUrl.adminUrl;
   }
 
+  /// 上传评论图片：`POST /img/bathUpload?type=comment`（每张 5G）
+  ///
+  /// 返回图片 URL（站点两种返回格式：`{data:[url]}` 或 `{status:200,location:url}`）。
+  static Future<({bool ok, String? url, String? msg})> uploadCommentImage({
+    required String filePath,
+    required String csrfToken,
+    required String fileName,
+  }) async {
+    try {
+      final multipart = await MultipartFile.fromFile(
+        filePath,
+        filename: fileName,
+      );
+      final form = FormData()
+        ..fields.add(MapEntry('_token', csrfToken))
+        ..files.add(MapEntry(Uri.encodeComponent(fileName), multipart));
+      final response = await _dio
+          .post<dynamic>(
+            'img/bathUpload',
+            queryParameters: {'type': 'comment'},
+            data: form,
+            options: Options(
+              headers: {
+                'Referer': 'https://masiro.me/admin',
+                'X-Requested-With': 'XMLHttpRequest',
+                'Accept': 'application/json, text/javascript, */*; q=0.01',
+              },
+              validateStatus: (status) => status != null,
+              responseType: ResponseType.plain,
+            ),
+          )
+          .timeout(const Duration(seconds: 60));
+      final status = response.statusCode ?? 0;
+      final raw = response.data?.toString() ?? '';
+      getIt<Logger>().i(
+        'comment-upload status=$status body=${raw.length > 400 ? raw.substring(0, 400) : raw}',
+      );
+      if (status < 200 || status >= 300) {
+        return (ok: false, url: null, msg: 'HTTP $status');
+      }
+      final decoded = _tryDecodeJson(raw);
+      if (decoded != null) {
+        final location = decoded['location']?.toString();
+        if (location != null && location.isNotEmpty) {
+          return (ok: true, url: location, msg: null);
+        }
+        final data = decoded['data'];
+        if (data is List && data.isNotEmpty) {
+          return (ok: true, url: data.first.toString(), msg: null);
+        }
+        final url = decoded['url']?.toString();
+        if (url != null && url.isNotEmpty) {
+          return (ok: true, url: url, msg: null);
+        }
+        final msg = decoded['msg']?.toString();
+        return (ok: false, url: null, msg: msg ?? '上传失败');
+      }
+      return (ok: false, url: null, msg: raw.isEmpty ? null : raw.substring(0, 120));
+    } catch (error) {
+      getIt<Logger>().i('comment-upload failed: $error');
+      return (ok: false, url: null, msg: null);
+    }
+  }
+
   /// 发表评论 / 回复。
   ///
   /// 章节评论 `POST /admin/chapterComment`，作品评论 `POST /admin/novelComment`，
