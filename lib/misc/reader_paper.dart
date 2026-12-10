@@ -143,18 +143,23 @@ class ReaderPaper {
 
   bool get hasBackground => mode != ReaderPaperMode.theme;
 
+  /// 是否使用深色纸张：手动开了深色，或应用处于夜间模式。
+  bool useDark(BuildContext context) =>
+      dark || Theme.of(context).brightness == Brightness.dark;
+
   /// 整屏底色（顶栏、底栏、状态栏区域跟随纸张）。
   Color surfaceColor(BuildContext context) {
+    final isDark = useDark(context);
     switch (mode) {
       case ReaderPaperMode.theme:
         return Theme.of(context).scaffoldBackgroundColor;
       case ReaderPaperMode.color:
-        return dark ? const Color(0xFF1E1E1E) : color;
+        return isDark ? const Color(0xFF1E1E1E) : color;
       case ReaderPaperMode.builtin:
         final builtinPaper = builtinPaperById(builtin) ?? builtinPapers.first;
-        return dark ? const Color(0xFF1E1E1E) : builtinPaper.baseColor;
+        return isDark ? const Color(0xFF1E1E1E) : builtinPaper.baseColor;
       case ReaderPaperMode.image:
-        return dark ? const Color(0xFF1E1E1E) : const Color(0xFFF3DDB3);
+        return isDark ? const Color(0xFF1E1E1E) : const Color(0xFFF3DDB3);
     }
   }
 
@@ -170,11 +175,12 @@ class ReaderPaper {
     }
     const lightText = Color(0xFFE8E8E8);
     const darkText = Color(0xFF1F1F1F);
-    if (mode == ReaderPaperMode.color) {
+    final isDark = useDark(context);
+    if (mode == ReaderPaperMode.color && !isDark) {
       // 深色纯色（黑/深灰）也要反色，按亮度判断，而不是只看深色开关
       return color.computeLuminance() < 0.45 ? lightText : darkText;
     }
-    return dark ? lightText : darkText;
+    return isDark ? lightText : darkText;
   }
 
   ReaderPaper copyWith({
@@ -279,12 +285,12 @@ class ReaderBackground extends StatelessWidget {
         }
     }
 
-    if (paper.dark) {
+    if (paper.useDark(context)) {
       child = Stack(
         fit: StackFit.expand,
         children: [
           child,
-          const ColoredBox(color: Color(0xB8000000)),
+          const ColoredBox(color: Color(0xC0000000)),
         ],
       );
     }

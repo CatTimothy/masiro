@@ -438,7 +438,12 @@ class _ReaderScreenState extends State<ReaderScreen> {
           onSettingsClicked: () {
             showModalBottomSheet<void>(
               showDragHandle: true,
-              context: context,
+              // 用最外层 navigator 的 context，避免底部面板继承纸张主题
+              // （否则夜间/深色纸张下菜单会和正文一样被染色）
+              context: Navigator.of(context, rootNavigator: true)
+                      .overlay
+                      ?.context ??
+                  context,
               builder: (BuildContext context) {
                 final baseTheme = _baseTheme;
                 final sheet = SettingsSheet(
