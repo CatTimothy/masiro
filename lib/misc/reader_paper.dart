@@ -1,10 +1,7 @@
-import 'dart:async';
 import 'dart:io';
-import 'dart:ui' as ui;
 
 import 'package:file_selector/file_selector.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:masiro/data/repository/preferences_repository.dart';
 import 'package:masiro/misc/color_compat.dart';
 import 'package:path/path.dart' as p;
@@ -78,12 +75,16 @@ enum ReaderPaperFit {
 /// 内置纸张定义：瓦片 + 底色。
 class BuiltinPaper {
   final String id;
-  final List<String> tiles;
+
+  /// 整张纸张图（铺满一屏，等比裁切）。
+  final String cover;
+
+  /// 底色（图片加载失败或纯色兜底）。
   final Color baseColor;
 
   const BuiltinPaper({
     required this.id,
-    required this.tiles,
+    required this.cover,
     required this.baseColor,
   });
 }
@@ -91,11 +92,7 @@ class BuiltinPaper {
 const builtinPapers = <BuiltinPaper>[
   BuiltinPaper(
     id: 'vine_yellow',
-    tiles: [
-      'assets/reader_themes/vine_yellow1.jpg',
-      'assets/reader_themes/vine_yellow2.jpg',
-      'assets/reader_themes/vine_yellow3.jpg',
-    ],
+    cover: 'assets/reader_themes/vine_yellow_full.jpg',
     baseColor: Color(0xFFF3DDB3),
   ),
 ];
@@ -145,6 +142,21 @@ class ReaderPaper {
   });
 
   bool get hasBackground => mode != ReaderPaperMode.theme;
+
+  /// 整屏底色（顶栏、底栏、状态栏区域跟随纸张）。
+  Color surfaceColor(BuildContext context) {
+    switch (mode) {
+      case ReaderPaperMode.theme:
+        return Theme.of(context).scaffoldBackgroundColor;
+      case ReaderPaperMode.color:
+        return dark ? const Color(0xFF1E1E1E) : color;
+      case ReaderPaperMode.builtin:
+        final builtin = builtinPaperById(builtin) ?? builtinPapers.first;
+        return dark ? const Color(0xFF1E1E1E) : builtin.baseColor;
+      case ReaderPaperMode.image:
+        return dark ? const Color(0xFF1E1E1E) : const Color(0xFFF3DDB3);
+    }
+  }
 
   /// 正文/页眉使用的文字颜色。
   Color effectiveTextColor(BuildContext context) {
@@ -237,7 +249,12 @@ class ReaderBackground extends StatelessWidget {
         child = ColoredBox(color: paper.color);
       case ReaderPaperMode.builtin:
         final builtin = builtinPaperById(paper.builtin) ?? builtinPapers.first;
-        child = _TiledPaper(tiles: builtin.tiles, baseColor: builtin.baseColor);
+        child = Image.asset(
+          builtin.cover,
+          fit: BoxFit.cover,
+          errorBuilder: (context, error, stackTrace) =>
+              ColoredBox(color: builtin.baseColor),
+        );
       case ReaderPaperMode.image:
         final path = paper.imagePath;
         if (path == null || path.isEmpty) {
@@ -269,114 +286,4 @@ class ReaderBackground extends StatelessWidget {
     child = RepaintBoundary(child: SizedBox.expand(child: child));
     return fill ? Positioned.fill(child: child) : child;
   }
-}
-
-/// 瓦片平铺：三种瓦片轮流铺，减少重复感。
-class _TiledPaper extends StatefulWidget {
-  final List<String> tiles;
-  final Color baseColor;
-
-  const _TiledPaper({required this.tiles, required this.baseColor});
-
-  @override
-  State<_TiledPaper> createState() => _TiledPaperState();
-}
-
-class _TiledPaperState extends State<_TiledPaper> {
-  final List<ui.Image> _images = [];
-
-  @override
-  void initState() {
-    super.initState();
-    unawaited(_load());
-  }
-
-  Future<void> _load() async {
-    final images = <ui.Image>[];
-    for (final tile in widget.tiles) {
-      try {
-        final data = await rootBundle.load(tile);
-        final codec = await ui.instantiateImageCodec(data.buffer.asUint8List());
-        final frame = await codec.getNextFrame();
-        images.add(frame.image);
-        codec.dispose();
-      } catch (_) {
-        // 缺资源就少一种瓦片，不影响显示
-      }
-    }
-    if (!mounted) {
-      for (final image in images) {
-        image.dispose();
-      }
-      return;
-    }
-    setState(() {
-      _images
-        ..clear()
-        ..addAll(images);
-    });
-  }
-
-  @override
-  void dispose() {
-    for (final image in _images) {
-      image.dispose();
-    }
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return ColoredBox(
-      color: widget.baseColor,
-      child: CustomPaint(
-        painter: _TilePainter(images: _images),
-        child: const SizedBox.expand(),
-      ),
-    );
-  }
-}
-
-class _TilePainter extends CustomPainter {
-  final List<ui.Image> images;
-
-  static const _tileSize = 200.0;
-
-  const _TilePainter({required this.images});
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    if (images.isEmpty) {
-      return;
-    }
-    final paint = Paint()..filterQuality = FilterQuality.low;
-    final columns = (size.width / _tileSize).ceil();
-    final rows = (size.height / _tileSize).ceil();
-    for (var row = 0; row < rows; row++) {
-      for (var column = 0; column < columns; column++) {
-        final image = images[(row * columns + column) % images.length];
-        final rect = Rect.fromLTWH(
-          column * _tileSize,
-          row * _tileSize,
-          _tileSize,
-          _tileSize,
-        );
-        canvas.drawImageRect(
-          image,
-          Rect.fromLTWH(
-            0,
-            0,
-            image.width.toDouble(),
-            image.height.toDouble(),
-          ),
-          rect,
-          paint,
-        );
-      }
-    }
-  }
-
-  @override
-  bool shouldRepaint(covariant _TilePainter oldDelegate) =>
-      oldDelegate.images != images;
 }

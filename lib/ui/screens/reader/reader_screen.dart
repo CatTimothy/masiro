@@ -215,11 +215,45 @@ class _ReaderScreenState extends State<ReaderScreen> {
     }
   }
 
-  @override
+  /// 纸张生效时，把整个页面的 surface / 文字色都换掉，
+  /// 这样顶栏、底栏、状态栏区域都跟纸张一致。
+  ThemeData _paperTheme(BuildContext context) {
+    final base = Theme.of(context);
+    if (!_paper.hasBackground && _paper.autoTextColor) {
+      return base;
+    }
+    final surface = _paper.surfaceColor(context);
+    final foreground = _paper.effectiveTextColor(context);
+    return base.copyWith(
+      scaffoldBackgroundColor: surface,
+      colorScheme: base.colorScheme.copyWith(
+        surface: surface,
+        surfaceContainer: surface,
+        surfaceContainerHigh: surface,
+        surfaceContainerHighest: surface,
+        onSurface: foreground,
+        onSurfaceVariant: foreground,
+      ),
+      textTheme: base.textTheme.apply(
+        bodyColor: foreground,
+        displayColor: foreground,
+      ),
+      iconTheme: base.iconTheme.copyWith(color: foreground),
+      appBarTheme: base.appBarTheme.copyWith(
+        backgroundColor: surface,
+        foregroundColor: foreground,
+      ),
+      dividerColor: foreground.withValues(alpha: 0.2),
+    );
+  }
+
   Widget build(BuildContext context) {
-    return Scaffold(
-      // 明确底色，避免任何“透出下层”的视觉。
-      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+    final theme = _paperTheme(context);
+    return Theme(
+      data: theme,
+      child: Scaffold(
+      // 明确底色，避免任何“透出下层”的视觉；有纸张时用纸张底色。
+      backgroundColor: theme.scaffoldBackgroundColor,
       body: SafeArea(
         child: PopScope(
           canPop: false,
@@ -248,6 +282,7 @@ class _ReaderScreenState extends State<ReaderScreen> {
             ),
           ),
         ),
+      ),
       ),
     );
   }
