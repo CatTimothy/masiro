@@ -58,9 +58,6 @@ class _ReaderScreenState extends State<ReaderScreen> {
   /// 阅读页纸张（背景色/背景图），来自本地设置。
   ReaderPaper _paper = ReaderPaper.load();
 
-  /// 顶栏/底栏当前是否可见（外层状态栏色带用）。
-  bool _hudVisible = false;
-
   /// 保存纸张设置并立即刷新阅读页。
   void _updatePaper(ReaderPaper paper) {
     setState(() => _paper = paper);
@@ -328,7 +325,8 @@ class _ReaderScreenState extends State<ReaderScreen> {
               clipBehavior: Clip.antiAlias,
               child: ConstrainedBox(
                 constraints: BoxConstraints(
-                  maxHeight: MediaQuery.sizeOf(dialogContext).height * 0.85,
+                  // 与之前 showModalBottomSheet 的默认高度一致（9/16 屏高）
+                  maxHeight: MediaQuery.sizeOf(dialogContext).height * 9 / 16,
                 ),
                 child: _ReaderSettingsPanel(
                   bloc: bloc,
@@ -393,7 +391,6 @@ class _ReaderScreenState extends State<ReaderScreen> {
     final chapterDetail = state.chapterDetail;
     final isHudVisible = state.isHudVisible;
 
-    _hudVisible = isHudVisible;
     _applyVolumeKeys(state.readerSettings.volumeKeysPageTurn);
     final volumes = chapterDetail.volumes;
     final chapterId = chapterDetail.chapterId;
