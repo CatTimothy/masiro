@@ -601,6 +601,30 @@ abstract class AppLocalizations {
   /// **'删除账号'**
   String get deleteAccount;
 
+  /// No description provided for @readerPaper.
+  String get readerPaper;
+
+  /// No description provided for @readerPaperTheme.
+  String get readerPaperTheme;
+
+  /// No description provided for @readerPaperColor.
+  String get readerPaperColor;
+
+  /// No description provided for @readerPaperBuiltin.
+  String get readerPaperBuiltin;
+
+  /// No description provided for @readerPaperImage.
+  String get readerPaperImage;
+
+  /// No description provided for @readerPaperDark.
+  String get readerPaperDark;
+
+  /// No description provided for @readerPaperVineYellow.
+  String get readerPaperVineYellow;
+
+  /// No description provided for @readerTextColorAuto.
+  String get readerTextColorAuto;
+
   /// No description provided for @readerDirection.
   ///
   /// In zh, this message translates to:

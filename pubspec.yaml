@@ -81,6 +81,7 @@ flutter:
   assets:
     - pubspec.yaml
     - assets/icon/icon.png
+    - assets/reader_themes/
 
 # 鸿蒙（OHOS Flutter）兼容：官方 3.x 的 TargetPlatform switch 缺 default 分支，
 # 编译到 HarmonyOS 会因 TargetPlatform.ohos 报 exhaustiveness 错误。

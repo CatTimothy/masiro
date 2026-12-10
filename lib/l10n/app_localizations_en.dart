@@ -267,6 +267,30 @@ class AppLocalizationsEn extends AppLocalizations {
   String get deleteAccount => 'Delete account';
 
   @override
+  String get readerPaper => 'Paper';
+
+  @override
+  String get readerPaperTheme => 'Theme';
+
+  @override
+  String get readerPaperColor => 'Solid color';
+
+  @override
+  String get readerPaperBuiltin => 'Built-in paper';
+
+  @override
+  String get readerPaperImage => 'Custom image';
+
+  @override
+  String get readerPaperDark => 'Dark paper';
+
+  @override
+  String get readerPaperVineYellow => 'Vine yellow parchment';
+
+  @override
+  String get readerTextColorAuto => 'Text color follows paper';
+
+  @override
   String get readerDirection => 'Reading direction';
 
   @override

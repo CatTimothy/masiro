@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:easy_refresh/easy_refresh.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -16,6 +18,7 @@ import 'package:masiro/misc/chapter.dart';
 import 'package:masiro/misc/context.dart';
 import 'package:masiro/misc/easy_refresh.dart';
 import 'package:masiro/misc/platform.dart';
+import 'package:masiro/misc/reader_paper.dart';
 import 'package:masiro/misc/render.dart';
 import 'package:masiro/misc/router.dart';
 import 'package:masiro/misc/toast.dart';
@@ -50,6 +53,15 @@ class ReaderScreen extends StatefulWidget {
 
 class _ReaderScreenState extends State<ReaderScreen> {
   int? _lastReadChapterIdForPopResult;
+
+  /// 阅读页纸张（背景色/背景图），来自本地设置。
+  ReaderPaper _paper = ReaderPaper.load();
+
+  /// 保存纸张设置并立即刷新阅读页。
+  void _updatePaper(ReaderPaper paper) {
+    setState(() => _paper = paper);
+    unawaited(paper.save());
+  }
 
   /// 章节边界翻页的节流，避免一次滑动触发多次切章。
   DateTime? _lastBoundaryAt;
@@ -282,6 +294,8 @@ class _ReaderScreenState extends State<ReaderScreen> {
 
     return Stack(
       children: [
+        // 纸张背景：纯色 / 内置纸张 / 自定义图片（见 ReaderBackground）
+        ReaderBackground(paper: _paper),
         SizedBox.expand(
           child: AnimatedSwitcher(
             duration: const Duration(milliseconds: 260),
@@ -292,11 +306,14 @@ class _ReaderScreenState extends State<ReaderScreen> {
             key: ValueKey<String>(
                 '$chapterId-${state.readerSettings.direction.name}',
               ),
-              child: buildReaderContent(
-                context,
-                state,
-                prevChapter?.id,
-                nextChapter?.id,
+              child: DefaultTextStyle.merge(
+                style: TextStyle(color: _paper.effectiveTextColor(context)),
+                child: buildReaderContent(
+                  context,
+                  state,
+                  prevChapter?.id,
+                  nextChapter?.id,
+                ),
               ),
             ),
           ),
@@ -374,6 +391,8 @@ class _ReaderScreenState extends State<ReaderScreen> {
               builder: (BuildContext context) {
                 return SettingsSheet(
                   fontSize: fontSize,
+                  paper: _paper,
+                  onPaperChanged: _updatePaper,
                   settings: state.readerSettings,
                   onFontSizeChanged: (v) {
                     bloc.add(ReaderScreenFontSizeChanged(fontSize: v));

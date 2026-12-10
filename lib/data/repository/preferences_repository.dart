@@ -133,6 +133,73 @@ class PreferencesRepository {
     await _prefs.setBool(_firstLineIndentKey, value);
   }
 
+  // ---- 阅读页纸张（背景） ----
+  static const _readerPaperModeKey = 'reader_paper_mode';
+  static const _readerPaperColorKey = 'reader_paper_color';
+  static const _readerPaperBuiltinKey = 'reader_paper_builtin';
+  static const _readerPaperImageKey = 'reader_paper_image';
+  static const _readerPaperFitKey = 'reader_paper_fit';
+  static const _readerPaperDarkKey = 'reader_paper_dark';
+  static const _readerTextAutoColorKey = 'reader_text_auto_color';
+  static const _readerTextColorKey = 'reader_text_color';
+
+  String get readerPaperMode =>
+      _prefs.getString(_readerPaperModeKey) ?? 'theme';
+
+  Future<void> setReaderPaperMode(String value) async {
+    await _prefs.setString(_readerPaperModeKey, value);
+  }
+
+  /// 纸张纯色（ARGB）。
+  int get readerPaperColor =>
+      _prefs.getInt(_readerPaperColorKey) ?? 0xFFF3DDB3;
+
+  Future<void> setReaderPaperColor(int value) async {
+    await _prefs.setInt(_readerPaperColorKey, value);
+  }
+
+  String get readerPaperBuiltin =>
+      _prefs.getString(_readerPaperBuiltinKey) ?? 'vine_yellow';
+
+  Future<void> setReaderPaperBuiltin(String value) async {
+    await _prefs.setString(_readerPaperBuiltinKey, value);
+  }
+
+  String? get readerPaperImage => _prefs.getString(_readerPaperImageKey);
+
+  Future<void> setReaderPaperImage(String? value) async {
+    if (value == null) {
+      await _prefs.remove(_readerPaperImageKey);
+    } else {
+      await _prefs.setString(_readerPaperImageKey, value);
+    }
+  }
+
+  String get readerPaperFit => _prefs.getString(_readerPaperFitKey) ?? 'crop';
+
+  Future<void> setReaderPaperFit(String value) async {
+    await _prefs.setString(_readerPaperFitKey, value);
+  }
+
+  bool get readerPaperDark => _prefs.getBool(_readerPaperDarkKey) ?? false;
+
+  Future<void> setReaderPaperDark(bool value) async {
+    await _prefs.setBool(_readerPaperDarkKey, value);
+  }
+
+  bool get readerTextAutoColor =>
+      _prefs.getBool(_readerTextAutoColorKey) ?? true;
+
+  Future<void> setTextAutoColor(bool value) async {
+    await _prefs.setBool(_readerTextAutoColorKey, value);
+  }
+
+  int get readerTextColor => _prefs.getInt(_readerTextColorKey) ?? 0xFF1F1F1F;
+
+  Future<void> setTextColor(int value) async {
+    await _prefs.setInt(_readerTextColorKey, value);
+  }
+
   static const _likedChapterPrefix = 'reader_liked_';
 
   /// 某章是否已点赞（站点页面不反映点赞状态，只能本地记）。

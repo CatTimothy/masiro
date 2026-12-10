@@ -267,6 +267,30 @@ class AppLocalizationsZh extends AppLocalizations {
   String get deleteAccount => '删除账号';
 
   @override
+  String get readerPaper => '纸张';
+
+  @override
+  String get readerPaperTheme => '跟随主题';
+
+  @override
+  String get readerPaperColor => '纯色';
+
+  @override
+  String get readerPaperBuiltin => '内置纸张';
+
+  @override
+  String get readerPaperImage => '自定义图片';
+
+  @override
+  String get readerPaperDark => '深色纸张';
+
+  @override
+  String get readerPaperVineYellow => '米黄羊皮纸';
+
+  @override
+  String get readerTextColorAuto => '文字颜色跟随纸张';
+
+  @override
   String get readerDirection => '阅读方向';
 
   @override
