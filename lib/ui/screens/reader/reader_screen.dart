@@ -495,10 +495,9 @@ class _ReaderScreenState extends State<ReaderScreen> {
     final readerContent = _preparedContent(
       chapterDetail.content,
       indent: state.readerSettings.firstLineIndent,
-      // 手机（最短边 < 600）上每组注音独占一行；平板/桌面保持行内。
-      // 用最短边而不是宽度：横竖屏切换时判定不变，内容对象不变，
-      // 左右模式的旋转锚点才不会失效。
-      narrow: MediaQuery.sizeOf(context).shortestSide < 600,
+      // 注音保持行内（与旧版一致）：只有超出可用宽度时才需要换行，
+      // 目前不做强制换行，避免「能放下也另起一行」和重复内容。
+      narrow: false,
     );
     final paymentInfo = chapterDetail.paymentInfo;
     final loadingStatus = state.loadingStatus;
