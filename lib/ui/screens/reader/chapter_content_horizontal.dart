@@ -422,7 +422,15 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal> {
         final style = DefaultTextStyle.of(context).style.copyWith(
           fontSize: widget.fontSize.toDouble(),
         );
-        final contentWidth = size.width - padding.horizontal;
+        // 列宽取整：可用宽度裁到整数个汉字，零头左右平分 → 满行左右边界对齐。
+        final column = cjkColumn(style, size.width - padding.horizontal);
+        final contentWidth = column.width;
+        final paperPadding = EdgeInsets.only(
+          left: padding.left + column.inset,
+          right: padding.right + column.inset,
+          top: padding.top,
+          bottom: padding.bottom,
+        );
         // 调试探针（左右模式）：打印屏幕宽/左右留白/内容宽，以及当前页首段的墨迹宽度
         if (showDebugTools &&
             _pages.isNotEmpty &&
@@ -507,7 +515,7 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal> {
             itemBuilder: (context, index) {
               final page = _pages[index];
               return Padding(
-                padding: padding,
+                padding: paperPadding,
                 child: _buildPage(page, style, rubyInset),
               );
             },

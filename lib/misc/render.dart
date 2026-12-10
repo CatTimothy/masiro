@@ -178,6 +178,32 @@ List<RubyRun> rubyRunsFor(
   return runs;
 }
 
+
+/// 中文正文字号下的「一个字」宽度（CJK 为方块字，取 5 个字的平均宽度）。
+double cjkCharWidth(TextStyle style) {
+  final painter = TextPainter(
+    text: TextSpan(text: '国国国国国', style: style),
+    textDirection: TextDirection.ltr,
+  )..layout();
+  final width = painter.width / 5;
+  painter.dispose();
+  return width <= 0 ? (style.fontSize ?? 16) : width;
+}
+
+/// 把可用宽度取整到「整数个字」，返回每行实际使用宽度与左右各加的零头。
+({double width, double inset}) cjkColumn(TextStyle style, double available) {
+  final charWidth = cjkCharWidth(style);
+  if (available <= 0 || charWidth <= 0) {
+    return (width: available, inset: 0);
+  }
+  final columns = (available / charWidth).floor();
+  if (columns <= 0) {
+    return (width: available, inset: 0);
+  }
+  final width = columns * charWidth;
+  return (width: width, inset: (available - width) / 2);
+}
+
 /// 把一个内容元素转成「渲染与量高共用」的 [TextSpan]。
 ///
 /// 分页量高、位置反推、实际渲染都用它，三者才能一致：

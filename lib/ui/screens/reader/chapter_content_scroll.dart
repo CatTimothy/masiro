@@ -67,6 +67,9 @@ class ChapterContentScrollState extends State<ChapterContentScroll> {
 
   late final ItemScrollController itemScrollController;
 
+  /// 列宽取整后，左右各加的零头（让满行左右边界对齐）。
+  double _columnInset = 0;
+
   /// ListView 自身的 key，用于把元素位置换算成滚动偏移。
   final GlobalKey _listKey = GlobalKey();
 
@@ -93,8 +96,8 @@ class ChapterContentScrollState extends State<ChapterContentScroll> {
     // 与测量（size.width - padding.left - padding.right）用同一对左右值，
     // 否则左右不等时会出现「量出来的宽度 ≠ 实际可用宽度」。
     final horizontalPadding = EdgeInsets.only(
-      left: widget.padding?.left ?? 0,
-      right: widget.padding?.right ?? 0,
+      left: (widget.padding?.left ?? 0) + _columnInset,
+      right: (widget.padding?.right ?? 0) + _columnInset,
     );
     final Widget child;
     if (isBlankTextElement(element) && !widget.showOriginalBlank) {
@@ -215,7 +218,7 @@ class ChapterContentScrollState extends State<ChapterContentScroll> {
     }
     final size = MediaQuery.sizeOf(context);
     final padding = widget.padding ?? EdgeInsets.zero;
-    final width = size.width - padding.left - padding.right;
+    final width = size.width - padding.left - padding.right - _columnInset * 2;
     final painter = TextPainter(
       text: chapterTextSpan(element, style),
       textDirection: TextDirection.ltr,
@@ -233,7 +236,7 @@ class ChapterContentScrollState extends State<ChapterContentScroll> {
     }
     final size = MediaQuery.sizeOf(context);
     final padding = widget.padding ?? EdgeInsets.zero;
-    final width = size.width - padding.left - padding.right;
+    final width = size.width - padding.left - padding.right - _columnInset * 2;
     final painter = TextPainter(
       text: chapterTextSpan(element, style),
       textDirection: TextDirection.ltr,
@@ -315,7 +318,7 @@ class ChapterContentScrollState extends State<ChapterContentScroll> {
     }
     final size = MediaQuery.sizeOf(context);
     final padding = widget.padding ?? EdgeInsets.zero;
-    final width = size.width - padding.left - padding.right;
+    final width = size.width - padding.left - padding.right - _columnInset * 2;
     final target = pixels - padding.top;
     var acc = 0.0;
     for (var i = 0; i < elements.length; i++) {
@@ -352,7 +355,7 @@ class ChapterContentScrollState extends State<ChapterContentScroll> {
   double _ohosInitialOffset() {
     final size = MediaQuery.of(context).size;
     final padding = widget.padding ?? EdgeInsets.zero;
-    final width = size.width - padding.left - padding.right;
+    final width = size.width - padding.left - padding.right - _columnInset * 2;
     final elements = widget.content.elements;
     final index = widget.position.elementIndex.clamp(0, elements.length - 1);
     // 上下模式自己上报的像素偏移可直接精确还原。
@@ -750,6 +753,10 @@ class ChapterContentScrollState extends State<ChapterContentScroll> {
     final padding = widget.padding;
     final elements = content.elements;
     final windowSize = MediaQuery.of(context).size;
+    // 列宽取整：可用宽度裁到整数个汉字，零头左右平分 → 满行左右边界对齐。
+    final availableWidth =
+        windowSize.width - (padding?.left ?? 0) - (padding?.right ?? 0);
+    _columnInset = cjkColumn(style, availableWidth).inset;
 
     // 调试探针：临时打印左右留白与每行实际宽度，用于定位「左右不对称」
     if (showDebugTools) {
@@ -868,7 +875,7 @@ class ChapterContentScrollState extends State<ChapterContentScroll> {
   (int, double) _positionToScrollItemIndexAndAlignment(ReadPosition position) {
     final size = MediaQuery.of(context).size;
     final padding = widget.padding ?? EdgeInsets.zero;
-    final width = size.width - padding.left - padding.right;
+    final width = size.width - padding.left - padding.right - _columnInset * 2;
     final height = size.height;
     final index = position.elementIndex.clamp(0, widget.content.elements.length - 1);
     final element = widget.content.elements[index];
@@ -950,7 +957,7 @@ class ChapterContentScrollState extends State<ChapterContentScroll> {
 
     final size = MediaQuery.of(context).size;
     final padding = widget.padding ?? EdgeInsets.zero;
-    final width = size.width - padding.left - padding.right;
+    final width = size.width - padding.left - padding.right - _columnInset * 2;
     final height = size.height;
 
     // 以「视口中间那一行」为准：切到左右模式时能落在同一页上
