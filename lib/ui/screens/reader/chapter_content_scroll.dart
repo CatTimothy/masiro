@@ -682,7 +682,7 @@ class ChapterContentScrollState extends State<ChapterContentScroll> {
 
   /// 调试用：打印内容框左右边界、文本项实际位置、以及每行墨迹宽度。
   void _logLayoutProbe(Size windowSize, EdgeInsets? padding, TextStyle style) {
-    if (!mounted) {
+    if (!mounted || !getIt.isRegistered<Logger>()) {
       return;
     }
     final logger = getIt<Logger>();
