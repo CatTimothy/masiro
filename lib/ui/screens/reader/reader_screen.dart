@@ -52,8 +52,54 @@ class ReaderScreen extends StatefulWidget {
   State<ReaderScreen> createState() => _ReaderScreenState();
 }
 
-class _ReaderScreenState extends State<ReaderScreen> {
+class _ReaderScreenState extends State<ReaderScreen>
+    with WidgetsBindingObserver {
   int? _lastReadChapterIdForPopResult;
+
+  /// 旋转过程中的纸张遮罩：系统旋转动画期间会短暂露出窗口底色，
+  /// 用纸张色盖一层，动画结束再淡出。
+  bool _rotating = false;
+  Timer? _rotateTimer;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _rotateTimer?.cancel();
+    super.dispose();
+  }
+
+  Size? _lastMetricsSize;
+
+  @override
+  void didChangeMetrics() {
+    super.didChangeMetrics();
+    if (!mounted) {
+      return;
+    }
+    // 只在屏幕尺寸真的变了（旋转/分屏）时遮罩；
+    // 键盘弹出只改 viewInsets，不改尺寸，不能触发。
+    final view = WidgetsBinding.instance.platformDispatcher.views.firstOrNull;
+    final physical = view?.physicalSize;
+    if (physical != null) {
+      if (_lastMetricsSize == physical) {
+        return;
+      }
+      _lastMetricsSize = physical;
+    }
+    setState(() => _rotating = true);
+    _rotateTimer?.cancel();
+    _rotateTimer = Timer(const Duration(milliseconds: 320), () {
+      if (mounted) {
+        setState(() => _rotating = false);
+      }
+    });
+  }
 
   /// 阅读页纸张（背景色/背景图），来自本地设置。
   ReaderPaper _paper = ReaderPaper.load();
@@ -262,6 +308,10 @@ class _ReaderScreenState extends State<ReaderScreen> {
         backgroundColor: theme.scaffoldBackgroundColor,
         body: Stack(
           children: [
+            // 兜底底色：重建/旋转空档露出来的是纸张色，不是窗口灰
+            Positioned.fill(
+              child: ColoredBox(color: _paper.surfaceColor(context)),
+            ),
             ReaderBackground(paper: _paper),
             PopScope(
             canPop: false,
@@ -291,6 +341,13 @@ class _ReaderScreenState extends State<ReaderScreen> {
               ),
             ),
           ),
+            // 旋转过程中盖一层纸张色，避免动画期间露出灰底（放最上层）
+            if (_rotating)
+              Positioned.fill(
+                child: IgnorePointer(
+                  child: ColoredBox(color: _paper.surfaceColor(context)),
+                ),
+              ),
           ],
         ),
       ),

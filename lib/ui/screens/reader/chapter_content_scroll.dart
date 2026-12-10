@@ -89,8 +89,11 @@ class ChapterContentScrollState extends State<ChapterContentScroll> {
     bool withKey = false,
   }) {
     final element = widget.content.elements[index];
-    final horizontalPadding = EdgeInsets.symmetric(
-      horizontal: widget.padding?.left ?? 0,
+    // 与测量（size.width - padding.left - padding.right）用同一对左右值，
+    // 否则左右不等时会出现「量出来的宽度 ≠ 实际可用宽度」。
+    final horizontalPadding = EdgeInsets.only(
+      left: widget.padding?.left ?? 0,
+      right: widget.padding?.right ?? 0,
     );
     final Widget child;
     if (isBlankTextElement(element) && !widget.showOriginalBlank) {
