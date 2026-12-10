@@ -814,6 +814,9 @@ class _ReaderScreenState extends State<ReaderScreen> {
             child: IgnorePointer(
               // 给时间和正文之间垫一层底色，滚动时文字不会和时间叠在一起。
               child: Stack(
+                // passthrough：按非定位子节点（文字）决定大小，
+                // 否则只有 Positioned 时宽度会塌成 0（表现为文字挤到左边）。
+                fit: StackFit.passthrough,
                 children: [
                   Positioned.fill(child: PaperBand(paper: _paper)),
                   Padding(
