@@ -282,6 +282,18 @@ class AppLocalizationsZh extends AppLocalizations {
   String get readerPaperImage => '自定义图片';
 
   @override
+  String get readerPaperPickImage => '选择图片';
+
+  @override
+  String get readerPaperFitCrop => '裁切铺满';
+
+  @override
+  String get readerPaperFitContain => '完整显示';
+
+  @override
+  String get readerPaperFitStretch => '拉伸铺满';
+
+  @override
   String get readerPaperDark => '深色纸张';
 
   @override

@@ -2,9 +2,36 @@ import 'dart:async';
 import 'dart:io';
 import 'dart:ui' as ui;
 
+import 'package:file_selector/file_selector.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:masiro/data/repository/preferences_repository.dart';
+import 'package:path/path.dart' as p;
+import 'package:path_provider/path_provider.dart';
+
+/// 让用户选一张背景图，并拷贝到应用目录（返回副本路径）。
+Future<String?> pickPaperImage() async {
+  final file = await openFile(
+    acceptedTypeGroups: const [
+      XTypeGroup(
+        label: 'image',
+        extensions: ['jpg', 'jpeg', 'png', 'webp'],
+      ),
+    ],
+  );
+  if (file == null) {
+    return null;
+  }
+  final documents = await getApplicationDocumentsDirectory();
+  final dir = Directory('${documents.path}/reader_paper');
+  if (!dir.existsSync()) {
+    dir.createSync(recursive: true);
+  }
+  final extension = p.extension(file.path);
+  final name = 'paper_${DateTime.now().millisecondsSinceEpoch}$extension';
+  final copy = await File(file.path).copy(p.join(dir.path, name));
+  return copy.path;
+}
 
 /// 阅读页纸张（背景）来源。
 enum ReaderPaperMode {

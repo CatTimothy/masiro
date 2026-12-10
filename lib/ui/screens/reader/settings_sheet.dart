@@ -80,6 +80,15 @@ class _SettingsSheetState extends State<SettingsSheet> {
     };
   }
 
+  String _fitLabel(BuildContext context, ReaderPaperFit fit) {
+    final localizations = context.localizations();
+    return switch (fit) {
+      ReaderPaperFit.crop => localizations.readerPaperFitCrop,
+      ReaderPaperFit.contain => localizations.readerPaperFitContain,
+      ReaderPaperFit.stretch => localizations.readerPaperFitStretch,
+    };
+  }
+
   String _builtinLabel(BuildContext context, String id) {
     final localizations = context.localizations();
     return switch (id) {
@@ -203,6 +212,52 @@ class _SettingsSheetState extends State<SettingsSheet> {
                 ],
               ),
             ),
+          if (paper.mode == ReaderPaperMode.image) ...[
+            Padding(
+              padding: const EdgeInsets.only(top: 8),
+              child: Row(
+                children: [
+                  OutlinedButton.icon(
+                    onPressed: () async {
+                      final path = await pickPaperImage();
+                      if (path == null) {
+                        return;
+                      }
+                      setState(
+                        () => paper = paper.copyWith(
+                          mode: ReaderPaperMode.image,
+                          imagePath: path,
+                        ),
+                      );
+                      widget.onPaperChanged(paper);
+                    },
+                    icon: const Icon(Icons.image_rounded),
+                    label: Text(localizations.readerPaperPickImage),
+                  ),
+                ],
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.only(top: 8),
+              child: Wrap(
+                spacing: 8,
+                children: [
+                  for (final fit in ReaderPaperFit.values)
+                    ChoiceChip(
+                      label: Text(_fitLabel(context, fit)),
+                      selected: paper.fit == fit,
+                      onSelected: (selected) {
+                        if (!selected) {
+                          return;
+                        }
+                        setState(() => paper = paper.copyWith(fit: fit));
+                        widget.onPaperChanged(paper);
+                      },
+                    ),
+                ],
+              ),
+            ),
+          ],
           if (paper.mode == ReaderPaperMode.builtin) ...[
             Padding(
               padding: const EdgeInsets.only(top: 8),

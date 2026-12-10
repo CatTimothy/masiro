@@ -282,6 +282,18 @@ class AppLocalizationsEn extends AppLocalizations {
   String get readerPaperImage => 'Custom image';
 
   @override
+  String get readerPaperPickImage => 'Choose image';
+
+  @override
+  String get readerPaperFitCrop => 'Crop to fill';
+
+  @override
+  String get readerPaperFitContain => 'Fit whole image';
+
+  @override
+  String get readerPaperFitStretch => 'Stretch to fill';
+
+  @override
   String get readerPaperDark => 'Dark paper';
 
   @override

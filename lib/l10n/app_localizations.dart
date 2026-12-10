@@ -616,6 +616,18 @@ abstract class AppLocalizations {
   /// No description provided for @readerPaperImage.
   String get readerPaperImage;
 
+  /// No description provided for @readerPaperPickImage.
+  String get readerPaperPickImage;
+
+  /// No description provided for @readerPaperFitCrop.
+  String get readerPaperFitCrop;
+
+  /// No description provided for @readerPaperFitContain.
+  String get readerPaperFitContain;
+
+  /// No description provided for @readerPaperFitStretch.
+  String get readerPaperFitStretch;
+
   /// No description provided for @readerPaperDark.
   String get readerPaperDark;
 
