@@ -394,7 +394,6 @@ class _ReaderScreenState extends State<ReaderScreen> {
     _blocRef = bloc;
     final chapterDetail = state.chapterDetail;
     final isHudVisible = state.isHudVisible;
-    final fontSize = state.fontSize;
 
     _applyVolumeKeys(state.readerSettings.volumeKeysPageTurn);
     final volumes = chapterDetail.volumes;
