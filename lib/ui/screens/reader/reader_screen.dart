@@ -12,6 +12,7 @@ import 'package:masiro/bloc/screen/reader/reader_screen_state.dart';
 import 'package:masiro/data/repository/masiro_repository.dart';
 import 'package:masiro/data/repository/model/chapter_detail.dart';
 import 'package:masiro/data/repository/model/read_position.dart';
+import 'package:masiro/data/repository/model/reader_direction.dart';
 import 'package:masiro/data/repository/preferences_repository.dart';
 import 'package:masiro/di/get_it.dart';
 import 'package:masiro/misc/chapter.dart';
@@ -56,9 +57,6 @@ class _ReaderScreenState extends State<ReaderScreen> {
 
   /// 阅读页纸张（背景色/背景图），来自本地设置。
   ReaderPaper _paper = ReaderPaper.load();
-
-  /// 应用原本的主题（不含纸张覆盖），给设置面板等弹窗用。
-  ThemeData? _baseTheme;
 
   /// 保存纸张设置并立即刷新阅读页。
   void _updatePaper(ReaderPaper paper) {
@@ -252,8 +250,6 @@ class _ReaderScreenState extends State<ReaderScreen> {
 
   @override
   Widget build(BuildContext context) {
-    // 记录应用原本的主题：弹窗/底部面板要用它，不能被纸张主题染色
-    _baseTheme = Theme.of(context);
     final theme = _paperTheme(context);
     return Theme(
       data: theme,
@@ -299,6 +295,69 @@ class _ReaderScreenState extends State<ReaderScreen> {
             ),
           ],
         ),
+      ),
+    );
+  }
+
+
+  /// 阅读设置面板。
+  ///
+  /// 不用 `showModalBottomSheet`：它会把打开时的 Theme 捕获下来，
+  /// 切换夜间模式后面板不会跟着变（要关掉重开）。这里用
+  /// `showGeneralDialog`，面板主题始终取当前 MaterialApp 的 Theme。
+  void _showSettingsSheet(
+    BuildContext context,
+    ReaderScreenBloc bloc,
+    ReaderScreenLoadedState state,
+  ) {
+    unawaited(
+      showGeneralDialog<void>(
+        context: context,
+        barrierDismissible: true,
+        barrierLabel: 'reader-settings',
+        barrierColor: Colors.black54,
+        transitionDuration: const Duration(milliseconds: 240),
+        pageBuilder: (dialogContext, animation, secondaryAnimation) {
+          final theme = Theme.of(dialogContext);
+          final bottomInset = MediaQuery.viewPaddingOf(dialogContext).bottom;
+          return Align(
+            alignment: Alignment.bottomCenter,
+            child: Material(
+              color: theme.colorScheme.surface,
+              borderRadius: const BorderRadius.vertical(
+                top: Radius.circular(24),
+              ),
+              clipBehavior: Clip.antiAlias,
+              child: ConstrainedBox(
+                constraints: BoxConstraints(
+                  maxHeight: MediaQuery.sizeOf(dialogContext).height * 0.85,
+                ),
+                child: _ReaderSettingsPanel(
+                  bloc: bloc,
+                  fontSize: state.fontSize,
+                  settings: state.readerSettings,
+                  paper: _paper,
+                  onPaperChanged: _updatePaper,
+                  bottomInset: bottomInset,
+                ),
+              ),
+            ),
+          );
+        },
+        transitionBuilder: (context, animation, secondaryAnimation, child) {
+          final curved = CurvedAnimation(
+            parent: animation,
+            curve: Curves.easeOutCubic,
+            reverseCurve: Curves.easeInCubic,
+          );
+          return SlideTransition(
+            position: Tween<Offset>(
+              begin: const Offset(0, 1),
+              end: Offset.zero,
+            ).animate(curved),
+            child: child,
+          );
+        },
       ),
     );
   }
@@ -436,74 +495,7 @@ class _ReaderScreenState extends State<ReaderScreen> {
             );
           },
           onSettingsClicked: () {
-            showModalBottomSheet<void>(
-              showDragHandle: true,
-              // 用最外层 navigator 的 context，避免底部面板继承纸张主题
-              // （否则夜间/深色纸张下菜单会和正文一样被染色）
-              context: Navigator.of(context, rootNavigator: true)
-                      .overlay
-                      ?.context ??
-                  context,
-              builder: (BuildContext context) {
-                final baseTheme = _baseTheme;
-                final sheet = SettingsSheet(
-                  fontSize: fontSize,
-                  paper: _paper,
-                  onPaperChanged: _updatePaper,
-                  settings: state.readerSettings,
-                  onFontSizeChanged: (v) {
-                    bloc.add(ReaderScreenFontSizeChanged(fontSize: v));
-                  },
-                  onDirectionChanged: (direction, perNovel) {
-                    bloc.add(
-                      ReaderScreenDirectionChanged(
-                        direction: direction,
-                        perNovel: perNovel,
-                      ),
-                    );
-                  },
-                  onAutoNextChapterChanged: (enabled) {
-                    bloc.add(
-                      ReaderScreenAutoNextChapterChanged(enabled: enabled),
-                    );
-                  },
-                  onMarginsChanged: (horizontal, vertical) {
-                    bloc.add(
-                      ReaderScreenMarginsChanged(
-                        horizontal: horizontal,
-                        vertical: vertical,
-                      ),
-                    );
-                  },
-                  onVolumeKeysChanged: (enabled) {
-                    bloc.add(ReaderScreenVolumeKeysChanged(enabled: enabled));
-                  },
-                  onShowOriginalBlankChanged: (enabled) {
-                    bloc.add(
-                      ReaderScreenShowOriginalBlankChanged(enabled: enabled),
-                    );
-                  },
-                  onFirstLineIndentChanged: (enabled) {
-                    bloc.add(
-                      ReaderScreenFirstLineIndentChanged(enabled: enabled),
-                    );
-                  },
-                  onShowChapterActionsChanged: (enabled) {
-                    bloc.add(
-                      ReaderScreenChapterActionsChanged(enabled: enabled),
-                    );
-                  },
-                  onAllowTextSelectionChanged: (enabled) {
-                    bloc.add(
-                      ReaderScreenTextSelectionChanged(enabled: enabled),
-                    );
-                  },
-                );
-                return baseTheme == null
-                    ? sheet
-                    : Theme(data: baseTheme, child: sheet);
-              },
-            );
+            _showSettingsSheet(context, bloc, state);
           },
           onCommentClicked: () {
             context.push(
@@ -1354,6 +1346,113 @@ class _VerticalScrubber extends StatelessWidget {
           onChangeEnd: onSeekEnd,
         ),
       ),
+    );
+  }
+}
+
+
+/// 阅读设置面板内容（自绘底部面板，主题实时跟随系统/应用主题）。
+class _ReaderSettingsPanel extends StatefulWidget {
+  final ReaderScreenBloc bloc;
+  final int fontSize;
+  final ReaderSettings settings;
+  final ReaderPaper paper;
+  final void Function(ReaderPaper paper) onPaperChanged;
+  final double bottomInset;
+
+  const _ReaderSettingsPanel({
+    required this.bloc,
+    required this.fontSize,
+    required this.settings,
+    required this.paper,
+    required this.onPaperChanged,
+    required this.bottomInset,
+  });
+
+  @override
+  State<_ReaderSettingsPanel> createState() => _ReaderSettingsPanelState();
+}
+
+class _ReaderSettingsPanelState extends State<_ReaderSettingsPanel> {
+  late ReaderPaper paper = widget.paper;
+
+  void _update(ReaderPaper next) {
+    setState(() => paper = next);
+    widget.onPaperChanged(next);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final bloc = widget.bloc;
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        const SizedBox(height: 10),
+        Container(
+          width: 36,
+          height: 4,
+          decoration: BoxDecoration(
+            color: Theme.of(context).colorScheme.onSurface.withValues(
+                  alpha: 0.3,
+                ),
+            borderRadius: BorderRadius.circular(2),
+          ),
+        ),
+        Flexible(
+          child: SettingsSheet(
+            fontSize: widget.fontSize,
+            paper: paper,
+            onPaperChanged: _update,
+            settings: widget.settings,
+            onFontSizeChanged: (v) {
+              bloc.add(ReaderScreenFontSizeChanged(fontSize: v));
+            },
+            onDirectionChanged: (direction, perNovel) {
+              bloc.add(
+                ReaderScreenDirectionChanged(
+                  direction: direction,
+                  perNovel: perNovel,
+                ),
+              );
+            },
+            onAutoNextChapterChanged: (enabled) {
+              bloc.add(ReaderScreenAutoNextChapterChanged(enabled: enabled));
+            },
+            onMarginsChanged: (horizontal, vertical) {
+              bloc.add(
+                ReaderScreenMarginsChanged(
+                  horizontal: horizontal,
+                  vertical: vertical,
+                ),
+              );
+            },
+            onVolumeKeysChanged: (enabled) {
+              bloc.add(ReaderScreenVolumeKeysChanged(enabled: enabled));
+            },
+            onShowOriginalBlankChanged: (enabled) {
+              bloc.add(
+                ReaderScreenShowOriginalBlankChanged(enabled: enabled),
+              );
+            },
+            onFirstLineIndentChanged: (enabled) {
+              bloc.add(
+                ReaderScreenFirstLineIndentChanged(enabled: enabled),
+              );
+            },
+            onShowChapterActionsChanged: (enabled) {
+              bloc.add(
+                ReaderScreenChapterActionsChanged(enabled: enabled),
+              );
+            },
+            onAllowTextSelectionChanged: (enabled) {
+              bloc.add(
+                ReaderScreenTextSelectionChanged(enabled: enabled),
+              );
+            },
+          ),
+        ),
+        SizedBox(height: widget.bottomInset + 8),
+      ],
     );
   }
 }
