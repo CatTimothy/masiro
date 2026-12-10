@@ -11,7 +11,7 @@ Future<bool> showBackupImportDialog(BuildContext context) async {
   final localizations = context.localizations();
   final contentController = TextEditingController();
   final passwordController = TextEditingController();
-  var busy = false;
+  const busy = false;
   var error = '';
 
   final confirmed = await showDialog<bool>(
@@ -58,17 +58,20 @@ Future<bool> showBackupImportDialog(BuildContext context) async {
         ),
         actions: [
           TextButton(
-            onPressed: busy ? null : () => Navigator.of(dialogContext).pop(false),
+            onPressed:
+                busy ? null : () => Navigator.of(dialogContext).pop(false),
             child: Text(localizations.cancel),
           ),
           FilledButton(
             onPressed: busy
                 ? null
                 : () {
-                    final content = contentController.text.trim();
-                    final password = passwordController.text.trim();
-                    if (content.isEmpty) {
+                    if (contentController.text.trim().isEmpty) {
                       setState(() => error = localizations.backupContentHint);
+                      return;
+                    }
+                    if (passwordController.text.trim().isEmpty) {
+                      setState(() => error = localizations.backupPasswordHint);
                       return;
                     }
                     Navigator.of(dialogContext).pop(true);
