@@ -240,8 +240,30 @@ class PreferencesRepository {
   static const _searchHistoryLimit = 20;
 
   /// 搜索历史（最近在前）。
-  List<String> get searchHistory =>
-      _prefs.getStringList(_searchHistoryKey) ?? const [];
+  ///
+  /// 兼容两种历史数据：正常的 `List<String>`，以及早期/导入备份时存成
+  /// JSON 字符串的形态（直接 getStringList 会抛类型错误，搜索页白屏）。
+  List<String> get searchHistory => _readStringList(_searchHistoryKey);
+
+  List<String> _readStringList(String key) {
+    try {
+      return _prefs.getStringList(key) ?? const [];
+    } catch (_) {
+      final raw = _prefs.getString(key);
+      if (raw == null || raw.isEmpty) {
+        return const [];
+      }
+      try {
+        final decoded = jsonDecode(raw);
+        if (decoded is List) {
+          return [for (final item in decoded) '$item'];
+        }
+      } catch (_) {
+        // 不是 JSON：当成分隔字符串
+      }
+      return [for (final item in raw.split('||')) if (item.isNotEmpty) item];
+    }
+  }
 
   /// 记录一次搜索：去重后插入最前，最多保留 20 条。
   Future<void> addSearchHistory(String keyword) async {
