@@ -303,9 +303,9 @@ class _ReaderScreenState extends State<ReaderScreen>
       getIt<Logger>().i(
         'reader-enter: build#$_enterFrame '
         'paper=${_paper.mode.name} dark=${_paper.dark} '
-        'surface=${surface.toARGB32().toRadixString(16)} '
+        'surface=${colorToArgb32(surface).toRadixString(16)} '
         'themeScaffold='
-        '${Theme.of(context).scaffoldBackgroundColor.toARGB32().toRadixString(16)} '
+        '${colorToArgb32(Theme.of(context).scaffoldBackgroundColor).toRadixString(16)} '
         'brightness=${Theme.of(context).brightness.name} '
         'size=${media?.size} padding=${media?.padding}',
       );
