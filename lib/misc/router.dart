@@ -104,8 +104,8 @@ GoRouter buildRouter({required String initialLocation}) => GoRouter(
             color: surface,
             child: ReaderScreen(novelId: novelId, chapterId: chapterId),
           ),
-          transitionsBuilder: (context, animation, secondary, child) =>
-              FadeTransition(opacity: animation, child: child),
+          // 不做淡入：淡入会让上一页（米白）透出来
+          transitionsBuilder: (context, animation, secondary, child) => child,
         );
       },
     ),

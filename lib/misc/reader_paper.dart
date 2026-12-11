@@ -500,24 +500,21 @@ class PaperBand extends StatelessWidget {
     if (!paper.hasBackground) {
       return ColoredBox(color: paper.surfaceColor(context));
     }
-    final media = MediaQuery.sizeOf(context);
-    // 用「整屏尺寸」绘制同一张背景，再整体上移 topOffset，
-    // 保证纹理与正文区完全同源、不会因为条带高度产生一条错位的缝。
+    final screenHeight = MediaQuery.sizeOf(context).height;
+    // 按父宽度铺满、按整屏高度绘制，再竖直平移到条带所在位置：
+    // 与正文背景同源同坐标，不会出现错位缝，也不会横向偏移。
     return ClipRect(
-      child: OverflowBox(
-        alignment: Alignment.topLeft,
-        minWidth: media.width,
-        maxWidth: media.width,
-        minHeight: media.height,
-        maxHeight: media.height,
-        child: Transform.translate(
-          offset: Offset(0, -topOffset),
-          child: SizedBox(
-            width: media.width,
-            height: media.height,
+      child: Stack(
+        clipBehavior: Clip.hardEdge,
+        children: [
+          Positioned(
+            left: 0,
+            right: 0,
+            top: -topOffset,
+            height: screenHeight,
             child: ReaderBackground(paper: paper, fill: false),
           ),
-        ),
+        ],
       ),
     );
   }
