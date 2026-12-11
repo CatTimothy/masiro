@@ -1969,9 +1969,23 @@ class TapAwareSelectionState extends State<TapAwareSelection> {
       return data?.text ?? '';
     }
 
-    // 复制/全选用系统自带的按钮项（保持原来的样式与文案），
-    // 再把文内搜索、网络搜索、分享追加在后面。
-    return AdaptiveTextSelectionToolbar.buttonItems(
+    // 阅读页的 Theme 被纸张色覆盖过，选中菜单会跟着变成纸色（偏黄）。
+    // 这里按应用主题（种子色）重建一层，让菜单恢复成软件主题色。
+    final base = Theme.of(context);
+    final scheme = ColorScheme.fromSeed(
+      seedColor: base.colorScheme.primary,
+      brightness: base.brightness,
+    );
+    return Theme(
+      data: base.copyWith(
+        colorScheme: scheme,
+        canvasColor: scheme.surfaceContainer,
+        textTheme: base.textTheme.apply(
+          bodyColor: scheme.onSurface,
+          displayColor: scheme.onSurface,
+        ),
+      ),
+      child: AdaptiveTextSelectionToolbar.buttonItems(
       anchors: state.contextMenuAnchors,
       buttonItems: [
         ContextMenuButtonItem(
@@ -2016,7 +2030,8 @@ class TapAwareSelectionState extends State<TapAwareSelection> {
               await trySystemShare(text);
             },
           ),
-      ],
+        ],
+      ),
     );
   }
 }
