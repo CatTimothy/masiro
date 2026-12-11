@@ -1,6 +1,4 @@
-import 'dart:async';
 import 'dart:io';
-import 'dart:math' as math;
 import 'dart:ui' as ui;
 
 import 'package:file_selector/file_selector.dart';
@@ -369,6 +367,8 @@ int _decodeWidth(BuildContext context) {
 /// 纸张背景层。
 class ReaderBackground extends StatelessWidget {
   final ReaderPaper paper;
+
+  /// true 时用 Positioned.fill 铺满父级 Stack。
   final bool fill;
 
   const ReaderBackground({
@@ -382,6 +382,7 @@ class ReaderBackground extends StatelessWidget {
     if (paper.mode == ReaderPaperMode.theme) {
       return const SizedBox.shrink();
     }
+
     Widget child;
     switch (paper.mode) {
       case ReaderPaperMode.theme:
@@ -389,9 +390,83 @@ class ReaderBackground extends StatelessWidget {
       case ReaderPaperMode.color:
         child = ColoredBox(color: paper.color);
       case ReaderPaperMode.builtin:
+        final builtin = builtinPaperById(paper.builtin) ?? builtinPapers.first;
+        child = Image.asset(
+          builtin.cover,
+          fit: BoxFit.cover,
+          // 限制解码分辨率：按屏幕宽度缓存，避免每次布局都重新缩放整张大图
+          cacheWidth: _decodeWidth(context),
+          gaplessPlayback: true,
+          frameBuilder: (context, child, frame, wasSync) {
+            _logPaperImageOnce(
+              'asset:${builtin.cover}',
+              'firstFrame=${frame != null} sync=$wasSync',
+            );
+            return child;
+          },
+          errorBuilder: (context, error, stackTrace) {
+            _logPaperImageOnce(
+              'asset:${builtin.cover}',
+              'ERROR $error',
+            );
+            return ColoredBox(color: builtin.baseColor);
+          },
+        );
       case ReaderPaperMode.image:
-        child = PaperCanvas(paper: paper);
+        final path = paper.imagePath;
+        if (path == null || path.isEmpty) {
+          child = const SizedBox.shrink();
+        } else {
+          Widget image = Image.file(
+            File(path),
+            fit: switch (paper.fit) {
+              ReaderPaperFit.crop => BoxFit.cover,
+              ReaderPaperFit.contain => BoxFit.contain,
+              ReaderPaperFit.stretch => BoxFit.fill,
+            },
+            cacheWidth: _decodeWidth(context),
+            gaplessPlayback: true,
+            frameBuilder: (context, child, frame, wasSync) {
+              _logPaperImageOnce(
+                'file:$path',
+                'firstFrame=${frame != null} sync=$wasSync',
+              );
+              return child;
+            },
+            errorBuilder: (context, error, stackTrace) {
+              _logPaperImageOnce('file:$path', 'ERROR $error');
+              return const SizedBox.shrink();
+            },
+          );
+          if (paper.grayscale > 0) {
+            final v = paper.grayscale.clamp(0.0, 1.0);
+            final inv = 1 - v;
+            image = ColorFiltered(
+              colorFilter: ColorFilter.matrix(<double>[
+                (0.2126 * v + inv), 0.7152 * v, 0.0722 * v, 0, 0,
+                0.2126 * v, (0.7152 * v + inv), 0.0722 * v, 0, 0,
+                0.2126 * v, 0.7152 * v, (0.0722 * v + inv), 0, 0,
+                0, 0, 0, 1, 0,
+              ]),
+              child: image,
+            );
+          }
+          if (paper.blurSigma > 0) {
+            image = ImageFiltered(
+              imageFilter: ui.ImageFilter.blur(
+                sigmaX: paper.blurSigma,
+                sigmaY: paper.blurSigma,
+              ),
+              child: image,
+            );
+          }
+          if (paper.fit == ReaderPaperFit.contain) {
+            image = ColoredBox(color: paper.letterboxColor, child: image);
+          }
+          child = image;
+        }
     }
+
     if (paper.useDark(context)) {
       child = Stack(
         fit: StackFit.expand,
@@ -401,197 +476,12 @@ class ReaderBackground extends StatelessWidget {
         ],
       );
     }
+
     child = RepaintBoundary(child: SizedBox.expand(child: child));
     return fill ? Positioned.fill(child: child) : child;
   }
 }
 
-/// 用同一张已解码图片按「整屏坐标系」绘制纸张背景。
-///
-/// 整屏背景与时间栏纸带都用它，坐标与采样完全一致（FilterQuality.none），
-/// 从机制上不会出现错位或接缝。
-class PaperCanvas extends StatefulWidget {
-  final ReaderPaper paper;
-
-  const PaperCanvas({super.key, required this.paper});
-
-  @override
-  State<PaperCanvas> createState() => _PaperCanvasState();
-}
-
-class _PaperCanvasState extends State<PaperCanvas> {
-  ui.Image? _image;
-  String? _loadedKey;
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    _maybeLoad();
-  }
-
-  @override
-  void didUpdateWidget(covariant PaperCanvas oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    _maybeLoad();
-  }
-
-  @override
-  void dispose() {
-    _image?.dispose();
-    super.dispose();
-  }
-
-  Future<void> _maybeLoad() async {
-    final paper = widget.paper;
-    final String key;
-    final Object provider;
-    if (paper.mode == ReaderPaperMode.builtin) {
-      final builtin = builtinPaperById(paper.builtin) ?? builtinPapers.first;
-      key = 'asset:${builtin.cover}';
-      provider = AssetImage(builtin.cover);
-    } else if (paper.mode == ReaderPaperMode.image && paper.imagePath != null) {
-      key = 'file:${paper.imagePath}';
-      provider = FileImage(File(paper.imagePath!));
-    } else {
-      return;
-    }
-    if (_loadedKey == key) {
-      return;
-    }
-    _loadedKey = key;
-    try {
-      final stream = provider.resolve(ImageConfiguration.empty);
-      final completer = Completer<ui.Image>();
-      late final ImageStreamListener listener;
-      listener = ImageStreamListener(
-        (info, _) {
-          if (!completer.isCompleted) {
-            completer.complete(info.image);
-          }
-          stream.removeListener(listener);
-        },
-        onError: (error, stack) {
-          if (!completer.isCompleted) {
-            completer.completeError(error);
-          }
-          stream.removeListener(listener);
-        },
-      );
-      stream.addListener(listener);
-      final image = await completer.future;
-      if (!mounted) {
-        return;
-      }
-      setState(() {
-        _image?.dispose();
-        _image = image;
-      });
-      _logPaperImageOnce(key, 'painted');
-    } catch (error) {
-      _logPaperImageOnce(key, 'ERROR $error');
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final screen = MediaQuery.sizeOf(context);
-    final paper = widget.paper;
-    return CustomPaint(
-      size: screen,
-      painter: _PaperPainter(
-        image: _image,
-        screen: screen,
-        fit: paper.fit,
-        grayscale: paper.grayscale,
-        blurSigma: paper.blurSigma,
-        letterbox: paper.letterboxColor,
-        baseColor: paper.mode == ReaderPaperMode.builtin
-            ? (builtinPaperById(paper.builtin) ?? builtinPapers.first).baseColor
-            : paper.letterboxColor,
-      ),
-    );
-  }
-}
-
-class _PaperPainter extends CustomPainter {
-  final ui.Image? image;
-  final Size screen;
-  final ReaderPaperFit fit;
-  final double grayscale;
-  final double blurSigma;
-  final Color letterbox;
-  final Color baseColor;
-
-  _PaperPainter({
-    required this.image,
-    required this.screen,
-    required this.fit,
-    required this.grayscale,
-    required this.blurSigma,
-    required this.letterbox,
-    required this.baseColor,
-  });
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final img = image;
-    final paint = Paint()..filterQuality = FilterQuality.none;
-    if (img == null) {
-      canvas.drawRect(Offset.zero & screen, Paint()..color = baseColor);
-      return;
-    }
-    if (fit == ReaderPaperFit.contain) {
-      canvas.drawRect(Offset.zero & screen, Paint()..color = letterbox);
-    }
-    final iw = img.width.toDouble();
-    final ih = img.height.toDouble();
-    Rect src;
-    Rect dst;
-    switch (fit) {
-      case ReaderPaperFit.stretch:
-        src = Rect.fromLTWH(0, 0, iw, ih);
-        dst = Offset.zero & screen;
-      case ReaderPaperFit.contain:
-        final scale = math.min(screen.width / iw, screen.height / ih);
-        final w = iw * scale;
-        final h = ih * scale;
-        src = Rect.fromLTWH(0, 0, iw, ih);
-        dst = Rect.fromLTWH((screen.width - w) / 2, (screen.height - h) / 2, w, h);
-      case ReaderPaperFit.crop:
-        final scale = math.max(screen.width / iw, screen.height / ih);
-        final w = screen.width / scale;
-        final h = screen.height / scale;
-        src = Rect.fromLTWH((iw - w) / 2, (ih - h) / 2, w, h);
-        dst = Offset.zero & screen;
-    }
-    if (grayscale > 0) {
-      final v = grayscale.clamp(0.0, 1.0);
-      final inv = 1 - v;
-      paint.colorFilter = ColorFilter.matrix(<double>[
-        (0.2126 * v + inv), 0.7152 * v, 0.0722 * v, 0, 0,
-        0.2126 * v, (0.7152 * v + inv), 0.0722 * v, 0, 0,
-        0.2126 * v, 0.7152 * v, (0.0722 * v + inv), 0, 0,
-        0, 0, 0, 1, 0,
-      ]);
-    }
-    if (blurSigma > 0) {
-      paint.imageFilter = ui.ImageFilter.blur(
-        sigmaX: blurSigma,
-        sigmaY: blurSigma,
-      );
-    }
-    canvas.drawImageRect(img, src, dst, paint);
-  }
-
-  @override
-  bool shouldRepaint(covariant _PaperPainter old) =>
-      old.image != image ||
-      old.screen != screen ||
-      old.fit != fit ||
-      old.grayscale != grayscale ||
-      old.blurSigma != blurSigma ||
-      old.letterbox != letterbox;
-}
 
 /// 一条与阅读背景一致的「纸带」：
 /// 纯色 → 纯色；内置纸张/自定义图片 → 同一张背景图（按条带尺寸铺满）。
@@ -599,7 +489,8 @@ class _PaperPainter extends CustomPainter {
 class PaperBand extends StatelessWidget {
   final ReaderPaper paper;
 
-  /// 这条纸带在屏幕上的纵向起点。
+  /// 这条纸带在屏幕上的纵向起点：用它把整屏背景平移过来，
+  /// 保证纹理与下方正文区完全对齐（自定义图片尤其明显）。
   final double topOffset;
 
   const PaperBand({super.key, required this.paper, this.topOffset = 0});
@@ -609,7 +500,9 @@ class PaperBand extends StatelessWidget {
     if (!paper.hasBackground) {
       return ColoredBox(color: paper.surfaceColor(context));
     }
-    final screen = MediaQuery.sizeOf(context);
+    final screenHeight = MediaQuery.sizeOf(context).height;
+    // 按父宽度铺满、按整屏高度绘制，再竖直平移到条带所在位置：
+    // 与正文背景同源同坐标，不会出现错位缝，也不会横向偏移。
     return ClipRect(
       child: Stack(
         clipBehavior: Clip.hardEdge,
@@ -618,8 +511,8 @@ class PaperBand extends StatelessWidget {
             left: 0,
             right: 0,
             top: -topOffset,
-            height: screen.height,
-            child: PaperCanvas(paper: paper),
+            height: screenHeight,
+            child: ReaderBackground(paper: paper, fill: false),
           ),
         ],
       ),
