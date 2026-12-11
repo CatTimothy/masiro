@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:masiro/data/repository/model/novel_filter.dart';
 import 'package:masiro/misc/auth_expired.dart';
 import 'package:masiro/misc/cookie.dart';
+import 'package:masiro/misc/reader_paper.dart';
 import 'package:masiro/misc/platform.dart';
 import 'package:masiro/ui/screens/about/about_screen.dart';
 import 'package:masiro/ui/screens/comments/comments_screen.dart';
@@ -88,13 +89,23 @@ GoRouter buildRouter({required String initialLocation}) => GoRouter(
     ],
     GoRoute(
       path: RoutePath.reader,
-      builder: (context, state) {
+      // 阅读页用淡入 + 纸张色不透明底：避免进入时露出应用主题的米白底色
+      pageBuilder: (context, state) {
         final params = state.extra as Map;
         final novelId = params['novelId']!;
         final chapterId = params['chapterId']!;
-        return ReaderScreen(
-          novelId: novelId,
-          chapterId: chapterId,
+        final paper = ReaderPaper.load();
+        final surface = paper.staticSurfaceColor;
+        return CustomTransitionPage<void>(
+          key: state.pageKey,
+          opaque: true,
+          transitionDuration: const Duration(milliseconds: 220),
+          child: ColoredBox(
+            color: surface,
+            child: ReaderScreen(novelId: novelId, chapterId: chapterId),
+          ),
+          transitionsBuilder: (context, animation, secondary, child) =>
+              FadeTransition(opacity: animation, child: child),
         );
       },
     ),

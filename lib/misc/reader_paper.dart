@@ -214,6 +214,21 @@ class ReaderPaper {
     return const Color(0xFFFFFFFF);
   }
 
+  /// 不依赖 context 的纸张底色（路由层过渡用；夜间由调用方另行处理）。
+  Color get staticSurfaceColor {
+    switch (mode) {
+      case ReaderPaperMode.theme:
+        return const Color(0xFFF8F6FC);
+      case ReaderPaperMode.color:
+        return dark ? const Color(0xFF1E1E1E) : color;
+      case ReaderPaperMode.builtin:
+        final builtinPaper = builtinPaperById(builtin) ?? builtinPapers.first;
+        return dark ? const Color(0xFF1E1E1E) : builtinPaper.baseColor;
+      case ReaderPaperMode.image:
+        return dark ? const Color(0xFF1E1E1E) : const Color(0xFFF3DDB3);
+    }
+  }
+
   /// 是否使用深色纸张：手动开了深色，或应用处于夜间模式。
   bool useDark(BuildContext context) =>
       dark || Theme.of(context).brightness == Brightness.dark;
@@ -485,18 +500,24 @@ class PaperBand extends StatelessWidget {
     if (!paper.hasBackground) {
       return ColoredBox(color: paper.surfaceColor(context));
     }
-    final screenHeight = MediaQuery.sizeOf(context).height;
+    final media = MediaQuery.sizeOf(context);
+    // 用「整屏尺寸」绘制同一张背景，再整体上移 topOffset，
+    // 保证纹理与正文区完全同源、不会因为条带高度产生一条错位的缝。
     return ClipRect(
-      child: Stack(
-        children: [
-          Positioned(
-            left: 0,
-            right: 0,
-            top: -topOffset,
-            height: screenHeight,
+      child: OverflowBox(
+        alignment: Alignment.topLeft,
+        minWidth: media.width,
+        maxWidth: media.width,
+        minHeight: media.height,
+        maxHeight: media.height,
+        child: Transform.translate(
+          offset: Offset(0, -topOffset),
+          child: SizedBox(
+            width: media.width,
+            height: media.height,
             child: ReaderBackground(paper: paper, fill: false),
           ),
-        ],
+        ),
       ),
     );
   }

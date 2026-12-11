@@ -105,6 +105,7 @@ class _ReaderScreenState extends State<ReaderScreen>
     if (!_paperPrecached) {
       _paperPrecached = true;
       _precachePaper();
+      _refreshImageLuminance();
     }
   }
 
@@ -124,6 +125,26 @@ class _ReaderScreenState extends State<ReaderScreen>
       return;
     }
     precacheImage(image, context).catchError((Object _) {});
+  }
+
+  /// 自定义图片：进入阅读页时按实际图片重算一次亮度，
+  /// 避免旧图片没有保存亮度导致「自动反色」判断反了。
+  Future<void> _refreshImageLuminance() async {
+    final path = _paper.imagePath;
+    if (_paper.mode != ReaderPaperMode.image || path == null) {
+      return;
+    }
+    final luminance = await paperImageLuminance(path);
+    final isDark = luminance < 0.45;
+    if (isDark == _paper.imageIsDark) {
+      return;
+    }
+    final next = _paper.copyWith(imageIsDark: isDark);
+    if (!mounted) {
+      return;
+    }
+    setState(() => _paper = next);
+    unawaited(next.save());
   }
 
   /// 诊断用：记录进入阅读页后的前几帧。
