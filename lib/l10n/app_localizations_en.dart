@@ -679,6 +679,15 @@ class AppLocalizationsEn extends AppLocalizations {
   String get restoreHomeTabOnLaunch => 'Restore last tab on launch';
 
   @override
+  String get authExpiredTitle => 'Session expired';
+
+  @override
+  String get authExpiredHint => 'Your sign-in has expired. Please sign in again to continue.';
+
+  @override
+  String get authExpiredRelogin => 'Sign in';
+
+  @override
   String get backupTitle => 'Backup & restore';
 
   @override

@@ -270,4 +270,7 @@
   "rewardTaxAmount": "稅金 (G)",
   "rewardAmountHint": "金額",
   "rewardFailed": "打賞失敗，請檢查登入狀態或網絡"
+  "authExpiredTitle": "登錄已過期",
+  "authExpiredHint": "登錄狀態已失效，請重新登錄後再繼續使用。",
+  "authExpiredRelogin": "去登錄",
 }

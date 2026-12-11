@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:go_router/go_router.dart';
 import 'package:masiro/data/repository/model/novel_filter.dart';
+import 'package:masiro/misc/auth_expired.dart';
 import 'package:masiro/misc/cookie.dart';
 import 'package:masiro/misc/platform.dart';
 import 'package:masiro/ui/screens/about/about_screen.dart';
@@ -220,7 +221,11 @@ final _applicationShellRoutes = ShellRoute(
       redirect: (context, state) async {
         // 未登录时统一回到登录页，避免首页以游客身份请求出现"未知错误"。
         final cookies = await getCookies();
-        return cookies.isEmpty ? RoutePath.login : null;
+        if (cookies.isEmpty) {
+          markAuthExpired();
+          return RoutePath.login;
+        }
+        return null;
       },
     ),
     GoRoute(
@@ -229,6 +234,7 @@ final _applicationShellRoutes = ShellRoute(
       redirect: (context, state) async {
         final cookies = await getCookies();
         if (cookies.isEmpty) {
+          markAuthExpired();
           return RoutePath.login;
         } else {
           return RoutePath.favorites;

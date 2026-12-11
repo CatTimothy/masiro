@@ -1346,6 +1346,10 @@ abstract class AppLocalizations {
   ///
   /// In zh, this message translates to:
   /// **'打赏'**
+  String get authExpiredTitle;
+  String get authExpiredHint;
+  String get authExpiredRelogin;
+
   String get backupTitle;
 
   /// No description provided for @backupExport.

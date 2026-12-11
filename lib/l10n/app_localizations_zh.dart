@@ -672,6 +672,15 @@ class AppLocalizationsZh extends AppLocalizations {
   String get restoreHomeTabOnLaunchHint => '关闭时每次打开 App 都从「翻译」开始';
 
   @override
+  String get authExpiredTitle => '登录已过期';
+
+  @override
+  String get authExpiredHint => '登录状态已失效，请重新登录后再继续使用。';
+
+  @override
+  String get authExpiredRelogin => '去登录';
+
+  @override
   String get backupTitle => '备份与恢复';
 
   @override

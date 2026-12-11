@@ -10,6 +10,7 @@ import 'package:masiro/bloc/global/user/user_bloc.dart';
 import 'package:masiro/bloc/global/user/user_event.dart';
 import 'package:masiro/l10n/app_localizations.dart';
 import 'package:masiro/misc/constant.dart';
+import 'package:masiro/ui/widgets/auth_expired_dialog.dart';
 import 'package:masiro/misc/tray_icon.dart';
 import 'package:tray_manager/tray_manager.dart';
 import 'package:window_manager/window_manager.dart';
@@ -76,6 +77,9 @@ class _AppState extends State<App> with WindowListener, TrayListener {
 
           return MaterialApp.router(
             title: appName,
+            // 登录过期时弹一次底部提示（与签到提示同款）
+            builder: (context, child) =>
+                AuthExpiredWatcher(child: child ?? const SizedBox.shrink()),
             locale: language.locale,
             themeMode: themeMode,
             // 让 AppBar 不要覆盖我们设置的透明系统栏样式，
