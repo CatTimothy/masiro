@@ -1877,12 +1877,17 @@ class TapAwareSelectionState extends State<TapAwareSelection> {
   Offset? _downPosition;
   SelectableRegionState? _regionState;
 
+  /// 当前选中的文字（不依赖剪贴板：鸿蒙上读剪贴板会拿到空值，
+  /// 导致文内搜索/网络搜索/分享都变成「没有文字」而直接返回）。
+  String _selectedText = '';
+
   /// 供外层（系统返回）调用：清掉当前选中。
   void clearSelection() {
     if (!_everSelected && !_hasSelection) {
       return;
     }
     _everSelected = false;
+    _selectedText = '';
     final region = _regionState;
     if (region != null && region.mounted) {
       region.hideToolbar();
@@ -1923,6 +1928,7 @@ class TapAwareSelectionState extends State<TapAwareSelection> {
           final has = value != null;
           if (has) {
             _everSelected = true;
+            _selectedText = value.plainText;
           }
           if (has != _hasSelection) {
             setState(() => _hasSelection = has);
@@ -1940,7 +1946,13 @@ class TapAwareSelectionState extends State<TapAwareSelection> {
     SelectableRegionState state,
   ) {
     _regionState = state;
+    // 菜单出现即说明有选中，标记下来，点空白/返回时才能可靠地取消选中
+    _everSelected = true;
     Future<String> selectedText() async {
+      if (_selectedText.isNotEmpty) {
+        return _selectedText;
+      }
+      // 兜底：实在拿不到时再试剪贴板
       // ignore: deprecated_member_use
       state.copySelection(SelectionChangedCause.toolbar);
       final data = await Clipboard.getData(Clipboard.kTextPlain);
