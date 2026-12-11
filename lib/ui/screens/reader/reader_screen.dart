@@ -24,6 +24,7 @@ import 'package:masiro/misc/platform.dart';
 import 'package:masiro/misc/reader_paper.dart';
 import 'package:masiro/misc/render.dart';
 import 'package:masiro/misc/router.dart';
+import 'package:masiro/misc/share.dart';
 import 'package:masiro/misc/toast.dart';
 import 'package:masiro/misc/volume_keys.dart';
 import 'package:masiro/ui/screens/reader/bottom_bar.dart';
@@ -36,7 +37,6 @@ import 'package:masiro/ui/screens/reader/reward_dialog.dart';
 import 'package:masiro/ui/screens/reader/settings_sheet.dart';
 import 'package:masiro/ui/screens/reader/top_bar.dart';
 import 'package:masiro/ui/widgets/error_message.dart';
-import 'package:masiro/misc/share.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 const _filesChannel = MethodChannel('com.qingnovel.masiro/files');
@@ -1411,14 +1411,9 @@ class _ReaderScreenState extends State<ReaderScreen>
       } catch (_) {
         // 分享不可用时回落到复制。
       }
-    } else if (isMobilePhone) {
+    } else if (await trySystemShare(text)) {
       // 安卓 / iOS：系统分享面板
-      try {
-        await SharePlus.instance.share(ShareParams(text: text));
-        return;
-      } catch (_) {
-        // 没有分享面板时回落到复制。
-      }
+      return;
     }
 
     await Clipboard.setData(ClipboardData(text: link));
