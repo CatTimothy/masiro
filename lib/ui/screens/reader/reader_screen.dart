@@ -387,7 +387,11 @@ class _ReaderScreenState extends State<ReaderScreen>
     final theme = _paperTheme(context);
     return Theme(
       data: theme,
-      child: Scaffold(
+      // 屏蔽键盘 insets：阅读页的布局与键盘无关（搜索面板自建路由处理）
+      child: MediaQuery.removeViewInsets(
+        context: context,
+        removeBottom: true,
+        child: Scaffold(
         // 键盘弹出/收起时不要压缩阅读页：否则每开关一次键盘都会触发
         // 重新分页（整章重排），表现为「收起输入法很卡」。
         // 需要键盘避让的弹窗（文内搜索等）自己处理 viewInsets。
@@ -453,6 +457,8 @@ class _ReaderScreenState extends State<ReaderScreen>
               ),
           ],
         ),
+      ),
+
       ),
     );
   }
@@ -781,6 +787,8 @@ class _ReaderScreenState extends State<ReaderScreen>
           onChapterListClicked: () => _showChapterList(context, state),
         ),
       ],
+        ),
+      ),
       ),
     );
   }
@@ -1894,6 +1902,8 @@ class TapAwareSelectionState extends State<TapAwareSelection> {
     if (region != null && region.mounted) {
       region.hideToolbar();
     }
+    // SelectableRegion 在失焦时会清掉选区，这是最可靠的一步
+    FocusManager.instance.primaryFocus?.unfocus();
     setState(() {
       _hasSelection = false;
       _selectionKey = UniqueKey();
