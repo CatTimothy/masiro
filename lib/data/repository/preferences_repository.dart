@@ -283,7 +283,7 @@ class PreferencesRepository {
 
   /// 长按文字复制，默认关闭。
   bool get allowTextSelection =>
-      _prefs.getBool(_allowTextSelectionKey) ?? false;
+      _prefs.getBool(_allowTextSelectionKey) ?? true;
 
   Future<void> setAllowTextSelection(bool value) async {
     await _prefs.setBool(_allowTextSelectionKey, value);

@@ -682,6 +682,8 @@ class _ReaderScreenState extends State<ReaderScreen>
             bottom: MediaQuery.sizeOf(context).height * 0.25,
             child: _VerticalScrubber(
               visible: isHudVisible,
+              backgroundColor: barColor,
+              foregroundColor: _paper.barForeground(context),
               progress: _verticalProgress,
               onSeek: (value) {
                 setState(() => _verticalProgress = value);
@@ -1061,8 +1063,13 @@ class _ReaderScreenState extends State<ReaderScreen>
     Widget contentWidget = content;
     if (state.readerSettings.allowTextSelection &&
         paymentDetail == null) {
-      // 长按选择文字复制
-      contentWidget = SelectionArea(child: contentWidget);
+      // 长按选择文字复制；点非选中区域时先取消选中，再把点击交给 HUD 切换
+      contentWidget = TapAwareSelection(
+        onTap: () => _toggleHud(context),
+        onSearchSelection: (text) =>
+            _openChapterSearch(context, state, query: text),
+        child: contentWidget,
+      );
     }
 
     // 当前章节的 key 在进度条回调里按 chapterId 取用。
@@ -1106,8 +1113,9 @@ class _ReaderScreenState extends State<ReaderScreen>
   /// 文内搜索：在当前章节正文里找关键词，点结果跳到对应位置。
   Future<void> _openChapterSearch(
     BuildContext context,
-    ReaderScreenLoadedState state,
-  ) async {
+    ReaderScreenLoadedState state, {
+    String? query,
+  }) async {
     final content = state.chapterDetail.content;
     final rootContext =
         Navigator.of(context, rootNavigator: true).overlay?.context ?? context;
@@ -1115,7 +1123,10 @@ class _ReaderScreenState extends State<ReaderScreen>
         ({int elementIndex, int charIndex, String snippet})>(
       context: rootContext,
       isScrollControlled: true,
-      builder: (sheetContext) => ChapterSearchSheet(content: content),
+      builder: (sheetContext) => ChapterSearchSheet(
+        content: content,
+        initialQuery: query,
+      ),
     );
     if (hit == null || !context.mounted) {
       return;
@@ -1506,11 +1517,17 @@ class _VerticalScrubber extends StatelessWidget {
   final ValueChanged<double> onSeek;
   final ValueChanged<double> onSeekEnd;
 
+  /// 背景色跟随顶栏/底栏（纸张模式下与纸张一致）。
+  final Color? backgroundColor;
+  final Color? foregroundColor;
+
   const _VerticalScrubber({
     required this.visible,
     required this.progress,
     required this.onSeek,
     required this.onSeekEnd,
+    this.backgroundColor,
+    this.foregroundColor,
   });
 
   @override
@@ -1520,7 +1537,7 @@ class _VerticalScrubber extends StatelessWidget {
       width: 40,
       margin: const EdgeInsets.symmetric(vertical: 8),
       decoration: BoxDecoration(
-        color: theme.colorScheme.surface,
+        color: backgroundColor ?? theme.colorScheme.surface,
         borderRadius: BorderRadius.circular(20),
       ),
       padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 2),
@@ -1528,6 +1545,7 @@ class _VerticalScrubber extends StatelessWidget {
         // 旋转 90°：进度 0 在顶部，随阅读向下增长（之前 270° 会让它从底部往上走）。
         quarterTurns: 1,
         child: ReaderProgressBar(
+          color: foregroundColor,
           ratio: progress,
           dotCount: 32,
           onChanged: onSeek,
@@ -1653,7 +1671,14 @@ class _ReaderSettingsPanelState extends State<_ReaderSettingsPanel> {
 class ChapterSearchSheet extends StatefulWidget {
   final ChapterContent content;
 
-  const ChapterSearchSheet({super.key, required this.content});
+  /// 预填关键词（从选中文字的菜单进入时使用）。
+  final String? initialQuery;
+
+  const ChapterSearchSheet({
+    super.key,
+    required this.content,
+    this.initialQuery,
+  });
 
   @override
   State<ChapterSearchSheet> createState() => _ChapterSearchSheetState();
@@ -1661,6 +1686,16 @@ class ChapterSearchSheet extends StatefulWidget {
 
 class _ChapterSearchSheetState extends State<ChapterSearchSheet> {
   final TextEditingController _controller = TextEditingController();
+
+  @override
+  void initState() {
+    super.initState();
+    final initial = widget.initialQuery;
+    if (initial != null && initial.isNotEmpty) {
+      _controller.text = initial;
+      WidgetsBinding.instance.addPostFrameCallback((_) => _search(initial));
+    }
+  }
 
   /// 诊断：上次的键盘高度
   double _lastInset = 0;
@@ -1765,6 +1800,123 @@ class _ChapterSearchSheetState extends State<ChapterSearchSheet> {
           ],
         ),
       ),
+    );
+  }
+}
+
+
+/// 让「可选中文字」与「点击正文切换顶栏/底栏」共存：
+/// - 点空白（未选中文字）：交给 onTap 切换 HUD；
+/// - 有选中文字时点击：先清掉选中，不切换 HUD。
+class TapAwareSelection extends StatefulWidget {
+  final Widget child;
+  final VoidCallback onTap;
+
+  /// 选中文字后点「文内搜索」：带选中文字进入文内搜索。
+  final ValueChanged<String>? onSearchSelection;
+
+  const TapAwareSelection({
+    super.key,
+    required this.child,
+    required this.onTap,
+    this.onSearchSelection,
+  });
+
+  @override
+  State<TapAwareSelection> createState() => _TapAwareSelectionState();
+}
+
+class _TapAwareSelectionState extends State<TapAwareSelection> {
+  var _selectionKey = UniqueKey();
+  var _hasSelection = false;
+  Offset? _downPosition;
+
+  @override
+  Widget build(BuildContext context) {
+    return Listener(
+      behavior: HitTestBehavior.translucent,
+      onPointerDown: (event) => _downPosition = event.position,
+      onPointerUp: (event) {
+        final start = _downPosition;
+        _downPosition = null;
+        if (start == null) {
+          return;
+        }
+        // 移动超过 12px 视为滑动/拖动选择，不算点击
+        if ((event.position - start).distance > 12) {
+          return;
+        }
+        if (_hasSelection) {
+          setState(() {
+            _hasSelection = false;
+            _selectionKey = UniqueKey();
+          });
+          return;
+        }
+        widget.onTap();
+      },
+      child: SelectionArea(
+        key: _selectionKey,
+        contextMenuBuilder: (context, state) =>
+            _buildContextMenu(context, state),
+        onSelectionChanged: (value) {
+          final has = value != null;
+          if (has != _hasSelection) {
+            setState(() => _hasSelection = has);
+          }
+        },
+        child: RepaintBoundary(child: widget.child),
+      ),
+    );
+  }
+
+  /// 选中文字的菜单：复制 / 全选 / 文内搜索（鸿蒙再加系统分享）。
+  Widget _buildContextMenu(
+    BuildContext context,
+    SelectableRegionState state,
+  ) {
+    final l = context.localizations();
+    Future<String> selectedText() async {
+      await state.copySelection(SelectionChangedCause.toolbar);
+      final data = await Clipboard.getData(Clipboard.kTextPlain);
+      return data?.text ?? '';
+    }
+
+    return AdaptiveTextSelectionToolbar.buttonItems(
+      anchors: state.contextMenuAnchors,
+      buttonItems: [
+        ContextMenuButtonItem(
+          label: l.copy,
+          onPressed: () => state.copySelection(SelectionChangedCause.toolbar),
+        ),
+        ContextMenuButtonItem(
+          label: l.selectAll,
+          onPressed: () => state.selectAll(SelectionChangedCause.toolbar),
+        ),
+        if (widget.onSearchSelection != null)
+          ContextMenuButtonItem(
+            label: '文内搜索',
+            onPressed: () async {
+              state.hideToolbar();
+              final text = await selectedText();
+              if (text.isNotEmpty) {
+                widget.onSearchSelection!(text);
+              }
+            },
+          ),
+        if (isOhos)
+          ContextMenuButtonItem(
+            label: '分享',
+            onPressed: () async {
+              state.hideToolbar();
+              final text = await selectedText();
+              if (text.isEmpty) {
+                return;
+              }
+              await SharePlus.instance.share(ShareParams(text: text));
+            },
+          ),
+      ],
     );
   }
 }

@@ -19,6 +19,9 @@ class ReaderProgressBar extends StatefulWidget {
   /// 轨道粗细。
   final double thickness;
 
+  /// 前景色（轨道/圆点/滑块），null 用主题色。
+  final Color? color;
+
   const ReaderProgressBar({
     super.key,
     required this.ratio,
@@ -26,6 +29,7 @@ class ReaderProgressBar extends StatefulWidget {
     required this.onChangeEnd,
     this.dotCount = 32,
     this.thickness = 12,
+    this.color,
   });
 
   @override
@@ -74,11 +78,14 @@ class _ReaderProgressBarState extends State<ReaderProgressBar> {
                 ratio: _ratio,
                 dotCount: widget.dotCount,
                 thickness: widget.thickness,
-                trackColor: colorScheme.onSurface.withValues(alpha: 0.12),
-                fillColor: colorScheme.primary,
-                dotColor: colorScheme.onSurface.withValues(alpha: 0.28),
-                activeDotColor: colorScheme.onPrimary.withValues(alpha: 0.9),
-                thumbColor: colorScheme.primary,
+                trackColor: (widget.color ?? colorScheme.onSurface)
+                    .withValues(alpha: 0.12),
+                fillColor: widget.color ?? colorScheme.primary,
+                dotColor: (widget.color ?? colorScheme.onSurface)
+                    .withValues(alpha: 0.28),
+                activeDotColor:
+                    (widget.color ?? colorScheme.onPrimary).withValues(alpha: 0.9),
+                thumbColor: widget.color ?? colorScheme.primary,
                 thumbBorderColor: colorScheme.surface,
               ),
             ),
