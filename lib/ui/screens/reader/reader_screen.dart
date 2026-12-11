@@ -1,5 +1,5 @@
-import 'dart:io';
 import 'dart:async';
+import 'dart:io';
 
 import 'package:easy_refresh/easy_refresh.dart';
 import 'package:flutter/material.dart';
@@ -110,10 +110,11 @@ class _ReaderScreenState extends State<ReaderScreen>
 
   /// 进入阅读页前先把纸张背景图解码好，避免「先底色后贴图」的闪动。
   void _precachePaper() {
-    final image = switch (_paper.mode) {
-      ReaderPaperMode.builtin =>
-        AssetImage(builtinPaperById(_paper.builtin)?.cover ??
-            builtinPapers.first.cover),
+    final ImageProvider<Object>? image = switch (_paper.mode) {
+      ReaderPaperMode.builtin => AssetImage(
+          builtinPaperById(_paper.builtin)?.cover ??
+              builtinPapers.first.cover,
+        ),
       ReaderPaperMode.image => _paper.imagePath == null
           ? null
           : FileImage(File(_paper.imagePath!)),
