@@ -356,16 +356,6 @@ void _logPaperImageOnce(String key, String message) {
   }
 }
 
-/// 背景图解码宽度：屏幕逻辑宽度 × 像素比（避免整张大图反复缩放导致卡顿）。
-int _decodeWidth(BuildContext context) {
-  final media = MediaQuery.maybeOf(context);
-  if (media == null) {
-    return 1080;
-  }
-  final width = (media.size.width * media.devicePixelRatio).round();
-  return width.clamp(480, 2400);
-}
-
 /// 纸张背景层。
 class ReaderBackground extends StatelessWidget {
   final ReaderPaper paper;
@@ -444,7 +434,7 @@ class _PaperCanvasState extends State<PaperCanvas> {
   Future<void> _maybeLoad() async {
     final paper = widget.paper;
     final String key;
-    final Object provider;
+    final ImageProvider<Object> provider;
     if (paper.mode == ReaderPaperMode.builtin) {
       final builtin = builtinPaperById(paper.builtin) ?? builtinPapers.first;
       key = 'asset:${builtin.cover}';
