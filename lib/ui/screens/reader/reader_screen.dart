@@ -1873,6 +1873,8 @@ class TapAwareSelection extends StatefulWidget {
 class TapAwareSelectionState extends State<TapAwareSelection> {
   var _selectionKey = UniqueKey();
   var _hasSelection = false;
+  /// 递增后整个内容重建，确保选区渲染对象被销毁（只换 SelectionArea 的 key 不够）。
+  var _contentEpoch = 0;
   var _everSelected = false;
   Offset? _downPosition;
   SelectableRegionState? _regionState;
@@ -1895,6 +1897,7 @@ class TapAwareSelectionState extends State<TapAwareSelection> {
     setState(() {
       _hasSelection = false;
       _selectionKey = UniqueKey();
+      _contentEpoch++;
     });
     widget.onSelectionChanged?.call(false);
   }
@@ -1935,7 +1938,12 @@ class TapAwareSelectionState extends State<TapAwareSelection> {
             widget.onSelectionChanged?.call(has);
           }
         },
-        child: RepaintBoundary(child: widget.child),
+        child: RepaintBoundary(
+          child: KeyedSubtree(
+            key: ValueKey<int>(_contentEpoch),
+            child: widget.child,
+          ),
+        ),
       ),
     );
   }

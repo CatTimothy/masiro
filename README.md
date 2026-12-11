@@ -115,9 +115,17 @@
 | :---: | :---: |
 | <img src="docs/screenshots/07-more-portrait.jpg" width="260"> | <img src="docs/screenshots/08-more-landscape.jpg" width="520"> |
 
-| 详情页 |
-| :---: |
-| <img src="docs/screenshots/09-detail-portrait.jpg" width="260"> |
+| 详情页（竖屏） | 详情页（横屏） |
+| :---: | :---: |
+| <img src="docs/screenshots/09-detail-portrait.jpg" width="260"> | <img src="docs/screenshots/10-detail-landscape.jpg" width="520"> |
+
+| 阅读页（竖屏） | 阅读页（横屏） |
+| :---: | :---: |
+| <img src="docs/screenshots/11-reader-portrait.jpg" width="260"> | <img src="docs/screenshots/12-reader-landscape.jpg" width="520"> |
+
+| 上下翻页 | 自定义图片背景（带模糊） |
+| :---: | :---: |
+| <img src="docs/screenshots/13-reader-scroll.jpg" width="260"> | <img src="docs/screenshots/14-reader-paper.jpg" width="260"> |
 
 ## 致谢
 
