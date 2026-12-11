@@ -3,6 +3,7 @@ import 'package:masiro/data/repository/model/reader_direction.dart';
 import 'package:masiro/misc/color_compat.dart';
 import 'package:masiro/misc/context.dart';
 import 'package:masiro/misc/reader_paper.dart';
+import 'package:masiro/ui/screens/settings/reader_paper_settings.dart';
 
 class SettingsSheet extends StatefulWidget {
   final int fontSize;
@@ -171,153 +172,13 @@ class _SettingsSheetState extends State<SettingsSheet> {
               widget.onDirectionChanged(settings.direction, value);
             },
           ),
-          const Divider(),
-          Text(
-            localizations.readerPaper,
-            style: Theme.of(context).textTheme.titleSmall,
-          ),
-          const SizedBox(height: 4),
-          Wrap(
-            spacing: 8,
-            children: [
-              for (final mode in ReaderPaperMode.values)
-                ChoiceChip(
-                  label: Text(_paperModeLabel(context, mode)),
-                  selected: paper.mode == mode,
-                  onSelected: (selected) {
-                    if (!selected) {
-                      return;
-                    }
-                    setState(() => paper = paper.copyWith(mode: mode));
-                    widget.onPaperChanged(paper);
-                  },
-                ),
-            ],
-          ),
-          if (paper.mode == ReaderPaperMode.color)
-            Padding(
-              padding: const EdgeInsets.only(top: 8),
-              child: Wrap(
-                spacing: 10,
-                runSpacing: 6,
-                children: [
-                  for (final color in paperColors)
-                    _ColorDot(
-                      color: color,
-                      selected: colorToArgb32(paper.color) == colorToArgb32(color),
-                      onTap: () {
-                        setState(() => paper = paper.copyWith(color: color));
-                        widget.onPaperChanged(paper);
-                      },
-                    ),
-                ],
-              ),
-            ),
-          if (paper.mode == ReaderPaperMode.image) ...[
-            Padding(
-              padding: const EdgeInsets.only(top: 8),
-              child: Row(
-                children: [
-                  OutlinedButton.icon(
-                    onPressed: () async {
-                      final path = await pickPaperImage();
-                      if (path == null) {
-                        return;
-                      }
-                      setState(
-                        () => paper = paper.copyWith(
-                          mode: ReaderPaperMode.image,
-                          imagePath: path,
-                        ),
-                      );
-                      widget.onPaperChanged(paper);
-                    },
-                    icon: const Icon(Icons.image_rounded),
-                    label: Text(localizations.readerPaperPickImage),
-                  ),
-                ],
-              ),
-            ),
-            Padding(
-              padding: const EdgeInsets.only(top: 8),
-              child: Wrap(
-                spacing: 8,
-                children: [
-                  for (final fit in ReaderPaperFit.values)
-                    ChoiceChip(
-                      label: Text(_fitLabel(context, fit)),
-                      selected: paper.fit == fit,
-                      onSelected: (selected) {
-                        if (!selected) {
-                          return;
-                        }
-                        setState(() => paper = paper.copyWith(fit: fit));
-                        widget.onPaperChanged(paper);
-                      },
-                    ),
-                ],
-              ),
-            ),
-          ],
-          if (paper.mode == ReaderPaperMode.builtin) ...[
-            Padding(
-              padding: const EdgeInsets.only(top: 8),
-              child: Wrap(
-                spacing: 8,
-                children: [
-                  for (final builtin in builtinPapers)
-                    ChoiceChip(
-                      label: Text(_builtinLabel(context, builtin.id)),
-                      selected: paper.builtin == builtin.id,
-                      onSelected: (selected) {
-                        if (!selected) {
-                          return;
-                        }
-                        setState(
-                          () => paper = paper.copyWith(builtin: builtin.id),
-                        );
-                        widget.onPaperChanged(paper);
-                      },
-                    ),
-                ],
-              ),
-            ),
-          ],
-          if (paper.mode != ReaderPaperMode.theme)
-            SwitchListTile(
-              contentPadding: EdgeInsets.zero,
-              value: paper.dark,
-              title: Text(localizations.readerPaperDark),
-              onChanged: (value) {
-                setState(() => paper = paper.copyWith(dark: value));
-                widget.onPaperChanged(paper);
-              },
-            ),
-          SwitchListTile(
-            contentPadding: EdgeInsets.zero,
-            value: paper.autoTextColor,
-            title: Text(localizations.readerTextColorAuto),
-            onChanged: (value) {
-              setState(() => paper = paper.copyWith(autoTextColor: value));
-              widget.onPaperChanged(paper);
+          ReaderPaperSettings(
+            paper: paper,
+            onChanged: (next) {
+              setState(() => paper = next);
+              widget.onPaperChanged(next);
             },
           ),
-          if (!paper.autoTextColor)
-            Wrap(
-              spacing: 10,
-              runSpacing: 6,
-              children: [
-                for (final color in textColors)
-                  _ColorDot(
-                    color: color,
-                    selected: colorToArgb32(paper.textColor) == colorToArgb32(color),
-                    onTap: () {
-                      setState(() => paper = paper.copyWith(textColor: color));
-                      widget.onPaperChanged(paper);
-                    },
-                  ),
-              ],
-            ),
           const Divider(),
           SwitchListTile(
             contentPadding: EdgeInsets.zero,
