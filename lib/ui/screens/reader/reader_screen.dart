@@ -91,6 +91,10 @@ class _ReaderScreenState extends State<ReaderScreen>
   /// 阅读页纸张（背景色/背景图），来自本地设置。
   ReaderPaper _paper = ReaderPaper.load();
 
+  /// 诊断用：记录进入阅读页后的前几帧。
+  int _enterFrame = 0;
+  bool _enterLogged = false;
+
   /// 保存纸张设置并立即刷新阅读页。
   void _updatePaper(ReaderPaper paper) {
     setState(() => _paper = paper);
@@ -195,6 +199,12 @@ class _ReaderScreenState extends State<ReaderScreen>
     super.initState();
     HardwareKeyboard.instance.addHandler(_onHardwareKey);
     WidgetsBinding.instance.addObserver(this);
+    if (getIt.isRegistered<Logger>()) {
+      getIt<Logger>().i(
+        'reader-enter: initState paper=${_paper.mode.name} '
+        'dark=${_paper.dark} image=${_paper.imagePath ?? '-'}',
+      );
+    }
   }
 
   /// 硬件/系统音量键兜底：部分平台会把音量键转成逻辑键交给 Flutter。
@@ -286,6 +296,23 @@ class _ReaderScreenState extends State<ReaderScreen>
 
   @override
   Widget build(BuildContext context) {
+    if (!_enterLogged && getIt.isRegistered<Logger>()) {
+      _enterFrame++;
+      final media = MediaQuery.maybeOf(context);
+      final surface = _paper.surfaceColor(context);
+      getIt<Logger>().i(
+        'reader-enter: build#$_enterFrame '
+        'paper=${_paper.mode.name} dark=${_paper.dark} '
+        'surface=${surface.toARGB32().toRadixString(16)} '
+        'themeScaffold='
+        '${Theme.of(context).scaffoldBackgroundColor.toARGB32().toRadixString(16)} '
+        'brightness=${Theme.of(context).brightness.name} '
+        'size=${media?.size} padding=${media?.padding}',
+      );
+      if (_enterFrame >= 5) {
+        _enterLogged = true;
+      }
+    }
     final theme = _paperTheme(context);
     return Theme(
       data: theme,

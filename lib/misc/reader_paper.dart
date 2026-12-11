@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:file_selector/file_selector.dart';
 import 'package:flutter/material.dart';
 import 'package:masiro/data/repository/preferences_repository.dart';
+import 'package:masiro/di/get_it.dart';
 import 'package:masiro/misc/color_compat.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
@@ -257,6 +258,19 @@ class ReaderPaper {
 }
 
 
+/// 已经打过日志的图片 key（每张只记一次，避免刷屏）。
+final Set<String> _loggedPaperImages = <String>{};
+
+void _logPaperImageOnce(String key, String message) {
+  if (_loggedPaperImages.contains(key)) {
+    return;
+  }
+  _loggedPaperImages.add(key);
+  if (getIt.isRegistered<Logger>()) {
+    getIt<Logger>().i('reader-paper: $key $message');
+  }
+}
+
 /// 背景图解码宽度：屏幕逻辑宽度 × 像素比（避免整张大图反复缩放导致卡顿）。
 int _decodeWidth(BuildContext context) {
   final media = MediaQuery.maybeOf(context);
@@ -300,8 +314,20 @@ class ReaderBackground extends StatelessWidget {
           // 限制解码分辨率：按屏幕宽度缓存，避免每次布局都重新缩放整张大图
           cacheWidth: _decodeWidth(context),
           gaplessPlayback: true,
-          errorBuilder: (context, error, stackTrace) =>
-              ColoredBox(color: builtin.baseColor),
+          frameBuilder: (context, child, frame, wasSync) {
+            _logPaperImageOnce(
+              'asset:${builtin.cover}',
+              'firstFrame=${frame != null} sync=$wasSync',
+            );
+            return child;
+          },
+          errorBuilder: (context, error, stackTrace) {
+            _logPaperImageOnce(
+              'asset:${builtin.cover}',
+              'ERROR $error',
+            );
+            return ColoredBox(color: builtin.baseColor);
+          },
         );
       case ReaderPaperMode.image:
         final path = paper.imagePath;
@@ -317,8 +343,17 @@ class ReaderBackground extends StatelessWidget {
             },
             cacheWidth: _decodeWidth(context),
             gaplessPlayback: true,
-            errorBuilder: (context, error, stackTrace) =>
-                const SizedBox.shrink(),
+            frameBuilder: (context, child, frame, wasSync) {
+              _logPaperImageOnce(
+                'file:$path',
+                'firstFrame=${frame != null} sync=$wasSync',
+              );
+              return child;
+            },
+            errorBuilder: (context, error, stackTrace) {
+              _logPaperImageOnce('file:$path', 'ERROR $error');
+              return const SizedBox.shrink();
+            },
           );
         }
     }
