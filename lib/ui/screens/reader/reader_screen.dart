@@ -36,7 +36,7 @@ import 'package:masiro/ui/screens/reader/reward_dialog.dart';
 import 'package:masiro/ui/screens/reader/settings_sheet.dart';
 import 'package:masiro/ui/screens/reader/top_bar.dart';
 import 'package:masiro/ui/widgets/error_message.dart';
-import 'package:share_plus/share_plus.dart';
+import 'package:masiro/misc/share.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 const _filesChannel = MethodChannel('com.qingnovel.masiro/files');
@@ -1179,6 +1179,18 @@ class _ReaderScreenState extends State<ReaderScreen>
   /// 用系统浏览器搜索选中的文字。
   Future<void> _webSearch(String text) async {
     final uri = Uri.https('www.bing.com', '/search', {'q': text});
+    if (isOhos) {
+      // 鸿蒙没有 url_launcher 实现：走原生通道用系统浏览器打开
+      try {
+        await _filesChannel.invokeMethod<bool>(
+          'openUrl',
+          {'url': uri.toString()},
+        );
+        return;
+      } catch (_) {
+        // 落到下面的通用实现
+      }
+    }
     await launchUrl(uri, mode: LaunchMode.externalApplication);
   }
 
@@ -1866,12 +1878,19 @@ class TapAwareSelection extends StatefulWidget {
 class TapAwareSelectionState extends State<TapAwareSelection> {
   var _selectionKey = UniqueKey();
   var _hasSelection = false;
+  var _everSelected = false;
   Offset? _downPosition;
+  SelectableRegionState? _regionState;
 
   /// 供外层（系统返回）调用：清掉当前选中。
   void clearSelection() {
-    if (!_hasSelection) {
+    if (!_everSelected && !_hasSelection) {
       return;
+    }
+    _everSelected = false;
+    final region = _regionState;
+    if (region != null && region.mounted) {
+      region.hideToolbar();
     }
     setState(() {
       _hasSelection = false;
@@ -1895,7 +1914,7 @@ class TapAwareSelectionState extends State<TapAwareSelection> {
         if ((event.position - start).distance > 12) {
           return;
         }
-        if (_hasSelection) {
+        if (_everSelected || _hasSelection) {
           clearSelection();
           return;
         }
@@ -1907,6 +1926,9 @@ class TapAwareSelectionState extends State<TapAwareSelection> {
             _buildContextMenu(context, state),
         onSelectionChanged: (value) {
           final has = value != null;
+          if (has) {
+            _everSelected = true;
+          }
           if (has != _hasSelection) {
             setState(() => _hasSelection = has);
             widget.onSelectionChanged?.call(has);
@@ -1922,6 +1944,7 @@ class TapAwareSelectionState extends State<TapAwareSelection> {
     BuildContext context,
     SelectableRegionState state,
   ) {
+    _regionState = state;
     Future<String> selectedText() async {
       // ignore: deprecated_member_use
       state.copySelection(SelectionChangedCause.toolbar);
@@ -1971,7 +1994,7 @@ class TapAwareSelectionState extends State<TapAwareSelection> {
               if (text.isEmpty) {
                 return;
               }
-              await SharePlus.instance.share(ShareParams(text: text));
+              await trySystemShare(text);
             },
           ),
       ],

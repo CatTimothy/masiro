@@ -150,6 +150,25 @@ export default class EntryAbility extends FlutterAbility {
           return;
         }
 
+        if (call.method === 'openUrl') {
+          const url = (call.argument('url') as string) ?? '';
+          if (url.length === 0) {
+            result.success(false);
+            return;
+          }
+          // 用系统浏览器打开链接（鸿蒙原生 startAbility）
+          this.context.startAbility({
+            action: 'ohos.want.action.viewData',
+            entities: ['entity.system.browsable'],
+            uri: url,
+          }).then(() => {
+            result.success(true);
+          }).catch((error: Error) => {
+            result.error('open_url_error', `${error}`, null);
+          });
+          return;
+        }
+
         if (call.method === 'saveWithPicker') {
           const name = (call.argument('name') as string) ?? 'masiro.log';
           const bytes = (call.argument('bytes') as number[]) ?? [];
