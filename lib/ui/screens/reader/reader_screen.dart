@@ -106,8 +106,13 @@ class _ReaderScreenState extends State<ReaderScreen>
     super.didChangeDependencies();
     if (!_paperPrecached) {
       _paperPrecached = true;
-      _precachePaper();
-      _refreshImageLuminance();
+      // 放到首帧之后再解码，避免和首帧抢时间（进入时那 562ms 的空档）
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) {
+          _precachePaper();
+          _refreshImageLuminance();
+        }
+      });
     }
   }
 
@@ -551,14 +556,20 @@ class _ReaderScreenState extends State<ReaderScreen>
       final top = box.localToGlobal(Offset.zero).dy;
       if (getIt.isRegistered<Logger>()) {
         final bgBox = _bgKey.currentContext?.findRenderObject();
-        final bgRect = bgBox is RenderBox && bgBox.hasSize
-            ? bgBox.localToGlobal(Offset.zero) & bgBox.size
-            : null;
+        var bgText = 'none';
+        if (bgBox is RenderBox && bgBox.hasSize) {
+          final o = bgBox.localToGlobal(Offset.zero);
+          bgText = 'L${o.dx.toStringAsFixed(1)},T${o.dy.toStringAsFixed(1)},'
+              'W${bgBox.size.width.toStringAsFixed(1)},'
+              'H${bgBox.size.height.toStringAsFixed(1)}';
+        }
+        final m = MediaQuery.sizeOf(context);
         getIt<Logger>().i(
           'reader-band: metaTop=${top.toStringAsFixed(1)} '
           'metaH=${box.size.height.toStringAsFixed(1)} '
           'metaW=${box.size.width.toStringAsFixed(1)} '
-          'bgRect=$bgRect screen=${MediaQuery.sizeOf(context)} '
+          'bg=$bgText screenW=${m.width.toStringAsFixed(1)} '
+          'screenH=${m.height.toStringAsFixed(1)} '
           'insetTop=${MediaQuery.paddingOf(context).top.toStringAsFixed(1)}',
         );
       }
@@ -599,10 +610,7 @@ class _ReaderScreenState extends State<ReaderScreen>
             key: ValueKey<String>(
                 '$chapterId-${state.readerSettings.direction.name}',
               ),
-              child: MediaQuery.removeViewInsets(
-                context: context,
-                removeBottom: true,
-                child: DefaultTextStyle.merge(
+              child: DefaultTextStyle.merge(
                 style: TextStyle(color: _paper.effectiveTextColor(context)),
                 child: buildReaderContent(
                   context,
@@ -610,7 +618,6 @@ class _ReaderScreenState extends State<ReaderScreen>
                   prevChapter?.id,
                   nextChapter?.id,
                   isHudVisible: isHudVisible,
-                ),
                 ),
               ),
             ),
