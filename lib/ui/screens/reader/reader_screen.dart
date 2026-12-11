@@ -98,6 +98,7 @@ class _ReaderScreenState extends State<ReaderScreen>
 
   /// 时间栏实际屏幕位置（实测），用于让纸带与整屏背景对齐。
   final GlobalKey _metaBandKey = GlobalKey();
+  final GlobalKey _bgKey = GlobalKey();
   double _metaBandTop = 0;
 
   @override
@@ -391,7 +392,10 @@ class _ReaderScreenState extends State<ReaderScreen>
             Positioned.fill(
               child: ColoredBox(color: _paper.surfaceColor(context)),
             ),
-            ReaderBackground(paper: _paper),
+            KeyedSubtree(
+              key: _bgKey,
+              child: ReaderBackground(paper: _paper),
+            ),
             PopScope(
             canPop: false,
             onPopInvokedWithResult: (didPop, result) {
@@ -545,6 +549,19 @@ class _ReaderScreenState extends State<ReaderScreen>
         return;
       }
       final top = box.localToGlobal(Offset.zero).dy;
+      if (getIt.isRegistered<Logger>()) {
+        final bgBox = _bgKey.currentContext?.findRenderObject();
+        final bgRect = bgBox is RenderBox && bgBox.hasSize
+            ? bgBox.localToGlobal(Offset.zero) & bgBox.size
+            : null;
+        getIt<Logger>().i(
+          'reader-band: metaTop=${top.toStringAsFixed(1)} '
+          'metaH=${box.size.height.toStringAsFixed(1)} '
+          'metaW=${box.size.width.toStringAsFixed(1)} '
+          'bgRect=$bgRect screen=${MediaQuery.sizeOf(context)} '
+          'insetTop=${MediaQuery.paddingOf(context).top.toStringAsFixed(1)}',
+        );
+      }
       if ((top - _metaBandTop).abs() > 0.5) {
         setState(() => _metaBandTop = top);
       }
@@ -582,7 +599,10 @@ class _ReaderScreenState extends State<ReaderScreen>
             key: ValueKey<String>(
                 '$chapterId-${state.readerSettings.direction.name}',
               ),
-              child: DefaultTextStyle.merge(
+              child: MediaQuery.removeViewInsets(
+                context: context,
+                removeBottom: true,
+                child: DefaultTextStyle.merge(
                 style: TextStyle(color: _paper.effectiveTextColor(context)),
                 child: buildReaderContent(
                   context,
@@ -590,6 +610,7 @@ class _ReaderScreenState extends State<ReaderScreen>
                   prevChapter?.id,
                   nextChapter?.id,
                   isHudVisible: isHudVisible,
+                ),
                 ),
               ),
             ),

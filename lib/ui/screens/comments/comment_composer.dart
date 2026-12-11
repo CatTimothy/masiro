@@ -674,7 +674,12 @@ class _CommentEditorDialogState extends State<_CommentEditorDialog> {
                 ),
               ),
               if (_showPreview)
-                Container(
+                // 预览用不到键盘高度：屏蔽 insets 变化，避免收键盘时整块重建
+                MediaQuery.removeViewInsets(
+                  context: context,
+                  removeBottom: true,
+                  child: RepaintBoundary(
+                    child: Container(
                   width: double.infinity,
                   margin: const EdgeInsets.only(top: 8),
                   padding: const EdgeInsets.all(8),
@@ -684,10 +689,12 @@ class _CommentEditorDialogState extends State<_CommentEditorDialog> {
                     ),
                     borderRadius: BorderRadius.circular(8),
                   ),
-                  child: HtmlWidget(
-                    widget.controller.text.isEmpty
-                        ? '<p></p>'
-                        : widget.controller.text.replaceAll('\n', '<br>'),
+                      child: HtmlWidget(
+                        widget.controller.text.isEmpty
+                            ? '<p></p>'
+                            : widget.controller.text.replaceAll('\n', '<br>'),
+                      ),
+                    ),
                   ),
                 ),
             ],
