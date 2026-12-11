@@ -1846,14 +1846,14 @@ class _TapAwareSelectionState extends State<TapAwareSelection> {
         if ((event.position - start).distance > 12) {
           return;
         }
+        // 只负责「点空白取消选中」；HUD 切换交还给原来的点击逻辑，
+        // 避免在左右模式里和 PageView 的中键点击互相吞事件。
         if (_hasSelection) {
           setState(() {
             _hasSelection = false;
             _selectionKey = UniqueKey();
           });
-          return;
         }
-        widget.onTap();
       },
       child: SelectionArea(
         key: _selectionKey,
@@ -1905,8 +1905,7 @@ class _TapAwareSelectionState extends State<TapAwareSelection> {
               }
             },
           ),
-        if (isOhos)
-          ContextMenuButtonItem(
+        ContextMenuButtonItem(
             label: '分享',
             onPressed: () async {
               state.hideToolbar();
