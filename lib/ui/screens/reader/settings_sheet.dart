@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:masiro/data/repository/model/reader_direction.dart';
-import 'package:masiro/misc/color_compat.dart';
 import 'package:masiro/misc/context.dart';
 import 'package:masiro/misc/reader_paper.dart';
 import 'package:masiro/ui/screens/settings/reader_paper_settings.dart';
@@ -54,49 +53,6 @@ class _SettingsSheetState extends State<SettingsSheet> {
     fontSize = widget.fontSize;
     settings = widget.settings;
     paper = widget.paper;
-  }
-
-  static const paperColors = <Color>[
-    Color(0xFFF3DDB3),
-    Color(0xFFF7F3E8),
-    Color(0xFFE8F1E4),
-    Color(0xFFEDEDED),
-    Color(0xFF2B2B2B),
-    Color(0xFF121212),
-  ];
-
-  static const textColors = <Color>[
-    Color(0xFF1F1F1F),
-    Color(0xFF5B4636),
-    Color(0xFFF5EBDC),
-    Color(0xFFFFFFFF),
-  ];
-
-  String _paperModeLabel(BuildContext context, ReaderPaperMode mode) {
-    final localizations = context.localizations();
-    return switch (mode) {
-      ReaderPaperMode.theme => localizations.readerPaperTheme,
-      ReaderPaperMode.color => localizations.readerPaperColor,
-      ReaderPaperMode.builtin => localizations.readerPaperBuiltin,
-      ReaderPaperMode.image => localizations.readerPaperImage,
-    };
-  }
-
-  String _fitLabel(BuildContext context, ReaderPaperFit fit) {
-    final localizations = context.localizations();
-    return switch (fit) {
-      ReaderPaperFit.crop => localizations.readerPaperFitCrop,
-      ReaderPaperFit.contain => localizations.readerPaperFitContain,
-      ReaderPaperFit.stretch => localizations.readerPaperFitStretch,
-    };
-  }
-
-  String _builtinLabel(BuildContext context, String id) {
-    final localizations = context.localizations();
-    return switch (id) {
-      'vine_yellow' => localizations.readerPaperVineYellow,
-      _ => id,
-    };
   }
 
   String _directionLabel(BuildContext context, ReaderDirection direction) {
@@ -306,37 +262,3 @@ class _SettingsSheetState extends State<SettingsSheet> {
   }
 }
 
-/// 颜色选择圆点。
-class _ColorDot extends StatelessWidget {
-  final Color color;
-  final bool selected;
-  final VoidCallback onTap;
-
-  const _ColorDot({
-    required this.color,
-    required this.selected,
-    required this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return InkWell(
-      borderRadius: BorderRadius.circular(20),
-      onTap: onTap,
-      child: Container(
-        width: 34,
-        height: 34,
-        decoration: BoxDecoration(
-          color: color,
-          shape: BoxShape.circle,
-          border: Border.all(
-            color: selected
-                ? Theme.of(context).colorScheme.primary
-                : Theme.of(context).dividerColor,
-            width: selected ? 2.5 : 1,
-          ),
-        ),
-      ),
-    );
-  }
-}
