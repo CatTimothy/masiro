@@ -61,6 +61,7 @@ class _ReaderScreenState extends State<ReaderScreen>
   /// 旋转过程中的纸张遮罩：系统旋转动画期间会短暂露出窗口底色，
   /// 用纸张色盖一层，动画结束再淡出。
   bool _rotating = false;
+  bool _entering = true;
   Timer? _rotateTimer;
 
   Size? _lastMetricsSize;
@@ -255,6 +256,11 @@ class _ReaderScreenState extends State<ReaderScreen>
     super.initState();
     HardwareKeyboard.instance.addHandler(_onHardwareKey);
     WidgetsBinding.instance.addObserver(this);
+    Timer(const Duration(milliseconds: 220), () {
+      if (mounted) {
+        setState(() => _entering = false);
+      }
+    });
     if (getIt.isRegistered<Logger>()) {
       getIt<Logger>().i(
         'reader-enter: initState paper=${_paper.mode.name} '
@@ -414,6 +420,13 @@ class _ReaderScreenState extends State<ReaderScreen>
               ),
             ),
           ),
+            // 刚进入阅读页时盖一层纸色，遮住路由切换瞬间露出的主题米白
+            if (_entering)
+              Positioned.fill(
+                child: IgnorePointer(
+                  child: ColoredBox(color: _paper.surfaceColor(context)),
+                ),
+              ),
             // 旋转过程中盖一层纸张色，避免动画期间露出灰底（放最上层）
             if (_rotating)
               Positioned.fill(
@@ -1675,9 +1688,9 @@ class _ChapterSearchSheetState extends State<ChapterSearchSheet> {
       );
       _lastInset = viewInsets;
     }
-    // 面板高度固定、不随键盘变化：避免收起键盘最后一帧整块重排（约 300ms 卡顿）。
-    // 键盘弹出时面板下半部分会被键盘盖住一部分，列表仍可滚动。
-    return SizedBox(
+    return Padding(
+      padding: EdgeInsets.only(bottom: viewInsets),
+      child: SizedBox(
         height: MediaQuery.sizeOf(context).height * 0.6,
         child: Column(
           children: [
@@ -1723,6 +1736,7 @@ class _ChapterSearchSheetState extends State<ChapterSearchSheet> {
             ),
           ],
         ),
+      ),
     );
   }
 }
