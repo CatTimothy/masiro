@@ -1675,9 +1675,9 @@ class _ChapterSearchSheetState extends State<ChapterSearchSheet> {
       );
       _lastInset = viewInsets;
     }
-    return Padding(
-      padding: EdgeInsets.only(bottom: viewInsets),
-      child: SizedBox(
+    // 面板高度固定、不随键盘变化：避免收起键盘最后一帧整块重排（约 300ms 卡顿）。
+    // 键盘弹出时面板下半部分会被键盘盖住一部分，列表仍可滚动。
+    return SizedBox(
         height: MediaQuery.sizeOf(context).height * 0.6,
         child: Column(
           children: [
@@ -1723,7 +1723,6 @@ class _ChapterSearchSheetState extends State<ChapterSearchSheet> {
             ),
           ],
         ),
-      ),
     );
   }
 }
