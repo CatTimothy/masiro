@@ -1,3 +1,4 @@
+import 'dart:io';
 import 'dart:async';
 
 import 'package:easy_refresh/easy_refresh.dart';
@@ -91,6 +92,38 @@ class _ReaderScreenState extends State<ReaderScreen>
 
   /// 阅读页纸张（背景色/背景图），来自本地设置。
   ReaderPaper _paper = ReaderPaper.load();
+
+  bool _paperPrecached = false;
+
+  /// 时间栏实际屏幕位置（实测），用于让纸带与整屏背景对齐。
+  final GlobalKey _metaBandKey = GlobalKey();
+  double _metaBandTop = 0;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (!_paperPrecached) {
+      _paperPrecached = true;
+      _precachePaper();
+    }
+  }
+
+  /// 进入阅读页前先把纸张背景图解码好，避免「先底色后贴图」的闪动。
+  void _precachePaper() {
+    final image = switch (_paper.mode) {
+      ReaderPaperMode.builtin =>
+        AssetImage(builtinPaperById(_paper.builtin)?.cover ??
+            builtinPapers.first.cover),
+      ReaderPaperMode.image => _paper.imagePath == null
+          ? null
+          : FileImage(File(_paper.imagePath!)),
+      _ => null,
+    };
+    if (image == null) {
+      return;
+    }
+    precacheImage(image, context).catchError((Object _) {});
+  }
 
   /// 诊断用：记录进入阅读页后的前几帧。
   int _enterFrame = 0;
@@ -467,6 +500,20 @@ class _ReaderScreenState extends State<ReaderScreen>
     _blocRef = bloc;
     final chapterDetail = state.chapterDetail;
     final isHudVisible = state.isHudVisible;
+    // 实测时间栏的屏幕 top，供纸带对齐整屏背景（避免用状态栏高度推算）
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) {
+        return;
+      }
+      final box = _metaBandKey.currentContext?.findRenderObject();
+      if (box is! RenderBox || !box.hasSize) {
+        return;
+      }
+      final top = box.localToGlobal(Offset.zero).dy;
+      if ((top - _metaBandTop).abs() > 0.5) {
+        setState(() => _metaBandTop = top);
+      }
+    });
 
     _applyVolumeKeys(state.readerSettings.volumeKeysPageTurn);
     final volumes = chapterDetail.volumes;
@@ -520,16 +567,15 @@ class _ReaderScreenState extends State<ReaderScreen>
             top: MediaQuery.paddingOf(context).top,
             left: 0,
             right: 0,
-            child: IgnorePointer(
+            child: KeyedSubtree(
+              key: _metaBandKey,
+              child: IgnorePointer(
               // 用与阅读背景一致的纸张（纯色/羊皮纸/自定义图片），而不是纯底色
               child: Stack(
                 fit: StackFit.passthrough,
                 children: [
                   Positioned.fill(
-                    child: PaperBand(
-                      paper: _paper,
-                      topOffset: MediaQuery.paddingOf(context).top,
-                    ),
+                    child: PaperBand(paper: _paper, topOffset: _metaBandTop),
                   ),
                   Padding(
                     padding: const EdgeInsets.only(top: 4, bottom: 1),
@@ -548,6 +594,7 @@ class _ReaderScreenState extends State<ReaderScreen>
                   ),
                 ],
               ),
+            ),
             ),
           ),
         TopBar(
@@ -1551,6 +1598,9 @@ class ChapterSearchSheet extends StatefulWidget {
 
 class _ChapterSearchSheetState extends State<ChapterSearchSheet> {
   final TextEditingController _controller = TextEditingController();
+
+  /// 诊断：上次的键盘高度
+  double _lastInset = 0;
   var _results = <({int elementIndex, int charIndex, String snippet})>[];
 
   @override
@@ -1596,6 +1646,13 @@ class _ChapterSearchSheetState extends State<ChapterSearchSheet> {
   @override
   Widget build(BuildContext context) {
     final viewInsets = MediaQuery.viewInsetsOf(context).bottom;
+    if ((viewInsets - _lastInset).abs() > 1) {
+      getIt<Logger>().i(
+        'search-keyboard: inset=${viewInsets.toStringAsFixed(1)} '
+        'prev=${_lastInset.toStringAsFixed(1)} results=${_results.length}',
+      );
+      _lastInset = viewInsets;
+    }
     return Padding(
       padding: EdgeInsets.only(bottom: viewInsets),
       child: SizedBox(

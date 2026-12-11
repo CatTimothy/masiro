@@ -1,6 +1,7 @@
 import 'package:file_selector/file_selector.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_widget_from_html_core/flutter_widget_from_html_core.dart';
+import 'package:logger/logger.dart';
 import 'package:masiro/data/repository/masiro_repository.dart';
 import 'package:masiro/data/repository/model/comment.dart';
 import 'package:masiro/di/get_it.dart';
@@ -51,6 +52,9 @@ class _CommentEditorDialog extends StatefulWidget {
 
 class _CommentEditorDialogState extends State<_CommentEditorDialog> {
   var _sending = false;
+
+  /// 诊断：上次记录的键盘高度，用于观察收起键盘时的变化。
+  double _lastKeyboardInset = 0;
   var _error = '';
   var _showPreview = true;
 
@@ -563,6 +567,14 @@ class _CommentEditorDialogState extends State<_CommentEditorDialog> {
 
   @override
   Widget build(BuildContext context) {
+    final inset = MediaQuery.viewInsetsOf(context).bottom;
+    if ((inset - _lastKeyboardInset).abs() > 1) {
+      getIt<Logger>().i(
+        'comment-keyboard: inset=${inset.toStringAsFixed(1)} '
+        'prev=${_lastKeyboardInset.toStringAsFixed(1)}',
+      );
+      _lastKeyboardInset = inset;
+    }
     final localizations = context.localizations();
     final replyTo = widget.replyTo;
     return AlertDialog(

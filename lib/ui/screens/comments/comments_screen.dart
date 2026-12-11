@@ -92,7 +92,12 @@ class _CommentsScreenState extends State<CommentsScreen> {
                 ),
               ],
             ),
-            body: buildEasyRefresh(context, state),
+            // 横屏时评论内容避让左右安全区（刘海/手势区）
+            body: SafeArea(
+              top: false,
+              bottom: false,
+              child: buildEasyRefresh(context, state),
+            ),
           );
         },
       ),
