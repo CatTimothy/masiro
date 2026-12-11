@@ -269,8 +269,8 @@
   "rewardTaxPrincipal": "本金 (G)",
   "rewardTaxAmount": "税金 (G)",
   "rewardAmountHint": "金额",
-  "rewardFailed": "打赏失败，请检查登录状态或网络"
+  "rewardFailed": "打赏失败，请检查登录状态或网络",
   "authExpiredTitle": "登录已过期",
   "authExpiredHint": "登录状态已失效，请重新登录后再继续使用。",
-  "authExpiredRelogin": "去登录",
+  "authExpiredRelogin": "去登录"
 }

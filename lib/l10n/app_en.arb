@@ -269,8 +269,8 @@
   "rewardTaxPrincipal": "Principal (G)",
   "rewardTaxAmount": "Tax (G)",
   "rewardAmountHint": "Amount",
-  "rewardFailed": "Reward failed, check your login or network"
+  "rewardFailed": "Reward failed, check your login or network",
   "authExpiredTitle": "Session expired",
   "authExpiredHint": "Your sign-in has expired. Please sign in again to continue.",
-  "authExpiredRelogin": "Sign in",
+  "authExpiredRelogin": "Sign in"
 }
