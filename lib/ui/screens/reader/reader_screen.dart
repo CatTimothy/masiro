@@ -37,6 +37,7 @@ import 'package:masiro/ui/screens/reader/settings_sheet.dart';
 import 'package:masiro/ui/screens/reader/top_bar.dart';
 import 'package:masiro/ui/widgets/error_message.dart';
 import 'package:share_plus/share_plus.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 const _filesChannel = MethodChannel('com.qingnovel.masiro/files');
 
@@ -98,6 +99,8 @@ class _ReaderScreenState extends State<ReaderScreen>
 
   /// 时间栏实际屏幕位置（实测），用于让纸带与整屏背景对齐。
   final GlobalKey _metaBandKey = GlobalKey();
+  final GlobalKey<TapAwareSelectionState> _selectionKey = GlobalKey();
+  var _hasTextSelection = false;
   final GlobalKey _bgKey = GlobalKey();
   double _metaBandTop = 0;
 
@@ -405,6 +408,11 @@ class _ReaderScreenState extends State<ReaderScreen>
             canPop: false,
             onPopInvokedWithResult: (didPop, result) {
               if (didPop) {
+                return;
+              }
+              // 选中文字时，返回键先取消选中，不退出阅读页
+              if (_hasTextSelection) {
+                _selectionKey.currentState?.clearSelection();
                 return;
               }
               _backToPrevScreen(context);
@@ -1034,7 +1042,9 @@ class _ReaderScreenState extends State<ReaderScreen>
             });
           }
         },
-        onCenterTap: () => _toggleHud(context),
+        onCenterTap: state.readerSettings.allowTextSelection
+            ? null
+            : () => _toggleHud(context),
         onBoundary: (next) => _onBoundary(
           context,
           state,
@@ -1065,25 +1075,38 @@ class _ReaderScreenState extends State<ReaderScreen>
         paymentDetail == null) {
       // 长按选择文字复制；点非选中区域时先取消选中，再把点击交给 HUD 切换
       contentWidget = TapAwareSelection(
+        key: _selectionKey,
         onTap: () => _toggleHud(context),
+        onSelectionChanged: (has) {
+          if (has != _hasTextSelection) {
+            setState(() => _hasTextSelection = has);
+          }
+        },
         onSearchSelection: (text) =>
             _openChapterSearch(context, state, query: text),
+        onWebSearch: _webSearch,
         child: contentWidget,
       );
     }
 
     // 当前章节的 key 在进度条回调里按 chapterId 取用。
-    final body = isDesktop
-        ? Listener(
-            behavior: HitTestBehavior.opaque,
-            onPointerDown: (event) => _toggleHud(context),
-            child: contentWidget,
-          )
-        : GestureDetector(
-            behavior: HitTestBehavior.opaque,
-            onTap: () => _toggleHud(context),
-            child: contentWidget,
-          );
+    // 开启文字选中后，点击由 TapAwareSelection 统一处理，
+    // 避免外层再叠一层导致一次点击被切换两次（表现为“点了没反应”）。
+    final selectionMode = state.readerSettings.allowTextSelection &&
+        paymentDetail == null;
+    final body = selectionMode
+        ? contentWidget
+        : isDesktop
+            ? Listener(
+                behavior: HitTestBehavior.opaque,
+                onPointerDown: (event) => _toggleHud(context),
+                child: contentWidget,
+              )
+            : GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: () => _toggleHud(context),
+                child: contentWidget,
+              );
 
     return Stack(
       children: [
@@ -1151,6 +1174,12 @@ class _ReaderScreenState extends State<ReaderScreen>
       _restoreToken++;
     });
     bloc.add(ReaderScreenPositionChanged(position: position));
+  }
+
+  /// 用系统浏览器搜索选中的文字。
+  Future<void> _webSearch(String text) async {
+    final uri = Uri.https('www.bing.com', '/search', {'q': text});
+    await launchUrl(uri, mode: LaunchMode.externalApplication);
   }
 
   /// 标题与正文之间的「创建 / 更新」时间，两者必须在一行里显示。
@@ -1815,21 +1844,41 @@ class TapAwareSelection extends StatefulWidget {
   /// 选中文字后点「文内搜索」：带选中文字进入文内搜索。
   final ValueChanged<String>? onSearchSelection;
 
+  /// 选中文字后点「网络搜索」：用系统浏览器搜索选中文字。
+  final ValueChanged<String>? onWebSearch;
+
+  /// 选中状态变化（外层据此拦截返回键）。
+  final ValueChanged<bool>? onSelectionChanged;
+
   const TapAwareSelection({
     super.key,
     required this.child,
     required this.onTap,
     this.onSearchSelection,
+    this.onWebSearch,
+    this.onSelectionChanged,
   });
 
   @override
-  State<TapAwareSelection> createState() => _TapAwareSelectionState();
+  State<TapAwareSelection> createState() => TapAwareSelectionState();
 }
 
-class _TapAwareSelectionState extends State<TapAwareSelection> {
+class TapAwareSelectionState extends State<TapAwareSelection> {
   var _selectionKey = UniqueKey();
   var _hasSelection = false;
   Offset? _downPosition;
+
+  /// 供外层（系统返回）调用：清掉当前选中。
+  void clearSelection() {
+    if (!_hasSelection) {
+      return;
+    }
+    setState(() {
+      _hasSelection = false;
+      _selectionKey = UniqueKey();
+    });
+    widget.onSelectionChanged?.call(false);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -1846,14 +1895,11 @@ class _TapAwareSelectionState extends State<TapAwareSelection> {
         if ((event.position - start).distance > 12) {
           return;
         }
-        // 只负责「点空白取消选中」；HUD 切换交还给原来的点击逻辑，
-        // 避免在左右模式里和 PageView 的中键点击互相吞事件。
         if (_hasSelection) {
-          setState(() {
-            _hasSelection = false;
-            _selectionKey = UniqueKey();
-          });
+          clearSelection();
+          return;
         }
+        widget.onTap();
       },
       child: SelectionArea(
         key: _selectionKey,
@@ -1863,6 +1909,7 @@ class _TapAwareSelectionState extends State<TapAwareSelection> {
           final has = value != null;
           if (has != _hasSelection) {
             setState(() => _hasSelection = has);
+            widget.onSelectionChanged?.call(has);
           }
         },
         child: RepaintBoundary(child: widget.child),
@@ -1902,6 +1949,17 @@ class _TapAwareSelectionState extends State<TapAwareSelection> {
               final text = await selectedText();
               if (text.isNotEmpty) {
                 widget.onSearchSelection!(text);
+              }
+            },
+          ),
+        if (widget.onWebSearch != null)
+          ContextMenuButtonItem(
+            label: '网络搜索',
+            onPressed: () async {
+              state.hideToolbar();
+              final text = await selectedText();
+              if (text.isNotEmpty) {
+                widget.onWebSearch!(text);
               }
             },
           ),
