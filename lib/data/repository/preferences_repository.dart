@@ -196,6 +196,37 @@ class PreferencesRepository {
 
   int get readerTextColor => _prefs.getInt(_readerTextColorKey) ?? 0xFF1F1F1F;
 
+  static const _paperLetterboxKey = 'reader_paper_letterbox';
+  static const _paperBlurKey = 'reader_paper_blur';
+  static const _paperGrayKey = 'reader_paper_grayscale';
+  static const _paperImageDarkKey = 'reader_paper_image_dark';
+
+  int get readerPaperLetterbox =>
+      _prefs.getInt(_paperLetterboxKey) ?? 0xFFF3DDB3;
+
+  Future<void> setReaderPaperLetterbox(int value) async {
+    await _prefs.setInt(_paperLetterboxKey, value);
+  }
+
+  double get readerPaperBlur => _prefs.getDouble(_paperBlurKey) ?? 0;
+
+  Future<void> setReaderPaperBlur(double value) async {
+    await _prefs.setDouble(_paperBlurKey, value);
+  }
+
+  double get readerPaperGrayscale => _prefs.getDouble(_paperGrayKey) ?? 0;
+
+  Future<void> setReaderPaperGrayscale(double value) async {
+    await _prefs.setDouble(_paperGrayKey, value);
+  }
+
+  bool get readerPaperImageDark =>
+      _prefs.getBool(_paperImageDarkKey) ?? false;
+
+  Future<void> setReaderPaperImageDark(bool value) async {
+    await _prefs.setBool(_paperImageDarkKey, value);
+  }
+
   Future<void> setTextColor(int value) async {
     await _prefs.setInt(_readerTextColorKey, value);
   }

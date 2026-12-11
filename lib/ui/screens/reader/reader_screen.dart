@@ -595,13 +595,14 @@ class _ReaderScreenState extends State<ReaderScreen>
             child: Stack(
               fit: StackFit.passthrough,
               children: [
+                // 用实测高度算偏移，保证与整屏背景严丝合缝
                 Positioned.fill(
-                  child: PaperBand(
-                    paper: _paper,
-                    topOffset: MediaQuery.sizeOf(context).height -
-                        34 -
-                        12 -
-                        MediaQuery.paddingOf(context).bottom,
+                  child: LayoutBuilder(
+                    builder: (context, constraints) => PaperBand(
+                      paper: _paper,
+                      topOffset: MediaQuery.sizeOf(context).height -
+                          constraints.maxHeight,
+                    ),
                   ),
                 ),
                 Padding(

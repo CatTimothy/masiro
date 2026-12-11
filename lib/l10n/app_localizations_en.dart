@@ -294,6 +294,15 @@ class AppLocalizationsEn extends AppLocalizations {
   String get readerPaperFitStretch => 'Stretch to fill';
 
   @override
+  String get readerPaperLetterbox => 'Letterbox color';
+
+  @override
+  String get readerPaperBlur => 'Image blur';
+
+  @override
+  String get readerPaperGrayscale => 'Grayscale';
+
+  @override
   String get readerPaperDark => 'Dark paper';
 
   @override

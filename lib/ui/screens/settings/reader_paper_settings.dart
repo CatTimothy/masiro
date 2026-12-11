@@ -127,10 +127,12 @@ class _ReaderPaperSettingsState extends State<ReaderPaperSettings> {
               onPressed: () async {
                 final path = await pickPaperImage();
                 if (path != null) {
+                  final lum = await paperImageLuminance(path);
                   _update(
                     _paper.copyWith(
                       mode: ReaderPaperMode.image,
                       imagePath: path,
+                      imageIsDark: lum < 0.45,
                     ),
                   );
                 }
@@ -171,6 +173,57 @@ class _ReaderPaperSettingsState extends State<ReaderPaperSettings> {
           title: Text(l.readerTextColorAuto),
           onChanged: (value) => _update(_paper.copyWith(autoTextColor: value)),
         ),
+        if (_paper.mode == ReaderPaperMode.image) ...[
+          Padding(
+            padding: const EdgeInsets.only(top: 8),
+            child: Row(
+              children: [
+                Text(l.readerPaperLetterbox),
+                const SizedBox(width: 8),
+                for (final color in _paperColors)
+                  Padding(
+                    padding: const EdgeInsets.only(right: 8),
+                    child: _dot(
+                      color,
+                      colorToArgb32(_paper.letterboxColor) ==
+                          colorToArgb32(color),
+                      () => _update(_paper.copyWith(letterboxColor: color)),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+          Row(
+            children: [
+              Text(l.readerPaperBlur),
+              Expanded(
+                child: Slider(
+                  value: _paper.blurSigma.clamp(0, 20),
+                  min: 0,
+                  max: 20,
+                  divisions: 20,
+                  label: _paper.blurSigma.toStringAsFixed(0),
+                  onChanged: (v) => _update(_paper.copyWith(blurSigma: v)),
+                ),
+              ),
+            ],
+          ),
+          Row(
+            children: [
+              Text(l.readerPaperGrayscale),
+              Expanded(
+                child: Slider(
+                  value: _paper.grayscale.clamp(0, 1),
+                  min: 0,
+                  max: 1,
+                  divisions: 10,
+                  label: '${(_paper.grayscale * 100).round()}%',
+                  onChanged: (v) => _update(_paper.copyWith(grayscale: v)),
+                ),
+              ),
+            ],
+          ),
+        ],
         if (!_paper.autoTextColor)
           Wrap(
             spacing: 10,

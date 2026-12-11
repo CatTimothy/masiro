@@ -294,6 +294,15 @@ class AppLocalizationsZh extends AppLocalizations {
   String get readerPaperFitStretch => '拉伸铺满';
 
   @override
+  String get readerPaperLetterbox => '留白颜色';
+
+  @override
+  String get readerPaperBlur => '图片模糊';
+
+  @override
+  String get readerPaperGrayscale => '黑白程度';
+
+  @override
   String get readerPaperDark => '深色纸张';
 
   @override

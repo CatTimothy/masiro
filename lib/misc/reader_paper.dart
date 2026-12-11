@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:ui' as ui;
 
 import 'package:file_selector/file_selector.dart';
 import 'package:flutter/material.dart';
@@ -10,6 +11,36 @@ import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 
 /// 让用户选一张背景图，并拷贝到应用目录（返回副本路径）。
+/// 读取图片整体亮度（0 全黑 ~ 1 全白）。
+Future<double> paperImageLuminance(String path) async {
+  try {
+    final bytes = await File(path).readAsBytes();
+    final codec = await ui.instantiateImageCodec(bytes, targetWidth: 32);
+    final frame = await codec.getNextFrame();
+    final data = await frame.image.toByteData(
+      format: ui.ImageByteFormat.rawRgba,
+    );
+    frame.image.dispose();
+    codec.dispose();
+    if (data == null) {
+      return 0.5;
+    }
+    final pixels = data.buffer.asUint8List();
+    var sum = 0.0;
+    var count = 0;
+    for (var i = 0; i + 3 < pixels.length; i += 4) {
+      final r = pixels[i] / 255;
+      final g = pixels[i + 1] / 255;
+      final b = pixels[i + 2] / 255;
+      sum += 0.2126 * r + 0.7152 * g + 0.0722 * b;
+      count++;
+    }
+    return count == 0 ? 0.5 : sum / count;
+  } catch (_) {
+    return 0.5;
+  }
+}
+
 Future<String?> pickPaperImage() async {
   final file = await openFile(
     acceptedTypeGroups: const [
@@ -132,6 +163,18 @@ class ReaderPaper {
   /// 手动文字颜色（[autoTextColor] 为 false 时生效）。
   final Color textColor;
 
+  /// 「完整显示」时的留白颜色。
+  final Color letterboxColor;
+
+  /// 自定义图片模糊度（0 表示不模糊）。
+  final double blurSigma;
+
+  /// 自定义图片黑白程度（0 原色，1 全黑白）。
+  final double grayscale;
+
+  /// 自定义图片整体是否偏暗（用来决定文字用浅色还是深色）。
+  final bool imageIsDark;
+
   const ReaderPaper({
     this.mode = ReaderPaperMode.theme,
     this.color = const Color(0xFFF3DDB3),
@@ -141,6 +184,10 @@ class ReaderPaper {
     this.dark = false,
     this.autoTextColor = true,
     this.textColor = const Color(0xFF1F1F1F),
+    this.letterboxColor = const Color(0xFFF3DDB3),
+    this.blurSigma = 0,
+    this.grayscale = 0,
+    this.imageIsDark = false,
   });
 
   bool get hasBackground => mode != ReaderPaperMode.theme;
@@ -204,6 +251,10 @@ class ReaderPaper {
       // 深色纯色（黑/深灰）也要反色，按亮度判断，而不是只看深色开关
       return color.computeLuminance() < 0.45 ? lightText : darkText;
     }
+    if (mode == ReaderPaperMode.image && !isDark) {
+      // 自定义图片：按图片整体亮度决定文字颜色
+      return imageIsDark ? Colors.white : darkText;
+    }
     return isDark ? lightText : darkText;
   }
 
@@ -216,6 +267,10 @@ class ReaderPaper {
     bool? dark,
     bool? autoTextColor,
     Color? textColor,
+    Color? letterboxColor,
+    double? blurSigma,
+    double? grayscale,
+    bool? imageIsDark,
   }) {
     return ReaderPaper(
       mode: mode ?? this.mode,
@@ -226,6 +281,10 @@ class ReaderPaper {
       dark: dark ?? this.dark,
       autoTextColor: autoTextColor ?? this.autoTextColor,
       textColor: textColor ?? this.textColor,
+      letterboxColor: letterboxColor ?? this.letterboxColor,
+      blurSigma: blurSigma ?? this.blurSigma,
+      grayscale: grayscale ?? this.grayscale,
+      imageIsDark: imageIsDark ?? this.imageIsDark,
     );
   }
 
@@ -241,6 +300,10 @@ class ReaderPaper {
       dark: prefs.readerPaperDark,
       autoTextColor: prefs.readerTextAutoColor,
       textColor: Color(prefs.readerTextColor),
+      letterboxColor: Color(prefs.readerPaperLetterbox),
+      blurSigma: prefs.readerPaperBlur,
+      grayscale: prefs.readerPaperGrayscale,
+      imageIsDark: prefs.readerPaperImageDark,
     );
   }
 
@@ -253,6 +316,10 @@ class ReaderPaper {
     await prefs.setReaderPaperImage(imagePath);
     await prefs.setReaderPaperFit(fit.name);
     await prefs.setReaderPaperDark(dark);
+    await prefs.setReaderPaperLetterbox(colorToArgb32(letterboxColor));
+    await prefs.setReaderPaperBlur(blurSigma);
+    await prefs.setReaderPaperGrayscale(grayscale);
+    await prefs.setReaderPaperImageDark(imageIsDark);
     await prefs.setTextAutoColor(autoTextColor);
     await prefs.setTextColor(colorToArgb32(textColor));
   }
@@ -335,7 +402,7 @@ class ReaderBackground extends StatelessWidget {
         if (path == null || path.isEmpty) {
           child = const SizedBox.shrink();
         } else {
-          child = Image.file(
+          Widget image = Image.file(
             File(path),
             fit: switch (paper.fit) {
               ReaderPaperFit.crop => BoxFit.cover,
@@ -356,6 +423,32 @@ class ReaderBackground extends StatelessWidget {
               return const SizedBox.shrink();
             },
           );
+          if (paper.grayscale > 0) {
+            final v = paper.grayscale.clamp(0.0, 1.0);
+            final inv = 1 - v;
+            image = ColorFiltered(
+              colorFilter: ColorFilter.matrix(<double>[
+                (0.2126 * v + inv), 0.7152 * v, 0.0722 * v, 0, 0,
+                0.2126 * v, (0.7152 * v + inv), 0.0722 * v, 0, 0,
+                0.2126 * v, 0.7152 * v, (0.0722 * v + inv), 0, 0,
+                0, 0, 0, 1, 0,
+              ]),
+              child: image,
+            );
+          }
+          if (paper.blurSigma > 0) {
+            image = ImageFiltered(
+              imageFilter: ui.ImageFilter.blur(
+                sigmaX: paper.blurSigma,
+                sigmaY: paper.blurSigma,
+              ),
+              child: image,
+            );
+          }
+          if (paper.fit == ReaderPaperFit.contain) {
+            image = ColoredBox(color: paper.letterboxColor, child: image);
+          }
+          child = image;
         }
     }
 
