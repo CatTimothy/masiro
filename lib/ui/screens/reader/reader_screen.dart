@@ -525,7 +525,12 @@ class _ReaderScreenState extends State<ReaderScreen>
               child: Stack(
                 fit: StackFit.passthrough,
                 children: [
-                  Positioned.fill(child: PaperBand(paper: _paper)),
+                  Positioned.fill(
+                    child: PaperBand(
+                      paper: _paper,
+                      topOffset: MediaQuery.paddingOf(context).top,
+                    ),
+                  ),
                   Padding(
                     padding: const EdgeInsets.only(top: 4, bottom: 1),
                     child: Text(
@@ -590,7 +595,15 @@ class _ReaderScreenState extends State<ReaderScreen>
             child: Stack(
               fit: StackFit.passthrough,
               children: [
-                Positioned.fill(child: PaperBand(paper: _paper)),
+                Positioned.fill(
+                  child: PaperBand(
+                    paper: _paper,
+                    topOffset: MediaQuery.sizeOf(context).height -
+                        34 -
+                        12 -
+                        MediaQuery.paddingOf(context).bottom,
+                  ),
+                ),
                 Padding(
                   padding: EdgeInsets.only(
                     left: 16 + MediaQuery.paddingOf(context).left,

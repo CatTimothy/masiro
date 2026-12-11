@@ -381,13 +381,30 @@ class ReaderBackground extends StatelessWidget {
 class PaperBand extends StatelessWidget {
   final ReaderPaper paper;
 
-  const PaperBand({super.key, required this.paper});
+  /// 这条纸带在屏幕上的纵向起点：用它把整屏背景平移过来，
+  /// 保证纹理与下方正文区完全对齐（自定义图片尤其明显）。
+  final double topOffset;
+
+  const PaperBand({super.key, required this.paper, this.topOffset = 0});
 
   @override
   Widget build(BuildContext context) {
     if (!paper.hasBackground) {
       return ColoredBox(color: paper.surfaceColor(context));
     }
-    return ReaderBackground(paper: paper, fill: false);
+    final screenHeight = MediaQuery.sizeOf(context).height;
+    return ClipRect(
+      child: Stack(
+        children: [
+          Positioned(
+            left: 0,
+            right: 0,
+            top: -topOffset,
+            height: screenHeight,
+            child: ReaderBackground(paper: paper, fill: false),
+          ),
+        ],
+      ),
+    );
   }
 }
