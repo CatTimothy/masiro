@@ -1969,18 +1969,12 @@ class TapAwareSelectionState extends State<TapAwareSelection> {
       return data?.text ?? '';
     }
 
+    // 复制/全选用系统自带的按钮项（保持原来的样式与文案），
+    // 再把文内搜索、网络搜索、分享追加在后面。
     return AdaptiveTextSelectionToolbar.buttonItems(
       anchors: state.contextMenuAnchors,
       buttonItems: [
-        ContextMenuButtonItem(
-          label: '复制',
-          // ignore: deprecated_member_use
-          onPressed: () => state.copySelection(SelectionChangedCause.toolbar),
-        ),
-        ContextMenuButtonItem(
-          label: '全选',
-          onPressed: () => state.selectAll(SelectionChangedCause.toolbar),
-        ),
+        ...state.contextMenuButtonItems,
         if (widget.onSearchSelection != null)
           ContextMenuButtonItem(
             label: '文内搜索',

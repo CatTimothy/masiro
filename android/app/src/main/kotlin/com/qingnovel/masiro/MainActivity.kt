@@ -2,6 +2,10 @@ package com.qingnovel.masiro
 
 import android.app.Activity
 import android.content.Intent
+import android.content.pm.ShortcutInfo
+import android.content.pm.ShortcutManager
+import android.graphics.drawable.Icon
+import android.os.Build
 import android.util.Log
 import android.view.KeyEvent
 import io.flutter.embedding.android.FlutterActivity
@@ -25,6 +29,11 @@ class MainActivity : FlutterActivity() {
 
     private var pendingResult: MethodChannel.Result? = null
     private var pendingBytes: ByteArray? = null
+
+    override fun onCreate(savedInstanceState: android.os.Bundle?) {
+        super.onCreate(savedInstanceState)
+        refreshAppShortcuts()
+    }
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
@@ -217,6 +226,40 @@ class MainActivity : FlutterActivity() {
             return true
         }
         return super.onKeyUp(keyCode, event)
+    }
+
+    /// 按当前包名重建应用快捷方式：测试版（.debug）与正式版各用各的，
+    /// 静态 shortcuts.xml 里写死的 targetPackage 会让测试版拉起正式版。
+    private fun refreshAppShortcuts() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.N_MR1) {
+            return
+        }
+        try {
+            val manager = getSystemService(ShortcutManager::class.java) ?: return
+            val pkg = packageName
+            data class Entry(val id: String, val short: String, val long: String, val icon: Int, val url: String)
+
+            val entries = listOf(
+                Entry("history", getString(R.string.shortcut_history_short), getString(R.string.shortcut_history_long), R.drawable.ic_shortcut_history, "masiro://history"),
+                Entry("favorites", getString(R.string.shortcut_favorites_short), getString(R.string.shortcut_favorites_long), R.drawable.ic_shortcut_favorites, "masiro://favorites"),
+                Entry("signin", getString(R.string.shortcut_signin_short), getString(R.string.shortcut_signin_long), R.drawable.ic_shortcut_signin, "masiro://signin"),
+            )
+            val shortcuts = entries.map { e ->
+                val intent = Intent(Intent.ACTION_VIEW).apply {
+                    setClassName(pkg, "$pkg.MainActivity")
+                    data = android.net.Uri.parse(e.url)
+                }
+                ShortcutInfo.Builder(this, e.id)
+                    .setShortLabel(e.short)
+                    .setLongLabel(e.long)
+                    .setIcon(Icon.createWithResource(this, e.icon))
+                    .setIntent(intent)
+                    .build()
+            }
+            manager.dynamicShortcuts = shortcuts
+        } catch (error: Exception) {
+            Log.w("MasiroShortcuts", "refresh failed: $error")
+        }
     }
 
     override fun onNewIntent(intent: Intent) {
