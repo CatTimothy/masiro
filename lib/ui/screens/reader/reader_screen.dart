@@ -1875,9 +1875,8 @@ class _TapAwareSelectionState extends State<TapAwareSelection> {
     BuildContext context,
     SelectableRegionState state,
   ) {
-    final l = context.localizations();
     Future<String> selectedText() async {
-      await state.copySelection(SelectionChangedCause.toolbar);
+      state.copySelection(SelectionChangedCause.toolbar);
       final data = await Clipboard.getData(Clipboard.kTextPlain);
       return data?.text ?? '';
     }
@@ -1886,11 +1885,11 @@ class _TapAwareSelectionState extends State<TapAwareSelection> {
       anchors: state.contextMenuAnchors,
       buttonItems: [
         ContextMenuButtonItem(
-          label: l.copy,
+          label: '复制',
           onPressed: () => state.copySelection(SelectionChangedCause.toolbar),
         ),
         ContextMenuButtonItem(
-          label: l.selectAll,
+          label: '全选',
           onPressed: () => state.selectAll(SelectionChangedCause.toolbar),
         ),
         if (widget.onSearchSelection != null)
