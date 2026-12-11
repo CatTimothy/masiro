@@ -223,9 +223,8 @@ final _applicationShellRoutes = ShellRoute(
         final cookies = await getCookies();
         if (cookies.isEmpty) {
           markAuthExpired();
-          return RoutePath.login;
         }
-        return null;
+        return cookies.isEmpty ? RoutePath.login : null;
       },
     ),
     GoRoute(
@@ -235,6 +234,8 @@ final _applicationShellRoutes = ShellRoute(
         final cookies = await getCookies();
         if (cookies.isEmpty) {
           markAuthExpired();
+        }
+        if (cookies.isEmpty) {
           return RoutePath.login;
         } else {
           return RoutePath.favorites;
