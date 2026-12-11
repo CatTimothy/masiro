@@ -387,7 +387,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get readerShowChapterActions => '阅读页悬浮按钮';
 
   @override
-  String get readerShowChapterActionsHint => '显示可拖动的点赞 / 分享 / 打赏按钮';
+  String get readerShowChapterActionsHint => '呼出底栏时在底栏上方显示点赞 / 分享 / 打赏按钮';
 
   @override
   String get readerAllowTextSelection => '长按复制文字';

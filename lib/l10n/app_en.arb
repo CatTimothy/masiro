@@ -123,7 +123,7 @@
   "settingsHideR17": "Hide R17 works",
   "settingsHideR17Hint": "Hide novels tagged R17 from lists",
   "readerShowChapterActions": "Floating reader actions",
-  "readerShowChapterActionsHint": "Show a draggable like / share / reward button",
+  "readerShowChapterActionsHint": "Show like / share / reward above the bottom bar when it is shown",
   "readerAllowTextSelection": "Long-press to copy",
   "readerAllowTextSelectionHint": "Long-press the text to select and copy",
   "readerMarginVertical": "Vertical margin",

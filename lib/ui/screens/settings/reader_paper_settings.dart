@@ -1,0 +1,211 @@
+import 'package:flutter/material.dart';
+import 'package:masiro/misc/color_compat.dart';
+import 'package:masiro/misc/context.dart';
+import 'package:masiro/misc/reader_paper.dart';
+
+/// 纸张设置（阅读页设置面板与「更多 → 阅读设置」共用，读写同一份配置）。
+class ReaderPaperSettings extends StatefulWidget {
+  final ReaderPaper paper;
+  final ValueChanged<ReaderPaper> onChanged;
+
+  const ReaderPaperSettings({
+    super.key,
+    required this.paper,
+    required this.onChanged,
+  });
+
+  @override
+  State<ReaderPaperSettings> createState() => _ReaderPaperSettingsState();
+}
+
+class _ReaderPaperSettingsState extends State<ReaderPaperSettings> {
+  static const _paperColors = <Color>[
+    Color(0xFFF3DDB3),
+    Color(0xFFF7F3E8),
+    Color(0xFFE8F1E4),
+    Color(0xFFEDEDED),
+    Color(0xFF2B2B2B),
+    Color(0xFF121212),
+  ];
+
+  static const _textColors = <Color>[
+    Color(0xFF1F1F1F),
+    Color(0xFF5B4636),
+    Color(0xFFF5EBDC),
+    Color(0xFFFFFFFF),
+  ];
+
+  late ReaderPaper _paper = widget.paper;
+
+  void _update(ReaderPaper next) {
+    setState(() => _paper = next);
+    widget.onChanged(next);
+  }
+
+  String _modeLabel(BuildContext context, ReaderPaperMode mode) {
+    final l = context.localizations();
+    return switch (mode) {
+      ReaderPaperMode.theme => l.readerPaperTheme,
+      ReaderPaperMode.color => l.readerPaperColor,
+      ReaderPaperMode.builtin => l.readerPaperBuiltin,
+      ReaderPaperMode.image => l.readerPaperImage,
+    };
+  }
+
+  String _fitLabel(BuildContext context, ReaderPaperFit fit) {
+    final l = context.localizations();
+    return switch (fit) {
+      ReaderPaperFit.crop => l.readerPaperFitCrop,
+      ReaderPaperFit.contain => l.readerPaperFitContain,
+      ReaderPaperFit.stretch => l.readerPaperFitStretch,
+    };
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l = context.localizations();
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Divider(),
+        Text(l.readerPaper, style: Theme.of(context).textTheme.titleSmall),
+        const SizedBox(height: 4),
+        Wrap(
+          spacing: 8,
+          children: [
+            for (final mode in ReaderPaperMode.values)
+              ChoiceChip(
+                label: Text(_modeLabel(context, mode)),
+                selected: _paper.mode == mode,
+                onSelected: (selected) {
+                  if (selected) {
+                    _update(_paper.copyWith(mode: mode));
+                  }
+                },
+              ),
+          ],
+        ),
+        if (_paper.mode == ReaderPaperMode.color)
+          Padding(
+            padding: const EdgeInsets.only(top: 8),
+            child: Wrap(
+              spacing: 10,
+              runSpacing: 6,
+              children: [
+                for (final color in _paperColors)
+                  _dot(
+                    color,
+                    colorToArgb32(_paper.color) == colorToArgb32(color),
+                    () => _update(_paper.copyWith(color: color)),
+                  ),
+              ],
+            ),
+          ),
+        if (_paper.mode == ReaderPaperMode.builtin)
+          Padding(
+            padding: const EdgeInsets.only(top: 8),
+            child: Wrap(
+              spacing: 8,
+              children: [
+                for (final builtin in builtinPapers)
+                  ChoiceChip(
+                    label: Text(l.readerPaperVineYellow),
+                    selected: _paper.builtin == builtin.id,
+                    onSelected: (selected) {
+                      if (selected) {
+                        _update(_paper.copyWith(builtin: builtin.id));
+                      }
+                    },
+                  ),
+              ],
+            ),
+          ),
+        if (_paper.mode == ReaderPaperMode.image) ...[
+          Padding(
+            padding: const EdgeInsets.only(top: 8),
+            child: OutlinedButton.icon(
+              onPressed: () async {
+                final path = await pickPaperImage();
+                if (path != null) {
+                  _update(
+                    _paper.copyWith(
+                      mode: ReaderPaperMode.image,
+                      imagePath: path,
+                    ),
+                  );
+                }
+              },
+              icon: const Icon(Icons.image_rounded),
+              label: Text(l.readerPaperPickImage),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.only(top: 8),
+            child: Wrap(
+              spacing: 8,
+              children: [
+                for (final fit in ReaderPaperFit.values)
+                  ChoiceChip(
+                    label: Text(_fitLabel(context, fit)),
+                    selected: _paper.fit == fit,
+                    onSelected: (selected) {
+                      if (selected) {
+                        _update(_paper.copyWith(fit: fit));
+                      }
+                    },
+                  ),
+              ],
+            ),
+          ),
+        ],
+        if (_paper.mode != ReaderPaperMode.theme)
+          SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            value: _paper.dark,
+            title: Text(l.readerPaperDark),
+            onChanged: (value) => _update(_paper.copyWith(dark: value)),
+          ),
+        SwitchListTile(
+          contentPadding: EdgeInsets.zero,
+          value: _paper.autoTextColor,
+          title: Text(l.readerTextColorAuto),
+          onChanged: (value) => _update(_paper.copyWith(autoTextColor: value)),
+        ),
+        if (!_paper.autoTextColor)
+          Wrap(
+            spacing: 10,
+            runSpacing: 6,
+            children: [
+              for (final color in _textColors)
+                _dot(
+                  color,
+                  colorToArgb32(_paper.textColor) == colorToArgb32(color),
+                  () => _update(_paper.copyWith(textColor: color)),
+                ),
+            ],
+          ),
+      ],
+    );
+  }
+
+  Widget _dot(Color color, bool selected, VoidCallback onTap) {
+    return InkWell(
+      borderRadius: BorderRadius.circular(20),
+      onTap: onTap,
+      child: Container(
+        width: 34,
+        height: 34,
+        decoration: BoxDecoration(
+          color: color,
+          shape: BoxShape.circle,
+          border: Border.all(
+            color: selected
+                ? Theme.of(context).colorScheme.primary
+                : Theme.of(context).dividerColor,
+            width: selected ? 2.5 : 1,
+          ),
+        ),
+      ),
+    );
+  }
+}

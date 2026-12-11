@@ -123,7 +123,7 @@
   "settingsHideR17": "屏蔽 R17 作品",
   "settingsHideR17Hint": "列表里不显示带 R17 标签的作品",
   "readerShowChapterActions": "阅读页悬浮按钮",
-  "readerShowChapterActionsHint": "显示可拖动的点赞 / 分享 / 打赏按钮",
+  "readerShowChapterActionsHint": "呼出底栏时在底栏上方显示点赞 / 分享 / 打赏按钮",
   "readerAllowTextSelection": "长按复制文字",
   "readerAllowTextSelectionHint": "长按正文可选择并复制",
   "readerMarginVertical": "上下留白",

@@ -6,6 +6,8 @@ import 'package:masiro/data/repository/preferences_repository.dart';
 import 'package:masiro/di/get_it.dart';
 import 'package:masiro/misc/constant.dart';
 import 'package:masiro/misc/context.dart';
+import 'package:masiro/misc/reader_paper.dart';
+import 'package:masiro/ui/screens/settings/reader_paper_settings.dart';
 
 /// 阅读设置页（更多 → 设置 → 阅读设置）。
 ///
@@ -32,6 +34,7 @@ class _ReaderSettingsScreenState extends State<ReaderSettingsScreen> {
   bool _allowTextSelection = false;
   bool _firstLineIndent = true;
   bool _showOriginalBlank = false;
+  ReaderPaper _paper = ReaderPaper.load();
 
   @override
   void initState() {
@@ -221,6 +224,13 @@ class _ReaderSettingsScreenState extends State<ReaderSettingsScreen> {
               onChanged: (value) {
                 setState(() => _firstLineIndent = value);
                 _prefs.setFirstLineIndent(value);
+              },
+            ),
+            ReaderPaperSettings(
+              paper: _paper,
+              onChanged: (next) {
+                setState(() => _paper = next);
+                next.save();
               },
             ),
             SwitchListTile(

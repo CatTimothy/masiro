@@ -396,7 +396,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get readerShowChapterActionsHint =>
-      'Show a draggable like / share / reward button';
+      'Show like / share / reward above the bottom bar when it is shown';
 
   @override
   String get readerAllowTextSelection => 'Long-press to copy';
