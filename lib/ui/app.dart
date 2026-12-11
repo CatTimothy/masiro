@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
@@ -7,13 +8,35 @@ import 'package:go_router/go_router.dart';
 import 'package:masiro/bloc/global/app_locale_cubit.dart';
 import 'package:masiro/bloc/global/app_theme_cubit.dart';
 import 'package:masiro/bloc/global/user/user_bloc.dart';
+import 'package:logger/logger.dart';
 import 'package:masiro/bloc/global/user/user_event.dart';
 import 'package:masiro/l10n/app_localizations.dart';
 import 'package:masiro/misc/constant.dart';
+import 'package:masiro/misc/debug_tools.dart';
 import 'package:masiro/misc/tray_icon.dart';
 import 'package:masiro/ui/widgets/auth_expired_dialog.dart';
 import 'package:tray_manager/tray_manager.dart';
 import 'package:window_manager/window_manager.dart';
+
+/// 调试用：记录超过 32ms 的慢帧（build/raster 分别多久），
+/// 用于定位「收起键盘最后一帧卡 300ms」这类问题。
+void _logSlowFrames() {
+  if (!showDebugTools) {
+    return;
+  }
+  SchedulerBinding.instance.addTimingsCallback((timings) {
+    for (final t in timings) {
+      final build = t.buildDuration.inMilliseconds;
+      final raster = t.rasterDuration.inMilliseconds;
+      if (build >= 32 || raster >= 32) {
+        getIt<Logger>().i(
+          'frame-slow: build=${build}ms raster=${raster}ms '
+          'total=${t.totalSpan.inMilliseconds}ms',
+        );
+      }
+    }
+  });
+}
 
 class App extends StatefulWidget {
   /// 由 `main` 按用户偏好的「初始页面」构建后传入。
@@ -28,6 +51,7 @@ class App extends StatefulWidget {
 class _AppState extends State<App> with WindowListener, TrayListener {
   @override
   void initState() {
+    _logSlowFrames();
     super.initState();
     windowManager.addListener(this);
     trayManager.addListener(this);
