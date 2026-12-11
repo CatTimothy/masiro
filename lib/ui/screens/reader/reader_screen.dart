@@ -1974,7 +1974,15 @@ class TapAwareSelectionState extends State<TapAwareSelection> {
     return AdaptiveTextSelectionToolbar.buttonItems(
       anchors: state.contextMenuAnchors,
       buttonItems: [
-        ...state.contextMenuButtonItems,
+        ContextMenuButtonItem(
+          label: '复制',
+          // ignore: deprecated_member_use
+          onPressed: () => state.copySelection(SelectionChangedCause.toolbar),
+        ),
+        ContextMenuButtonItem(
+          label: '全选',
+          onPressed: () => state.selectAll(SelectionChangedCause.toolbar),
+        ),
         if (widget.onSearchSelection != null)
           ContextMenuButtonItem(
             label: '文内搜索',
