@@ -77,9 +77,6 @@ class _AppState extends State<App> with WindowListener, TrayListener {
 
           return MaterialApp.router(
             title: appName,
-            // 登录过期时弹一次底部提示（与签到提示同款）
-            builder: (context, child) =>
-                AuthExpiredWatcher(child: child ?? const SizedBox.shrink()),
             locale: language.locale,
             themeMode: themeMode,
             // 让 AppBar 不要覆盖我们设置的透明系统栏样式，
@@ -126,7 +123,9 @@ class _AppState extends State<App> with WindowListener, TrayListener {
               );
               return AnnotatedRegion<SystemUiOverlayStyle>(
                 value: overlay,
-                child: FlutterSmartDialog.init()(context, child),
+                child: AuthExpiredWatcher(
+                  child: FlutterSmartDialog.init()(context, child),
+                ),
               );
             },
           );
