@@ -658,7 +658,7 @@ class _ReaderScreenState extends State<ReaderScreen>
                     left: 16 + MediaQuery.paddingOf(context).left,
                     right: 16 + MediaQuery.paddingOf(context).right,
                     top: 6,
-                    bottom: MediaQuery.of(context).padding.bottom + 6,
+                    bottom: MediaQuery.paddingOf(context).bottom + 6,
                   ),
                   child: _BottomInfoRow(
                 chapterTitle: chapterDetail.title,
@@ -1336,7 +1336,7 @@ class _ReaderScreenState extends State<ReaderScreen>
       isScrollControlled: true,
       builder: (sheetContext) => SafeArea(
         child: SizedBox(
-          height: MediaQuery.of(sheetContext).size.height * 0.6,
+          height: MediaQuery.sizeOf(sheetContext).height * 0.6,
           child: ListView.builder(
             controller: scrollController,
             itemCount: chapters.length,
