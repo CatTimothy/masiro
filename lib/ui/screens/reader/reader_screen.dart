@@ -1876,6 +1876,7 @@ class _TapAwareSelectionState extends State<TapAwareSelection> {
     SelectableRegionState state,
   ) {
     Future<String> selectedText() async {
+      // ignore: deprecated_member_use
       state.copySelection(SelectionChangedCause.toolbar);
       final data = await Clipboard.getData(Clipboard.kTextPlain);
       return data?.text ?? '';
@@ -1886,6 +1887,7 @@ class _TapAwareSelectionState extends State<TapAwareSelection> {
       buttonItems: [
         ContextMenuButtonItem(
           label: '复制',
+          // ignore: deprecated_member_use
           onPressed: () => state.copySelection(SelectionChangedCause.toolbar),
         ),
         ContextMenuButtonItem(
