@@ -1919,8 +1919,6 @@ class TapAwareSelection extends StatefulWidget {
 class TapAwareSelectionState extends State<TapAwareSelection> {
   var _selectionKey = UniqueKey();
   var _hasSelection = false;
-  /// 递增后整个内容重建，确保选区渲染对象被销毁（只换 SelectionArea 的 key 不够）。
-  var _contentEpoch = 0;
   var _everSelected = false;
   Offset? _downPosition;
   SelectableRegionState? _regionState;
@@ -1942,21 +1940,17 @@ class TapAwareSelectionState extends State<TapAwareSelection> {
     }
     // SelectableRegion 失焦会清掉选区，这是最可靠的一步
     FocusManager.instance.primaryFocus?.unfocus();
+    // 不要在这里重建内容：销毁带选区的 RenderObject 会让
+    // SelectionContainer 拿到 null transform 抛异常（日志里的 FlutterError）。
     setState(() {
       _hasSelection = false;
       _selectionKey = UniqueKey();
-      _contentEpoch++;
     });
     widget.onSelectionChanged?.call(false);
   }
 
   @override
   Widget build(BuildContext context) {
-    // 键盘弹出期间（搜索面板/评论弹窗）不需要文字选中：
-    // 此时停用 SelectionArea，避免它随 insets 反复注册文本节点造成卡顿。
-    if (MediaQuery.viewInsetsOf(context).bottom > 0) {
-      return RepaintBoundary(child: widget.child);
-    }
     return Listener(
       behavior: HitTestBehavior.translucent,
       onPointerDown: (event) => _downPosition = event.position,
@@ -1992,10 +1986,7 @@ class TapAwareSelectionState extends State<TapAwareSelection> {
           }
         },
         child: RepaintBoundary(
-          child: KeyedSubtree(
-            key: ValueKey<int>(_contentEpoch),
-            child: widget.child,
-          ),
+          child: widget.child,
         ),
       ),
     );
