@@ -46,8 +46,12 @@ Future<({double luminance, Color color})> paperImageStats(String path) async {
     }
     return (
       luminance: sum / count / 255,
-      color: Color.fromARGB(255, (r / count).round(), (g / count).round(),
-          (b / count).round()),
+      color: Color.fromARGB(
+        255,
+        (r / count).round(),
+        (g / count).round(),
+        (b / count).round(),
+      ),
     );
   } catch (_) {
     return (luminance: 0.5, color: const Color(0xFFF3DDB3));
