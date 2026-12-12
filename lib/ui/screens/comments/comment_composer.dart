@@ -675,10 +675,12 @@ class _CommentEditorDialogState extends State<_CommentEditorDialog> {
               ),
               // 键盘弹出时先不渲染预览：HTML 预览在键盘动画里会反复重排，
               // 安卓上表现为收起键盘时卡一下。
-              if (_showPreview &&
-                  MediaQuery.viewInsetsOf(context).bottom == 0)
-                // 预览用不到键盘高度：屏蔽 insets 变化，避免收键盘时整块重建
-                MediaQuery.removeViewInsets(
+              // 用 Offstage 隐藏预览（键盘弹出时）：保留 widget 不销毁，
+              // 避免 HTML 预览被反复重建/布局造成卡顿。
+              if (_showPreview)
+                Offstage(
+                  offstage: MediaQuery.viewInsetsOf(context).bottom > 0,
+                  child: MediaQuery.removeViewInsets(
                   context: context,
                   removeBottom: true,
                   child: RepaintBoundary(
@@ -699,6 +701,7 @@ class _CommentEditorDialogState extends State<_CommentEditorDialog> {
                       ),
                     ),
                   ),
+                ),
                 ),
             ],
           ),
