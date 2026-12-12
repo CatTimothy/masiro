@@ -392,8 +392,11 @@ class _ReaderScreenState extends State<ReaderScreen>
         // 重新分页（整章重排），表现为「收起输入法很卡」。
         // 需要键盘避让的弹窗（文内搜索等）自己处理 viewInsets。
         resizeToAvoidBottomInset: false,
-        // 明确底色，避免任何“透出下层”的视觉；有纸张时用纸张底色。
-        backgroundColor: theme.scaffoldBackgroundColor,
+        // 有纸张背景图时不要底色：底色会在图片绘制前露出来（就是那次闪屏）。
+        // 图片由 ReaderBackground 直接铺满，Scaffold 保持透明即可。
+        backgroundColor: _paper.hasBackground
+            ? Colors.transparent
+            : theme.scaffoldBackgroundColor,
         body: Stack(
           children: [
             KeyedSubtree(
@@ -1949,6 +1952,11 @@ class TapAwareSelectionState extends State<TapAwareSelection> {
 
   @override
   Widget build(BuildContext context) {
+    // 键盘弹出期间（搜索面板/评论弹窗）不需要文字选中：
+    // 此时停用 SelectionArea，避免它随 insets 反复注册文本节点造成卡顿。
+    if (MediaQuery.viewInsetsOf(context).bottom > 0) {
+      return RepaintBoundary(child: widget.child);
+    }
     return Listener(
       behavior: HitTestBehavior.translucent,
       onPointerDown: (event) => _downPosition = event.position,
