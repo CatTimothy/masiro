@@ -37,6 +37,10 @@ class _CommentsScreenState extends State<CommentsScreen> {
 
   int? _targetPage;
 
+  /// 评论编辑弹窗打开期间，把评论页移出布局：
+  /// 键盘 insets 变化时就不会把整页富文本评论重新布局一遍。
+  var _modalOpen = false;
+
   /// Bloc 引用：楼层跳转直接调它，不再依赖「刷新回调」间接传参。
   CommentsScreenBloc? _bloc;
 
@@ -81,7 +85,9 @@ class _CommentsScreenState extends State<CommentsScreen> {
       child: BlocBuilder<CommentsScreenBloc, CommentsScreenState>(
         builder: (context, state) {
           final inner = Stopwatch()..start();
-          final scaffold = Scaffold(
+          final scaffold = Offstage(
+            offstage: _modalOpen,
+            child: Scaffold(
             appBar: AppBar(
               leading: IconButton(
                 onPressed: () => context.pop(),
@@ -106,6 +112,7 @@ class _CommentsScreenState extends State<CommentsScreen> {
               bottom: false,
               child: buildEasyRefresh(context, state),
             ),
+          ),
           );
           if (getIt.isRegistered<Logger>()) {
             getIt<Logger>().i(
@@ -214,11 +221,15 @@ class _CommentsScreenState extends State<CommentsScreen> {
 
   /// 发表新评论（顶层，parent/top 都是 0）。
   Future<void> _postComment(BuildContext blocContext) async {
+    setState(() => _modalOpen = true);
     final posted = await showCommentComposer(
       context,
       chapterId: widget.chapterId,
       novelId: widget.novelId,
     );
+    if (mounted) {
+      setState(() => _modalOpen = false);
+    }
     if (!posted || !blocContext.mounted) {
       return;
     }
