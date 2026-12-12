@@ -144,13 +144,18 @@ class _CommentsScreenState extends State<CommentsScreen> {
           ? ListView.builder(
               controller: _scrollController,
               padding: const EdgeInsets.symmetric(horizontal: 20),
+              // 固定缓存范围：避免键盘动画时把整列评论都重新布局。
+              cacheExtent: 600,
               itemCount: comments.length,
               itemBuilder: (context, index) {
                 final comment = comments[index];
-                return CommentCard(
-                  comment: comment,
-                  page: state.page,
-                  onPosted: () => bloc.jumpToPage(state.page),
+                // 每条评论独立一层：单条重排不会带着整列一起重绘。
+                return RepaintBoundary(
+                  child: CommentCard(
+                    comment: comment,
+                    page: state.page,
+                    onPosted: () => bloc.jumpToPage(state.page),
+                  ),
                 );
               },
             )
