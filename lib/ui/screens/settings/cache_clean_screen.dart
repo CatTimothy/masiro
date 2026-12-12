@@ -64,7 +64,10 @@ class _CacheCleanScreenState extends State<CacheCleanScreen> {
       }
       await for (final entity
           in root.list(recursive: true, followLinks: false)) {
-        if (entity is File && entity.path.endsWith('.isar')) {
+        // 鸿蒙用 JSON 存储（masiro_store.json），其它平台用 isar
+        if (entity is File &&
+            (entity.path.endsWith('.isar') ||
+                entity.path.endsWith('masiro_store.json'))) {
           try {
             dbSize += await entity.length();
           } catch (_) {
