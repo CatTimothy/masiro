@@ -98,6 +98,10 @@ class _CacheCleanScreenState extends State<CacheCleanScreen> {
       default:
         return;
     }
+    if (!mounted) {
+      return;
+    }
+    // ignore: use_build_context_synchronously
     context.localizations().cacheCleared.toast();
     await _measure();
   }
