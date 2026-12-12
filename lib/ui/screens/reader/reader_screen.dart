@@ -1182,9 +1182,14 @@ class _ReaderScreenState extends State<ReaderScreen>
     if (state.readerSettings.allowTextSelection &&
         paymentDetail == null) {
       // 长按选择文字复制；点非选中区域时先取消选中，再把点击交给 HUD 切换
+      // 左右翻页模式下，点击由 ChapterContentHorizontal 自己按「左/中/右」分区处理：
+      // 左右是翻页，中间才是呼出顶栏底栏。这里如果再调用 _toggleHud，
+      // 翻页点击会顺带把顶栏底栏呼出来。
       contentWidget = TapAwareSelection(
         key: _selectionKey,
-        onTap: () => _toggleHud(context),
+        onTap: state.readerSettings.direction.isHorizontal
+            ? () {}
+            : () => _toggleHud(context),
         onSelectionChanged: (has) {
           if (has != _hasTextSelection) {
             setState(() => _hasTextSelection = has);
