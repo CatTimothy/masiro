@@ -229,7 +229,7 @@ class PreferencesRepository {
   }
 
   int get readerPaperImageColor =>
-      _prefs.getInt(_paperImageColorKey) ?? 0xFFF3DDB3;
+      _prefs.getInt(_paperImageColorKey) ?? 0xFF17171B;
 
   Future<void> setReaderPaperImageColor(int value) async {
     await _prefs.setInt(_paperImageColorKey, value);

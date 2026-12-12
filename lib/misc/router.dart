@@ -306,11 +306,23 @@ class _ReaderEntryState extends State<_ReaderEntry> {
   @override
   void initState() {
     super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) {
-        setState(() => _ready = true);
-      }
-    });
+    _prepare();
+  }
+
+  Future<void> _prepare() async {
+    final paper = ReaderPaper.load();
+    // 图片纸张：先把平均色算好再挂载阅读页，
+    // 避免第一帧露出「默认纸色」造成闪屏。
+    if (paper.mode == ReaderPaperMode.image && paper.imagePath != null) {
+      final stats = await paperImageStats(paper.imagePath!);
+      await paper
+          .copyWith(imageColor: stats.color, imageIsDark: stats.luminance < 0.45)
+          .save();
+    }
+    if (!mounted) {
+      return;
+    }
+    setState(() => _ready = true);
   }
 
   @override

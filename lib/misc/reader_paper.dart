@@ -24,7 +24,7 @@ Future<({double luminance, Color color})> paperImageStats(String path) async {
     frame.image.dispose();
     codec.dispose();
     if (data == null) {
-      return (luminance: 0.5, color: const Color(0xFFF3DDB3));
+      return (luminance: 0.5, color: const Color(0xFF17171B));
     }
     final pixels = data.buffer.asUint8List();
     var sum = 0.0;
@@ -42,7 +42,7 @@ Future<({double luminance, Color color})> paperImageStats(String path) async {
       count++;
     }
     if (count == 0) {
-      return (luminance: 0.5, color: const Color(0xFFF3DDB3));
+      return (luminance: 0.5, color: const Color(0xFF17171B));
     }
     return (
       luminance: sum / count / 255,
@@ -54,7 +54,7 @@ Future<({double luminance, Color color})> paperImageStats(String path) async {
       ),
     );
   } catch (_) {
-    return (luminance: 0.5, color: const Color(0xFFF3DDB3));
+    return (luminance: 0.5, color: const Color(0xFF17171B));
   }
 }
 
@@ -237,7 +237,7 @@ class ReaderPaper {
     this.blurSigma = 0,
     this.grayscale = 0,
     this.imageIsDark = false,
-    this.imageColor = const Color(0xFFF3DDB3),
+    this.imageColor = const Color(0xFF17171B),
   });
 
   bool get hasBackground => mode != ReaderPaperMode.theme;
