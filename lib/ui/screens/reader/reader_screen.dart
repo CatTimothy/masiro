@@ -1917,7 +1917,8 @@ class TapAwareSelection extends StatefulWidget {
 }
 
 class TapAwareSelectionState extends State<TapAwareSelection> {
-  var _selectionKey = UniqueKey();
+  // 固定 key：不再通过重建 SelectionArea 清选区
+  final _selectionKey = UniqueKey();
   var _hasSelection = false;
   var _everSelected = false;
   Offset? _downPosition;
@@ -1942,10 +1943,9 @@ class TapAwareSelectionState extends State<TapAwareSelection> {
     FocusManager.instance.primaryFocus?.unfocus();
     // 不要在这里重建内容：销毁带选区的 RenderObject 会让
     // SelectionContainer 拿到 null transform 抛异常（日志里的 FlutterError）。
-    setState(() {
-      _hasSelection = false;
-      _selectionKey = UniqueKey();
-    });
+    // 不要重建 SelectionArea（换 key 会销毁带选区的 RenderObject，
+    // Flutter 的 SelectionContainer 会因此拿到 null transform 抛异常并卡一帧）。
+    setState(() => _hasSelection = false);
     widget.onSelectionChanged?.call(false);
   }
 
