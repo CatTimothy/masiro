@@ -100,6 +100,10 @@ class _ReaderScreenState extends State<ReaderScreen>
   /// 时间栏实际屏幕位置（实测），用于让纸带与整屏背景对齐。
   final GlobalKey _metaBandKey = GlobalKey();
 
+  /// 诊断计数：区分「外层 setState」和「bloc 状态事件」两种重建来源。
+  int _buildTick = 0;
+  int _blocTick = 0;
+
   /// 正文内容缓存：父级重建（键盘 insets 变化等）时不必重新构建整棵正文树。
   Widget? _bodyCache;
   Object? _bodyCacheKey;
@@ -343,7 +347,9 @@ class _ReaderScreenState extends State<ReaderScreen>
     final surface = _paper.surfaceColor(context);
     final foreground = _paper.effectiveTextColor(context);
     return base.copyWith(
-      scaffoldBackgroundColor: surface,
+      // 有背景图时不要给整页铺底色：那是进页时闪一下的来源
+      scaffoldBackgroundColor:
+          _paper.hasBackground ? Colors.transparent : surface,
       colorScheme: base.colorScheme.copyWith(
         surface: surface,
         surfaceContainer: surface,
@@ -385,6 +391,10 @@ class _ReaderScreenState extends State<ReaderScreen>
       }
     }
     final theme = _paperTheme(context);
+    _buildTick++;
+    if (getIt.isRegistered<Logger>()) {
+      getIt<Logger>().i('reader-frame: outer=$_buildTick bloc=$_blocTick');
+    }
     return Theme(
       data: theme,
       child: Scaffold(
@@ -424,6 +434,7 @@ class _ReaderScreenState extends State<ReaderScreen>
               ),
               child: BlocBuilder<ReaderScreenBloc, ReaderScreenState>(
                 builder: (context, state) {
+                  _blocTick++;
                   switch (state) {
                     case ReaderScreenInitialState():
                       return const Center(child: CircularProgressIndicator());
