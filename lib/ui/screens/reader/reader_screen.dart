@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:io';
+import 'dart:ui' as ui;
 
 import 'package:easy_refresh/easy_refresh.dart';
 import 'package:flutter/material.dart';
@@ -99,6 +100,59 @@ class _ReaderScreenState extends State<ReaderScreen>
 
   /// 时间栏实际屏幕位置（实测），用于让纸带与整屏背景对齐。
   final GlobalKey _metaBandKey = GlobalKey();
+
+
+  /// 诊断：抓进入阅读页后前 20 帧的平均色，定位“闪屏”发生在哪一帧。
+  final GlobalKey _frameProbeKey = GlobalKey();
+  var _probeFrames = 0;
+
+  void _probeFrameColors() {
+    if (_probeFrames >= 20) {
+      return;
+    }
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      if (!mounted || _probeFrames >= 20) {
+        return;
+      }
+      _probeFrames++;
+      try {
+        final boundary = _frameProbeKey.currentContext?.findRenderObject();
+        if (boundary is! RenderRepaintBoundary) {
+          return;
+        }
+        final image = await boundary.toImage(pixelRatio: 0.05);
+        final data = await image.toByteData(format: ui.ImageByteFormat.rawRgba);
+        final width = image.width;
+        final height = image.height;
+        image.dispose();
+        if (data == null || !getIt.isRegistered<Logger>()) {
+          return;
+        }
+        final pixels = data.buffer.asUint8List();
+        var r = 0;
+        var g = 0;
+        var b = 0;
+        var n = 0;
+        for (var i = 0; i + 3 < pixels.length; i += 4) {
+          r += pixels[i];
+          g += pixels[i + 1];
+          b += pixels[i + 2];
+          n++;
+        }
+        if (n == 0) {
+          return;
+        }
+        String hex(int v) => v.toRadixString(16).padLeft(2, '0');
+        getIt<Logger>().i(
+          'reader-probe-frame: #$_probeFrames '
+          'avg=${hex(r ~/ n)}${hex(g ~/ n)}${hex(b ~/ n)} '
+          'size=${width}x$height',
+        );
+      } catch (_) {
+        // 探测失败不影响使用
+      }
+    });
+  }
 
   /// 诊断计数：区分「外层 setState」和「bloc 状态事件」两种重建来源。
   int _buildTick = 0;
@@ -391,11 +445,15 @@ class _ReaderScreenState extends State<ReaderScreen>
       }
     }
     final theme = _paperTheme(context);
+    _probeFrameColors();
     _buildTick++;
     if (getIt.isRegistered<Logger>()) {
       getIt<Logger>().i('reader-frame: outer=$_buildTick bloc=$_blocTick');
     }
-    return Theme(
+    _probeFrameColors();
+    return RepaintBoundary(
+      key: _frameProbeKey,
+      child: Theme(
       data: theme,
       child: Scaffold(
         // 键盘弹出/收起时不要压缩阅读页：否则每开关一次键盘都会触发
@@ -456,6 +514,7 @@ class _ReaderScreenState extends State<ReaderScreen>
               ),
           ],
         ),
+      ),
       ),
     );
   }
