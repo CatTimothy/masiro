@@ -18,13 +18,16 @@ Future<bool> showCommentComposer(
 }) async {
   final controller = TextEditingController();
   final postedMessage = context.localizations().commentPosted;
-  final sent = await showDialog<bool>(
-    context: context,
-    builder: (dialogContext) => _CommentEditorDialog(
-      controller: controller,
-      chapterId: chapterId,
-      novelId: novelId,
-      replyTo: replyTo,
+  // 用整页而不是弹窗：与首页搜索一致，键盘动画期间底下不会一起重绘。
+  final sent = await Navigator.of(context).push<bool>(
+    MaterialPageRoute(
+      fullscreenDialog: true,
+      builder: (dialogContext) => _CommentEditorDialog(
+        controller: controller,
+        chapterId: chapterId,
+        novelId: novelId,
+        replyTo: replyTo,
+      ),
     ),
   );
   controller.dispose();
@@ -592,15 +595,15 @@ class _CommentEditorDialogState extends State<_CommentEditorDialog> {
     }
     final localizations = context.localizations();
     final replyTo = widget.replyTo;
-    return AlertDialog(
-      title: Text(
-        replyTo == null ? localizations.comment : localizations.reply,
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(
+          replyTo == null ? localizations.comment : localizations.reply,
+        ),
       ),
       // 弹窗内容屏蔽键盘 insets：弹窗本身仍会避让键盘，
       // 但内容不会随每一帧 insets 重新布局（收起键盘那一下的卡顿）。
-      content: MediaQuery.removeViewInsets(
-        context: context,
-        removeBottom: true,
+      body: SafeArea(
         child: SizedBox(
         width: 520,
         child: SingleChildScrollView(
@@ -731,7 +734,12 @@ class _CommentEditorDialogState extends State<_CommentEditorDialog> {
         ),
         ),
       ),
-      actions: [
+      bottomNavigationBar: SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.end,
+            children: [
         TextButton(
           onPressed: _sending ? null : () => Navigator.of(context).pop(),
           child: Text(localizations.cancel),
@@ -746,7 +754,10 @@ class _CommentEditorDialogState extends State<_CommentEditorDialog> {
                 )
               : Text(localizations.send),
         ),
-      ],
+            ],
+          ),
+        ),
+      ),
     );
   }
 }
