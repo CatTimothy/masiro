@@ -272,5 +272,8 @@
   "rewardFailed": "Reward failed, check your login or network",
   "authExpiredTitle": "Session expired",
   "authExpiredHint": "Your sign-in has expired. Please sign in again to continue.",
-  "authExpiredRelogin": "Sign in"
+  "authExpiredRelogin": "Sign in",
+  "cacheClean": "Clear cache",
+  "cacheCleared": "Cache cleared",
+  "clear": "Clear"
 }

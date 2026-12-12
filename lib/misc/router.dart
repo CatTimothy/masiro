@@ -24,6 +24,7 @@ import 'package:masiro/ui/screens/reader/reader_screen.dart';
 import 'package:masiro/ui/screens/search/search_input_screen.dart';
 import 'package:masiro/ui/screens/search/search_screen.dart';
 import 'package:masiro/ui/screens/settings/backup_screen.dart';
+import 'package:masiro/ui/screens/settings/cache_clean_screen.dart';
 import 'package:masiro/ui/screens/settings/reader_settings_screen.dart';
 import 'package:masiro/ui/screens/settings/settings_screen.dart';
 import 'package:masiro/ui/screens/settings/theme_screen.dart';
@@ -50,6 +51,7 @@ class RoutePath {
   static const String about = '/about';
   static const String comments = '/comments';
   static const String logs = '/logs';
+  static const String cacheClean = '/settings/cache';
   static const String theme = '/theme';
   static const String readerSettings = '/reader-settings';
   static const String backup = '/backup';
@@ -194,6 +196,10 @@ GoRouter buildRouter({required String initialLocation}) => GoRouter(
           javascriptChannelName: params['channel'] as String?,
         );
       },
+    ),
+    GoRoute(
+      path: RoutePath.cacheClean,
+      builder: (context, state) => const CacheCleanScreen(),
     ),
     GoRoute(
       path: RoutePath.logs,

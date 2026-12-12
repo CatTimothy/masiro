@@ -688,6 +688,15 @@ class AppLocalizationsEn extends AppLocalizations {
   String get authExpiredRelogin => 'Sign in';
 
   @override
+  String get cacheClean => 'Clear cache';
+
+  @override
+  String get cacheCleared => 'Cache cleared';
+
+  @override
+  String get clear => 'Clear';
+
+  @override
   String get backupTitle => 'Backup & restore';
 
   @override

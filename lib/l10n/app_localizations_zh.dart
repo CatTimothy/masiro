@@ -681,6 +681,15 @@ class AppLocalizationsZh extends AppLocalizations {
   String get authExpiredRelogin => '去登录';
 
   @override
+  String get cacheClean => '缓存清理';
+
+  @override
+  String get cacheCleared => '缓存已清理';
+
+  @override
+  String get clear => '清理';
+
+  @override
   String get backupTitle => '备份与恢复';
 
   @override

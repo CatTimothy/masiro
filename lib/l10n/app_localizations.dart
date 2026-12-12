@@ -1350,6 +1350,10 @@ abstract class AppLocalizations {
   String get authExpiredHint;
   String get authExpiredRelogin;
 
+  String get cacheClean;
+  String get cacheCleared;
+  String get clear;
+
   String get backupTitle;
 
   /// No description provided for @backupExport.

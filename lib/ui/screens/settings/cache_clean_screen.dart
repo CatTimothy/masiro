@@ -1,0 +1,145 @@
+import 'dart:io';
+
+import 'package:flutter/material.dart';
+import 'package:flutter_cache_manager/flutter_cache_manager.dart';
+import 'package:go_router/go_router.dart';
+import 'package:masiro/misc/context.dart';
+import 'package:masiro/misc/toast.dart';
+import 'package:path/path.dart' as p;
+import 'package:path_provider/path_provider.dart';
+
+/// 缓存分类与清理。
+///
+/// 只清理“可再生成”的数据：图片缓存、阅读纸张图片、日志、临时导出文件。
+/// 数据库（书架/进度）只显示占用，不提供清理。
+class CacheCleanScreen extends StatefulWidget {
+  const CacheCleanScreen({super.key});
+
+  @override
+  State<CacheCleanScreen> createState() => _CacheCleanScreenState();
+}
+
+class _CacheCleanScreenState extends State<CacheCleanScreen> {
+  var _loading = true;
+  var _sizes = <String, int>{};
+
+  @override
+  void initState() {
+    super.initState();
+    _measure();
+  }
+
+  Future<Directory> _support() => getApplicationSupportDirectory();
+
+  Future<Directory> _temp() => getTemporaryDirectory();
+
+  Future<int> _dirSize(Directory dir) async {
+    if (!await dir.exists()) {
+      return 0;
+    }
+    var total = 0;
+    await for (final entity in dir.list(recursive: true, followLinks: false)) {
+      if (entity is File) {
+        try {
+          total += await entity.length();
+        } catch (_) {
+          // 忽略单个文件读取失败
+        }
+      }
+    }
+    return total;
+  }
+
+  Future<void> _measure() async {
+    final support = await _support();
+    final temp = await _temp();
+    final sizes = <String, int>{
+      '图片缓存': await _dirSize(temp),
+      '纸张图片': await _dirSize(Directory(p.join(support.path, 'reader_paper'))),
+      '日志': await _dirSize(Directory(p.join(support.path, 'logs'))),
+      '数据库': await _dirSize(Directory(support.path)),
+    };
+    if (!mounted) {
+      return;
+    }
+    setState(() {
+      _sizes = sizes;
+      _loading = false;
+    });
+  }
+
+  String _mb(int bytes) =>
+      bytes < 1024 * 1024 ? '${(bytes / 1024).toStringAsFixed(0)} KB'
+          : '${(bytes / 1024 / 1024).toStringAsFixed(1)} MB';
+
+  Future<void> _clear(String label) async {
+    final support = await _support();
+    final temp = await _temp();
+    switch (label) {
+      case '图片缓存':
+        await DefaultCacheManager().emptyCache();
+        for (final entity in temp.listSync()) {
+          try {
+            entity.deleteSync(recursive: true);
+          } catch (_) {
+            // 忽略占用中的文件
+          }
+        }
+      case '纸张图片':
+        final dir = Directory(p.join(support.path, 'reader_paper'));
+        if (await dir.exists()) {
+          await dir.delete(recursive: true);
+        }
+      case '日志':
+        final dir = Directory(p.join(support.path, 'logs'));
+        if (await dir.exists()) {
+          await dir.delete(recursive: true);
+        }
+      default:
+        return;
+    }
+    context.localizations().cacheCleared.toast();
+    await _measure();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final localizations = context.localizations();
+    return Scaffold(
+      appBar: AppBar(
+        leading: IconButton(
+          onPressed: () => context.pop(),
+          icon: const Icon(Icons.arrow_back_rounded),
+        ),
+        title: Text(localizations.cacheClean),
+      ),
+      body: _loading
+          ? const Center(child: CircularProgressIndicator())
+          : ListView(
+              padding: const EdgeInsets.all(20),
+              children: [
+                for (final entry in _sizes.entries)
+                  if (entry.key != '数据库')
+                    Card(
+                      child: ListTile(
+                        title: Text(entry.key),
+                        subtitle: Text(_mb(entry.value)),
+                        trailing: TextButton(
+                          onPressed: () => _clear(entry.key),
+                          child: Text(localizations.clear),
+                        ),
+                      ),
+                    ),
+                if (_sizes.containsKey('数据库'))
+                  Card(
+                    child: ListTile(
+                      title: const Text('数据库（书架/进度）'),
+                      subtitle: Text(_mb(_sizes['数据库'] ?? 0)),
+                      trailing: const Text('不可清理'),
+                    ),
+                  ),
+              ],
+            ),
+    );
+  }
+}
