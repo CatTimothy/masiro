@@ -1,5 +1,6 @@
 import 'package:easy_refresh/easy_refresh.dart';
 import 'package:flutter/material.dart';
+import 'package:logger/logger.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:masiro/bloc/screen/comments/comments_screen_bloc.dart';
@@ -57,6 +58,7 @@ class _CommentsScreenState extends State<CommentsScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final sw = Stopwatch()..start();
     final localizations = context.localizations();
 
     final novelId = widget.novelId;
@@ -73,7 +75,8 @@ class _CommentsScreenState extends State<CommentsScreen> {
       ),
       child: BlocBuilder<CommentsScreenBloc, CommentsScreenState>(
         builder: (context, state) {
-          return Scaffold(
+          final inner = Stopwatch()..start();
+          final scaffold = Scaffold(
             appBar: AppBar(
               leading: IconButton(
                 onPressed: () => context.pop(),
@@ -99,6 +102,13 @@ class _CommentsScreenState extends State<CommentsScreen> {
               child: buildEasyRefresh(context, state),
             ),
           );
+          if (getIt.isRegistered<Logger>()) {
+            getIt<Logger>().i(
+              'comments-build: outer=${sw.elapsedMilliseconds - inner.elapsedMilliseconds}ms '
+              'inner=${inner.elapsedMilliseconds}ms comments=${state.comments.length}',
+            );
+          }
+          return scaffold;
         },
       ),
     );

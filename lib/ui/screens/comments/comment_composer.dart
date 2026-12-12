@@ -582,6 +582,7 @@ class _CommentEditorDialogState extends State<_CommentEditorDialog> {
 
   @override
   Widget build(BuildContext context) {
+    final sw = Stopwatch()..start();
     final inset = MediaQuery.viewInsetsOf(context).bottom;
     if ((inset - _lastKeyboardInset).abs() > 1) {
       getIt<Logger>().i(
@@ -592,7 +593,8 @@ class _CommentEditorDialogState extends State<_CommentEditorDialog> {
     }
     final localizations = context.localizations();
     final replyTo = widget.replyTo;
-    return AlertDialog(
+    final started = sw.elapsedMilliseconds;
+    final dialog = AlertDialog(
       title: Text(
         replyTo == null ? localizations.comment : localizations.reply,
       ),
@@ -748,5 +750,12 @@ class _CommentEditorDialogState extends State<_CommentEditorDialog> {
         ),
       ],
     );
+    if (getIt.isRegistered<Logger>()) {
+      getIt<Logger>().i(
+        'comment-build: setup=${started}ms total=${sw.elapsedMilliseconds}ms '
+        'inset=${inset.toStringAsFixed(1)}',
+      );
+    }
+    return dialog;
   }
 }
