@@ -63,6 +63,7 @@ class _CommentsScreenState extends State<CommentsScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final sw = Stopwatch()..start();
     final localizations = context.localizations();
 
     final novelId = widget.novelId;
@@ -79,6 +80,7 @@ class _CommentsScreenState extends State<CommentsScreen> {
       ),
       child: BlocBuilder<CommentsScreenBloc, CommentsScreenState>(
         builder: (context, state) {
+          final inner = Stopwatch()..start();
           final scaffold = Scaffold(
             appBar: AppBar(
               leading: IconButton(
@@ -105,6 +107,12 @@ class _CommentsScreenState extends State<CommentsScreen> {
               child: buildEasyRefresh(context, state),
             ),
           );
+          if (getIt.isRegistered<Logger>()) {
+            getIt<Logger>().i(
+              'comments-build: outer=${sw.elapsedMilliseconds - inner.elapsedMilliseconds}ms '
+              'inner=${inner.elapsedMilliseconds}ms comments=${state.comments.length}',
+            );
+          }
           return scaffold;
         },
       ),

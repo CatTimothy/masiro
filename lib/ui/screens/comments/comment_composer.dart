@@ -54,6 +54,15 @@ class _CommentEditorDialog extends StatefulWidget {
 class _CommentEditorDialogState extends State<_CommentEditorDialog> {
   var _sending = false;
 
+  @override
+  void initState() {
+    super.initState();
+    // 只在评论弹窗打开期间打印「哪个 widget 在重建」
+    if (showDebugTools) {
+      debugPrintRebuildDirtyWidgets = true;
+    }
+  }
+
   /// 输入框焦点：有焦点（正在打字/键盘弹出）时不渲染预览，
   /// 避免 HTML 预览在键盘收起时重排造成 300ms 卡顿。
   final FocusNode _inputFocus = FocusNode();
@@ -573,6 +582,7 @@ class _CommentEditorDialogState extends State<_CommentEditorDialog> {
 
   @override
   Widget build(BuildContext context) {
+    final sw = Stopwatch()..start();
     final inset = MediaQuery.viewInsetsOf(context).bottom;
     if ((inset - _lastKeyboardInset).abs() > 1) {
       getIt<Logger>().i(
@@ -583,7 +593,8 @@ class _CommentEditorDialogState extends State<_CommentEditorDialog> {
     }
     final localizations = context.localizations();
     final replyTo = widget.replyTo;
-    return AlertDialog(
+    final started = sw.elapsedMilliseconds;
+    final dialog = AlertDialog(
       title: Text(
         replyTo == null ? localizations.comment : localizations.reply,
       ),
@@ -739,5 +750,12 @@ class _CommentEditorDialogState extends State<_CommentEditorDialog> {
         ),
       ],
     );
+    if (getIt.isRegistered<Logger>()) {
+      getIt<Logger>().i(
+        'comment-build: setup=${started}ms total=${sw.elapsedMilliseconds}ms '
+        'inset=${inset.toStringAsFixed(1)}',
+      );
+    }
+    return dialog;
   }
 }
