@@ -1166,13 +1166,14 @@ class _ReaderScreenState extends State<ReaderScreen>
     final content = state.chapterDetail.content;
     final rootContext =
         Navigator.of(context, rootNavigator: true).overlay?.context ?? context;
-    final hit = await showModalBottomSheet<
+    // 用整页而不是底部弹窗：与首页/收藏搜索一致，收起键盘不卡。
+    final hit = await Navigator.of(rootContext).push<
         ({int elementIndex, int charIndex, String snippet})>(
-      context: rootContext,
-      isScrollControlled: true,
-      builder: (sheetContext) => ChapterSearchSheet(
-        content: content,
-        initialQuery: query,
+      MaterialPageRoute(
+        builder: (pageContext) => ChapterSearchSheet(
+          content: content,
+          initialQuery: query,
+        ),
       ),
     );
     if (hit == null || !context.mounted) {
@@ -1811,55 +1812,48 @@ class _ChapterSearchSheetState extends State<ChapterSearchSheet> {
       );
       _lastInset = viewInsets;
     }
-    return Padding(
-      padding: EdgeInsets.only(bottom: viewInsets),
-      child: SizedBox(
-        height: MediaQuery.sizeOf(context).height * 0.6,
-        child: Column(
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
-              child: TextField(
-                controller: _controller,
-                autofocus: true,
-                textInputAction: TextInputAction.search,
-                onChanged: _search,
-                onSubmitted: _search,
-                decoration: const InputDecoration(
-                  prefixIcon: Icon(Icons.search_rounded),
-                  hintText: '文内搜索',
-                  border: OutlineInputBorder(),
-                  isDense: true,
-                ),
-              ),
-            ),
-            Expanded(
-              child: _results.isEmpty
-                  ? Center(
-                      child: Text(
-                        _controller.text.isEmpty ? '输入关键词搜索本章' : '没有找到匹配内容',
-                      ),
-                    )
-                  : ListView.separated(
-                      itemCount: _results.length,
-                      separatorBuilder: (_, __) => const Divider(height: 1),
-                      itemBuilder: (context, index) {
-                        final hit = _results[index];
-                        return ListTile(
-                          dense: true,
-                          title: Text(
-                            hit.snippet,
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                          onTap: () => Navigator.of(context).pop(hit),
-                        );
-                      },
-                    ),
-            ),
-          ],
+    // 做成整页（而不是底部弹窗）：键盘弹出/收起只影响本页布局，
+    // 不会像 sheet 那样整块改高度，收起键盘也就不会卡。
+    return Scaffold(
+      backgroundColor: Theme.of(context).colorScheme.surface,
+      appBar: AppBar(
+        titleSpacing: 0,
+        title: TextField(
+          controller: _controller,
+          autofocus: true,
+          textInputAction: TextInputAction.search,
+          onChanged: _search,
+          onSubmitted: _search,
+          decoration: const InputDecoration(
+            prefixIcon: Icon(Icons.search_rounded),
+            hintText: '文内搜索',
+            border: InputBorder.none,
+            isDense: true,
+          ),
         ),
       ),
+      body: _results.isEmpty
+          ? Center(
+              child: Text(
+                _controller.text.isEmpty ? '输入关键词搜索本章' : '没有找到匹配内容',
+              ),
+            )
+          : ListView.separated(
+              itemCount: _results.length,
+              separatorBuilder: (_, __) => const Divider(height: 1),
+              itemBuilder: (context, index) {
+                final hit = _results[index];
+                return ListTile(
+                  dense: true,
+                  title: Text(
+                    hit.snippet,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  onTap: () => Navigator.of(context).pop(hit),
+                );
+              },
+            ),
     );
   }
 }

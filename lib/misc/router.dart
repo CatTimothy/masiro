@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:go_router/go_router.dart';
@@ -94,23 +96,18 @@ GoRouter buildRouter({required String initialLocation}) => GoRouter(
         final params = state.extra as Map;
         final novelId = params['novelId']!;
         final chapterId = params['chapterId']!;
-        final paper = ReaderPaper.load();
-        final surface = paper.staticSurfaceColor;
         return CustomTransitionPage<void>(
           key: state.pageKey,
-          opaque: true,
-          transitionDuration: const Duration(milliseconds: 220),
-          // 先只画纸张色底板，下一帧再构建阅读页：
-          // 安卓上阅读页首帧构建要几百毫秒，这段时间若还在构建，
-          // 屏幕上还是上一页（米白），就会闪一下。
-          child: ColoredBox(
-            color: surface,
-            child: _ReaderEntry(
-              novelId: novelId,
-              chapterId: chapterId,
-            ),
+          // 不铺任何兜底色：先把纸张背景图解码好，再一次性显示阅读页，
+          // 这样从详情页到阅读页之间看不到中间色。
+          opaque: false,
+          transitionDuration: Duration.zero,
+          reverseTransitionDuration: Duration.zero,
+          barrierColor: null,
+          child: _ReaderEntry(
+            novelId: novelId,
+            chapterId: chapterId,
           ),
-          // 不做淡入：淡入会让上一页（米白）透出来
           transitionsBuilder: (context, animation, secondary, child) => child,
         );
       },
@@ -311,13 +308,23 @@ class _ReaderEntryState extends State<_ReaderEntry> {
 
   Future<void> _prepare() async {
     final paper = ReaderPaper.load();
-    // 图片纸张：先把平均色算好再挂载阅读页，
-    // 避免第一帧露出「默认纸色」造成闪屏。
+    final ImageProvider<Object>? provider;
     if (paper.mode == ReaderPaperMode.image && paper.imagePath != null) {
+      provider = FileImage(File(paper.imagePath!));
+      // 顺便把平均色/亮度存下来（取消选中、状态栏等也用它）
       final stats = await paperImageStats(paper.imagePath!);
       await paper
           .copyWith(imageColor: stats.color, imageIsDark: stats.luminance < 0.45)
           .save();
+    } else if (paper.mode == ReaderPaperMode.builtin) {
+      final builtin = builtinPaperById(paper.builtin) ?? builtinPapers.first;
+      provider = AssetImage(builtin.cover);
+    } else {
+      provider = null;
+    }
+    if (provider != null) {
+      // 关键：等背景图真正解码完成再挂载阅读页，首帧就是纸/图本身
+      await precacheImage(provider, context).catchError((Object _) {});
     }
     if (!mounted) {
       return;
