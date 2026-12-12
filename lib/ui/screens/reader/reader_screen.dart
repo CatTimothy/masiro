@@ -852,8 +852,8 @@ class _ReaderScreenState extends State<ReaderScreen>
 
   /// 正文 widget 缓存：键盘 insets 每帧变化时父级会重建，
   /// 但正文没变就直接复用同一个 widget 实例，Flutter 会跳过整棵子树的构建。
-  Widget? _contentCache;
-  Object? _contentCacheKey;
+  Widget? _contentWidgetCache;
+  Object? _contentWidgetCacheKey;
 
   Widget _contentFor(
     BuildContext context,
@@ -869,8 +869,8 @@ class _ReaderScreenState extends State<ReaderScreen>
       nextChapterId,
       state.isHudVisible,
     );
-    final cached = _contentCache;
-    if (cached != null && _contentCacheKey == key) {
+    final cached = _contentWidgetCache;
+    if (cached != null && _contentWidgetCacheKey == key) {
       return cached;
     }
     final built = buildReaderContent(
@@ -880,8 +880,8 @@ class _ReaderScreenState extends State<ReaderScreen>
       nextChapterId,
       isHudVisible: state.isHudVisible,
     );
-    _contentCache = built;
-    _contentCacheKey = key;
+    _contentWidgetCache = built;
+    _contentWidgetCacheKey = key;
     return built;
   }
 
