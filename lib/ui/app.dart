@@ -55,6 +55,9 @@ void _warmReaderPaper(BuildContext context) {
     }
     if (provider != null) {
       await precacheImage(provider, context).catchError((Object _) {});
+      if (getIt.isRegistered<Logger>()) {
+        getIt<Logger>().i('reader-paper: warm mode=${paper.mode.name} width=$width');
+      }
     }
   });
 }

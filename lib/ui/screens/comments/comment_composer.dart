@@ -53,6 +53,10 @@ class _CommentEditorDialog extends StatefulWidget {
 class _CommentEditorDialogState extends State<_CommentEditorDialog> {
   var _sending = false;
 
+  /// 输入框焦点：有焦点（正在打字/键盘弹出）时不渲染预览，
+  /// 避免 HTML 预览在键盘收起时重排造成 300ms 卡顿。
+  final FocusNode _inputFocus = FocusNode();
+
   /// 诊断：上次记录的键盘高度，用于观察收起键盘时的变化。
   double _lastKeyboardInset = 0;
   var _error = '';
@@ -662,6 +666,7 @@ class _CommentEditorDialogState extends State<_CommentEditorDialog> {
               ),
               TextField(
                 controller: widget.controller,
+                focusNode: _inputFocus,
                 autofocus: true,
                 minLines: 6,
                 maxLines: 12,
@@ -675,25 +680,23 @@ class _CommentEditorDialogState extends State<_CommentEditorDialog> {
               ),
               // 键盘弹出时先不渲染预览：HTML 预览在键盘动画里会反复重排，
               // 安卓上表现为收起键盘时卡一下。
-              // 用 Offstage 隐藏预览（键盘弹出时）：保留 widget 不销毁，
-              // 避免 HTML 预览被反复重建/布局造成卡顿。
-              if (_showPreview)
-                Offstage(
-                  offstage: MediaQuery.viewInsetsOf(context).bottom > 0,
-                  child: MediaQuery.removeViewInsets(
+              // 键盘/输入框聚焦期间不渲染预览：HTML 预览重排是那 300ms 卡顿的来源；
+              // 失焦（收起键盘并点别处）后再显示预览。
+              if (_showPreview && !_inputFocus.hasFocus)
+                MediaQuery.removeViewInsets(
                   context: context,
                   removeBottom: true,
                   child: RepaintBoundary(
                     child: Container(
-                  width: double.infinity,
-                  margin: const EdgeInsets.only(top: 8),
-                  padding: const EdgeInsets.all(8),
-                  decoration: BoxDecoration(
-                    border: Border.all(
-                      color: Theme.of(context).colorScheme.outlineVariant,
-                    ),
-                    borderRadius: BorderRadius.circular(8),
-                  ),
+                      width: double.infinity,
+                      margin: const EdgeInsets.only(top: 8),
+                      padding: const EdgeInsets.all(8),
+                      decoration: BoxDecoration(
+                        border: Border.all(
+                          color: Theme.of(context).colorScheme.outlineVariant,
+                        ),
+                        borderRadius: BorderRadius.circular(8),
+                      ),
                       child: HtmlWidget(
                         widget.controller.text.isEmpty
                             ? '<p></p>'
@@ -701,7 +704,6 @@ class _CommentEditorDialogState extends State<_CommentEditorDialog> {
                       ),
                     ),
                   ),
-                ),
                 ),
             ],
           ),
