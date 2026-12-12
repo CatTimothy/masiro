@@ -101,9 +101,10 @@ GoRouter buildRouter({required String initialLocation}) => GoRouter(
           // 键盘 insets 每帧变化时，路由会重新走 pageBuilder；
           // 这里用 Host 缓存真实页面 widget，避免整页跟着重建。
           child: _PageHost(
-            builder: (context) => ReaderScreen(
-              novelId: novelId,
-              chapterId: chapterId,
+            builder: (context) => MediaQuery.removeViewInsets(
+              context: context,
+              removeBottom: true,
+              child: ReaderScreen(novelId: novelId, chapterId: chapterId),
             ),
           ),
           transitionsBuilder: (context, animation, secondary, child) => child,
@@ -213,9 +214,10 @@ GoRouter buildRouter({required String initialLocation}) => GoRouter(
         final novelId = params['novelId'];
         // 同上：键盘 insets 只影响输入弹窗，不该让整页评论列表重建。
         return _PageHost(
-          builder: (context) => CommentsScreen(
-            novelId: novelId,
-            chapterId: chapterId,
+          builder: (context) => MediaQuery.removeViewInsets(
+            context: context,
+            removeBottom: true,
+            child: CommentsScreen(novelId: novelId, chapterId: chapterId),
           ),
         );
       },
