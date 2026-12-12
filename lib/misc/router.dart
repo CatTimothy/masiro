@@ -108,8 +108,13 @@ GoRouter buildRouter({required String initialLocation}) => GoRouter(
             builder: (context) => MediaQuery.removeViewInsets(
               context: context,
               removeBottom: true,
-              child: _PaperCover(
-                child: ReaderScreen(novelId: novelId, chapterId: chapterId),
+              child: Stack(
+                fit: StackFit.expand,
+                children: [
+                  // 最底层铺纸张背景：进页首帧就是纸/图，没有过渡动画
+                  ReaderBackground(paper: ReaderPaper.load()),
+                  ReaderScreen(novelId: novelId, chapterId: chapterId),
+                ],
               ),
             ),
           ),
@@ -314,50 +319,5 @@ class _PageHostState extends State<_PageHost> {
   @override
   Widget build(BuildContext context) {
     return _child ??= widget.builder(context);
-  }
-}
-
-
-/// 进入阅读页时用「纸张背景」盖一层并淡出：
-/// 背景图首帧可能还没画出来、章节内容也要等一下，
-/// 用这层直接把中间过程遮住，视觉上就是「纸 → 正文」。
-class _PaperCover extends StatefulWidget {
-  final Widget child;
-
-  const _PaperCover({required this.child});
-
-  @override
-  State<_PaperCover> createState() => _PaperCoverState();
-}
-
-class _PaperCoverState extends State<_PaperCover> {
-  var _visible = true;
-
-  @override
-  void initState() {
-    super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) {
-        setState(() => _visible = false);
-      }
-    });
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return Stack(
-      fit: StackFit.expand,
-      children: [
-        widget.child,
-        IgnorePointer(
-          child: AnimatedOpacity(
-            opacity: _visible ? 1 : 0,
-            duration: const Duration(milliseconds: 240),
-            curve: Curves.easeOut,
-            child: ReaderBackground(paper: ReaderPaper.load()),
-          ),
-        ),
-      ],
-    );
   }
 }

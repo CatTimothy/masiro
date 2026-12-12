@@ -72,7 +72,7 @@ void _logSlowFrames() {
     for (final t in timings) {
       final build = t.buildDuration.inMilliseconds;
       final raster = t.rasterDuration.inMilliseconds;
-      if (build >= 32 || raster >= 32) {
+      if (build >= 16 || raster >= 16) {
         getIt<Logger>().i(
           'frame-slow: build=${build}ms raster=${raster}ms '
           'total=${t.totalSpan.inMilliseconds}ms',

@@ -1,4 +1,5 @@
 import 'package:file_selector/file_selector.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_widget_from_html_core/flutter_widget_from_html_core.dart';
 import 'package:logger/logger.dart';
@@ -6,6 +7,7 @@ import 'package:masiro/data/repository/masiro_repository.dart';
 import 'package:masiro/data/repository/model/comment.dart';
 import 'package:masiro/di/get_it.dart';
 import 'package:masiro/misc/context.dart';
+import 'package:masiro/misc/debug_tools.dart';
 import 'package:masiro/misc/toast.dart';
 
 /// 评论 / 回复编辑弹窗（原生，输出站点接受的 HTML）。
@@ -52,6 +54,15 @@ class _CommentEditorDialog extends StatefulWidget {
 
 class _CommentEditorDialogState extends State<_CommentEditorDialog> {
   var _sending = false;
+
+  @override
+  void initState() {
+    super.initState();
+    // 只在评论弹窗打开期间打印「哪个 widget 在重建」
+    if (showDebugTools) {
+      debugPrintRebuildDirtyWidgets = true;
+    }
+  }
 
   /// 输入框焦点：有焦点（正在打字/键盘弹出）时不渲染预览，
   /// 避免 HTML 预览在键盘收起时重排造成 300ms 卡顿。
