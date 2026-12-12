@@ -148,12 +148,13 @@ class _ReaderScreenState extends State<ReaderScreen>
     if (_paper.mode != ReaderPaperMode.image || path == null) {
       return;
     }
-    final luminance = await paperImageLuminance(path);
-    final isDark = luminance < 0.45;
-    if (isDark == _paper.imageIsDark) {
+    final stats = await paperImageStats(path);
+    final isDark = stats.luminance < 0.45;
+    if (isDark == _paper.imageIsDark &&
+        colorToArgb32(_paper.imageColor) == colorToArgb32(stats.color)) {
       return;
     }
-    final next = _paper.copyWith(imageIsDark: isDark);
+    final next = _paper.copyWith(imageIsDark: isDark, imageColor: stats.color);
     if (!mounted) {
       return;
     }

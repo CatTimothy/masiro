@@ -200,6 +200,7 @@ class PreferencesRepository {
   static const _paperBlurKey = 'reader_paper_blur';
   static const _paperGrayKey = 'reader_paper_grayscale';
   static const _paperImageDarkKey = 'reader_paper_image_dark';
+  static const _paperImageColorKey = 'reader_paper_image_color';
 
   int get readerPaperLetterbox =>
       _prefs.getInt(_paperLetterboxKey) ?? 0xFFF3DDB3;
@@ -225,6 +226,13 @@ class PreferencesRepository {
 
   Future<void> setReaderPaperImageDark(bool value) async {
     await _prefs.setBool(_paperImageDarkKey, value);
+  }
+
+  int get readerPaperImageColor =>
+      _prefs.getInt(_paperImageColorKey) ?? 0xFFF3DDB3;
+
+  Future<void> setReaderPaperImageColor(int value) async {
+    await _prefs.setInt(_paperImageColorKey, value);
   }
 
   Future<void> setTextColor(int value) async {

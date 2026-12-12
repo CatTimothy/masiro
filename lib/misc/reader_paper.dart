@@ -12,6 +12,48 @@ import 'package:path_provider/path_provider.dart';
 
 /// 让用户选一张背景图，并拷贝到应用目录（返回副本路径）。
 /// 读取图片整体亮度（0 全黑 ~ 1 全白）。
+/// 图片平均色 + 平均亮度（用极小的缩略图算，几十毫秒）。
+Future<({double luminance, Color color})> paperImageStats(String path) async {
+  try {
+    final bytes = await File(path).readAsBytes();
+    final codec = await ui.instantiateImageCodec(bytes, targetWidth: 32);
+    final frame = await codec.getNextFrame();
+    final data = await frame.image.toByteData(
+      format: ui.ImageByteFormat.rawRgba,
+    );
+    frame.image.dispose();
+    codec.dispose();
+    if (data == null) {
+      return (luminance: 0.5, color: const Color(0xFFF3DDB3));
+    }
+    final pixels = data.buffer.asUint8List();
+    var sum = 0.0;
+    var r = 0.0;
+    var g = 0.0;
+    var b = 0.0;
+    var count = 0;
+    for (var i = 0; i + 3 < pixels.length; i += 4) {
+      r += pixels[i];
+      g += pixels[i + 1];
+      b += pixels[i + 2];
+      sum += 0.2126 * pixels[i] +
+          0.7152 * pixels[i + 1] +
+          0.0722 * pixels[i + 2];
+      count++;
+    }
+    if (count == 0) {
+      return (luminance: 0.5, color: const Color(0xFFF3DDB3));
+    }
+    return (
+      luminance: sum / count / 255,
+      color: Color.fromARGB(255, (r / count).round(), (g / count).round(),
+          (b / count).round()),
+    );
+  } catch (_) {
+    return (luminance: 0.5, color: const Color(0xFFF3DDB3));
+  }
+}
+
 Future<double> paperImageLuminance(String path) async {
   try {
     final bytes = await File(path).readAsBytes();
@@ -175,6 +217,9 @@ class ReaderPaper {
   /// 自定义图片整体是否偏暗（用来决定文字用浅色还是深色）。
   final bool imageIsDark;
 
+  /// 自定义图片的平均色：图片还没解码出来时先铺这个颜色，避免闪出纸色。
+  final Color imageColor;
+
   const ReaderPaper({
     this.mode = ReaderPaperMode.theme,
     this.color = const Color(0xFFF3DDB3),
@@ -188,6 +233,7 @@ class ReaderPaper {
     this.blurSigma = 0,
     this.grayscale = 0,
     this.imageIsDark = false,
+    this.imageColor = const Color(0xFFF3DDB3),
   });
 
   bool get hasBackground => mode != ReaderPaperMode.theme;
@@ -225,7 +271,7 @@ class ReaderPaper {
         final builtinPaper = builtinPaperById(builtin) ?? builtinPapers.first;
         return dark ? const Color(0xFF1E1E1E) : builtinPaper.baseColor;
       case ReaderPaperMode.image:
-        return dark ? const Color(0xFF1E1E1E) : const Color(0xFFF3DDB3);
+        return dark ? const Color(0xFF1E1E1E) : imageColor;
     }
   }
 
@@ -245,7 +291,7 @@ class ReaderPaper {
         final builtinPaper = builtinPaperById(builtin) ?? builtinPapers.first;
         return isDark ? const Color(0xFF1E1E1E) : builtinPaper.baseColor;
       case ReaderPaperMode.image:
-        return isDark ? const Color(0xFF1E1E1E) : const Color(0xFFF3DDB3);
+        return isDark ? const Color(0xFF1E1E1E) : imageColor;
     }
   }
 
@@ -286,6 +332,7 @@ class ReaderPaper {
     double? blurSigma,
     double? grayscale,
     bool? imageIsDark,
+    Color? imageColor,
   }) {
     return ReaderPaper(
       mode: mode ?? this.mode,
@@ -300,6 +347,7 @@ class ReaderPaper {
       blurSigma: blurSigma ?? this.blurSigma,
       grayscale: grayscale ?? this.grayscale,
       imageIsDark: imageIsDark ?? this.imageIsDark,
+      imageColor: imageColor ?? this.imageColor,
     );
   }
 
@@ -319,6 +367,7 @@ class ReaderPaper {
       blurSigma: prefs.readerPaperBlur,
       grayscale: prefs.readerPaperGrayscale,
       imageIsDark: prefs.readerPaperImageDark,
+      imageColor: Color(prefs.readerPaperImageColor),
     );
   }
 
@@ -335,6 +384,7 @@ class ReaderPaper {
     await prefs.setReaderPaperBlur(blurSigma);
     await prefs.setReaderPaperGrayscale(grayscale);
     await prefs.setReaderPaperImageDark(imageIsDark);
+    await prefs.setReaderPaperImageColor(colorToArgb32(imageColor));
     await prefs.setTextAutoColor(autoTextColor);
     await prefs.setTextColor(colorToArgb32(textColor));
   }

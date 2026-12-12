@@ -127,12 +127,13 @@ class _ReaderPaperSettingsState extends State<ReaderPaperSettings> {
               onPressed: () async {
                 final path = await pickPaperImage();
                 if (path != null) {
-                  final lum = await paperImageLuminance(path);
+                  final stats = await paperImageStats(path);
                   _update(
                     _paper.copyWith(
                       mode: ReaderPaperMode.image,
                       imagePath: path,
-                      imageIsDark: lum < 0.45,
+                      imageIsDark: stats.luminance < 0.45,
+                      imageColor: stats.color,
                     ),
                   );
                 }
