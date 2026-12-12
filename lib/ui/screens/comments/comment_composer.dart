@@ -586,7 +586,12 @@ class _CommentEditorDialogState extends State<_CommentEditorDialog> {
       title: Text(
         replyTo == null ? localizations.comment : localizations.reply,
       ),
-      content: SizedBox(
+      // 弹窗内容屏蔽键盘 insets：弹窗本身仍会避让键盘，
+      // 但内容不会随每一帧 insets 重新布局（收起键盘那一下的卡顿）。
+      content: MediaQuery.removeViewInsets(
+        context: context,
+        removeBottom: true,
+        child: SizedBox(
         width: 520,
         child: SingleChildScrollView(
           child: Column(
@@ -713,6 +718,7 @@ class _CommentEditorDialogState extends State<_CommentEditorDialog> {
                 ),
             ],
           ),
+        ),
         ),
       ),
       actions: [
