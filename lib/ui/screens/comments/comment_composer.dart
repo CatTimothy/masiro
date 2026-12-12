@@ -60,7 +60,8 @@ class _CommentEditorDialogState extends State<_CommentEditorDialog> {
   /// 诊断：上次记录的键盘高度，用于观察收起键盘时的变化。
   double _lastKeyboardInset = 0;
   var _error = '';
-  var _showPreview = true;
+  /// 默认不渲染预览：HtmlWidget 的重排是键盘动画里 300ms 卡顿的来源。
+  var _showPreview = false;
 
   /// 评论里 @ 的 uid（提交时要带 `at`，否则站点 PHP 会 500）。
   final Set<int> _atUserIds = {};
@@ -655,7 +656,12 @@ class _CommentEditorDialogState extends State<_CommentEditorDialog> {
                   IconButton(
                     tooltip: localizations.commentPreview,
                     onPressed: () =>
-                        setState(() => _showPreview = !_showPreview),
+                        setState(() {
+                          _showPreview = !_showPreview;
+                          if (_showPreview) {
+                            _inputFocus.unfocus();
+                          }
+                        }),
                     icon: Icon(
                       _showPreview
                           ? Icons.edit_note_rounded
