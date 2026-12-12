@@ -95,6 +95,13 @@ jobs:
           # app_icon 是「应用图标」，icon_default 才是桌面图标：
           # 桌面图标要把透明边角填成绿色（否则会被当成留白，看起来比正式版小）。
           cp assets/icon/debug_icon.png ohos/AppScope/resources/base/media/app_icon.png
+          # 安装包里还有两处图标/启动占位图，也要换成测试图标
+          cp assets/icon/debug_icon_default.png \
+            ohos/AppScope/resources/base/media/icon.png
+          cp assets/icon/debug_icon_default.png \
+            ohos/entry/src/main/resources/base/media/icon.png
+          cp assets/icon/debug_icon_default.png \
+            ohos/entry/src/main/resources/base/media/startup_placeholder.png
           cp assets/icon/debug_icon_default.png \
             ohos/AppScope/resources/base/media/icon_default.png
           cp assets/icon/debug_icon_default.png \
