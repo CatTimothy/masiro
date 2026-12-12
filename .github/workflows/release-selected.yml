@@ -1,4 +1,4 @@
-name: 打 Tag 并构建正式包（不发布）
+name: Release · 打 Tag 并选平台构建（不发布）
 
 # 手动触发：选择要构建的平台（安卓 / 鸿蒙 / Windows，可多选）。
 # 会在当前提交上创建/移动 tag，构建产物只作为 artifact 上传，不创建 GitHub Release。
