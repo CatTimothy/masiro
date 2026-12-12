@@ -119,6 +119,10 @@
 | :---: | :---: |
 | <img src="docs/screenshots/09-detail-portrait.jpg" width="260"> | <img src="docs/screenshots/10-detail-landscape.jpg" width="520"> |
 
+| 评论区 |
+| :---: |
+| <img src="docs/screenshots/10-comments-portrait.jpg" width="260"> |
+
 | 阅读页（竖屏） | 阅读页（横屏） |
 | :---: | :---: |
 | <img src="docs/screenshots/11-reader-portrait.jpg" width="260"> | <img src="docs/screenshots/12-reader-landscape.jpg" width="520"> |
