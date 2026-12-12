@@ -98,7 +98,13 @@ GoRouter buildRouter({required String initialLocation}) => GoRouter(
           opaque: true,
           transitionDuration: Duration.zero,
           reverseTransitionDuration: Duration.zero,
-          child: ReaderScreen(novelId: novelId, chapterId: chapterId),
+          // 屏蔽键盘 insets：阅读页布局与键盘无关（搜索面板自建路由处理），
+          // 否则 Scaffold 会随每一帧 insets 变化重建（收起键盘那一下卡顿）。
+          child: MediaQuery.removeViewInsets(
+            context: context,
+            removeBottom: true,
+            child: ReaderScreen(novelId: novelId, chapterId: chapterId),
+          ),
           transitionsBuilder: (context, animation, secondary, child) => child,
         );
       },
@@ -204,7 +210,12 @@ GoRouter buildRouter({required String initialLocation}) => GoRouter(
         final params = state.extra as Map;
         final chapterId = params['chapterId'];
         final novelId = params['novelId'];
-        return CommentsScreen(novelId: novelId, chapterId: chapterId);
+        // 同上：键盘 insets 只影响输入弹窗，不该让整页评论列表重建。
+        return MediaQuery.removeViewInsets(
+          context: context,
+          removeBottom: true,
+          child: CommentsScreen(novelId: novelId, chapterId: chapterId),
+        );
       },
     ),
     if (isMobilePhone) ...[
