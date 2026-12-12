@@ -4,6 +4,7 @@ import 'dart:ui' as ui;
 
 import 'package:easy_refresh/easy_refresh.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
@@ -129,9 +130,9 @@ class _ReaderScreenState extends State<ReaderScreen>
           return;
         }
         final pixels = data.buffer.asUint8List();
-        var r = 0;
-        var g = 0;
-        var b = 0;
+        var r = 0.0;
+        var g = 0.0;
+        var b = 0.0;
         var n = 0;
         for (var i = 0; i + 3 < pixels.length; i += 4) {
           r += pixels[i];
@@ -142,7 +143,8 @@ class _ReaderScreenState extends State<ReaderScreen>
         if (n == 0) {
           return;
         }
-        String hex(int v) => v.toRadixString(16).padLeft(2, '0');
+        String hex(num v) =>
+            v.round().toRadixString(16).padLeft(2, '0');
         getIt<Logger>().i(
           'reader-probe-frame: #$_probeFrames '
           'avg=${hex(r ~/ n)}${hex(g ~/ n)}${hex(b ~/ n)} '
