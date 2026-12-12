@@ -56,9 +56,14 @@ class _CacheCleanScreenState extends State<CacheCleanScreen> {
     // 数据库只统计 isar 文件。鸿蒙/桌面上 isar 不一定直接在支持目录根下，
     // 所以递归找（日志在 files/logs，不会被算进来）。
     var dbSize = 0;
-    if (await support.exists()) {
+    // isar 在不同平台可能落在支持目录或文档目录，两个都扫。
+    final documents = await getApplicationDocumentsDirectory();
+    for (final root in [support, documents]) {
+      if (!await root.exists()) {
+        continue;
+      }
       await for (final entity
-          in support.list(recursive: true, followLinks: false)) {
+          in root.list(recursive: true, followLinks: false)) {
         if (entity is File && entity.path.endsWith('.isar')) {
           try {
             dbSize += await entity.length();
