@@ -53,14 +53,18 @@ class _CacheCleanScreenState extends State<CacheCleanScreen> {
   Future<void> _measure() async {
     final support = await _support();
     final temp = await _temp();
-    // 数据库只统计 isar 文件（日志在 files/logs，属于「数据」，不该算进来）
+    // 数据库只统计 isar 文件。鸿蒙/桌面上 isar 不一定直接在支持目录根下，
+    // 所以递归找（日志在 files/logs，不会被算进来）。
     var dbSize = 0;
-    await for (final entity in support.list(followLinks: false)) {
-      if (entity is File && entity.path.endsWith('.isar')) {
-        try {
-          dbSize += await entity.length();
-        } catch (_) {
-          // 忽略读取失败
+    if (await support.exists()) {
+      await for (final entity
+          in support.list(recursive: true, followLinks: false)) {
+        if (entity is File && entity.path.endsWith('.isar')) {
+          try {
+            dbSize += await entity.length();
+          } catch (_) {
+            // 忽略读取失败
+          }
         }
       }
     }
