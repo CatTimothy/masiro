@@ -83,6 +83,12 @@ jobs:
             android/app/src/main/res/values/colors.xml
           grep -n "ic_launcher_background" android/app/src/main/res/values/colors.xml
 
+      - name: 调试包内置图标（flutter_assets 里的 icon.png）
+        if: inputs.enable_debug_tools != false
+        run: |
+          # 设置页/关于页等处读的是 assets/icon/icon.png，测试包也换成绿色图标
+          cp assets/icon/debug_icon.png assets/icon/icon.png
+
       - name: Build APK
         env:
           EXTRA_DEFINE: ${{ inputs.extra_define }}
