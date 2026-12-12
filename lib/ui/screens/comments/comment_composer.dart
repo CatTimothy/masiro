@@ -5,6 +5,7 @@ import 'package:logger/logger.dart';
 import 'package:masiro/data/repository/masiro_repository.dart';
 import 'package:masiro/data/repository/model/comment.dart';
 import 'package:masiro/di/get_it.dart';
+import 'package:masiro/misc/build_profiler.dart';
 import 'package:masiro/misc/context.dart';
 import 'package:masiro/misc/debug_tools.dart';
 import 'package:masiro/misc/toast.dart';
@@ -632,7 +633,9 @@ class _CommentEditorDialogState extends State<_CommentEditorDialog> {
                 ),
                 const SizedBox(height: 8),
               ],
-              Wrap(
+              TimedBuild(
+                name: 'dialog.toolbar',
+                builder: (context) => Wrap(
                 spacing: 4,
                 children: [
                   IconButton(
@@ -686,8 +689,11 @@ class _CommentEditorDialogState extends State<_CommentEditorDialog> {
                     ),
                   ),
                 ],
+                ),
               ),
-              TextField(
+              TimedBuild(
+                name: 'dialog.input',
+                builder: (context) => TextField(
                 controller: widget.controller,
                 focusNode: _inputFocus,
                 autofocus: true,
@@ -700,13 +706,16 @@ class _CommentEditorDialogState extends State<_CommentEditorDialog> {
                   border: const OutlineInputBorder(),
                   errorText: _error.isEmpty ? null : _error,
                 ),
+                ),
               ),
               // 键盘弹出时先不渲染预览：HTML 预览在键盘动画里会反复重排，
               // 安卓上表现为收起键盘时卡一下。
               // 键盘/输入框聚焦期间不渲染预览：HTML 预览重排是那 300ms 卡顿的来源；
               // 失焦（收起键盘并点别处）后再显示预览。
               if (_showPreview && !_inputFocus.hasFocus)
-                MediaQuery.removeViewInsets(
+                TimedBuild(
+                  name: 'dialog.preview',
+                  builder: (context) => MediaQuery.removeViewInsets(
                   context: context,
                   removeBottom: true,
                   child: RepaintBoundary(
@@ -727,6 +736,7 @@ class _CommentEditorDialogState extends State<_CommentEditorDialog> {
                       ),
                     ),
                   ),
+                ),
                 ),
             ],
           ),
