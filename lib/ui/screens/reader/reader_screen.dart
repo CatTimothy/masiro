@@ -1251,37 +1251,138 @@ class _ReaderScreenState extends State<ReaderScreen>
   }
 
   /// 文内搜索：在当前章节正文里找关键词，点结果跳到对应位置。
+  ///
+  /// 保持和以前（入口在悬浮按钮时）完全一致的写法：用页面自身的 context 打开、
+  /// 局部 State + StatefulBuilder、不额外做 MediaQuery 处理。
   Future<void> _openChapterSearch(
     BuildContext context,
     ReaderScreenLoadedState state, {
     String? query,
   }) async {
     final content = state.chapterDetail.content;
-    final rootContext =
-        Navigator.of(context, rootNavigator: true).overlay?.context ?? context;
-    final hit = await showModalBottomSheet<
+    final hits = await showModalBottomSheet<
         ({int elementIndex, int charIndex, String snippet})>(
-      context: rootContext,
+      context: context,
       isScrollControlled: true,
-      builder: (sheetContext) => ChapterSearchSheet(
-        content: content,
-        initialQuery: query,
-      ),
+      builder: (sheetContext) {
+        final controller = TextEditingController(text: query ?? '');
+        var results = <({int elementIndex, int charIndex, String snippet})>[];
+        return StatefulBuilder(
+          builder: (context, setSheetState) {
+            void search(String raw) {
+              final keyword = raw.trim();
+              final next = <({int elementIndex, int charIndex, String snippet})>[];
+              if (keyword.isNotEmpty) {
+                final lower = keyword.toLowerCase();
+                for (var i = 0; i < content.elements.length; i++) {
+                  final element = content.elements[i];
+                  if (element is! TextContent) {
+                    continue;
+                  }
+                  final text = element.text;
+                  final haystack = text.toLowerCase();
+                  var from = 0;
+                  while (next.length < 200) {
+                    final index = haystack.indexOf(lower, from);
+                    if (index < 0) {
+                      break;
+                    }
+                    final startIndex = (index - 12).clamp(0, text.length);
+                    final endIndex =
+                        (index + keyword.length + 12).clamp(0, text.length);
+                    next.add((
+                      elementIndex: i,
+                      charIndex: index,
+                      snippet: text
+                          .substring(startIndex, endIndex)
+                          .replaceAll('\n', ' '),
+                    ));
+                    from = index + keyword.length;
+                  }
+                }
+              }
+              setSheetState(() => results = next);
+            }
+
+            if (query != null && query.isNotEmpty && results.isEmpty) {
+              WidgetsBinding.instance.addPostFrameCallback((_) {
+                if (controller.text.isNotEmpty) {
+                  search(controller.text);
+                }
+              });
+            }
+
+            return Padding(
+              padding: EdgeInsets.only(
+                bottom: MediaQuery.viewInsetsOf(context).bottom,
+              ),
+              child: SizedBox(
+                height: MediaQuery.sizeOf(context).height * 0.6,
+                child: Column(
+                  children: [
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+                      child: TextField(
+                        controller: controller,
+                        autofocus: true,
+                        decoration: const InputDecoration(
+                          prefixIcon: Icon(Icons.search_rounded),
+                          hintText: '文内搜索',
+                          border: OutlineInputBorder(),
+                          isDense: true,
+                        ),
+                        onChanged: search,
+                      ),
+                    ),
+                    Expanded(
+                      child: results.isEmpty
+                          ? Center(
+                              child: Text(
+                                controller.text.isEmpty
+                                    ? '输入关键词搜索本章'
+                                    : '没有找到匹配内容',
+                              ),
+                            )
+                          : ListView.separated(
+                              itemCount: results.length,
+                              separatorBuilder: (_, __) =>
+                                  const Divider(height: 1),
+                              itemBuilder: (context, index) {
+                                final hit = results[index];
+                                return ListTile(
+                                  dense: true,
+                                  title: Text(
+                                    hit.snippet,
+                                    maxLines: 2,
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                  onTap: () =>
+                                      Navigator.of(sheetContext).pop(hit),
+                                );
+                              },
+                            ),
+                    ),
+                  ],
+                ),
+              ),
+            );
+          },
+        );
+      },
     );
-    if (hit == null || !context.mounted) {
+    if (hits == null || !context.mounted) {
       return;
     }
     _jumpToReadPosition(
       context,
       ReadPosition(
-        elementIndex: hit.elementIndex,
+        elementIndex: hits.elementIndex,
         elementTopOffset: 0,
-        elementCharacterIndex: hit.charIndex,
-        articleCharacterIndex: hit.charIndex,
+        elementCharacterIndex: hits.charIndex,
+        articleCharacterIndex: hits.charIndex,
       ),
     );
   }
-
 
   /// 跳到指定位置（重新对齐当前阅读模式）。
   void _jumpToReadPosition(BuildContext context, ReadPosition position) {
@@ -1821,144 +1922,6 @@ class _ReaderSettingsPanelState extends State<_ReaderSettingsPanel> {
 /// 单独做成 StatefulWidget：TextEditingController 与结果列表在面板生命周期内
 /// 只创建一次。之前写在 showModalBottomSheet 的 builder 里，键盘弹出/收起
 /// 触发重建时会把 controller 重建，导致输入的文字和结果被清空、收起也很卡。
-class ChapterSearchSheet extends StatefulWidget {
-  final ChapterContent content;
-
-  /// 预填关键词（从选中文字的菜单进入时使用）。
-  final String? initialQuery;
-
-  const ChapterSearchSheet({
-    super.key,
-    required this.content,
-    this.initialQuery,
-  });
-
-  @override
-  State<ChapterSearchSheet> createState() => _ChapterSearchSheetState();
-}
-
-class _ChapterSearchSheetState extends State<ChapterSearchSheet> {
-  final TextEditingController _controller = TextEditingController();
-
-  @override
-  void initState() {
-    super.initState();
-    final initial = widget.initialQuery;
-    if (initial != null && initial.isNotEmpty) {
-      _controller.text = initial;
-      WidgetsBinding.instance.addPostFrameCallback((_) => _search(initial));
-    }
-  }
-
-  /// 诊断：上次的键盘高度
-  double _lastInset = 0;
-  var _results = <({int elementIndex, int charIndex, String snippet})>[];
-
-  @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
-  }
-
-  void _search(String raw) {
-    final keyword = raw.trim();
-    final next = <({int elementIndex, int charIndex, String snippet})>[];
-    if (keyword.isNotEmpty) {
-      final lower = keyword.toLowerCase();
-      final elements = widget.content.elements;
-      for (var i = 0; i < elements.length; i++) {
-        final element = elements[i];
-        if (element is! TextContent) {
-          continue;
-        }
-        final text = element.text;
-        final haystack = text.toLowerCase();
-        var from = 0;
-        while (next.length < 200) {
-          final index = haystack.indexOf(lower, from);
-          if (index < 0) {
-            break;
-          }
-          final start = (index - 12).clamp(0, text.length);
-          final end = (index + keyword.length + 12).clamp(0, text.length);
-          final hit = (
-            elementIndex: i,
-            charIndex: index,
-            snippet: text.substring(start, end).replaceAll('\n', ' '),
-          );
-          next.add(hit);
-          from = index + keyword.length;
-        }
-      }
-    }
-    setState(() => _results = next);
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final viewInsets = MediaQuery.viewInsetsOf(context).bottom;
-    if ((viewInsets - _lastInset).abs() > 1) {
-      getIt<Logger>().i(
-        'search-keyboard: inset=${viewInsets.toStringAsFixed(1)} '
-        'prev=${_lastInset.toStringAsFixed(1)} results=${_results.length}',
-      );
-      _lastInset = viewInsets;
-    }
-    // 恢复成底部弹窗样式（之前的样子）
-    return Padding(
-      padding: EdgeInsets.only(bottom: viewInsets),
-      child: SizedBox(
-        height: MediaQuery.sizeOf(context).height * 0.6,
-        child: Column(
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
-              child: TextField(
-                controller: _controller,
-                autofocus: true,
-                textInputAction: TextInputAction.search,
-                onChanged: _search,
-                onSubmitted: _search,
-                decoration: const InputDecoration(
-                  prefixIcon: Icon(Icons.search_rounded),
-                  hintText: '文内搜索',
-                  border: OutlineInputBorder(),
-                  isDense: true,
-                ),
-              ),
-            ),
-            Expanded(
-              child: _results.isEmpty
-                  ? Center(
-                      child: Text(
-                        _controller.text.isEmpty ? '输入关键词搜索本章' : '没有找到匹配内容',
-                      ),
-                    )
-                  : ListView.separated(
-                      itemCount: _results.length,
-                      separatorBuilder: (_, __) => const Divider(height: 1),
-                      itemBuilder: (context, index) {
-                        final hit = _results[index];
-                        return ListTile(
-                          dense: true,
-                          title: Text(
-                            hit.snippet,
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                          onTap: () => Navigator.of(context).pop(hit),
-                        );
-                      },
-                    ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-
 /// 让「可选中文字」与「点击正文切换顶栏/底栏」共存：
 /// - 点空白（未选中文字）：交给 onTap 切换 HUD；
 /// - 有选中文字时点击：先清掉选中，不切换 HUD。
