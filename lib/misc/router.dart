@@ -1,5 +1,3 @@
-import 'dart:io';
-
 import 'package:flutter/material.dart';
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:go_router/go_router.dart';
@@ -7,7 +5,6 @@ import 'package:masiro/data/repository/model/novel_filter.dart';
 import 'package:masiro/misc/auth_expired.dart';
 import 'package:masiro/misc/cookie.dart';
 import 'package:masiro/misc/platform.dart';
-import 'package:masiro/misc/reader_paper.dart';
 import 'package:masiro/ui/screens/about/about_screen.dart';
 import 'package:masiro/ui/screens/comments/comments_screen.dart';
 import 'package:masiro/ui/screens/error/error_screen.dart';
@@ -98,16 +95,10 @@ GoRouter buildRouter({required String initialLocation}) => GoRouter(
         final chapterId = params['chapterId']!;
         return CustomTransitionPage<void>(
           key: state.pageKey,
-          // 不铺任何兜底色：先把纸张背景图解码好，再一次性显示阅读页，
-          // 这样从详情页到阅读页之间看不到中间色。
-          opaque: false,
+          opaque: true,
           transitionDuration: Duration.zero,
           reverseTransitionDuration: Duration.zero,
-          barrierColor: null,
-          child: _ReaderEntry(
-            novelId: novelId,
-            chapterId: chapterId,
-          ),
+          child: ReaderScreen(novelId: novelId, chapterId: chapterId),
           transitionsBuilder: (context, animation, secondary, child) => child,
         );
       },
@@ -283,84 +274,3 @@ final _searchScreenRoute = GoRoute(
     );
   },
 );
-
-
-/// 阅读页入口：先显示纸张色，下一帧再挂载真正的阅读页，
-/// 避免安卓首帧构建耗时导致露出上一页的米白底色。
-class _ReaderEntry extends StatefulWidget {
-  final int novelId;
-  final int chapterId;
-
-  const _ReaderEntry({required this.novelId, required this.chapterId});
-
-  @override
-  State<_ReaderEntry> createState() => _ReaderEntryState();
-}
-
-class _ReaderEntryState extends State<_ReaderEntry> {
-  var _ready = false;
-
-  @override
-  void initState() {
-    super.initState();
-    _prepare();
-  }
-
-  Future<void> _prepare() async {
-    // 先抓住 context，避免跨 await 使用 BuildContext
-    final precacheContext = context;
-    final paper = ReaderPaper.load();
-    final ImageProvider<Object>? provider;
-    if (paper.mode == ReaderPaperMode.image && paper.imagePath != null) {
-      // 顺便把平均色/亮度存下来（取消选中、状态栏等也用它）
-      // 与 ReaderBackground 使用相同的解码宽度，否则预加载的是另一份图，
-      // 进页第一帧仍然会露出底色。
-      final media = MediaQuery.of(precacheContext);
-      final decodeWidth =
-          (media.size.width * media.devicePixelRatio).round().clamp(480, 2400);
-      provider = ResizeImage(
-        FileImage(File(paper.imagePath!)),
-        width: decodeWidth,
-      );
-      final stats = await paperImageStats(paper.imagePath!);
-      await paper
-          .copyWith(imageColor: stats.color, imageIsDark: stats.luminance < 0.45)
-          .save();
-    } else if (paper.mode == ReaderPaperMode.builtin) {
-      final builtin = builtinPaperById(paper.builtin) ?? builtinPapers.first;
-      final media = MediaQuery.of(precacheContext);
-      final decodeWidth =
-          (media.size.width * media.devicePixelRatio).round().clamp(480, 2400);
-      provider = ResizeImage(
-        AssetImage(builtin.cover),
-        width: decodeWidth,
-      );
-    } else {
-      provider = null;
-    }
-    if (provider != null) {
-      // 关键：等背景图真正解码完成再挂载阅读页，首帧就是纸/图本身
-      if (!mounted) {
-        return;
-      }
-      // ignore: use_build_context_synchronously
-      await precacheImage(provider, precacheContext)
-          .catchError((Object _) {});
-    }
-    if (!mounted) {
-      return;
-    }
-    setState(() => _ready = true);
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    if (!_ready) {
-      return const SizedBox.expand();
-    }
-    return ReaderScreen(
-      novelId: widget.novelId,
-      chapterId: widget.chapterId,
-    );
-  }
-}

@@ -1,3 +1,5 @@
+import 'dart:io';
+import 'package:masiro/misc/reader_paper.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
@@ -18,6 +20,43 @@ import 'package:masiro/misc/tray_icon.dart';
 import 'package:masiro/ui/widgets/auth_expired_dialog.dart';
 import 'package:tray_manager/tray_manager.dart';
 import 'package:window_manager/window_manager.dart';
+
+/// 启动后把阅读纸张背景图预热到 Flutter 图片缓存里：
+/// 这样真正进阅读页时第一帧就能画出纸/图，不会露出底色。
+bool _paperWarmed = false;
+
+void _warmReaderPaper(BuildContext context) {
+  if (_paperWarmed) {
+    return;
+  }
+  _paperWarmed = true;
+  WidgetsBinding.instance.addPostFrameCallback((_) async {
+    final paper = ReaderPaper.load();
+    if (!context.mounted) {
+      return;
+    }
+    final media = MediaQuery.of(context);
+    final width =
+        (media.size.width * media.devicePixelRatio).round().clamp(480, 2400);
+    final ImageProvider<Object>? provider;
+    switch (paper.mode) {
+      case ReaderPaperMode.builtin:
+        final builtin = builtinPaperById(paper.builtin) ?? builtinPapers.first;
+        provider = ResizeImage(AssetImage(builtin.cover), width: width);
+      case ReaderPaperMode.image:
+        final path = paper.imagePath;
+        provider = path == null
+            ? null
+            : ResizeImage(FileImage(File(path)), width: width);
+      case ReaderPaperMode.theme:
+      case ReaderPaperMode.color:
+        provider = null;
+    }
+    if (provider != null) {
+      await precacheImage(provider, context).catchError((Object _) {});
+    }
+  });
+}
 
 /// 调试用：记录超过 32ms 的慢帧（build/raster 分别多久），
 /// 用于定位「收起键盘最后一帧卡 300ms」这类问题。
@@ -146,6 +185,7 @@ class _AppState extends State<App> with WindowListener, TrayListener {
                 systemNavigationBarIconBrightness:
                     isDark ? Brightness.light : Brightness.dark,
               );
+              _warmReaderPaper(context);
               return AnnotatedRegion<SystemUiOverlayStyle>(
                 value: overlay,
                 child: AuthExpiredWatcher(
