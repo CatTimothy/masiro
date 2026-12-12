@@ -326,6 +326,10 @@ class _ReaderEntryState extends State<_ReaderEntry> {
     }
     if (provider != null) {
       // 关键：等背景图真正解码完成再挂载阅读页，首帧就是纸/图本身
+      if (!mounted) {
+        return;
+      }
+      // ignore: use_build_context_synchronously
       await precacheImage(provider, precacheContext)
           .catchError((Object _) {});
     }
