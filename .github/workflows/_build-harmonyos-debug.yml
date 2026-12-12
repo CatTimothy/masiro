@@ -100,8 +100,8 @@ jobs:
             ohos/AppScope/resources/base/media/icon.png
           cp assets/icon/debug_icon_default.png \
             ohos/entry/src/main/resources/base/media/icon.png
-          # 启动占位图保持透明圆角（不要填满绿色）
-          cp assets/icon/debug_icon.png \
+          # 启动占位图：336×336 透明圆角（与正式版同尺寸，不填色）
+          cp assets/icon/debug_icon_round_336.png \
             ohos/entry/src/main/resources/base/media/startup_placeholder.png
           cp assets/icon/debug_icon_default.png \
             ohos/AppScope/resources/base/media/icon_default.png
