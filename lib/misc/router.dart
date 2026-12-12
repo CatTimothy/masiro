@@ -307,6 +307,8 @@ class _ReaderEntryState extends State<_ReaderEntry> {
   }
 
   Future<void> _prepare() async {
+    // 先抓住 context，避免跨 await 使用 BuildContext
+    final precacheContext = context;
     final paper = ReaderPaper.load();
     final ImageProvider<Object>? provider;
     if (paper.mode == ReaderPaperMode.image && paper.imagePath != null) {
@@ -324,7 +326,8 @@ class _ReaderEntryState extends State<_ReaderEntry> {
     }
     if (provider != null) {
       // 关键：等背景图真正解码完成再挂载阅读页，首帧就是纸/图本身
-      await precacheImage(provider, context).catchError((Object _) {});
+      await precacheImage(provider, precacheContext)
+          .catchError((Object _) {});
     }
     if (!mounted) {
       return;
