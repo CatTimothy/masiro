@@ -1259,13 +1259,13 @@ class _ReaderScreenState extends State<ReaderScreen>
     final content = state.chapterDetail.content;
     final rootContext =
         Navigator.of(context, rootNavigator: true).overlay?.context ?? context;
-    final hit = await showModalBottomSheet<
+    final hit = await Navigator.of(rootContext).push<
         ({int elementIndex, int charIndex, String snippet})>(
-      context: rootContext,
-      isScrollControlled: true,
-      builder: (sheetContext) => ChapterSearchSheet(
-        content: content,
-        initialQuery: query,
+      MaterialPageRoute(
+        builder: (pageContext) => ChapterSearchSheet(
+          content: content,
+          initialQuery: query,
+        ),
       ),
     );
     if (hit == null || !context.mounted) {
@@ -1904,56 +1904,70 @@ class _ChapterSearchSheetState extends State<ChapterSearchSheet> {
       );
       _lastInset = viewInsets;
     }
-    // 恢复成底部弹窗样式（之前的样子）
-    return Padding(
-      padding: EdgeInsets.only(bottom: viewInsets),
-      child: SizedBox(
-        height: MediaQuery.sizeOf(context).height * 0.6,
-        child: Column(
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
-              child: TextField(
-                controller: _controller,
-                autofocus: true,
-                textInputAction: TextInputAction.search,
-                onChanged: _search,
-                onSubmitted: _search,
-                decoration: const InputDecoration(
-                  prefixIcon: Icon(Icons.search_rounded),
-                  hintText: '文内搜索',
-                  border: OutlineInputBorder(),
-                  isDense: true,
-                ),
+    // 与首页/收藏的搜索一致：整页 + AppBar 里的输入框，
+    // 不自己处理 viewInsets、不做弹窗高度动画。
+    return Scaffold(
+      appBar: AppBar(
+        leading: IconButton(
+          icon: const Icon(Icons.arrow_back_rounded),
+          onPressed: () => Navigator.of(context).pop(),
+        ),
+        titleSpacing: 0,
+        title: Padding(
+          padding: const EdgeInsets.fromLTRB(4, 8, 12, 8),
+          child: Material(
+            color: Theme.of(context).colorScheme.surfaceContainerHigh,
+            borderRadius: BorderRadius.circular(28),
+            clipBehavior: Clip.antiAlias,
+            child: SizedBox(
+              height: 48,
+              child: Row(
+                children: [
+                  const SizedBox(width: 16),
+                  const Icon(Icons.search),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: TextField(
+                      controller: _controller,
+                      autofocus: true,
+                      textInputAction: TextInputAction.search,
+                      onChanged: _search,
+                      onSubmitted: _search,
+                      decoration: const InputDecoration(
+                        hintText: '文内搜索',
+                        border: InputBorder.none,
+                        isDense: true,
+                      ),
+                    ),
+                  ),
+                ],
               ),
             ),
-            Expanded(
-              child: _results.isEmpty
-                  ? Center(
-                      child: Text(
-                        _controller.text.isEmpty ? '输入关键词搜索本章' : '没有找到匹配内容',
-                      ),
-                    )
-                  : ListView.separated(
-                      itemCount: _results.length,
-                      separatorBuilder: (_, __) => const Divider(height: 1),
-                      itemBuilder: (context, index) {
-                        final hit = _results[index];
-                        return ListTile(
-                          dense: true,
-                          title: Text(
-                            hit.snippet,
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                          onTap: () => Navigator.of(context).pop(hit),
-                        );
-                      },
-                    ),
-            ),
-          ],
+          ),
         ),
       ),
+      body: _results.isEmpty
+          ? Center(
+              child: Text(
+                _controller.text.isEmpty ? '输入关键词搜索本章' : '没有找到匹配内容',
+              ),
+            )
+          : ListView.separated(
+              itemCount: _results.length,
+              separatorBuilder: (_, __) => const Divider(height: 1),
+              itemBuilder: (context, index) {
+                final hit = _results[index];
+                return ListTile(
+                  dense: true,
+                  title: Text(
+                    hit.snippet,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  onTap: () => Navigator.of(context).pop(hit),
+                );
+              },
+            ),
     );
   }
 }
