@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:easy_refresh/easy_refresh.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -34,6 +36,9 @@ class _CommentsScreenState extends State<CommentsScreen> {
   late final EasyRefreshController _easyRefreshController;
 
   int? _targetPage;
+
+  /// Bloc 引用：楼层跳转直接调它，不再依赖「刷新回调」间接传参。
+  CommentsScreenBloc? _bloc;
 
   @override
   void initState() {
@@ -120,6 +125,7 @@ class _CommentsScreenState extends State<CommentsScreen> {
   ) {
     final localizations = context.localizations();
     final bloc = context.read<CommentsScreenBloc>();
+    _bloc = bloc;
     final comments = state.comments;
 
     return EasyRefresh(
@@ -230,9 +236,15 @@ class _CommentsScreenState extends State<CommentsScreen> {
           totalPages: totalPages,
           currentPage: currentPage,
           onPageChanged: (int page) {
-            _targetPage = page;
-            _easyRefreshController.callRefresh();
+            // 之前是设置 _targetPage 再触发下拉刷新去消费它：
+            // 只要刷新控制器不在 idle（比如刚手动下拉过），callRefresh 就会被忽略，
+            // 于是「刷新后再跳楼层」永远不生效。这里直接调用 bloc。
+            _targetPage = null;
             context.pop();
+            final bloc = _bloc;
+            if (bloc != null) {
+              unawaited(bloc.jumpToPage(page));
+            }
           },
         );
       },
