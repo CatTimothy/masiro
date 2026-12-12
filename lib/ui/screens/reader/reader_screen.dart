@@ -80,10 +80,20 @@ class _ReaderScreenState extends State<ReaderScreen>
     final view = WidgetsBinding.instance.platformDispatcher.views.firstOrNull;
     final physical = view?.physicalSize;
     if (physical != null) {
-      if (_lastMetricsSize == physical) {
+      final previous = _lastMetricsSize;
+      _lastMetricsSize = physical;
+      // 只有「横竖方向真的变了」才盖遮罩。
+      // 之前按“尺寸变了”判断，键盘/系统栏变化也会触发，
+      // 于是每收一次键盘都整屏铺一层纸色 → 又卡又闪。
+      if (previous != null) {
+        final wasLandscape = previous.width > previous.height;
+        final isLandscape = physical.width > physical.height;
+        if (wasLandscape == isLandscape) {
+          return;
+        }
+      } else {
         return;
       }
-      _lastMetricsSize = physical;
     }
     setState(() => _rotating = true);
     _rotateTimer?.cancel();
