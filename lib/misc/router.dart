@@ -5,6 +5,7 @@ import 'package:masiro/data/repository/model/novel_filter.dart';
 import 'package:masiro/misc/auth_expired.dart';
 import 'package:masiro/misc/cookie.dart';
 import 'package:masiro/misc/platform.dart';
+import 'package:masiro/misc/reader_paper.dart';
 import 'package:masiro/ui/screens/about/about_screen.dart';
 import 'package:masiro/ui/screens/comments/comments_screen.dart';
 import 'package:masiro/ui/screens/error/error_screen.dart';
@@ -100,11 +101,20 @@ GoRouter buildRouter({required String initialLocation}) => GoRouter(
           reverseTransitionDuration: Duration.zero,
           // 键盘 insets 每帧变化时，路由会重新走 pageBuilder；
           // 这里用 Host 缓存真实页面 widget，避免整页跟着重建。
+          //
+          // 页面最底层直接铺当前纸张背景（图片已预热，首帧就能画），
+          // 这样进入瞬间看到的就是纸/图本身，不会先黑一帧再出图。
           child: _PageHost(
             builder: (context) => MediaQuery.removeViewInsets(
               context: context,
               removeBottom: true,
-              child: ReaderScreen(novelId: novelId, chapterId: chapterId),
+              child: Stack(
+                fit: StackFit.expand,
+                children: [
+                  ReaderBackground(paper: ReaderPaper.load()),
+                  ReaderScreen(novelId: novelId, chapterId: chapterId),
+                ],
+              ),
             ),
           ),
           transitionsBuilder: (context, animation, secondary, child) => child,
