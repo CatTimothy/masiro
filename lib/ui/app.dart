@@ -19,6 +19,7 @@ import 'package:masiro/misc/debug_tools.dart';
 import 'package:masiro/misc/reader_paper.dart';
 import 'package:masiro/misc/tray_icon.dart';
 import 'package:masiro/ui/widgets/auth_expired_dialog.dart';
+import 'package:masiro/ui/widgets/insets_coalescer.dart';
 import 'package:tray_manager/tray_manager.dart';
 import 'package:window_manager/window_manager.dart';
 
@@ -193,7 +194,10 @@ class _AppState extends State<App> with WindowListener, TrayListener {
               return AnnotatedRegion<SystemUiOverlayStyle>(
                 value: overlay,
                 child: AuthExpiredWatcher(
-                  child: FlutterSmartDialog.init()(context, child),
+                  // 合并键盘 insets 的逐帧变化，避免收起键盘时整页重建卡顿
+                  child: InsetsCoalescer(
+                    child: FlutterSmartDialog.init()(context, child),
+                  ),
                 ),
               );
             },
