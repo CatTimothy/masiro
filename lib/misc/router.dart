@@ -285,7 +285,15 @@ final _novelScreenRoute = GoRoute(
   builder: (context, state) {
     final extra = state.extra as Map;
     final novelId = extra['novelId']!;
-    return NovelScreen(novelId: novelId);
+    // 详情页在评论/阅读页之下，键盘 insets 变化不应该让它重新布局
+    // （它上面有封面和一堆富文本，重排一次就是几百毫秒）。
+    return _PageHost(
+      builder: (context) => MediaQuery.removeViewInsets(
+        context: context,
+        removeBottom: true,
+        child: NovelScreen(novelId: novelId),
+      ),
+    );
   },
 );
 
