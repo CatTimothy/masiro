@@ -315,9 +315,9 @@ class _ReaderEntryState extends State<_ReaderEntry> {
       // 顺便把平均色/亮度存下来（取消选中、状态栏等也用它）
       // 与 ReaderBackground 使用相同的解码宽度，否则预加载的是另一份图，
       // 进页第一帧仍然会露出底色。
-      final media = MediaQuery.sizeOf(precacheContext);
+      final media = MediaQuery.of(precacheContext);
       final decodeWidth =
-          (media.width * media.devicePixelRatio).round().clamp(480, 2400);
+          (media.size.width * media.devicePixelRatio).round().clamp(480, 2400);
       provider = ResizeImage(
         FileImage(File(paper.imagePath!)),
         width: decodeWidth,
@@ -328,9 +328,9 @@ class _ReaderEntryState extends State<_ReaderEntry> {
           .save();
     } else if (paper.mode == ReaderPaperMode.builtin) {
       final builtin = builtinPaperById(paper.builtin) ?? builtinPapers.first;
-      final media = MediaQuery.sizeOf(precacheContext);
+      final media = MediaQuery.of(precacheContext);
       final decodeWidth =
-          (media.width * media.devicePixelRatio).round().clamp(480, 2400);
+          (media.size.width * media.devicePixelRatio).round().clamp(480, 2400);
       provider = ResizeImage(
         AssetImage(builtin.cover),
         width: decodeWidth,
