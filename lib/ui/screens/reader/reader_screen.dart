@@ -166,9 +166,6 @@ class _ReaderScreenState extends State<ReaderScreen>
     });
   }
 
-  /// 文内搜索打开期间把正文移出布局：键盘 insets 变化时不再重排整章正文。
-  var _searchOpen = false;
-
   /// 诊断计数：区分「外层 setState」和「bloc 状态事件」两种重建来源。
   int _buildTick = 0;
   int _blocTick = 0;
@@ -697,14 +694,11 @@ class _ReaderScreenState extends State<ReaderScreen>
               ),
               child: DefaultTextStyle.merge(
                 style: TextStyle(color: _paper.effectiveTextColor(context)),
-                child: Offstage(
-                  offstage: _searchOpen,
-                  child: _contentFor(
-                    context,
-                    state,
-                    prevChapter?.id,
-                    nextChapter?.id,
-                  ),
+                child: _contentFor(
+                  context,
+                  state,
+                  prevChapter?.id,
+                  nextChapter?.id,
                 ),
               ),
             ),
@@ -1276,7 +1270,6 @@ class _ReaderScreenState extends State<ReaderScreen>
     String? query,
   }) async {
     final content = state.chapterDetail.content;
-    setState(() => _searchOpen = true);
     final hits = await showModalBottomSheet<
         ({int elementIndex, int charIndex, String snippet})>(
       context: context,
@@ -1387,9 +1380,6 @@ class _ReaderScreenState extends State<ReaderScreen>
         );
       },
     );
-    if (mounted) {
-      setState(() => _searchOpen = false);
-    }
     if (hits == null || !context.mounted) {
       return;
     }
