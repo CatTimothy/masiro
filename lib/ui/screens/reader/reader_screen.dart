@@ -62,7 +62,7 @@ class _ReaderScreenState extends State<ReaderScreen>
   /// 旋转过程中的纸张遮罩：系统旋转动画期间会短暂露出窗口底色，
   /// 用纸张色盖一层，动画结束再淡出。
   bool _rotating = false;
-  bool _entering = true;
+
   Timer? _rotateTimer;
 
   Size? _lastMetricsSize;
@@ -270,11 +270,6 @@ class _ReaderScreenState extends State<ReaderScreen>
     super.initState();
     HardwareKeyboard.instance.addHandler(_onHardwareKey);
     WidgetsBinding.instance.addObserver(this);
-    Timer(const Duration(milliseconds: 220), () {
-      if (mounted) {
-        setState(() => _entering = false);
-      }
-    });
     if (getIt.isRegistered<Logger>()) {
       getIt<Logger>().i(
         'reader-enter: initState paper=${_paper.mode.name} '
@@ -401,10 +396,6 @@ class _ReaderScreenState extends State<ReaderScreen>
         backgroundColor: theme.scaffoldBackgroundColor,
         body: Stack(
           children: [
-            // 兜底底色：重建/旋转空档露出来的是纸张色，不是窗口灰
-            Positioned.fill(
-              child: ColoredBox(color: _paper.surfaceColor(context)),
-            ),
             KeyedSubtree(
               key: _bgKey,
               child: ReaderBackground(paper: _paper),
@@ -442,13 +433,6 @@ class _ReaderScreenState extends State<ReaderScreen>
               ),
             ),
           ),
-            // 刚进入阅读页时盖一层纸色，遮住路由切换瞬间露出的主题米白
-            if (_entering)
-              Positioned.fill(
-                child: IgnorePointer(
-                  child: ColoredBox(color: _paper.surfaceColor(context)),
-                ),
-              ),
             // 旋转过程中盖一层纸张色，避免动画期间露出灰底（放最上层）
             if (_rotating)
               Positioned.fill(
@@ -625,12 +609,11 @@ class _ReaderScreenState extends State<ReaderScreen>
               ),
               child: DefaultTextStyle.merge(
                 style: TextStyle(color: _paper.effectiveTextColor(context)),
-                child: buildReaderContent(
+                child: _contentFor(
                   context,
                   state,
                   prevChapter?.id,
                   nextChapter?.id,
-                  isHudVisible: isHudVisible,
                 ),
               ),
             ),
@@ -865,6 +848,41 @@ class _ReaderScreenState extends State<ReaderScreen>
             startAtEnd: !next,
           ),
         );
+  }
+
+  /// 正文 widget 缓存：键盘 insets 每帧变化时父级会重建，
+  /// 但正文没变就直接复用同一个 widget 实例，Flutter 会跳过整棵子树的构建。
+  Widget? _contentCache;
+  Object? _contentCacheKey;
+
+  Widget _contentFor(
+    BuildContext context,
+    ReaderScreenLoadedState state,
+    int? prevChapterId,
+    int? nextChapterId,
+  ) {
+    final key = Object.hash(
+      state.chapterDetail.chapterId,
+      state.readerSettings,
+      state.chapterDetail.content,
+      prevChapterId,
+      nextChapterId,
+      state.isHudVisible,
+    );
+    final cached = _contentCache;
+    if (cached != null && _contentCacheKey == key) {
+      return cached;
+    }
+    final built = buildReaderContent(
+      context,
+      state,
+      prevChapterId,
+      nextChapterId,
+      isHudVisible: state.isHudVisible,
+    );
+    _contentCache = built;
+    _contentCacheKey = key;
+    return built;
   }
 
   Widget buildReaderContent(
@@ -1166,14 +1184,13 @@ class _ReaderScreenState extends State<ReaderScreen>
     final content = state.chapterDetail.content;
     final rootContext =
         Navigator.of(context, rootNavigator: true).overlay?.context ?? context;
-    // 用整页而不是底部弹窗：与首页/收藏搜索一致，收起键盘不卡。
-    final hit = await Navigator.of(rootContext).push<
+    final hit = await showModalBottomSheet<
         ({int elementIndex, int charIndex, String snippet})>(
-      MaterialPageRoute(
-        builder: (pageContext) => ChapterSearchSheet(
-          content: content,
-          initialQuery: query,
-        ),
+      context: rootContext,
+      isScrollControlled: true,
+      builder: (sheetContext) => ChapterSearchSheet(
+        content: content,
+        initialQuery: query,
       ),
     );
     if (hit == null || !context.mounted) {
@@ -1812,48 +1829,56 @@ class _ChapterSearchSheetState extends State<ChapterSearchSheet> {
       );
       _lastInset = viewInsets;
     }
-    // 做成整页（而不是底部弹窗）：键盘弹出/收起只影响本页布局，
-    // 不会像 sheet 那样整块改高度，收起键盘也就不会卡。
-    return Scaffold(
-      backgroundColor: Theme.of(context).colorScheme.surface,
-      appBar: AppBar(
-        titleSpacing: 0,
-        title: TextField(
-          controller: _controller,
-          autofocus: true,
-          textInputAction: TextInputAction.search,
-          onChanged: _search,
-          onSubmitted: _search,
-          decoration: const InputDecoration(
-            prefixIcon: Icon(Icons.search_rounded),
-            hintText: '文内搜索',
-            border: InputBorder.none,
-            isDense: true,
-          ),
+    // 恢复成底部弹窗样式（之前的样子）
+    return Padding(
+      padding: EdgeInsets.only(bottom: viewInsets),
+      child: SizedBox(
+        height: MediaQuery.sizeOf(context).height * 0.6,
+        child: Column(
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+              child: TextField(
+                controller: _controller,
+                autofocus: true,
+                textInputAction: TextInputAction.search,
+                onChanged: _search,
+                onSubmitted: _search,
+                decoration: const InputDecoration(
+                  prefixIcon: Icon(Icons.search_rounded),
+                  hintText: '文内搜索',
+                  border: OutlineInputBorder(),
+                  isDense: true,
+                ),
+              ),
+            ),
+            Expanded(
+              child: _results.isEmpty
+                  ? Center(
+                      child: Text(
+                        _controller.text.isEmpty ? '输入关键词搜索本章' : '没有找到匹配内容',
+                      ),
+                    )
+                  : ListView.separated(
+                      itemCount: _results.length,
+                      separatorBuilder: (_, __) => const Divider(height: 1),
+                      itemBuilder: (context, index) {
+                        final hit = _results[index];
+                        return ListTile(
+                          dense: true,
+                          title: Text(
+                            hit.snippet,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                          onTap: () => Navigator.of(context).pop(hit),
+                        );
+                      },
+                    ),
+            ),
+          ],
         ),
       ),
-      body: _results.isEmpty
-          ? Center(
-              child: Text(
-                _controller.text.isEmpty ? '输入关键词搜索本章' : '没有找到匹配内容',
-              ),
-            )
-          : ListView.separated(
-              itemCount: _results.length,
-              separatorBuilder: (_, __) => const Divider(height: 1),
-              itemBuilder: (context, index) {
-                final hit = _results[index];
-                return ListTile(
-                  dense: true,
-                  title: Text(
-                    hit.snippet,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                  onTap: () => Navigator.of(context).pop(hit),
-                );
-              },
-            ),
     );
   }
 }
