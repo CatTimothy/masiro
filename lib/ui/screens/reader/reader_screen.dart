@@ -1296,7 +1296,7 @@ class _ReaderScreenState extends State<ReaderScreen>
                       snippet: text
                           .substring(startIndex, endIndex)
                           .replaceAll('\n', ' '),
-                    ));
+                    ),);
                     from = index + keyword.length;
                   }
                 }
