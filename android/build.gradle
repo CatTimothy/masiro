@@ -3,6 +3,7 @@ allprojects {
         // Maven Central 偶发 429（Too Many Requests）会让 3.27 构建直接失败，
         // 这里优先走阿里云镜像，失败再回落官方源。
         maven { url 'https://maven.aliyun.com/repository/public' }
+        maven { url 'https://maven.aliyun.com/repository/central' }
         maven { url 'https://maven.aliyun.com/repository/google' }
         google()
         mavenCentral()
