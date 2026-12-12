@@ -53,11 +53,22 @@ class _CacheCleanScreenState extends State<CacheCleanScreen> {
   Future<void> _measure() async {
     final support = await _support();
     final temp = await _temp();
+    // 数据库只统计 isar 文件（日志在 files/logs，属于「数据」，不该算进来）
+    var dbSize = 0;
+    await for (final entity in support.list(followLinks: false)) {
+      if (entity is File && entity.path.endsWith('.isar')) {
+        try {
+          dbSize += await entity.length();
+        } catch (_) {
+          // 忽略读取失败
+        }
+      }
+    }
     final sizes = <String, int>{
       '图片缓存': await _dirSize(temp),
       '纸张图片': await _dirSize(Directory(p.join(support.path, 'reader_paper'))),
       '日志': await _dirSize(Directory(p.join(support.path, 'logs'))),
-      '数据库': await _dirSize(Directory(support.path)),
+      '数据库': dbSize,
     };
     if (!mounted) {
       return;

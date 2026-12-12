@@ -1150,9 +1150,8 @@ class _ReaderScreenState extends State<ReaderScreen>
             });
           }
         },
-        onCenterTap: state.readerSettings.allowTextSelection
-            ? null
-            : () => _toggleHud(context),
+        // 中间区域永远切换顶/底栏；左右两侧由翻页组件自己处理
+        onCenterTap: () => _toggleHud(context),
         onBoundary: (next) => _onBoundary(
           context,
           state,
