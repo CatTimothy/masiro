@@ -98,12 +98,13 @@ GoRouter buildRouter({required String initialLocation}) => GoRouter(
           opaque: true,
           transitionDuration: Duration.zero,
           reverseTransitionDuration: Duration.zero,
-          // 屏蔽键盘 insets：阅读页布局与键盘无关（搜索面板自建路由处理），
-          // 否则 Scaffold 会随每一帧 insets 变化重建（收起键盘那一下卡顿）。
-          child: MediaQuery.removeViewInsets(
-            context: context,
-            removeBottom: true,
-            child: ReaderScreen(novelId: novelId, chapterId: chapterId),
+          // 键盘 insets 每帧变化时，路由会重新走 pageBuilder；
+          // 这里用 Host 缓存真实页面 widget，避免整页跟着重建。
+          child: _PageHost(
+            builder: (context) => ReaderScreen(
+              novelId: novelId,
+              chapterId: chapterId,
+            ),
           ),
           transitionsBuilder: (context, animation, secondary, child) => child,
         );
@@ -211,10 +212,11 @@ GoRouter buildRouter({required String initialLocation}) => GoRouter(
         final chapterId = params['chapterId'];
         final novelId = params['novelId'];
         // 同上：键盘 insets 只影响输入弹窗，不该让整页评论列表重建。
-        return MediaQuery.removeViewInsets(
-          context: context,
-          removeBottom: true,
-          child: CommentsScreen(novelId: novelId, chapterId: chapterId),
+        return _PageHost(
+          builder: (context) => CommentsScreen(
+            novelId: novelId,
+            chapterId: chapterId,
+          ),
         );
       },
     ),
@@ -285,3 +287,24 @@ final _searchScreenRoute = GoRoute(
     );
   },
 );
+
+
+/// 页面内容只构建一次：路由因键盘 insets 变化重建时，复用同一个子 widget，
+/// Flutter 会跳过整棵子树的构建（这是收起键盘卡顿的根源）。
+class _PageHost extends StatefulWidget {
+  final WidgetBuilder builder;
+
+  const _PageHost({required this.builder});
+
+  @override
+  State<_PageHost> createState() => _PageHostState();
+}
+
+class _PageHostState extends State<_PageHost> {
+  Widget? _child;
+
+  @override
+  Widget build(BuildContext context) {
+    return _child ??= widget.builder(context);
+  }
+}
