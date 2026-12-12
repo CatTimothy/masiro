@@ -1,5 +1,5 @@
 import 'dart:io';
-import 'package:masiro/misc/reader_paper.dart';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
@@ -16,6 +16,7 @@ import 'package:masiro/di/get_it.dart';
 import 'package:masiro/l10n/app_localizations.dart';
 import 'package:masiro/misc/constant.dart';
 import 'package:masiro/misc/debug_tools.dart';
+import 'package:masiro/misc/reader_paper.dart';
 import 'package:masiro/misc/tray_icon.dart';
 import 'package:masiro/ui/widgets/auth_expired_dialog.dart';
 import 'package:tray_manager/tray_manager.dart';
