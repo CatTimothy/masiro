@@ -99,6 +99,10 @@ class _ReaderScreenState extends State<ReaderScreen>
 
   /// 时间栏实际屏幕位置（实测），用于让纸带与整屏背景对齐。
   final GlobalKey _metaBandKey = GlobalKey();
+
+  /// 正文内容缓存：父级重建（键盘 insets 变化等）时不必重新构建整棵正文树。
+  Widget? _bodyCache;
+  Object? _bodyCacheKey;
   final GlobalKey<TapAwareSelectionState> _selectionKey = GlobalKey();
   var _hasTextSelection = false;
   final GlobalKey _bgKey = GlobalKey();
@@ -1108,9 +1112,28 @@ class _ReaderScreenState extends State<ReaderScreen>
                 child: contentWidget,
               );
 
+    // 只有真正影响阅读的输入变化时才重建正文，否则复用上次的 widget，
+    // 避免安卓键盘动画期间每帧重建（收起键盘卡顿的主因）。
+    final bodyKey = Object.hash(
+      chapterId,
+      state.readerSettings.direction,
+      state.readerSettings.allowTextSelection,
+      state.readerSettings.horizontalMargin,
+      state.readerSettings.verticalMargin,
+      state.readerSettings.firstLineIndent,
+      state.readerSettings.showOriginalBlank,
+      state.chapterDetail.content,
+      paymentDetail,
+      _selectionKey,
+    );
+    if (_bodyCacheKey != bodyKey || _bodyCache == null) {
+      _bodyCacheKey = bodyKey;
+      _bodyCache = body;
+    }
+
     return Stack(
       children: [
-        Positioned.fill(child: body),
+        Positioned.fill(child: _bodyCache!),
         if (state.readerSettings.showChapterActions && paymentDetail == null)
           ChapterActionsButton(
             visible: isHudVisible,

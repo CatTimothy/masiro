@@ -100,9 +100,15 @@ GoRouter buildRouter({required String initialLocation}) => GoRouter(
           key: state.pageKey,
           opaque: true,
           transitionDuration: const Duration(milliseconds: 220),
+          // 先只画纸张色底板，下一帧再构建阅读页：
+          // 安卓上阅读页首帧构建要几百毫秒，这段时间若还在构建，
+          // 屏幕上还是上一页（米白），就会闪一下。
           child: ColoredBox(
             color: surface,
-            child: ReaderScreen(novelId: novelId, chapterId: chapterId),
+            child: _ReaderEntry(
+              novelId: novelId,
+              chapterId: chapterId,
+            ),
           ),
           // 不做淡入：淡入会让上一页（米白）透出来
           transitionsBuilder: (context, animation, secondary, child) => child,
@@ -280,3 +286,41 @@ final _searchScreenRoute = GoRoute(
     );
   },
 );
+
+
+/// 阅读页入口：先显示纸张色，下一帧再挂载真正的阅读页，
+/// 避免安卓首帧构建耗时导致露出上一页的米白底色。
+class _ReaderEntry extends StatefulWidget {
+  final int novelId;
+  final int chapterId;
+
+  const _ReaderEntry({required this.novelId, required this.chapterId});
+
+  @override
+  State<_ReaderEntry> createState() => _ReaderEntryState();
+}
+
+class _ReaderEntryState extends State<_ReaderEntry> {
+  var _ready = false;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) {
+        setState(() => _ready = true);
+      }
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (!_ready) {
+      return const SizedBox.expand();
+    }
+    return ReaderScreen(
+      novelId: widget.novelId,
+      chapterId: widget.chapterId,
+    );
+  }
+}
