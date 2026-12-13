@@ -1954,7 +1954,8 @@ class _ReaderSettingsPanelState extends State<_ReaderSettingsPanel> {
             },
           ),
         ),
-        SizedBox(height: widget.bottomInset + 8),
+        // 不再留一条空白：菜单内容一直铺到面板底部
+        SizedBox(height: widget.bottomInset),
       ],
     );
   }
