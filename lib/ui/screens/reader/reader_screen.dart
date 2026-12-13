@@ -816,11 +816,16 @@ class _ReaderScreenState extends State<ReaderScreen>
                     top: 6,
                     // 横屏时 padding.bottom 经常是 0（但系统手势条还在），
                     // 用 viewPadding 兜底，避免信息行贴到屏幕最底被裁掉。
+                    // 横屏时系统可能把底部 insets 报成 0（但手势条仍在），
+                    // 这里再兜底多留一段，避免信息行被屏幕边缘裁掉。
                     bottom: (MediaQuery.paddingOf(context).bottom >
                             MediaQuery.viewPaddingOf(context).bottom
                         ? MediaQuery.paddingOf(context).bottom
                         : MediaQuery.viewPaddingOf(context).bottom) +
-                        6,
+                        (MediaQuery.orientationOf(context) ==
+                                Orientation.landscape
+                            ? 20
+                            : 6),
                   ),
                   child: _BottomInfoRow(
                 chapterTitle: chapterDetail.title,
