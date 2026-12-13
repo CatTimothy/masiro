@@ -363,9 +363,17 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal> {
     widget.onCenterTap?.call();
   }
 
+  ReaderPageTurn? _loggedPageTurn;
+
   @override
   Widget build(BuildContext context) {
     final padding = widget.padding;
+    if (showDebugTools && _loggedPageTurn != widget.pageTurn) {
+      _loggedPageTurn = widget.pageTurn;
+      getIt<Logger>().i(
+        'page-turn: mode=${widget.pageTurn.name} pages=${_pages.length}',
+      );
+    }
     return LayoutBuilder(
       builder: (context, constraints) {
         final size = Size(constraints.maxWidth, constraints.maxHeight);
