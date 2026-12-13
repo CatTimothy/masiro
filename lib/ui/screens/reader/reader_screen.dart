@@ -21,6 +21,7 @@ import 'package:masiro/di/get_it.dart';
 import 'package:masiro/misc/chapter.dart';
 import 'package:masiro/misc/color_compat.dart';
 import 'package:masiro/misc/context.dart';
+import 'package:masiro/misc/debug_tools.dart';
 import 'package:masiro/misc/easy_refresh.dart';
 import 'package:masiro/misc/platform.dart';
 import 'package:masiro/misc/reader_paper.dart';
