@@ -573,3 +573,27 @@ class PaperBand extends StatelessWidget {
     );
   }
 }
+
+/// 已解码的纸张图案缓存：翻页时用它把「纸面」画到页面上。
+final Map<String, ui.Image> _paperPatternCache = {};
+
+/// 取内置纸张的已解码图案；非内置纸张返回 null。
+Future<ui.Image?> loadPaperPattern(ReaderPaper paper) async {
+  if (paper.mode != ReaderPaperMode.builtin) {
+    return null;
+  }
+  final builtin = builtinPaperById(paper.builtin) ?? builtinPapers.first;
+  final cached = _paperPatternCache[builtin.cover];
+  if (cached != null) {
+    return cached;
+  }
+  try {
+    final data = await rootBundle.load(builtin.cover);
+    final codec = await ui.instantiateImageCodec(data.buffer.asUint8List());
+    final frame = await codec.getNextFrame();
+    _paperPatternCache[builtin.cover] = frame.image;
+    return frame.image;
+  } catch (_) {
+    return null;
+  }
+}
