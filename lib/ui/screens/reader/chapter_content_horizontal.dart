@@ -207,8 +207,13 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal> {
       return;
     }
     final page = controller.page ?? 0;
-    // 用「离最近整数页的偏移」判断方向：慢速拖动时不会来回抖
-    final forward = page - page.roundToDouble() >= 0;
+    // 方向带滞回：只有明显移动超过 0.02 页才更新，避免慢拖时反复翻转
+    final deltaPage = page - _lastTurnPage;
+    if (deltaPage.abs() > 0.02) {
+      _turnForward = deltaPage > 0;
+      _lastTurnPage = page;
+    }
+    final forward = _turnForward;
     final frac = (page - page.floorToDouble()).clamp(0.0, 1.0);
     final alpha = (frac < 0.5 ? frac : 1 - frac) * 2;
     final edgeX = (1 - frac) * _lastWidth;
@@ -407,6 +412,8 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal> {
   ReaderPageTurn? _loggedPageTurn;
 
   double _lastWidth = 0;
+  double _lastTurnPage = 0;
+  bool _turnForward = true;
 
   @override
   Widget build(BuildContext context) {
@@ -647,7 +654,8 @@ class _TurnAnimatedPage extends StatelessWidget {
             if (delta > 0) {
               // 抵消 PageView 自己的位移，让旧页停在原地；
               // 接近翻完时淡出，避免它的文字透到新页上
-              final fade = (1 - (delta - 0.82) / 0.18).clamp(0.0, 1.0);
+              // 旧页随翻页进度淡出：新页是透明的，不淡出就会透出旧文字
+              final fade = (1 - (delta - 0.15) / 0.7).clamp(0.0, 1.0);
               return Transform.translate(
                 offset: Offset(delta * width, 0),
                 child: Opacity(opacity: fade, child: opaque),
@@ -691,7 +699,7 @@ class _TurnAnimatedPage extends StatelessWidget {
             );
           case ReaderPageTurn.translate:
             if (delta > 0) {
-              final fade = (1 - (delta - 0.82) / 0.18).clamp(0.0, 1.0);
+              final fade = (1 - (delta - 0.15) / 0.7).clamp(0.0, 1.0);
               return Opacity(opacity: fade, child: opaque);
             }
             return opaque;
