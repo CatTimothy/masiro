@@ -814,7 +814,13 @@ class _ReaderScreenState extends State<ReaderScreen>
                     left: 16 + MediaQuery.paddingOf(context).left,
                     right: 16 + MediaQuery.paddingOf(context).right,
                     top: 6,
-                    bottom: MediaQuery.paddingOf(context).bottom + 6,
+                    // 横屏时 padding.bottom 经常是 0（但系统手势条还在），
+                    // 用 viewPadding 兜底，避免信息行贴到屏幕最底被裁掉。
+                    bottom: (MediaQuery.paddingOf(context).bottom >
+                            MediaQuery.viewPaddingOf(context).bottom
+                        ? MediaQuery.paddingOf(context).bottom
+                        : MediaQuery.viewPaddingOf(context).bottom) +
+                        6,
                   ),
                   child: _BottomInfoRow(
                 chapterTitle: chapterDetail.title,
@@ -898,7 +904,10 @@ class _ReaderScreenState extends State<ReaderScreen>
     BuildContext context,
     ReaderScreenLoadedState state,
   ) {
-    final bottomInset = MediaQuery.paddingOf(context).bottom;
+    final bottomInset = MediaQuery.paddingOf(context).bottom >
+            MediaQuery.viewPaddingOf(context).bottom
+        ? MediaQuery.paddingOf(context).bottom
+        : MediaQuery.viewPaddingOf(context).bottom;
     final bars =
         bottomBarHeight +
         34 +
