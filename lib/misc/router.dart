@@ -96,11 +96,9 @@ GoRouter buildRouter({required String initialLocation}) => GoRouter(
         final params = state.extra as Map;
         final novelId = params['novelId']!;
         final chapterId = params['chapterId']!;
-        return CustomTransitionPage<void>(
+        // 与「收藏 → 详情页」一致的默认转场动画（进入淡入、返回淡出）。
+        return MaterialPage<void>(
           key: state.pageKey,
-          opaque: true,
-          transitionDuration: Duration.zero,
-          reverseTransitionDuration: Duration.zero,
           // 键盘 insets 每帧变化时，路由会重新走 pageBuilder；
           // 这里用 Host 缓存真实页面 widget，避免整页跟着重建。
           //
@@ -120,7 +118,6 @@ GoRouter buildRouter({required String initialLocation}) => GoRouter(
               ),
             ),
           ),
-          transitionsBuilder: (context, animation, secondary, child) => child,
         );
       },
     ),

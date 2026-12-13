@@ -1,4 +1,6 @@
 import 'package:cached_network_image/cached_network_image.dart';
+import 'package:logger/logger.dart';
+import 'package:masiro/di/get_it.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_cache_manager/flutter_cache_manager.dart';
 import 'package:masiro/misc/platform.dart';
@@ -30,6 +32,40 @@ class CachedImage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // 鸿蒙上 CachedNetworkImage 的缓存仓库走不通，表现为一直转圈；
+    // 这里直接用 Image.network（无磁盘缓存，但能正常显示），失败时给占位图。
+    if (isOhos) {
+      return Image.network(
+        url,
+        width: width,
+        height: height,
+        fit: fit,
+        loadingBuilder: (context, child, progress) {
+          if (progress == null) {
+            return child;
+          }
+          return Center(
+            child: SizedBox(
+              width: 36,
+              height: 36,
+              child: CircularProgressIndicator(
+                strokeWidth: 2.5,
+                value: progress.expectedTotalBytes == null
+                    ? null
+                    : progress.cumulativeBytesLoaded /
+                        progress.expectedTotalBytes!,
+              ),
+            ),
+          );
+        },
+        errorBuilder: (context, error, stackTrace) {
+          if (getIt.isRegistered<Logger>()) {
+            getIt<Logger>().w('image failed: $url -> $error');
+          }
+          return const Center(child: Icon(Icons.broken_image_outlined));
+        },
+      );
+    }
     return CachedNetworkImage(
       cacheManager: isOhos ? ohosImageCache : null,
       width: width,
