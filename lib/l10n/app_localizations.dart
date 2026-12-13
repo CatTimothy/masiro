@@ -1351,6 +1351,11 @@ abstract class AppLocalizations {
   String get authExpiredRelogin;
 
   String get cacheClean;
+  String get readerPageTurn;
+  String get readerPageTurnNone;
+  String get readerPageTurnCover;
+  String get readerPageTurnCurl;
+  String get readerPageTurnTranslate;
   String get cacheCleared;
   String get clear;
 

@@ -681,6 +681,21 @@ class AppLocalizationsZh extends AppLocalizations {
   String get authExpiredRelogin => '去登录';
 
   @override
+  String get readerPageTurn => '翻页动画';
+
+  @override
+  String get readerPageTurnNone => '默认';
+
+  @override
+  String get readerPageTurnCover => '覆盖';
+
+  @override
+  String get readerPageTurnCurl => '仿真';
+
+  @override
+  String get readerPageTurnTranslate => '平移';
+
+  @override
   String get cacheClean => '缓存清理';
 
   @override

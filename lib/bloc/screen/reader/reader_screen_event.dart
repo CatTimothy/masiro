@@ -108,6 +108,15 @@ final class ReaderScreenShowOriginalBlankChanged extends ReaderScreenEvent {
   List<Object> get props => [enabled];
 }
 
+final class ReaderScreenPageTurnChanged extends ReaderScreenEvent {
+  final ReaderPageTurn pageTurn;
+
+  ReaderScreenPageTurnChanged({required this.pageTurn});
+
+  @override
+  List<Object> get props => [pageTurn];
+}
+
 final class ReaderScreenFirstLineIndentChanged extends ReaderScreenEvent {
   final bool enabled;
 

@@ -1129,6 +1129,7 @@ class _ReaderScreenState extends State<ReaderScreen>
         openAtEnd: state.openAtEnd,
         restoreToken: _restoreToken,
         showOriginalBlank: state.readerSettings.showOriginalBlank,
+        pageTurn: state.readerSettings.pageTurn,
         centerOnPosition: centerOnPosition,
         fontSize: fontSize,
         content: readerContent,
@@ -1922,6 +1923,9 @@ class _ReaderSettingsPanelState extends State<_ReaderSettingsPanel> {
               bloc.add(
                 ReaderScreenTextSelectionChanged(enabled: enabled),
               );
+            },
+            onPageTurnChanged: (pageTurn) {
+              bloc.add(ReaderScreenPageTurnChanged(pageTurn: pageTurn));
             },
           ),
         ),

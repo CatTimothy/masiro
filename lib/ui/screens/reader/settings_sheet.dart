@@ -20,6 +20,7 @@ class SettingsSheet extends StatefulWidget {
   final void Function(bool enabled) onFirstLineIndentChanged;
   final void Function(bool enabled) onShowChapterActionsChanged;
   final void Function(bool enabled) onAllowTextSelectionChanged;
+  final void Function(ReaderPageTurn pageTurn) onPageTurnChanged;
 
   const SettingsSheet({
     super.key,
@@ -36,6 +37,7 @@ class SettingsSheet extends StatefulWidget {
     required this.onFirstLineIndentChanged,
     required this.onShowChapterActionsChanged,
     required this.onAllowTextSelectionChanged,
+    required this.onPageTurnChanged,
   });
 
   @override
@@ -53,6 +55,16 @@ class _SettingsSheetState extends State<SettingsSheet> {
     fontSize = widget.fontSize;
     settings = widget.settings;
     paper = widget.paper;
+  }
+
+  String _pageTurnLabel(BuildContext context, ReaderPageTurn pageTurn) {
+    final localizations = context.localizations();
+    return switch (pageTurn) {
+      ReaderPageTurn.none => localizations.readerPageTurnNone,
+      ReaderPageTurn.cover => localizations.readerPageTurnCover,
+      ReaderPageTurn.curl => localizations.readerPageTurnCurl,
+      ReaderPageTurn.translate => localizations.readerPageTurnTranslate,
+    };
   }
 
   String _directionLabel(BuildContext context, ReaderDirection direction) {
@@ -128,6 +140,33 @@ class _SettingsSheetState extends State<SettingsSheet> {
               widget.onDirectionChanged(settings.direction, value);
             },
           ),
+          if (settings.direction.isHorizontal) ...[
+            const Divider(),
+            Text(
+              localizations.readerPageTurn,
+              style: Theme.of(context).textTheme.titleSmall,
+            ),
+            ...ReaderPageTurn.values.map(
+              (pageTurn) => RadioListTile<ReaderPageTurn>(
+                dense: true,
+                contentPadding: EdgeInsets.zero,
+                value: pageTurn,
+                // ignore: deprecated_member_use
+                groupValue: settings.pageTurn,
+                title: Text(_pageTurnLabel(context, pageTurn)),
+                // ignore: deprecated_member_use
+                onChanged: (value) {
+                  if (value == null) {
+                    return;
+                  }
+                  setState(() {
+                    settings = settings.copyWith(pageTurn: value);
+                  });
+                  widget.onPageTurnChanged(value);
+                },
+              ),
+            ),
+          ],
           ReaderPaperSettings(
             paper: paper,
             onChanged: (next) {

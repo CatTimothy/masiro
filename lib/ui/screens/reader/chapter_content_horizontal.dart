@@ -37,6 +37,9 @@ class ChapterContentHorizontal extends StatefulWidget {
   final int restoreToken;
   final VoidCallback? onCenterTap;
 
+  /// 翻页动画：默认 / 覆盖 / 仿真 / 平移。
+  final ReaderPageTurn pageTurn;
+
   const ChapterContentHorizontal({
     super.key,
     required this.content,
@@ -48,6 +51,7 @@ class ChapterContentHorizontal extends StatefulWidget {
     required this.onBoundary,
     this.onPageChanged,
     this.onCenterTap,
+    this.pageTurn = ReaderPageTurn.none,
     this.openAtEnd = false,
     this.restoreToken = 0,
     this.showOriginalBlank = false,
@@ -452,9 +456,19 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal> {
             onPageChanged: _onPageChanged,
             itemBuilder: (context, index) {
               final page = _pages[index];
-              return Padding(
+              final content = Padding(
                 padding: paperPadding,
                 child: _buildPage(page, style, rubyInset),
+              );
+              if (widget.pageTurn == ReaderPageTurn.none) {
+                return content;
+              }
+              return _TurnAnimatedPage(
+                controller: controller,
+                index: index,
+                width: size.width,
+                pageTurn: widget.pageTurn,
+                child: content,
               );
             },
             ),
@@ -526,6 +540,90 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal> {
       rubies: rubyRunsFor(element, start: start, end: end),
       noteStyle: rubyNoteStyle(style),
       baseFontSize: style.fontSize ?? 16,
+    );
+  }
+}
+
+/// 左右翻页动画：只改变「页」的视觉，不改分页结果。
+///
+/// - 覆盖：已翻过的页原地不动，新页从侧面盖上来（带投影）
+/// - 仿真：已翻过的页轻微「翻起」（透视旋转 + 阴影），新页跟随
+/// - 平移：两页一起平移，旧页略微缩小（视差感）
+class _TurnAnimatedPage extends StatelessWidget {
+  final PageController controller;
+  final int index;
+  final double width;
+  final ReaderPageTurn pageTurn;
+  final Widget child;
+
+  const _TurnAnimatedPage({
+    required this.controller,
+    required this.index,
+    required this.width,
+    required this.pageTurn,
+    required this.child,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedBuilder(
+      animation: controller,
+      builder: (context, child) {
+        final page = controller.hasClients ? (controller.page ?? 0) : 0;
+        // >0：这一页在当前位置左侧（已经翻过去）
+        final delta = (page - index).clamp(-1.0, 1.0);
+        final shadow = BoxShadow(
+          color: Colors.black.withValues(alpha: 0.18),
+          blurRadius: 12,
+          spreadRadius: 1,
+        );
+        switch (pageTurn) {
+          case ReaderPageTurn.cover:
+            if (delta > 0) {
+              // 抵消 PageView 自己的位移，让旧页停在原地
+              return Transform.translate(
+                offset: Offset(delta * width, 0),
+                child: child,
+              );
+            }
+            final t = -delta;
+            return DecoratedBox(
+              decoration: BoxDecoration(
+                boxShadow: t > 0.01 ? [shadow] : const [],
+              ),
+              child: child,
+            );
+          case ReaderPageTurn.curl:
+            final t = -delta;
+            final matrix = Matrix4.identity()
+              ..setEntry(3, 2, 0.0012)
+              ..rotateY(t * 0.55);
+            return Transform(
+              alignment: Alignment.centerRight,
+              transform: matrix,
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  boxShadow: t.abs() > 0.01 ? [shadow] : const [],
+                ),
+                child: child,
+              ),
+            );
+          case ReaderPageTurn.translate:
+            final scale = 1 - delta.abs() * 0.08;
+            return Transform.scale(
+              scale: scale,
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  boxShadow: delta.abs() > 0.01 ? [shadow] : const [],
+                ),
+                child: child,
+              ),
+            );
+          case ReaderPageTurn.none:
+            return child ?? const SizedBox.shrink();
+        }
+      },
+      child: child,
     );
   }
 }

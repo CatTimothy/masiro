@@ -275,5 +275,10 @@
   "authExpiredRelogin": "去登录",
   "cacheClean": "缓存清理",
   "cacheCleared": "缓存已清理",
-  "clear": "清理"
+  "clear": "清理",
+  "readerPageTurn": "翻页动画",
+  "readerPageTurnNone": "默认",
+  "readerPageTurnCover": "覆盖",
+  "readerPageTurnCurl": "仿真",
+  "readerPageTurnTranslate": "平移"
 }

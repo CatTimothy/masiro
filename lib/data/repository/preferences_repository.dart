@@ -133,6 +133,15 @@ class PreferencesRepository {
     await _prefs.setBool(_firstLineIndentKey, value);
   }
 
+  static const _pageTurnKey = 'reader_page_turn';
+
+  /// 左右翻页动画：默认无动画。
+  String get readerPageTurn => _prefs.getString(_pageTurnKey) ?? 'none';
+
+  Future<void> setReaderPageTurn(String value) async {
+    await _prefs.setString(_pageTurnKey, value);
+  }
+
   // ---- 阅读页纸张（背景） ----
   static const _readerPaperModeKey = 'reader_paper_mode';
   static const _readerPaperColorKey = 'reader_paper_color';
