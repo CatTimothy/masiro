@@ -474,7 +474,6 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal> {
                 index: index,
                 width: size.width,
                 pageTurn: widget.pageTurn,
-                pageColor: ReaderPaper.load().surfaceColor(context),
                 child: content,
               );
             },
@@ -564,7 +563,6 @@ class _TurnAnimatedPage extends StatelessWidget {
   final int index;
   final double width;
   final ReaderPageTurn pageTurn;
-  final Color pageColor;
   final Widget child;
 
   const _TurnAnimatedPage({
@@ -572,7 +570,6 @@ class _TurnAnimatedPage extends StatelessWidget {
     required this.index,
     required this.width,
     required this.pageTurn,
-    required this.pageColor,
     required this.child,
   });
 
@@ -599,10 +596,19 @@ class _TurnAnimatedPage extends StatelessWidget {
             '${delta.toStringAsFixed(2)}',
           );
         }
-        // 只在「正在翻」的时候铺纸色背景，静止时保持透明（露出真实纸张/图片）
+        // 只在「正在翻」的时候铺一层和阅读页一致的背景（纸张/图片），
+        // 静止时保持透明，露出底下真正的那张背景。
         final Widget content = child ?? const SizedBox.shrink();
-        final opaque = delta.abs() > 0.01
-            ? ColoredBox(color: pageColor, child: content)
+        final moving = delta.abs() > 0.01;
+        final Widget opaque = moving
+            ? Stack(
+                fit: StackFit.expand,
+                children: [
+                  // 页面背景：与阅读页同一张纸/图，翻动时跟着页面走
+                  ReaderBackground(paper: ReaderPaper.load()),
+                  content,
+                ],
+              )
             : content;
         switch (mode) {
           case ReaderPageTurn.cover:
@@ -615,13 +621,39 @@ class _TurnAnimatedPage extends StatelessWidget {
             }
             return opaque;
           case ReaderPageTurn.curl:
+            if (delta <= 0) {
+              // 新页：跟着滑动
+              return opaque;
+            }
+            // 旧页：像纸一样从右往左掀起来
+            final t = delta.clamp(0.0, 1.0);
             final matrix = Matrix4.identity()
-              ..setEntry(3, 2, 0.0012)
-              ..rotateY(-delta * 0.55);
+              ..setEntry(3, 2, 0.0016)
+              ..rotateY(-t * 1.45);
             return Transform(
-              alignment: Alignment.centerRight,
+              alignment: Alignment.centerLeft,
               transform: matrix,
-              child: opaque,
+              child: Stack(
+                fit: StackFit.expand,
+                children: [
+                  opaque,
+                  // 掀起时纸面的明暗变化
+                  IgnorePointer(
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          begin: Alignment.centerLeft,
+                          end: Alignment.centerRight,
+                          colors: [
+                            Colors.black.withValues(alpha: 0.28 * t),
+                            Colors.black.withValues(alpha: 0.02 * t),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
             );
           case ReaderPageTurn.translate:
             final scale = 1 - delta.abs() * 0.08;
