@@ -963,6 +963,8 @@ class _ReaderScreenState extends State<ReaderScreen>
   ) {
     final key = Object.hash(
       state.chapterDetail.chapterId,
+      // 字号也参与缓存 key：改了字号必须重新分页
+      state.fontSize,
       state.readerSettings,
       state.chapterDetail.content,
       prevChapterId,

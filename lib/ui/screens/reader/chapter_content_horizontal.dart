@@ -1,3 +1,6 @@
+import 'dart:async';
+import 'dart:ui' as ui;
+
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
@@ -86,6 +89,12 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal> {
   /// 上次排版时的「显示原文空白」开关（变化时重新分页）。
   bool? _lastShowBlank;
   DateTime? _lastBoundaryAt;
+
+  @override
+  void initState() {
+    super.initState();
+    unawaited(_loadPattern());
+  }
 
   @override
   void didUpdateWidget(covariant ChapterContentHorizontal oldWidget) {
@@ -412,6 +421,16 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal> {
   ReaderPageTurn? _loggedPageTurn;
 
   double _lastWidth = 0;
+
+  /// 牛皮纸图案（已解码）：翻页时用它把「纸面」画到页上。
+  ui.Image? _paperPattern;
+
+  Future<void> _loadPattern() async {
+    final image = await loadPaperPattern(ReaderPaper.load());
+    if (mounted && image != null) {
+      setState(() => _paperPattern = image);
+    }
+  }
   double _lastTurnPage = 0;
   bool _turnForward = true;
 
@@ -648,7 +667,22 @@ class _TurnAnimatedPage extends StatelessWidget {
         }
         final Widget content = child ?? const SizedBox.shrink();
         // 页面保持透明：背景由阅读页统一绘制，避免每页重复画大图（掉帧/灰屏）
-        final Widget opaque = content;
+        final pattern = _paperPattern;
+        final Widget opaque = pattern == null
+            ? content
+            : Stack(
+                fit: StackFit.expand,
+                children: [
+                  RawImage(
+                    image: pattern,
+                    fit: BoxFit.cover,
+                    width: width,
+                    height: width * 2,
+                    filterQuality: FilterQuality.low,
+                  ),
+                  content,
+                ],
+              );
         switch (mode) {
           case ReaderPageTurn.cover:
             if (delta > 0) {
