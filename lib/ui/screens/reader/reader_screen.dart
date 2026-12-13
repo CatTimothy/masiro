@@ -337,6 +337,9 @@ class _ReaderScreenState extends State<ReaderScreen>
   /// 所以在 buildLoadedScreen（builder context）里把 bloc 存下来给音量键用。
   ReaderScreenBloc? _blocRef;
 
+  /// 上一次记录过的屏幕方向（用于只打一次安全区诊断日志）。
+  Orientation? _loggedOrientation;
+
 
   @override
   void initState() {
@@ -629,6 +632,15 @@ class _ReaderScreenState extends State<ReaderScreen>
   ) {
     final bloc = context.read<ReaderScreenBloc>();
     _blocRef = bloc;
+    final mq = MediaQuery.of(context);
+    if (showDebugTools && _loggedOrientation != mq.orientation) {
+      _loggedOrientation = mq.orientation;
+      getIt<Logger>().i(
+        'reader-inset: orientation=${mq.orientation.name} size=${mq.size} '
+        'padding=${mq.padding} viewPadding=${mq.viewPadding} '
+        'viewInsets=${mq.viewInsets}',
+      );
+    }
     if (showDebugTools) {
       getIt<Logger>().i(
         'reader-loaded: pageTurn=${state.readerSettings.pageTurn.name} '
