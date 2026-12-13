@@ -809,30 +809,23 @@ class _ReaderScreenState extends State<ReaderScreen>
                     ),
                   ),
                 ),
-                Padding(
-                  padding: EdgeInsets.only(
-                    left: 16 + MediaQuery.paddingOf(context).left,
-                    right: 16 + MediaQuery.paddingOf(context).right,
-                    top: 6,
-                    // 横屏时 padding.bottom 经常是 0（但系统手势条还在），
-                    // 用 viewPadding 兜底，避免信息行贴到屏幕最底被裁掉。
-                    // 横屏时系统可能把底部 insets 报成 0（但手势条仍在），
-                    // 这里再兜底多留一段，避免信息行被屏幕边缘裁掉。
-                    bottom: (MediaQuery.paddingOf(context).bottom >
-                            MediaQuery.viewPaddingOf(context).bottom
-                        ? MediaQuery.paddingOf(context).bottom
-                        : MediaQuery.viewPaddingOf(context).bottom) +
-                        (MediaQuery.orientationOf(context) ==
-                                Orientation.landscape
-                            ? 20
-                            : 6),
-                  ),
-                  child: _BottomInfoRow(
-                chapterTitle: chapterDetail.title,
-                current: _pageIndex,
-                total: _pageCount,
-                    showPageNumbers:
-                        state.readerSettings.direction.isHorizontal,
+                SafeArea(
+                  top: false,
+                  maintainBottomViewPadding: true,
+                  child: Padding(
+                    padding: EdgeInsets.only(
+                      left: 16 + MediaQuery.paddingOf(context).left,
+                      right: 16 + MediaQuery.paddingOf(context).right,
+                      top: 6,
+                      bottom: 6,
+                    ),
+                    child: _BottomInfoRow(
+                      chapterTitle: chapterDetail.title,
+                      current: _pageIndex,
+                      total: _pageCount,
+                      showPageNumbers:
+                          state.readerSettings.direction.isHorizontal,
+                    ),
                   ),
                 ),
               ],
