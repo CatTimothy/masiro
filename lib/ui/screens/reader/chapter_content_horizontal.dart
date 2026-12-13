@@ -10,6 +10,7 @@ import 'package:masiro/data/repository/model/read_position.dart';
 import 'package:masiro/data/repository/model/reader_direction.dart';
 import 'package:masiro/di/get_it.dart';
 import 'package:masiro/misc/debug_tools.dart';
+import 'package:masiro/misc/reader_paper.dart';
 import 'package:masiro/misc/render.dart';
 import 'package:masiro/misc/router.dart';
 import 'package:masiro/ui/screens/reader/chapter_paginator.dart';
@@ -676,8 +677,6 @@ class _TurnAnimatedPage extends StatelessWidget {
                   RawImage(
                     image: pattern,
                     fit: BoxFit.cover,
-                    width: width,
-                    height: width * 2,
                     filterQuality: FilterQuality.low,
                   ),
                   content,
