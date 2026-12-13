@@ -504,10 +504,11 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal> {
               _pages.isNotEmpty && _currentPage < _pages.length
                   ? _firstOfPage(_pages[_currentPage])
                   : null;
-          final anchor = _pendingAnchor ??
-              layoutAnchor ??
-              (widget.centerOnPosition ? widget.position : null);
-          _pendingAnchor = anchor;
+          // 正常从章节开头排：锚点只用来决定「排完后停在哪一页」，
+          // 不能拿去强制分页（否则会在锚点处硬切，出现半页空白）。
+          final jumpAnchor = _pendingAnchor;
+          final anchor =
+              layoutAnchor ?? (widget.centerOnPosition ? widget.position : null);
           _pageCenterAnchor = widget.centerOnPosition ? anchor : null;
           _pageCenterAnchorIndex = null;
           _lastShowBlank = widget.showOriginalBlank;
@@ -528,7 +529,7 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal> {
                     charIndex: anchor.elementCharacterIndex ?? 0,
                   ),
           );
-          _pendingAnchor = anchor;
+          _pendingAnchor = jumpAnchor ?? anchor;
           if (_pages.isEmpty) {
             _pages = const [
               ReaderPage([
