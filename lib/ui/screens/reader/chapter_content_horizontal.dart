@@ -94,9 +94,23 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal> {
   int get _fontSize => readerFontSizeNotifier.value ?? widget.fontSize;
 
   void _onFontSizeNotifier() {
-    if (mounted) {
-      setState(() {});
+    if (!mounted) {
+      return;
     }
+    // 换字号后原地重排会在「非首页」时把第 1 页排坏（字超出/半页空白）。
+    // 这里直接丢弃分页状态，等同「退出重进」的重新排版。
+    setState(() {
+      _pendingAnchor = null;
+      _pageCenterAnchor = null;
+      _pageCenterAnchorIndex = null;
+      _pages = const [];
+      _controller?.dispose();
+      _controller = null;
+      _lastSize = null;
+      _lastFontSize = 0;
+      _lastPadding = null;
+      _lastShowBlank = null;
+    });
   }
 
   @override
