@@ -947,6 +947,10 @@ class _ReaderScreenState extends State<ReaderScreen>
   Widget? _contentWidgetCache;
   Object? _contentWidgetCacheKey;
 
+  /// 上一次构建正文时的翻页动画：变了就一定要重建正文，
+  /// 不能依赖缓存 key（曾出现设置了动画但正文没重建的情况）。
+  ReaderPageTurn? _cachedPageTurn;
+
   Widget _contentFor(
     BuildContext context,
     ReaderScreenLoadedState state,
@@ -961,6 +965,16 @@ class _ReaderScreenState extends State<ReaderScreen>
       nextChapterId,
       state.isHudVisible,
     );
+    if (_cachedPageTurn != state.readerSettings.pageTurn) {
+      _cachedPageTurn = state.readerSettings.pageTurn;
+      _contentWidgetCache = null;
+      _contentWidgetCacheKey = null;
+      if (showDebugTools) {
+        getIt<Logger>().i(
+          'page-turn: content rebuild ${state.readerSettings.pageTurn.name}',
+        );
+      }
+    }
     final cached = _contentWidgetCache;
     if (cached != null && _contentWidgetCacheKey == key) {
       return cached;
