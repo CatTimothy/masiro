@@ -5,6 +5,7 @@ import 'dart:typed_data';
 import 'package:archive/archive.dart';
 import 'package:archive/archive_io.dart';
 import 'package:file_selector/file_selector.dart';
+import 'package:flutter/services.dart';
 import 'package:masiro/data/repository/preferences_repository.dart';
 import 'package:masiro/misc/platform.dart';
 import 'package:path_provider/path_provider.dart';
@@ -80,6 +81,18 @@ class BackupFile {
   static Future<String?> save(String content, {String? name}) async {
     final fileName = name ?? 'masiro-backup-${_stamp()}.zip';
     final bytes = await _pack(content);
+    // 鸿蒙没有 file_selector 的「另存为」，走原生 DocumentViewPicker。
+    if (isOhos) {
+      try {
+        final saved = await _filesChannel.invokeMethod<String>(
+          'saveWithPicker',
+          {'name': fileName, 'bytes': bytes},
+        );
+        return saved;
+      } catch (_) {
+        // 落到下面的兜底
+      }
+    }
     try {
       final location = await getSaveLocation(suggestedName: fileName);
       if (location == null) {
@@ -105,6 +118,8 @@ class BackupFile {
       return path;
     }
   }
+
+  static const _filesChannel = MethodChannel('com.qingnovel.masiro/files');
 
   /// 打包：备份串 + 自定义纸张图片（如果有）。
   static Future<Uint8List> _pack(String content) async {
