@@ -6,6 +6,8 @@ import 'package:crypto/crypto.dart';
 import 'package:encrypt/encrypt.dart' as enc;
 import 'package:flutter/material.dart';
 import 'package:masiro/data/database/dao/app_configuration_dao.dart';
+import 'package:masiro/data/database/dao/chapter_record_dao.dart';
+import 'package:masiro/data/database/entity/chapter_record_entity.dart';
 import 'package:masiro/data/database/dao/user_dao.dart';
 import 'package:masiro/data/database/entity/current_cookie_entity.dart';
 import 'package:masiro/data/database/entity/user_entity.dart';
@@ -33,7 +35,7 @@ class BackupService {
 
     final map = <String, dynamic>{
       'app': 'masiro',
-      'v': 1,
+      'v': 2,
       'exportedAt': DateTime.now().toIso8601String(),
       'users': [
         for (final user in users)
@@ -59,6 +61,18 @@ class BackupService {
       'prefs': {
         for (final key in prefs.getKeys()) key: _encodePref(prefs.get(key)),
       },
+      // 阅读进度：每章一条，positionJson 里是精确到「元素+字」的位置
+      'records': [
+        for (final record in (await getIt<ChapterRecordDao>()
+            .getAllChapterRecords()))
+          {
+            'chapterId': record.chapterId,
+            'novelId': record.novelId,
+            'mode': record.readingMode.name,
+            'position': record.positionJson,
+            'userId': record.userId,
+          },
+      ],
       'config': config == null
           ? null
           : {
@@ -174,6 +188,40 @@ class BackupService {
               fontSize: _asInt(config['fontSize']) ?? old.fontSize,
             ),
           );
+        }
+      }
+
+      // 阅读进度（v2 起才有；旧备份没有这段，跳过即可）
+      final records = map['records'];
+      if (records is List) {
+        final recordDao = getIt<ChapterRecordDao>();
+        final restored = <ChapterRecordEntity>[];
+        for (final item in records) {
+          if (item is! Map) {
+            continue;
+          }
+          final chapterId = _asInt(item['chapterId']);
+          final novelId = _asInt(item['novelId']);
+          final userId = _asInt(item['userId']);
+          if (chapterId == null || novelId == null || userId == null) {
+            continue;
+          }
+          restored.add(
+            ChapterRecordEntity(
+              chapterId: chapterId,
+              novelId: novelId,
+              progress: 0,
+              readingMode: ChapterReadingMode.values.firstWhere(
+                (mode) => mode.name == '${item['mode']}',
+                orElse: () => ChapterReadingMode.page,
+              ),
+              positionJson: item['position'] as String?,
+              userId: userId,
+            ),
+          );
+        }
+        if (restored.isNotEmpty) {
+          await recordDao.putAllChapterRecords(restored);
         }
       }
 
