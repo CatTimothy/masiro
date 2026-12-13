@@ -91,10 +91,19 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal> {
   bool? _lastShowBlank;
   DateTime? _lastBoundaryAt;
 
+  int get _fontSize => readerFontSizeNotifier.value ?? widget.fontSize;
+
+  void _onFontSizeNotifier() {
+    if (mounted) {
+      setState(() {});
+    }
+  }
+
   @override
   void initState() {
     super.initState();
     unawaited(_loadPattern());
+    readerFontSizeNotifier.addListener(_onFontSizeNotifier);
   }
 
   @override
@@ -119,6 +128,7 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal> {
 
   @override
   void dispose() {
+    readerFontSizeNotifier.removeListener(_onFontSizeNotifier);
     _controller?.removeListener(_updateTurnEdge);
     _controller?.dispose();
     super.dispose();
@@ -449,7 +459,7 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal> {
         final size = Size(constraints.maxWidth, constraints.maxHeight);
         _lastWidth = size.width;
         final style = DefaultTextStyle.of(context).style.copyWith(
-          fontSize: widget.fontSize.toDouble(),
+          fontSize: _fontSize.toDouble(),
         );
         // 列宽取整：可用宽度裁到整数个汉字，零头左右平分 → 满行左右边界对齐。
         final column = cjkColumn(style, size.width - padding.horizontal);
@@ -467,7 +477,7 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal> {
 
         if (_pages.isEmpty ||
             _lastSize != size ||
-            _lastFontSize != widget.fontSize.toDouble() ||
+            _lastFontSize != _fontSize.toDouble() ||
             _lastShowBlank != widget.showOriginalBlank ||
             _lastPadding != padding) {
           // 旋转 / 换字号 / 切换空白开关：以「当前页第一行」为锚点重排，
@@ -483,7 +493,7 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal> {
           _pageCenterAnchorIndex = null;
           _lastShowBlank = widget.showOriginalBlank;
           _lastSize = size;
-          _lastFontSize = widget.fontSize.toDouble();
+          _lastFontSize = _fontSize.toDouble();
           _lastPadding = padding;
           _pages = paginateChapter(
             elements: widget.content.elements,
