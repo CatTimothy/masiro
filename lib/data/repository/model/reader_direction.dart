@@ -24,6 +24,9 @@ enum ReaderDirection {
 enum ReaderPageTurn {
   none,
   cover,
+
+  /// 覆盖（透明）：旧页淡出，新页滑入。
+  coverFade,
   curl,
   translate;
 

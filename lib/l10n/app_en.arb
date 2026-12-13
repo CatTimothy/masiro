@@ -280,5 +280,6 @@
   "readerPageTurnNone": "Default",
   "readerPageTurnCover": "Cover",
   "readerPageTurnCurl": "Curl",
-  "readerPageTurnTranslate": "Slide"
+  "readerPageTurnTranslate": "Slide",
+  "readerPageTurnCoverFade": "Cover (transparent)"
 }

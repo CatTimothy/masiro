@@ -694,6 +694,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get readerPageTurnNone => 'Default';
 
   @override
+  @override
+  String get readerPageTurnCoverFade => 'Cover (transparent)';
+
+  @override
   String get readerPageTurnCover => 'Cover';
 
   @override
