@@ -544,6 +544,7 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal> {
                 index: index,
                 width: size.width,
                 pageTurn: widget.pageTurn,
+                pattern: _paperPattern,
                 child: content,
               );
             },
@@ -633,6 +634,9 @@ class _TurnAnimatedPage extends StatelessWidget {
   final int index;
   final double width;
   final ReaderPageTurn pageTurn;
+
+  /// 已解码的纸张图案（翻页时给页面铺底）。
+  final ui.Image? pattern;
   final Widget child;
 
   const _TurnAnimatedPage({
@@ -640,6 +644,7 @@ class _TurnAnimatedPage extends StatelessWidget {
     required this.index,
     required this.width,
     required this.pageTurn,
+    this.pattern,
     required this.child,
   });
 
@@ -668,7 +673,7 @@ class _TurnAnimatedPage extends StatelessWidget {
         }
         final Widget content = child ?? const SizedBox.shrink();
         // 页面保持透明：背景由阅读页统一绘制，避免每页重复画大图（掉帧/灰屏）
-        final pattern = _paperPattern;
+        final pattern = this.pattern;
         final Widget opaque = pattern == null
             ? content
             : Stack(
