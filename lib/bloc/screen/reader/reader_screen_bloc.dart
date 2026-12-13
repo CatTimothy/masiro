@@ -116,6 +116,7 @@ class ReaderScreenBloc extends Bloc<ReaderScreenEvent, ReaderScreenState> {
         pageTurn: ReaderPageTurn.fromName(preferences.readerPageTurn),
       );
       readerPageTurnNotifier.value = settings.pageTurn;
+      readerFontSizeNotifier.value = appConfig.fontSize;
       emit(
         ReaderScreenLoadedState(
           chapterDetail: chapterDetail,
@@ -196,6 +197,7 @@ class ReaderScreenBloc extends Bloc<ReaderScreenEvent, ReaderScreenState> {
     final appConfig = await appConfigurationRepository.getAppConfiguration();
     final nextAppConfig = appConfig.copyWith(fontSize: event.fontSize);
     await appConfigurationRepository.putAppConfiguration(nextAppConfig);
+    readerFontSizeNotifier.value = event.fontSize;
     final loadedState = state as ReaderScreenLoadedState;
     emit(loadedState.copyWith(fontSize: event.fontSize));
   }

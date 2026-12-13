@@ -43,6 +43,10 @@ enum ReaderPageTurn {
 /// 用一个全局 notifier 而不是只靠 widget 参数：设置面板改完之后，
 /// 阅读页有时不会立刻用新参数重建，动画就会「看起来没生效」。
 /// 动画组件直接监听它，改完立即生效。
+/// 当前生效的字号：设置面板改完后直接由它驱动阅读页重排，
+/// 不依赖阅读页是否因状态事件重建。
+final ValueNotifier<int?> readerFontSizeNotifier = ValueNotifier<int?>(null);
+
 final ValueNotifier<ReaderPageTurn> readerPageTurnNotifier =
     ValueNotifier<ReaderPageTurn>(ReaderPageTurn.none);
 
