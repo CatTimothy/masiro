@@ -7,6 +7,7 @@ import 'package:masiro/data/repository/model/read_position.dart';
 import 'package:masiro/data/repository/model/reader_direction.dart';
 import 'package:masiro/di/get_it.dart';
 import 'package:masiro/misc/debug_tools.dart';
+import 'package:masiro/misc/reader_paper.dart';
 import 'package:masiro/misc/render.dart';
 import 'package:masiro/misc/router.dart';
 import 'package:masiro/ui/screens/reader/chapter_paginator.dart';
@@ -476,6 +477,7 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal> {
                 index: index,
                 width: size.width,
                 pageTurn: widget.pageTurn,
+                pageColor: ReaderPaper.load().surfaceColor(context),
                 child: content,
               );
             },
@@ -557,14 +559,15 @@ double _lastTurnDelta = -9;
 
 /// 左右翻页动画：只改变「页」的视觉，不改分页结果。
 ///
-/// - 覆盖：已翻过的页原地不动，新页从侧面盖上来（带投影）
-/// - 仿真：已翻过的页轻微「翻起」（透视旋转 + 阴影），新页跟随
-/// - 平移：两页一起平移，旧页略微缩小（视差感）
+/// 注意：页面本身是透明的（背景由 ReaderBackground 统一绘制），
+/// 所以动画过程中两页会重叠成「字叠字」。因此翻页时给每页铺一层纸张色，
+/// 动画结束再恢复透明；不能用 BoxShadow，否则会在透明页上留下黑色阴影。
 class _TurnAnimatedPage extends StatelessWidget {
   final PageController controller;
   final int index;
   final double width;
   final ReaderPageTurn pageTurn;
+  final Color pageColor;
   final Widget child;
 
   const _TurnAnimatedPage({
@@ -572,6 +575,7 @@ class _TurnAnimatedPage extends StatelessWidget {
     required this.index,
     required this.width,
     required this.pageTurn,
+    required this.pageColor,
     required this.child,
   });
 
@@ -591,53 +595,32 @@ class _TurnAnimatedPage extends StatelessWidget {
             '${delta.toStringAsFixed(2)}',
           );
         }
-        final shadow = BoxShadow(
-          color: Colors.black.withValues(alpha: 0.18),
-          blurRadius: 12,
-          spreadRadius: 1,
-        );
+        // 只在「正在翻」的时候铺纸色背景，静止时保持透明（露出真实纸张/图片）
+        final opaque = delta.abs() > 0.01
+            ? ColoredBox(color: pageColor, child: child)
+            : child;
         switch (pageTurn) {
           case ReaderPageTurn.cover:
             if (delta > 0) {
               // 抵消 PageView 自己的位移，让旧页停在原地
               return Transform.translate(
                 offset: Offset(delta * width, 0),
-                child: child,
+                child: opaque,
               );
             }
-            final t = -delta;
-            return DecoratedBox(
-              decoration: BoxDecoration(
-                boxShadow: t > 0.01 ? [shadow] : const [],
-              ),
-              child: child,
-            );
+            return opaque;
           case ReaderPageTurn.curl:
-            final t = -delta;
             final matrix = Matrix4.identity()
               ..setEntry(3, 2, 0.0012)
-              ..rotateY(t * 0.55);
+              ..rotateY(-delta * 0.55);
             return Transform(
               alignment: Alignment.centerRight,
               transform: matrix,
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  boxShadow: t.abs() > 0.01 ? [shadow] : const [],
-                ),
-                child: child,
-              ),
+              child: opaque,
             );
           case ReaderPageTurn.translate:
             final scale = 1 - delta.abs() * 0.08;
-            return Transform.scale(
-              scale: scale,
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  boxShadow: delta.abs() > 0.01 ? [shadow] : const [],
-                ),
-                child: child,
-              ),
-            );
+            return Transform.scale(scale: scale, child: opaque);
           case ReaderPageTurn.none:
             return child ?? const SizedBox.shrink();
         }
