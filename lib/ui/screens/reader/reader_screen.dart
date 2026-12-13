@@ -77,6 +77,26 @@ class _ReaderScreenState extends State<ReaderScreen>
     if (!mounted) {
       return;
     }
+    // 安全区诊断：每次 metrics 变化都按数值打一条（Size/EdgeInsets 直接插值
+    // 会被打成 Instance of ...，所以这里逐项取数值）。
+    if (showDebugTools) {
+      final mq = MediaQuery.maybeOf(context);
+      if (mq != null) {
+        getIt<Logger>().i(
+          'reader-metrics: w=${mq.size.width.toStringAsFixed(0)} '
+          'h=${mq.size.height.toStringAsFixed(0)} '
+          'land=${mq.orientation == Orientation.landscape} '
+          'padT=${mq.padding.top.toStringAsFixed(1)} '
+          'padB=${mq.padding.bottom.toStringAsFixed(1)} '
+          'padL=${mq.padding.left.toStringAsFixed(1)} '
+          'padR=${mq.padding.right.toStringAsFixed(1)} '
+          'vpT=${mq.viewPadding.top.toStringAsFixed(1)} '
+          'vpB=${mq.viewPadding.bottom.toStringAsFixed(1)} '
+          'vpL=${mq.viewPadding.left.toStringAsFixed(1)} '
+          'vpR=${mq.viewPadding.right.toStringAsFixed(1)}',
+        );
+      }
+    }
     // 只在屏幕尺寸真的变了（旋转/分屏）时遮罩；
     // 键盘弹出只改 viewInsets，不改尺寸，不能触发。
     final view = WidgetsBinding.instance.platformDispatcher.views.firstOrNull;
@@ -636,9 +656,11 @@ class _ReaderScreenState extends State<ReaderScreen>
     if (showDebugTools && _loggedOrientation != mq.orientation) {
       _loggedOrientation = mq.orientation;
       getIt<Logger>().i(
-        'reader-inset: orientation=${mq.orientation.name} size=${mq.size} '
-        'padding=${mq.padding} viewPadding=${mq.viewPadding} '
-        'viewInsets=${mq.viewInsets}',
+        'reader-inset: land=${mq.orientation == Orientation.landscape} '
+        'w=${mq.size.width.toStringAsFixed(0)} '
+        'h=${mq.size.height.toStringAsFixed(0)} '
+        'padB=${mq.padding.bottom.toStringAsFixed(1)} '
+        'vpB=${mq.viewPadding.bottom.toStringAsFixed(1)}',
       );
     }
     if (showDebugTools) {
