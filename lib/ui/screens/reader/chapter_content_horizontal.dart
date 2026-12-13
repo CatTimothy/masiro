@@ -7,6 +7,7 @@ import 'package:masiro/data/repository/model/read_position.dart';
 import 'package:masiro/data/repository/model/reader_direction.dart';
 import 'package:masiro/di/get_it.dart';
 import 'package:masiro/misc/debug_tools.dart';
+import 'package:masiro/misc/reader_paper.dart';
 import 'package:masiro/misc/render.dart';
 import 'package:masiro/misc/router.dart';
 import 'package:masiro/ui/screens/reader/chapter_paginator.dart';
@@ -647,18 +648,27 @@ class _TurnAnimatedPage extends StatelessWidget {
           );
         }
         final Widget content = child ?? const SizedBox.shrink();
-        // 页面保持透明：背景由阅读页统一绘制，避免每页重复画大图（掉帧/灰屏）
-        final Widget opaque = content;
+        // 只在「正在翻」时给新页铺一层完全不透明的背景（纸张/图片），
+        // 这样它是盖在旧页上的，旧页文字不可能透过来；静止时仍是透明。
+        final moving = (page - page.round()).abs() > 0.004;
+        final Widget opaque = moving
+            ? Stack(
+                fit: StackFit.expand,
+                children: [
+                  RepaintBoundary(
+                    child: ReaderBackground(paper: ReaderPaper.load()),
+                  ),
+                  content,
+                ],
+              )
+            : content;
         switch (mode) {
           case ReaderPageTurn.cover:
             if (delta > 0) {
-              // 抵消 PageView 自己的位移，让旧页停在原地；
-              // 接近翻完时淡出，避免它的文字透到新页上
-              // 旧页随翻页进度淡出：新页是透明的，不淡出就会透出旧文字
-              final fade = (1 - (delta - 0.15) / 0.7).clamp(0.0, 1.0);
+              // 抵消 PageView 自己的位移，让旧页停在原地
               return Transform.translate(
                 offset: Offset(delta * width, 0),
-                child: Opacity(opacity: fade, child: opaque),
+                child: content,
               );
             }
             return opaque;
@@ -698,10 +708,6 @@ class _TurnAnimatedPage extends StatelessWidget {
               ),
             );
           case ReaderPageTurn.translate:
-            if (delta > 0) {
-              final fade = (1 - (delta - 0.15) / 0.7).clamp(0.0, 1.0);
-              return Opacity(opacity: fade, child: opaque);
-            }
             return opaque;
           case ReaderPageTurn.none:
             return content;
