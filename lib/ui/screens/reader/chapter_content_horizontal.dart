@@ -564,7 +564,6 @@ class _TurnAnimatedPage extends StatelessWidget {
   final int index;
   final double width;
   final ReaderPageTurn pageTurn;
-  final ValueNotifier<double>? turnProgress;
   final Widget child;
 
   const _TurnAnimatedPage({
@@ -572,7 +571,6 @@ class _TurnAnimatedPage extends StatelessWidget {
     required this.index,
     required this.width,
     required this.pageTurn,
-    this.turnProgress,
     required this.child,
   });
 
@@ -619,15 +617,20 @@ class _TurnAnimatedPage extends StatelessWidget {
         switch (mode) {
           case ReaderPageTurn.cover:
             if (delta > 0) {
-              // 抵消 PageView 自己的位移，让旧页停在原地
+              // 往回翻：这一页从左边进来，阴影压它的右边缘（上/右/下）
               return Transform.translate(
                 offset: Offset(delta * width, 0),
-                child: opaque,
+                child: _PageEdgeShade(
+                  alpha: delta.clamp(0.0, 1.0),
+                  right: true,
+                  child: opaque,
+                ),
               );
             }
-            // 新页盖上来：沿它的左/上/下边缘压一条窄阴影
+            // 往后翻：新页从右边盖上来，阴影压它的左边缘（上/左/下）
             return _PageEdgeShade(
               alpha: (-delta).clamp(0.0, 1.0),
+              left: true,
               child: opaque,
             );
           case ReaderPageTurn.curl:
@@ -670,7 +673,12 @@ class _TurnAnimatedPage extends StatelessWidget {
             final scale = 1 - t * 0.06;
             return Transform.scale(
               scale: scale,
-              child: _PageEdgeShade(alpha: t, child: opaque),
+              child: _PageEdgeShade(
+                alpha: t,
+                left: delta < 0,
+                right: delta > 0,
+                child: opaque,
+              ),
             );
           case ReaderPageTurn.none:
             return content;
@@ -685,9 +693,16 @@ class _TurnAnimatedPage extends StatelessWidget {
 /// 页面边缘的窄阴影（左/上/下三边），只压边缘，不压正文。
 class _PageEdgeShade extends StatelessWidget {
   final double alpha;
+  final bool left;
+  final bool right;
   final Widget child;
 
-  const _PageEdgeShade({required this.alpha, required this.child});
+  const _PageEdgeShade({
+    required this.alpha,
+    this.left = false,
+    this.right = false,
+    required this.child,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -716,16 +731,28 @@ class _PageEdgeShade extends StatelessWidget {
         IgnorePointer(
           child: Stack(
             children: [
-              Positioned(
-                left: 0,
-                top: 0,
-                bottom: 0,
-                width: w,
-                child: bar(
-                  from: Alignment.centerLeft,
-                  to: Alignment.centerRight,
+              if (left)
+                Positioned(
+                  left: 0,
+                  top: 0,
+                  bottom: 0,
+                  width: w,
+                  child: bar(
+                    from: Alignment.centerLeft,
+                    to: Alignment.centerRight,
+                  ),
                 ),
-              ),
+              if (right)
+                Positioned(
+                  right: 0,
+                  top: 0,
+                  bottom: 0,
+                  width: w,
+                  child: bar(
+                    from: Alignment.centerRight,
+                    to: Alignment.centerLeft,
+                  ),
+                ),
               Positioned(
                 top: 0,
                 left: 0,
