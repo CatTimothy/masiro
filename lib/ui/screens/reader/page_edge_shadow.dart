@@ -24,7 +24,6 @@ class PageEdgeShadow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final padding = MediaQuery.paddingOf(context);
     return IgnorePointer(
       child: ValueListenableBuilder<TurnEdge>(
         valueListenable: turnEdgeNotifier,
@@ -34,11 +33,7 @@ class PageEdgeShadow extends StatelessWidget {
           }
           return CustomPaint(
             size: Size.infinite,
-            painter: _EdgePainter(
-              edge: edge,
-              top: padding.top,
-              bottom: padding.bottom,
-            ),
+            painter: _EdgePainter(edge: edge),
           );
         },
       ),
@@ -48,10 +43,8 @@ class PageEdgeShadow extends StatelessWidget {
 
 class _EdgePainter extends CustomPainter {
   final TurnEdge edge;
-  final double top;
-  final double bottom;
 
-  _EdgePainter({required this.edge, required this.top, required this.bottom});
+  _EdgePainter({required this.edge});
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -67,15 +60,15 @@ class _EdgePainter extends CustomPainter {
       canvas.drawRect(rect, paint);
     }
 
-    // 上边（从安全区顶部往下淡出）
+    // 上边：从屏幕最顶端往下淡出（盖住状态栏/时间栏区域）
     fill(
-      Rect.fromLTWH(0, top, size.width, w),
+      Rect.fromLTWH(0, 0, size.width, w),
       Alignment.topCenter,
       Alignment.bottomCenter,
     );
-    // 下边
+    // 下边：到屏幕最底端（含底部信息栏与小白条）
     fill(
-      Rect.fromLTWH(0, size.height - bottom - w, size.width, w),
+      Rect.fromLTWH(0, size.height - w, size.width, w),
       Alignment.bottomCenter,
       Alignment.topCenter,
     );
@@ -84,7 +77,7 @@ class _EdgePainter extends CustomPainter {
     if (x != null) {
       final left = (x - w).clamp(0.0, size.width - w);
       fill(
-        Rect.fromLTWH(left, top, w, size.height - top - bottom),
+        Rect.fromLTWH(left, 0, w, size.height),
         Alignment.centerLeft,
         Alignment.centerRight,
       );
@@ -93,8 +86,5 @@ class _EdgePainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_EdgePainter old) =>
-      old.edge.alpha != edge.alpha ||
-      old.edge.edgeX != edge.edgeX ||
-      old.top != top ||
-      old.bottom != bottom;
+      old.edge.alpha != edge.alpha || old.edge.edgeX != edge.edgeX;
 }

@@ -605,17 +605,20 @@ class _TurnAnimatedPage extends StatelessWidget {
         // 避免动画结束瞬间透出上一页文字。
         // 是否处于「两页之间」：决定要不要铺背景（收尾帧也算）
         final moving = (page - page.round()).abs() > 0.005;
-        // 通知阅读页在整屏层画上/下 + 竖边阴影
-        if (index == 0 || delta.abs() < 0.99) {
+        // 通知阅读页在整屏层画上/下 + 竖边阴影（默认模式不要阴影）
+        if (mode != ReaderPageTurn.none && index == 0) {
           final frac = (page - page.floorToDouble()).clamp(0.0, 1.0);
-          final incomingLeft = (1 - frac) * width;
           final next = TurnEdge(
             alpha: moving ? (frac < 0.5 ? frac : 1 - frac) * 2 : 0,
-            edgeX: incomingLeft,
+            edgeX: (1 - frac) * width,
           );
           if ((next.alpha - turnEdgeNotifier.value.alpha).abs() > 0.01 ||
               (next.edgeX ?? -1) != (turnEdgeNotifier.value.edgeX ?? -1)) {
             turnEdgeNotifier.value = next;
+          }
+        } else if (mode == ReaderPageTurn.none) {
+          if (turnEdgeNotifier.value.alpha != 0) {
+            turnEdgeNotifier.value = TurnEdge.none;
           }
         }
         final Widget opaque = moving
@@ -631,22 +634,13 @@ class _TurnAnimatedPage extends StatelessWidget {
         switch (mode) {
           case ReaderPageTurn.cover:
             if (delta > 0) {
-              // 往回翻：这一页从左边进来，阴影压它的右边缘（上/右/下）
+              // 抵消 PageView 自己的位移，让旧页停在原地
               return Transform.translate(
                 offset: Offset(delta * width, 0),
-                child: _PageEdgeShade(
-                  alpha: delta.clamp(0.0, 1.0),
-                  right: true,
-                  child: opaque,
-                ),
+                child: opaque,
               );
             }
-            // 往后翻：新页从右边盖上来，阴影压它的左边缘（上/左/下）
-            return _PageEdgeShade(
-              alpha: (-delta).clamp(0.0, 1.0),
-              left: true,
-              child: opaque,
-            );
+            return opaque;
           case ReaderPageTurn.curl:
             if (delta <= 0) {
               // 新页：跟着滑动
@@ -683,92 +677,13 @@ class _TurnAnimatedPage extends StatelessWidget {
               ),
             );
           case ReaderPageTurn.translate:
-            final t = delta.abs().clamp(0.0, 1.0);
             // 不再缩放：缩放会让两页之间出现空隙
-            return _PageEdgeShade(
-              alpha: t,
-              left: delta < 0,
-              right: delta > 0,
-              child: opaque,
-            );
+            return opaque;
           case ReaderPageTurn.none:
             return content;
         }
       },
       child: child,
-    );
-  }
-}
-
-
-/// 页面边缘的窄阴影（左/上/下三边），只压边缘，不压正文。
-class _PageEdgeShade extends StatelessWidget {
-  final double alpha;
-  final bool left;
-  final bool right;
-  final Widget child;
-
-  const _PageEdgeShade({
-    required this.alpha,
-    this.left = false,
-    this.right = false,
-    required this.child,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    if (alpha <= 0.01) {
-      return child;
-    }
-    const w = 12.0;
-    final shade = Colors.black.withValues(alpha: 0.30 * alpha);
-    final clear = Colors.black.withValues(alpha: 0);
-    Widget bar({required Alignment from, required Alignment to}) {
-      return DecoratedBox(
-        decoration: BoxDecoration(
-          gradient: LinearGradient(
-            begin: from,
-            end: to,
-            colors: [shade, clear],
-          ),
-        ),
-      );
-    }
-
-    return Stack(
-      fit: StackFit.expand,
-      children: [
-        child,
-        IgnorePointer(
-          child: Stack(
-            children: [
-              if (left)
-                Positioned(
-                  left: 0,
-                  top: 0,
-                  bottom: 0,
-                  width: w,
-                  child: bar(
-                    from: Alignment.centerLeft,
-                    to: Alignment.centerRight,
-                  ),
-                ),
-              if (right)
-                Positioned(
-                  right: 0,
-                  top: 0,
-                  bottom: 0,
-                  width: w,
-                  child: bar(
-                    from: Alignment.centerRight,
-                    to: Alignment.centerLeft,
-                  ),
-                ),
-
-            ],
-          ),
-        ),
-      ],
     );
   }
 }
