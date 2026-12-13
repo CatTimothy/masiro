@@ -655,8 +655,9 @@ class _TurnAnimatedPage extends StatelessWidget {
             ? Stack(
                 fit: StackFit.expand,
                 children: [
-                  RepaintBoundary(
-                    child: ReaderBackground(paper: ReaderPaper.load()),
+                  // 用纸张底色做不透明底：再画一张整屏图片会灰屏/掉帧
+                  ColoredBox(
+                    color: ReaderPaper.load().surfaceColor(context),
                   ),
                   content,
                 ],
