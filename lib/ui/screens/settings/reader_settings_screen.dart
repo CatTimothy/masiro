@@ -26,6 +26,7 @@ class _ReaderSettingsScreenState extends State<ReaderSettingsScreen> {
   int _fontSize = defaultFontSize;
   bool _fontSizeLoaded = false;
   ReaderDirection _direction = ReaderDirection.vertical;
+  ReaderPageTurn _pageTurn = ReaderPageTurn.none;
   bool _autoNextChapter = true;
   double _marginH = 20;
   double _marginV = 12;
@@ -51,6 +52,7 @@ class _ReaderSettingsScreenState extends State<ReaderSettingsScreen> {
     _allowTextSelection = _prefs.allowTextSelection;
     _firstLineIndent = _prefs.firstLineIndent;
     _showOriginalBlank = _prefs.showOriginalBlank;
+    _pageTurn = ReaderPageTurn.fromName(_prefs.readerPageTurn);
     _loadFontSize();
   }
 
@@ -139,6 +141,31 @@ class _ReaderSettingsScreenState extends State<ReaderSettingsScreen> {
                 },
               ),
             ),
+            if (_direction.isHorizontal) ...[
+              const Divider(),
+              Text(
+                localizations.readerPageTurn,
+                style: Theme.of(context).textTheme.titleSmall,
+              ),
+              ...ReaderPageTurn.values.map(
+                (pageTurn) => RadioListTile<ReaderPageTurn>(
+                  dense: true,
+                  contentPadding: EdgeInsets.zero,
+                  value: pageTurn,
+                  // ignore: deprecated_member_use
+                  groupValue: _pageTurn,
+                  title: Text(_pageTurnLabel(context, pageTurn)),
+                  // ignore: deprecated_member_use
+                  onChanged: (value) {
+                    if (value == null) {
+                      return;
+                    }
+                    setState(() => _pageTurn = value);
+                    _prefs.setReaderPageTurn(value.name);
+                  },
+                ),
+              ),
+            ],
             const Divider(),
             Row(
               children: [
@@ -247,6 +274,16 @@ class _ReaderSettingsScreenState extends State<ReaderSettingsScreen> {
         ),
       ),
     );
+  }
+
+  String _pageTurnLabel(BuildContext context, ReaderPageTurn pageTurn) {
+    final localizations = context.localizations();
+    return switch (pageTurn) {
+      ReaderPageTurn.none => localizations.readerPageTurnNone,
+      ReaderPageTurn.cover => localizations.readerPageTurnCover,
+      ReaderPageTurn.curl => localizations.readerPageTurnCurl,
+      ReaderPageTurn.translate => localizations.readerPageTurnTranslate,
+    };
   }
 
   String _directionLabel(BuildContext context, ReaderDirection direction) {

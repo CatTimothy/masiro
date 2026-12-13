@@ -18,6 +18,7 @@ import 'package:masiro/data/repository/preferences_repository.dart';
 import 'package:masiro/data/repository/user_repository.dart';
 import 'package:masiro/di/get_it.dart';
 import 'package:masiro/misc/constant.dart';
+import 'package:masiro/misc/debug_tools.dart';
 
 class ReaderScreenBloc extends Bloc<ReaderScreenEvent, ReaderScreenState> {
   final masiroRepository = getIt<MasiroRepository>();
@@ -325,6 +326,9 @@ class ReaderScreenBloc extends Bloc<ReaderScreenEvent, ReaderScreenState> {
   ) async {
     if (state is! ReaderScreenLoadedState) {
       return;
+    }
+    if (showDebugTools && getIt.isRegistered<Logger>()) {
+      getIt<Logger>().i('page-turn: event ${event.pageTurn.name}');
     }
     try {
       await PreferencesRepository().setReaderPageTurn(event.pageTurn.name);
