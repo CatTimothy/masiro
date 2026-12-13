@@ -624,6 +624,12 @@ class _ReaderScreenState extends State<ReaderScreen>
   ) {
     final bloc = context.read<ReaderScreenBloc>();
     _blocRef = bloc;
+    if (showDebugTools) {
+      getIt<Logger>().i(
+        'reader-loaded: pageTurn=${state.readerSettings.pageTurn.name} '
+        'hud=${state.isHudVisible}',
+      );
+    }
     final chapterDetail = state.chapterDetail;
     final isHudVisible = state.isHudVisible;
     // 实测时间栏的屏幕 top，供纸带对齐整屏背景（避免用状态栏高度推算）
