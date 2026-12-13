@@ -41,6 +41,9 @@ class ChapterContentHorizontal extends StatefulWidget {
   /// 翻页动画：默认 / 覆盖 / 仿真 / 平移。
   final ReaderPageTurn pageTurn;
 
+  /// 翻页进度（0=静止，1=翻到底）：用来在整屏边缘画阴影。
+  final ValueNotifier<double>? turnProgress;
+
   const ChapterContentHorizontal({
     super.key,
     required this.content,
@@ -53,6 +56,7 @@ class ChapterContentHorizontal extends StatefulWidget {
     this.onPageChanged,
     this.onCenterTap,
     this.pageTurn = ReaderPageTurn.none,
+    this.turnProgress,
     this.openAtEnd = false,
     this.restoreToken = 0,
     this.showOriginalBlank = false,
@@ -474,6 +478,7 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal> {
                 index: index,
                 width: size.width,
                 pageTurn: widget.pageTurn,
+                turnProgress: widget.turnProgress,
                 child: content,
               );
             },
@@ -563,6 +568,7 @@ class _TurnAnimatedPage extends StatelessWidget {
   final int index;
   final double width;
   final ReaderPageTurn pageTurn;
+  final ValueNotifier<double>? turnProgress;
   final Widget child;
 
   const _TurnAnimatedPage({
@@ -570,6 +576,7 @@ class _TurnAnimatedPage extends StatelessWidget {
     required this.index,
     required this.width,
     required this.pageTurn,
+    this.turnProgress,
     required this.child,
   });
 
@@ -601,7 +608,14 @@ class _TurnAnimatedPage extends StatelessWidget {
         final Widget content = child ?? const SizedBox.shrink();
         // 只要还在「两页之间」（包括收尾那一两帧），所有页都铺背景，
         // 避免动画结束瞬间透出上一页文字。
-        final moving = (page - page.round()).abs() > 0.005;
+        final progress =
+            ((page - page.round()).abs() * 2).clamp(0.0, 1.0).toDouble();
+        final tracker = turnProgress;
+        if (tracker != null && (tracker.value - progress).abs() > 0.01) {
+          // 只通知边缘阴影，不触发重建
+          tracker.value = progress;
+        }
+        final moving = progress > 0.01;
         final Widget opaque = moving
             ? Stack(
                 fit: StackFit.expand,
