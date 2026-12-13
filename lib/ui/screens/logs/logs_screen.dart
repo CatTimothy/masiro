@@ -381,6 +381,17 @@ class _LogsScreenState extends State<LogsScreen>
       return;
     }
     try {
+      // 安卓的 Intent 有 ~1MB 事务上限，日志一大就分享失败（表现为“点了没反应”）。
+      // 超过 80KB 改成分享文件。
+      if (text.length > 80000) {
+        final dir = await getTemporaryDirectory();
+        final file = File(p.join(dir.path, 'masiro-log-share.log'));
+        await file.writeAsString(text);
+        await SharePlus.instance.share(
+          ShareParams(files: [XFile(file.path, mimeType: 'text/plain')]),
+        );
+        return;
+      }
       await SharePlus.instance.share(ShareParams(text: text));
     } catch (_) {
       // 桌面等没有分享面板的平台退回剪贴板，保证功能可用。

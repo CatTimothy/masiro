@@ -41,8 +41,6 @@ class ChapterContentHorizontal extends StatefulWidget {
   /// 翻页动画：默认 / 覆盖 / 仿真 / 平移。
   final ReaderPageTurn pageTurn;
 
-  /// 翻页进度（0=静止，1=翻到底）：用来在整屏边缘画阴影。
-  final ValueNotifier<double>? turnProgress;
 
   const ChapterContentHorizontal({
     super.key,
@@ -56,7 +54,6 @@ class ChapterContentHorizontal extends StatefulWidget {
     this.onPageChanged,
     this.onCenterTap,
     this.pageTurn = ReaderPageTurn.none,
-    this.turnProgress,
     this.openAtEnd = false,
     this.restoreToken = 0,
     this.showOriginalBlank = false,
@@ -478,7 +475,6 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal> {
                 index: index,
                 width: size.width,
                 pageTurn: widget.pageTurn,
-                turnProgress: widget.turnProgress,
                 child: content,
               );
             },
@@ -608,14 +604,8 @@ class _TurnAnimatedPage extends StatelessWidget {
         final Widget content = child ?? const SizedBox.shrink();
         // 只要还在「两页之间」（包括收尾那一两帧），所有页都铺背景，
         // 避免动画结束瞬间透出上一页文字。
-        final progress =
-            ((page - page.round()).abs() * 2).clamp(0.0, 1.0).toDouble();
-        final tracker = turnProgress;
-        if (tracker != null && (tracker.value - progress).abs() > 0.01) {
-          // 只通知边缘阴影，不触发重建
-          tracker.value = progress;
-        }
-        final moving = progress > 0.01;
+        // 是否处于「两页之间」：决定要不要铺背景（收尾帧也算）
+        final moving = (page - page.round()).abs() > 0.005;
         final Widget opaque = moving
             ? Stack(
                 fit: StackFit.expand,
@@ -635,7 +625,11 @@ class _TurnAnimatedPage extends StatelessWidget {
                 child: opaque,
               );
             }
-            return opaque;
+            // 新页盖上来：沿它的左/上/下边缘压一条窄阴影
+            return _PageEdgeShade(
+              alpha: (-delta).clamp(0.0, 1.0),
+              child: opaque,
+            );
           case ReaderPageTurn.curl:
             if (delta <= 0) {
               // 新页：跟着滑动
@@ -672,13 +666,90 @@ class _TurnAnimatedPage extends StatelessWidget {
               ),
             );
           case ReaderPageTurn.translate:
-            final scale = 1 - delta.abs() * 0.08;
-            return Transform.scale(scale: scale, child: opaque);
+            final t = delta.abs().clamp(0.0, 1.0);
+            final scale = 1 - t * 0.06;
+            return Transform.scale(
+              scale: scale,
+              child: _PageEdgeShade(alpha: t, child: opaque),
+            );
           case ReaderPageTurn.none:
             return content;
         }
       },
       child: child,
+    );
+  }
+}
+
+
+/// 页面边缘的窄阴影（左/上/下三边），只压边缘，不压正文。
+class _PageEdgeShade extends StatelessWidget {
+  final double alpha;
+  final Widget child;
+
+  const _PageEdgeShade({required this.alpha, required this.child});
+
+  @override
+  Widget build(BuildContext context) {
+    if (alpha <= 0.01) {
+      return child;
+    }
+    const w = 12.0;
+    final shade = Colors.black.withValues(alpha: 0.30 * alpha);
+    final clear = Colors.black.withValues(alpha: 0);
+    Widget bar({required Alignment from, required Alignment to}) {
+      return DecoratedBox(
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            begin: from,
+            end: to,
+            colors: [shade, clear],
+          ),
+        ),
+      );
+    }
+
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        child,
+        IgnorePointer(
+          child: Stack(
+            children: [
+              Positioned(
+                left: 0,
+                top: 0,
+                bottom: 0,
+                width: w,
+                child: bar(
+                  from: Alignment.centerLeft,
+                  to: Alignment.centerRight,
+                ),
+              ),
+              Positioned(
+                top: 0,
+                left: 0,
+                right: 0,
+                height: w,
+                child: bar(
+                  from: Alignment.topCenter,
+                  to: Alignment.bottomCenter,
+                ),
+              ),
+              Positioned(
+                bottom: 0,
+                left: 0,
+                right: 0,
+                height: w,
+                child: bar(
+                  from: Alignment.bottomCenter,
+                  to: Alignment.topCenter,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
     );
   }
 }
