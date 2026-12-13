@@ -1354,6 +1354,7 @@ abstract class AppLocalizations {
   String get readerPageTurn;
   String get readerPageTurnNone;
   String get readerPageTurnCover;
+  String get readerPageTurnCoverFade;
   String get readerPageTurnCurl;
   String get readerPageTurnTranslate;
   String get cacheCleared;

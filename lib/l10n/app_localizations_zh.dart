@@ -687,6 +687,10 @@ class AppLocalizationsZh extends AppLocalizations {
   String get readerPageTurnNone => '默认';
 
   @override
+  @override
+  String get readerPageTurnCoverFade => '覆盖（透明）';
+
+  @override
   String get readerPageTurnCover => '覆盖';
 
   @override

@@ -280,5 +280,6 @@
   "readerPageTurnNone": "默认",
   "readerPageTurnCover": "覆盖",
   "readerPageTurnCurl": "仿真",
-  "readerPageTurnTranslate": "平移"
+  "readerPageTurnTranslate": "平移",
+  "readerPageTurnCoverFade": "覆盖（透明）"
 }

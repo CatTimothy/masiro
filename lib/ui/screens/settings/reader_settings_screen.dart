@@ -282,6 +282,7 @@ class _ReaderSettingsScreenState extends State<ReaderSettingsScreen> {
     return switch (pageTurn) {
       ReaderPageTurn.none => localizations.readerPageTurnNone,
       ReaderPageTurn.cover => localizations.readerPageTurnCover,
+      ReaderPageTurn.coverFade => localizations.readerPageTurnCoverFade,
       ReaderPageTurn.curl => localizations.readerPageTurnCurl,
       ReaderPageTurn.translate => localizations.readerPageTurnTranslate,
     };

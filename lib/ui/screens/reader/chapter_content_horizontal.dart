@@ -685,17 +685,24 @@ class _TurnAnimatedPage extends StatelessWidget {
               );
         switch (mode) {
           case ReaderPageTurn.cover:
+            // 不透明覆盖：新页画上纸面图案，盖在旧页上
             if (delta > 0) {
-              // 抵消 PageView 自己的位移，让旧页停在原地；
-              // 接近翻完时淡出，避免它的文字透到新页上
-              // 旧页随翻页进度淡出：新页是透明的，不淡出就会透出旧文字
-              final fade = (1 - (delta - 0.15) / 0.7).clamp(0.0, 1.0);
               return Transform.translate(
                 offset: Offset(delta * width, 0),
-                child: Opacity(opacity: fade, child: opaque),
+                child: content,
               );
             }
             return opaque;
+          case ReaderPageTurn.coverFade:
+            // 覆盖（透明）：旧页随进度淡出，新页滑入
+            if (delta > 0) {
+              final fade = (1 - (delta - 0.15) / 0.7).clamp(0.0, 1.0);
+              return Transform.translate(
+                offset: Offset(delta * width, 0),
+                child: Opacity(opacity: fade, child: content),
+              );
+            }
+            return content;
           case ReaderPageTurn.curl:
             if (delta <= 0) {
               // 新页：跟着滑动
