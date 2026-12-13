@@ -469,9 +469,6 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal> {
                 padding: paperPadding,
                 child: _buildPage(page, style, rubyInset),
               );
-              if (widget.pageTurn == ReaderPageTurn.none) {
-                return content;
-              }
               return _TurnAnimatedPage(
                 controller: controller,
                 index: index,
@@ -581,6 +578,13 @@ class _TurnAnimatedPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    return ValueListenableBuilder<ReaderPageTurn>(
+      valueListenable: readerPageTurnNotifier,
+      builder: (context, mode, _) => _buildWithMode(context, mode),
+    );
+  }
+
+  Widget _buildWithMode(BuildContext context, ReaderPageTurn mode) {
     return AnimatedBuilder(
       animation: controller,
       builder: (context, child) {
@@ -590,7 +594,7 @@ class _TurnAnimatedPage extends StatelessWidget {
         if (showDebugTools && (delta - _lastTurnDelta).abs() > 0.3) {
           _lastTurnDelta = delta;
           getIt<Logger>().i(
-            'page-turn: apply mode=${pageTurn.name} '
+            'page-turn: apply mode=${mode.name} '
             'page=${page.toStringAsFixed(2)} index=$index delta='
             '${delta.toStringAsFixed(2)}',
           );
@@ -600,7 +604,7 @@ class _TurnAnimatedPage extends StatelessWidget {
         final opaque = delta.abs() > 0.01
             ? ColoredBox(color: pageColor, child: content)
             : content;
-        switch (pageTurn) {
+        switch (mode) {
           case ReaderPageTurn.cover:
             if (delta > 0) {
               // 抵消 PageView 自己的位移，让旧页停在原地
@@ -623,7 +627,7 @@ class _TurnAnimatedPage extends StatelessWidget {
             final scale = 1 - delta.abs() * 0.08;
             return Transform.scale(scale: scale, child: opaque);
           case ReaderPageTurn.none:
-            return child ?? const SizedBox.shrink();
+            return content;
         }
       },
       child: child,

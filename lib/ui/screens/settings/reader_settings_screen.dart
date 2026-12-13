@@ -161,6 +161,7 @@ class _ReaderSettingsScreenState extends State<ReaderSettingsScreen> {
                       return;
                     }
                     setState(() => _pageTurn = value);
+                    readerPageTurnNotifier.value = value;
                     _prefs.setReaderPageTurn(value.name);
                   },
                 ),
