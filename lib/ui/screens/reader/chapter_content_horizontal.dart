@@ -599,7 +599,9 @@ class _TurnAnimatedPage extends StatelessWidget {
         // 只在「正在翻」的时候铺一层和阅读页一致的背景（纸张/图片），
         // 静止时保持透明，露出底下真正的那张背景。
         final Widget content = child ?? const SizedBox.shrink();
-        final moving = delta.abs() > 0.01;
+        // 只要还在「两页之间」（包括收尾那一两帧），所有页都铺背景，
+        // 避免动画结束瞬间透出上一页文字。
+        final moving = (page - page.round()).abs() > 0.005;
         final Widget opaque = moving
             ? Stack(
                 fit: StackFit.expand,
