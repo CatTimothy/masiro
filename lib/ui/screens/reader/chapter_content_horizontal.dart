@@ -110,6 +110,7 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal> {
 
   @override
   void dispose() {
+    _controller?.removeListener(_updateTurnEdge);
     _controller?.dispose();
     super.dispose();
   }
@@ -195,6 +196,27 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal> {
     );
   }
 
+  void _updateTurnEdge() {
+    final controller = _controller;
+    final mode = readerPageTurnNotifier.value;
+    if (controller == null ||
+        !controller.hasClients ||
+        mode == ReaderPageTurn.none) {
+      if (turnEdgeNotifier.value.alpha != 0) {
+        turnEdgeNotifier.value = TurnEdge.none;
+      }
+      return;
+    }
+    final page = controller.page ?? 0;
+    final frac = (page - page.floorToDouble()).clamp(0.0, 1.0);
+    final alpha = (frac < 0.5 ? frac : 1 - frac) * 2;
+    final next = TurnEdge(alpha: alpha, edgeX: (1 - frac) * _lastWidth);
+    if ((next.alpha - turnEdgeNotifier.value.alpha).abs() > 0.01 ||
+        (next.edgeX ?? -1) != (turnEdgeNotifier.value.edgeX ?? -1)) {
+      turnEdgeNotifier.value = next;
+    }
+  }
+
   void _ensureController() {
     if (_controller != null) {
       return;
@@ -234,6 +256,8 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal> {
       _pageCenterAnchorIndex = _currentPage;
     }
     _controller = PageController(initialPage: _currentPage);
+    // 翻页时更新整屏页边阴影（由控制器驱动，不依赖某一页是否被构建）
+    _controller!.addListener(_updateTurnEdge);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       // 旋转/重排后 PageView 可能还停在旧页号，强制对齐到算出来的那一页。
       final controller = _controller;
@@ -368,6 +392,8 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal> {
 
   ReaderPageTurn? _loggedPageTurn;
 
+  double _lastWidth = 0;
+
   @override
   Widget build(BuildContext context) {
     final padding = widget.padding;
@@ -380,6 +406,7 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal> {
     return LayoutBuilder(
       builder: (context, constraints) {
         final size = Size(constraints.maxWidth, constraints.maxHeight);
+        _lastWidth = size.width;
         final style = DefaultTextStyle.of(context).style.copyWith(
           fontSize: widget.fontSize.toDouble(),
         );
@@ -604,24 +631,9 @@ class _TurnAnimatedPage extends StatelessWidget {
         // 只要还在「两页之间」（包括收尾那一两帧），所有页都铺背景，
         // 避免动画结束瞬间透出上一页文字。
         // 是否处于「两页之间」：决定要不要铺背景（收尾帧也算）
-        final moving = (page - page.round()).abs() > 0.005;
-        // 通知阅读页在整屏层画上/下 + 竖边阴影（默认模式不要阴影）
-        if (mode != ReaderPageTurn.none && index == 0) {
-          final frac = (page - page.floorToDouble()).clamp(0.0, 1.0);
-          final next = TurnEdge(
-            alpha: moving ? (frac < 0.5 ? frac : 1 - frac) * 2 : 0,
-            edgeX: (1 - frac) * width,
-          );
-          if ((next.alpha - turnEdgeNotifier.value.alpha).abs() > 0.01 ||
-              (next.edgeX ?? -1) != (turnEdgeNotifier.value.edgeX ?? -1)) {
-            turnEdgeNotifier.value = next;
-          }
-        } else if (mode == ReaderPageTurn.none) {
-          if (turnEdgeNotifier.value.alpha != 0) {
-            turnEdgeNotifier.value = TurnEdge.none;
-          }
-        }
-        final Widget opaque = moving
+        // 只有「静止时的当前页」透明，其余页都铺背景，避免透出上一页
+        final isRestingCurrent = delta.abs() <= 0.01 && page.round() == index;
+        final Widget opaque = !isRestingCurrent
             ? Stack(
                 fit: StackFit.expand,
                 children: [
