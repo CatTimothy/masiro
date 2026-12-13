@@ -105,10 +105,12 @@ GoRouter buildRouter({required String initialLocation}) => GoRouter(
           // 页面最底层直接铺当前纸张背景（图片已预热，首帧就能画），
           // 这样进入瞬间看到的就是纸/图本身，不会先黑一帧再出图。
           child: _PageHost(
-            builder: (context) => ColoredBox(
-              // 路由底色取纸张色：设置面板底部留白处不会露出白色
-              color: ReaderPaper.load().surfaceColor(context),
-              child: MediaQuery.removeViewInsets(
+            builder: (context) => Stack(
+              fit: StackFit.expand,
+              children: [
+                // 路由底色铺真实纸张/图片：设置面板底部留白不会露白
+                ReaderBackground(paper: ReaderPaper.load()),
+                MediaQuery.removeViewInsets(
               context: context,
               removeBottom: true,
               child: Stack(
@@ -120,6 +122,7 @@ GoRouter buildRouter({required String initialLocation}) => GoRouter(
                 ],
               ),
               ),
+              ],
             ),
           ),
         );
