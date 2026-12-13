@@ -17,6 +17,11 @@ class BackupFile {
   static const _extensions = ['zip', 'txt', 'json', 'dsh', 'bak'];
 
   static const _innerName = 'backup.masiro';
+
+  /// 最近一次导入时还原出来的自定义纸张图片路径。
+  /// 导入流程里 prefs 会带着「旧设备上的绝对路径」覆盖掉它，
+  /// 所以 BackupService.import 结束时要用这个值再写回一次。
+  static String? restoredPaperImage;
   static const _paperDirName = 'reader_paper';
 
   /// 让用户选一个备份文件，返回内容（取消返回 null）。
@@ -44,6 +49,7 @@ class BackupFile {
         } else if (entry.name.startsWith('$_paperDirName/')) {
           final restored = await _restorePaperImage(entry.name, data);
           if (restored != null) {
+            restoredPaperImage = restored;
             await PreferencesRepository().setReaderPaperImage(restored);
           }
         }

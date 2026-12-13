@@ -11,7 +11,9 @@ import 'package:masiro/data/database/dao/user_dao.dart';
 import 'package:masiro/data/database/entity/chapter_record_entity.dart';
 import 'package:masiro/data/database/entity/current_cookie_entity.dart';
 import 'package:masiro/data/database/entity/user_entity.dart';
+import 'package:masiro/data/repository/preferences_repository.dart';
 import 'package:masiro/di/get_it.dart';
+import 'package:masiro/misc/backup_file.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// 备份导出 / 导入。
@@ -235,6 +237,13 @@ class BackupService {
           }
           await _restorePref(prefsInstance, '${entry.key}', value);
         }
+      }
+      // 压缩包里还原出来的背景图路径要覆盖 prefs 里的旧绝对路径，
+      // 否则导入后背景图指向另一台设备上的文件，显示不出来。
+      final restoredPaper = BackupFile.restoredPaperImage;
+      if (restoredPaper != null) {
+        await PreferencesRepository().setReaderPaperImage(restoredPaper);
+        BackupFile.restoredPaperImage = null;
       }
       return (ok: true, users: count, error: null);
     } catch (error) {
