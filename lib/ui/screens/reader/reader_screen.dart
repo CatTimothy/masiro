@@ -826,11 +826,12 @@ class _ReaderScreenState extends State<ReaderScreen>
             ),
           ),
         if (!isHudVisible)
-          Positioned(
-            left: 0,
-            right: 0,
-            bottom: 0,
-            child: Stack(
+          // 用 Positioned.fill + 底部对齐：底栏永远落在屏幕矩形内，
+          // 不会因为父层高度多出一点而被推到屏幕外（之前被裁一截就是这个原因）。
+          Positioned.fill(
+            child: Align(
+              alignment: Alignment.bottomCenter,
+              child: Stack(
               fit: StackFit.passthrough,
               children: [
                 // 用实测高度算偏移，保证与整屏背景严丝合缝
@@ -863,6 +864,7 @@ class _ReaderScreenState extends State<ReaderScreen>
                   ),
                 ),
               ],
+              ),
             ),
           ),
         BottomBar(
