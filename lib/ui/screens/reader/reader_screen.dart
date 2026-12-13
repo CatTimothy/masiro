@@ -34,6 +34,7 @@ import 'package:masiro/ui/screens/reader/bottom_bar.dart';
 import 'package:masiro/ui/screens/reader/chapter_actions_button.dart';
 import 'package:masiro/ui/screens/reader/chapter_content_horizontal.dart';
 import 'package:masiro/ui/screens/reader/chapter_content_scroll.dart';
+import 'package:masiro/ui/screens/reader/page_edge_shadow.dart';
 import 'package:masiro/ui/screens/reader/payment_detail.dart';
 import 'package:masiro/ui/screens/reader/reader_progress.dart';
 import 'package:masiro/ui/screens/reader/reward_dialog.dart';
@@ -519,6 +520,8 @@ class _ReaderScreenState extends State<ReaderScreen>
               ),
             ),
           ),
+            // 翻页时整屏页边阴影（在顶栏/底栏之上）
+            const Positioned.fill(child: PageEdgeShadow()),
             // 旋转过程中盖一层纸张色，避免动画期间露出灰底（放最上层）
             if (_rotating)
               Positioned.fill(

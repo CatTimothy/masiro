@@ -8,6 +8,7 @@ import 'package:masiro/data/repository/model/reader_direction.dart';
 import 'package:masiro/di/get_it.dart';
 import 'package:masiro/misc/debug_tools.dart';
 import 'package:masiro/misc/reader_paper.dart';
+import 'package:masiro/ui/screens/reader/page_edge_shadow.dart';
 import 'package:masiro/misc/render.dart';
 import 'package:masiro/misc/router.dart';
 import 'package:masiro/ui/screens/reader/chapter_paginator.dart';
@@ -604,6 +605,19 @@ class _TurnAnimatedPage extends StatelessWidget {
         // 避免动画结束瞬间透出上一页文字。
         // 是否处于「两页之间」：决定要不要铺背景（收尾帧也算）
         final moving = (page - page.round()).abs() > 0.005;
+        // 通知阅读页在整屏层画上/下 + 竖边阴影
+        if (index == 0 || delta.abs() < 0.99) {
+          final frac = (page - page.floorToDouble()).clamp(0.0, 1.0);
+          final incomingLeft = (1 - frac) * width;
+          final next = TurnEdge(
+            alpha: moving ? (frac < 0.5 ? frac : 1 - frac) * 2 : 0,
+            edgeX: incomingLeft,
+          );
+          if ((next.alpha - turnEdgeNotifier.value.alpha).abs() > 0.01 ||
+              (next.edgeX ?? -1) != (turnEdgeNotifier.value.edgeX ?? -1)) {
+            turnEdgeNotifier.value = next;
+          }
+        }
         final Widget opaque = moving
             ? Stack(
                 fit: StackFit.expand,
@@ -670,15 +684,12 @@ class _TurnAnimatedPage extends StatelessWidget {
             );
           case ReaderPageTurn.translate:
             final t = delta.abs().clamp(0.0, 1.0);
-            final scale = 1 - t * 0.06;
-            return Transform.scale(
-              scale: scale,
-              child: _PageEdgeShade(
-                alpha: t,
-                left: delta < 0,
-                right: delta > 0,
-                child: opaque,
-              ),
+            // 不再缩放：缩放会让两页之间出现空隙
+            return _PageEdgeShade(
+              alpha: t,
+              left: delta < 0,
+              right: delta > 0,
+              child: opaque,
             );
           case ReaderPageTurn.none:
             return content;
@@ -753,26 +764,7 @@ class _PageEdgeShade extends StatelessWidget {
                     to: Alignment.centerLeft,
                   ),
                 ),
-              Positioned(
-                top: 0,
-                left: 0,
-                right: 0,
-                height: w,
-                child: bar(
-                  from: Alignment.topCenter,
-                  to: Alignment.bottomCenter,
-                ),
-              ),
-              Positioned(
-                bottom: 0,
-                left: 0,
-                right: 0,
-                height: w,
-                child: bar(
-                  from: Alignment.bottomCenter,
-                  to: Alignment.topCenter,
-                ),
-              ),
+
             ],
           ),
         ),
