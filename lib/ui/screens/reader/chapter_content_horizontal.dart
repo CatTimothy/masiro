@@ -596,9 +596,10 @@ class _TurnAnimatedPage extends StatelessWidget {
           );
         }
         // 只在「正在翻」的时候铺纸色背景，静止时保持透明（露出真实纸张/图片）
+        final Widget content = child ?? const SizedBox.shrink();
         final opaque = delta.abs() > 0.01
-            ? ColoredBox(color: pageColor, child: child)
-            : child;
+            ? ColoredBox(color: pageColor, child: content)
+            : content;
         switch (pageTurn) {
           case ReaderPageTurn.cover:
             if (delta > 0) {
