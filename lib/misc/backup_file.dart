@@ -1,7 +1,11 @@
 import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
 
+import 'package:archive/archive.dart';
+import 'package:archive/archive_io.dart';
 import 'package:file_selector/file_selector.dart';
+import 'package:masiro/data/repository/preferences_repository.dart';
 import 'package:masiro/misc/platform.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
@@ -10,7 +14,10 @@ import 'package:share_plus/share_plus.dart';
 class BackupFile {
   BackupFile._();
 
-  static const _extensions = ['txt', 'json', 'dsh', 'bak'];
+  static const _extensions = ['zip', 'txt', 'json', 'dsh', 'bak'];
+
+  static const _innerName = 'backup.masiro';
+  static const _paperDirName = 'reader_paper';
 
   /// 让用户选一个备份文件，返回内容（取消返回 null）。
   static Future<String?> pick() async {
@@ -22,7 +29,48 @@ class BackupFile {
     if (file == null) {
       return null;
     }
-    return file.readAsString();
+    final bytes = await file.readAsBytes();
+    // 压缩包：取出 backup.masiro，并恢复自定义纸张图片
+    if (bytes.length > 2 && bytes[0] == 0x50 && bytes[1] == 0x4B) {
+      final archive = ZipDecoder().decodeBytes(bytes);
+      String? content;
+      for (final entry in archive) {
+        if (!entry.isFile) {
+          continue;
+        }
+        final data = entry.content as List<int>;
+        if (entry.name == _innerName) {
+          content = utf8.decode(data);
+        } else if (entry.name.startsWith('$_paperDirName/')) {
+          final restored = await _restorePaperImage(entry.name, data);
+          if (restored != null) {
+            await PreferencesRepository().setReaderPaperImage(restored);
+          }
+        }
+      }
+      return content;
+    }
+    return utf8.decode(bytes, allowMalformed: true);
+  }
+
+  /// 把压缩包里的图片写回应用目录，返回新路径。
+  static Future<String?> _restorePaperImage(
+    String entryName,
+    List<int> data,
+  ) async {
+    try {
+      final dir = await getApplicationSupportDirectory();
+      final paperDir = Directory('${dir.path}/$_paperDirName');
+      if (!await paperDir.exists()) {
+        await paperDir.create(recursive: true);
+      }
+      final name = entryName.split('/').last;
+      final file = File('${paperDir.path}/$name');
+      await file.writeAsBytes(data);
+      return file.path;
+    } catch (_) {
+      return null;
+    }
   }
 
   /// 保存备份到文件，返回保存位置（取消返回 null）。
@@ -30,31 +78,60 @@ class BackupFile {
   /// Android 走系统「另存为」；不支持时写到应用文档目录并调起系统分享，
   /// 用户可以再存到网盘/文件管理里。
   static Future<String?> save(String content, {String? name}) async {
-    final fileName = name ?? 'masiro-backup-${_stamp()}.txt';
+    final fileName = name ?? 'masiro-backup-${_stamp()}.zip';
+    final bytes = await _pack(content);
     try {
       final location = await getSaveLocation(suggestedName: fileName);
       if (location == null) {
         return null;
       }
       final file = XFile.fromData(
-        utf8.encode(content),
+        bytes,
         name: fileName,
-        mimeType: 'text/plain',
+        mimeType: 'application/zip',
       );
       await file.saveTo(location.path);
       return location.path;
     } catch (_) {
       final dir = await getApplicationDocumentsDirectory();
       final path = '${dir.path}/$fileName';
-      await File(path).writeAsString(content);
+      await File(path).writeAsBytes(bytes);
       if (!isMobilePhone) {
         return path;
       }
       await SharePlus.instance.share(
-        ShareParams(files: [XFile(path, mimeType: 'text/plain')]),
+        ShareParams(files: [XFile(path, mimeType: 'application/zip')]),
       );
       return path;
     }
+  }
+
+  /// 打包：备份串 + 自定义纸张图片（如果有）。
+  static Future<Uint8List> _pack(String content) async {
+    final archive = Archive()
+      ..addFile(
+        ArchiveFile(
+          _innerName,
+          utf8.encode(content).length,
+          utf8.encode(content),
+        ),
+      );
+    final paperPath = PreferencesRepository().readerPaperImage;
+    if (paperPath != null) {
+      final file = File(paperPath);
+      if (await file.exists()) {
+        final data = await file.readAsBytes();
+        archive.addFile(
+          ArchiveFile(
+            '$_paperDirName/${paperPath.split('/').last}',
+            data.length,
+            data,
+          ),
+        );
+      }
+    }
+    final zipped = ZipEncoder().encode(archive);
+    return Uint8List.fromList(zipped);
   }
 
   static String _stamp() {
