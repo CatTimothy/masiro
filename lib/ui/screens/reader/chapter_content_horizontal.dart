@@ -208,8 +208,8 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal> {
       return;
     }
     final page = controller.page ?? 0;
-    final forward = page >= _lastTurnPage;
-    _lastTurnPage = page;
+    // 用「离最近整数页的偏移」判断方向：慢速拖动时不会来回抖
+    final forward = page - page.roundToDouble() >= 0;
     final frac = (page - page.floorToDouble()).clamp(0.0, 1.0);
     final alpha = (frac < 0.5 ? frac : 1 - frac) * 2;
     final edgeX = (1 - frac) * _lastWidth;
@@ -408,7 +408,6 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal> {
   ReaderPageTurn? _loggedPageTurn;
 
   double _lastWidth = 0;
-  double _lastTurnPage = 0;
 
   @override
   Widget build(BuildContext context) {
@@ -642,23 +641,17 @@ class _TurnAnimatedPage extends StatelessWidget {
           );
         }
         final Widget content = child ?? const SizedBox.shrink();
-        // 每一页都铺真实纸张背景：任何瞬间都不会透出上一页文字
-        final Widget opaque = Stack(
-          fit: StackFit.expand,
-          children: [
-            RepaintBoundary(
-              child: ReaderBackground(paper: ReaderPaper.load()),
-            ),
-            content,
-          ],
-        );
+        // 页面保持透明：背景由阅读页统一绘制，避免每页重复画大图（掉帧/灰屏）
+        final Widget opaque = content;
         switch (mode) {
           case ReaderPageTurn.cover:
             if (delta > 0) {
-              // 抵消 PageView 自己的位移，让旧页停在原地
+              // 抵消 PageView 自己的位移，让旧页停在原地；
+              // 接近翻完时淡出，避免它的文字透到新页上
+              final fade = (1 - (delta - 0.82) / 0.18).clamp(0.0, 1.0);
               return Transform.translate(
                 offset: Offset(delta * width, 0),
-                child: opaque,
+                child: Opacity(opacity: fade, child: opaque),
               );
             }
             return opaque;
@@ -698,7 +691,10 @@ class _TurnAnimatedPage extends StatelessWidget {
               ),
             );
           case ReaderPageTurn.translate:
-            // 不再缩放：缩放会让两页之间出现空隙
+            if (delta > 0) {
+              final fade = (1 - (delta - 0.82) / 0.18).clamp(0.0, 1.0);
+              return Opacity(opacity: fade, child: opaque);
+            }
             return opaque;
           case ReaderPageTurn.none:
             return content;
