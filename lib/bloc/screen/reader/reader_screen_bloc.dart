@@ -51,6 +51,7 @@ class ReaderScreenBloc extends Bloc<ReaderScreenEvent, ReaderScreenState> {
     on<ReaderScreenShowOriginalBlankChanged>(
       _onReaderScreenShowOriginalBlankChanged,
     );
+    on<ReaderScreenPageTurnChanged>(_onReaderScreenPageTurnChanged);
     on<ReaderScreenFirstLineIndentChanged>(
       _onReaderScreenFirstLineIndentChanged,
     );
@@ -111,6 +112,7 @@ class ReaderScreenBloc extends Bloc<ReaderScreenEvent, ReaderScreenState> {
         firstLineIndent: preferences.firstLineIndent,
         showChapterActions: preferences.showChapterActions,
         allowTextSelection: preferences.allowTextSelection,
+        pageTurn: ReaderPageTurn.fromName(preferences.readerPageTurn),
       );
       emit(
         ReaderScreenLoadedState(
@@ -312,6 +314,28 @@ class ReaderScreenBloc extends Bloc<ReaderScreenEvent, ReaderScreenState> {
       loadedState.copyWith(
         readerSettings: loadedState.readerSettings.copyWith(
           showOriginalBlank: event.enabled,
+        ),
+      ),
+    );
+  }
+
+  Future<void> _onReaderScreenPageTurnChanged(
+    ReaderScreenPageTurnChanged event,
+    Emitter<ReaderScreenState> emit,
+  ) async {
+    if (state is! ReaderScreenLoadedState) {
+      return;
+    }
+    try {
+      await PreferencesRepository().setReaderPageTurn(event.pageTurn.name);
+    } catch (_) {
+      // 持久化失败不影响本次会话。
+    }
+    final loadedState = state as ReaderScreenLoadedState;
+    emit(
+      loadedState.copyWith(
+        readerSettings: loadedState.readerSettings.copyWith(
+          pageTurn: event.pageTurn,
         ),
       ),
     );

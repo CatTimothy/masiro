@@ -19,6 +19,21 @@ enum ReaderDirection {
   }
 }
 
+/// 左右翻页动画：默认（无动画）/ 覆盖 / 仿真 / 平移。
+enum ReaderPageTurn {
+  none,
+  cover,
+  curl,
+  translate;
+
+  static ReaderPageTurn fromName(String? name) {
+    return ReaderPageTurn.values.firstWhere(
+      (value) => value.name == name,
+      orElse: () => ReaderPageTurn.none,
+    );
+  }
+}
+
 /// 阅读设置：方向作用范围（全局 / 仅当前作品）+ 是否连续翻章。
 class ReaderSettings extends Equatable {
   final ReaderDirection direction;
@@ -49,6 +64,9 @@ class ReaderSettings extends Equatable {
   /// 长按文字可复制，默认关闭。
   final bool allowTextSelection;
 
+  /// 左右模式的翻页动画。
+  final ReaderPageTurn pageTurn;
+
   const ReaderSettings({
     this.direction = ReaderDirection.vertical,
     this.perNovel = false,
@@ -60,6 +78,7 @@ class ReaderSettings extends Equatable {
     this.firstLineIndent = true,
     this.showChapterActions = true,
     this.allowTextSelection = false,
+    this.pageTurn = ReaderPageTurn.none,
   });
 
   ReaderSettings copyWith({
@@ -73,6 +92,7 @@ class ReaderSettings extends Equatable {
     bool? firstLineIndent,
     bool? showChapterActions,
     bool? allowTextSelection,
+    ReaderPageTurn? pageTurn,
   }) {
     return ReaderSettings(
       direction: direction ?? this.direction,
@@ -85,6 +105,7 @@ class ReaderSettings extends Equatable {
       firstLineIndent: firstLineIndent ?? this.firstLineIndent,
       showChapterActions: showChapterActions ?? this.showChapterActions,
       allowTextSelection: allowTextSelection ?? this.allowTextSelection,
+      pageTurn: pageTurn ?? this.pageTurn,
     );
   }
 
@@ -100,5 +121,6 @@ class ReaderSettings extends Equatable {
         firstLineIndent,
         showChapterActions,
         allowTextSelection,
+        pageTurn,
       ];
 }

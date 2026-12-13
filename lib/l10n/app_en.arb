@@ -275,5 +275,10 @@
   "authExpiredRelogin": "Sign in",
   "cacheClean": "Clear cache",
   "cacheCleared": "Cache cleared",
-  "clear": "Clear"
+  "clear": "Clear",
+  "readerPageTurn": "Page turn animation",
+  "readerPageTurnNone": "Default",
+  "readerPageTurnCover": "Cover",
+  "readerPageTurnCurl": "Curl",
+  "readerPageTurnTranslate": "Slide"
 }

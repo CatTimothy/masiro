@@ -688,6 +688,21 @@ class AppLocalizationsEn extends AppLocalizations {
   String get authExpiredRelogin => 'Sign in';
 
   @override
+  String get readerPageTurn => 'Page turn animation';
+
+  @override
+  String get readerPageTurnNone => 'Default';
+
+  @override
+  String get readerPageTurnCover => 'Cover';
+
+  @override
+  String get readerPageTurnCurl => 'Curl';
+
+  @override
+  String get readerPageTurnTranslate => 'Slide';
+
+  @override
   String get cacheClean => 'Clear cache';
 
   @override
