@@ -582,7 +582,7 @@ class _TurnAnimatedPage extends StatelessWidget {
       builder: (context, child) {
         final page = controller.hasClients ? (controller.page ?? 0) : 0;
         // >0：这一页在当前位置左侧（已经翻过去）
-        final delta = (page - index).clamp(-1.0, 1.0);
+        final delta = (page - index).toDouble().clamp(-1.0, 1.0);
         if (showDebugTools && (delta - _lastTurnDelta).abs() > 0.3) {
           _lastTurnDelta = delta;
           getIt<Logger>().i(
