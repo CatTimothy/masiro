@@ -2051,7 +2051,14 @@ class TapAwareSelectionState extends State<TapAwareSelection> {
         }
         widget.onTap();
       },
-      child: SelectionArea(
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          // 有选中时，正文不接受点击：否则这一次点击会同时触发
+          // 「取消选中」和「呼出顶栏/翻页」。
+          AbsorbPointer(
+            absorbing: _everSelected || _hasSelection,
+            child: SelectionArea(
         key: _selectionKey,
         contextMenuBuilder: (context, state) =>
             _buildContextMenu(context, state),
@@ -2069,6 +2076,16 @@ class TapAwareSelectionState extends State<TapAwareSelection> {
         child: RepaintBoundary(
           child: widget.child,
         ),
+            ),
+          ),
+          if (_everSelected || _hasSelection)
+            Positioned.fill(
+              child: GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: clearSelection,
+              ),
+            ),
+        ],
       ),
     );
   }
