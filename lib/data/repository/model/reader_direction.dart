@@ -1,4 +1,5 @@
 import 'package:equatable/equatable.dart';
+import 'package:flutter/foundation.dart';
 
 /// 阅读方向：上下滚动，或左右翻页（从左往右 / 从右往左）。
 enum ReaderDirection {
@@ -33,6 +34,14 @@ enum ReaderPageTurn {
     );
   }
 }
+
+/// 当前生效的翻页动画。
+///
+/// 用一个全局 notifier 而不是只靠 widget 参数：设置面板改完之后，
+/// 阅读页有时不会立刻用新参数重建，动画就会「看起来没生效」。
+/// 动画组件直接监听它，改完立即生效。
+final ValueNotifier<ReaderPageTurn> readerPageTurnNotifier =
+    ValueNotifier<ReaderPageTurn>(ReaderPageTurn.none);
 
 /// 阅读设置：方向作用范围（全局 / 仅当前作品）+ 是否连续翻章。
 class ReaderSettings extends Equatable {

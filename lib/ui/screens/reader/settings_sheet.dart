@@ -168,6 +168,7 @@ class _SettingsSheetState extends State<SettingsSheet> {
                   if (showDebugTools && getIt.isRegistered<Logger>()) {
                     getIt<Logger>().i('page-turn: tap ${value.name}');
                   }
+                  readerPageTurnNotifier.value = value;
                   widget.onPageTurnChanged(value);
                 },
               ),

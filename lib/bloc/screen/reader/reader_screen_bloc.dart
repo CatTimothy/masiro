@@ -115,6 +115,7 @@ class ReaderScreenBloc extends Bloc<ReaderScreenEvent, ReaderScreenState> {
         allowTextSelection: preferences.allowTextSelection,
         pageTurn: ReaderPageTurn.fromName(preferences.readerPageTurn),
       );
+      readerPageTurnNotifier.value = settings.pageTurn;
       emit(
         ReaderScreenLoadedState(
           chapterDetail: chapterDetail,
@@ -335,6 +336,7 @@ class ReaderScreenBloc extends Bloc<ReaderScreenEvent, ReaderScreenState> {
     } catch (_) {
       // 持久化失败不影响本次会话。
     }
+    readerPageTurnNotifier.value = event.pageTurn;
     final loadedState = state as ReaderScreenLoadedState;
     emit(
       loadedState.copyWith(
