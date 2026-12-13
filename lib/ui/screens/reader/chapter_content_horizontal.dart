@@ -596,20 +596,23 @@ class _TurnAnimatedPage extends StatelessWidget {
             '${delta.toStringAsFixed(2)}',
           );
         }
-        // 只在「正在翻」的时候铺一层和阅读页一致的背景（纸张/图片），
-        // 静止时保持透明，露出底下真正的那张背景。
+        // 页面背景：只有「静止时的当前页」保持透明（露出底下真正那张背景），
+        // 其余页（正在翻的、以及相邻预布局的页）都铺同一张纸/图，
+        // 否则动画播完的瞬间会透出上一页的文字。
         final Widget content = child ?? const SizedBox.shrink();
-        final moving = delta.abs() > 0.01;
-        final Widget opaque = moving
-            ? Stack(
+        final isRestingCurrent =
+            delta.abs() <= 0.01 && page.round() == index;
+        final Widget opaque = isRestingCurrent
+            ? content
+            : Stack(
                 fit: StackFit.expand,
                 children: [
-                  // 页面背景：与阅读页同一张纸/图，翻动时跟着页面走
-                  ReaderBackground(paper: ReaderPaper.load()),
+                  RepaintBoundary(
+                    child: ReaderBackground(paper: ReaderPaper.load()),
+                  ),
                   content,
                 ],
-              )
-            : content;
+              );
         switch (mode) {
           case ReaderPageTurn.cover:
             if (delta > 0) {
@@ -619,7 +622,29 @@ class _TurnAnimatedPage extends StatelessWidget {
                 child: opaque,
               );
             }
-            return opaque;
+            // 新页左侧压一层窄阴影，像盖上来一样
+            return Stack(
+              fit: StackFit.expand,
+              children: [
+                opaque,
+                if (-delta > 0.01)
+                  IgnorePointer(
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          begin: Alignment.centerLeft,
+                          end: Alignment.centerRight,
+                          colors: [
+                            Colors.black.withValues(alpha: 0.22 * -delta),
+                            Colors.black.withValues(alpha: 0),
+                          ],
+                          stops: const [0, 0.18],
+                        ),
+                      ),
+                    ),
+                  ),
+              ],
+            );
           case ReaderPageTurn.curl:
             if (delta <= 0) {
               // 新页：跟着滑动
@@ -656,8 +681,33 @@ class _TurnAnimatedPage extends StatelessWidget {
               ),
             );
           case ReaderPageTurn.translate:
-            final scale = 1 - delta.abs() * 0.08;
-            return Transform.scale(scale: scale, child: opaque);
+            final t = delta.abs();
+            final scale = 1 - t * 0.06;
+            return Transform.scale(
+              scale: scale,
+              child: Stack(
+                fit: StackFit.expand,
+                children: [
+                  opaque,
+                  if (t > 0.01)
+                    IgnorePointer(
+                      child: DecoratedBox(
+                        decoration: BoxDecoration(
+                          gradient: LinearGradient(
+                            begin: Alignment.centerLeft,
+                            end: Alignment.centerRight,
+                            colors: [
+                              Colors.black.withValues(alpha: 0.18 * t),
+                              Colors.black.withValues(alpha: 0),
+                            ],
+                            stops: const [0, 0.12],
+                          ),
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            );
           case ReaderPageTurn.none:
             return content;
         }
