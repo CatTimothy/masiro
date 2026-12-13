@@ -2,8 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:logger/logger.dart';
 import 'package:masiro/data/repository/model/reader_direction.dart';
 import 'package:masiro/di/get_it.dart';
-import 'package:masiro/misc/debug_tools.dart';
 import 'package:masiro/misc/context.dart';
+import 'package:masiro/misc/debug_tools.dart';
 import 'package:masiro/misc/reader_paper.dart';
 import 'package:masiro/ui/screens/settings/reader_paper_settings.dart';
 
