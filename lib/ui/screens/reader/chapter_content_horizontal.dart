@@ -99,8 +99,12 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal> {
     }
     // 换字号后原地重排会在「非首页」时把第 1 页排坏（字超出/半页空白）。
     // 这里直接丢弃分页状态，等同「退出重进」的重新排版。
+    // 以「调节前当前页的第一句话」为锚点，重排后让它仍落在新页上
+    final keep = _pages.isNotEmpty && _currentPage < _pages.length
+        ? _firstOfPage(_pages[_currentPage])
+        : _pendingAnchor;
     setState(() {
-      _pendingAnchor = null;
+      _pendingAnchor = keep;
       _pageCenterAnchor = null;
       _pageCenterAnchorIndex = null;
       _pages = const [];
@@ -500,7 +504,8 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal> {
               _pages.isNotEmpty && _currentPage < _pages.length
                   ? _firstOfPage(_pages[_currentPage])
                   : null;
-          final anchor = layoutAnchor ??
+          final anchor = _pendingAnchor ??
+              layoutAnchor ??
               (widget.centerOnPosition ? widget.position : null);
           _pendingAnchor = anchor;
           _pageCenterAnchor = widget.centerOnPosition ? anchor : null;
