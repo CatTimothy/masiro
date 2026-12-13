@@ -725,7 +725,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get backupImport => 'Import backup';
 
   @override
-  String get backupImportHint => 'Paste the backup token and password';
+  String get backupImportHint => 'Choose a backup file (.zip) and enter the password';
 
   @override
   String get backupShareAccount => 'Share current account';

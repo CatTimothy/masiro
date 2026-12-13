@@ -552,6 +552,9 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal> {
   }
 }
 
+/// 诊断用：上一次记录过的 delta，避免每帧刷日志。
+double _lastTurnDelta = -9;
+
 /// 左右翻页动画：只改变「页」的视觉，不改分页结果。
 ///
 /// - 覆盖：已翻过的页原地不动，新页从侧面盖上来（带投影）
@@ -580,6 +583,14 @@ class _TurnAnimatedPage extends StatelessWidget {
         final page = controller.hasClients ? (controller.page ?? 0) : 0;
         // >0：这一页在当前位置左侧（已经翻过去）
         final delta = (page - index).clamp(-1.0, 1.0);
+        if (showDebugTools && (delta - _lastTurnDelta).abs() > 0.3) {
+          _lastTurnDelta = delta;
+          getIt<Logger>().i(
+            'page-turn: apply mode=${pageTurn.name} '
+            'page=${page.toStringAsFixed(2)} index=$index delta='
+            '${delta.toStringAsFixed(2)}',
+          );
+        }
         final shadow = BoxShadow(
           color: Colors.black.withValues(alpha: 0.18),
           blurRadius: 12,
