@@ -208,11 +208,26 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal> {
       return;
     }
     final page = controller.page ?? 0;
+    final forward = page >= _lastTurnPage;
+    _lastTurnPage = page;
     final frac = (page - page.floorToDouble()).clamp(0.0, 1.0);
     final alpha = (frac < 0.5 ? frac : 1 - frac) * 2;
-    final next = TurnEdge(alpha: alpha, edgeX: (1 - frac) * _lastWidth);
+    final edgeX = (1 - frac) * _lastWidth;
+    final TurnEdge next;
+    if (mode == ReaderPageTurn.translate) {
+      // 平移：两页贴在一起，在接缝处画阴影
+      next = TurnEdge(alpha: alpha, edgeX: edgeX, side: TurnEdgeSide.seam);
+    } else {
+      next = TurnEdge(
+        alpha: alpha,
+        edgeX: edgeX,
+        // 往后翻：新页在右侧，压它的左边缘；往回翻：压右边缘
+        side: forward ? TurnEdgeSide.left : TurnEdgeSide.right,
+      );
+    }
     if ((next.alpha - turnEdgeNotifier.value.alpha).abs() > 0.01 ||
-        (next.edgeX ?? -1) != (turnEdgeNotifier.value.edgeX ?? -1)) {
+        (next.edgeX ?? -1) != (turnEdgeNotifier.value.edgeX ?? -1) ||
+        next.side != turnEdgeNotifier.value.side) {
       turnEdgeNotifier.value = next;
     }
   }
@@ -393,6 +408,7 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal> {
   ReaderPageTurn? _loggedPageTurn;
 
   double _lastWidth = 0;
+  double _lastTurnPage = 0;
 
   @override
   Widget build(BuildContext context) {
@@ -625,24 +641,17 @@ class _TurnAnimatedPage extends StatelessWidget {
             '${delta.toStringAsFixed(2)}',
           );
         }
-        // 只在「正在翻」的时候铺一层和阅读页一致的背景（纸张/图片），
-        // 静止时保持透明，露出底下真正的那张背景。
         final Widget content = child ?? const SizedBox.shrink();
-        // 只要还在「两页之间」（包括收尾那一两帧），所有页都铺背景，
-        // 避免动画结束瞬间透出上一页文字。
-        // 是否处于「两页之间」：决定要不要铺背景（收尾帧也算）
-        // 只有「静止时的当前页」透明，其余页都铺背景，避免透出上一页
-        final isRestingCurrent = delta.abs() <= 0.01 && page.round() == index;
-        final Widget opaque = !isRestingCurrent
-            ? Stack(
-                fit: StackFit.expand,
-                children: [
-                  // 页面背景：与阅读页同一张纸/图，翻动时跟着页面走
-                  ReaderBackground(paper: ReaderPaper.load()),
-                  content,
-                ],
-              )
-            : content;
+        // 每一页都铺真实纸张背景：任何瞬间都不会透出上一页文字
+        final Widget opaque = Stack(
+          fit: StackFit.expand,
+          children: [
+            RepaintBoundary(
+              child: ReaderBackground(paper: ReaderPaper.load()),
+            ),
+            content,
+          ],
+        );
         switch (mode) {
           case ReaderPageTurn.cover:
             if (delta > 0) {
