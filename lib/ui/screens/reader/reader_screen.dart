@@ -34,7 +34,6 @@ import 'package:masiro/ui/screens/reader/bottom_bar.dart';
 import 'package:masiro/ui/screens/reader/chapter_actions_button.dart';
 import 'package:masiro/ui/screens/reader/chapter_content_horizontal.dart';
 import 'package:masiro/ui/screens/reader/chapter_content_scroll.dart';
-import 'package:masiro/ui/screens/reader/page_edge_shadow.dart';
 import 'package:masiro/ui/screens/reader/payment_detail.dart';
 import 'package:masiro/ui/screens/reader/reader_progress.dart';
 import 'package:masiro/ui/screens/reader/reward_dialog.dart';
@@ -337,8 +336,6 @@ class _ReaderScreenState extends State<ReaderScreen>
   /// 所以在 buildLoadedScreen（builder context）里把 bloc 存下来给音量键用。
   ReaderScreenBloc? _blocRef;
 
-  /// 翻页进度：给整屏页边阴影用。
-  final ValueNotifier<double> _turnProgress = ValueNotifier<double>(0);
 
   @override
   void initState() {
@@ -391,7 +388,6 @@ class _ReaderScreenState extends State<ReaderScreen>
     VolumeKeys.detach();
     WidgetsBinding.instance.removeObserver(this);
     _rotateTimer?.cancel();
-    _turnProgress.dispose();
     super.dispose();
   }
 
@@ -523,8 +519,6 @@ class _ReaderScreenState extends State<ReaderScreen>
               ),
             ),
           ),
-            // 翻页时整屏四周的窄阴影（盖到状态栏/时间栏/底部信息栏）
-            Positioned.fill(child: PageEdgeShadow(progress: _turnProgress)),
             // 旋转过程中盖一层纸张色，避免动画期间露出灰底（放最上层）
             if (_rotating)
               Positioned.fill(
@@ -1181,7 +1175,6 @@ class _ReaderScreenState extends State<ReaderScreen>
         },
         // 中间区域永远切换顶/底栏；左右两侧由翻页组件自己处理
         onCenterTap: () => _toggleHud(context),
-        turnProgress: _turnProgress,
         onBoundary: (next) => _onBoundary(
           context,
           state,
