@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:masiro/misc/color_compat.dart';
 import 'package:masiro/misc/context.dart';
@@ -39,6 +41,8 @@ class _ReaderPaperSettingsState extends State<ReaderPaperSettings> {
 
   void _update(ReaderPaper next) {
     setState(() => _paper = next);
+    // 纸张（尤其自定义图片）先预解码，进阅读页时首帧就有图，不会先闪一下
+    unawaited(precachePaperImage(context, next));
     widget.onChanged(next);
   }
 
