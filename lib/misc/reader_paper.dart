@@ -445,6 +445,8 @@ class ReaderBackground extends StatelessWidget {
   }
 
   Widget _build(BuildContext context) {
+    // 直接读最新设置：上层传下来的 paper 可能是旧的
+    final paper = ReaderPaper.load();
     if (paper.mode == ReaderPaperMode.theme) {
       return const SizedBox.shrink();
     }
