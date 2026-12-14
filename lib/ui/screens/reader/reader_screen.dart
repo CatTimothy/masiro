@@ -917,24 +917,14 @@ class _ReaderScreenState extends State<ReaderScreen>
                     ),
                   ),
                 ),
-                // 竖屏不额外缩进；横屏按真实安全区避让，
-                // 系统没报时退回正文留白（都拿不到才 16px）。
-                Padding(
+                // 独立组件：自己监听屏幕尺寸变化，不依赖阅读页整体重建
+                _ReaderBottomInfoBar(
                   key: _bottomRowKey,
-                  padding: EdgeInsets.only(
-                    left: 16 + sideExtra,
-                    right: 16 + sideExtra,
-                    top: 6,
-                    // 底部保持改动前行为：跟随系统底部安全区
-                    bottom: MediaQuery.paddingOf(context).bottom + 6,
-                  ),
-                  child: _BottomInfoRow(
-                    chapterTitle: chapterDetail.title,
-                    current: _pageIndex,
-                    total: _pageCount,
-                    showPageNumbers:
-                        state.readerSettings.direction.isHorizontal,
-                  ),
+                  chapterTitle: chapterDetail.title,
+                  current: _pageIndex,
+                  total: _pageCount,
+                  showPageNumbers:
+                      state.readerSettings.direction.isHorizontal,
                 ),
               ],
             ),
@@ -2071,6 +2061,107 @@ class _ReaderSettingsPanelState extends State<_ReaderSettingsPanel> {
         // 不再留一条空白：菜单内容一直铺到面板底部
         SizedBox(height: widget.bottomInset),
       ],
+    );
+  }
+}
+
+/// 底部信息栏：独立监听屏幕尺寸/安全区，横屏时避让左右安全区。
+///
+/// 不放在阅读页的 buildLoadedScreen 里直接算：那条链路在旋转时不会重建
+/// （MediaQuery 一直是竖屏值），所以这里自带 WidgetsBindingObserver。
+class _ReaderBottomInfoBar extends StatefulWidget {
+  final String chapterTitle;
+  final int current;
+  final int total;
+  final bool showPageNumbers;
+
+  const _ReaderBottomInfoBar({
+    super.key,
+    required this.chapterTitle,
+    required this.current,
+    required this.total,
+    required this.showPageNumbers,
+  });
+
+  @override
+  State<_ReaderBottomInfoBar> createState() => _ReaderBottomInfoBarState();
+}
+
+class _ReaderBottomInfoBarState extends State<_ReaderBottomInfoBar>
+    with WidgetsBindingObserver {
+  static const _channel = MethodChannel('com.qingnovel.masiro/files');
+  double _nativeSide = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    unawaited(_loadNativeSide());
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeMetrics() {
+    if (!mounted) {
+      return;
+    }
+    // 旋转后强制重建自己
+    setState(() {});
+  }
+
+  Future<void> _loadNativeSide() async {
+    if (!Platform.isAndroid) {
+      return;
+    }
+    try {
+      final value =
+          await _channel.invokeMapMethod<String, Object?>('sideInsets');
+      final left = (value?['left'] as num?)?.toDouble() ?? 0;
+      final right = (value?['right'] as num?)?.toDouble() ?? 0;
+      final dpr = MediaQuery.of(context).devicePixelRatio;
+      final inset = (left > right ? left : right) / dpr;
+      if (mounted && inset.isFinite) {
+        setState(() => _nativeSide = inset);
+      }
+    } catch (_) {
+      // 拿不到就用兜底
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final mq = MediaQuery.of(context);
+    final isLandscape = mq.orientation == Orientation.landscape;
+    final sideExtra = isLandscape
+        ? (_nativeSide > 0 ? _nativeSide : 32.0)
+        : 0.0;
+    if (showDebugTools && getIt.isRegistered<Logger>()) {
+      getIt<Logger>().i(
+        'bottom-bar: land=$isLandscape '
+        'w=${mq.size.width.toStringAsFixed(0)} '
+        'h=${mq.size.height.toStringAsFixed(0)} '
+        'native=${_nativeSide.toStringAsFixed(1)} '
+        'extra=${sideExtra.toStringAsFixed(1)}',
+      );
+    }
+    return Padding(
+      padding: EdgeInsets.only(
+        left: 16 + sideExtra,
+        right: 16 + sideExtra,
+        top: 6,
+        bottom: mq.padding.bottom + 6,
+      ),
+      child: _BottomInfoRow(
+        chapterTitle: widget.chapterTitle,
+        current: widget.current,
+        total: widget.total,
+        showPageNumbers: widget.showPageNumbers,
+      ),
     );
   }
 }
