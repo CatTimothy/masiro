@@ -454,6 +454,20 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal> {
   /// 牛皮纸图案（已解码）：翻页时用它把「纸面」画到页上。
   ui.Image? _paperPattern;
 
+  String? _patternKey;
+
+  void _reloadPatternIfNeeded() {
+    final paper = ReaderPaper.load();
+    final key = paper.mode == ReaderPaperMode.image
+        ? 'file:${paper.imagePath ?? ''}'
+        : 'asset:${paper.builtin}';
+    if (key == _patternKey) {
+      return;
+    }
+    _patternKey = key;
+    unawaited(_loadPattern());
+  }
+
   Future<void> _loadPattern() async {
     final image = await loadPaperPattern(ReaderPaper.load());
     if (mounted && image != null) {
@@ -466,6 +480,7 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal> {
   @override
   Widget build(BuildContext context) {
     final padding = widget.padding;
+    _reloadPatternIfNeeded();
     if (showDebugTools && _loggedPageTurn != widget.pageTurn) {
       _loggedPageTurn = widget.pageTurn;
       getIt<Logger>().i(

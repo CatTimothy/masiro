@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:file_selector/file_selector.dart';
@@ -580,19 +581,43 @@ final Map<String, ui.Image> _paperPatternCache = {};
 
 /// 取内置纸张的已解码图案；非内置纸张返回 null。
 Future<ui.Image?> loadPaperPattern(ReaderPaper paper) async {
-  if (paper.mode != ReaderPaperMode.builtin) {
+  String key;
+  Uint8List? bytes;
+  if (paper.mode == ReaderPaperMode.builtin) {
+    final builtin = builtinPaperById(paper.builtin) ?? builtinPapers.first;
+    key = 'asset:${builtin.cover}';
+    final cached = _paperPatternCache[key];
+    if (cached != null) {
+      return cached;
+    }
+    try {
+      final data = await rootBundle.load(builtin.cover);
+      bytes = data.buffer.asUint8List();
+    } catch (_) {
+      return null;
+    }
+  } else if (paper.mode == ReaderPaperMode.image) {
+    final path = paper.imagePath;
+    if (path == null || path.isEmpty) {
+      return null;
+    }
+    key = 'file:$path';
+    final cached = _paperPatternCache[key];
+    if (cached != null) {
+      return cached;
+    }
+    try {
+      bytes = await File(path).readAsBytes();
+    } catch (_) {
+      return null;
+    }
+  } else {
     return null;
   }
-  final builtin = builtinPaperById(paper.builtin) ?? builtinPapers.first;
-  final cached = _paperPatternCache[builtin.cover];
-  if (cached != null) {
-    return cached;
-  }
   try {
-    final data = await rootBundle.load(builtin.cover);
-    final codec = await ui.instantiateImageCodec(data.buffer.asUint8List());
+    final codec = await ui.instantiateImageCodec(bytes!);
     final frame = await codec.getNextFrame();
-    _paperPatternCache[builtin.cover] = frame.image;
+    _paperPatternCache[key] = frame.image;
     return frame.image;
   } catch (_) {
     return null;
