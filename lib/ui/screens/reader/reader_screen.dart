@@ -709,46 +709,6 @@ class _ReaderScreenState extends State<ReaderScreen>
     }
     final chapterDetail = state.chapterDetail;
     final isHudVisible = state.isHudVisible;
-    // 时间栏纸带的 top：首帧就用安全区高度，避免先画在 0 再被“实测”修正 →
-    // 那一帧的纸带图案错位，看起来就是时间栏闪一下。
-    if (!_metaBandTopReady) {
-      _metaBandTop = MediaQuery.paddingOf(context).top;
-      _metaBandTopReady = true;
-    }
-    // 之后仍然用实测值校正（旋转/分屏等）
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted) {
-        return;
-      }
-      final box = _metaBandKey.currentContext?.findRenderObject();
-      if (box is! RenderBox || !box.hasSize) {
-        return;
-      }
-      final top = box.localToGlobal(Offset.zero).dy;
-      if (getIt.isRegistered<Logger>()) {
-        final bgBox = _bgKey.currentContext?.findRenderObject();
-        var bgText = 'none';
-        if (bgBox is RenderBox && bgBox.hasSize) {
-          final o = bgBox.localToGlobal(Offset.zero);
-          bgText = 'L${o.dx.toStringAsFixed(1)},T${o.dy.toStringAsFixed(1)},'
-              'W${bgBox.size.width.toStringAsFixed(1)},'
-              'H${bgBox.size.height.toStringAsFixed(1)}';
-        }
-        final m = MediaQuery.sizeOf(context);
-        getIt<Logger>().i(
-          'reader-band: metaTop=${top.toStringAsFixed(1)} '
-          'metaH=${box.size.height.toStringAsFixed(1)} '
-          'metaW=${box.size.width.toStringAsFixed(1)} '
-          'bg=$bgText screenW=${m.width.toStringAsFixed(1)} '
-          'screenH=${m.height.toStringAsFixed(1)} '
-          'insetTop=${MediaQuery.paddingOf(context).top.toStringAsFixed(1)}',
-        );
-      }
-      if ((top - _metaBandTop).abs() > 0.5) {
-        setState(() => _metaBandTop = top);
-      }
-    });
-
     _applyVolumeKeys(state.readerSettings.volumeKeysPageTurn);
     final volumes = chapterDetail.volumes;
     final chapterId = chapterDetail.chapterId;
