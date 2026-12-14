@@ -119,7 +119,6 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal> {
   @override
   void initState() {
     super.initState();
-    unawaited(_loadPattern());
     readerFontSizeNotifier.addListener(_onFontSizeNotifier);
   }
 
