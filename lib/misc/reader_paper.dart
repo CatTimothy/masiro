@@ -598,3 +598,40 @@ Future<ui.Image?> loadPaperPattern(ReaderPaper paper) async {
     return null;
   }
 }
+
+/// 预解码当前纸张（图片/内置纸）：切换纸张后立刻调用，
+/// 避免进阅读页时首帧还没解码、时间栏位置先闪一下。
+Future<void> precachePaperImage(
+  BuildContext context,
+  ReaderPaper paper,
+) async {
+  if (paper.mode != ReaderPaperMode.builtin &&
+      paper.mode != ReaderPaperMode.image) {
+    return;
+  }
+  final media = MediaQuery.of(context);
+  final width =
+      (media.size.width * media.devicePixelRatio).round().clamp(480, 2400);
+  final ImageProvider<Object>? provider;
+  switch (paper.mode) {
+    case ReaderPaperMode.builtin:
+      final builtin = builtinPaperById(paper.builtin) ?? builtinPapers.first;
+      provider = ResizeImage(AssetImage(builtin.cover), width: width);
+    case ReaderPaperMode.image:
+      final path = paper.imagePath;
+      provider = path == null || path.isEmpty
+          ? null
+          : ResizeImage(FileImage(File(path)), width: width);
+    case ReaderPaperMode.theme:
+    case ReaderPaperMode.color:
+      provider = null;
+  }
+  if (provider == null) {
+    return;
+  }
+  try {
+    await precacheImage(provider, context);
+  } catch (_) {
+    // 解码失败不影响使用
+  }
+}
