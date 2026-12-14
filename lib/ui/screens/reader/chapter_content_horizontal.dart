@@ -549,7 +549,6 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal> {
             reverse: widget.direction.isRightToLeft,
             itemCount: _itemCount,
             onPageChanged: _onPageChanged,
-            clipBehavior: Clip.none,
             itemBuilder: (context, index) {
               final page = _pages[index];
               final content = Padding(
@@ -691,23 +690,15 @@ class _TurnAnimatedPage extends StatelessWidget {
         final mq = MediaQuery.of(context);
         final pageLeft = mq.padding.left + (index - page) * width;
         final Widget opaque = Stack(
-          // 不裁切：背景要能溢出到页面矩形之外（状态栏/底部栏也铺上）
-          clipBehavior: Clip.none,
+          fit: StackFit.expand,
+          clipBehavior: Clip.hardEdge,
           children: [
-            Positioned.fill(
-              child: OverflowBox(
-                maxWidth: mq.size.width,
-                maxHeight: mq.size.height,
-                alignment: Alignment.topLeft,
-                child: Transform.translate(
-                  offset: Offset(-pageLeft, -mq.padding.top),
-                  child: SizedBox(
-                    width: mq.size.width,
-                    height: mq.size.height,
-                    child: ReaderBackground(paper: ReaderPaper.load()),
-                  ),
-                ),
-              ),
+            Positioned(
+              left: -pageLeft,
+              top: -mq.padding.top,
+              width: mq.size.width,
+              height: mq.size.height,
+              child: ReaderBackground(paper: ReaderPaper.load()),
             ),
             content,
           ],
