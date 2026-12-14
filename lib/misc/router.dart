@@ -1,9 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:go_router/go_router.dart';
+import 'package:logger/logger.dart';
+import 'package:masiro/di/get_it.dart';
 import 'package:masiro/data/repository/model/novel_filter.dart';
 import 'package:masiro/misc/auth_expired.dart';
 import 'package:masiro/misc/cookie.dart';
+import 'package:masiro/misc/debug_tools.dart';
 import 'package:masiro/misc/platform.dart';
 import 'package:masiro/misc/reader_paper.dart';
 import 'package:masiro/ui/screens/about/about_screen.dart';
@@ -105,7 +108,16 @@ GoRouter buildRouter({required String initialLocation}) => GoRouter(
           // 页面最底层直接铺当前纸张背景（图片已预热，首帧就能画），
           // 这样进入瞬间看到的就是纸/图本身，不会先黑一帧再出图。
           child: _PageHost(
-            builder: (context) => Stack(
+            builder: (context) {
+              final mq = MediaQuery.of(context);
+              if (showDebugTools && getIt.isRegistered<Logger>()) {
+                getIt<Logger>().i(
+                  'route-media: w=${mq.size.width.toStringAsFixed(0)} '
+                  'h=${mq.size.height.toStringAsFixed(0)} '
+                  'land=${mq.orientation == Orientation.landscape}',
+                );
+              }
+              return Stack(
               fit: StackFit.expand,
               children: [
                 // 路由底色铺真实纸张/图片：设置面板底部留白不会露白
@@ -123,7 +135,8 @@ GoRouter buildRouter({required String initialLocation}) => GoRouter(
               ),
               ),
               ],
-            ),
+              );
+            },
           ),
         );
       },
