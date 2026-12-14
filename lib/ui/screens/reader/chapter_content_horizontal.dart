@@ -551,6 +551,7 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal> {
             behavior: HitTestBehavior.opaque,
             onTapUp: (details) => _handleTap(details.localPosition, size.width),
             child: PageView.builder(
+            clipBehavior: Clip.none,
             controller: controller,
             reverse: widget.direction.isRightToLeft,
             itemCount: _itemCount,
@@ -721,16 +722,18 @@ class _TurnAnimatedPage extends StatelessWidget {
         final pageLeft = mq.padding.left + (index - page) * width;
         final Widget opaque = Stack(
           fit: StackFit.expand,
-          clipBehavior: Clip.hardEdge,
+          // 背景层不裁切：整屏背景要铺进状态栏和横屏左右安全区；
+          // 正文（含顶/底栏）仍裁在页面矩形内，避免溢出把布局带偏。
+          clipBehavior: Clip.none,
           children: [
             Positioned(
               left: -pageLeft,
               top: -mq.padding.top,
               width: mq.size.width,
               height: mq.size.height,
-              child: ReaderBackground(paper: ReaderPaper.load()),
+              child: ReaderBackground(paper: ReaderPaper.load(), fill: false),
             ),
-            content,
+            ClipRect(child: content),
           ],
         );
         switch (mode) {
