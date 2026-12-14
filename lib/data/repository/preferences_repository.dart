@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
+import 'package:masiro/misc/reader_paper.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 // Keys
@@ -157,6 +158,7 @@ class PreferencesRepository {
 
   Future<void> setReaderPaperMode(String value) async {
     await _prefs.setString(_readerPaperModeKey, value);
+    readerPaperRevision.value++;
   }
 
   /// 纸张纯色（ARGB）。
@@ -165,6 +167,7 @@ class PreferencesRepository {
 
   Future<void> setReaderPaperColor(int value) async {
     await _prefs.setInt(_readerPaperColorKey, value);
+    readerPaperRevision.value++;
   }
 
   String get readerPaperBuiltin =>
@@ -172,6 +175,7 @@ class PreferencesRepository {
 
   Future<void> setReaderPaperBuiltin(String value) async {
     await _prefs.setString(_readerPaperBuiltinKey, value);
+    readerPaperRevision.value++;
   }
 
   String? get readerPaperImage => _prefs.getString(_readerPaperImageKey);
@@ -182,18 +186,21 @@ class PreferencesRepository {
     } else {
       await _prefs.setString(_readerPaperImageKey, value);
     }
+    readerPaperRevision.value++;
   }
 
   String get readerPaperFit => _prefs.getString(_readerPaperFitKey) ?? 'crop';
 
   Future<void> setReaderPaperFit(String value) async {
     await _prefs.setString(_readerPaperFitKey, value);
+    readerPaperRevision.value++;
   }
 
   bool get readerPaperDark => _prefs.getBool(_readerPaperDarkKey) ?? false;
 
   Future<void> setReaderPaperDark(bool value) async {
     await _prefs.setBool(_readerPaperDarkKey, value);
+    readerPaperRevision.value++;
   }
 
   bool get readerTextAutoColor =>
@@ -201,6 +208,7 @@ class PreferencesRepository {
 
   Future<void> setTextAutoColor(bool value) async {
     await _prefs.setBool(_readerTextAutoColorKey, value);
+    readerPaperRevision.value++;
   }
 
   int get readerTextColor => _prefs.getInt(_readerTextColorKey) ?? 0xFF1F1F1F;
@@ -216,18 +224,21 @@ class PreferencesRepository {
 
   Future<void> setReaderPaperLetterbox(int value) async {
     await _prefs.setInt(_paperLetterboxKey, value);
+    readerPaperRevision.value++;
   }
 
   double get readerPaperBlur => _prefs.getDouble(_paperBlurKey) ?? 0;
 
   Future<void> setReaderPaperBlur(double value) async {
     await _prefs.setDouble(_paperBlurKey, value);
+    readerPaperRevision.value++;
   }
 
   double get readerPaperGrayscale => _prefs.getDouble(_paperGrayKey) ?? 0;
 
   Future<void> setReaderPaperGrayscale(double value) async {
     await _prefs.setDouble(_paperGrayKey, value);
+    readerPaperRevision.value++;
   }
 
   bool get readerPaperImageDark =>
@@ -235,6 +246,7 @@ class PreferencesRepository {
 
   Future<void> setReaderPaperImageDark(bool value) async {
     await _prefs.setBool(_paperImageDarkKey, value);
+    readerPaperRevision.value++;
   }
 
   int get readerPaperImageColor =>
@@ -242,10 +254,12 @@ class PreferencesRepository {
 
   Future<void> setReaderPaperImageColor(int value) async {
     await _prefs.setInt(_paperImageColorKey, value);
+    readerPaperRevision.value++;
   }
 
   Future<void> setTextColor(int value) async {
     await _prefs.setInt(_readerTextColorKey, value);
+    readerPaperRevision.value++;
   }
 
   static const _likedChapterPrefix = 'reader_liked_';
