@@ -2008,7 +2008,6 @@ class _ReaderBottomInfoBar extends StatefulWidget {
   final bool showPageNumbers;
 
   const _ReaderBottomInfoBar({
-    super.key,
     required this.chapterTitle,
     required this.current,
     required this.total,
