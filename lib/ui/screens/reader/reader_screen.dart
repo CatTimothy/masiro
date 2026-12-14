@@ -742,10 +742,13 @@ class _ReaderScreenState extends State<ReaderScreen>
 
     final isLandscape =
         MediaQuery.orientationOf(context) == Orientation.landscape;
+    // 横屏：原生安全区优先；系统不报时用 32px 兜底（保证离开挖孔区）。
     final sideExtra = isLandscape
         ? (_nativeSideInset > 0
             ? _nativeSideInset
-            : state.readerSettings.horizontalMargin)
+            : (state.readerSettings.horizontalMargin > 32
+                ? state.readerSettings.horizontalMargin
+                : 32.0))
         : 0.0;
     final barColor = _paper.barColor(context);
     final statusBarLight = barColor.computeLuminance() < 0.5;
