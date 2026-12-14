@@ -43,6 +43,10 @@ class ChapterContentHorizontal extends StatefulWidget {
   /// 翻页动画：默认 / 覆盖 / 仿真 / 平移。
   final ReaderPageTurn pageTurn;
 
+  /// 页面自带的顶栏（创建/更新时间）与底栏（章节名/页码/时间）。
+  /// 所有动画里都跟着页面一起移动，不是固定在屏幕上的覆盖层。
+  final Widget? pageTopBar;
+  final Widget? pageBottomBar;
 
   const ChapterContentHorizontal({
     super.key,
@@ -56,6 +60,8 @@ class ChapterContentHorizontal extends StatefulWidget {
     this.onPageChanged,
     this.onCenterTap,
     this.pageTurn = ReaderPageTurn.none,
+    this.pageTopBar,
+    this.pageBottomBar,
     this.openAtEnd = false,
     this.restoreToken = 0,
     this.showOriginalBlank = false,
@@ -551,10 +557,34 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal> {
             onPageChanged: _onPageChanged,
             itemBuilder: (context, index) {
               final page = _pages[index];
-              final content = Padding(
+              final body = Padding(
                 padding: paperPadding,
                 child: _buildPage(page, style, rubyInset),
               );
+              // 顶/底栏属于页面本身：所有动画都随页面移动
+              final content = widget.pageTopBar == null &&
+                      widget.pageBottomBar == null
+                  ? body
+                  : Stack(
+                      fit: StackFit.expand,
+                      children: [
+                        body,
+                        if (widget.pageTopBar != null)
+                          Positioned(
+                            left: 0,
+                            right: 0,
+                            top: 0,
+                            child: widget.pageTopBar!,
+                          ),
+                        if (widget.pageBottomBar != null)
+                          Positioned(
+                            left: 0,
+                            right: 0,
+                            bottom: 0,
+                            child: widget.pageBottomBar!,
+                          ),
+                      ],
+                    );
               return _TurnAnimatedPage(
                 controller: controller,
                 index: index,

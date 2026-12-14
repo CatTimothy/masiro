@@ -133,7 +133,6 @@ class _ReaderScreenState extends State<ReaderScreen>
   bool _paperPrecached = false;
 
   /// 时间栏实际屏幕位置（实测），用于让纸带与整屏背景对齐。
-  final GlobalKey _metaBandKey = GlobalKey();
 
 
   /// 诊断：抓进入阅读页后前 20 帧的平均色，定位“闪屏”发生在哪一帧。
@@ -199,9 +198,7 @@ class _ReaderScreenState extends State<ReaderScreen>
   final GlobalKey<TapAwareSelectionState> _selectionKey = GlobalKey();
   var _hasTextSelection = false;
   final GlobalKey _bgKey = GlobalKey();
-  double _metaBandTop = 0;
-  bool _metaBandTopReady = false;
-
+  
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
@@ -832,42 +829,7 @@ class _ReaderScreenState extends State<ReaderScreen>
         ),
         ),
         // 创建/更新时间栏：贴在最外层，位置只由真实状态栏高度决定
-        if (_chapterMetaText(chapterDetail) != null)
-          Positioned(
-            top: MediaQuery.paddingOf(context).top,
-            left: 0,
-            right: 0,
-            child: KeyedSubtree(
-              key: _metaBandKey,
-              child: IgnorePointer(
-              // 用与阅读背景一致的纸张（纯色/羊皮纸/自定义图片），而不是纯底色
-              child: Stack(
-                fit: StackFit.passthrough,
-                children: [
-                  Positioned.fill(
-                    child: PaperBand(paper: _paper, topOffset: _metaBandTop),
-                  ),
-                  Padding(
-                    padding: const EdgeInsets.only(top: 4, bottom: 1),
-                    child: Text(
-                  _chapterMetaText(chapterDetail)!,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  textAlign: TextAlign.center,
-                  style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                        fontSize: 11,
-                        color: _paper
-                            .effectiveTextColor(context)
-                            .withValues(alpha: 0.55),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            ),
-          ),
-        TopBar(
+                TopBar(
           title: chapterDetail.title,
           isVisible: isHudVisible,
           backgroundColor: _paper.hasBackground
@@ -904,36 +866,6 @@ class _ReaderScreenState extends State<ReaderScreen>
                     .currentState
                     ?.seekToRatio(value);
               },
-            ),
-          ),
-        if (!isHudVisible)
-          Positioned(
-            left: 0,
-            right: 0,
-            bottom: 0,
-            child: Stack(
-              fit: StackFit.passthrough,
-              children: [
-                // 用实测高度算偏移，保证与整屏背景严丝合缝
-                Positioned.fill(
-                  child: LayoutBuilder(
-                    builder: (context, constraints) => PaperBand(
-                      paper: _paper,
-                      topOffset: MediaQuery.sizeOf(context).height -
-                          constraints.maxHeight,
-                    ),
-                  ),
-                ),
-                // 独立组件：自己监听屏幕尺寸变化，不依赖阅读页整体重建
-                _ReaderBottomInfoBar(
-                  key: _bottomRowKey,
-                  chapterTitle: chapterDetail.title,
-                  current: _pageIndex,
-                  total: _pageCount,
-                  showPageNumbers:
-                      state.readerSettings.direction.isHorizontal,
-                ),
-              ],
             ),
           ),
         BottomBar(
@@ -1000,6 +932,36 @@ class _ReaderScreenState extends State<ReaderScreen>
     return color.computeLuminance() < 0.5
         ? const Color(0xFFF5F5F5)
         : const Color(0xFF1F1F1F);
+  }
+
+  /// 页面自带的顶栏（创建/更新时间）。
+  Widget? _pageTopBarWidget(BuildContext context, dynamic state) {
+    final text = _chapterMetaText(state.chapterDetail);
+    if (text == null) {
+      return null;
+    }
+    return IgnorePointer(
+      child: Padding(
+        padding: const EdgeInsets.only(top: 4, bottom: 1),
+        child: Text(
+          text,
+          textAlign: TextAlign.center,
+          style: Theme.of(context).textTheme.labelSmall?.copyWith(
+            color: _paper.effectiveTextColor(context).withValues(alpha: 0.6),
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// 页面自带的底栏（章节名 + 页码 + 时间）。
+  Widget? _pageBottomInfoBar(BuildContext context, dynamic state) {
+    return _ReaderBottomInfoBar(
+      chapterTitle: state.chapterDetail.title,
+      current: _pageIndex,
+      total: _pageCount,
+      showPageNumbers: state.readerSettings.direction.isHorizontal,
+    );
   }
 
   /// 悬浮按钮距底部的距离：底栏（含进度条/信息行）之上。
@@ -1266,6 +1228,9 @@ class _ReaderScreenState extends State<ReaderScreen>
         restoreToken: _restoreToken,
         showOriginalBlank: state.readerSettings.showOriginalBlank,
         pageTurn: state.readerSettings.pageTurn,
+        // 顶栏/底栏属于页面本身，翻页时随页面移动
+        pageTopBar: _pageTopBarWidget(context, state),
+        pageBottomBar: _pageBottomInfoBar(context, state),
         centerOnPosition: centerOnPosition,
         fontSize: fontSize,
         content: readerContent,
