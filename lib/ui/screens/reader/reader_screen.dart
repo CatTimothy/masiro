@@ -119,6 +119,7 @@ class _ReaderScreenState extends State<ReaderScreen>
     }
     setState(() => _rotating = true);
     _rotateTimer?.cancel();
+    unawaited(_loadSideInsets());
     _rotateTimer = Timer(const Duration(milliseconds: 320), () {
       if (mounted) {
         setState(() => _rotating = false);
@@ -360,12 +361,37 @@ class _ReaderScreenState extends State<ReaderScreen>
   /// 上一次记录过的屏幕方向（用于只打一次安全区诊断日志）。
   Orientation? _loggedOrientation;
 
+  /// 两侧真实安全区（逻辑像素）；0 表示系统没报（沉浸式）。
+  double _nativeSideInset = 0;
+
+  static const _insetsChannel = MethodChannel('com.qingnovel.masiro/files');
+
+  Future<void> _loadSideInsets() async {
+    if (!Platform.isAndroid) {
+      return;
+    }
+    try {
+      final value = await _insetsChannel
+          .invokeMapMethod<String, Object?>('sideInsets');
+      final left = (value?['left'] as num?)?.toDouble() ?? 0;
+      final right = (value?['right'] as num?)?.toDouble() ?? 0;
+      final dpr = MediaQuery.of(context).devicePixelRatio;
+      final inset = (left > right ? left : right) / dpr;
+      if (mounted && inset.isFinite) {
+        setState(() => _nativeSideInset = inset);
+      }
+    } catch (_) {
+      // 拿不到就用兜底
+    }
+  }
+
 
   @override
   void initState() {
     super.initState();
     HardwareKeyboard.instance.addHandler(_onHardwareKey);
     WidgetsBinding.instance.addObserver(this);
+    unawaited(_loadSideInsets());
     if (getIt.isRegistered<Logger>()) {
       getIt<Logger>().i(
         'reader-enter: initState paper=${_paper.mode.name} '
@@ -711,6 +737,13 @@ class _ReaderScreenState extends State<ReaderScreen>
     final nextChapter = getNextChapter(volumes, chapterId);
     final prevChapter = getPreviousChapter(volumes, chapterId);
 
+    final isLandscape =
+        MediaQuery.orientationOf(context) == Orientation.landscape;
+    final sideExtra = isLandscape
+        ? (_nativeSideInset > 0
+            ? _nativeSideInset
+            : state.readerSettings.horizontalMargin)
+        : 0.0;
     final barColor = _paper.barColor(context);
     final statusBarLight = barColor.computeLuminance() < 0.5;
     return AnnotatedRegion<SystemUiOverlayStyle>(
@@ -843,12 +876,12 @@ class _ReaderScreenState extends State<ReaderScreen>
                     ),
                   ),
                 ),
-                // 左右与正文对齐：正文左边距就是 horizontalMargin，
-                // 底栏用同一份配置，才不会比正文更靠屏幕边缘。
+                // 竖屏不额外缩进；横屏按真实安全区避让，
+                // 系统没报时退回正文留白（都拿不到才 16px）。
                 Padding(
                   padding: EdgeInsets.only(
-                    left: 16 + state.readerSettings.horizontalMargin,
-                    right: 16 + state.readerSettings.horizontalMargin,
+                    left: 16 + sideExtra,
+                    right: 16 + sideExtra,
                     top: 6,
                     // 底部保持改动前行为：跟随系统底部安全区
                     bottom: MediaQuery.paddingOf(context).bottom + 6,
