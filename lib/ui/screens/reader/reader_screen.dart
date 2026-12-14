@@ -849,11 +849,22 @@ class _ReaderScreenState extends State<ReaderScreen>
                     // padding/viewPadding 在沉浸式下都会是 0，
                     // 手势安全区要看 systemGestureInsets。
                     final mq = MediaQuery.of(context);
-                    final safeBottom = [
+                    final insetMax = [
                       mq.padding.bottom,
                       mq.viewPadding.bottom,
                       mq.systemGestureInsets.bottom,
                     ].reduce((a, b) => a > b ? a : b);
+                    // 这台设备三种 insets 都可能报 0，此时按最小避让处理，
+                    // 保证底栏不会贴在手势区/屏幕底边上。
+                    final safeBottom = insetMax > 0 ? insetMax : 16.0;
+                    if (showDebugTools) {
+                      getIt<Logger>().i(
+                        'reader-bottom-inset: pad=${mq.padding.bottom.toStringAsFixed(1)} '
+                        'vp=${mq.viewPadding.bottom.toStringAsFixed(1)} '
+                        'gesture=${mq.systemGestureInsets.bottom.toStringAsFixed(1)} '
+                        '-> used=${safeBottom.toStringAsFixed(1)}',
+                      );
+                    }
                     return Padding(
                     padding: EdgeInsets.only(
                       left: 16 + mq.padding.left,
