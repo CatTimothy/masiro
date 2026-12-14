@@ -80,9 +80,34 @@ class MainActivity : FlutterActivity() {
                         }
                         saveWithPicker(name, bytes, mimeType, result)
                     }
+                    "bottomInset" -> {
+                        // 沉浸式下 Flutter 的 padding/viewPadding 都是 0，
+                        // 这里直接问系统要导航栏/手势区高度（单位：px）。
+                        result.success(bottomInsetPx())
+                    }
                     else -> result.notImplemented()
                 }
             }
+    }
+
+    /** 底部系统安全区高度（导航栏 + 手势区取较大者），单位 px。 */
+    private fun bottomInsetPx(): Int {
+        var navBar = 0
+        val id = resources.getIdentifier("navigation_bar_height", "dimen", "android")
+        if (id > 0) {
+            navBar = resources.getDimensionPixelSize(id)
+        }
+        var gesture = 0
+        if (android.os.Build.VERSION.SDK_INT >= 29) {
+            val insets = window?.decorView?.rootWindowInsets
+            if (insets != null) {
+                gesture = insets.getInsets(android.view.WindowInsets.Type.systemGestures()).bottom
+                val tappable =
+                    insets.getInsets(android.view.WindowInsets.Type.tappableElement()).bottom
+                if (tappable > gesture) gesture = tappable
+            }
+        }
+        return if (navBar > gesture) navBar else gesture
     }
 
     /**
