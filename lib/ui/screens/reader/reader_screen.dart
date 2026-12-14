@@ -826,12 +826,11 @@ class _ReaderScreenState extends State<ReaderScreen>
             ),
           ),
         if (!isHudVisible)
-          // 用 Positioned.fill + 底部对齐：底栏永远落在屏幕矩形内，
-          // 不会因为父层高度多出一点而被推到屏幕外（之前被裁一截就是这个原因）。
-          Positioned.fill(
-            child: Align(
-              alignment: Alignment.bottomCenter,
-              child: Stack(
+          Positioned(
+            left: 0,
+            right: 0,
+            bottom: 0,
+            child: Stack(
               fit: StackFit.passthrough,
               children: [
                 // 用实测高度算偏移，保证与整屏背景严丝合缝
@@ -844,52 +843,22 @@ class _ReaderScreenState extends State<ReaderScreen>
                     ),
                   ),
                 ),
-                // 左右也要避让安全区：横屏时左侧有挖孔/刘海安全区，
-                // 底栏文字之前贴到了那里。
-                SafeArea(
-                  top: false,
-                  bottom: false,
-                  child: Builder(
-                  builder: (context) {
-                    // padding/viewPadding 在沉浸式下都会是 0，
-                    // 手势安全区要看 systemGestureInsets。
-                    final mq = MediaQuery.of(context);
-                    final insetMax = [
-                      mq.padding.bottom,
-                      mq.viewPadding.bottom,
-                      mq.systemGestureInsets.bottom,
-                    ].reduce((a, b) => a > b ? a : b);
-                    // 这台设备三种 insets 都可能报 0，此时按最小避让处理，
-                    // 保证底栏不会贴在手势区/屏幕底边上。
-                    final safeBottom = insetMax > 0 ? insetMax : 16.0;
-                    if (showDebugTools) {
-                      getIt<Logger>().i(
-                        'reader-bottom-inset: pad=${mq.padding.bottom.toStringAsFixed(1)} '
-                        'vp=${mq.viewPadding.bottom.toStringAsFixed(1)} '
-                        'gesture=${mq.systemGestureInsets.bottom.toStringAsFixed(1)} '
-                        '-> used=${safeBottom.toStringAsFixed(1)}',
-                      );
-                    }
-                    return Padding(
-                    padding: EdgeInsets.only(
-                      left: 16,
-                      right: 16,
-                      top: 6,
-                      bottom: safeBottom + 6,
-                    ),
-                    child: _BottomInfoRow(
-                      chapterTitle: chapterDetail.title,
-                      current: _pageIndex,
-                      total: _pageCount,
-                      showPageNumbers:
-                          state.readerSettings.direction.isHorizontal,
-                    ),
-                    );
-                  },
+                Padding(
+                  padding: EdgeInsets.only(
+                    left: 16 + MediaQuery.paddingOf(context).left,
+                    right: 16 + MediaQuery.paddingOf(context).right,
+                    top: 6,
+                    bottom: MediaQuery.paddingOf(context).bottom + 6,
+                  ),
+                  child: _BottomInfoRow(
+                    chapterTitle: chapterDetail.title,
+                    current: _pageIndex,
+                    total: _pageCount,
+                    showPageNumbers:
+                        state.readerSettings.direction.isHorizontal,
                   ),
                 ),
               ],
-              ),
             ),
           ),
         BottomBar(
@@ -963,10 +932,7 @@ class _ReaderScreenState extends State<ReaderScreen>
     BuildContext context,
     ReaderScreenLoadedState state,
   ) {
-    final bottomInset = MediaQuery.paddingOf(context).bottom >
-            MediaQuery.viewPaddingOf(context).bottom
-        ? MediaQuery.paddingOf(context).bottom
-        : MediaQuery.viewPaddingOf(context).bottom;
+    final bottomInset = MediaQuery.paddingOf(context).bottom;
     final bars =
         bottomBarHeight +
         34 +
