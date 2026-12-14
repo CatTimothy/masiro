@@ -375,6 +375,9 @@ class _ReaderScreenState extends State<ReaderScreen>
           .invokeMapMethod<String, Object?>('sideInsets');
       final left = (value?['left'] as num?)?.toDouble() ?? 0;
       final right = (value?['right'] as num?)?.toDouble() ?? 0;
+      if (!mounted) {
+        return;
+      }
       final dpr = MediaQuery.of(context).devicePixelRatio;
       final inset = (left > right ? left : right) / dpr;
       if (mounted && inset.isFinite) {
