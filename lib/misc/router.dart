@@ -107,7 +107,10 @@ GoRouter buildRouter({required String initialLocation}) => GoRouter(
           //
           // 页面最底层直接铺当前纸张背景（图片已预热，首帧就能画），
           // 这样进入瞬间看到的就是纸/图本身，不会先黑一帧再出图。
-          child: _PageHost(
+          // 不再用 _PageHost 缓存整棵子树：缓存会让 MediaQuery.removeViewInsets
+          // 只构建一次，旋转后阅读页仍然拿到竖屏的 MediaQuery
+          //（底部信息栏横屏不避让、字号/动画设置不生效都源于此）。
+          child: Builder(
             builder: (context) {
               final mq = MediaQuery.of(context);
               if (showDebugTools && getIt.isRegistered<Logger>()) {
@@ -118,23 +121,22 @@ GoRouter buildRouter({required String initialLocation}) => GoRouter(
                 );
               }
               return Stack(
-              fit: StackFit.expand,
-              children: [
-                // 路由底色铺真实纸张/图片：设置面板底部留白不会露白
-                ReaderBackground(paper: ReaderPaper.load()),
-                MediaQuery.removeViewInsets(
-              context: context,
-              removeBottom: true,
-              child: Stack(
                 fit: StackFit.expand,
                 children: [
-                  // 最底层铺纸张背景：进页首帧就是纸/图，没有过渡动画
+                  // 路由底色铺真实纸张/图片：设置面板底部留白不会露白
                   ReaderBackground(paper: ReaderPaper.load()),
-                  ReaderScreen(novelId: novelId, chapterId: chapterId),
+                  MediaQuery.removeViewInsets(
+                    context: context,
+                    removeBottom: true,
+                    child: Stack(
+                      fit: StackFit.expand,
+                      children: [
+                        ReaderBackground(paper: ReaderPaper.load()),
+                        ReaderScreen(novelId: novelId, chapterId: chapterId),
+                      ],
+                    ),
+                  ),
                 ],
-              ),
-              ),
-              ],
               );
             },
           ),
