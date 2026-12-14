@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
@@ -452,35 +451,12 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal> {
   double _lastWidth = 0;
 
   /// 牛皮纸图案（已解码）：翻页时用它把「纸面」画到页上。
-  ui.Image? _paperPattern;
-
-  String? _patternKey;
-
-  void _reloadPatternIfNeeded() {
-    final paper = ReaderPaper.load();
-    final key = paper.mode == ReaderPaperMode.image
-        ? 'file:${paper.imagePath ?? ''}'
-        : 'asset:${paper.builtin}';
-    if (key == _patternKey) {
-      return;
-    }
-    _patternKey = key;
-    unawaited(_loadPattern());
-  }
-
-  Future<void> _loadPattern() async {
-    final image = await loadPaperPattern(ReaderPaper.load());
-    if (mounted && image != null) {
-      setState(() => _paperPattern = image);
-    }
-  }
   double _lastTurnPage = 0;
   bool _turnForward = true;
 
   @override
   Widget build(BuildContext context) {
     final padding = widget.padding;
-    _reloadPatternIfNeeded();
     if (showDebugTools && _loggedPageTurn != widget.pageTurn) {
       _loggedPageTurn = widget.pageTurn;
       getIt<Logger>().i(
@@ -586,7 +562,6 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal> {
                 index: index,
                 width: size.width,
                 pageTurn: widget.pageTurn,
-                pattern: _paperPattern,
                 child: content,
               );
             },
@@ -677,8 +652,6 @@ class _TurnAnimatedPage extends StatelessWidget {
   final double width;
   final ReaderPageTurn pageTurn;
 
-  /// 已解码的纸张图案（翻页时给页面铺底）。
-  final ui.Image? pattern;
   final Widget child;
 
   const _TurnAnimatedPage({
@@ -686,7 +659,6 @@ class _TurnAnimatedPage extends StatelessWidget {
     required this.index,
     required this.width,
     required this.pageTurn,
-    this.pattern,
     required this.child,
   });
 
@@ -714,21 +686,25 @@ class _TurnAnimatedPage extends StatelessWidget {
           );
         }
         final Widget content = child ?? const SizedBox.shrink();
-        // 页面保持透明：背景由阅读页统一绘制，避免每页重复画大图（掉帧/灰屏）
-        final pattern = this.pattern;
-        final Widget opaque = pattern == null
-            ? content
-            : Stack(
-                fit: StackFit.expand,
-                children: [
-                  RawImage(
-                    image: pattern,
-                    fit: BoxFit.cover,
-                    filterQuality: FilterQuality.low,
-                  ),
-                  content,
-                ],
-              );
+        // 不透明页 = 把「整屏背景」按这一页在屏幕上的位置平移过来，
+        // 这样模糊/灰度/留白/裁切方式都和真实背景一致，
+        // 也自然覆盖到状态栏、时间栏、底部信息栏。
+        final mq = MediaQuery.of(context);
+        final pageLeft = mq.padding.left + (index - page) * width;
+        final Widget opaque = Stack(
+          fit: StackFit.expand,
+          clipBehavior: Clip.hardEdge,
+          children: [
+            Positioned(
+              left: -pageLeft,
+              top: -mq.padding.top,
+              width: mq.size.width,
+              height: mq.size.height,
+              child: ReaderBackground(paper: ReaderPaper.load()),
+            ),
+            content,
+          ],
+        );
         switch (mode) {
           case ReaderPageTurn.cover:
             // 不透明覆盖：新页画上纸面图案，盖在旧页上
