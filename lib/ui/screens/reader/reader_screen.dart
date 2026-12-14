@@ -844,7 +844,12 @@ class _ReaderScreenState extends State<ReaderScreen>
                     ),
                   ),
                 ),
-                Builder(
+                // 左右也要避让安全区：横屏时左侧有挖孔/刘海安全区，
+                // 底栏文字之前贴到了那里。
+                SafeArea(
+                  top: false,
+                  bottom: false,
+                  child: Builder(
                   builder: (context) {
                     // padding/viewPadding 在沉浸式下都会是 0，
                     // 手势安全区要看 systemGestureInsets。
@@ -867,8 +872,8 @@ class _ReaderScreenState extends State<ReaderScreen>
                     }
                     return Padding(
                     padding: EdgeInsets.only(
-                      left: 16 + mq.padding.left,
-                      right: 16 + mq.padding.right,
+                      left: 16,
+                      right: 16,
                       top: 6,
                       bottom: safeBottom + 6,
                     ),
@@ -881,6 +886,7 @@ class _ReaderScreenState extends State<ReaderScreen>
                     ),
                     );
                   },
+                  ),
                 ),
               ],
               ),
