@@ -521,6 +521,14 @@ class _ReaderScreenState extends State<ReaderScreen>
       getIt<Logger>().i('reader-frame: outer=$_buildTick bloc=$_blocTick');
     }
     _probeFrameColors();
+    if (showDebugTools) {
+      final mq = MediaQuery.of(context);
+      getIt<Logger>().i(
+        'reader-outer-media: w=${mq.size.width.toStringAsFixed(0)} '
+        'h=${mq.size.height.toStringAsFixed(0)} '
+        'land=${mq.orientation == Orientation.landscape}',
+      );
+    }
     return RepaintBoundary(
       key: _frameProbeKey,
       child: Theme(
