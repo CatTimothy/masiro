@@ -361,6 +361,9 @@ class _ReaderScreenState extends State<ReaderScreen>
   /// 上一次记录过的屏幕方向（用于只打一次安全区诊断日志）。
   Orientation? _loggedOrientation;
 
+  final GlobalKey _bottomRowKey = GlobalKey();
+  String _lastBottomProbe = '';
+
   /// 两侧真实安全区（逻辑像素）；0 表示系统没报（沉浸式）。
   double _nativeSideInset = 0;
 
@@ -750,6 +753,30 @@ class _ReaderScreenState extends State<ReaderScreen>
                 ? state.readerSettings.horizontalMargin
                 : 32.0))
         : 0.0;
+    if (showDebugTools) {
+      final mqNow = MediaQuery.of(context);
+      final signature =
+          '${mqNow.orientation.name}-${mqNow.size.width}x${mqNow.size.height}';
+      if (signature != _lastBottomProbe) {
+        _lastBottomProbe = signature;
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          final box = _bottomRowKey.currentContext?.findRenderObject();
+          final rect = box is RenderBox && box.attached
+              ? box.localToGlobal(Offset.zero) & box.size
+              : null;
+          getIt<Logger>().i(
+            'bottom-row-probe: land=${isLandscape} '
+            'size=${mqNow.size.width.toStringAsFixed(0)}x'
+            '${mqNow.size.height.toStringAsFixed(0)} '
+            'padL=${mqNow.padding.left.toStringAsFixed(1)} '
+            'padR=${mqNow.padding.right.toStringAsFixed(1)} '
+            'native=${_nativeSideInset.toStringAsFixed(1)} '
+            'sideExtra=${sideExtra.toStringAsFixed(1)} '
+            'rect=$rect',
+          );
+        });
+      }
+    }
     final barColor = _paper.barColor(context);
     final statusBarLight = barColor.computeLuminance() < 0.5;
     return AnnotatedRegion<SystemUiOverlayStyle>(
@@ -885,6 +912,7 @@ class _ReaderScreenState extends State<ReaderScreen>
                 // 竖屏不额外缩进；横屏按真实安全区避让，
                 // 系统没报时退回正文留白（都拿不到才 16px）。
                 Padding(
+                  key: _bottomRowKey,
                   padding: EdgeInsets.only(
                     left: 16 + sideExtra,
                     right: 16 + sideExtra,
