@@ -843,26 +843,22 @@ class _ReaderScreenState extends State<ReaderScreen>
                     ),
                   ),
                 ),
-                // 只处理左右安全区（横屏时左侧挖孔/刘海区），
-                // 底部保持改动前的行为，不做任何额外留白。
-                SafeArea(
-                  top: false,
-                  bottom: false,
-                  child: Padding(
-                    padding: EdgeInsets.only(
-                      left: 16,
-                      right: 16,
-                      top: 6,
-                      // 底部保持原样：跟随系统底部安全区
-                      bottom: MediaQuery.paddingOf(context).bottom + 6,
-                    ),
-                    child: _BottomInfoRow(
-                      chapterTitle: chapterDetail.title,
-                      current: _pageIndex,
-                      total: _pageCount,
-                      showPageNumbers:
-                          state.readerSettings.direction.isHorizontal,
-                    ),
+                // 左右与正文对齐：正文左边距就是 horizontalMargin，
+                // 底栏用同一份配置，才不会比正文更靠屏幕边缘。
+                Padding(
+                  padding: EdgeInsets.only(
+                    left: 16 + state.readerSettings.horizontalMargin,
+                    right: 16 + state.readerSettings.horizontalMargin,
+                    top: 6,
+                    // 底部保持改动前行为：跟随系统底部安全区
+                    bottom: MediaQuery.paddingOf(context).bottom + 6,
+                  ),
+                  child: _BottomInfoRow(
+                    chapterTitle: chapterDetail.title,
+                    current: _pageIndex,
+                    total: _pageCount,
+                    showPageNumbers:
+                        state.readerSettings.direction.isHorizontal,
                   ),
                 ),
               ],
