@@ -80,6 +80,10 @@ class MainActivity : FlutterActivity() {
                         }
                         saveWithPicker(name, bytes, mimeType, result)
                     }
+                    "sideInsets" -> {
+                        // 两侧安全区（刘海/挖孔/手势区），单位 px
+                        result.success(sideInsetsPx())
+                    }
                     "bottomInset" -> {
                         // 沉浸式下 Flutter 的 padding/viewPadding 都是 0，
                         // 这里直接问系统要导航栏/手势区高度（单位：px）。
@@ -88,6 +92,22 @@ class MainActivity : FlutterActivity() {
                     else -> result.notImplemented()
                 }
             }
+    }
+
+    /** 两侧安全区宽度（挖孔 + 系统手势区取较大者），单位 px。 */
+    private fun sideInsetsPx(): Map<String, Int> {
+        var left = 0
+        var right = 0
+        if (android.os.Build.VERSION.SDK_INT >= 29) {
+            val insets = window?.decorView?.rootWindowInsets
+            if (insets != null) {
+                val cutout = insets.getInsets(android.view.WindowInsets.Type.displayCutout())
+                val gesture = insets.getInsets(android.view.WindowInsets.Type.systemGestures())
+                left = maxOf(cutout.left, gesture.left)
+                right = maxOf(cutout.right, gesture.right)
+            }
+        }
+        return mapOf("left" to left, "right" to right)
     }
 
     /** 底部系统安全区高度（导航栏 + 手势区取较大者），单位 px。 */
