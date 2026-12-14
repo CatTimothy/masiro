@@ -419,6 +419,9 @@ int _decodeWidth(BuildContext context) {
   return width.clamp(480, 2400);
 }
 
+/// 纸张设置的修订号：任何一项纸张设置变化都自增，阅读页据此立刻重绘。
+final ValueNotifier<int> readerPaperRevision = ValueNotifier<int>(0);
+
 /// 纸张背景层。
 class ReaderBackground extends StatelessWidget {
   final ReaderPaper paper;

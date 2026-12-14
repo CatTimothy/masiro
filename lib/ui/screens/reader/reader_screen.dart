@@ -391,10 +391,27 @@ class _ReaderScreenState extends State<ReaderScreen>
 
 
   @override
+  void _onPaperChanged() {
+    if (!mounted) {
+      return;
+    }
+    final next = ReaderPaper.load();
+    if (next.blurSigma == _paper.blurSigma &&
+        next.grayscale == _paper.grayscale &&
+        next.imagePath == _paper.imagePath &&
+        next.builtin == _paper.builtin &&
+        next.mode == _paper.mode) {
+      return;
+    }
+    setState(() => _paper = next);
+  }
+
   void initState() {
     super.initState();
     HardwareKeyboard.instance.addHandler(_onHardwareKey);
     WidgetsBinding.instance.addObserver(this);
+    // 纸张设置（模糊/灰度等）一改就重绘，不必等翻页
+    readerPaperRevision.addListener(_onPaperChanged);
     unawaited(_loadSideInsets());
     if (getIt.isRegistered<Logger>()) {
       getIt<Logger>().i(
@@ -442,6 +459,7 @@ class _ReaderScreenState extends State<ReaderScreen>
     VolumeKeys.detach();
     WidgetsBinding.instance.removeObserver(this);
     _rotateTimer?.cancel();
+    readerPaperRevision.removeListener(_onPaperChanged);
     super.dispose();
   }
 

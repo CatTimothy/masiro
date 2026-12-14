@@ -48,6 +48,10 @@ class ChapterContentHorizontal extends StatefulWidget {
   final Widget? pageTopBar;
   final Widget? pageBottomBar;
 
+  /// 外层安全区（SafeArea 之前的值）：页面内部拿到的是 0，
+  /// 翻页时要靠它把不透明背景对齐到整屏。
+  final EdgeInsets pageSafeInsets;
+
   const ChapterContentHorizontal({
     super.key,
     required this.content,
@@ -62,6 +66,7 @@ class ChapterContentHorizontal extends StatefulWidget {
     this.pageTurn = ReaderPageTurn.none,
     this.pageTopBar,
     this.pageBottomBar,
+    this.pageSafeInsets = EdgeInsets.zero,
     this.openAtEnd = false,
     this.restoreToken = 0,
     this.showOriginalBlank = false,
@@ -719,22 +724,29 @@ class _TurnAnimatedPage extends StatelessWidget {
         // 这样模糊/灰度/留白/裁切方式都和真实背景一致，
         // 也自然覆盖到状态栏、时间栏、底部信息栏。
         final mq = MediaQuery.of(context);
-        final pageLeft = mq.padding.left + (index - page) * width;
-        final Widget opaque = Stack(
-          fit: StackFit.expand,
-          // 背景层不裁切：整屏背景要铺进状态栏和横屏左右安全区；
-          // 正文（含顶/底栏）仍裁在页面矩形内，避免溢出把布局带偏。
-          clipBehavior: Clip.none,
-          children: [
-            Positioned(
-              left: -pageLeft,
-              top: -mq.padding.top,
-              width: mq.size.width,
-              height: mq.size.height,
-              child: ReaderBackground(paper: ReaderPaper.load(), fill: false),
-            ),
-            ClipRect(child: content),
-          ],
+        final safe = widget.pageSafeInsets;
+        final pageLeft = safe.left + (index - page) * width;
+        // 背景层横向裁在页面内（这样上一页文字不会整屏被盖掉），
+        // 纵向放开到整屏（状态栏/底部安全区也铺上）。
+        final Widget opaque = ClipRect(
+          clipper: _PageBgClipper(top: safe.top, bottom: safe.bottom),
+          child: Stack(
+            fit: StackFit.expand,
+            clipBehavior: Clip.none,
+            children: [
+              Positioned(
+                left: -pageLeft,
+                top: -safe.top,
+                width: mq.size.width,
+                height: mq.size.height,
+                child: ReaderBackground(
+                  paper: ReaderPaper.load(),
+                  fill: false,
+                ),
+              ),
+              content,
+            ],
+          ),
         );
         switch (mode) {
           case ReaderPageTurn.cover:
@@ -803,5 +815,24 @@ class _TurnAnimatedPage extends StatelessWidget {
       },
       child: child,
     );
+  }
+}
+
+
+/// 翻页页面背景的裁切范围：横向保持页面宽度，纵向扩到整屏（含上下安全区）。
+class _PageBgClipper extends CustomClipper<Rect> {
+  final double top;
+  final double bottom;
+
+  const _PageBgClipper({required this.top, required this.bottom});
+
+  @override
+  Rect getClip(Size size) {
+    return Rect.fromLTRB(0, -top, size.width, size.height + bottom);
+  }
+
+  @override
+  bool shouldReclip(_PageBgClipper oldClipper) {
+    return oldClipper.top != top || oldClipper.bottom != bottom;
   }
 }
