@@ -253,13 +253,6 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal> {
       return;
     }
     final page = controller.page ?? 0;
-    // 方向带滞回：只有明显移动超过 0.02 页才更新，避免慢拖时反复翻转
-    final deltaPage = page - _lastTurnPage;
-    if (deltaPage.abs() > 0.02) {
-      _turnForward = deltaPage > 0;
-      _lastTurnPage = page;
-    }
-    final forward = _turnForward;
     final frac = (page - page.floorToDouble()).clamp(0.0, 1.0);
     final alpha = (frac < 0.5 ? frac : 1 - frac) * 2;
     final edgeX = (1 - frac) * _lastWidth;
@@ -271,8 +264,8 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal> {
       next = TurnEdge(
         alpha: alpha,
         edgeX: edgeX,
-        // 往后翻：新页在右侧，压它的左边缘；往回翻：压右边缘
-        side: forward ? TurnEdgeSide.left : TurnEdgeSide.right,
+        // 阴影明暗方向固定：始终右深左浅，不随翻页方向变化
+        side: TurnEdgeSide.left,
       );
     }
     if ((next.alpha - turnEdgeNotifier.value.alpha).abs() > 0.01 ||
@@ -460,8 +453,6 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal> {
   double _lastWidth = 0;
 
   /// 牛皮纸图案（已解码）：翻页时用它把「纸面」画到页上。
-  double _lastTurnPage = 0;
-  bool _turnForward = true;
 
   @override
   Widget build(BuildContext context) {
