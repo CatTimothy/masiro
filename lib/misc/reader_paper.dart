@@ -437,6 +437,14 @@ class ReaderBackground extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // 纸张设置一改（模糊/灰度/图片等）就重绘，不依赖上层重建
+    return ValueListenableBuilder<int>(
+      valueListenable: readerPaperRevision,
+      builder: (context, _, __) => _build(context),
+    );
+  }
+
+  Widget _build(BuildContext context) {
     if (paper.mode == ReaderPaperMode.theme) {
       return const SizedBox.shrink();
     }
