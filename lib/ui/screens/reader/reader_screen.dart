@@ -844,15 +844,22 @@ class _ReaderScreenState extends State<ReaderScreen>
                     ),
                   ),
                 ),
-                SafeArea(
-                  top: false,
-                  maintainBottomViewPadding: true,
-                  child: Padding(
+                Builder(
+                  builder: (context) {
+                    // padding/viewPadding 在沉浸式下都会是 0，
+                    // 手势安全区要看 systemGestureInsets。
+                    final mq = MediaQuery.of(context);
+                    final safeBottom = [
+                      mq.padding.bottom,
+                      mq.viewPadding.bottom,
+                      mq.systemGestureInsets.bottom,
+                    ].reduce((a, b) => a > b ? a : b);
+                    return Padding(
                     padding: EdgeInsets.only(
-                      left: 16 + MediaQuery.paddingOf(context).left,
-                      right: 16 + MediaQuery.paddingOf(context).right,
+                      left: 16 + mq.padding.left,
+                      right: 16 + mq.padding.right,
                       top: 6,
-                      bottom: 6,
+                      bottom: safeBottom + 6,
                     ),
                     child: _BottomInfoRow(
                       chapterTitle: chapterDetail.title,
@@ -861,7 +868,8 @@ class _ReaderScreenState extends State<ReaderScreen>
                       showPageNumbers:
                           state.readerSettings.direction.isHorizontal,
                     ),
-                  ),
+                    );
+                  },
                 ),
               ],
               ),
