@@ -912,6 +912,24 @@ class _ReaderScreenState extends State<ReaderScreen>
         : const Color(0xFF1F1F1F);
   }
 
+  /// 翻页时要用的外层安全区：MediaQuery 报 0 时用原生读到的那侧宽度，
+  /// 横屏仍拿不到就按 32 兜底（与底栏的避让策略一致）。
+  EdgeInsets _pageSafeInsets(BuildContext context) {
+    final p = MediaQuery.paddingOf(context);
+    final isLandscape =
+        MediaQuery.orientationOf(context) == Orientation.landscape;
+    var side = _nativeSideInset;
+    if (isLandscape && side <= 0) {
+      side = 32;
+    }
+    return EdgeInsets.fromLTRB(
+      p.left > side ? p.left : side,
+      p.top,
+      p.right > side ? p.right : side,
+      p.bottom,
+    );
+  }
+
   /// 页面自带的顶栏（创建/更新时间）。
   Widget? _pageTopBarWidget(BuildContext context, dynamic state) {
     final text = _chapterMetaText(state.chapterDetail);
@@ -1209,7 +1227,7 @@ class _ReaderScreenState extends State<ReaderScreen>
         // 顶栏/底栏属于页面本身，翻页时随页面移动
         pageTopBar: _pageTopBarWidget(context, state),
         pageBottomBar: _pageBottomInfoBar(context, state),
-        pageSafeInsets: MediaQuery.paddingOf(context),
+        pageSafeInsets: _pageSafeInsets(context),
         centerOnPosition: centerOnPosition,
         fontSize: fontSize,
         content: readerContent,
