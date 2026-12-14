@@ -1209,6 +1209,7 @@ class _ReaderScreenState extends State<ReaderScreen>
         // 顶栏/底栏属于页面本身，翻页时随页面移动
         pageTopBar: _pageTopBarWidget(context, state),
         pageBottomBar: _pageBottomInfoBar(context, state),
+        pageSafeInsets: MediaQuery.paddingOf(context),
         centerOnPosition: centerOnPosition,
         fontSize: fontSize,
         content: readerContent,
