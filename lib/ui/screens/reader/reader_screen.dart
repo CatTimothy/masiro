@@ -765,7 +765,7 @@ class _ReaderScreenState extends State<ReaderScreen>
               ? box.localToGlobal(Offset.zero) & box.size
               : null;
           getIt<Logger>().i(
-            'bottom-row-probe: land=${isLandscape} '
+            'bottom-row-probe: land=$isLandscape '
             'size=${mqNow.size.width.toStringAsFixed(0)}x'
             '${mqNow.size.height.toStringAsFixed(0)} '
             'padL=${mqNow.padding.left.toStringAsFixed(1)} '
