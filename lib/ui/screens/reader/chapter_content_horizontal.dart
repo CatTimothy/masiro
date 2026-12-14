@@ -596,6 +596,7 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal> {
                 index: index,
                 width: size.width,
                 pageTurn: widget.pageTurn,
+                safeInsets: widget.pageSafeInsets,
                 child: content,
               );
             },
@@ -685,6 +686,7 @@ class _TurnAnimatedPage extends StatelessWidget {
   final int index;
   final double width;
   final ReaderPageTurn pageTurn;
+  final EdgeInsets safeInsets;
 
   final Widget child;
 
@@ -693,6 +695,7 @@ class _TurnAnimatedPage extends StatelessWidget {
     required this.index,
     required this.width,
     required this.pageTurn,
+    required this.safeInsets,
     required this.child,
   });
 
@@ -724,7 +727,7 @@ class _TurnAnimatedPage extends StatelessWidget {
         // 这样模糊/灰度/留白/裁切方式都和真实背景一致，
         // 也自然覆盖到状态栏、时间栏、底部信息栏。
         final mq = MediaQuery.of(context);
-        final safe = widget.pageSafeInsets;
+        final safe = safeInsets;
         final pageLeft = safe.left + (index - page) * width;
         // 背景层横向裁在页面内（这样上一页文字不会整屏被盖掉），
         // 纵向放开到整屏（状态栏/底部安全区也铺上）。
