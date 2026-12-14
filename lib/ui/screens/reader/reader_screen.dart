@@ -390,7 +390,6 @@ class _ReaderScreenState extends State<ReaderScreen>
   }
 
 
-  @override
   void _onPaperChanged() {
     if (!mounted) {
       return;
@@ -406,6 +405,7 @@ class _ReaderScreenState extends State<ReaderScreen>
     setState(() => _paper = next);
   }
 
+  @override
   void initState() {
     super.initState();
     HardwareKeyboard.instance.addHandler(_onHardwareKey);
