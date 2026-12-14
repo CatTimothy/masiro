@@ -614,7 +614,7 @@ Future<ui.Image?> loadPaperPattern(ReaderPaper paper) async {
     return null;
   }
   try {
-    final codec = await ui.instantiateImageCodec(bytes!);
+    final codec = await ui.instantiateImageCodec(bytes);
     final frame = await codec.getNextFrame();
     _paperPatternCache[key] = frame.image;
     return frame.image;
