@@ -732,7 +732,12 @@ class _TurnAnimatedPage extends StatelessWidget {
         // 背景层横向裁在页面内（这样上一页文字不会整屏被盖掉），
         // 纵向放开到整屏（状态栏/底部安全区也铺上）。
         final Widget opaque = ClipRect(
-          clipper: _PageBgClipper(top: safe.top, bottom: safe.bottom),
+          clipper: _PageBgClipper(
+            top: safe.top,
+            bottom: safe.bottom,
+            left: safe.left,
+            right: safe.right,
+          ),
           child: Stack(
             fit: StackFit.expand,
             clipBehavior: Clip.none,
@@ -826,16 +831,32 @@ class _TurnAnimatedPage extends StatelessWidget {
 class _PageBgClipper extends CustomClipper<Rect> {
   final double top;
   final double bottom;
+  final double left;
+  final double right;
 
-  const _PageBgClipper({required this.top, required this.bottom});
+  const _PageBgClipper({
+    required this.top,
+    required this.bottom,
+    required this.left,
+    required this.right,
+  });
 
   @override
   Rect getClip(Size size) {
-    return Rect.fromLTRB(0, -top, size.width, size.height + bottom);
+    // 四边都放开到外层安全区：横屏左右挖孔/系统栏那条也铺上
+    return Rect.fromLTRB(
+      -left,
+      -top,
+      size.width + right,
+      size.height + bottom,
+    );
   }
 
   @override
   bool shouldReclip(_PageBgClipper oldClipper) {
-    return oldClipper.top != top || oldClipper.bottom != bottom;
+    return oldClipper.top != top ||
+        oldClipper.bottom != bottom ||
+        oldClipper.left != left ||
+        oldClipper.right != right;
   }
 }

@@ -1314,6 +1314,16 @@ class _ReaderScreenState extends State<ReaderScreen>
       state.chapterDetail.content,
       paymentDetail,
       _selectionKey,
+      // 纸张设置变化要让正文树重建（否则改模糊/灰度/图片要等翻页才生效）
+      _paper.mode,
+      _paper.builtin,
+      _paper.imagePath,
+      _paper.fit,
+      _paper.dark,
+      _paper.color,
+      _paper.letterboxColor,
+      _paper.blurSigma,
+      _paper.grayscale,
     );
     if (_bodyCacheKey != bodyKey || _bodyCache == null) {
       _bodyCacheKey = bodyKey;
