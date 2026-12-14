@@ -200,6 +200,7 @@ class _ReaderScreenState extends State<ReaderScreen>
   var _hasTextSelection = false;
   final GlobalKey _bgKey = GlobalKey();
   double _metaBandTop = 0;
+  bool _metaBandTopReady = false;
 
   @override
   void didChangeDependencies() {
@@ -711,7 +712,13 @@ class _ReaderScreenState extends State<ReaderScreen>
     }
     final chapterDetail = state.chapterDetail;
     final isHudVisible = state.isHudVisible;
-    // 实测时间栏的屏幕 top，供纸带对齐整屏背景（避免用状态栏高度推算）
+    // 时间栏纸带的 top：首帧就用安全区高度，避免先画在 0 再被“实测”修正 →
+    // 那一帧的纸带图案错位，看起来就是时间栏闪一下。
+    if (!_metaBandTopReady) {
+      _metaBandTop = MediaQuery.paddingOf(context).top;
+      _metaBandTopReady = true;
+    }
+    // 之后仍然用实测值校正（旋转/分屏等）
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) {
         return;
