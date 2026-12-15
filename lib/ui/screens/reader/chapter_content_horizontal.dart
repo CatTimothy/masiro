@@ -581,9 +581,10 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal> {
               // 页面占满整屏（外层不再裁 SafeArea），安全区留白放在页面里
               final safe = widget.pageSafeInsets;
               // 底栏高度（文字贴底时会侵入信息栏）：给正文底部留出栏高
-              const bottomBarHeight = 38.0;
+              const bottomBarHeight = 10.0;
               // 横屏左右 safearea 再让出一点空隙，避免文字完全贴边
-              final sideGutter = safe.left > 0 || safe.right > 0 ? 8.0 : 0.0;
+              final sideGutter =
+                  safe.left > 0 || safe.right > 0 ? 16.0 : 0.0;
               final body = Padding(
                 padding: paperPadding.add(safe).add(
                       EdgeInsets.only(
