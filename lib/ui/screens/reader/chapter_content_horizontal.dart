@@ -578,8 +578,10 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal> {
             onPageChanged: _onPageChanged,
             itemBuilder: (context, index) {
               final page = _pages[index];
+              // 页面占满整屏（外层不再裁 SafeArea），安全区留白放在页面里
+              final safe = widget.pageSafeInsets;
               final body = Padding(
-                padding: paperPadding,
+                padding: paperPadding.add(safe),
                 child: _buildPage(page, style, rubyInset),
               );
               // 顶/底栏属于页面本身：所有动画都随页面移动
@@ -594,14 +596,14 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal> {
                           Positioned(
                             left: 0,
                             right: 0,
-                            top: 0,
+                            top: widget.pageSafeInsets.top,
                             child: widget.pageTopBar!,
                           ),
                         if (widget.pageBottomBarBuilder != null)
                           Positioned(
                             left: 0,
                             right: 0,
-                            bottom: 0,
+                            bottom: widget.pageSafeInsets.bottom,
                             child: widget.pageBottomBarBuilder!(
                               index,
                               _pages.length,
@@ -751,7 +753,7 @@ class _TurnAnimatedPage extends StatelessWidget {
         final safe = safeInsets;
         // RTL 时页面位移方向与 LTR 相反，背景也要跟着反，否则背景和文字不同步
         final pageLeft =
-            safe.left + (rtl ? (page - index) : (index - page)) * width;
+            (rtl ? (page - index) : (index - page)) * width;
         // 背景层横向裁在页面内（这样上一页文字不会整屏被盖掉），
         // 纵向放开到整屏（状态栏/底部安全区也铺上）。
         final Widget opaque = ClipRect(
@@ -767,7 +769,7 @@ class _TurnAnimatedPage extends StatelessWidget {
             children: [
               Positioned(
                 left: -pageLeft,
-                top: -safe.top,
+                top: 0,
                 width: mq.size.width,
                 height: mq.size.height,
                 child: ReaderBackground(
