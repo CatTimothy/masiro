@@ -79,6 +79,7 @@ class _CacheCleanScreenState extends State<CacheCleanScreen> {
     final sizes = <String, int>{
       '图片缓存': await _dirSize(temp),
       '纸张图片': await _dirSize(Directory(p.join(support.path, 'reader_paper'))),
+      '字体缓存': await _dirSize(Directory(p.join(support.path, 'reader_fonts'))),
       '日志': await _dirSize(Directory(p.join(support.path, 'logs'))),
       '数据库': dbSize,
     };
@@ -110,6 +111,11 @@ class _CacheCleanScreenState extends State<CacheCleanScreen> {
         }
       case '纸张图片':
         final dir = Directory(p.join(support.path, 'reader_paper'));
+        if (await dir.exists()) {
+          await dir.delete(recursive: true);
+        }
+      case '字体缓存':
+        final dir = Directory(p.join(support.path, 'reader_fonts'));
         if (await dir.exists()) {
           await dir.delete(recursive: true);
         }

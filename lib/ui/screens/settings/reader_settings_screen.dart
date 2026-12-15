@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:file_selector/file_selector.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
@@ -69,6 +71,24 @@ class _ReaderSettingsScreenState extends State<ReaderSettingsScreen> {
         _fontSizeLoaded = true;
       });
     }
+  }
+
+  Future<void> _removeFont() async {
+    final path = _prefs.readerFontFilePath;
+    if (path != null) {
+      try {
+        await File(path).delete();
+      } catch (_) {
+        // 文件已不在就算了
+      }
+    }
+    await _prefs.setReaderFontFilePath(null);
+    if (!mounted) {
+      return;
+    }
+    setState(() => _fontFamily = 'system');
+    await _prefs.setReaderFontFamily('system');
+    readerFontFamilyNotifier.value = 'system';
   }
 
   Future<void> _importFont() async {
@@ -190,6 +210,14 @@ class _ReaderSettingsScreenState extends State<ReaderSettingsScreen> {
               title: const Text('导入字体文件（.ttf / .otf）'),
               onTap: _importFont,
             ),
+            if (_prefs.readerFontFilePath != null)
+              ListTile(
+                dense: true,
+                contentPadding: EdgeInsets.zero,
+                leading: const Icon(Icons.delete_outline),
+                title: const Text('删除已导入的字体'),
+                onTap: _removeFont,
+              ),
             const Divider(),
             Text(
               localizations.readerDirection,
