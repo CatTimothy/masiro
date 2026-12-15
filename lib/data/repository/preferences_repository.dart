@@ -167,7 +167,11 @@ class PreferencesRepository {
       _prefs.getString('ui_font_family') ?? 'system';
 
   Future<void> setUiFontFilePath(String? value) async {
-    await _prefs.setString('ui_font_file', value);
+    if (value == null) {
+      await _prefs.remove('ui_font_file');
+    } else {
+      await _prefs.setString('ui_font_file', value);
+    }
     readerPaperRevision.value++;
   }
 
