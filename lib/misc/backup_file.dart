@@ -22,7 +22,11 @@ class BackupFile {
   /// 导入流程里 prefs 会带着「旧设备上的绝对路径」覆盖掉它，
   /// 所以 BackupService.import 结束时要用这个值再写回一次。
   static String? restoredPaperImage;
+  static String? restoredReaderFont;
+  static String? restoredUiFont;
   static const _paperDirName = 'reader_paper';
+  static const _readerFontDirName = 'reader_fonts';
+  static const _uiFontDirName = 'app_fonts';
 
   /// 让用户选一个备份文件，返回内容（取消返回 null）。
   static Future<String?> pick() async {
@@ -52,6 +56,23 @@ class BackupFile {
             restoredPaperImage = restored;
             await PreferencesRepository().setReaderPaperImage(restored);
           }
+        } else if (entry.name.startsWith('$_readerFontDirName/') ||
+            entry.name.startsWith('$_uiFontDirName/')) {
+          final isReader = entry.name.startsWith('$_readerFontDirName/');
+          final restored = await _restoreFont(
+            isReader ? _readerFontDirName : _uiFontDirName,
+            entry.name,
+            data,
+          );
+          if (restored != null) {
+            if (isReader) {
+              restoredReaderFont = restored;
+              await PreferencesRepository().setReaderFontFilePath(restored);
+            } else {
+              restoredUiFont = restored;
+              await PreferencesRepository().setUiFontFilePath(restored);
+            }
+          }
         }
       }
       return content;
@@ -79,13 +100,38 @@ class BackupFile {
     }
   }
 
+  /// 把压缩包里的字体写回应用目录，返回新路径。
+  static Future<String?> _restoreFont(
+    String dirName,
+    String entryName,
+    List<int> data,
+  ) async {
+    try {
+      final dir = await getApplicationSupportDirectory();
+      final fontDir = Directory('${dir.path}/$dirName');
+      if (!await fontDir.exists()) {
+        await fontDir.create(recursive: true);
+      }
+      final name = entryName.split('/').last;
+      final file = File('${fontDir.path}/$name');
+      await file.writeAsBytes(data);
+      return file.path;
+    } catch (_) {
+      return null;
+    }
+  }
+
   /// 保存备份到文件，返回保存位置（取消返回 null）。
   ///
   /// Android 走系统「另存为」；不支持时写到应用文档目录并调起系统分享，
   /// 用户可以再存到网盘/文件管理里。
-  static Future<String?> save(String content, {String? name}) async {
+  static Future<String?> save(
+    String content, {
+    String? name,
+    bool includeFonts = true,
+  }) async {
     final fileName = name ?? 'masiro-backup-${_stamp()}.zip';
-    final bytes = await _pack(content);
+    final bytes = await _pack(content, includeFonts: includeFonts);
     // 安卓/鸿蒙都走系统「另存为」（与导出日志同一条原生通道）：
     // Android 用 ACTION_CREATE_DOCUMENT，鸿蒙用 DocumentViewPicker。
     if (isOhos || Platform.isAndroid) {
@@ -132,7 +178,10 @@ class BackupFile {
   static const _filesChannel = MethodChannel('com.qingnovel.masiro/files');
 
   /// 打包：备份串 + 自定义纸张图片（如果有）。
-  static Future<Uint8List> _pack(String content) async {
+  static Future<Uint8List> _pack(
+    String content, {
+    bool includeFonts = true,
+  }) async {
     final archive = Archive()
       ..addFile(
         ArchiveFile(
@@ -153,6 +202,24 @@ class BackupFile {
             data,
           ),
         );
+      }
+    }
+    if (includeFonts) {
+      for (final dirName in [_readerFontDirName, _uiFontDirName]) {
+        final dir = Directory('${(await getApplicationSupportDirectory()).path}/$dirName');
+        if (!await dir.exists()) {
+          continue;
+        }
+        await for (final entity in dir.list()) {
+          if (entity is! File) {
+            continue;
+          }
+          final name = entity.path.split('/').last;
+          final data = await entity.readAsBytes();
+          archive.addFile(
+            ArchiveFile('$dirName/$name', data.length, data),
+          );
+        }
       }
     }
     final zipped = ZipEncoder().encode(archive);

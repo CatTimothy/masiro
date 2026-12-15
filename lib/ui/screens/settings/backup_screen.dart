@@ -16,6 +16,7 @@ class BackupScreen extends StatefulWidget {
 }
 
 class _BackupScreenState extends State<BackupScreen> {
+  bool _includeFonts = true;
   var _busy = false;
 
   @override
@@ -26,6 +27,14 @@ class _BackupScreenState extends State<BackupScreen> {
       body: ListView(
         padding: const EdgeInsets.all(20),
         children: [
+          Card(
+            child: CheckboxListTile(
+              value: _includeFonts,
+              title: const Text('备份包含字体（阅读字体 / 界面字体）'),
+              subtitle: const Text('关闭后备份里只有颜色纸张与其它数据'),
+              onChanged: (v) => setState(() => _includeFonts = v ?? true),
+            ),
+          ),
           Card(
             clipBehavior: Clip.hardEdge,
             child: ListTile(
@@ -186,7 +195,10 @@ class _BackupScreenState extends State<BackupScreen> {
           ),
           TextButton(
             onPressed: () async {
-              final path = await BackupFile.save(content);
+              final path = await BackupFile.save(
+                content,
+                includeFonts: _includeFonts,
+              );
               if (dialogContext.mounted) {
                 Navigator.of(dialogContext).pop();
               }

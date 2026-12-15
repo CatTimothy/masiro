@@ -715,7 +715,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get backupExport => '导出备份';
 
   @override
-  String get backupExportHint => '把所有账号、设置、阅读进度和自定义背景图导出成备份文件（.zip）';
+  String get backupExportHint => '把所有账号、设置、阅读进度、自定义背景图、纸张颜色与字体导出成备份文件（.zip）';
 
   @override
   String get backupImport => '导入备份';
@@ -760,7 +760,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get backupSaved => '备份已保存';
 
   @override
-  String get backupNotice => '备份文件是压缩包，内含账号 cookie、阅读进度与自定义背景图，请妥善保管；导入后建议重启 App 让账号生效。';
+  String get backupNotice => '备份文件是压缩包，内含账号 cookie、阅读进度、自定义背景图、纸张颜色与字体（可选），请妥善保管；导入后建议重启 App 让账号生效。';
 
   @override
   String get probeCommentEditor => '抓取评论编辑器（表情/@/图片）';
