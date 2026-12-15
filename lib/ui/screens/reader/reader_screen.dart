@@ -2188,7 +2188,8 @@ class _ReaderBottomInfoBarState extends State<_ReaderBottomInfoBar>
         left: 16 + sideExtra,
         right: 16 + sideExtra,
         top: 6,
-        bottom: mq.padding.bottom + 6,
+        // 页面已把底栏放在 safe.bottom 之上，这里不再重复加系统底部安全区
+        bottom: 6,
       ),
       child: _BottomInfoRow(
         chapterTitle: widget.chapterTitle,
