@@ -912,28 +912,28 @@ class _ReaderScreenState extends State<ReaderScreen>
 
   /// 悬浮按钮展开后的底色：
   /// 羊皮纸/图片纸张保持米白；其他配色深色底要比栏亮、浅色底要比栏暗。
-  Color _actionsItemColor(BuildContext context) {
-    final paperMode = _paper.mode;
-    if (paperMode == ReaderPaperMode.builtin ||
-        paperMode == ReaderPaperMode.image) {
-      return const Color(0xFFF5EBDC);
-    }
-    final bar = _paper.hasBackground
-        ? _paper.barColor(context)
-        : Theme.of(context).colorScheme.surface;
-    return bar.computeLuminance() < 0.5
-        ? Color.lerp(bar, Colors.white, 0.24)!
-        : Color.lerp(bar, Colors.black, 0.12)!;
+  Color _actionsItemColorFor(BuildContext context, ReaderPaper paper) {
+  final paperMode = paper.mode;
+  if (paperMode == ReaderPaperMode.builtin ||
+      paperMode == ReaderPaperMode.image) {
+    return const Color(0xFFF5EBDC);
   }
+  final bar = paper.hasBackground
+      ? paper.barColor(context)
+      : Theme.of(context).colorScheme.surface;
+  return bar.computeLuminance() < 0.5
+      ? Color.lerp(bar, Colors.white, 0.24)!
+      : Color.lerp(bar, Colors.black, 0.12)!;
+}
 
-  Color _actionsItemForegroundColor(BuildContext context) {
-    final color = _actionsItemColor(context);
-    return color.computeLuminance() < 0.5
-        ? const Color(0xFFF5F5F5)
-        : const Color(0xFF1F1F1F);
-  }
+Color _actionsItemForegroundColorFor(BuildContext context, ReaderPaper paper) {
+  final color = _actionsItemColorFor(context, paper);
+  return color.computeLuminance() < 0.5
+      ? const Color(0xFFF5F5F5)
+      : const Color(0xFF1F1F1F);
+}
 
-  /// 翻页时要用的外层安全区：MediaQuery 报 0 时用原生读到的那侧宽度，
+/// 翻页时要用的外层安全区：MediaQuery 报 0 时用原生读到的那侧宽度，
   /// 横屏仍拿不到就按 32 兜底（与底栏的避让策略一致）。
   EdgeInsets _safeLandscape = EdgeInsets.zero;
   EdgeInsets _safePortrait = EdgeInsets.zero;
@@ -1414,22 +1414,31 @@ class _ReaderScreenState extends State<ReaderScreen>
       children: [
         Positioned.fill(child: _bodyCache!),
         if (state.readerSettings.showChapterActions && paymentDetail == null)
-          ChapterActionsButton(
-            visible: isHudVisible,
-            likeCount: _likeStates[chapterDetail.chapterId]?.count ??
-                chapterDetail.likeCount,
-            onLike: () => _toggleLike(context, chapterDetail),
-            onShare: () => _shareChapter(context, chapterDetail),
-            onReward: () => _rewardChapter(context, chapterDetail),
-            barColor: _paper.hasBackground
-                ? _paper.barColor(context)
-                : Theme.of(context).colorScheme.surface,
-            foregroundColor: _paper.hasBackground
-                ? _paper.barForeground(context)
-                : Theme.of(context).colorScheme.onSurface,
-            itemColor: _actionsItemColor(context),
-            itemForegroundColor: _actionsItemForegroundColor(context),
-            bottomOffset: _actionsBottomOffset(context, state),
+          ValueListenableBuilder<int>(
+            valueListenable: readerPaperRevision,
+            builder: (context, _, __) {
+              final livePaper = ReaderPaper.load();
+              return ChapterActionsButton(
+                visible: isHudVisible,
+                likeCount: _likeStates[chapterDetail.chapterId]?.count ??
+                    chapterDetail.likeCount,
+                onLike: () => _toggleLike(context, chapterDetail),
+                onShare: () => _shareChapter(context, chapterDetail),
+                onReward: () => _rewardChapter(context, chapterDetail),
+                barColor: livePaper.hasBackground
+                    ? livePaper.barColor(context)
+                    : Theme.of(context).colorScheme.surface,
+                foregroundColor: livePaper.hasBackground
+                    ? livePaper.barForeground(context)
+                    : Theme.of(context).colorScheme.onSurface,
+                itemColor: _actionsItemColorFor(context, livePaper),
+                itemForegroundColor: _actionsItemForegroundColorFor(
+                  context,
+                  livePaper,
+                ),
+                bottomOffset: _actionsBottomOffset(context, state),
+              );
+            },
           ),
       ],
     );
