@@ -46,7 +46,8 @@ class ChapterContentHorizontal extends StatefulWidget {
   /// 页面自带的顶栏（创建/更新时间）与底栏（章节名/页码/时间）。
   /// 所有动画里都跟着页面一起移动，不是固定在屏幕上的覆盖层。
   final Widget? pageTopBar;
-  final Widget? pageBottomBar;
+  /// 底栏随页不同（要显示该页页码），用 builder 传入页号。
+  final Widget Function(int index, int total)? pageBottomBarBuilder;
 
   /// 外层安全区（SafeArea 之前的值）：页面内部拿到的是 0，
   /// 翻页时要靠它把不透明背景对齐到整屏。
@@ -65,7 +66,7 @@ class ChapterContentHorizontal extends StatefulWidget {
     this.onCenterTap,
     this.pageTurn = ReaderPageTurn.none,
     this.pageTopBar,
-    this.pageBottomBar,
+    this.pageBottomBarBuilder,
     this.pageSafeInsets = EdgeInsets.zero,
     this.openAtEnd = false,
     this.restoreToken = 0,
@@ -563,7 +564,7 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal> {
               );
               // 顶/底栏属于页面本身：所有动画都随页面移动
               final content = widget.pageTopBar == null &&
-                      widget.pageBottomBar == null
+                      widget.pageBottomBarBuilder == null
                   ? body
                   : Stack(
                       fit: StackFit.expand,
@@ -576,12 +577,15 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal> {
                             top: 0,
                             child: widget.pageTopBar!,
                           ),
-                        if (widget.pageBottomBar != null)
+                        if (widget.pageBottomBarBuilder != null)
                           Positioned(
                             left: 0,
                             right: 0,
                             bottom: 0,
-                            child: widget.pageBottomBar!,
+                            child: widget.pageBottomBarBuilder!(
+                              index,
+                              _pages.length,
+                            ),
                           ),
                       ],
                     );
