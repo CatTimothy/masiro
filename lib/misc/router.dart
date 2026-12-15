@@ -112,6 +112,8 @@ GoRouter buildRouter({required String initialLocation}) => GoRouter(
           // 不再用 _PageHost 缓存整棵子树：缓存会让 MediaQuery.removeViewInsets
           // 只构建一次，旋转后阅读页仍然拿到竖屏的 MediaQuery
           //（底部信息栏横屏不避让、字号/动画设置不生效都源于此）。
+          // MediaQuery 放在外层每次重算（旋转能拿到新安全区），
+          // 重的页面子树放 _PageHost 里缓存（键盘 insets 每帧变化不重建整页）。
           child: Builder(
             builder: (context) {
               final mq = MediaQuery.of(context);
@@ -122,23 +124,24 @@ GoRouter buildRouter({required String initialLocation}) => GoRouter(
                   'land=${mq.orientation == Orientation.landscape}',
                 );
               }
-              return Stack(
-                fit: StackFit.expand,
-                children: [
-                  // 路由底色铺真实纸张/图片：设置面板底部留白不会露白
-                  ReaderBackground(paper: ReaderPaper.load()),
-                  MediaQuery.removeViewInsets(
-                    context: context,
-                    removeBottom: true,
-                    child: Stack(
-                      fit: StackFit.expand,
-                      children: [
-                        ReaderBackground(paper: ReaderPaper.load()),
-                        ReaderScreen(novelId: novelId, chapterId: chapterId),
-                      ],
-                    ),
+              return MediaQuery.removeViewInsets(
+                context: context,
+                removeBottom: true,
+                child: _PageHost(
+                  builder: (context) => Stack(
+                    fit: StackFit.expand,
+                    children: [
+                      ReaderBackground(paper: ReaderPaper.load()),
+                      Stack(
+                        fit: StackFit.expand,
+                        children: [
+                          ReaderBackground(paper: ReaderPaper.load()),
+                          ReaderScreen(novelId: novelId, chapterId: chapterId),
+                        ],
+                      ),
+                    ],
                   ),
-                ],
+                ),
               );
             },
           ),
@@ -254,12 +257,16 @@ GoRouter buildRouter({required String initialLocation}) => GoRouter(
         final params = state.extra as Map;
         final chapterId = params['chapterId'];
         final novelId = params['novelId'];
-        // 同上：键盘 insets 只影响输入弹窗，不该让整页评论列表重建。
-        return _PageHost(
+        // 键盘 insets 只影响输入弹窗，不该让整页评论列表重建；
+        // 但 MediaQuery 必须每次重算（旋转后安全区才正确）。
+        return Builder(
           builder: (context) => MediaQuery.removeViewInsets(
             context: context,
             removeBottom: true,
-            child: CommentsScreen(novelId: novelId, chapterId: chapterId),
+            child: _PageHost(
+              builder: (context) =>
+                  CommentsScreen(novelId: novelId, chapterId: chapterId),
+            ),
           ),
         );
       },
@@ -317,14 +324,15 @@ final _novelScreenRoute = GoRoute(
     final extra = state.extra as Map;
     final novelId = extra['novelId']!;
     // 详情页在评论/阅读页之下，键盘 insets 变化不应该让它重新布局
-    // （它上面有封面和一堆富文本，重排一次就是几百毫秒）。
-    // 但这里不能用 _PageHost 缓存整棵子树：缓存会让 MediaQuery 只算一次，
-    // 旋转后安全区仍是进页时的值（横竖屏切换后留白不对）。
+    // （它上面有封面和一堆富文本，重排一次就是几百毫秒）；
+    // MediaQuery 放外层每次重算，页面子树用 _PageHost 缓存。
     return Builder(
       builder: (context) => MediaQuery.removeViewInsets(
         context: context,
         removeBottom: true,
-        child: NovelScreen(novelId: novelId),
+        child: _PageHost(
+          builder: (context) => NovelScreen(novelId: novelId),
+        ),
       ),
     );
   },
