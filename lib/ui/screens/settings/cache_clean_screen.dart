@@ -3,7 +3,9 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_cache_manager/flutter_cache_manager.dart';
 import 'package:go_router/go_router.dart';
+import 'package:masiro/data/repository/preferences_repository.dart';
 import 'package:masiro/misc/context.dart';
+import 'package:masiro/misc/reader_font.dart';
 import 'package:masiro/misc/toast.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
@@ -122,6 +124,15 @@ class _CacheCleanScreenState extends State<CacheCleanScreen> {
             await dir.delete(recursive: true);
           }
         }
+        // 清掉字体文件后要把选择也重置，否则界面仍按“已注册的字体”显示，
+        // 必须去设置里点删除才能恢复系统字体。
+        final prefs = PreferencesRepository();
+        await prefs.setReaderFontFilePath(null);
+        await prefs.setReaderFontFamily('system');
+        await prefs.setUiFontFilePath(null);
+        await prefs.setUiFontFamily('system');
+        readerFontFamilyNotifier.value = 'system';
+        uiFontFamilyNotifier.value = 'system';
       case '日志':
         final dir = Directory(p.join(support.path, 'logs'));
         if (await dir.exists()) {
