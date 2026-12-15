@@ -497,7 +497,7 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal> {
           widget.padding.left + safe.left + sideGutter,
           widget.padding.top + safe.top,
           widget.padding.right + safe.right + sideGutter,
-          widget.padding.bottom + safe.bottom + 4,
+          widget.padding.bottom + safe.bottom,
         );
         final style = DefaultTextStyle.of(context).style.copyWith(
           fontSize: _fontSize.toDouble(),
