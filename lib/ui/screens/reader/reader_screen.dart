@@ -405,6 +405,7 @@ class _ReaderScreenState extends State<ReaderScreen>
     setState(() => _paper = ReaderPaper.load());
   }
 
+  @override
   void initState() {
     super.initState();
     HardwareKeyboard.instance.addHandler(_onHardwareKey);
