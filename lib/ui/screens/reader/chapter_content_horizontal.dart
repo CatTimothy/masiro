@@ -337,9 +337,6 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal> {
           );
           _suppressStableAnchor = true;
           controller.jumpToPage(_currentPage);
-          WidgetsBinding.instance.addPostFrameCallback((_) {
-            _suppressStableAnchor = false;
-          });
         }
       }
       widget.onPageChanged?.call(_currentPage, _pages.length);
@@ -436,6 +433,7 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal> {
   }
 
   void _handleTap(Offset localPosition, double width) {
+    _suppressStableAnchor = false;
     final ratio = localPosition.dx / width;
     final controller = _controller;
     if (controller == null) {
@@ -495,7 +493,11 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal> {
         final vpHere = mqHere.viewPadding;
         var safeL = vpHere.left;
         var safeR = vpHere.right;
-        if (landHere && safeL <= 0 && safeR <= 0) {
+        if (landHere &&
+            Platform.isAndroid &&
+            safeL <= 0 &&
+            safeR <= 0) {
+          // 安卓横屏系统不报左右安全区时的兜底；鸿蒙没有挖孔 API，不能凭空加
           safeL = 32;
           safeR = 32;
         }
@@ -606,8 +608,9 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal> {
             final page = controller.page ?? 0;
             if (page <= 0.01) {
               _handleBoundary(false);
-            } else if (page >= _pages.length - 1.01) {
-              _handleBoundary(true);
+              } else if (page >= _pages.length - 1.01) {
+                _handleBoundary(true);
+              }
             }
             return false;
           },
