@@ -927,7 +927,8 @@ class _ReaderScreenState extends State<ReaderScreen>
   /// 翻页时要用的外层安全区：MediaQuery 报 0 时用原生读到的那侧宽度，
   /// 横屏仍拿不到就按 32 兜底（与底栏的避让策略一致）。
   EdgeInsets _pageSafeInsets(BuildContext context) {
-    final p = MediaQuery.paddingOf(context);
+    // 用 viewPadding（窗口真实安全区），不受 HUD 显隐导致的 padding 变化影响
+    final p = MediaQuery.viewPaddingOf(context);
     final isLandscape =
         MediaQuery.orientationOf(context) == Orientation.landscape;
     // 只有横屏才有左右安全区；竖屏保持 0（避免旋转后残留的 native 值把留白撑宽）
