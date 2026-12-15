@@ -145,9 +145,6 @@ class _SettingsSheetState extends State<SettingsSheet> {
           Text('字体', style: Theme.of(context).textTheme.titleSmall),
           ...const {
             'system': '系统默认',
-            'serif': '宋体（衬线）',
-            'sans-serif': '黑体',
-            'monospace': '等宽',
             'custom': '导入的字体',
           }.entries.map(
             (entry) => RadioListTile<String>(

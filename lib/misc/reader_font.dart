@@ -22,7 +22,7 @@ String? get activeReaderFontFamily {
   if (family == 'custom') {
     return readerCustomFontFamily;
   }
-  return family;
+  return null;
 }
 
 /// 把导入的字体注册到引擎（每次启动/导入后调用）。
