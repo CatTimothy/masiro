@@ -255,7 +255,11 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal> {
     final page = controller.page ?? 0;
     final frac = (page - page.floorToDouble()).clamp(0.0, 1.0);
     final alpha = (frac < 0.5 ? frac : 1 - frac) * 2;
-    final edgeX = (1 - frac) * _lastWidth;
+    // 两个方向各自一份数据，互不影响：
+    // 从左往右（LTR）：阴影右深左浅，后翻时从右往左移动（原本行为，未改）
+    // 从右往左（RTL）：镜像——左深右浅，后翻时从左往右移动
+    final rtl = widget.direction.isRightToLeft;
+    final edgeX = rtl ? frac * _lastWidth : (1 - frac) * _lastWidth;
     final TurnEdge next;
     if (mode == ReaderPageTurn.translate) {
       // 平移：两页贴在一起，在接缝处画阴影
@@ -264,8 +268,7 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal> {
       next = TurnEdge(
         alpha: alpha,
         edgeX: edgeX,
-        // 阴影明暗方向固定：始终右深左浅，不随翻页方向变化
-        side: TurnEdgeSide.left,
+        side: rtl ? TurnEdgeSide.right : TurnEdgeSide.left,
       );
     }
     if ((next.alpha - turnEdgeNotifier.value.alpha).abs() > 0.01 ||
@@ -586,6 +589,7 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal> {
                 controller: controller,
                 index: index,
                 width: size.width,
+                rtl: widget.direction.isRightToLeft,
                 pageTurn: widget.pageTurn,
                 safeInsets: widget.pageSafeInsets,
                 child: content,
@@ -676,6 +680,7 @@ class _TurnAnimatedPage extends StatelessWidget {
   final PageController controller;
   final int index;
   final double width;
+  final bool rtl;
   final ReaderPageTurn pageTurn;
   final EdgeInsets safeInsets;
 
@@ -685,6 +690,7 @@ class _TurnAnimatedPage extends StatelessWidget {
     required this.controller,
     required this.index,
     required this.width,
+    required this.rtl,
     required this.pageTurn,
     required this.safeInsets,
     required this.child,
@@ -747,12 +753,14 @@ class _TurnAnimatedPage extends StatelessWidget {
             ],
           ),
         );
+        // RTL 时把左右全部镜像；LTR 时 s=1，行为与原来一致
+        final double s = rtl ? -1.0 : 1.0;
         switch (mode) {
           case ReaderPageTurn.cover:
             // 不透明覆盖：新页画上纸面图案，盖在旧页上
             if (delta > 0) {
               return Transform.translate(
-                offset: Offset(delta * width, 0),
+                offset: Offset(s * delta * width, 0),
                 child: content,
               );
             }
@@ -762,7 +770,7 @@ class _TurnAnimatedPage extends StatelessWidget {
             if (delta > 0) {
               final fade = (1 - (delta - 0.15) / 0.7).clamp(0.0, 1.0);
               return Transform.translate(
-                offset: Offset(delta * width, 0),
+                offset: Offset(s * delta * width, 0),
                 child: Opacity(opacity: fade, child: content),
               );
             }
@@ -776,9 +784,9 @@ class _TurnAnimatedPage extends StatelessWidget {
             final t = delta.clamp(0.0, 1.0);
             final matrix = Matrix4.identity()
               ..setEntry(3, 2, 0.0016)
-              ..rotateY(-t * 1.45);
+              ..rotateY(-s * t * 1.45);
             return Transform(
-              alignment: Alignment.centerLeft,
+              alignment: rtl ? Alignment.centerRight : Alignment.centerLeft,
               transform: matrix,
               child: Stack(
                 fit: StackFit.expand,
