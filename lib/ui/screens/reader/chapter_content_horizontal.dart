@@ -358,7 +358,7 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal> {
     }
     _currentPage = index;
     // 用户翻页了：锚点改为这一页的首句（旋转时以它为基准）
-    _stableAnchor = _pages[index].anchor;
+    _stableAnchor = _firstOfPage(_pages[index]);
     // 清理「居中锚点」，之后按页首算位置。
     if (_pageCenterAnchorIndex != null && _pageCenterAnchorIndex != index) {
       _pageCenterAnchor = null;
