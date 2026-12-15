@@ -951,11 +951,16 @@ class _ReaderScreenState extends State<ReaderScreen>
   }
 
   /// 页面自带的底栏（章节名 + 页码 + 时间）。
-  Widget? _pageBottomInfoBar(BuildContext context, dynamic state) {
+  Widget? _pageBottomInfoBarWith(
+    BuildContext context,
+    dynamic state,
+    int index,
+    int total,
+  ) {
     return _ReaderBottomInfoBar(
       chapterTitle: state.chapterDetail.title,
-      current: _pageIndex,
-      total: _pageCount,
+      current: index + 1,
+      total: total,
       showPageNumbers: state.readerSettings.direction.isHorizontal,
     );
   }
@@ -1226,7 +1231,8 @@ class _ReaderScreenState extends State<ReaderScreen>
         pageTurn: state.readerSettings.pageTurn,
         // 顶栏/底栏属于页面本身，翻页时随页面移动
         pageTopBar: _pageTopBarWidget(context, state),
-        pageBottomBar: _pageBottomInfoBar(context, state),
+        pageBottomBarBuilder: (index, total) =>
+            _pageBottomInfoBarWith(context, state, index, total),
         pageSafeInsets: _pageSafeInsets(context),
         centerOnPosition: centerOnPosition,
         fontSize: fontSize,
