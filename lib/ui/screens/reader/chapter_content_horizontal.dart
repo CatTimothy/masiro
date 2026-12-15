@@ -471,6 +471,7 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal> {
   ReaderPageTurn? _loggedPageTurn;
 
   double _lastWidth = 0;
+  String _lastLayoutLog = '';
 
   /// 牛皮纸图案（已解码）：翻页时用它把「纸面」画到页上。
 
@@ -499,6 +500,22 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal> {
           widget.padding.right + safe.right + sideGutter,
           widget.padding.bottom + safe.bottom,
         );
+        if (showDebugTools && getIt.isRegistered<Logger>()) {
+          final sig = '${padding.left.toStringAsFixed(1)}/'
+              '${padding.right.toStringAsFixed(1)}/'
+              '${padding.top.toStringAsFixed(1)}/'
+              '${padding.bottom.toStringAsFixed(1)}/'
+              '${sideGutter.toStringAsFixed(1)}/$landscape';
+          if (sig != _lastLayoutLog) {
+            _lastLayoutLog = sig;
+            getIt<Logger>().i(
+              'reader-layout: pad=$sig widths=${size.width.toStringAsFixed(1)} '
+              'x ${size.height.toStringAsFixed(1)} '
+              'margins=${widget.padding.left.toStringAsFixed(1)}/'
+              '${widget.padding.right.toStringAsFixed(1)}',
+            );
+          }
+        }
         final style = DefaultTextStyle.of(context).style.copyWith(
           fontSize: _fontSize.toDouble(),
         );
