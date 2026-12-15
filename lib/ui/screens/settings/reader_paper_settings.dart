@@ -299,11 +299,15 @@ class _ReaderPaperSettingsState extends State<ReaderPaperSettings> {
             enableShadesSelection: false,
             pickersEnabled: const {
               ColorPickerType.primary: true,
-              ColorPickerType.accent: false,
+              ColorPickerType.accent: true,
               ColorPickerType.wheel: true,
             },
             pickerTypeLabels: {
               ColorPickerType.primary: l.primaryColor,
+              ColorPickerType.accent:
+                  Localizations.localeOf(context).languageCode == 'zh'
+                      ? '强调色'
+                      : 'Accent',
               ColorPickerType.wheel: l.wheelColor,
             },
             onColorChanged: (c) => picked = c,
