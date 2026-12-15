@@ -476,7 +476,6 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal> {
 
   @override
   Widget build(BuildContext context) {
-    final padding = widget.padding;
     if (showDebugTools && _loggedPageTurn != widget.pageTurn) {
       _loggedPageTurn = widget.pageTurn;
       getIt<Logger>().i(
