@@ -781,8 +781,13 @@ class _ReaderScreenState extends State<ReaderScreen>
       ),
       child: Stack(
       children: [
-        // 正文只在这里避让状态栏/导航栏；顶栏底栏自己处理安全区
+        // 左右模式的页面占满整屏（安全区在页面内部留白），
+        // 上下模式仍由这里避让，保持原样
         SafeArea(
+          left: !state.readerSettings.direction.isHorizontal,
+          top: !state.readerSettings.direction.isHorizontal,
+          right: !state.readerSettings.direction.isHorizontal,
+          bottom: !state.readerSettings.direction.isHorizontal,
           child: SizedBox.expand(
           child: AnimatedSwitcher(
             duration: const Duration(milliseconds: 260),
