@@ -926,23 +926,28 @@ class _ReaderScreenState extends State<ReaderScreen>
 
   /// 翻页时要用的外层安全区：MediaQuery 报 0 时用原生读到的那侧宽度，
   /// 横屏仍拿不到就按 32 兜底（与底栏的避让策略一致）。
+  Orientation? _safeOrientation;
+  EdgeInsets _cachedSafeInsets = EdgeInsets.zero;
+
   EdgeInsets _pageSafeInsets(BuildContext context) {
-    // 用 viewPadding（窗口真实安全区），不受 HUD 显隐导致的 padding 变化影响
-    final p = MediaQuery.viewPaddingOf(context);
-    final isLandscape =
-        MediaQuery.orientationOf(context) == Orientation.landscape;
-    // 只有横屏才有左右安全区；竖屏保持 0（避免旋转后残留的 native 值把留白撑宽）
-    var side = isLandscape ? _nativeSideInset : 0.0;
-    if (isLandscape && side <= 0 && p.left <= 0 && p.right <= 0) {
-      side = 32;
+    final mq = MediaQuery.of(context);
+    if (_safeOrientation != mq.orientation) {
+      _safeOrientation = mq.orientation;
+      // 用 viewPadding（窗口真实安全区），且只在方向变化时重算：
+      // 切换纸张 / 收起顶底栏都不该改变页面排版用的安全区。
+      final p = MediaQuery.viewPaddingOf(context);
+      final isLandscape = mq.orientation == Orientation.landscape;
+      var left = p.left;
+      var right = p.right;
+      if (isLandscape && left <= 0 && right <= 0) {
+        left = 32;
+        right = 32;
+      }
+      _cachedSafeInsets = EdgeInsets.fromLTRB(left, p.top, right, p.bottom);
     }
-    return EdgeInsets.fromLTRB(
-      p.left > side ? p.left : side,
-      p.top,
-      p.right > side ? p.right : side,
-      p.bottom,
-    );
+    return _cachedSafeInsets;
   }
+
 
   /// 页面自带的顶栏（创建/更新时间）。
   Widget? _pageTopBarWidget(BuildContext context, dynamic state) {
