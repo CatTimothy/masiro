@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:masiro/data/repository/app_configuration_repository.dart';
 import 'package:masiro/data/repository/model/reader_direction.dart';
+import 'package:file_selector/file_selector.dart';
 import 'package:masiro/data/repository/preferences_repository.dart';
+import 'package:masiro/misc/reader_font.dart';
 import 'package:masiro/di/get_it.dart';
 import 'package:masiro/misc/constant.dart';
 import 'package:masiro/misc/context.dart';
@@ -24,6 +26,7 @@ class _ReaderSettingsScreenState extends State<ReaderSettingsScreen> {
   final PreferencesRepository _prefs = PreferencesRepository();
 
   int _fontSize = defaultFontSize;
+  String _fontFamily = 'system';
   bool _fontSizeLoaded = false;
   ReaderDirection _direction = ReaderDirection.vertical;
   ReaderPageTurn _pageTurn = ReaderPageTurn.none;
@@ -40,6 +43,7 @@ class _ReaderSettingsScreenState extends State<ReaderSettingsScreen> {
   @override
   void initState() {
     super.initState();
+    _fontFamily = _prefs.readerFontFamily;
     _direction = ReaderDirection.values.firstWhere(
       (value) => value.name == _prefs.readerDirection,
       orElse: () => ReaderDirection.vertical,
@@ -64,6 +68,37 @@ class _ReaderSettingsScreenState extends State<ReaderSettingsScreen> {
         _fontSize = config.fontSize;
         _fontSizeLoaded = true;
       });
+    }
+  }
+
+  Future<void> _importFont() async {
+    try {
+      final file = await openFile(
+        acceptedTypeGroups: const [
+          XTypeGroup(
+            label: '字体',
+            extensions: ['ttf', 'otf'],
+          ),
+        ],
+      );
+      if (file == null) {
+        return;
+      }
+      final bytes = await file.readAsBytes();
+      final path = await importReaderFontFile(bytes, file.name);
+      if (path == null) {
+        return;
+      }
+      await _prefs.setReaderFontFilePath(path);
+      await loadCustomReaderFont(_prefs);
+      if (!mounted) {
+        return;
+      }
+      setState(() => _fontFamily = 'custom');
+      await _prefs.setReaderFontFamily('custom');
+      readerFontFamilyNotifier.value = 'custom';
+    } catch (_) {
+      // 选择/读取失败就什么都不做
     }
   }
 
@@ -117,6 +152,43 @@ class _ReaderSettingsScreenState extends State<ReaderSettingsScreen> {
                   ),
                 ),
               ],
+            ),
+            const Divider(),
+            Text(
+              '字体',
+              style: Theme.of(context).textTheme.titleSmall,
+            ),
+            ...const {
+              'system': '系统默认',
+              'serif': '宋体（衬线）',
+              'sans-serif': '黑体',
+              'monospace': '等宽',
+              'custom': '导入的字体',
+            }.entries.map(
+              (entry) => RadioListTile<String>(
+                dense: true,
+                contentPadding: EdgeInsets.zero,
+                value: entry.key,
+                // ignore: deprecated_member_use
+                groupValue: _fontFamily,
+                title: Text(entry.value),
+                // ignore: deprecated_member_use
+                onChanged: (value) {
+                  if (value == null) {
+                    return;
+                  }
+                  setState(() => _fontFamily = value);
+                  _prefs.setReaderFontFamily(value);
+                  readerFontFamilyNotifier.value = value;
+                },
+              ),
+            ),
+            ListTile(
+              dense: true,
+              contentPadding: EdgeInsets.zero,
+              leading: const Icon(Icons.file_open_outlined),
+              title: const Text('导入字体文件（.ttf / .otf）'),
+              onTap: _importFont,
             ),
             const Divider(),
             Text(

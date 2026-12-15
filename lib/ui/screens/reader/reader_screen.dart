@@ -24,6 +24,7 @@ import 'package:masiro/misc/context.dart';
 import 'package:masiro/misc/debug_tools.dart';
 import 'package:masiro/misc/easy_refresh.dart';
 import 'package:masiro/misc/platform.dart';
+import 'package:masiro/misc/reader_font.dart';
 import 'package:masiro/misc/reader_paper.dart';
 import 'package:masiro/misc/render.dart';
 import 'package:masiro/misc/router.dart';
@@ -390,6 +391,12 @@ class _ReaderScreenState extends State<ReaderScreen>
   }
 
 
+  void _onFontChanged() {
+    if (mounted) {
+      setState(() {});
+    }
+  }
+
   void _onPaperChanged() {
     if (!mounted) {
       return;
@@ -412,6 +419,10 @@ class _ReaderScreenState extends State<ReaderScreen>
     WidgetsBinding.instance.addObserver(this);
     // 纸张设置（模糊/灰度等）一改就重绘，不必等翻页
     readerPaperRevision.addListener(_onPaperChanged);
+    // 字体（系统/导入）应用
+    final prefs = PreferencesRepository();
+    readerFontFamilyNotifier.value = prefs.readerFontFamily;
+    unawaited(loadCustomReaderFont(prefs));
     unawaited(_loadSideInsets());
     if (getIt.isRegistered<Logger>()) {
       getIt<Logger>().i(
@@ -806,7 +817,10 @@ class _ReaderScreenState extends State<ReaderScreen>
                 '$chapterId-${state.readerSettings.direction.name}',
               ),
               child: DefaultTextStyle.merge(
-                style: TextStyle(color: _paper.effectiveTextColor(context)),
+                style: TextStyle(
+                  color: _paper.effectiveTextColor(context),
+                  fontFamily: activeReaderFontFamily,
+                ),
                 child: _contentFor(
                   context,
                   state,

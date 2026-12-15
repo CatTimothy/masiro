@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flex_color_picker/flex_color_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:masiro/misc/color_compat.dart';
 import 'package:masiro/misc/context.dart';
@@ -240,10 +241,66 @@ class _ReaderPaperSettingsState extends State<ReaderPaperSettings> {
                   colorToArgb32(_paper.textColor) == colorToArgb32(color),
                   () => _update(_paper.copyWith(textColor: color)),
                 ),
+              // 自定义取色（沿用主题取色器）
+              InkWell(
+                borderRadius: BorderRadius.circular(20),
+                onTap: _pickCustomTextColor,
+                child: Container(
+                  width: 34,
+                  height: 34,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    gradient: const SweepGradient(
+                      colors: [
+                        Color(0xFFFF0000),
+                        Color(0xFFFFFF00),
+                        Color(0xFF00FF00),
+                        Color(0xFF00FFFF),
+                        Color(0xFF0000FF),
+                        Color(0xFFFF00FF),
+                        Color(0xFFFF0000),
+                      ],
+                    ),
+                    border: Border.all(color: Colors.black26),
+                  ),
+                  child: const Icon(Icons.colorize, size: 18, color: Colors.white),
+                ),
+              ),
             ],
           ),
       ],
     );
+  }
+
+  Future<void> _pickCustomTextColor() async {
+    var picked = _paper.textColor;
+    final result = await showDialog<Color>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('自定义文字颜色'),
+        content: SingleChildScrollView(
+          child: ColorPicker(
+            pickerColor: picked,
+            enableAlpha: false,
+            labelTypes: const [],
+            onColorChanged: (c) => picked = c,
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(),
+            child: const Text('取消'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(picked),
+            child: const Text('确定'),
+          ),
+        ],
+      ),
+    );
+    if (result != null) {
+      _update(_paper.copyWith(textColor: result));
+    }
   }
 
   Widget _dot(Color color, bool selected, VoidCallback onTap) {
