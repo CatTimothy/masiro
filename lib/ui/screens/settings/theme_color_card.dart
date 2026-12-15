@@ -128,11 +128,15 @@ class _ThemeColorDialogState extends State<_ThemeColorDialog> {
                 mainAxisSize: MainAxisSize.min,
                 pickersEnabled: const <ColorPickerType, bool>{
                   ColorPickerType.primary: true,
-                  ColorPickerType.accent: false,
+                  ColorPickerType.accent: true,
                   ColorPickerType.wheel: true,
                 },
                 pickerTypeLabels: {
                   ColorPickerType.primary: localizations.primaryColor,
+                  ColorPickerType.accent:
+                      Localizations.localeOf(context).languageCode == 'zh'
+                          ? '强调色'
+                          : 'Accent',
                   ColorPickerType.wheel: localizations.wheelColor,
                 },
                 onColorChanged: (color) {
