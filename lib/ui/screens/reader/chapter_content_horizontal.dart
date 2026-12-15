@@ -95,6 +95,7 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal> {
   /// 用户当前停留位置的锚点：只有用户翻页/重新进入章节时才更新，
   /// 旋转来回（没翻页）都复用它，保证转回原方向回到原来的页。
   ReadPosition? _stableAnchor;
+  bool _suppressStableAnchor = false;
 
   /// 当前页「居中排版用的锚点」。在用户翻页前，方向切换要复用它，
   /// 否则每次切回左右都会把页面首行当锚点，内容一轮轮往前漂。
@@ -334,7 +335,11 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal> {
           getIt<Logger>().i(
             'reader-diag: page fix shown=$shown -> $_currentPage',
           );
+          _suppressStableAnchor = true;
           controller.jumpToPage(_currentPage);
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            _suppressStableAnchor = false;
+          });
         }
       }
       widget.onPageChanged?.call(_currentPage, _pages.length);
@@ -356,9 +361,13 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal> {
     if (index < 0 || index >= _pages.length) {
       return;
     }
+    final previousPage = _currentPage;
     _currentPage = index;
-    // 用户翻页了：锚点改为这一页的首句（旋转时以它为基准）
-    _stableAnchor = _firstOfPage(_pages[index]);
+    // 用户翻页了：锚点改为这一页的首句（旋转时以它为基准）。
+    // 重排后的自动跳页不算用户翻页，不能覆盖锚点。
+    if (!_suppressStableAnchor && index != previousPage) {
+      _stableAnchor = _firstOfPage(_pages[index]);
+    }
     // 清理「居中锚点」，之后按页首算位置。
     if (_pageCenterAnchorIndex != null && _pageCenterAnchorIndex != index) {
       _pageCenterAnchor = null;
