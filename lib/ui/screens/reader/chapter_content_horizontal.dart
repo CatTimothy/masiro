@@ -92,6 +92,10 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal> {
   /// 重排后仍落在包含它的那一页，避免整页内容往后跳。
   ReadPosition? _pendingAnchor;
 
+  /// 用户当前停留位置的锚点：只有用户翻页/重新进入章节时才更新，
+  /// 旋转来回（没翻页）都复用它，保证转回原方向回到原来的页。
+  ReadPosition? _stableAnchor;
+
   /// 当前页「居中排版用的锚点」。在用户翻页前，方向切换要复用它，
   /// 否则每次切回左右都会把页面首行当锚点，内容一轮轮往前漂。
   ReadPosition? _pageCenterAnchor;
@@ -150,6 +154,7 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal> {
       _currentPage = 0;
       _switching = false;
       _pendingAnchor = null;
+      _stableAnchor = null;
     }
   }
 
@@ -352,7 +357,9 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal> {
       return;
     }
     _currentPage = index;
-    // 用户翻页了：清理「居中锚点」，之后按页首算位置。
+    // 用户翻页了：锚点改为这一页的首句（旋转时以它为基准）
+    _stableAnchor = _pages[index].anchor;
+    // 清理「居中锚点」，之后按页首算位置。
     if (_pageCenterAnchorIndex != null && _pageCenterAnchorIndex != index) {
       _pageCenterAnchor = null;
       _pageCenterAnchorIndex = null;
@@ -499,12 +506,16 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal> {
               _pages.isNotEmpty && _currentPage < _pages.length
                   ? _firstOfPage(_pages[_currentPage])
                   : null;
-          // 一律从章节开头正常分页，锚点只用来决定「排完后停在哪一页」。
-          // 用锚点强制分页会在锚点处硬切，出现「第一页只有半页」。
+          // 用户没翻页时，旋转来回都用同一个锚点：
+          // 否则竖→横把锚点换成「横屏那一页的首句」，再转回竖屏就漂到别的页。
           final anchor =
               _pendingAnchor ??
+              _stableAnchor ??
               layoutAnchor ??
               (widget.centerOnPosition ? widget.position : null);
+          if (_pendingAnchor != null) {
+            _stableAnchor = _pendingAnchor;
+          }
           final jumpAnchor = anchor;
           _pageCenterAnchor = widget.centerOnPosition ? anchor : null;
           _pageCenterAnchorIndex = null;
