@@ -312,7 +312,9 @@ final _novelScreenRoute = GoRoute(
     final novelId = extra['novelId']!;
     // 详情页在评论/阅读页之下，键盘 insets 变化不应该让它重新布局
     // （它上面有封面和一堆富文本，重排一次就是几百毫秒）。
-    return _PageHost(
+    // 但这里不能用 _PageHost 缓存整棵子树：缓存会让 MediaQuery 只算一次，
+    // 旋转后安全区仍是进页时的值（横竖屏切换后留白不对）。
+    return Builder(
       builder: (context) => MediaQuery.removeViewInsets(
         context: context,
         removeBottom: true,
