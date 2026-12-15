@@ -1,13 +1,13 @@
+import 'package:file_selector/file_selector.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:masiro/data/repository/app_configuration_repository.dart';
 import 'package:masiro/data/repository/model/reader_direction.dart';
-import 'package:file_selector/file_selector.dart';
 import 'package:masiro/data/repository/preferences_repository.dart';
-import 'package:masiro/misc/reader_font.dart';
 import 'package:masiro/di/get_it.dart';
 import 'package:masiro/misc/constant.dart';
 import 'package:masiro/misc/context.dart';
+import 'package:masiro/misc/reader_font.dart';
 import 'package:masiro/misc/reader_paper.dart';
 import 'package:masiro/ui/screens/settings/reader_paper_settings.dart';
 
