@@ -14,6 +14,7 @@ import 'package:masiro/data/database/entity/user_entity.dart';
 import 'package:masiro/data/repository/preferences_repository.dart';
 import 'package:masiro/di/get_it.dart';
 import 'package:masiro/misc/backup_file.dart';
+import 'package:masiro/misc/reader_font.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// 备份导出 / 导入。
@@ -245,6 +246,23 @@ class BackupService {
         await PreferencesRepository().setReaderPaperImage(restoredPaper);
         BackupFile.restoredPaperImage = null;
       }
+      // 字体文件同理：覆盖被导入的旧绝对路径
+      final restoredReaderFont = BackupFile.restoredReaderFont;
+      if (restoredReaderFont != null) {
+        await PreferencesRepository().setReaderFontFilePath(restoredReaderFont);
+        BackupFile.restoredReaderFont = null;
+      }
+      final restoredUiFont = BackupFile.restoredUiFont;
+      if (restoredUiFont != null) {
+        await PreferencesRepository().setUiFontFilePath(restoredUiFont);
+        BackupFile.restoredUiFont = null;
+      }
+      // 恢复字体选择并注册到引擎
+      final prefsAfter = PreferencesRepository();
+      readerFontFamilyNotifier.value = prefsAfter.readerFontFamily;
+      uiFontFamilyNotifier.value = prefsAfter.uiFontFamily;
+      await loadCustomReaderFont(prefsAfter);
+      await loadCustomUiFont(prefsAfter);
       return (ok: true, users: count, error: null);
     } catch (error) {
       return (ok: false, users: 0, error: '$error');
