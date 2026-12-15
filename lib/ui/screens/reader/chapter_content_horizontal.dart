@@ -1,6 +1,5 @@
 import 'dart:io';
 
-
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
@@ -604,12 +603,17 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal> {
         _ensureController();
         final controller = _controller!;
 
-        return NotificationListener<OverscrollNotification>(
-          // 滑到首/末页继续拖动 → 切上一章/下一章（符合直觉）。
+        return NotificationListener<ScrollNotification>(
+          // 用户真实拖动时解除锚点抑制；滑到首/末页继续拖动 → 切上一章/下一章
           onNotification: (notification) {
-            final page = controller.page ?? 0;
-            if (page <= 0.01) {
-              _handleBoundary(false);
+            if (notification is ScrollStartNotification &&
+                notification.dragDetails != null) {
+              _suppressStableAnchor = false;
+            }
+            if (notification is OverscrollNotification) {
+              final page = controller.page ?? 0;
+              if (page <= 0.01) {
+                _handleBoundary(false);
               } else if (page >= _pages.length - 1.01) {
                 _handleBoundary(true);
               }
