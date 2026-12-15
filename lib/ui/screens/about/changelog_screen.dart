@@ -131,7 +131,7 @@ String _stripInstallSection(String body) {
     final isHeading = line.trimLeft().startsWith('#');
     if (isHeading) {
       final title = line.replaceAll('#', '').trim();
-      skipping = title.contains('安装包');
+      skipping = title.contains('安装包') || title.contains('兼容包');
     }
     if (!skipping) {
       out.add(line);
