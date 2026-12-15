@@ -30,8 +30,16 @@ class _BackupScreenState extends State<BackupScreen> {
           Card(
             child: CheckboxListTile(
               value: _includeFonts,
-              title: const Text('备份包含字体（阅读字体 / 界面字体）'),
-              subtitle: const Text('关闭后备份里只有颜色纸张与其它数据'),
+              title: Text(
+                Localizations.localeOf(context).languageCode == 'zh'
+                    ? '备份包含字体（阅读字体 / 界面字体）'
+                    : 'Include fonts in backup',
+              ),
+              subtitle: Text(
+                Localizations.localeOf(context).languageCode == 'zh'
+                    ? '关闭后备份里不含字体文件'
+                    : 'Fonts are omitted when unchecked',
+              ),
               onChanged: (v) => setState(() => _includeFonts = v ?? true),
             ),
           ),
