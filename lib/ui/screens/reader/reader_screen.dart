@@ -637,7 +637,13 @@ class _ReaderScreenState extends State<ReaderScreen>
           final bottomInset = MediaQuery.viewPaddingOf(dialogContext).bottom;
           return Align(
             alignment: Alignment.bottomCenter,
-            child: Material(
+            // 横屏时面板避让左右安全区
+            child: Padding(
+              padding: EdgeInsets.only(
+                left: MediaQuery.paddingOf(dialogContext).left,
+                right: MediaQuery.paddingOf(dialogContext).right,
+              ),
+              child: Material(
               color: theme.colorScheme.surface,
               borderRadius: const BorderRadius.vertical(
                 top: Radius.circular(24),
@@ -657,6 +663,7 @@ class _ReaderScreenState extends State<ReaderScreen>
                   bottomInset: bottomInset,
                 ),
               ),
+            ),
             ),
           );
         },
@@ -923,8 +930,9 @@ class _ReaderScreenState extends State<ReaderScreen>
     final p = MediaQuery.paddingOf(context);
     final isLandscape =
         MediaQuery.orientationOf(context) == Orientation.landscape;
-    var side = _nativeSideInset;
-    if (isLandscape && side <= 0) {
+    // 只有横屏才有左右安全区；竖屏保持 0（避免旋转后残留的 native 值把留白撑宽）
+    var side = isLandscape ? _nativeSideInset : 0.0;
+    if (isLandscape && side <= 0 && p.left <= 0 && p.right <= 0) {
       side = 32;
     }
     return EdgeInsets.fromLTRB(
