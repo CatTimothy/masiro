@@ -391,10 +391,6 @@ class _ReaderScreenState extends State<ReaderScreen>
   }
 
 
-  void _onFontChanged() {
-    if (mounted) {
-      setState(() {});
-    }
   }
 
   void _onPaperChanged() {
