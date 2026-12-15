@@ -400,18 +400,11 @@ class _ReaderScreenState extends State<ReaderScreen>
     if (!mounted) {
       return;
     }
-    final next = ReaderPaper.load();
-    if (next.blurSigma == _paper.blurSigma &&
-        next.grayscale == _paper.grayscale &&
-        next.imagePath == _paper.imagePath &&
-        next.builtin == _paper.builtin &&
-        next.mode == _paper.mode) {
-      return;
-    }
-    setState(() => _paper = next);
+    // 纸张设置任何一项变化（包括纯色颜色/文字颜色）都要立刻重绘，
+    // 否则悬浮按钮、顶栏底栏颜色要等收 HUD 才更新。
+    setState(() => _paper = ReaderPaper.load());
   }
 
-  @override
   void initState() {
     super.initState();
     HardwareKeyboard.instance.addHandler(_onHardwareKey);
