@@ -487,6 +487,16 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal> {
       builder: (context, constraints) {
         final size = Size(constraints.maxWidth, constraints.maxHeight);
         _lastWidth = size.width;
+        // 安全区（状态栏/横屏左右挖孔/底部导航）+ 底栏留白，全部计入排版尺寸，
+        // 否则正文行宽/行数按整屏算，字会压进安全区或压到底栏。
+        final safe = widget.pageSafeInsets;
+        final sideGutter = (safe.left > 0 || safe.right > 0) ? 16.0 : 0.0;
+        final padding = EdgeInsets.fromLTRB(
+          widget.padding.left + safe.left + sideGutter,
+          widget.padding.top + safe.top,
+          widget.padding.right + safe.right + sideGutter,
+          widget.padding.bottom + safe.bottom + 10,
+        );
         final style = DefaultTextStyle.of(context).style.copyWith(
           fontSize: _fontSize.toDouble(),
         );
@@ -579,20 +589,8 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal> {
             itemBuilder: (context, index) {
               final page = _pages[index];
               // 页面占满整屏（外层不再裁 SafeArea），安全区留白放在页面里
-              final safe = widget.pageSafeInsets;
-              // 底栏高度（文字贴底时会侵入信息栏）：给正文底部留出栏高
-              const bottomBarHeight = 10.0;
-              // 横屏左右 safearea 再让出一点空隙，避免文字完全贴边
-              final sideGutter =
-                  safe.left > 0 || safe.right > 0 ? 16.0 : 0.0;
               final body = Padding(
-                padding: paperPadding.add(safe).add(
-                      EdgeInsets.only(
-                        left: sideGutter,
-                        right: sideGutter,
-                        bottom: bottomBarHeight,
-                      ),
-                    ),
+                padding: paperPadding,
                 child: _buildPage(page, style, rubyInset),
               );
               // 顶/底栏属于页面本身：所有动画都随页面移动
