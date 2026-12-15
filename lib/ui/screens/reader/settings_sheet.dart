@@ -1,10 +1,13 @@
+import 'package:file_selector/file_selector.dart';
 import 'package:flutter/material.dart';
 import 'package:logger/logger.dart';
 import 'package:masiro/data/repository/model/reader_direction.dart';
 import 'package:masiro/di/get_it.dart';
 import 'package:masiro/misc/context.dart';
 import 'package:masiro/misc/debug_tools.dart';
+import 'package:masiro/misc/reader_font.dart';
 import 'package:masiro/misc/reader_paper.dart';
+import 'package:masiro/data/repository/preferences_repository.dart';
 import 'package:masiro/ui/screens/settings/reader_paper_settings.dart';
 
 class SettingsSheet extends StatefulWidget {
@@ -51,6 +54,8 @@ class _SettingsSheetState extends State<SettingsSheet> {
   late int fontSize;
   late ReaderSettings settings;
   late ReaderPaper paper;
+  final _prefs = PreferencesRepository();
+  String _fontFamily = 'system';
 
   @override
   void initState() {
@@ -58,6 +63,35 @@ class _SettingsSheetState extends State<SettingsSheet> {
     fontSize = widget.fontSize;
     settings = widget.settings;
     paper = widget.paper;
+    _fontFamily = _prefs.readerFontFamily;
+  }
+
+  Future<void> _importFont() async {
+    try {
+      final file = await openFile(
+        acceptedTypeGroups: const [
+          XTypeGroup(label: '字体', extensions: ['ttf', 'otf']),
+        ],
+      );
+      if (file == null) {
+        return;
+      }
+      final bytes = await file.readAsBytes();
+      final path = await importReaderFontFile(bytes, file.name);
+      if (path == null) {
+        return;
+      }
+      await _prefs.setReaderFontFilePath(path);
+      await loadCustomReaderFont(_prefs);
+      if (!mounted) {
+        return;
+      }
+      setState(() => _fontFamily = 'custom');
+      await _prefs.setReaderFontFamily('custom');
+      readerFontFamilyNotifier.value = 'custom';
+    } catch (_) {
+      // 忽略
+    }
   }
 
   String _pageTurnLabel(BuildContext context, ReaderPageTurn pageTurn) {
@@ -106,6 +140,40 @@ class _SettingsSheetState extends State<SettingsSheet> {
                 ),
               ),
             ],
+          ),
+          const Divider(),
+          Text('字体', style: Theme.of(context).textTheme.titleSmall),
+          ...const {
+            'system': '系统默认',
+            'serif': '宋体（衬线）',
+            'sans-serif': '黑体',
+            'monospace': '等宽',
+            'custom': '导入的字体',
+          }.entries.map(
+            (entry) => RadioListTile<String>(
+              dense: true,
+              contentPadding: EdgeInsets.zero,
+              value: entry.key,
+              // ignore: deprecated_member_use
+              groupValue: _fontFamily,
+              title: Text(entry.value),
+              // ignore: deprecated_member_use
+              onChanged: (value) {
+                if (value == null) {
+                  return;
+                }
+                setState(() => _fontFamily = value);
+                _prefs.setReaderFontFamily(value);
+                readerFontFamilyNotifier.value = value;
+              },
+            ),
+          ),
+          ListTile(
+            dense: true,
+            contentPadding: EdgeInsets.zero,
+            leading: const Icon(Icons.file_open_outlined),
+            title: const Text('导入字体文件（.ttf / .otf）'),
+            onTap: _importFont,
           ),
           const Divider(),
           Text(
