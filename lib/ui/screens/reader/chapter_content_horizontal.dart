@@ -489,7 +489,22 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal> {
         _lastWidth = size.width;
         // 安全区（状态栏/横屏左右挖孔/底部导航）+ 底栏留白，全部计入排版尺寸，
         // 否则正文行宽/行数按整屏算，字会压进安全区或压到底栏。
-        final safe = widget.pageSafeInsets;
+        // 安全区直接在这里读：阅读页那边的 MediaQuery 在旋转瞬间可能还是旧方向
+        final mqHere = MediaQuery.of(context);
+        final landHere = mqHere.orientation == Orientation.landscape;
+        final vpHere = mqHere.viewPadding;
+        var safeL = vpHere.left;
+        var safeR = vpHere.right;
+        if (landHere && safeL <= 0 && safeR <= 0) {
+          safeL = 32;
+          safeR = 32;
+        }
+        final safe = EdgeInsets.fromLTRB(
+          safeL,
+          vpHere.top,
+          safeR,
+          vpHere.bottom,
+        );
         // 横屏一律左右留 16（即使系统报的安全区为 0）
         final landscape =
             MediaQuery.orientationOf(context) == Orientation.landscape;
@@ -624,14 +639,14 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal> {
                           Positioned(
                             left: 0,
                             right: 0,
-                            top: widget.pageSafeInsets.top,
+                            top: safe.top,
                             child: widget.pageTopBar!,
                           ),
                         if (widget.pageBottomBarBuilder != null)
                           Positioned(
                             left: 0,
                             right: 0,
-                            bottom: widget.pageSafeInsets.bottom,
+                            bottom: safe.bottom,
                             child: widget.pageBottomBarBuilder!(
                               index,
                               _pages.length,
@@ -645,7 +660,7 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal> {
                 width: size.width,
                 rtl: widget.direction.isRightToLeft,
                 pageTurn: widget.pageTurn,
-                safeInsets: widget.pageSafeInsets,
+                safeInsets: safe,
                 child: content,
               );
             },
