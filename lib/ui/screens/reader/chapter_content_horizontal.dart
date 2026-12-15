@@ -489,7 +489,10 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal> {
         // 安全区（状态栏/横屏左右挖孔/底部导航）+ 底栏留白，全部计入排版尺寸，
         // 否则正文行宽/行数按整屏算，字会压进安全区或压到底栏。
         final safe = widget.pageSafeInsets;
-        final sideGutter = (safe.left > 0 || safe.right > 0) ? 16.0 : 0.0;
+        // 横屏一律左右留 16（即使系统报的安全区为 0）
+        final landscape =
+            MediaQuery.orientationOf(context) == Orientation.landscape;
+        final sideGutter = landscape ? 16.0 : 0.0;
         final padding = EdgeInsets.fromLTRB(
           widget.padding.left + safe.left + sideGutter,
           widget.padding.top + safe.top,
