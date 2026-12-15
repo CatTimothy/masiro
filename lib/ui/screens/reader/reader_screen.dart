@@ -390,9 +390,6 @@ class _ReaderScreenState extends State<ReaderScreen>
     }
   }
 
-
-  }
-
   void _onPaperChanged() {
     if (!mounted) {
       return;
