@@ -37,21 +37,27 @@ class SettingsScreen extends StatelessWidget {
         child: ListView(
           padding: const EdgeInsets.all(20),
           children: const [
+            // 外观
             ThemeCard(),
+            // 阅读
+            ReaderSettingsCard(),
+            // 首页 / 导航
             InitialRouteCard(),
             HomeRefreshCard(),
-            ReaderSettingsCard(),
+            RememberHomeTabCard(),
+            RestoreHomeTabCard(),
+            // 开关类（集中放置）
             HideR17Card(),
             BriefLinkCard(),
             ZhVariantCard(),
-            BackupCard(),
             AutoSignInCard(),
             BackExitCard(),
-            RememberHomeTabCard(),
-            RestoreHomeTabCard(),
-            LanguageCard(),
-            LogsCard(),
+            // 数据
+            BackupCard(),
             CacheCard(),
+            LogsCard(),
+            // 其他
+            LanguageCard(),
           ],
         ),
       ),

@@ -10,6 +10,7 @@ import 'package:masiro/misc/debug_tools.dart';
 import 'package:masiro/misc/platform.dart';
 import 'package:masiro/misc/reader_paper.dart';
 import 'package:masiro/ui/screens/about/about_screen.dart';
+import 'package:masiro/ui/screens/about/changelog_screen.dart';
 import 'package:masiro/ui/screens/comments/comments_screen.dart';
 import 'package:masiro/ui/screens/error/error_screen.dart';
 import 'package:masiro/ui/screens/favorites/favorites_screen.dart';
@@ -50,6 +51,7 @@ class RoutePath {
   static const String search = '/search';
   static const String searchInput = '/searchInput';
   static const String licenses = '/licenses';
+  static const String changelog = '/about/changelog';
   static const String license = '/license';
   static const String about = '/about';
   static const String comments = '/comments';
@@ -142,6 +144,10 @@ GoRouter buildRouter({required String initialLocation}) => GoRouter(
           ),
         );
       },
+    ),
+    GoRoute(
+      path: RoutePath.changelog,
+      builder: (context, state) => const ChangelogScreen(),
     ),
     GoRoute(
       path: RoutePath.licenses,
