@@ -12,6 +12,7 @@ import 'package:masiro/misc/constant.dart';
 import 'package:masiro/misc/cookie.dart';
 import 'package:masiro/misc/deep_link_handler.dart';
 import 'package:masiro/misc/platform.dart';
+import 'package:masiro/misc/reader_font.dart';
 import 'package:masiro/misc/router.dart';
 import 'package:masiro/misc/zh_conversion.dart';
 import 'package:masiro/ui/app.dart';
@@ -69,6 +70,12 @@ Future<void> main() async {
   final migrationMs = startupWatch.elapsedMilliseconds - getItMs;
 
   await PreferencesRepository.init();
+  // 字体：加载导入的阅读字体 / 界面字体，并恢复选择
+  final prefs0 = PreferencesRepository();
+  readerFontFamilyNotifier.value = prefs0.readerFontFamily;
+  uiFontFamilyNotifier.value = prefs0.uiFontFamily;
+  await loadCustomReaderFont(prefs0);
+  await loadCustomUiFont(prefs0);
   // 简繁转换设置（默认不转换）
   ZhConversion.apply(PreferencesRepository().zhVariant);
   // 未登录（没有 cookie）时直接进登录页，避免首页/收藏以游客身份请求报错。

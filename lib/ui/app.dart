@@ -16,6 +16,7 @@ import 'package:masiro/di/get_it.dart';
 import 'package:masiro/l10n/app_localizations.dart';
 import 'package:masiro/misc/constant.dart';
 import 'package:masiro/misc/debug_tools.dart';
+import 'package:masiro/misc/reader_font.dart';
 import 'package:masiro/misc/reader_paper.dart';
 import 'package:masiro/misc/tray_icon.dart';
 import 'package:masiro/ui/widgets/auth_expired_dialog.dart';
@@ -143,7 +144,9 @@ class _AppState extends State<App> with WindowListener, TrayListener {
           final themeMode = appThemeData.themeMode;
           final themeColor = appThemeData.themeColor;
 
-          return MaterialApp.router(
+          return ValueListenableBuilder<String?>(
+            valueListenable: uiFontFamilyNotifier,
+            builder: (context, _, __) => MaterialApp.router(
             title: appName,
             locale: language.locale,
             themeMode: themeMode,
@@ -151,6 +154,7 @@ class _AppState extends State<App> with WindowListener, TrayListener {
             // 否则底部手势条区域会变成一条纯色块。
             theme: ThemeData(
               useMaterial3: true,
+              fontFamily: activeUiFontFamily,
               colorScheme: ColorScheme.fromSeed(
                 seedColor: Color(themeColor),
                 brightness: Brightness.light,
@@ -158,6 +162,7 @@ class _AppState extends State<App> with WindowListener, TrayListener {
             ),
             darkTheme: ThemeData(
               useMaterial3: true,
+              fontFamily: activeUiFontFamily,
               colorScheme: ColorScheme.fromSeed(
                 seedColor: Color(themeColor),
                 brightness: Brightness.dark,
@@ -197,8 +202,8 @@ class _AppState extends State<App> with WindowListener, TrayListener {
                 ),
               );
             },
+            ),
           );
-        },
       ),
       ),
     );

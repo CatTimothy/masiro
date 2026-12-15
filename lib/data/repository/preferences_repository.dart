@@ -157,6 +157,22 @@ class PreferencesRepository {
       _prefs.getString(_readerPaperModeKey) ?? 'theme';
 
 
+
+  Future<void> setUiFontFamily(String value) async {
+    await _prefs.setString('ui_font_family', value);
+    readerPaperRevision.value++;
+  }
+
+  String get uiFontFamily =>
+      _prefs.getString('ui_font_family') ?? 'system';
+
+  Future<void> setUiFontFilePath(String? value) async {
+    await _prefs.setString('ui_font_file', value);
+    readerPaperRevision.value++;
+  }
+
+  String? get uiFontFilePath => _prefs.getString('ui_font_file');
+
   Future<void> setReaderFontFamily(String value) async {
     await _prefs.setString('reader_font_family', value);
     readerPaperRevision.value++;
