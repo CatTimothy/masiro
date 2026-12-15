@@ -951,7 +951,7 @@ class _ReaderScreenState extends State<ReaderScreen>
   }
 
   /// 页面自带的底栏（章节名 + 页码 + 时间）。
-  Widget? _pageBottomInfoBarWith(
+  Widget _pageBottomInfoBarWith(
     BuildContext context,
     dynamic state,
     int index,
