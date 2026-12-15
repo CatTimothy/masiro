@@ -46,7 +46,7 @@ class _ChangelogScreenState extends State<ChangelogScreen> {
         _Release(
           version: tag,
           date: published == null ? '' : published.split('T').first,
-          notes: body,
+          notes: _stripInstallSection(body),
         ),
       );
     }
@@ -117,6 +117,27 @@ class _ChangelogScreenState extends State<ChangelogScreen> {
       ),
     );
   }
+}
+
+/// 去掉 release 说明里的「安装包」章节（各平台包名列表，App 内看没意义）。
+String _stripInstallSection(String body) {
+  if (body.isEmpty) {
+    return body;
+  }
+  final lines = body.split('\n');
+  final out = <String>[];
+  var skipping = false;
+  for (final line in lines) {
+    final isHeading = line.trimLeft().startsWith('#');
+    if (isHeading) {
+      final title = line.replaceAll('#', '').trim();
+      skipping = title.contains('安装包');
+    }
+    if (!skipping) {
+      out.add(line);
+    }
+  }
+  return out.join('\n').trim();
 }
 
 class _Release {

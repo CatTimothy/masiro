@@ -44,6 +44,7 @@ class SettingsScreen extends StatelessWidget {
             // 首页 / 导航
             InitialRouteCard(),
             HomeRefreshCard(),
+            LanguageCard(),
             RememberHomeTabCard(),
             RestoreHomeTabCard(),
             // 开关类（集中放置）
@@ -56,8 +57,6 @@ class SettingsScreen extends StatelessWidget {
             BackupCard(),
             CacheCard(),
             LogsCard(),
-            // 其他
-            LanguageCard(),
           ],
         ),
       ),
