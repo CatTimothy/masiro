@@ -390,6 +390,12 @@ class _ReaderScreenState extends State<ReaderScreen>
     }
   }
 
+  void _onReaderFontChanged() {
+    if (mounted) {
+      setState(() {});
+    }
+  }
+
   void _onPaperChanged() {
     if (!mounted) {
       return;
@@ -412,6 +418,7 @@ class _ReaderScreenState extends State<ReaderScreen>
     WidgetsBinding.instance.addObserver(this);
     // 纸张设置（模糊/灰度等）一改就重绘，不必等翻页
     readerPaperRevision.addListener(_onPaperChanged);
+    readerFontFamilyNotifier.addListener(_onReaderFontChanged);
     // 字体（系统/导入）应用
     final prefs = PreferencesRepository();
     readerFontFamilyNotifier.value = prefs.readerFontFamily;
@@ -464,6 +471,7 @@ class _ReaderScreenState extends State<ReaderScreen>
     WidgetsBinding.instance.removeObserver(this);
     _rotateTimer?.cancel();
     readerPaperRevision.removeListener(_onPaperChanged);
+    readerFontFamilyNotifier.removeListener(_onReaderFontChanged);
     super.dispose();
   }
 

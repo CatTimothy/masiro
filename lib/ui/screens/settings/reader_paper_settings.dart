@@ -299,6 +299,7 @@ class _ReaderPaperSettingsState extends State<ReaderPaperSettings> {
             enableShadesSelection: false,
             pickersEnabled: const {
               ColorPickerType.primary: true,
+              ColorPickerType.accent: false,
               ColorPickerType.wheel: true,
             },
             pickerTypeLabels: {
