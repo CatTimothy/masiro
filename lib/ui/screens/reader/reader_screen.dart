@@ -926,28 +926,55 @@ class _ReaderScreenState extends State<ReaderScreen>
 
   /// 翻页时要用的外层安全区：MediaQuery 报 0 时用原生读到的那侧宽度，
   /// 横屏仍拿不到就按 32 兜底（与底栏的避让策略一致）。
-  Orientation? _safeOrientation;
-  EdgeInsets _cachedSafeInsets = EdgeInsets.zero;
+  EdgeInsets _safeLandscape = EdgeInsets.zero;
+  EdgeInsets _safePortrait = EdgeInsets.zero;
+  bool _safeLandscapeInit = false;
+  bool _safePortraitInit = false;
 
   EdgeInsets _pageSafeInsets(BuildContext context) {
     final mq = MediaQuery.of(context);
-    if (_safeOrientation != mq.orientation) {
-      _safeOrientation = mq.orientation;
-      // 用 viewPadding（窗口真实安全区），且只在方向变化时重算：
-      // 切换纸张 / 收起顶底栏都不该改变页面排版用的安全区。
-      final p = MediaQuery.viewPaddingOf(context);
-      final isLandscape = mq.orientation == Orientation.landscape;
-      var left = p.left;
-      var right = p.right;
-      if (isLandscape && left <= 0 && right <= 0) {
-        left = 32;
-        right = 32;
-      }
-      _cachedSafeInsets = EdgeInsets.fromLTRB(left, p.top, right, p.bottom);
+    final isLandscape = mq.orientation == Orientation.landscape;
+    final p = MediaQuery.viewPaddingOf(context);
+    var left = p.left;
+    var right = p.right;
+    if (isLandscape && left <= 0 && right <= 0) {
+      // 横屏系统没报（沉浸式/刚旋转）时先按 32 兜底；
+      // 之后即使系统晚一步上报，也只增不减，避免留白忽大忽小。
+      left = 32;
+      right = 32;
     }
-    return _cachedSafeInsets;
+    final now = EdgeInsets.fromLTRB(left, p.top, right, p.bottom);
+    if (isLandscape) {
+      if (!_safeLandscapeInit) {
+        _safeLandscapeInit = true;
+        _safeLandscape = now;
+      } else {
+        _safeLandscape = EdgeInsets.fromLTRB(
+          now.left > _safeLandscape.left ? now.left : _safeLandscape.left,
+          now.top > _safeLandscape.top ? now.top : _safeLandscape.top,
+          now.right > _safeLandscape.right ? now.right : _safeLandscape.right,
+          now.bottom > _safeLandscape.bottom
+              ? now.bottom
+              : _safeLandscape.bottom,
+        );
+      }
+      return _safeLandscape;
+    }
+    if (!_safePortraitInit) {
+      _safePortraitInit = true;
+      _safePortrait = now;
+    } else {
+      _safePortrait = EdgeInsets.fromLTRB(
+        now.left > _safePortrait.left ? now.left : _safePortrait.left,
+        now.top > _safePortrait.top ? now.top : _safePortrait.top,
+        now.right > _safePortrait.right ? now.right : _safePortrait.right,
+        now.bottom > _safePortrait.bottom
+            ? now.bottom
+            : _safePortrait.bottom,
+      );
+    }
+    return _safePortrait;
   }
-
 
   /// 页面自带的顶栏（创建/更新时间）。
   Widget? _pageTopBarWidget(BuildContext context, dynamic state) {
