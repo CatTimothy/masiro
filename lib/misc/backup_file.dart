@@ -86,12 +86,17 @@ class BackupFile {
   static Future<String?> save(String content, {String? name}) async {
     final fileName = name ?? 'masiro-backup-${_stamp()}.zip';
     final bytes = await _pack(content);
-    // 鸿蒙没有 file_selector 的「另存为」，走原生 DocumentViewPicker。
-    if (isOhos) {
+    // 安卓/鸿蒙都走系统「另存为」（与导出日志同一条原生通道）：
+    // Android 用 ACTION_CREATE_DOCUMENT，鸿蒙用 DocumentViewPicker。
+    if (isOhos || Platform.isAndroid) {
       try {
         final saved = await _filesChannel.invokeMethod<String>(
           'saveWithPicker',
-          {'name': fileName, 'bytes': bytes},
+          {
+            'name': fileName,
+            'bytes': bytes,
+            'mimeType': 'application/zip',
+          },
         );
         return saved;
       } catch (_) {
