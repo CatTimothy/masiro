@@ -9,6 +9,7 @@ import 'package:masiro/data/repository/model/read_position.dart';
 import 'package:masiro/data/repository/model/reader_direction.dart';
 import 'package:masiro/di/get_it.dart';
 import 'package:masiro/misc/debug_tools.dart';
+import 'package:masiro/misc/reader_font.dart';
 import 'package:masiro/misc/reader_paper.dart';
 import 'package:masiro/misc/render.dart';
 import 'package:masiro/misc/router.dart';
@@ -85,6 +86,7 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal> {
   List<ReaderPage> _pages = const [];
   Size? _lastSize;
   double _lastFontSize = 0;
+  String? _lastFontFamily;
   EdgeInsets? _lastPadding;
   int _currentPage = 0;
   bool _switching = false;
@@ -108,6 +110,12 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal> {
   DateTime? _lastBoundaryAt;
 
   int get _fontSize => readerFontSizeNotifier.value ?? widget.fontSize;
+
+  void _onFontFamilyChanged() {
+    if (mounted) {
+      setState(() {});
+    }
+  }
 
   void _onFontSizeNotifier() {
     if (!mounted) {
@@ -137,6 +145,7 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal> {
   void initState() {
     super.initState();
     readerFontSizeNotifier.addListener(_onFontSizeNotifier);
+    readerFontFamilyNotifier.addListener(_onFontFamilyChanged);
   }
 
   @override
@@ -163,6 +172,7 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal> {
   @override
   void dispose() {
     readerFontSizeNotifier.removeListener(_onFontSizeNotifier);
+    readerFontFamilyNotifier.removeListener(_onFontFamilyChanged);
     _controller?.removeListener(_updateTurnEdge);
     _controller?.dispose();
     super.dispose();
@@ -536,6 +546,7 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal> {
         }
         final style = DefaultTextStyle.of(context).style.copyWith(
           fontSize: _fontSize.toDouble(),
+          fontFamily: activeReaderFontFamily,
         );
         // 列宽取整：可用宽度裁到整数个汉字，零头左右平分 → 满行左右边界对齐。
         final column = cjkColumn(style, size.width - padding.horizontal);
@@ -554,6 +565,7 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal> {
         if (_pages.isEmpty ||
             _lastSize != size ||
             _lastFontSize != _fontSize.toDouble() ||
+            _lastFontFamily != activeReaderFontFamily ||
             _lastShowBlank != widget.showOriginalBlank ||
             _lastPadding != padding) {
           // 旋转 / 换字号 / 切换空白开关：以「当前页第一行」为锚点重排，
@@ -578,6 +590,7 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal> {
           _lastShowBlank = widget.showOriginalBlank;
           _lastSize = size;
           _lastFontSize = _fontSize.toDouble();
+          _lastFontFamily = activeReaderFontFamily;
           _lastPadding = padding;
           _pages = paginateChapter(
             elements: widget.content.elements,
