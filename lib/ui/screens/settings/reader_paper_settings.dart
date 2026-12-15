@@ -280,9 +280,8 @@ class _ReaderPaperSettingsState extends State<ReaderPaperSettings> {
         title: const Text('自定义文字颜色'),
         content: SingleChildScrollView(
           child: ColorPicker(
-            pickerColor: picked,
-            enableAlpha: false,
-            labelTypes: const [],
+            color: picked,
+            enableShadesSelection: false,
             onColorChanged: (c) => picked = c,
           ),
         ),
