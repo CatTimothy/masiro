@@ -959,7 +959,8 @@ class _ReaderScreenState extends State<ReaderScreen>
   ) {
     return _ReaderBottomInfoBar(
       chapterTitle: state.chapterDetail.title,
-      current: index + 1,
+      // 内部显示时已 +1，这里传 0 基页号
+      current: index,
       total: total,
       showPageNumbers: state.readerSettings.direction.isHorizontal,
     );
