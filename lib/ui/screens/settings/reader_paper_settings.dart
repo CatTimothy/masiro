@@ -288,7 +288,11 @@ class _ReaderPaperSettingsState extends State<ReaderPaperSettings> {
     final result = await showDialog<Color>(
       context: context,
       builder: (context) => AlertDialog(
-        title: Text(l.readerTextColor),
+        title: Text(
+          Localizations.localeOf(context).languageCode == 'zh'
+              ? '自定义颜色'
+              : 'Custom color',
+        ),
         content: SingleChildScrollView(
           child: ColorPicker(
             color: picked,
@@ -318,45 +322,6 @@ class _ReaderPaperSettingsState extends State<ReaderPaperSettings> {
     );
     if (result != null) {
       onPicked(result);
-    }
-  }
-
-  Future<void> _pickCustomTextColor() async {
-    var picked = _paper.textColor;
-    final l = context.localizations();
-    final result = await showDialog<Color>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: Text(l.readerTextColor),
-        content: SingleChildScrollView(
-          child: ColorPicker(
-            color: picked,
-            enableShadesSelection: false,
-            pickersEnabled: const {
-              ColorPickerType.primary: true,
-              ColorPickerType.wheel: true,
-            },
-            pickerTypeLabels: {
-              ColorPickerType.primary: l.primaryColor,
-              ColorPickerType.wheel: l.wheelColor,
-            },
-            onColorChanged: (c) => picked = c,
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(),
-            child: Text(l.cancel),
-          ),
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(picked),
-            child: Text(l.confirm),
-          ),
-        ],
-      ),
-    );
-    if (result != null) {
-      _update(_paper.copyWith(textColor: result));
     }
   }
 
