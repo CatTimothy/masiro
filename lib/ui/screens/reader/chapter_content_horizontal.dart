@@ -725,7 +725,9 @@ class _TurnAnimatedPage extends StatelessWidget {
         // 也自然覆盖到状态栏、时间栏、底部信息栏。
         final mq = MediaQuery.of(context);
         final safe = safeInsets;
-        final pageLeft = safe.left + (index - page) * width;
+        // RTL 时页面位移方向与 LTR 相反，背景也要跟着反，否则背景和文字不同步
+        final pageLeft =
+            safe.left + (rtl ? (page - index) : (index - page)) * width;
         // 背景层横向裁在页面内（这样上一页文字不会整屏被盖掉），
         // 纵向放开到整屏（状态栏/底部安全区也铺上）。
         final Widget opaque = ClipRect(
