@@ -477,6 +477,9 @@ class OfflineDownloadManager extends ChangeNotifier
     if (active.isEmpty) {
       return;
     }
+    await _saveIosBackgroundTaskIds(
+      active.map((task) => task.novelId).toSet(),
+    );
     await _startIosBackgroundDownloads(active);
     var changed = false;
     for (final task in active) {
@@ -496,7 +499,10 @@ class OfflineDownloadManager extends ChangeNotifier
     if (!_loaded) {
       return;
     }
-    final ids = _iosAutoPausedTasks.toList();
+    final ids = <int>{
+      ..._iosAutoPausedTasks,
+      ...await _readAndClearIosBackgroundTaskIds(),
+    };
     _iosAutoPausedTasks.clear();
     await _stopIosBackgroundDownloads();
     // 给被取消的 background task 一点时间收尾，再解析已经落盘的文件。
@@ -505,6 +511,36 @@ class OfflineDownloadManager extends ChangeNotifier
     for (final id in ids) {
       unawaited(resume(id));
     }
+  }
+
+  Future<void> _saveIosBackgroundTaskIds(Set<int> ids) async {
+    try {
+      final root = await _root();
+      await _writeJson(
+        File(p.join(root.path, 'ios_background_tasks.json')),
+        {'novelIds': ids.toList()},
+      );
+    } catch (error) {
+      _logger?.w('iOS background marker save failed: $error');
+    }
+  }
+
+  Future<Set<int>> _readAndClearIosBackgroundTaskIds() async {
+    try {
+      final root = await _root();
+      final file = File(p.join(root.path, 'ios_background_tasks.json'));
+      final json = await _readJson(file);
+      if (await file.exists()) {
+        await file.delete();
+      }
+      final list = json?['novelIds'];
+      if (list is List) {
+        return list.whereType<num>().map((id) => id.toInt()).toSet();
+      }
+    } catch (error) {
+      _logger?.w('iOS background marker read failed: $error');
+    }
+    return <int>{};
   }
 
   Future<void> _startIosBackgroundDownloads(
