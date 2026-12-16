@@ -7,6 +7,8 @@ import 'package:dio/dio.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:logger/logger.dart';
+import 'package:masiro/data/network/response/chapter_detail_response.dart';
+import 'package:masiro/data/repository/adapter/chapter_detail_response_adapter.dart';
 import 'package:masiro/data/repository/masiro_repository.dart';
 import 'package:masiro/data/repository/model/chapter_detail.dart';
 import 'package:masiro/data/repository/model/novel_detail.dart';
@@ -15,6 +17,7 @@ import 'package:masiro/data/repository/preferences_repository.dart';
 import 'package:masiro/data/repository/user_repository.dart';
 import 'package:masiro/di/get_it.dart';
 import 'package:masiro/misc/constant.dart';
+import 'package:masiro/misc/cookie.dart';
 import 'package:masiro/misc/platform.dart';
 import 'package:masiro/misc/url.dart';
 import 'package:path/path.dart' as p;
@@ -228,14 +231,15 @@ class OfflineDownloadManager extends ChangeNotifier
   final Set<int> _running = <int>{};
   final Map<int, OfflineNovelMeta?> _metaCache = <int, OfflineNovelMeta?>{};
 
-  /// iOS 被系统挂起后不能继续下载；记录因进入后台而暂停的任务，
-  /// 回到前台时只自动恢复这些，用户手动暂停的不动。
+  /// iOS 进入后台时已交给原生 background URLSession 的任务。
+  /// 回到前台后只自动恢复这些，用户手动暂停的不动。
   final Set<int> _iosAutoPausedTasks = <int>{};
   bool _lifecycleObserved = false;
 
   /// 安卓前台服务 / 鸿蒙长时任务当前是否由 Dart 拉起。
   bool _nativeBackgroundActive = false;
   bool _nativeBackgroundScheduled = false;
+  bool _iosSyncRunning = false;
 
   Directory? _rootDir;
   Future<void>? _loading;
@@ -386,6 +390,9 @@ class OfflineDownloadManager extends ChangeNotifier
       // 等首帧后再调原生，避免 AppDelegate 的方法通道还没挂好。
       WidgetsBinding.instance.addPostFrameCallback((_) {
         unawaited(_excludeIosBackup());
+        if (WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed) {
+          unawaited(_handleIosForeground());
+        }
       });
     }
     _normalizeLoadedTasks();
@@ -446,18 +453,33 @@ class OfflineDownloadManager extends ChangeNotifier
       return;
     }
     if (state == AppLifecycleState.paused) {
-      _pauseForIosBackground();
+      unawaited(_handleIosBackground());
     } else if (state == AppLifecycleState.resumed) {
-      _resumeAfterIosBackground();
+      unawaited(_handleIosForeground());
     }
   }
 
-  void _pauseForIosBackground() {
+  /// 进入后台前把待下载章节交给原生 background URLSession。
+  ///
+  /// Dart 在后台会被系统挂起，所以后台由原生继续拉原始章节页和图片；回前台后
+  /// 再在 Dart 里解析成离线 JSON。这样不需要把整段 HTML 解析逻辑重写到 Swift。
+  Future<void> _handleIosBackground() async {
+    if (!_loaded) {
+      return;
+    }
+    final active = _tasks
+        .where(
+          (task) =>
+              !task.deleted &&
+              task.status == OfflineDownloadStatus.downloading,
+        )
+        .toList(growable: false);
+    if (active.isEmpty) {
+      return;
+    }
+    await _startIosBackgroundDownloads(active);
     var changed = false;
-    for (final task in _tasks) {
-      if (task.deleted || task.status != OfflineDownloadStatus.downloading) {
-        continue;
-      }
+    for (final task in active) {
       _iosAutoPausedTasks.add(task.novelId);
       task.status = OfflineDownloadStatus.paused;
       task.currentChapterId = null;
@@ -465,19 +487,218 @@ class OfflineDownloadManager extends ChangeNotifier
       changed = true;
     }
     if (changed) {
-      unawaited(_saveTasks());
+      await _saveTasks();
       notifyListeners();
     }
   }
 
-  void _resumeAfterIosBackground() {
-    if (_iosAutoPausedTasks.isEmpty) {
+  Future<void> _handleIosForeground() async {
+    if (!_loaded) {
       return;
     }
     final ids = _iosAutoPausedTasks.toList();
     _iosAutoPausedTasks.clear();
+    await _stopIosBackgroundDownloads();
+    // 给被取消的 background task 一点时间收尾，再解析已经落盘的文件。
+    await Future<void>.delayed(const Duration(milliseconds: 250));
+    await _syncIosBackgroundFiles();
     for (final id in ids) {
       unawaited(resume(id));
+    }
+  }
+
+  Future<void> _startIosBackgroundDownloads(
+    List<OfflineDownloadTask> active,
+  ) async {
+    try {
+      final chapters = <Map<String, Object>>[];
+      for (final task in active) {
+        for (final chapterId in task.chapterIds) {
+          if (task.completedChapterIds.contains(chapterId)) {
+            continue;
+          }
+          chapters.add({
+            'novelId': task.novelId,
+            'chapterId': chapterId,
+            'includeImages': task.chapterModes[chapterId] ?? false,
+            'url': '${MasiroUrl.novelReadingUrl}?cid=$chapterId',
+            'referer':
+                'https://masiro.me/admin/novelView?novel_id=${task.novelId}',
+          });
+        }
+      }
+      if (chapters.isEmpty) {
+        return;
+      }
+      final cookies = await getCookies();
+      final cookie = cookies.map((c) => '${c.name}=${c.value}').join('; ');
+      final root = await _root();
+      await const MethodChannel('com.qingnovel.masiro/files').invokeMethod<void>(
+        'startIosBackgroundDownload',
+        {
+          'root': root.path,
+          'cookie': cookie,
+          'chapters': chapters,
+        },
+      );
+      _logger?.i('iOS background handoff: ${chapters.length} chapters');
+    } catch (error) {
+      _logger?.w('iOS background handoff failed: $error');
+    }
+  }
+
+  Future<void> _stopIosBackgroundDownloads() async {
+    try {
+      await const MethodChannel('com.qingnovel.masiro/files').invokeMethod<void>(
+        'stopIosBackgroundDownload',
+      );
+    } catch (error) {
+      _logger?.w('iOS background stop failed: $error');
+    }
+  }
+
+  /// 把 iOS 后台下载的原始 HTML/图片转换成离线章节 JSON。
+  Future<void> _syncIosBackgroundFiles() async {
+    if (_iosSyncRunning) {
+      return;
+    }
+    _iosSyncRunning = true;
+    var changed = false;
+    try {
+      for (final task in List<OfflineDownloadTask>.of(_tasks)) {
+        if (task.deleted) {
+          continue;
+        }
+        final novelDir = await _novelDir(task.novelId, create: false);
+        final bgDir = Directory(p.join(novelDir.path, 'bg'));
+        if (!await bgDir.exists()) {
+          continue;
+        }
+        var convertedAny = false;
+        for (final chapterId in List<int>.of(task.chapterIds)) {
+          if (task.completedChapterIds.contains(chapterId)) {
+            continue;
+          }
+          final includeImages = task.chapterModes[chapterId] ?? false;
+          if (await _convertIosBackgroundChapter(
+            task,
+            chapterId,
+            includeImages,
+          )) {
+            task.completedChapterIds.add(chapterId);
+            convertedAny = true;
+            changed = true;
+          }
+        }
+        if (convertedAny &&
+            task.chapterIds.isNotEmpty &&
+            task.completedChapterIds.length == task.chapterIds.length) {
+          task.status = OfflineDownloadStatus.completed;
+          task.currentChapterId = null;
+          task.currentChapterTitle = null;
+          task.error = null;
+        }
+      }
+      if (changed) {
+        await _saveTasks();
+        notifyListeners();
+      }
+    } finally {
+      _iosSyncRunning = false;
+    }
+  }
+
+  Future<bool> _convertIosBackgroundChapter(
+    OfflineDownloadTask task,
+    int chapterId,
+    bool includeImages,
+  ) async {
+    try {
+      final novelDir = await _novelDir(task.novelId);
+      final bgDir = Directory(p.join(novelDir.path, 'bg'));
+      final rawFile = File(p.join(bgDir.path, '$chapterId.html'));
+      if (!await rawFile.exists()) {
+        return false;
+      }
+      final mappingFile = File(p.join(bgDir.path, '$chapterId.images.json'));
+      final images = <String, String>{};
+      if (includeImages) {
+        if (!await mappingFile.exists()) {
+          return false;
+        }
+        final decoded = jsonDecode(await mappingFile.readAsString());
+        if (decoded is! Map) {
+          return false;
+        }
+        for (final entry in decoded.entries) {
+          final key = entry.key;
+          final value = entry.value;
+          if (key is String && value is String) {
+            images[key] = value;
+          }
+        }
+      }
+      final response = ChapterDetailResponse.fromHtml(
+        await rawFile.readAsString(),
+      );
+      if (response.chapterId != chapterId) {
+        return false;
+      }
+      final detail = chapterDetailResponseToChapterDetail(response);
+      final elements = <ChapterContentElement>[];
+      for (final element in detail.content.elements) {
+        if (element is ImageContent) {
+          if (!includeImages) {
+            // 纯文字模式不保留图片。
+            continue;
+          }
+          final remote = _absoluteImageUrl(element.src);
+          final fileName = images[remote];
+          if (fileName == null) {
+            // 还有图没下来，先不认领成离线章节，回前台继续排队补。
+            return false;
+          }
+          final imageFile = File(
+            p.join(novelDir.path, 'images', fileName),
+          );
+          if (!await imageFile.exists()) {
+            return false;
+          }
+          elements.add(ImageContent(src: p.join('images', fileName)));
+        } else {
+          elements.add(element);
+        }
+      }
+      final offline = ChapterDetail(
+        chapterId: detail.chapterId,
+        title: detail.title,
+        content: ChapterContent(elements: elements),
+        textContent: detail.textContent,
+        csrfToken: detail.csrfToken,
+        volumes: const <Volume>[],
+        paymentInfo: detail.paymentInfo,
+        createdAt: detail.createdAt,
+        updatedAt: detail.updatedAt,
+        likeCount: detail.likeCount,
+        shareUrl: detail.shareUrl,
+        liked: detail.liked,
+        rewardUserId: detail.rewardUserId,
+      );
+      await _writeJson(
+        File(p.join(novelDir.path, '$chapterId.json')),
+        _chapterToJson(offline),
+      );
+      await rawFile.delete();
+      if (await mappingFile.exists()) {
+        await mappingFile.delete();
+      }
+      return true;
+    } catch (error) {
+      _logger?.w(
+        'iOS background chapter convert failed: '
+        'novel=${task.novelId} chapter=$chapterId $error',
+      );
+      return false;
     }
   }
 
@@ -972,6 +1193,21 @@ class OfflineDownloadManager extends ChangeNotifier
     }
     final file = File(p.join(novelDir.path, '${detail.chapterId}.json'));
     await _writeJson(file, _chapterToJson(offline));
+    if (Platform.isIOS) {
+      try {
+        final bgDir = Directory(p.join(novelDir.path, 'bg'));
+        final raw = File(p.join(bgDir.path, '${detail.chapterId}.html'));
+        if (await raw.exists()) {
+          await raw.delete();
+        }
+        final mapping = File(p.join(bgDir.path, '${detail.chapterId}.images.json'));
+        if (await mapping.exists()) {
+          await mapping.delete();
+        }
+      } catch (_) {
+        // 清理后台暂存失败不影响本章离线文件。
+      }
+    }
   }
 
   Future<String?> _downloadImage(
