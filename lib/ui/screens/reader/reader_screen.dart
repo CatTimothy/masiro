@@ -47,6 +47,9 @@ import 'package:url_launcher/url_launcher.dart';
 
 const _filesChannel = MethodChannel('com.qingnovel.masiro/files');
 
+/// 阅读页构建标识：日志里用来确认装的是哪一版修复包。
+const _readerBuildTag = '2026-12-16-fix3';
+
 class ReaderScreen extends StatefulWidget {
   final int novelId;
   final int chapterId;
@@ -205,7 +208,12 @@ class _ReaderScreenState extends State<ReaderScreen>
   /// 正文内容缓存：父级重建（键盘 insets 变化等）时不必重新构建整棵正文树。
   Widget? _bodyCache;
   Object? _bodyCacheKey;
-  final GlobalKey<TapAwareSelectionState> _selectionKey = GlobalKey();
+  var _selectionKey = GlobalKey<TapAwareSelectionState>();
+
+  /// 当前 _selectionKey 对应的「章节+方向」。切章/切方向时必须换新 key，
+  /// 否则 SelectionArea/TapAwareSelection 的状态（选区、AbsorbPointer、
+  /// 手势识别器）会跟着 GlobalKey 复用到新内容上，表现成切方向后滑不动。
+  String _selectionContext = '';
   var _hasTextSelection = false;
   final GlobalKey _bgKey = GlobalKey();
   
@@ -438,7 +446,8 @@ class _ReaderScreenState extends State<ReaderScreen>
     unawaited(_loadSideInsets());
     if (getIt.isRegistered<Logger>()) {
       getIt<Logger>().i(
-        'reader-enter: initState paper=${_paper.mode.name} '
+        'reader-enter: initState build=$_readerBuildTag '
+        'paper=${_paper.mode.name} '
         'dark=${_paper.dark} image=${_paper.imagePath ?? '-'}',
       );
     }
@@ -758,7 +767,8 @@ class _ReaderScreenState extends State<ReaderScreen>
     if (showDebugTools) {
       getIt<Logger>().i(
         'reader-loaded: pageTurn=${state.readerSettings.pageTurn.name} '
-        'hud=${state.isHudVisible}',
+        'hud=${state.isHudVisible} '
+        'sel=${state.readerSettings.allowTextSelection}',
       );
     }
     final chapterDetail = state.chapterDetail;
@@ -1229,6 +1239,23 @@ Color _actionsItemForegroundColorFor(BuildContext context, ReaderPaper paper) {
     final loadingStatus = state.loadingStatus;
     final fontSize = state.fontSize;
     final chapterId = chapterDetail.chapterId;
+    // 内容换了（章节或阅读方向）就丢弃旧的选区状态：旧的 SelectionArea/
+    // TapAwareSelection 持有选区时会把 AbsorbPointer 保持为 true，
+    // 或者把手势识别器绑定在旧内容上，切到上下模式就滑不动了。
+    final selectionContext = '$chapterId-${state.readerSettings.direction.name}';
+    if (_selectionContext != selectionContext) {
+      final hadSelection = _hasTextSelection;
+      _selectionContext = selectionContext;
+      _selectionKey = GlobalKey<TapAwareSelectionState>();
+      _hasTextSelection = false;
+      if (showDebugTools) {
+        getIt<Logger>().i(
+          'reader-diag: selection state reset context=$selectionContext '
+          'hadSelection=$hadSelection',
+        );
+      }
+    }
+
     // 进入新章节时丢弃旧位置，使用章节加载时的初始位置。
     if (_lastPositionChapterId != chapterId) {
       final elements = chapterDetail.content.elements;
@@ -1476,8 +1503,18 @@ Color _actionsItemForegroundColorFor(BuildContext context, ReaderPaper paper) {
         key: _selectionKey,
         onTap: state.readerSettings.direction.isHorizontal
             ? () {}
-            : () => _toggleHud(context),
+            : () {
+                if (showDebugTools) {
+                  getIt<Logger>().i(
+                    'reader-gesture: hud tap dir=vertical via selection',
+                  );
+                }
+                _toggleHud(context);
+              },
         onSelectionChanged: (has) {
+          if (showDebugTools) {
+            getIt<Logger>().i('reader-gesture: selection=$has');
+          }
           if (has != _hasTextSelection) {
             setState(() => _hasTextSelection = has);
           }
