@@ -12,7 +12,16 @@ import inputConsumer from '@ohos.multimodalInput.inputConsumer';
 import { KeyCode } from '@ohos.multimodalInput.keyCode';
 import { KeyEvent } from '@ohos.multimodalInput.keyEvent';
 import { webview } from '@kit.ArkWeb';
-import { Want, AbilityConstant, Configuration, ConfigurationConstant } from '@kit.AbilityKit';
+import {
+  Want,
+  WantAgent,
+  AbilityConstant,
+  Configuration,
+  ConfigurationConstant,
+  wantAgent,
+} from '@kit.AbilityKit';
+import { backgroundTaskManager } from '@kit.BackgroundTasksKit';
+import { notificationManager } from '@kit.NotificationKit';
 import { fileIo, picker, fileUri } from '@kit.CoreFileKit';
 import { window } from '@kit.ArkUI';
 import systemShare from '@hms.collaboration.systemShare';
@@ -26,6 +35,11 @@ import { GeneratedPluginRegistrant } from '../plugins/GeneratedPluginRegistrant'
 export default class EntryAbility extends FlutterAbility {
   private initialRoute: string = '';
   private mainWindowStage?: window.WindowStage;
+  private backgroundDownloadRunning: boolean = false;
+  private backgroundDownloadText: string = '正在后台下载小说';
+  private backgroundNotificationId: number = 0;
+  private backgroundProgress: number = 1;
+  private backgroundProgressTimer: number = -1;
 
   /** 当前系统是否深色模式。 */
   private isDarkMode(): boolean {
@@ -62,6 +76,109 @@ export default class EntryAbility extends FlutterAbility {
 
   private shortcutChannel: MethodChannel | null = null;
 
+  /** 用系统长时任务（dataTransfer）让 Flutter 引擎离开前台后仍能跑下载队列。 */
+  private async startBackgroundDownload(text: string): Promise<void> {
+    if (this.backgroundDownloadRunning) {
+      return;
+    }
+    if (text.length > 0) {
+      this.backgroundDownloadText = text;
+    }
+    // 长时任务通知依附通知授权；用户拒绝时仍尝试申请，让上层拿到错误。
+    try {
+      await notificationManager.requestEnableNotification(this.context);
+    } catch (_) {
+      // 没有通知权限时 startBackgroundRunning 可能会直接失败，由它报错。
+    }
+    const info: wantAgent.WantAgentInfo = {
+      wants: [
+        {
+          bundleName: this.context.abilityInfo.bundleName,
+          abilityName: this.context.abilityInfo.name,
+        },
+      ],
+      actionType: wantAgent.OperationType.START_ABILITY,
+      requestCode: 0,
+      actionFlags: [wantAgent.WantAgentFlags.UPDATE_PRESENT_FLAG],
+    };
+    const agent: WantAgent = await wantAgent.getWantAgent(info);
+    const notification = await backgroundTaskManager.startBackgroundRunning(
+      this.context,
+      backgroundTaskManager.BackgroundMode.DATA_TRANSFER,
+      agent,
+    );
+    this.backgroundNotificationId = notification.notificationId;
+    this.backgroundDownloadRunning = true;
+    this.backgroundProgress = 1;
+    this.startBackgroundProgressTimer();
+  }
+
+  private startBackgroundProgressTimer(): void {
+    this.stopBackgroundProgressTimer();
+    this.publishBackgroundProgress();
+    this.backgroundProgressTimer = setInterval(() => {
+      this.publishBackgroundProgress();
+    }, 60000);
+  }
+
+  private stopBackgroundProgressTimer(): void {
+    if (this.backgroundProgressTimer !== -1) {
+      clearInterval(this.backgroundProgressTimer);
+      this.backgroundProgressTimer = -1;
+    }
+  }
+
+  /**
+   * dataTransfer 长时任务要求持续更新进度通知（超过 10 分钟不更新会被系统取消）。
+   * 下载进度由 Dart 侧驱动，这里用实际数据传输仍在进行的心跳更新，避免任务被回收。
+   */
+  private publishBackgroundProgress(): void {
+    if (!this.backgroundDownloadRunning || this.backgroundNotificationId === 0) {
+      return;
+    }
+    this.backgroundProgress = this.backgroundProgress >= 100 ? 1 : this.backgroundProgress + 1;
+    const template: notificationManager.NotificationTemplate = {
+      name: 'downloadTemplate',
+      data: {
+        title: '真白萌',
+        fileName: 'offline-download',
+        progressValue: this.backgroundProgress,
+      },
+    };
+    const request: notificationManager.NotificationRequest = {
+      content: {
+        notificationContentType: notificationManager.ContentType.NOTIFICATION_CONTENT_SYSTEM_LIVE_VIEW,
+        systemLiveView: {
+          typeCode: 8,
+          title: '真白萌',
+          text: this.backgroundDownloadText,
+        },
+      },
+      id: this.backgroundNotificationId,
+      notificationSlotType: notificationManager.SlotType.LIVE_VIEW,
+      template: template,
+    };
+    notificationManager.publish(request).catch(() => {
+      // 更新失败不影响下载；下一次心跳再试。
+    });
+  }
+
+  private async stopBackgroundDownload(): Promise<void> {
+    if (!this.backgroundDownloadRunning) {
+      return;
+    }
+    this.stopBackgroundProgressTimer();
+    this.backgroundDownloadRunning = false;
+    const notificationId = this.backgroundNotificationId;
+    this.backgroundNotificationId = 0;
+    await backgroundTaskManager.stopBackgroundRunning(this.context);
+    if (notificationId !== 0) {
+      notificationManager.cancel(notificationId).catch(() => {
+        // 长时任务结束时系统可能已经移除通知。
+      });
+    }
+  }
+
   onCreate(want: Want, launchParam: AbilityConstant.LaunchParam): void {
     // 桌面长按快捷方式：把目标页面记下来，交给 Flutter 启动后跳转。
     const route = want?.parameters?.['masiroRoute'];
@@ -69,6 +186,17 @@ export default class EntryAbility extends FlutterAbility {
       this.initialRoute = route;
     }
     super.onCreate(want, launchParam);
+  }
+
+  onDestroy(): void {
+    if (this.backgroundDownloadRunning) {
+      this.stopBackgroundProgressTimer();
+      this.backgroundDownloadRunning = false;
+      backgroundTaskManager.stopBackgroundRunning(this.context).catch(() => {
+        // Ability 已销毁时系统可能已经回收长时任务，忽略关闭失败。
+      });
+    }
+    super.onDestroy();
   }
 
   onNewWant(want: Want, launchParam: AbilityConstant.LaunchParam): void {
@@ -127,6 +255,24 @@ export default class EntryAbility extends FlutterAbility {
     );
     files.setMethodCallHandler({
       onMethodCall: (call: MethodCall, result: MethodResult) => {
+        if (call.method === 'startBackgroundDownload') {
+          this.startBackgroundDownload((call.argument('text') as string) ?? '')
+            .then(() => result.success(true))
+            .catch((error: Error) => {
+              result.error('BACKGROUND_START_FAILED', `${error}`, null);
+            });
+          return;
+        }
+
+        if (call.method === 'stopBackgroundDownload') {
+          this.stopBackgroundDownload()
+            .then(() => result.success(true))
+            .catch((error: Error) => {
+              result.error('BACKGROUND_STOP_FAILED', `${error}`, null);
+            });
+          return;
+        }
+
         if (call.method === 'shareText') {
           const text = (call.argument('text') as string) ?? '';
           if (text.length === 0) {

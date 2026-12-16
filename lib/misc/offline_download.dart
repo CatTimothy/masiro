@@ -15,6 +15,7 @@ import 'package:masiro/data/repository/preferences_repository.dart';
 import 'package:masiro/data/repository/user_repository.dart';
 import 'package:masiro/di/get_it.dart';
 import 'package:masiro/misc/constant.dart';
+import 'package:masiro/misc/platform.dart';
 import 'package:masiro/misc/url.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
@@ -231,6 +232,11 @@ class OfflineDownloadManager extends ChangeNotifier
   /// 回到前台时只自动恢复这些，用户手动暂停的不动。
   final Set<int> _iosAutoPausedTasks = <int>{};
   bool _lifecycleObserved = false;
+
+  /// 安卓前台服务 / 鸿蒙长时任务当前是否由 Dart 拉起。
+  bool _nativeBackgroundActive = false;
+  bool _nativeBackgroundScheduled = false;
+
   Directory? _rootDir;
   Future<void>? _loading;
   bool _loaded = false;
@@ -391,6 +397,10 @@ class OfflineDownloadManager extends ChangeNotifier
       }
     }
     notifyListeners();
+    if (Platform.isAndroid || isOhos) {
+      // 新的引擎/进程启动时先清掉可能残留的后台服务；任务已按暂停处理。
+      await _syncNativeBackground(forceStop: true);
+    }
   }
 
   void _normalizeLoadedTasks() {
@@ -468,6 +478,64 @@ class OfflineDownloadManager extends ChangeNotifier
     _iosAutoPausedTasks.clear();
     for (final id in ids) {
       unawaited(resume(id));
+    }
+  }
+
+  @override
+  void notifyListeners() {
+    super.notifyListeners();
+    if (Platform.isAndroid || isOhos) {
+      _scheduleNativeBackgroundSync();
+    }
+  }
+
+  void _scheduleNativeBackgroundSync() {
+    if (_nativeBackgroundScheduled) {
+      return;
+    }
+    _nativeBackgroundScheduled = true;
+    scheduleMicrotask(() async {
+      _nativeBackgroundScheduled = false;
+      await _syncNativeBackground();
+    });
+  }
+
+  /// 让安卓前台服务/鸿蒙长时任务跟下载状态保持一致。
+  ///
+  /// forceStop 用于新进程启动时清掉可能残留的原生服务；正常状态变化只在
+  /// 有/没有 downloading 任务之间切换，避免反复 startForeground。
+  Future<void> _syncNativeBackground({bool forceStop = false}) async {
+    if (!_loaded) {
+      return;
+    }
+    final active = _tasks
+        .where(
+          (task) =>
+              !task.deleted &&
+              task.status == OfflineDownloadStatus.downloading,
+        )
+        .toList(growable: false);
+    final shouldStart = active.isNotEmpty && !forceStop;
+    if (!forceStop && shouldStart == _nativeBackgroundActive) {
+      return;
+    }
+    _nativeBackgroundActive = shouldStart;
+    try {
+      final channel = const MethodChannel('com.qingnovel.masiro/files');
+      if (shouldStart) {
+        final text = active.length == 1
+            ? '正在下载《${active.first.title}》'
+            : '正在下载 ${active.length} 本小说';
+        await channel.invokeMethod<void>(
+          'startBackgroundDownload',
+          {'text': text},
+        );
+      } else {
+        await channel.invokeMethod<void>('stopBackgroundDownload');
+      }
+    } catch (error) {
+      _nativeBackgroundActive = !shouldStart;
+      _logger?.w('native background download sync failed: $error');
     }
   }
 
