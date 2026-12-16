@@ -31,6 +31,10 @@ jobs:
           cache: true
       - run: flutter pub get
       - run: flutter gen-l10n
+      # 仓库平时不带 ios/ 目录（release 工作流也是现场生成）；
+      # debug 的 iOS job 也必须先生成，否则 flutter build ios 会直接失败。
+      - if: inputs.target == 'ios'
+        run: flutter create --platforms=ios --org com.qingnovel .
       - if: inputs.target == 'linux'
         run: |
           flutter build linux --release ${{ env.DEBUG_DEFINE }}
