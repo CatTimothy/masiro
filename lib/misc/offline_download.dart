@@ -290,6 +290,10 @@ class OfflineDownloadManager extends ChangeNotifier
       await dir.create(recursive: true);
     }
     _rootDir = dir;
+    if (Platform.isIOS) {
+      // 清缓存后再下载会重建 offline/，这里重新打一次不备份标记。
+      unawaited(_excludeIosBackupPath(dir));
+    }
     return dir;
   }
 
@@ -410,8 +414,12 @@ class OfflineDownloadManager extends ChangeNotifier
   }
 
   Future<void> _excludeIosBackup() async {
+    final root = await _root();
+    await _excludeIosBackupPath(root);
+  }
+
+  Future<void> _excludeIosBackupPath(Directory root) async {
     try {
-      final root = await _root();
       await const MethodChannel('com.qingnovel.masiro/files').invokeMethod<void>(
         'excludeFromBackup',
         {'path': root.path},
