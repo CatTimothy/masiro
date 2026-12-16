@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:file_selector/file_selector.dart';
@@ -283,6 +284,78 @@ class ReaderPaper {
   /// 是否使用深色纸张：手动开了深色，或应用处于夜间模式。
   bool useDark(BuildContext context) =>
       dark || Theme.of(context).brightness == Brightness.dark;
+
+  /// 翻页纸张背面的贴图：沿用当前纸张纹理（内置纸或自定义图片），
+  /// 稍稍提亮，避免背面比正面更暗。主题/纯色模式没有额外纹理，返回 null。
+  Future<ui.Image?> loadBackTexture({int targetWidth = 720}) async {
+    try {
+      Uint8List? bytes;
+      switch (mode) {
+        case ReaderPaperMode.theme:
+        case ReaderPaperMode.color:
+          return null;
+        case ReaderPaperMode.builtin:
+          final builtinPaper =
+              builtinPaperById(builtin) ?? builtinPapers.first;
+          final data = await rootBundle.load(builtinPaper.cover);
+          bytes = data.buffer.asUint8List(
+            data.offsetInBytes,
+            data.lengthInBytes,
+          );
+        case ReaderPaperMode.image:
+          final path = imagePath;
+          if (path == null || path.isEmpty) {
+            return null;
+          }
+          bytes = await File(path).readAsBytes();
+      }
+      if (bytes == null) {
+        return null;
+      }
+      final codec = await ui.instantiateImageCodec(
+        bytes,
+        targetWidth: targetWidth,
+      );
+      final frame = await codec.getNextFrame();
+      final source = frame.image;
+      codec.dispose();
+      final width = source.width;
+      final height = source.height;
+      final recorder = ui.PictureRecorder();
+      final canvas = Canvas(recorder);
+      final paint = Paint();
+      if (grayscale > 0) {
+        final v = grayscale.clamp(0.0, 1.0).toDouble();
+        final inv = 1 - v;
+        paint.colorFilter = ColorFilter.matrix(<double>[
+          0.2126 * v + inv, 0.7152 * v, 0.0722 * v, 0, 0,
+          0.2126 * v, 0.7152 * v + inv, 0.0722 * v, 0, 0,
+          0.2126 * v, 0.7152 * v, 0.0722 * v + inv, 0, 0,
+          0, 0, 0, 1, 0,
+        ]);
+      }
+      if (blurSigma > 0) {
+        paint.imageFilter = ui.ImageFilter.blur(
+          sigmaX: blurSigma,
+          sigmaY: blurSigma,
+        );
+      }
+      canvas.drawImage(source, Offset.zero, paint);
+      // 纸背比正面亮一点；深色纸的背面单独压暗。
+      canvas.drawRect(
+        Rect.fromLTWH(0, 0, width.toDouble(), height.toDouble()),
+        Paint()
+          ..color = dark
+              ? const Color(0x99000000)
+              : const Color(0x18FFFFFF),
+      );
+      final image = await recorder.endRecording().toImage(width, height);
+      source.dispose();
+      return image;
+    } catch (_) {
+      return null;
+    }
+  }
 
   /// 整屏底色（顶栏、底栏、状态栏区域跟随纸张）。
   Color surfaceColor(BuildContext context) {
