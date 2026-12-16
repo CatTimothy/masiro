@@ -568,6 +568,42 @@ class PreferencesRepository {
     await _prefs.setString(_historyKey, jsonEncode(list));
   }
 
+  // ---- 每部作品的本地「上次读到」 ----
+  //
+  // 站点在打开 novelReading 页面时会更新服务端进度；离线下载会批量打开
+  // 章节页面，从而把服务端进度改成下载章节。这里在本机记住用户真正读到的章节：
+  // 下载只会在本机还没有记录时固定当前进度，不会把下载章节写进来；
+  // 只有阅读页实际加载章节时才更新为新的章节。
+  static const _lastReadChapterPrefix = 'last_read_chapter_';
+
+  String _lastReadChapterKey(int userId, int novelId) =>
+      '$_lastReadChapterPrefix${userId}_$novelId';
+
+  /// 没有本机记录时返回 null，由调用方回退到服务端的 last_read_cid。
+  int? lastReadChapterForNovel(int userId, int novelId) =>
+      _prefs.getInt(_lastReadChapterKey(userId, novelId));
+
+  Future<void> setLastReadChapter(
+    int userId,
+    int novelId,
+    int chapterId,
+  ) async {
+    await _prefs.setInt(_lastReadChapterKey(userId, novelId), chapterId);
+  }
+
+  /// 下载前固定原有进度：只在还没有本机记录时写入，避免覆盖真实阅读进度。
+  Future<void> setLastReadChapterIfAbsent(
+    int userId,
+    int novelId,
+    int chapterId,
+  ) async {
+    final key = _lastReadChapterKey(userId, novelId);
+    if (_prefs.containsKey(key)) {
+      return;
+    }
+    await _prefs.setInt(key, chapterId);
+  }
+
   /// 上次自动签到的日期（yyyy-MM-dd），用于每天只跑一次。
   String? get lastAutoSignInDate => _prefs.getString(_lastAutoSignInKey);
 

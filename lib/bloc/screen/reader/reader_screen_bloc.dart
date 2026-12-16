@@ -80,6 +80,14 @@ class ReaderScreenBloc extends Bloc<ReaderScreenEvent, ReaderScreenState> {
             chapterId,
           );
       final currentUser = await userRepository.getCurrentUser();
+      // 只有阅读页真正加载章节时才更新「本机上次读到」；
+      // 离线下载走仓库/下载队列，不经过这里，不会误改进度。
+      final userId = currentUser?.userId ?? defaultUserId;
+      await PreferencesRepository().setLastReadChapter(
+        userId,
+        novelId,
+        chapterDetail.chapterId,
+      );
       // 鸿蒙上 currentUser 可能还没写入（JSON 存储首次启动），
       // 用默认用户兜底，避免整页报「发生未知错误」。
       final chapterRecord = await novelRecordRepository.findChapterRecord(

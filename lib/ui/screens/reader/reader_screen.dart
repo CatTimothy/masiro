@@ -599,6 +599,9 @@ class _ReaderScreenState extends State<ReaderScreen>
     ReaderScreenBloc bloc,
     ReaderScreenLoadedState state,
   ) {
+    if (showDebugTools && getIt.isRegistered<Logger>()) {
+      getIt<Logger>().i('reader-settings: panel opened');
+    }
     unawaited(
       showGeneralDialog<void>(
         context: context,
@@ -655,7 +658,11 @@ class _ReaderScreenState extends State<ReaderScreen>
             child: child,
           );
         },
-      ),
+      ).then((_) {
+        if (showDebugTools && getIt.isRegistered<Logger>()) {
+          getIt<Logger>().i('reader-settings: panel closed');
+        }
+      }),
     );
   }
 
@@ -2180,9 +2187,9 @@ class _ReaderSettingsPanelState extends State<_ReaderSettingsPanel> {
                   perNovel: perNovel,
                 ),
               );
-              // 切方向后马上关掉设置面板：否则模态遮罩还盖在阅读区上，
-              // 用户会以为“切完方向后翻页失灵”，必须退出重进。
-              Navigator.of(context).maybePop();
+              // 不再自动关闭设置面板：用户改完设置自己点外部/返回关闭。
+              // 之前为绕过「切方向后翻页失灵」而自动 pop；内容层的
+              // IgnorePointer + selection key 修复后这个 workaround 已不需要。
             },
             onAutoNextChapterChanged: (enabled) {
               bloc.add(ReaderScreenAutoNextChapterChanged(enabled: enabled));
