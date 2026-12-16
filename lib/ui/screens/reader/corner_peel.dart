@@ -20,6 +20,9 @@ class CornerPeelOverlay extends StatefulWidget {
   /// 纸张底色：用于绘制掀起的纸张背面。
   final Color paperColor;
 
+  /// 纸张背景：纸张背面也铺同样的纸张纹理；为空则只用 paperColor。
+  final Widget? flapBackground;
+
   /// 最近一次手指落点，用来决定从上方角还是下方角掀起。
   final ValueListenable<Offset?> pointerDown;
 
@@ -32,6 +35,7 @@ class CornerPeelOverlay extends StatefulWidget {
     required this.size,
     required this.paperColor,
     required this.pointerDown,
+    this.flapBackground,
   });
 
   @override
@@ -166,25 +170,33 @@ class _CornerPeelOverlayState extends State<CornerPeelOverlay> {
                     transform: geometry.reflectionMatrix,
                     child: ClipPath(
                       clipper: _PathClipper(geometry.foldedPolygon),
-                      child: DecoratedBox(
-                        decoration: BoxDecoration(
-                          gradient: LinearGradient(
-                            begin: begin,
-                            end: end,
-                            colors: [
-                              Color.lerp(
-                                widget.paperColor,
-                                Colors.white,
-                                0.28,
-                              )!,
-                              Color.lerp(
-                                widget.paperColor,
-                                Colors.black,
-                                0.30,
-                              )!,
-                            ],
+                      child: Stack(
+                        fit: StackFit.expand,
+                        children: [
+                          ColoredBox(color: widget.paperColor),
+                          if (widget.flapBackground != null)
+                            widget.flapBackground!,
+                          DecoratedBox(
+                            decoration: BoxDecoration(
+                              gradient: LinearGradient(
+                                begin: begin,
+                                end: end,
+                                colors: [
+                                  Color.lerp(
+                                    widget.paperColor,
+                                    Colors.white,
+                                    0.30,
+                                  )!.withValues(alpha: 0.35),
+                                  Color.lerp(
+                                    widget.paperColor,
+                                    Colors.black,
+                                    0.32,
+                                  )!.withValues(alpha: 0.38),
+                                ],
+                              ),
+                            ),
                           ),
-                        ),
+                        ],
                       ),
                     ),
                   ),
