@@ -7,6 +7,7 @@ import 'package:masiro/data/repository/model/read_position.dart';
 import 'package:masiro/di/get_it.dart';
 import 'package:masiro/misc/helper.dart';
 import 'package:masiro/misc/platform.dart';
+import 'package:masiro/misc/reader_font.dart';
 import 'package:masiro/misc/render.dart';
 import 'package:masiro/misc/router.dart';
 import 'package:masiro/ui/screens/reader/ruby_text.dart';
@@ -547,7 +548,9 @@ class ChapterContentScrollState extends State<ChapterContentScroll> {
     super.didChangeDependencies();
 
     final defaultTextStyle = DefaultTextStyle.of(context).style;
-    style = defaultTextStyle.copyWith(fontSize: widget.fontSize.toDouble());
+    style = defaultTextStyle.copyWith(
+      fontSize: effectiveReaderFontSize(context, widget.fontSize),
+    );
     final viewportSize = MediaQuery.sizeOf(context);
     final sizeChanged =
         _lastViewportSize != null && _lastViewportSize != viewportSize;
@@ -620,7 +623,9 @@ class ChapterContentScrollState extends State<ChapterContentScroll> {
     if (oldWidget.fontSize != widget.fontSize ||
         oldWidget.showOriginalBlank != widget.showOriginalBlank) {
       final defaultTextStyle = DefaultTextStyle.of(context).style;
-      style = defaultTextStyle.copyWith(fontSize: widget.fontSize.toDouble());
+      style = defaultTextStyle.copyWith(
+        fontSize: effectiveReaderFontSize(context, widget.fontSize),
+      );
       // 字号/空行开关会改变整体高度：按最近上报的“视口中间那一行”
       // 重新对齐到中间，内容不会整体跳走。
       _alignToPosition(

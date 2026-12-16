@@ -121,6 +121,7 @@ class _SettingsSheetState extends State<SettingsSheet> {
       ReaderPageTurn.cover => localizations.readerPageTurnCover,
       ReaderPageTurn.coverFade => localizations.readerPageTurnCoverFade,
       ReaderPageTurn.curl => localizations.readerPageTurnCurl,
+      ReaderPageTurn.peel => localizations.readerPageTurnPeel,
       ReaderPageTurn.translate => localizations.readerPageTurnTranslate,
     };
   }

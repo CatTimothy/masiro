@@ -694,7 +694,10 @@ class AppLocalizationsZh extends AppLocalizations {
   String get readerPageTurnCover => '覆盖';
 
   @override
-  String get readerPageTurnCurl => '仿真';
+  String get readerPageTurnCurl => '景深';
+
+  @override
+  String get readerPageTurnPeel => '仿真';
 
   @override
   String get readerPageTurnTranslate => '平移';

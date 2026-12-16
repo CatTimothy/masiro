@@ -20,14 +20,19 @@ enum ReaderDirection {
   }
 }
 
-/// 左右翻页动画：默认（无动画）/ 覆盖 / 仿真 / 平移。
+/// 左右翻页动画：默认（无动画）/ 覆盖 / 景深 / 仿真 / 平移。
 enum ReaderPageTurn {
   none,
   cover,
 
   /// 覆盖（透明）：旧页淡出，新页滑入。
   coverFade,
+
+  /// 景深：旧“仿真”，整页绕左侧/右侧旋转的 3D 效果。
   curl,
+
+  /// 仿真：从角掀起的纸张翻折效果。
+  peel,
   translate;
 
   static ReaderPageTurn fromName(String? name) {
