@@ -3,9 +3,6 @@ name: Debug · iOS
 # 打 iOS 未签名调试包（Runner.app 的 Payload zip），不发布。
 on:
   workflow_dispatch:
-  # 临时构建触发：验证完 iOS 原生代码后还原。
-  push:
-    branches: [test-new-features]
 
 jobs:
   ios:
