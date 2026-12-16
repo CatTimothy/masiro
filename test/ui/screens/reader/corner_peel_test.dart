@@ -43,4 +43,68 @@ void main() {
       expect(reflected.dy, closeTo(-300, 0.001));
     });
   });
+
+  testWidgets('overlay paints during a drag without exceptions', (tester) async {
+    final controller = PageController();
+    final pointer = ValueNotifier<Offset?>(Offset.zero);
+    addTearDown(controller.dispose);
+    addTearDown(pointer.dispose);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: Center(
+            child: SizedBox(
+              width: 400,
+              height: 600,
+              child: Stack(
+                children: [
+                  PageView.builder(
+                    controller: controller,
+                    itemCount: 2,
+                    itemBuilder: (context, index) => ColoredBox(
+                      color: index == 0
+                          ? const Color(0xFFEEEEEE)
+                          : const Color(0xFFCCCCCC),
+                    ),
+                  ),
+                  CornerPeelOverlay(
+                    controller: controller,
+                    pageCount: 2,
+                    pageBuilder: (index) => ColoredBox(
+                      color: index == 0
+                          ? const Color(0xFFEEEEEE)
+                          : const Color(0xFFCCCCCC),
+                    ),
+                    rtl: false,
+                    size: const Size(400, 600),
+                    pointerDown: pointer,
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+
+    final gesture = await tester.startGesture(
+      tester.getCenter(find.byType(PageView)),
+    );
+    await gesture.moveBy(const Offset(-120, 0));
+    await tester.pump();
+
+    expect(tester.takeException(), isNull);
+    expect(
+      find.byWidgetPredicate(
+        (widget) =>
+            widget is CustomPaint &&
+            widget.painter is CornerFoldShadowPainter,
+      ),
+      findsOneWidget,
+    );
+
+    await gesture.cancel();
+    await tester.pumpAndSettle();
+  });
 }
