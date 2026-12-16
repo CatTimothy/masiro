@@ -160,8 +160,22 @@ class ImageViewerScreen extends StatelessWidget {
           return;
         }
       } else if (Platform.isIOS) {
-        // iOS 没有 Android/OHOS 的 files 通道，也不能用桌面 file_selector 的
-        // 另存为对话框；先写到临时目录，再调系统分享面板，用户可存到照片或「文件」。
+        // 优先走 iOS 原生相册保存；没有权限或原生调用失败时，退回系统分享
+        // 面板，至少还能让用户自己存到照片/「文件」。
+        var savedToGallery = false;
+        try {
+          savedToGallery = await _imageChannel.invokeMethod<bool>(
+                'saveImageToGallery',
+                {'name': name, 'bytes': bytes},
+              ) ??
+              false;
+        } catch (_) {
+          savedToGallery = false;
+        }
+        if (savedToGallery) {
+          localizations.saved.toast();
+          return;
+        }
         final dir = await getTemporaryDirectory();
         final file = File(p.join(dir.path, name));
         await file.writeAsBytes(bytes);

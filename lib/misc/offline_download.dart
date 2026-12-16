@@ -4,6 +4,7 @@ import 'dart:io';
 import 'dart:math';
 
 import 'package:dio/dio.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:logger/logger.dart';
 import 'package:masiro/data/repository/masiro_repository.dart';
@@ -371,6 +372,12 @@ class OfflineDownloadManager extends ChangeNotifier
       _lifecycleObserved = true;
       WidgetsBinding.instance.addObserver(this);
     }
+    if (Platform.isIOS) {
+      // 等首帧后再调原生，避免 AppDelegate 的方法通道还没挂好。
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        unawaited(_excludeIosBackup());
+      });
+    }
     _normalizeLoadedTasks();
     if (_tasks.isNotEmpty) {
       try {
@@ -399,6 +406,19 @@ class OfflineDownloadManager extends ChangeNotifier
           task.status == OfflineDownloadStatus.completed) {
         task.status = OfflineDownloadStatus.paused;
       }
+    }
+  }
+
+  Future<void> _excludeIosBackup() async {
+    try {
+      final root = await _root();
+      await const MethodChannel('com.qingnovel.masiro/files').invokeMethod<void>(
+        'excludeFromBackup',
+        {'path': root.path},
+      );
+      _logger?.i('offline iOS backup exclusion applied: ${root.path}');
+    } catch (error) {
+      _logger?.w('offline iOS backup exclusion failed: $error');
     }
   }
 

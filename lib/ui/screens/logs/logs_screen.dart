@@ -442,8 +442,9 @@ class _LogsScreenState extends State<LogsScreen>
       }
     }
 
-    // Android：SAF 选择器；鸿蒙：原生 EntryAbility 里的 DocumentViewPicker。
-    if (Platform.isAndroid || isOhos) {
+    // Android：SAF 选择器；鸿蒙：原生 EntryAbility 里的 DocumentViewPicker；
+    // iOS：AppDelegate 里的 UIDocumentPickerViewController 导出到「文件」。
+    if (Platform.isAndroid || isOhos || Platform.isIOS) {
       try {
         final savedPath = await _filesChannel.invokeMethod<String>(
           'saveWithPicker',
