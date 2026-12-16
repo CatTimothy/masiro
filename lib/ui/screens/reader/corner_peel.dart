@@ -245,6 +245,14 @@ class CornerFoldGeometry {
     // 把折线向纸张被掀起的角一侧鼓一点，看起来是卷曲的纸边而不是
     // 一条完全笔直的折痕。起始时折线很短，鼓量也跟着收敛。
     final curlControl = mid - normal * (chord * 0.20);
+    final shortest = slotSize.width < slotSize.height
+        ? slotSize.width
+        : slotSize.height;
+    final roundedFolded = _roundCornerVertices(
+      folded,
+      anchor,
+      shortest * 0.06,
+    );
     return CornerFoldGeometry._folded(
       slotSize: slotSize,
       anchor: anchor,
@@ -253,7 +261,7 @@ class CornerFoldGeometry {
       mid: mid,
       perpendicular: perpendicular,
       unfolded: unfolded,
-      folded: folded,
+      folded: roundedFolded,
       foldPoints: foldPoints,
       curlControl: curlControl,
     );
@@ -344,6 +352,49 @@ class CornerFoldGeometry {
       }
     }
     return points;
+  }
+
+  static Offset _toward(Offset from, Offset to, double distance) {
+    final delta = to - from;
+    final length = delta.distance;
+    if (length < _epsilon) {
+      return from;
+    }
+    final t = (distance / length).clamp(0.0, 0.45).toDouble();
+    return from + delta * t;
+  }
+
+  /// 把被掀起那一角的尖角圆掉：真实纸角卷起来时不会是一个尖三角。
+  static List<Offset> _roundCornerVertices(
+    List<Offset> vertices,
+    Offset corner,
+    double radius,
+  ) {
+    final index = _vertexIndex(vertices, corner);
+    if (index < 0 || vertices.length < 3) {
+      return vertices;
+    }
+    final count = vertices.length;
+    final previous = vertices[(index - 1 + count) % count];
+    final next = vertices[(index + 1) % count];
+    final start = _toward(corner, previous, radius);
+    final end = _toward(corner, next, radius);
+    final rounded = <Offset>[];
+    for (var i = 0; i < count; i++) {
+      if (i != index) {
+        rounded.add(vertices[i]);
+        continue;
+      }
+      const steps = 6;
+      for (var step = 0; step <= steps; step++) {
+        final t = step / steps;
+        final mt = 1 - t;
+        rounded.add(
+          start * (mt * mt) + corner * (2 * mt * t) + end * (t * t),
+        );
+      }
+    }
+    return rounded;
   }
 
   static int _vertexIndex(List<Offset> vertices, Offset point) {
