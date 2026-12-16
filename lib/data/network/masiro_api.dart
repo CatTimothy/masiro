@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:dio/dio.dart';
@@ -306,16 +307,45 @@ class MasiroApi {
     int novelId,
     int chapterId,
   ) async {
-    final response = await _dio.get(
-      MasiroUrl.novelReadingUrl,
-      queryParameters: {'cid': chapterId},
-      options: Options(
-        headers: {
-          'Referer': 'https://masiro.me/admin/novelView?novel_id=$novelId',
-        },
-      ),
-    );
-    return ChapterDetailResponse.fromHtml(response.data);
+    // 章节切换时出现过请求一直不返回：Dio 默认没有超时，界面会永远停在
+    // 「正在切换」。这里给单次请求 15 秒超时并取消，再自动重试一次；
+    // 两次都失败才进入可下拉重试的错误页，而不是无限等待。
+    for (var attempt = 0; attempt < 2; attempt++) {
+      final cancelToken = CancelToken();
+      try {
+        final response = await _dio.get(
+          MasiroUrl.novelReadingUrl,
+          queryParameters: {'cid': chapterId},
+          cancelToken: cancelToken,
+          options: Options(
+            headers: {
+              'Referer': 'https://masiro.me/admin/novelView?novel_id=$novelId',
+            },
+          ),
+        ).timeout(
+          const Duration(seconds: 15),
+          onTimeout: () {
+            cancelToken.cancel('chapter request timeout');
+            throw TimeoutException('chapter request timeout');
+          },
+        );
+        return ChapterDetailResponse.fromHtml(response.data);
+      } on TimeoutException {
+        if (attempt == 1) {
+          rethrow;
+        }
+      } on DioException catch (error) {
+        if (CancelToken.isCancel(error)) {
+          if (attempt == 1) {
+            throw TimeoutException('chapter request timeout');
+          }
+        } else {
+          rethrow;
+        }
+      }
+      await Future<void>.delayed(const Duration(milliseconds: 300));
+    }
+    throw TimeoutException('chapter request timeout');
   }
 
   static Future<void> collectNovel(int novelId, String csrfToken) async {

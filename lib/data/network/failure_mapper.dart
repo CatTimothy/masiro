@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:dio/dio.dart';
@@ -13,6 +14,9 @@ Failure toFailure(Object error) {
   }
   if (error is DioException) {
     return _fromDioException(error);
+  }
+  if (error is TimeoutException) {
+    return Failure(FailureType.timeout, cause: error);
   }
   // `package:html` 解析失败与 int 转换失败都会抛 FormatException，
   // 在本项目语境下基本等价于「站点结构变了」。

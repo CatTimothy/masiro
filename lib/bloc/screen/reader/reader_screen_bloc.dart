@@ -33,6 +33,11 @@ class ReaderScreenBloc extends Bloc<ReaderScreenEvent, ReaderScreenState> {
   bool _startAtBeginning = false;
   bool _startAtEnd = false;
 
+  /// 最近一次请求的章节。阅读页失败页重试时必须用它，不能用 ReaderScreen
+  /// 初始的 widget.chapterId；否则翻到下一章超时后重试会回到最早的章节。
+  int _lastRequestedChapterId = 0;
+  int get lastRequestedChapterId => _lastRequestedChapterId;
+
   ReaderScreenBloc({
     required this.novelId,
   }) : super(ReaderScreenInitialState()) {
@@ -69,6 +74,7 @@ class ReaderScreenBloc extends Bloc<ReaderScreenEvent, ReaderScreenState> {
     ReaderScreenChapterDetailRequested event,
     Emitter<ReaderScreenState> emit,
   ) async {
+    _lastRequestedChapterId = event.chapterId;
     try {
       final chapterId = event.chapterId;
       // 本地有离线章节就优先读本地，没有才走网络。

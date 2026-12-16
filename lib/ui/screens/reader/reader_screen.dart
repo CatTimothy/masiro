@@ -678,8 +678,11 @@ class _ReaderScreenState extends State<ReaderScreen>
     return EasyRefresh(
       header: classicHeader(context),
       onRefresh: () async {
+        final target = bloc.lastRequestedChapterId;
         bloc.add(
-          ReaderScreenChapterDetailRequested(chapterId: widget.chapterId),
+          ReaderScreenChapterDetailRequested(
+            chapterId: target > 0 ? target : widget.chapterId,
+          ),
         );
       },
       child: ListView(
