@@ -131,6 +131,10 @@ class _ReaderScreenState extends State<ReaderScreen>
   /// 阅读页纸张（背景色/背景图），来自本地设置。
   ReaderPaper _paper = ReaderPaper.load();
 
+  /// 切章过渡提示（“进入下一章/上一章”+加载圈）；切完清空。
+  String? _chapterSwitchText;
+  int? _chapterSwitchFrom;
+
   bool _paperPrecached = false;
 
   /// 时间栏实际屏幕位置（实测），用于让纸带与整屏背景对齐。
@@ -740,6 +744,19 @@ class _ReaderScreenState extends State<ReaderScreen>
     }
     final chapterDetail = state.chapterDetail;
     final isHudVisible = state.isHudVisible;
+    // 新章已加载：清掉切章提示
+    if (_chapterSwitchText != null &&
+        _chapterSwitchFrom != null &&
+        _chapterSwitchFrom != chapterDetail.chapterId) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) {
+          setState(() {
+            _chapterSwitchText = null;
+            _chapterSwitchFrom = null;
+          });
+        }
+      });
+    }
     _applyVolumeKeys(state.readerSettings.volumeKeysPageTurn);
     final volumes = chapterDetail.volumes;
     final chapterId = chapterDetail.chapterId;
@@ -865,6 +882,44 @@ class _ReaderScreenState extends State<ReaderScreen>
                     .currentState
                     ?.seekToRatio(value);
               },
+            ),
+          ),
+        if (_chapterSwitchText != null)
+          Positioned(
+            left: 0,
+            right: 0,
+            top: MediaQuery.paddingOf(context).top + 12,
+            child: IgnorePointer(
+              child: Center(
+                child: Material(
+                  color: Colors.black.withValues(alpha: 0.72),
+                  borderRadius: BorderRadius.circular(20),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 16,
+                      vertical: 8,
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const SizedBox(
+                          width: 14,
+                          height: 14,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            color: Colors.white,
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Text(
+                          _chapterSwitchText!,
+                          style: const TextStyle(color: Colors.white),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
             ),
           ),
         BottomBar(
@@ -1064,6 +1119,12 @@ Color _actionsItemForegroundColorFor(BuildContext context, ReaderPaper paper) {
     );
     _lastBoundaryAt = now;
     _lastReadChapterIdForPopResult = targetId;
+    if (mounted) {
+      setState(() {
+        _chapterSwitchText = next ? '进入下一章' : '进入上一章';
+        _chapterSwitchFrom = state.chapterDetail.chapterId;
+      });
+    }
     // 往后翻从新章开头开始，往前翻直接落到上一章末尾。
     context.read<ReaderScreenBloc>().add(
           ReaderScreenChapterNavigated(
