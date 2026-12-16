@@ -477,7 +477,14 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal> {
     widget.onCenterTap?.call();
   }
 
+  static const double _pullThreshold = 80;
+
   ReaderPageTurn? _loggedPageTurn;
+
+  /// 章节边界拉动（下拉刷新型）：累计越界距离与方向。
+  double _pullOverscroll = 0;
+  bool _pullNext = false;
+  bool _pullPending = false;
 
   double _lastWidth = 0;
   String _lastLayoutLog = '';
@@ -625,10 +632,32 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal> {
             }
             if (notification is OverscrollNotification) {
               final page = controller.page ?? 0;
-              if (page <= 0.01) {
-                _handleBoundary(false);
-              } else if (page >= _pages.length - 1.01) {
-                _handleBoundary(true);
+              final atStart = page <= 0.01;
+              final atEnd = page >= _pages.length - 1.01;
+              if (atStart || atEnd) {
+                final next = atEnd;
+                // 拉动的方向：末页继续往后（向左滑）、首页继续往前（向右滑）
+                final delta = notification.overscroll.abs();
+                if (!_pullPending) {
+                  _pullPending = true;
+                  _pullNext = next;
+                  _pullOverscroll = 0;
+                }
+                _pullOverscroll += delta;
+                if (mounted) {
+                  setState(() {});
+                }
+              }
+            }
+            if (notification is ScrollEndNotification && _pullPending) {
+              final go = _pullOverscroll >= _pullThreshold;
+              final next = _pullNext;
+              setState(() {
+                _pullPending = false;
+                _pullOverscroll = 0;
+              });
+              if (go) {
+                _handleBoundary(next);
               }
             }
             return false;
@@ -636,7 +665,10 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal> {
           child: GestureDetector(
             behavior: HitTestBehavior.opaque,
             onTapUp: (details) => _handleTap(details.localPosition, size.width),
-            child: PageView.builder(
+            child: Stack(
+              fit: StackFit.expand,
+              children: [
+                PageView.builder(
             clipBehavior: Clip.none,
             controller: controller,
             reverse: widget.direction.isRightToLeft,
@@ -686,6 +718,22 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal> {
                 child: content,
               );
             },
+            ),
+                if (_pullPending)
+                  Positioned(
+                    left: _pullNext ? null : 12,
+                    right: _pullNext ? 12 : null,
+                    top: 0,
+                    bottom: 0,
+                    child: Center(
+                      child: _ChapterPullHint(
+                        progress: (_pullOverscroll / _pullThreshold)
+                            .clamp(0.0, 1.0),
+                        next: _pullNext,
+                      ),
+                    ),
+                  ),
+              ],
             ),
           ),
         );
@@ -950,5 +998,45 @@ class _PageBgClipper extends CustomClipper<Rect> {
         oldClipper.bottom != bottom ||
         oldClipper.left != left ||
         oldClipper.right != right;
+  }
+}
+
+
+/// 章节边界拉动提示（仿下拉刷新）：箭头 + 「下拉/松开进入下一章」。
+class _ChapterPullHint extends StatelessWidget {
+  final double progress;
+  final bool next;
+
+  const _ChapterPullHint({required this.progress, required this.next});
+
+  @override
+  Widget build(BuildContext context) {
+    final ready = progress >= 1.0;
+    return IgnorePointer(
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+        decoration: BoxDecoration(
+          color: Colors.black.withValues(alpha: 0.72),
+          borderRadius: BorderRadius.circular(24),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(
+              next ? Icons.arrow_back_rounded : Icons.arrow_forward_rounded,
+              color: Colors.white,
+              size: 20,
+            ),
+            const SizedBox(width: 8),
+            Text(
+              ready
+                  ? (next ? '松开进入下一章' : '松开进入上一章')
+                  : (next ? '下拉进入下一章' : '下拉进入上一章'),
+              style: const TextStyle(color: Colors.white, fontSize: 13),
+            ),
+          ],
+        ),
+      ),
+    );
   }
 }
