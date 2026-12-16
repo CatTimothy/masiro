@@ -17,6 +17,9 @@ class CornerPeelOverlay extends StatefulWidget {
   final bool rtl;
   final Size size;
 
+  /// 纸张底色：用于绘制掀起的纸张背面。
+  final Color paperColor;
+
   /// 最近一次手指落点，用来决定从上方角还是下方角掀起。
   final ValueListenable<Offset?> pointerDown;
 
@@ -27,6 +30,7 @@ class CornerPeelOverlay extends StatefulWidget {
     required this.pageBuilder,
     required this.rtl,
     required this.size,
+    required this.paperColor,
     required this.pointerDown,
   });
 
@@ -37,6 +41,8 @@ class CornerPeelOverlay extends StatefulWidget {
 class _CornerPeelOverlayState extends State<CornerPeelOverlay> {
   double? _lastPage;
   bool _forward = true;
+  bool _turnActive = false;
+  bool _lockedFromTop = false;
 
   @override
   void didUpdateWidget(covariant CornerPeelOverlay oldWidget) {
@@ -45,6 +51,8 @@ class _CornerPeelOverlayState extends State<CornerPeelOverlay> {
         oldWidget.pageCount != widget.pageCount) {
       _lastPage = null;
       _forward = true;
+      _turnActive = false;
+      _lockedFromTop = false;
     }
   }
 
@@ -65,11 +73,24 @@ class _CornerPeelOverlayState extends State<CornerPeelOverlay> {
           return const SizedBox.shrink();
         }
 
-        // PageController.page 只给出当前处在哪两页之间，不直接告诉翻页方向；
-        // 用相邻两次值的大小判断是从左页翻到右页，还是反过来。
-        final last = _lastPage;
-        if (last != null && page != last) {
-          _forward = page > last;
+        final atRest = page == page.roundToDouble();
+        if (atRest) {
+          _turnActive = false;
+          _lastPage = page;
+          return const SizedBox.shrink();
+        }
+
+        // 一次翻页过程中锁定方向：手指往回拉也只在原方向上收回，不把
+        // 翻页的角从一侧甩到另一侧。到达整页位置才解除锁定。
+        if (!_turnActive) {
+          _turnActive = true;
+          final last = _lastPage;
+          if (last != null) {
+            _forward = page > last;
+          }
+          final down = widget.pointerDown.value;
+          _lockedFromTop =
+              down != null && down.dy < widget.size.height / 2;
         }
         _lastPage = page;
         final lower = page.floor();
@@ -88,15 +109,11 @@ class _CornerPeelOverlayState extends State<CornerPeelOverlay> {
         }
         final progress = _forward ? fraction : 1 - fraction;
 
-        // 左/右角由阅读方向和翻页方向决定；上/下角跟手指落点走，
-        // 手指在屏幕上半边就从上方角掀，否则从下方角掀。
+        // 左/右角由阅读方向和翻页方向决定；上/下角在本次翻页开始时锁定。
         final anchorLeft = widget.rtl ? _forward : !_forward;
-        final down = widget.pointerDown.value;
-        final anchorTop =
-            down != null && down.dy < widget.size.height / 2;
         final anchor = Offset(
           anchorLeft ? 0 : widget.size.width,
-          anchorTop ? 0 : widget.size.height,
+          _lockedFromTop ? 0 : widget.size.height,
         );
         final opposite = Offset(
           anchor.dx == 0 ? widget.size.width : 0,
@@ -119,7 +136,11 @@ class _CornerPeelOverlayState extends State<CornerPeelOverlay> {
 
         final newPage = widget.pageBuilder(newIndex);
         final flatOldPage = widget.pageBuilder(oldIndex);
-        final foldedOldPage = widget.pageBuilder(oldIndex);
+        final begin = Alignment(
+          anchor.dx == 0 ? 1 : -1,
+          anchor.dy == 0 ? 1 : -1,
+        );
+        final end = Alignment(-begin.x, -begin.y);
 
         return IgnorePointer(
           child: ExcludeSemantics(
@@ -145,13 +166,25 @@ class _CornerPeelOverlayState extends State<CornerPeelOverlay> {
                     transform: geometry.reflectionMatrix,
                     child: ClipPath(
                       clipper: _PathClipper(geometry.foldedPolygon),
-                      child: Stack(
-                        fit: StackFit.expand,
-                        children: [
-                          foldedOldPage,
-                          // 纸张背面：压暗一点，避免看起来像透明贴纸。
-                          const ColoredBox(color: Color(0x2A000000)),
-                        ],
+                      child: DecoratedBox(
+                        decoration: BoxDecoration(
+                          gradient: LinearGradient(
+                            begin: begin,
+                            end: end,
+                            colors: [
+                              Color.lerp(
+                                widget.paperColor,
+                                Colors.white,
+                                0.28,
+                              )!,
+                              Color.lerp(
+                                widget.paperColor,
+                                Colors.black,
+                                0.30,
+                              )!,
+                            ],
+                          ),
+                        ),
                       ),
                     ),
                   ),
@@ -205,6 +238,13 @@ class CornerFoldGeometry {
       mid,
       Offset(-normal.dx, -normal.dy),
     );
+    final foldPoints = _foldEdgePoints(slotSize, mid, perpendicular);
+    final chord = foldPoints.length == 2
+        ? (foldPoints[0] - foldPoints[1]).distance
+        : 0.0;
+    // 把折线向纸张被掀起的角一侧鼓一点，看起来是卷曲的纸边而不是
+    // 一条完全笔直的折痕。起始时折线很短，鼓量也跟着收敛。
+    final curlControl = mid - normal * (chord * 0.20);
     return CornerFoldGeometry._folded(
       slotSize: slotSize,
       anchor: anchor,
@@ -214,6 +254,8 @@ class CornerFoldGeometry {
       perpendicular: perpendicular,
       unfolded: unfolded,
       folded: folded,
+      foldPoints: foldPoints,
+      curlControl: curlControl,
     );
   }
 
@@ -237,10 +279,20 @@ class CornerFoldGeometry {
     required Offset perpendicular,
     required List<Offset> unfolded,
     required List<Offset> folded,
+    required List<Offset> foldPoints,
+    required Offset curlControl,
   })  : hasFold = true,
         reflectionMatrix = _reflectionMatrix(normal, mid),
-        unfoldedRegion = _polyPath(unfolded),
-        foldedPolygon = _polyPath(folded),
+        unfoldedRegion = _curvedFoldPath(
+          unfolded,
+          foldPoints,
+          curlControl,
+        ) ?? _polyPath(unfolded),
+        foldedPolygon = _curvedFoldPath(
+          folded,
+          foldPoints,
+          curlControl,
+        ) ?? _polyPath(folded),
         shadowPath = _shadowPath(unfolded, mid, perpendicular, normal);
 
   final Size slotSize;
@@ -254,6 +306,94 @@ class CornerFoldGeometry {
   final Path shadowPath;
 
   static const double _epsilon = 1e-6;
+
+  static List<Offset> _foldEdgePoints(
+    Size size,
+    Offset mid,
+    Offset perpendicular,
+  ) {
+    final points = <Offset>[];
+    void add(Offset point) {
+      if (point.dx < -1e-3 ||
+          point.dx > size.width + 1e-3 ||
+          point.dy < -1e-3 ||
+          point.dy > size.height + 1e-3) {
+        return;
+      }
+      if (points.any((p) => (p - point).distance < 1e-3)) {
+        return;
+      }
+      points.add(
+        Offset(
+          point.dx.clamp(0.0, size.width).toDouble(),
+          point.dy.clamp(0.0, size.height).toDouble(),
+        ),
+      );
+    }
+
+    if (perpendicular.dx.abs() > _epsilon) {
+      for (final x in <double>[0, size.width]) {
+        final t = (x - mid.dx) / perpendicular.dx;
+        add(Offset(x, mid.dy + t * perpendicular.dy));
+      }
+    }
+    if (perpendicular.dy.abs() > _epsilon) {
+      for (final y in <double>[0, size.height]) {
+        final t = (y - mid.dy) / perpendicular.dy;
+        add(Offset(mid.dx + t * perpendicular.dx, y));
+      }
+    }
+    return points;
+  }
+
+  static int _vertexIndex(List<Offset> vertices, Offset point) {
+    for (var i = 0; i < vertices.length; i++) {
+      if ((vertices[i] - point).distance < 1e-3) {
+        return i;
+      }
+    }
+    return -1;
+  }
+
+  /// 把多边形与折线相交的那条边换成一条二次曲线。
+  static Path? _curvedFoldPath(
+    List<Offset> vertices,
+    List<Offset> foldPoints,
+    Offset control,
+  ) {
+    if (foldPoints.length != 2 || vertices.length < 3) {
+      return null;
+    }
+    var start = _vertexIndex(vertices, foldPoints[0]);
+    var end = _vertexIndex(vertices, foldPoints[1]);
+    if (start < 0 || end < 0) {
+      return null;
+    }
+    final count = vertices.length;
+    if ((start + 1) % count != end) {
+      if ((end + 1) % count != start) {
+        return null;
+      }
+      final swap = start;
+      start = end;
+      end = swap;
+    }
+    final path = Path()
+      ..moveTo(vertices[start].dx, vertices[start].dy)
+      ..quadraticBezierTo(
+        control.dx,
+        control.dy,
+        vertices[end].dx,
+        vertices[end].dy,
+      );
+    var index = (end + 1) % count;
+    while (index != start) {
+      path.lineTo(vertices[index].dx, vertices[index].dy);
+      index = (index + 1) % count;
+    }
+    path.close();
+    return path;
+  }
 
   static Matrix4 _reflectionMatrix(Offset normal, Offset mid) {
     final nx = normal.dx;

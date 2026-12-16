@@ -124,6 +124,18 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal>
 
   int get _fontSize => readerFontSizeNotifier.value ?? widget.fontSize;
 
+  bool get _isPeelMode =>
+      widget.pageTurn == ReaderPageTurn.peel ||
+      readerPageTurnNotifier.value == ReaderPageTurn.peel;
+
+  /// 角掀仿真放慢一点，避免 220ms 一闪而过；其它模式保持原来的轻快。
+  Duration get _turnDuration => _isPeelMode
+      ? const Duration(milliseconds: 560)
+      : const Duration(milliseconds: 220);
+
+  Curve get _turnCurve =>
+      _isPeelMode ? Curves.easeInOutCubic : Curves.easeOut;
+
   void _onFontFamilyChanged() {
     if (mounted) {
       setState(() {});
@@ -223,8 +235,8 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal>
     }
     controller.animateToPage(
       target,
-      duration: const Duration(milliseconds: 220),
-      curve: Curves.easeOut,
+      duration: _turnDuration,
+      curve: _turnCurve,
     );
   }
 
@@ -460,8 +472,8 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal>
     if (next) {
       if (page < _pages.length - 1.5) {
         controller.nextPage(
-          duration: const Duration(milliseconds: 220),
-          curve: Curves.easeOut,
+          duration: _turnDuration,
+          curve: _turnCurve,
         );
       } else {
         _pull.startTap(true, canSwitch: _canSwitch(true));
@@ -469,8 +481,8 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal>
     } else {
       if (page > 0.5) {
         controller.previousPage(
-          duration: const Duration(milliseconds: 220),
-          curve: Curves.easeOut,
+          duration: _turnDuration,
+          curve: _turnCurve,
         );
       } else {
         _pull.startTap(false, canSwitch: _canSwitch(false));
@@ -489,8 +501,8 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal>
       final page = controller.page ?? 0;
       if (page > 0.5) {
         controller.previousPage(
-          duration: const Duration(milliseconds: 220),
-          curve: Curves.easeOut,
+          duration: _turnDuration,
+          curve: _turnCurve,
         );
       } else {
         _pull.startTap(false, canSwitch: _canSwitch(false));
@@ -501,8 +513,8 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal>
       final page = controller.page ?? 0;
       if (page < _pages.length - 1.5) {
         controller.nextPage(
-          duration: const Duration(milliseconds: 220),
-          curve: Curves.easeOut,
+          duration: _turnDuration,
+          curve: _turnCurve,
         );
       } else {
         _pull.startTap(true, canSwitch: _canSwitch(true));
@@ -735,6 +747,7 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal>
                           pageCount: _pages.length,
                           rtl: rtl,
                           size: size,
+                          paperColor: ReaderPaper.load().surfaceColor(context),
                           pointerDown: _lastPointerDown,
                           pageBuilder: (index) => _buildOpaquePage(
                             index,
