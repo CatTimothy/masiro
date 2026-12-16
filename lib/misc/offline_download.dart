@@ -4,7 +4,7 @@ import 'dart:io';
 import 'dart:math';
 
 import 'package:dio/dio.dart';
-import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart';
 import 'package:logger/logger.dart';
 import 'package:masiro/data/repository/masiro_repository.dart';
 import 'package:masiro/data/repository/model/chapter_detail.dart';
@@ -214,9 +214,10 @@ Future<Directory> offlineStorageDirectory() async {
 ///
 ///   offline/tasks.json                  下载任务和进度
 ///   offline/<novelId>/meta.json         小说标题/封面/卷结构
-///   offline/<novelId>/<chapterId>.json  章节正文（图片写成相对 images/ 路径）
+///   offline/<novelId>/<chapterId>.json  章节正文（图片写成相对 images 目录的路径）
 ///   offline/<novelId>/images/*          文字+图模式下载的图片
-class OfflineDownloadManager extends ChangeNotifier {
+class OfflineDownloadManager extends ChangeNotifier
+    with WidgetsBindingObserver {
   OfflineDownloadManager._();
 
   static final OfflineDownloadManager instance = OfflineDownloadManager._();
@@ -224,6 +225,11 @@ class OfflineDownloadManager extends ChangeNotifier {
   final List<OfflineDownloadTask> _tasks = [];
   final Set<int> _running = <int>{};
   final Map<int, OfflineNovelMeta?> _metaCache = <int, OfflineNovelMeta?>{};
+
+  /// iOS 被系统挂起后不能继续下载；记录因进入后台而暂停的任务，
+  /// 回到前台时只自动恢复这些，用户手动暂停的不动。
+  final Set<int> _iosAutoPausedTasks = <int>{};
+  bool _lifecycleObserved = false;
   Directory? _rootDir;
   Future<void>? _loading;
   bool _loaded = false;
@@ -361,6 +367,10 @@ class OfflineDownloadManager extends ChangeNotifier {
       }
     }
     _loaded = true;
+    if (Platform.isIOS && !_lifecycleObserved) {
+      _lifecycleObserved = true;
+      WidgetsBinding.instance.addObserver(this);
+    }
     _normalizeLoadedTasks();
     if (_tasks.isNotEmpty) {
       try {
@@ -389,6 +399,47 @@ class OfflineDownloadManager extends ChangeNotifier {
           task.status == OfflineDownloadStatus.completed) {
         task.status = OfflineDownloadStatus.paused;
       }
+    }
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (!Platform.isIOS) {
+      return;
+    }
+    if (state == AppLifecycleState.paused) {
+      _pauseForIosBackground();
+    } else if (state == AppLifecycleState.resumed) {
+      _resumeAfterIosBackground();
+    }
+  }
+
+  void _pauseForIosBackground() {
+    var changed = false;
+    for (final task in _tasks) {
+      if (task.deleted || task.status != OfflineDownloadStatus.downloading) {
+        continue;
+      }
+      _iosAutoPausedTasks.add(task.novelId);
+      task.status = OfflineDownloadStatus.paused;
+      task.currentChapterId = null;
+      task.currentChapterTitle = null;
+      changed = true;
+    }
+    if (changed) {
+      unawaited(_saveTasks());
+      notifyListeners();
+    }
+  }
+
+  void _resumeAfterIosBackground() {
+    if (_iosAutoPausedTasks.isEmpty) {
+      return;
+    }
+    final ids = _iosAutoPausedTasks.toList();
+    _iosAutoPausedTasks.clear();
+    for (final id in ids) {
+      unawaited(resume(id));
     }
   }
 
@@ -562,6 +613,7 @@ class OfflineDownloadManager extends ChangeNotifier {
     }
     task.deleted = true;
     task.status = OfflineDownloadStatus.paused;
+    _iosAutoPausedTasks.remove(novelId);
     _tasks.remove(task);
     await _saveTasks();
     _metaCache.remove(novelId);
@@ -612,6 +664,7 @@ class OfflineDownloadManager extends ChangeNotifier {
       task.status = OfflineDownloadStatus.paused;
     }
     _tasks.clear();
+    _iosAutoPausedTasks.clear();
     _metaCache.clear();
     try {
       final root = await _root();
@@ -834,7 +887,7 @@ class OfflineDownloadManager extends ChangeNotifier {
   }) async {
     final extension = _imageExtension(url);
     final fileName = '${chapterId}_$index$extension';
-    final relative = 'images/$fileName';
+    final relative = p.join('images', fileName);
     if (!await imagesDir.exists()) {
       await imagesDir.create(recursive: true);
     }

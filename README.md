@@ -93,9 +93,12 @@
 - [x] Android：支持（universal / arm64-v8a / armeabi-v7a / x86_64）
 - [x] Linux：支持，未测试
 - [x] Windows：支持，但登录暂需要Chrome浏览器
-- [x] macOS：未测试，无签名
-- [x] iOS：未测试，无签名
+- [x] macOS：未测试，无签名（已补网络客户端和文件读写 entitlements）
+- [x] iOS：未测试，无签名（release 工作流临时生成工程；离线图片另存走系统分享）
 - [x] HarmonyOS：支持，无签名
+
+> 离线下载缓存四端共用同一套 Dart 存储（应用支持目录）；iOS 退后台时自动暂停，
+> 回前台自动恢复。真正的 iOS 后台下载、iCloud 备份排除仍未接入。
 
 ### 界面预览
 

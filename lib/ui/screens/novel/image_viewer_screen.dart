@@ -9,6 +9,9 @@ import 'package:masiro/misc/context.dart';
 import 'package:masiro/misc/desktop_save.dart';
 import 'package:masiro/misc/platform.dart';
 import 'package:masiro/misc/toast.dart';
+import 'package:path/path.dart' as p;
+import 'package:path_provider/path_provider.dart';
+import 'package:share_plus/share_plus.dart';
 
 const _imageChannel = MethodChannel('com.qingnovel.masiro/files');
 
@@ -156,6 +159,24 @@ class ImageViewerScreen extends StatelessWidget {
         if (savedPath == null || !context.mounted) {
           return;
         }
+      } else if (Platform.isIOS) {
+        // iOS 没有 Android/OHOS 的 files 通道，也不能用桌面 file_selector 的
+        // 另存为对话框；先写到临时目录，再调系统分享面板，用户可存到照片或「文件」。
+        final dir = await getTemporaryDirectory();
+        final file = File(p.join(dir.path, name));
+        await file.writeAsBytes(bytes);
+        if (!context.mounted) {
+          return;
+        }
+        final size = MediaQuery.sizeOf(context);
+        await SharePlus.instance.share(
+          ShareParams(
+            files: [XFile(file.path, mimeType: mimeType)],
+            // iPad 上分享面板是 popover，需要一个非零锚点；用整屏矩形兜底。
+            sharePositionOrigin: Rect.fromLTWH(0, 0, size.width, size.height),
+          ),
+        );
+        return;
       }
       if (!context.mounted) {
         return;
