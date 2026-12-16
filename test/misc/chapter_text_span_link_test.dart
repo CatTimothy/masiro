@@ -34,11 +34,16 @@ void main() {
 
     expect(urls, ['https://example.com/a?b=1', 'https://x.test']);
     expect(linked.map((s) => s.text).toList(), urls);
-    expect(linked, everyElement(predicate<TextSpan>(
-      (span) =>
-          span.style?.decoration == TextDecoration.underline &&
-          span.style?.color == Colors.blue,
-    )));
+    expect(
+      linked,
+      everyElement(
+        predicate<TextSpan>(
+          (span) =>
+              span.style?.decoration == TextDecoration.underline &&
+              span.style?.color == Colors.blue,
+        ),
+      ),
+    );
 
     for (final recognizer in recognizers) {
       recognizer.dispose();
