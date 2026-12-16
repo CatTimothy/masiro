@@ -748,6 +748,10 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal>
                           rtl: rtl,
                           size: size,
                           paperColor: ReaderPaper.load().surfaceColor(context),
+                          flapBackground: ReaderBackground(
+                            paper: ReaderPaper.load(),
+                            fill: false,
+                          ),
                           pointerDown: _lastPointerDown,
                           pageBuilder: (index) => _buildOpaquePage(
                             index,
