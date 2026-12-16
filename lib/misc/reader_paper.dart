@@ -1,5 +1,4 @@
 import 'dart:io';
-import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:file_selector/file_selector.dart';
@@ -308,9 +307,6 @@ class ReaderPaper {
             return null;
           }
           bytes = await File(path).readAsBytes();
-      }
-      if (bytes == null) {
-        return null;
       }
       final codec = await ui.instantiateImageCodec(
         bytes,
