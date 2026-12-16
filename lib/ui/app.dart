@@ -73,10 +73,14 @@ void _logSlowFrames() {
     for (final t in timings) {
       final build = t.buildDuration.inMilliseconds;
       final raster = t.rasterDuration.inMilliseconds;
-      if (build >= 16 || raster >= 16) {
+      final total = t.totalSpan.inMilliseconds;
+      // 注释写的是「超过 32ms」的慢帧，之前却是 build/raster >=16 就记；
+      // 60fps 下 16ms 的帧被疯狂写入日志（同步文件写）反而制造卡顿。
+      // 只记明显慢帧，减少日志量和日志本身的 I/O。
+      if (build >= 32 || raster >= 32 || total >= 50) {
         getIt<Logger>().i(
           'frame-slow: build=${build}ms raster=${raster}ms '
-          'total=${t.totalSpan.inMilliseconds}ms',
+          'total=${total}ms',
         );
       }
     }

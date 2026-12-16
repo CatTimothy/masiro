@@ -259,32 +259,12 @@ void _appendRuby(Element node, List<ChapterContentElement> list) {
 }
 
 
-/// 调试用：把解析出来的正文元素逐条写进日志，便于定位「段落丢失/乱码」。
+/// 调试用：只记一个总数。逐条 dump 600+ 个元素在进章/进阅读页时会同步写很多日志，
+/// 明显拖慢首帧；需要定位段落丢失时再临时打开逐条输出。
 void _dumpElements(int chapterId, List<ChapterContentElement> elements) {
   // 单元测试里没有注入 Logger，这里不能让它抛异常
   if (!getIt.isRegistered<Logger>()) {
     return;
   }
-  final logger = getIt<Logger>();
-  logger.i('reader-dump cid=$chapterId count=${elements.length}');
-  for (var i = 0; i < elements.length; i++) {
-    final element = elements[i];
-    if (element is TextContent) {
-      final text = element.text;
-      final head = text.length > 24 ? text.substring(0, 24) : text;
-      final codes = text.codeUnits
-          .where((unit) => unit == 0xFFFD || unit == 0xFFFE)
-          .length;
-      logger.i(
-        'reader-dump[$i] text len=${text.length} notes=${element.notes.length} '
-        'bad=$codes head=${head.replaceAll('\n', '⏎')}',
-      );
-    } else if (element is HeadingContent) {
-      logger.i('reader-dump[$i] heading=${element.text}');
-    } else if (element is ImageContent) {
-      logger.i('reader-dump[$i] image=${element.src}');
-    } else {
-      logger.i('reader-dump[$i] ${element.runtimeType}');
-    }
-  }
+  getIt<Logger>().i('reader-dump cid=$chapterId count=${elements.length}');
 }

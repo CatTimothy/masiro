@@ -131,14 +131,10 @@ GoRouter buildRouter({required String initialLocation}) => GoRouter(
                   builder: (context) => Stack(
                     fit: StackFit.expand,
                     children: [
+                      // 只保留一层纸张底：ReaderScreen 自己还有一层背景。
+                      // 之前路由里套了两层完全相同的 ReaderBackground，进页多建两次图片。
                       ReaderBackground(paper: ReaderPaper.load()),
-                      Stack(
-                        fit: StackFit.expand,
-                        children: [
-                          ReaderBackground(paper: ReaderPaper.load()),
-                          ReaderScreen(novelId: novelId, chapterId: chapterId),
-                        ],
-                      ),
+                      ReaderScreen(novelId: novelId, chapterId: chapterId),
                     ],
                   ),
                 ),
