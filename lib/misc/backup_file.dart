@@ -161,9 +161,10 @@ class BackupFile {
   }) async {
     final fileName = name ?? 'masiro-backup-${_stamp()}.zip';
     final bytes = await _pack(content, includeFonts: includeFonts);
-    // 安卓/鸿蒙都走系统「另存为」（与导出日志同一条原生通道）：
-    // Android 用 ACTION_CREATE_DOCUMENT，鸿蒙用 DocumentViewPicker。
-    if (isOhos || Platform.isAndroid) {
+    // 安卓/鸿蒙/iOS 都走系统「另存为」（与导出日志同一条原生通道）：
+    // Android 用 ACTION_CREATE_DOCUMENT，鸿蒙用 DocumentViewPicker，
+    // iOS 用 UIDocumentPickerViewController 导出到「文件」。
+    if (isOhos || Platform.isAndroid || Platform.isIOS) {
       try {
         final saved = await _filesChannel.invokeMethod<String>(
           'saveWithPicker',

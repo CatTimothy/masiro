@@ -191,9 +191,7 @@ jobs:
       - run: flutter gen-l10n
       # 无证书签名：只能产出未签名的 Runner.app，装不进真机。
       # 有 Apple 开发者证书后可改为 `flutter build ipa` 并注入签名。
-      # 仓库历史上没有 ios/ 目录（上游只做 Android + 桌面），
-      # 这里先用 flutter create 补出 iOS 工程再构建。
-      - run: flutter create --platforms=ios --org com.qingnovel .
+      # iOS 工程已提交在仓库 ios/，不要再跑 flutter create 覆盖原生代码。
       - run: flutter build ios --release --no-codesign
       - run: |
           mkdir -p out
