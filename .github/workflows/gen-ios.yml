@@ -1,0 +1,38 @@
+name: Tools · 生成 ios 工程
+
+# 手动触发：用 Flutter 3.29 生成 ios/ 平台目录，产物以 artifact 形式下载后提交。
+# 仓库需要把 ios/ 纳入版本控制，才能写 iCloud 排除、相册/文件保存等原生桥接。
+
+on:
+  workflow_dispatch:
+
+env:
+  FLUTTER_VERSION: '3.29.0'
+
+jobs:
+  generate:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - run: flutter gen-l10n
+      - run: flutter create --platforms=ios --org com.qingnovel .
+      - name: 打包 ios 目录
+        run: |
+          set -euo pipefail
+          rm -rf out && mkdir -p out
+          cp -r ios out/ios
+          cp .metadata out/metadata.txt
+          # 去掉本机构建缓存；其余文件交给 .gitignore 在提交时筛。
+          rm -rf out/ios/Pods out/ios/build out/ios/.symlinks out/ios/Flutter/ephemeral 2>/dev/null || true
+          du -sh out/ios
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ios-platform
+          path: out
+          retention-days: 7
