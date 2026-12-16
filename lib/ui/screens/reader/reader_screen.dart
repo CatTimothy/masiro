@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:easy_refresh/easy_refresh.dart';
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -46,7 +47,7 @@ import 'package:url_launcher/url_launcher.dart';
 const _filesChannel = MethodChannel('com.qingnovel.masiro/files');
 
 /// 阅读页构建标识：日志里用来确认装的是哪一版修复包。
-const _readerBuildTag = '2026-12-16-fix3';
+const _readerBuildTag = '2026-12-16-fix4';
 
 class ReaderScreen extends StatefulWidget {
   final int novelId;
@@ -2373,6 +2374,10 @@ class TapAwareSelectionState extends State<TapAwareSelection> {
   var _hasSelection = false;
   var _everSelected = false;
   Offset? _downPosition;
+  Duration? _downTimeStamp;
+
+  /// 本次按下过程中是否产生/更新过选区。长按选词后抬手不能再当普通点击清掉选区。
+  var _selectionDuringPointer = false;
   SelectableRegionState? _regionState;
 
   /// 当前选中的文字（不依赖剪贴板：鸿蒙上读剪贴板会拿到空值，
@@ -2404,15 +2409,41 @@ class TapAwareSelectionState extends State<TapAwareSelection> {
   Widget build(BuildContext context) {
     return Listener(
       behavior: HitTestBehavior.translucent,
-      onPointerDown: (event) => _downPosition = event.position,
+      onPointerDown: (event) {
+        _downPosition = event.position;
+        _downTimeStamp = event.timeStamp;
+        _selectionDuringPointer = false;
+      },
       onPointerUp: (event) {
         final start = _downPosition;
+        final downTime = _downTimeStamp;
+        final selectionDuringPointer = _selectionDuringPointer;
         _downPosition = null;
+        _downTimeStamp = null;
+        _selectionDuringPointer = false;
         if (start == null) {
           return;
         }
         // 移动超过 12px 视为滑动/拖动选择，不算点击
         if ((event.position - start).distance > 12) {
+          return;
+        }
+        // 长按选择文字时，SelectableRegion 在手指还按着时就已经产生选区，
+        // 随后抬手会走到这里。以前无条件 clearSelection()，刚选中的文字
+        // 会在松手瞬间被清掉（日志里 selection=true 后几十毫秒就 false）。
+        // 本次手势产生过选区，或按得够久，都说明这不是一次普通点击。
+        final longPress = downTime != null &&
+            event.timeStamp - downTime >= kLongPressTimeout;
+        if (selectionDuringPointer || longPress) {
+          if (showDebugTools &&
+              getIt.isRegistered<Logger>() &&
+              (_everSelected || _hasSelection)) {
+            getIt<Logger>().i(
+              'reader-gesture: keep selection on pointer up '
+              'selectionDuringPointer=$selectionDuringPointer '
+              'longPress=$longPress',
+            );
+          }
           return;
         }
         if (_everSelected || _hasSelection) {
@@ -2443,6 +2474,9 @@ class TapAwareSelectionState extends State<TapAwareSelection> {
           if (has) {
             _everSelected = true;
             _selectedText = text;
+            if (_downPosition != null) {
+              _selectionDuringPointer = true;
+            }
           }
           if (has != _hasSelection) {
             setState(() => _hasSelection = has);
