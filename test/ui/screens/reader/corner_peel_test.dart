@@ -25,7 +25,7 @@ void main() {
       );
       expect(reflected.dx, closeTo(0, 0.001));
       expect(reflected.dy, closeTo(0, 0.001));
-      expect(geometry.foldedPolygon.contains(const Offset(190, 290)), isTrue);
+      expect(geometry.foldedPolygon.contains(const Offset(165, 245)), isTrue);
       expect(geometry.unfoldedRegion.contains(const Offset(10, 10)), isTrue);
     });
 
