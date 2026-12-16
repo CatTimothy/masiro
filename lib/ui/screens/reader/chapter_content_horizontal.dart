@@ -1050,11 +1050,11 @@ class _ChapterPullHint extends StatelessWidget {
               Text(
                 ready
                     ? (next ? '松开进入下一章' : '松开进入上一章')
-                    : (next ? '下拉进入下一章' : '下拉进入上一章'),
+                    : (next ? '右拉进入下一章' : '左拉进入上一章'),
                 style: Theme.of(context).textTheme.titleMedium,
               ),
               Text(
-                next ? '松手后进入下一章' : '松手后进入上一章',
+                next ? '左拉维持在本章' : '右拉维持在本章',
                 style: Theme.of(context).textTheme.bodySmall?.copyWith(
                       color: Theme.of(context)
                           .colorScheme
