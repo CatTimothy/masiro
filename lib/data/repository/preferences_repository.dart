@@ -134,6 +134,16 @@ class PreferencesRepository {
     await _prefs.setBool(_firstLineIndentKey, value);
   }
 
+  static const _readerFontScaleMigratedKey = 'reader_font_scale_v1_migrated';
+
+  /// 阅读字号归一化只做一次；手机也会标记，避免备份回来时被误除。
+  bool get readerFontScaleMigrated =>
+      _prefs.getBool(_readerFontScaleMigratedKey) ?? false;
+
+  Future<void> setReaderFontScaleMigrated(bool value) async {
+    await _prefs.setBool(_readerFontScaleMigratedKey, value);
+  }
+
   static const _pageTurnKey = 'reader_page_turn';
 
   /// 左右翻页动画：默认无动画。
