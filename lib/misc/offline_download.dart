@@ -521,7 +521,7 @@ class OfflineDownloadManager extends ChangeNotifier
     }
     _nativeBackgroundActive = shouldStart;
     try {
-      final channel = const MethodChannel('com.qingnovel.masiro/files');
+      const channel = MethodChannel('com.qingnovel.masiro/files');
       if (shouldStart) {
         final text = active.length == 1
             ? '正在下载《${active.first.title}》'
