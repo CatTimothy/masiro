@@ -675,7 +675,14 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal> {
             child: Stack(
               fit: StackFit.expand,
               children: [
-                PageView.builder(
+                Transform.translate(
+                  offset: Offset(
+                    _pullPending
+                        ? (_pullNext ? -_pullOverscroll : _pullOverscroll)
+                        : 0,
+                    0,
+                  ),
+                  child: PageView.builder(
             clipBehavior: Clip.none,
             controller: controller,
             reverse: widget.direction.isRightToLeft,
@@ -726,6 +733,7 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal> {
               );
             },
             ),
+                ),
                 if (_pullPending)
                   Positioned(
                     left: _pullNext ? null : 12,
@@ -1024,7 +1032,11 @@ class _ChapterPullHint extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           Icon(
-            ready ? Icons.arrow_upward_rounded : Icons.arrow_downward_rounded,
+            next
+                ? (ready
+                    ? Icons.arrow_back_rounded
+                    : Icons.arrow_back_rounded)
+                : Icons.arrow_forward_rounded,
             size: 28,
             color: Theme.of(context).colorScheme.onSurface,
           ),
