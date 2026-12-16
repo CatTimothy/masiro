@@ -215,7 +215,7 @@ class _CornerPeelOverlayState extends State<CornerPeelOverlay> {
                     CustomPaint(
                       painter: CornerCurlShadowPainter(
                         path: geometry.shadowPath,
-                        color: Color(0x4D000000)
+                        color: const Color(0x4D000000)
                             .withValues(alpha: 0.30 * geometry.opacity),
                       ),
                     ),
@@ -359,7 +359,7 @@ class CornerCurlGeometry {
         meshColors = const [],
         hasFold = false;
 
-  CornerCurlGeometry._folded({
+  const CornerCurlGeometry._folded({
     required this.slotSize,
     required this.anchor,
     required this.pointer,
@@ -487,7 +487,7 @@ class CornerCurlGeometry {
     }
 
     final step = bend / _hinges;
-    final angleStep = math.pi / (_hinges + 1);
+    const angleStep = math.pi / (_hinges + 1);
     double angleFor(int turnIndex) => turnIndex * angleStep;
 
     _ProjectedVertex project(Offset p) {

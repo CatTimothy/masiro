@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/physics.dart';
 
 /// 章节边界拉动所处的阶段。
 enum BoundaryPullPhase {
