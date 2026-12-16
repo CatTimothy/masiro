@@ -631,21 +631,28 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal> {
               _suppressStableAnchor = false;
             }
             if (notification is OverscrollNotification) {
-              final page = controller.page ?? 0;
-              final atStart = page <= 0.01;
-              final atEnd = page >= _pages.length - 1.01;
-              if (atStart || atEnd) {
-                final next = atEnd;
-                // 拉动的方向：末页继续往后（向左滑）、首页继续往前（向右滑）
-                final delta = notification.overscroll.abs();
+              // 用越界方向判断：overscroll>0 是拖过末端（进入下一章），
+              // <0 是拖过开头（进入上一章）；方向不对不累积，可随时拉回取消。
+              if (notification.overscroll != 0) {
+                final next = notification.overscroll > 0;
                 if (!_pullPending) {
                   _pullPending = true;
                   _pullNext = next;
                   _pullOverscroll = 0;
+                } else if (_pullNext != next) {
+                  // 中途反向 → 取消本次拉动
+                  setState(() {
+                    _pullPending = false;
+                    _pullOverscroll = 0;
+                  });
                 }
-                _pullOverscroll += delta;
-                if (mounted) {
-                  setState(() {});
+                if (_pullPending) {
+                  _pullOverscroll =
+                      (_pullOverscroll + notification.overscroll.abs())
+                          .clamp(0.0, 200.0);
+                  if (mounted) {
+                    setState(() {});
+                  }
                 }
               }
             }
@@ -1002,7 +1009,7 @@ class _PageBgClipper extends CustomClipper<Rect> {
 }
 
 
-/// 章节边界拉动提示（仿下拉刷新）：箭头 + 「下拉/松开进入下一章」。
+/// 章节边界拉动提示（仿收藏页下拉刷新：箭头 + 主文案 + 副文案）。
 class _ChapterPullHint extends StatelessWidget {
   final double progress;
   final bool next;
@@ -1013,29 +1020,37 @@ class _ChapterPullHint extends StatelessWidget {
   Widget build(BuildContext context) {
     final ready = progress >= 1.0;
     return IgnorePointer(
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-        decoration: BoxDecoration(
-          color: Colors.black.withValues(alpha: 0.72),
-          borderRadius: BorderRadius.circular(24),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(
-              next ? Icons.arrow_back_rounded : Icons.arrow_forward_rounded,
-              color: Colors.white,
-              size: 20,
-            ),
-            const SizedBox(width: 8),
-            Text(
-              ready
-                  ? (next ? '松开进入下一章' : '松开进入上一章')
-                  : (next ? '下拉进入下一章' : '下拉进入上一章'),
-              style: const TextStyle(color: Colors.white, fontSize: 13),
-            ),
-          ],
-        ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(
+            ready ? Icons.arrow_upward_rounded : Icons.arrow_downward_rounded,
+            size: 28,
+            color: Theme.of(context).colorScheme.onSurface,
+          ),
+          const SizedBox(width: 12),
+          Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                ready
+                    ? (next ? '松开进入下一章' : '松开进入上一章')
+                    : (next ? '下拉进入下一章' : '下拉进入上一章'),
+                style: Theme.of(context).textTheme.titleMedium,
+              ),
+              Text(
+                next ? '松手后进入下一章' : '松手后进入上一章',
+                style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                      color: Theme.of(context)
+                          .colorScheme
+                          .onSurface
+                          .withValues(alpha: 0.6),
+                    ),
+              ),
+            ],
+          ),
+        ],
       ),
     );
   }
