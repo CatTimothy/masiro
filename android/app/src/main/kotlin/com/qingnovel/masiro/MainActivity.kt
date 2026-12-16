@@ -110,6 +110,26 @@ class MainActivity : FlutterActivity() {
             }
     }
 
+    private fun startDownloadForegroundService(text: String) {
+        // Android 13+ 的普通通知需要运行时权限；前台服务即使没授权也能跑，
+        // 但用户看不到进度通知，所以在真正触发下载时顺手申请。
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) !=
+            PackageManager.PERMISSION_GRANTED
+        ) {
+            requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 4301)
+        }
+        val intent = Intent(this, DownloadForegroundService::class.java).putExtra(
+            DownloadForegroundService.EXTRA_TEXT,
+            text,
+        )
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            startForegroundService(intent)
+        } else {
+            startService(intent)
+        }
+    }
+
     /** 两侧安全区宽度（挖孔 + 系统手势区取较大者），单位 px。 */
     private fun sideInsetsPx(): Map<String, Int> {
         var left = 0
