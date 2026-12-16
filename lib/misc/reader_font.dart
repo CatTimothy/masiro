@@ -1,9 +1,12 @@
 import 'dart:io';
+import 'dart:ui' show FlutterView;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
+import 'package:masiro/data/repository/app_configuration_repository.dart';
 import 'package:masiro/data/repository/preferences_repository.dart';
+import 'package:masiro/di/get_it.dart';
 import 'package:masiro/misc/platform.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
@@ -38,6 +41,11 @@ String? get activeUiFontFamily {
 /// 手机 21 号仍是 21 号，这样手机备份到平板不需要再改字号。
 const double readerNonPhoneFontScale = 26 / 21;
 
+/// 阅读字号滑块的统一数值范围。老平板字号归一化后可能落到 10/11，
+/// 所以下限从 12 放宽到 10；手机上已有字号不变。
+const int readerMinFontSize = 10;
+const int readerMaxFontSize = 32;
+
 /// 纯计算部分，方便单测；桌面设备固定算作非手机。
 double readerFontScaleFor({
   required bool desktop,
@@ -62,17 +70,64 @@ double readerFontScale(BuildContext context) {
 /// 变成手机尺寸，如果跟着窗口变，字号会突然缩小。鸿蒙的 Display size 可能
 /// 是 0，读不到时回落到当前窗口。
 double _deviceShortestSide(BuildContext context) {
+  return readerDeviceShortestSide(View.of(context));
+}
+
+/// 给定 FlutterView 的设备最短边（逻辑像素）；Display 不可用时用视图尺寸。
+double readerDeviceShortestSide(FlutterView view) {
   try {
-    final display = View.of(context).display;
+    final display = view.display;
     if (display.size.width > 0 &&
         display.size.height > 0 &&
         display.devicePixelRatio > 0) {
       return (display.size / display.devicePixelRatio).shortestSide;
     }
   } catch (_) {
-    // 走 MediaQuery 兜底
+    // 走视图尺寸兜底
   }
-  return MediaQuery.sizeOf(context).shortestSide;
+  return (view.physicalSize / view.devicePixelRatio).shortestSide;
+}
+
+/// 非手机设备旧字号归一化：旧 26 → 新 21，保持显示大小基本不变。
+int normalizedReaderFontSize(int storedSize) {
+  final value = (storedSize / readerNonPhoneFontScale).round();
+  return value.clamp(readerMinFontSize, readerMaxFontSize).toInt();
+}
+
+/// 首次启动时把非手机设备上已存的字号归一化。
+///
+/// 只改写非手机设备的当前设置，手机完全不动；用本地标记保证只做一次。
+/// 标记会在备份里一起带走，因此“手机备份 → 平板”时手机上的 21 不会被
+/// 当成旧平板字号再除一次。旧平板备份本身没有归一化信息，无法自动判断。
+Future<void> migrateReaderFontSizeIfNeeded() async {
+  final prefs = PreferencesRepository();
+  if (prefs.readerFontScaleMigrated) {
+    return;
+  }
+  if (!isDesktop) {
+    final views = WidgetsBinding.instance.platformDispatcher.views;
+    if (views.isEmpty) {
+      return;
+    }
+    final shortest = readerDeviceShortestSide(views.first);
+    if (shortest <= 0) {
+      // 读不到设备尺寸时不猜，免得把平板误标成手机、永远不再归一化。
+      return;
+    }
+    if (shortest < 600) {
+      await prefs.setReaderFontScaleMigrated(true);
+      return;
+    }
+  }
+  final repository = getIt<AppConfigurationRepository>();
+  final config = await repository.getAppConfiguration();
+  final normalized = normalizedReaderFontSize(config.fontSize);
+  if (normalized != config.fontSize) {
+    await repository.putAppConfiguration(
+      config.copyWith(fontSize: normalized),
+    );
+  }
+  await prefs.setReaderFontScaleMigrated(true);
 }
 
 /// 设置里存的是归一化字号；排版/绘制时转换成实际字号。

@@ -161,9 +161,9 @@ class _ReaderSettingsScreenState extends State<ReaderSettingsScreen> {
                         )
                       : Slider(
                     value: _fontSize.toDouble(),
-                    min: 12,
-                    max: 32,
-                    divisions: 20,
+                    min: readerMinFontSize.toDouble(),
+                    max: readerMaxFontSize.toDouble(),
+                    divisions: readerMaxFontSize - readerMinFontSize,
                     label: _fontSize.toString(),
                     onChanged: (value) {
                       setState(() => _fontSize = value.toInt());

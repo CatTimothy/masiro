@@ -22,5 +22,12 @@ void main() {
         closeTo(26 / 21, 1e-9),
       );
     });
+
+    test('old non-phone sizes normalize without changing appearance', () {
+      expect(normalizedReaderFontSize(26), 21);
+      expect(normalizedReaderFontSize(14), 11);
+      expect(normalizedReaderFontSize(12), 10);
+      expect(normalizedReaderFontSize(32), 26);
+    });
   });
 }

@@ -71,6 +71,12 @@ Future<void> main() async {
   final migrationMs = startupWatch.elapsedMilliseconds - getItMs;
 
   await PreferencesRepository.init();
+  // 非手机旧字号归一化：只做一次，手机不改写。
+  try {
+    await migrateReaderFontSizeIfNeeded();
+  } catch (error, stackTrace) {
+    getIt<Logger>().e('阅读字号归一化失败', error: error, stackTrace: stackTrace);
+  }
   // 字体：加载导入的阅读字体 / 界面字体，并恢复选择
   final prefs0 = PreferencesRepository();
   readerFontFamilyNotifier.value = prefs0.readerFontFamily;

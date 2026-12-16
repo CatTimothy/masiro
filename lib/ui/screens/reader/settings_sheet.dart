@@ -150,9 +150,9 @@ class _SettingsSheetState extends State<SettingsSheet> {
               Expanded(
                 child: Slider(
                   value: fontSize.toDouble(),
-                  min: 12,
-                  max: 32,
-                  divisions: 20,
+                  min: readerMinFontSize.toDouble(),
+                  max: readerMaxFontSize.toDouble(),
+                  divisions: readerMaxFontSize - readerMinFontSize,
                   label: fontSize.toString(),
                   onChanged: (value) {
                     setState(() => fontSize = value.toInt());
