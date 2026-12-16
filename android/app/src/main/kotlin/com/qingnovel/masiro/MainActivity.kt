@@ -1,7 +1,9 @@
 package com.qingnovel.masiro
 
 import android.app.Activity
+import android.Manifest
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.content.pm.ShortcutInfo
 import android.content.pm.ShortcutManager
 import android.graphics.drawable.Icon
@@ -88,6 +90,20 @@ class MainActivity : FlutterActivity() {
                         // 沉浸式下 Flutter 的 padding/viewPadding 都是 0，
                         // 这里直接问系统要导航栏/手势区高度（单位：px）。
                         result.success(bottomInsetPx())
+                    }
+                    "startBackgroundDownload" -> {
+                        try {
+                            startDownloadForegroundService(
+                                call.argument<String>("text") ?: "正在后台下载小说",
+                            )
+                            result.success(true)
+                        } catch (error: Exception) {
+                            result.error("BACKGROUND_START_FAILED", error.message, null)
+                        }
+                    }
+                    "stopBackgroundDownload" -> {
+                        stopService(Intent(this, DownloadForegroundService::class.java))
+                        result.success(true)
                     }
                     else -> result.notImplemented()
                 }
