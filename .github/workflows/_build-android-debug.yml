@@ -89,6 +89,25 @@ jobs:
           # 设置页/关于页等处读的是 assets/icon/icon.png，测试包也换成绿色图标
           cp assets/icon/debug_icon.png assets/icon/icon.png
 
+      - name: 配置 Gradle 镜像
+        run: |
+          # Maven Central 限量时 3.29 的 Kotlin 插件解析会 429；给所有 settings
+          # （包括 Flutter 自带的 gradle included build）优先加阿里云镜像。
+          mkdir -p ~/.gradle/init.d
+          cat > ~/.gradle/init.d/mirror.gradle <<'GRADLE'
+          gradle.beforeSettings { settings ->
+              settings.pluginManagement.repositories {
+                  maven { url = 'https://maven.aliyun.com/repository/gradle-plugin' }
+                  maven { url = 'https://maven.aliyun.com/repository/public' }
+                  maven { url = 'https://maven.aliyun.com/repository/central' }
+              }
+              settings.dependencyResolutionManagement.repositories {
+                  maven { url = 'https://maven.aliyun.com/repository/public' }
+                  maven { url = 'https://maven.aliyun.com/repository/central' }
+                  maven { url = 'https://maven.aliyun.com/repository/google' }
+              }
+          }
+          GRADLE
       - name: Build APK
         env:
           EXTRA_DEFINE: ${{ inputs.extra_define }}
