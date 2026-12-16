@@ -78,6 +78,7 @@ void main() {
                     ),
                     rtl: false,
                     size: const Size(400, 600),
+                    paperColor: const Color(0xFFF2E6CD),
                     pointerDown: pointer,
                   ),
                 ],
