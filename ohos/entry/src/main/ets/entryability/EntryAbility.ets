@@ -102,9 +102,10 @@ export default class EntryAbility extends FlutterAbility {
       actionFlags: [wantAgent.WantAgentFlags.UPDATE_PRESENT_FLAG],
     };
     const agent: WantAgent = await wantAgent.getWantAgent(info);
+    const backgroundModes: string[] = ['dataTransfer'];
     const notification = await backgroundTaskManager.startBackgroundRunning(
       this.context,
-      backgroundTaskManager.BackgroundMode.DATA_TRANSFER,
+      backgroundModes,
       agent,
     );
     this.backgroundNotificationId = notification.notificationId;
