@@ -19,6 +19,7 @@ import 'package:masiro/data/repository/user_repository.dart';
 import 'package:masiro/di/get_it.dart';
 import 'package:masiro/misc/constant.dart';
 import 'package:masiro/misc/debug_tools.dart';
+import 'package:masiro/misc/offline_download.dart';
 
 class ReaderScreenBloc extends Bloc<ReaderScreenEvent, ReaderScreenState> {
   final masiroRepository = getIt<MasiroRepository>();
@@ -70,10 +71,14 @@ class ReaderScreenBloc extends Bloc<ReaderScreenEvent, ReaderScreenState> {
   ) async {
     try {
       final chapterId = event.chapterId;
-      final chapterDetail = await masiroRepository.getChapterDetail(
-        novelId,
-        chapterId,
-      );
+      // 本地有离线章节就优先读本地，没有才走网络。
+      final offlineDetail =
+          await OfflineDownloadManager.instance.readChapter(novelId, chapterId);
+      final chapterDetail =
+          offlineDetail ?? await masiroRepository.getChapterDetail(
+            novelId,
+            chapterId,
+          );
       final currentUser = await userRepository.getCurrentUser();
       // 鸿蒙上 currentUser 可能还没写入（JSON 存储首次启动），
       // 用默认用户兜底，避免整页报「发生未知错误」。

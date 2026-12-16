@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_cache_manager/flutter_cache_manager.dart';
@@ -30,8 +32,25 @@ class CachedImage extends StatelessWidget {
     this.fit,
   });
 
+  bool get _isRemote => url.startsWith('http://') || url.startsWith('https://');
+
   @override
   Widget build(BuildContext context) {
+    if (!_isRemote) {
+      final path = url.startsWith('file://')
+          ? Uri.parse(url).toFilePath()
+          : url;
+      return Image.file(
+        File(path),
+        width: width,
+        height: height,
+        fit: fit,
+        // 离线章节里的图片是本地文件；坏图只显示占位，不要打印网络错误。
+        errorBuilder: (context, error, stackTrace) => const Center(
+          child: Icon(Icons.broken_image_outlined),
+        ),
+      );
+    }
     return CachedNetworkImage(
       cacheManager: isOhos ? ohosImageCache : null,
       width: width,

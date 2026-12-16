@@ -21,6 +21,29 @@ class ImageViewerScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final localPath = _localPath(url);
+    final Widget image = localPath == null
+        ? Image.network(
+            url,
+            fit: BoxFit.contain,
+            loadingBuilder: (context, child, progress) => progress == null
+                ? child
+                : const Center(
+                    child: CircularProgressIndicator(
+                      color: Colors.white,
+                    ),
+                  ),
+            errorBuilder: (context, error, stack) => const Center(
+              child: Icon(Icons.broken_image, color: Colors.white54),
+            ),
+          )
+        : Image.file(
+            File(localPath),
+            fit: BoxFit.contain,
+            errorBuilder: (context, error, stack) => const Center(
+              child: Icon(Icons.broken_image, color: Colors.white54),
+            ),
+          );
     return Scaffold(
       backgroundColor: Colors.black,
       body: SafeArea(
@@ -29,23 +52,7 @@ class ImageViewerScreen extends StatelessWidget {
             Positioned.fill(
               child: InteractiveViewer(
                 maxScale: 4,
-                child: Center(
-                  child: Image.network(
-                    url,
-                    fit: BoxFit.contain,
-                    loadingBuilder: (context, child, progress) =>
-                        progress == null
-                            ? child
-                            : const Center(
-                                child: CircularProgressIndicator(
-                                  color: Colors.white,
-                                ),
-                              ),
-                    errorBuilder: (context, error, stack) => const Center(
-                      child: Icon(Icons.broken_image, color: Colors.white54),
-                    ),
-                  ),
-                ),
+                child: Center(child: image),
               ),
             ),
             Positioned(
@@ -70,26 +77,73 @@ class ImageViewerScreen extends StatelessWidget {
     );
   }
 
+  /// 离线章节的图片是本地文件；远程图片仍走网络。
+  String? _localPath(String url) {
+    if (url.startsWith('http://') || url.startsWith('https://')) {
+      return null;
+    }
+    if (url.startsWith('file://')) {
+      try {
+        return Uri.parse(url).toFilePath();
+      } catch (_) {
+        return null;
+      }
+    }
+    return url.isEmpty ? null : url;
+  }
+
+  String _saveExtension(String value) {
+    final path = Uri.tryParse(value)?.path ?? value;
+    final dot = path.lastIndexOf('.');
+    if (dot != -1 && dot > path.lastIndexOf('/')) {
+      final extension = path.substring(dot + 1).toLowerCase();
+      if (extension.isNotEmpty && extension.length <= 5) {
+        return extension;
+      }
+    }
+    return 'jpg';
+  }
+
+  String _mimeType(String extension) {
+    return switch (extension) {
+      'png' => 'image/png',
+      'gif' => 'image/gif',
+      'webp' => 'image/webp',
+      'bmp' => 'image/bmp',
+      _ => 'image/jpeg',
+    };
+  }
+
   Future<void> _save(BuildContext context) async {
     final localizations = context.localizations();
     try {
-      final response = await getIt<Dio>().get<List<int>>(
-        url,
-        options: Options(responseType: ResponseType.bytes),
-      );
-      final bytes = Uint8List.fromList(response.data ?? const []);
+      final localPath = _localPath(url);
+      final List<int> data;
+      if (localPath != null) {
+        data = await File(localPath).readAsBytes();
+      } else {
+        final response = await getIt<Dio>().get<List<int>>(
+          url,
+          options: Options(responseType: ResponseType.bytes),
+        );
+        data = response.data ?? const [];
+      }
+      final bytes = Uint8List.fromList(data);
       if (bytes.isEmpty) {
         localizations.operationFailed.toast();
         return;
       }
-      final name = 'masiro-${DateTime.now().millisecondsSinceEpoch}.jpg';
+      final extension = _saveExtension(localPath ?? url);
+      final mimeType = _mimeType(extension);
+      final name =
+          'masiro-${DateTime.now().millisecondsSinceEpoch}.$extension';
       if (isDesktop) {
         // 桌面端让用户选择保存位置。
         final path = await saveBytesWithPicker(
           suggestedName: name,
           bytes: bytes,
-          mimeType: 'image/jpeg',
-          extension: 'jpg',
+          mimeType: mimeType,
+          extension: extension,
         );
         if (path == null) {
           return;
@@ -97,7 +151,7 @@ class ImageViewerScreen extends StatelessWidget {
       } else if (Platform.isAndroid || isOhos) {
         final savedPath = await _imageChannel.invokeMethod<String>(
           'saveWithPicker',
-          {'name': name, 'bytes': bytes, 'mimeType': 'image/jpeg'},
+          {'name': name, 'bytes': bytes, 'mimeType': mimeType},
         );
         if (savedPath == null || !context.mounted) {
           return;

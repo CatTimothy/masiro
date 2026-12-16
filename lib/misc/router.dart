@@ -12,6 +12,8 @@ import 'package:masiro/misc/reader_paper.dart';
 import 'package:masiro/ui/screens/about/about_screen.dart';
 import 'package:masiro/ui/screens/about/changelog_screen.dart';
 import 'package:masiro/ui/screens/comments/comments_screen.dart';
+import 'package:masiro/ui/screens/downloads/download_manager_screen.dart';
+import 'package:masiro/ui/screens/downloads/downloaded_novel_screen.dart';
 import 'package:masiro/ui/screens/error/error_screen.dart';
 import 'package:masiro/ui/screens/favorites/favorites_screen.dart';
 import 'package:masiro/ui/screens/favorites/favorites_search_screen.dart';
@@ -41,6 +43,8 @@ class RoutePath {
   static const String more = '/more';
   static const String webView = '/web-view';
   static const String favoritesSearch = '/favorites-search';
+  static const String downloads = '/downloads';
+  static const String downloadedNovel = '/downloads/novel';
   static const String imageViewer = '/image-viewer';
   static const String history = '/history';
   static const String settings = '/settings';
@@ -191,6 +195,18 @@ GoRouter buildRouter({required String initialLocation}) => GoRouter(
     GoRoute(
       path: RoutePath.history,
       builder: (context, state) => const HistoryScreen(),
+    ),
+    GoRoute(
+      path: RoutePath.downloads,
+      builder: (context, state) => const DownloadManagerScreen(),
+    ),
+    GoRoute(
+      path: RoutePath.downloadedNovel,
+      builder: (context, state) {
+        final params = state.extra as Map? ?? const {};
+        final novelId = params['novelId'] as int? ?? 0;
+        return DownloadedNovelScreen(novelId: novelId);
+      },
     ),
     GoRoute(
       path: RoutePath.imageViewer,

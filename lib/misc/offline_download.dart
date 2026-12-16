@@ -1,0 +1,1126 @@
+import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
+import 'dart:math';
+
+import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart';
+import 'package:logger/logger.dart';
+import 'package:masiro/data/repository/masiro_repository.dart';
+import 'package:masiro/data/repository/model/chapter_detail.dart';
+import 'package:masiro/data/repository/model/novel_detail.dart';
+import 'package:masiro/data/repository/model/volume.dart';
+import 'package:masiro/di/get_it.dart';
+import 'package:masiro/misc/url.dart';
+import 'package:path/path.dart' as p;
+import 'package:path_provider/path_provider.dart';
+
+/// 离线下载状态。
+enum OfflineDownloadStatus { downloading, paused, completed, failed }
+
+/// 下载任务（按小说聚合）。
+class OfflineDownloadTask {
+  OfflineDownloadTask({
+    required this.novelId,
+    required this.title,
+    required this.coverUrl,
+    required this.chapterIds,
+    required this.chapterModes,
+    required this.chapterTitles,
+    required this.completedChapterIds,
+    this.status = OfflineDownloadStatus.paused,
+    this.currentChapterId,
+    this.currentChapterTitle,
+    this.error,
+  });
+
+  final int novelId;
+  String title;
+  String coverUrl;
+
+  /// 选中下载的章节，按详情页卷/章顺序排列。
+  final List<int> chapterIds;
+
+  /// 每章下载模式：true = 文字+图，false = 仅文字。
+  final Map<int, bool> chapterModes;
+
+  /// 选中章节的标题，离线列表直接显示，避免为了列表再去解析卷结构。
+  final Map<int, String> chapterTitles;
+
+  /// 已经写完离线文件的章节。
+  final Set<int> completedChapterIds;
+
+  OfflineDownloadStatus status;
+  int? currentChapterId;
+  String? currentChapterTitle;
+  String? error;
+
+  /// 运行期标记：删除任务/清空缓存后让还在跑的下载循环尽快退出。
+  bool deleted = false;
+
+  int get totalChapters => chapterIds.length;
+  int get completedChapters => completedChapterIds.length;
+  double get progress =>
+      totalChapters == 0 ? 1 : completedChapters / totalChapters;
+
+  bool get isCompleted => status == OfflineDownloadStatus.completed;
+
+  Map<String, dynamic> toJson() => {
+        'novelId': novelId,
+        'title': title,
+        'coverUrl': coverUrl,
+        'chapterIds': chapterIds,
+        'chapterModes': {
+          for (final entry in chapterModes.entries) '${entry.key}': entry.value,
+        },
+        'chapterTitles': {
+          for (final entry in chapterTitles.entries)
+            '${entry.key}': entry.value,
+        },
+        'completedChapterIds': completedChapterIds.toList(),
+        'status': status.name,
+        'currentChapterId': currentChapterId,
+        'currentChapterTitle': currentChapterTitle,
+        'error': error,
+      };
+
+  factory OfflineDownloadTask.fromJson(Map<String, dynamic> json) {
+    final chapterIds = <int>[];
+    final rawChapterIds = json['chapterIds'];
+    if (rawChapterIds is List) {
+      for (final value in rawChapterIds) {
+        final id = value is int ? value : int.tryParse('$value');
+        if (id != null) {
+          chapterIds.add(id);
+        }
+      }
+    }
+    final chapterModes = <int, bool>{};
+    final rawModes = json['chapterModes'];
+    if (rawModes is Map) {
+      for (final entry in rawModes.entries) {
+        final id = int.tryParse('${entry.key}');
+        if (id != null) {
+          chapterModes[id] = entry.value == true;
+        }
+      }
+    }
+    final chapterTitles = <int, String>{};
+    final rawTitles = json['chapterTitles'];
+    if (rawTitles is Map) {
+      for (final entry in rawTitles.entries) {
+        final id = int.tryParse('${entry.key}');
+        if (id != null) {
+          chapterTitles[id] = '${entry.value}';
+        }
+      }
+    }
+    final completed = <int>{};
+    final rawCompleted = json['completedChapterIds'];
+    if (rawCompleted is List) {
+      for (final value in rawCompleted) {
+        final id = value is int ? value : int.tryParse('$value');
+        if (id != null) {
+          completed.add(id);
+        }
+      }
+    }
+    final statusName = '${json['status']}';
+    final status = OfflineDownloadStatus.values.firstWhere(
+      (value) => value.name == statusName,
+      orElse: () => OfflineDownloadStatus.paused,
+    );
+    return OfflineDownloadTask(
+      novelId: json['novelId'] is int
+          ? json['novelId'] as int
+          : int.tryParse('${json['novelId']}') ?? 0,
+      title: '${json['title'] ?? ''}',
+      coverUrl: '${json['coverUrl'] ?? ''}',
+      chapterIds: chapterIds,
+      chapterModes: chapterModes,
+      chapterTitles: chapterTitles,
+      completedChapterIds: completed,
+      status: status,
+      currentChapterId: json['currentChapterId'] is int
+          ? json['currentChapterId'] as int
+          : int.tryParse('${json['currentChapterId']}'),
+      currentChapterTitle: json['currentChapterTitle'] as String?,
+      error: json['error'] as String?,
+    );
+  }
+}
+
+/// 小说级离线元数据：详情页卷结构离线阅读时还要用来算上一章/下一章。
+class OfflineNovelMeta {
+  const OfflineNovelMeta({
+    required this.novelId,
+    required this.title,
+    required this.coverUrl,
+    required this.volumes,
+  });
+
+  final int novelId;
+  final String title;
+  final String coverUrl;
+  final List<Volume> volumes;
+
+  Map<String, dynamic> toJson() => {
+        'novelId': novelId,
+        'title': title,
+        'coverUrl': coverUrl,
+        'volumes': volumes.map(_volumeToJson).toList(),
+      };
+
+  static OfflineNovelMeta? fromJson(Map<String, dynamic> json) {
+    final volumes = <Volume>[];
+    final rawVolumes = json['volumes'];
+    if (rawVolumes is List) {
+      for (final raw in rawVolumes) {
+        if (raw is Map<String, dynamic>) {
+          final volume = _volumeFromJson(raw);
+          if (volume != null) {
+            volumes.add(volume);
+          }
+        } else if (raw is Map) {
+          final volume = _volumeFromJson(Map<String, dynamic>.from(raw));
+          if (volume != null) {
+            volumes.add(volume);
+          }
+        }
+      }
+    }
+    final novelId = json['novelId'] is int
+        ? json['novelId'] as int
+        : int.tryParse('${json['novelId']}') ?? 0;
+    return OfflineNovelMeta(
+      novelId: novelId,
+      title: '${json['title'] ?? ''}',
+      coverUrl: '${json['coverUrl'] ?? ''}',
+      volumes: volumes,
+    );
+  }
+}
+
+/// 离线目录：`<support>/offline`。缓存清理页和下载管理器共用。
+Future<Directory> offlineStorageDirectory() async {
+  final support = await getApplicationSupportDirectory();
+  return Directory(p.join(support.path, 'offline'));
+}
+
+/// 离线下载管理器。文件都落在应用数据目录：
+///
+///   offline/tasks.json                  下载任务和进度
+///   offline/<novelId>/meta.json         小说标题/封面/卷结构
+///   offline/<novelId>/<chapterId>.json  章节正文（图片写成相对 images/ 路径）
+///   offline/<novelId>/images/*          文字+图模式下载的图片
+class OfflineDownloadManager extends ChangeNotifier {
+  OfflineDownloadManager._();
+
+  static final OfflineDownloadManager instance = OfflineDownloadManager._();
+
+  final List<OfflineDownloadTask> _tasks = [];
+  final Set<int> _running = <int>{};
+  final Map<int, OfflineNovelMeta?> _metaCache = <int, OfflineNovelMeta?>{};
+  Directory? _rootDir;
+  Future<void>? _loading;
+  bool _loaded = false;
+
+  /// 模拟人工一章章查看：所有小说共用一条串行队列，每章之间随机停 3~7 秒。
+  final Random _pacingRandom = Random();
+  DateTime _nextChapterAt = DateTime.fromMillisecondsSinceEpoch(0);
+  Future<void> _downloadQueue = Future<void>.value();
+
+  /// 图片下载单独用一个不带日志拦截器的 Dio：一次下载会有很多图，
+  /// 用主 Dio 会把每张图都写进同步日志。图片是公开静态资源，不需要登录态。
+  static final Dio _imageDio = Dio(
+    BaseOptions(
+      connectTimeout: const Duration(seconds: 20),
+      receiveTimeout: const Duration(seconds: 60),
+      followRedirects: true,
+      validateStatus: (status) => status != null && status < 400,
+      headers: {
+        HttpHeaders.userAgentHeader:
+            'Mozilla/5.0 (Linux; Android 12) AppleWebKit/537.36 '
+                '(KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36',
+      },
+    ),
+  );
+
+  Logger? get _logger =>
+      getIt.isRegistered<Logger>() ? getIt<Logger>() : null;
+
+  bool get loaded => _loaded;
+
+  List<OfflineDownloadTask> get tasks => List.unmodifiable(_tasks);
+
+  List<OfflineDownloadTask> get activeTasks => _tasks
+      .where((task) => task.status != OfflineDownloadStatus.completed)
+      .toList(growable: false);
+
+  List<OfflineDownloadTask> get completedTasks => _tasks
+      .where((task) => task.status == OfflineDownloadStatus.completed)
+      .toList(growable: false);
+
+  OfflineDownloadTask? taskForNovel(int novelId) {
+    for (final task in _tasks) {
+      if (task.novelId == novelId) {
+        return task;
+      }
+    }
+    return null;
+  }
+
+  Future<Directory> _root() async {
+    final cached = _rootDir;
+    if (cached != null && await cached.exists()) {
+      return cached;
+    }
+    final dir = await offlineStorageDirectory();
+    if (!await dir.exists()) {
+      await dir.create(recursive: true);
+    }
+    _rootDir = dir;
+    return dir;
+  }
+
+  Future<Directory> _novelDir(int novelId, {bool create = true}) async {
+    final root = await _root();
+    final dir = Directory(p.join(root.path, '$novelId'));
+    if (create && !await dir.exists()) {
+      await dir.create(recursive: true);
+    }
+    return dir;
+  }
+
+  Future<File> _tasksFile() async {
+    final root = await _root();
+    return File(p.join(root.path, 'tasks.json'));
+  }
+
+  Future<Map<String, dynamic>?> _readJson(File file) async {
+    if (!await file.exists()) {
+      return null;
+    }
+    try {
+      final decoded = jsonDecode(await file.readAsString());
+      if (decoded is Map<String, dynamic>) {
+        return decoded;
+      }
+    } catch (error) {
+      _logger?.w('offline json read failed: ${file.path} -> $error');
+    }
+    return null;
+  }
+
+  Future<void> _writeJson(File file, Object value) async {
+    await file.parent.create(recursive: true);
+    final tmp = File('${file.path}.tmp');
+    await tmp.writeAsString(jsonEncode(value), flush: true);
+    if (await file.exists()) {
+      await file.delete();
+    }
+    await tmp.rename(file.path);
+  }
+
+  Future<void> ensureLoaded() {
+    if (_loaded) {
+      return Future.value();
+    }
+    return _loading ??= _load();
+  }
+
+  Future<void> _load() async {
+    try {
+      final file = await _tasksFile();
+      final decoded = await _readJson(file);
+      if (decoded != null) {
+        final list = decoded['tasks'];
+        if (list is List) {
+          _tasks.clear();
+          for (final raw in list) {
+            if (raw is Map) {
+              _tasks.add(
+                OfflineDownloadTask.fromJson(Map<String, dynamic>.from(raw)),
+              );
+            }
+          }
+        }
+      }
+    } catch (error) {
+      _logger?.w('offline tasks load failed: $error');
+    }
+    // 上次被杀进程时还在下载的任务，重启后先挂起，等用户点继续。
+    for (final task in _tasks) {
+      if (task.status == OfflineDownloadStatus.downloading) {
+        task.status = OfflineDownloadStatus.paused;
+        task.currentChapterId = null;
+        task.currentChapterTitle = null;
+      }
+    }
+    _loaded = true;
+    _normalizeLoadedTasks();
+    if (_tasks.isNotEmpty) {
+      try {
+        await _saveTasks();
+      } catch (error) {
+        _logger?.w('offline tasks save on load failed: $error');
+      }
+    }
+    notifyListeners();
+  }
+
+  void _normalizeLoadedTasks() {
+    for (final task in _tasks) {
+      task.chapterIds.removeWhere(
+        (id) => !task.chapterModes.containsKey(id),
+      );
+      task.completedChapterIds.removeWhere(
+        (id) => !task.chapterIds.contains(id),
+      );
+      if (task.chapterIds.isNotEmpty &&
+          task.completedChapterIds.length == task.chapterIds.length &&
+          task.status != OfflineDownloadStatus.completed) {
+        task.status = OfflineDownloadStatus.completed;
+      } else if (task.chapterIds.isNotEmpty &&
+          task.completedChapterIds.length < task.chapterIds.length &&
+          task.status == OfflineDownloadStatus.completed) {
+        task.status = OfflineDownloadStatus.paused;
+      }
+    }
+  }
+
+  Future<void> _saveTasks() async {
+    final file = await _tasksFile();
+    await _writeJson(
+      file,
+      {'tasks': _tasks.map((task) => task.toJson()).toList()},
+    );
+  }
+
+  Future<OfflineNovelMeta?> readMeta(int novelId) async {
+    if (_metaCache.containsKey(novelId)) {
+      return _metaCache[novelId];
+    }
+    final dir = await _novelDir(novelId, create: false);
+    final file = File(p.join(dir.path, 'meta.json'));
+    final json = await _readJson(file);
+    final meta = json == null ? null : OfflineNovelMeta.fromJson(json);
+    _metaCache[novelId] = meta;
+    return meta;
+  }
+
+  Future<void> _writeMeta(
+    int novelId,
+    NovelDetail novel,
+  ) async {
+    final dir = await _novelDir(novelId);
+    final meta = OfflineNovelMeta(
+      novelId: novelId,
+      title: novel.header.title,
+      coverUrl: novel.header.coverImg.toUrl(),
+      volumes: novel.volumes,
+    );
+    await _writeJson(File(p.join(dir.path, 'meta.json')), meta.toJson());
+    _metaCache[novelId] = meta;
+  }
+
+  /// 把一本小说加入下载。已存在的任务会合并章节/更新模式；
+  /// 已下载的章节如果模式变了会被删掉重新下载。
+  Future<bool> enqueue({
+    required int novelId,
+    required NovelDetail novel,
+    required Iterable<int> chapterIds,
+    required bool includeImages,
+  }) async {
+    await ensureLoaded();
+    final orderedChapters = <Chapter>[];
+    final chapterById = <int, Chapter>{};
+    for (final volume in novel.volumes) {
+      for (final chapter in volume.chapters) {
+        orderedChapters.add(chapter);
+        chapterById[chapter.id] = chapter;
+      }
+    }
+    final order = <int, int>{
+      for (var i = 0; i < orderedChapters.length; i++)
+        orderedChapters[i].id: i,
+    };
+    final selected = chapterIds.where(chapterById.containsKey).toSet();
+    if (selected.isEmpty) {
+      return false;
+    }
+
+    var task = taskForNovel(novelId);
+    if (task == null) {
+      task = OfflineDownloadTask(
+        novelId: novelId,
+        title: novel.header.title,
+        coverUrl: novel.header.coverImg.toUrl(),
+        chapterIds: <int>[],
+        chapterModes: <int, bool>{},
+        chapterTitles: <int, String>{},
+        completedChapterIds: <int>{},
+        status: OfflineDownloadStatus.paused,
+      );
+      _tasks.add(task);
+    }
+
+    task.title = novel.header.title;
+    task.coverUrl = novel.header.coverImg.toUrl();
+
+    for (final chapterId in selected) {
+      final previousMode = task.chapterModes[chapterId];
+      if (previousMode == null) {
+        if (!task.chapterIds.contains(chapterId)) {
+          task.chapterIds.add(chapterId);
+        }
+      } else if (previousMode != includeImages) {
+        task.completedChapterIds.remove(chapterId);
+        await _deleteChapterFiles(novelId, chapterId);
+      }
+      task.chapterModes[chapterId] = includeImages;
+      task.chapterTitles[chapterId] =
+          chapterById[chapterId]!.title;
+    }
+    task.chapterIds.sort(
+      (a, b) => (order[a] ?? (1 << 30)).compareTo(order[b] ?? (1 << 30)),
+    );
+
+    await _writeMeta(novelId, novel);
+
+    final allDone = task.chapterIds.isNotEmpty &&
+        task.completedChapterIds.length == task.chapterIds.length;
+    if (allDone) {
+      task.status = OfflineDownloadStatus.completed;
+      task.currentChapterId = null;
+      task.currentChapterTitle = null;
+      task.error = null;
+    } else {
+      task.status = OfflineDownloadStatus.downloading;
+      task.error = null;
+    }
+    await _saveTasks();
+    notifyListeners();
+    final started = task.status == OfflineDownloadStatus.downloading;
+    if (started) {
+      unawaited(_runTask(task));
+    }
+    return started;
+  }
+
+  /// 继续未完成的下载。
+  Future<void> resume(int novelId) async {
+    await ensureLoaded();
+    final task = taskForNovel(novelId);
+    if (task == null || task.status == OfflineDownloadStatus.completed) {
+      return;
+    }
+    task.status = OfflineDownloadStatus.downloading;
+    task.error = null;
+    await _saveTasks();
+    notifyListeners();
+    unawaited(_runTask(task));
+  }
+
+  /// 暂停下载（当前正在取的那一章会先写完）。
+  Future<void> pause(int novelId) async {
+    await ensureLoaded();
+    final task = taskForNovel(novelId);
+    if (task == null || task.status == OfflineDownloadStatus.completed) {
+      return;
+    }
+    task.status = OfflineDownloadStatus.paused;
+    task.currentChapterId = null;
+    task.currentChapterTitle = null;
+    await _saveTasks();
+    notifyListeners();
+  }
+
+  /// 删除整本小说的下载（含进度和已下载文字/图片）。
+  Future<void> deleteTask(int novelId) async {
+    await ensureLoaded();
+    final task = taskForNovel(novelId);
+    if (task == null) {
+      return;
+    }
+    task.deleted = true;
+    task.status = OfflineDownloadStatus.paused;
+    _tasks.remove(task);
+    await _saveTasks();
+    _metaCache.remove(novelId);
+    try {
+      final dir = await _novelDir(novelId, create: false);
+      if (await dir.exists()) {
+        await dir.delete(recursive: true);
+      }
+    } catch (error) {
+      _logger?.w('offline delete failed: $error');
+    }
+    notifyListeners();
+  }
+
+  /// 读取本地章节；没有就返回 null，由调用方走网络。
+  Future<ChapterDetail?> readChapter(int novelId, int chapterId) async {
+    try {
+      final dir = await _novelDir(novelId, create: false);
+      final file = File(p.join(dir.path, '$chapterId.json'));
+      if (!await file.exists()) {
+        return null;
+      }
+      final json = await _readJson(file);
+      if (json == null) {
+        return null;
+      }
+      final meta = await readMeta(novelId);
+      final chapter = _chapterFromJson(
+        json,
+        meta?.volumes ?? const <Volume>[],
+        dir.path,
+      );
+      if (chapter != null) {
+        _logger?.i('offline read: novel=$novelId chapter=$chapterId');
+      }
+      return chapter;
+    } catch (error) {
+      _logger?.w('offline read failed: $error');
+      return null;
+    }
+  }
+
+  /// 缓存清理页使用：清掉所有下载和任务状态。
+  Future<void> clearAll() async {
+    await ensureLoaded();
+    for (final task in _tasks) {
+      task.deleted = true;
+      task.status = OfflineDownloadStatus.paused;
+    }
+    _tasks.clear();
+    _metaCache.clear();
+    try {
+      final root = await _root();
+      _rootDir = null;
+      if (await root.exists()) {
+        await root.delete(recursive: true);
+      }
+    } catch (error) {
+      _logger?.w('offline clear failed: $error');
+    }
+    notifyListeners();
+  }
+
+  Future<void> _runTask(OfflineDownloadTask task) async {
+    if (task.deleted || _running.contains(task.novelId)) {
+      return;
+    }
+    _running.add(task.novelId);
+    try {
+      while (!task.deleted &&
+          task.status == OfflineDownloadStatus.downloading) {
+        final chapterId = _nextPending(task);
+        if (chapterId == null) {
+          task.status = OfflineDownloadStatus.completed;
+          task.currentChapterId = null;
+          task.currentChapterTitle = null;
+          task.error = null;
+          await _saveTasks();
+          notifyListeners();
+          break;
+        }
+        try {
+          final downloaded = await _serializedDownload<ChapterDetail?>(
+            () async {
+              if (task.deleted ||
+                  task.status != OfflineDownloadStatus.downloading) {
+                return null;
+              }
+              // 像人手点下一章一样：等一会儿再请求，且全局只有一章在下载。
+              await _waitForPacing();
+              if (task.deleted ||
+                  task.status != OfflineDownloadStatus.downloading) {
+                return null;
+              }
+              task.currentChapterId = chapterId;
+              task.currentChapterTitle = task.chapterTitles[chapterId];
+              notifyListeners();
+              final detail =
+                  await getIt<MasiroRepository>().getChapterDetail(
+                task.novelId,
+                chapterId,
+              );
+              if (task.deleted) {
+                return null;
+              }
+              final includeImages = task.chapterModes[chapterId] ?? false;
+              await _saveChapter(
+                task,
+                detail,
+                includeImages: includeImages,
+              );
+              if (task.deleted) {
+                return null;
+              }
+              return detail;
+            },
+          );
+          if (task.deleted) {
+            break;
+          }
+          if (downloaded == null) {
+            if (task.status != OfflineDownloadStatus.downloading) {
+              break;
+            }
+            continue;
+          }
+          task.completedChapterIds.add(chapterId);
+          task.currentChapterId = null;
+          task.currentChapterTitle = null;
+          task.error = null;
+          _nextChapterAt =
+              DateTime.now().add(_humanPacingDelay());
+          await _saveTasks();
+          notifyListeners();
+        } catch (error, stackTrace) {
+          if (task.deleted) {
+            break;
+          }
+          task.status = OfflineDownloadStatus.failed;
+          task.error = '$error';
+          task.currentChapterId = null;
+          task.currentChapterTitle = null;
+          _nextChapterAt = DateTime.now().add(_humanPacingDelay());
+          _logger?.e(
+            'offline download failed: novel=${task.novelId} '
+            'chapter=$chapterId',
+            error: error,
+            stackTrace: stackTrace,
+          );
+          await _saveTasks();
+          notifyListeners();
+          break;
+        }
+      }
+    } finally {
+      _running.remove(task.novelId);
+      // 暂停/继续/队列偶发交错时，别把 downloading 的任务留在那里没人跑。
+      if (!task.deleted &&
+          task.status == OfflineDownloadStatus.downloading) {
+        unawaited(_runTask(task));
+      }
+    }
+  }
+
+  /// 所有下载任务共用一条串行链，保证任何时刻只请求一章。
+  Future<T> _serializedDownload<T>(Future<T> Function() action) {
+    final completer = Completer<T>();
+    _downloadQueue = _downloadQueue.then((_) async {
+      try {
+        completer.complete(await action());
+      } catch (error, stackTrace) {
+        completer.completeError(error, stackTrace);
+      }
+    });
+    return completer.future;
+  }
+
+  Future<void> _waitForPacing() async {
+    while (true) {
+      final now = DateTime.now();
+      final wait = _nextChapterAt.difference(now);
+      if (wait <= Duration.zero) {
+        return;
+      }
+      await Future<void>.delayed(wait);
+    }
+  }
+
+  /// 3~7 秒随机间隔，避免一整本瞬间刷完，也看起来像人在一页页看。
+  Duration _humanPacingDelay() {
+    final seconds = 3 + _pacingRandom.nextDouble() * 4;
+    return Duration(milliseconds: (seconds * 1000).round());
+  }
+
+  int? _nextPending(OfflineDownloadTask task) {
+    for (final chapterId in task.chapterIds) {
+      if (!task.completedChapterIds.contains(chapterId)) {
+        return chapterId;
+      }
+    }
+    return null;
+  }
+
+  Future<void> _saveChapter(
+    OfflineDownloadTask task,
+    ChapterDetail detail, {
+    required bool includeImages,
+  }) async {
+    final novelDir = await _novelDir(task.novelId);
+    final imagesDir = Directory(p.join(novelDir.path, 'images'));
+    var imageIndex = 0;
+    final elements = <ChapterContentElement>[];
+    for (final element in detail.content.elements) {
+      if (task.deleted) {
+        return;
+      }
+      if (element is ImageContent) {
+        if (!includeImages) {
+          continue;
+        }
+        final remote = _absoluteImageUrl(element.src);
+        String? relative;
+        if (_isRemote(remote)) {
+          relative = await _downloadImage(
+            task,
+            imagesDir,
+            chapterId: detail.chapterId,
+            url: remote,
+            index: imageIndex,
+          );
+        }
+        imageIndex++;
+        elements.add(
+          relative == null
+              ? ImageContent(src: remote)
+              : ImageContent(src: relative),
+        );
+      } else {
+        elements.add(element);
+      }
+    }
+    final offline = ChapterDetail(
+      chapterId: detail.chapterId,
+      title: detail.title,
+      content: ChapterContent(elements: elements),
+      textContent: detail.textContent,
+      csrfToken: detail.csrfToken,
+      volumes: const <Volume>[],
+      paymentInfo: detail.paymentInfo,
+      createdAt: detail.createdAt,
+      updatedAt: detail.updatedAt,
+      likeCount: detail.likeCount,
+      shareUrl: detail.shareUrl,
+      liked: detail.liked,
+      rewardUserId: detail.rewardUserId,
+    );
+    if (task.deleted) {
+      return;
+    }
+    final file = File(p.join(novelDir.path, '${detail.chapterId}.json'));
+    await _writeJson(file, _chapterToJson(offline));
+  }
+
+  Future<String?> _downloadImage(
+    OfflineDownloadTask task,
+    Directory imagesDir, {
+    required int chapterId,
+    required String url,
+    required int index,
+  }) async {
+    final extension = _imageExtension(url);
+    final fileName = '${chapterId}_$index$extension';
+    final relative = 'images/$fileName';
+    if (!await imagesDir.exists()) {
+      await imagesDir.create(recursive: true);
+    }
+    final file = File(p.join(imagesDir.path, fileName));
+    for (var attempt = 0; attempt < 2; attempt++) {
+      if (task.deleted) {
+        return null;
+      }
+      try {
+        final response = await _imageDio.get<List<int>>(
+          url,
+          options: Options(
+            responseType: ResponseType.bytes,
+            headers: {
+              'Referer': 'https://masiro.me/admin/novelReading?cid=$chapterId',
+            },
+          ),
+        );
+        if (task.deleted) {
+          return null;
+        }
+        final bytes = response.data;
+        if (bytes == null || bytes.isEmpty) {
+          throw const FormatException('empty image');
+        }
+        await file.writeAsBytes(bytes, flush: false);
+        return relative;
+      } catch (error) {
+        if (attempt == 1) {
+          _logger?.w('offline image failed: $url -> $error');
+        }
+      }
+    }
+    return null;
+  }
+
+  Future<void> _deleteChapterFiles(int novelId, int chapterId) async {
+    try {
+      final dir = await _novelDir(novelId, create: false);
+      if (!await dir.exists()) {
+        return;
+      }
+      final chapterFile = File(p.join(dir.path, '$chapterId.json'));
+      if (await chapterFile.exists()) {
+        await chapterFile.delete();
+      }
+      final imagesDir = Directory(p.join(dir.path, 'images'));
+      if (await imagesDir.exists()) {
+        final prefix = '${chapterId}_';
+        await for (final entity in imagesDir.list()) {
+          if (entity is File && p.basename(entity.path).startsWith(prefix)) {
+            try {
+              await entity.delete();
+            } catch (_) {
+              // 删除失败不阻塞重新下载
+            }
+          }
+        }
+      }
+    } catch (error) {
+      _logger?.w('offline chapter cleanup failed: $error');
+    }
+  }
+}
+
+String _absoluteImageUrl(String src) {
+  if (src.startsWith('http://') || src.startsWith('https://')) {
+    return src;
+  }
+  if (src.startsWith('//')) {
+    return 'https:$src';
+  }
+  if (src.startsWith('/')) {
+    return '${MasiroUrl.baseUrlWithoutSlash}$src';
+  }
+  if (src.isEmpty) {
+    return src;
+  }
+  return '${MasiroUrl.baseUrlWithoutSlash}/$src';
+}
+
+bool _isRemote(String src) =>
+    src.startsWith('http://') || src.startsWith('https://');
+
+String _imageExtension(String url) {
+  final path = Uri.tryParse(url)?.path ?? url;
+  final extension = p.extension(path).toLowerCase();
+  const allowed = {'.jpg', '.jpeg', '.png', '.gif', '.webp', '.bmp'};
+  return allowed.contains(extension) ? extension : '.jpg';
+}
+
+Map<String, dynamic> _volumeToJson(Volume volume) => {
+      'id': volume.id,
+      'title': volume.title,
+      'chapters': [
+        for (final chapter in volume.chapters)
+          {
+            'id': chapter.id,
+            'novelId': chapter.novelId,
+            'volumeId': chapter.volumeId,
+            'title': chapter.title,
+            'limitLv': chapter.limitLv,
+            'cost': chapter.cost,
+            'createdTime': chapter.createdTime.toIso8601String(),
+            'updatedTime': chapter.updatedTime.toIso8601String(),
+          },
+      ],
+    };
+
+Volume? _volumeFromJson(Map<String, dynamic> json) {
+  final chapters = <Chapter>[];
+  final rawChapters = json['chapters'];
+  if (rawChapters is List) {
+    for (final raw in rawChapters) {
+      if (raw is! Map) {
+        continue;
+      }
+      final map = Map<String, dynamic>.from(raw);
+      final id = _intValue(map['id']);
+      if (id == null) {
+        continue;
+      }
+      DateTime parseDate(Object? value) {
+        if (value is String) {
+          return DateTime.tryParse(value) ??
+              DateTime.fromMillisecondsSinceEpoch(0);
+        }
+        return DateTime.fromMillisecondsSinceEpoch(0);
+      }
+
+      chapters.add(
+        Chapter(
+          id: id,
+          novelId: _intValue(map['novelId']) ?? 0,
+          volumeId: _intValue(map['volumeId']) ?? 0,
+          title: '${map['title'] ?? ''}',
+          limitLv: _intValue(map['limitLv']) ?? 0,
+          cost: _intValue(map['cost']) ?? 0,
+          createdTime: parseDate(map['createdTime']),
+          updatedTime: parseDate(map['updatedTime']),
+        ),
+      );
+    }
+  }
+  final id = _intValue(json['id']);
+  if (id == null) {
+    return null;
+  }
+  return Volume(
+    id: id,
+    title: '${json['title'] ?? ''}',
+    chapters: chapters,
+  );
+}
+
+int? _intValue(Object? value) {
+  if (value is int) {
+    return value;
+  }
+  return int.tryParse('$value');
+}
+
+Map<String, dynamic> _chapterToJson(ChapterDetail chapter) => {
+      'chapterId': chapter.chapterId,
+      'title': chapter.title,
+      'textContent': chapter.textContent,
+      'csrfToken': chapter.csrfToken,
+      'createdAt': chapter.createdAt,
+      'updatedAt': chapter.updatedAt,
+      'likeCount': chapter.likeCount,
+      'shareUrl': chapter.shareUrl,
+      'liked': chapter.liked,
+      'rewardUserId': chapter.rewardUserId,
+      'paymentInfo': chapter.paymentInfo == null
+          ? null
+          : {
+              'cost': chapter.paymentInfo!.cost,
+              'type': chapter.paymentInfo!.type,
+              'chapterId': chapter.paymentInfo!.chapterId,
+            },
+      'content': [
+        for (final element in chapter.content.elements) _elementToJson(element),
+      ],
+    };
+
+ChapterDetail? _chapterFromJson(
+  Map<String, dynamic> json,
+  List<Volume> volumes,
+  String novelDir,
+) {
+  final elements = <ChapterContentElement>[];
+  final rawContent = json['content'];
+  if (rawContent is List) {
+    for (final raw in rawContent) {
+      if (raw is! Map) {
+        continue;
+      }
+      final element = _elementFromJson(
+        Map<String, dynamic>.from(raw),
+        novelDir,
+      );
+      if (element != null) {
+        elements.add(element);
+      }
+    }
+  }
+  final chapterId = _intValue(json['chapterId']);
+  if (chapterId == null) {
+    return null;
+  }
+  final rawPayment = json['paymentInfo'];
+  PaymentInfo? paymentInfo;
+  if (rawPayment is Map) {
+    final map = Map<String, dynamic>.from(rawPayment);
+    paymentInfo = PaymentInfo(
+      cost: _intValue(map['cost']) ?? 0,
+      type: _intValue(map['type']) ?? 0,
+      chapterId: _intValue(map['chapterId']) ?? chapterId,
+    );
+  }
+  return ChapterDetail(
+    chapterId: chapterId,
+    title: '${json['title'] ?? ''}',
+    content: ChapterContent(elements: elements),
+    textContent: '${json['textContent'] ?? ''}',
+    csrfToken: '${json['csrfToken'] ?? ''}',
+    volumes: volumes,
+    paymentInfo: paymentInfo,
+    createdAt: json['createdAt'] as String?,
+    updatedAt: json['updatedAt'] as String?,
+    likeCount: _intValue(json['likeCount']),
+    shareUrl: json['shareUrl'] as String?,
+    liked: json['liked'] == true,
+    rewardUserId: _intValue(json['rewardUserId']),
+  );
+}
+
+Map<String, dynamic> _elementToJson(ChapterContentElement element) {
+  return switch (element) {
+    TextContent() => {
+        'type': 'text',
+        'text': element.text,
+        'notes': [
+          for (final note in element.notes)
+            {
+              'start': note.start,
+              'end': note.end,
+              'note': note.note,
+            },
+        ],
+      },
+    HeadingContent() => {
+        'type': 'heading',
+        'level': element.level,
+        'text': element.text,
+      },
+    ImageContent() => {
+        'type': 'image',
+        'src': element.src,
+      },
+  };
+}
+
+ChapterContentElement? _elementFromJson(
+  Map<String, dynamic> json,
+  String novelDir,
+) {
+  switch (json['type']) {
+    case 'text':
+      final notes = <RubyNote>[];
+      final rawNotes = json['notes'];
+      if (rawNotes is List) {
+        for (final raw in rawNotes) {
+          if (raw is! Map) {
+            continue;
+          }
+          final map = Map<String, dynamic>.from(raw);
+          notes.add(
+            RubyNote(
+              start: _intValue(map['start']) ?? 0,
+              end: _intValue(map['end']) ?? 0,
+              note: '${map['note'] ?? ''}',
+            ),
+          );
+        }
+      }
+      return TextContent(
+        text: '${json['text'] ?? ''}',
+        notes: notes,
+      );
+    case 'heading':
+      return HeadingContent(
+        level: _intValue(json['level']) ?? 1,
+        text: '${json['text'] ?? ''}',
+      );
+    case 'image':
+      final src = '${json['src'] ?? ''}';
+      return ImageContent(
+        src: _isRemote(src) || src.isEmpty
+            ? src
+            : (p.isAbsolute(src) ? src : p.join(novelDir, src)),
+      );
+    default:
+      return null;
+  }
+}

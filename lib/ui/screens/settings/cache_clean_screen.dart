@@ -5,6 +5,7 @@ import 'package:flutter_cache_manager/flutter_cache_manager.dart';
 import 'package:go_router/go_router.dart';
 import 'package:masiro/data/repository/preferences_repository.dart';
 import 'package:masiro/misc/context.dart';
+import 'package:masiro/misc/offline_download.dart';
 import 'package:masiro/misc/reader_font.dart';
 import 'package:masiro/misc/toast.dart';
 import 'package:path/path.dart' as p;
@@ -83,6 +84,7 @@ class _CacheCleanScreenState extends State<CacheCleanScreen> {
       '纸张图片': await _dirSize(Directory(p.join(support.path, 'reader_paper'))),
       '字体缓存': await _dirSize(Directory(p.join(support.path, 'reader_fonts'))) +
           await _dirSize(Directory(p.join(support.path, 'app_fonts'))),
+      '小说缓存': await _dirSize(await offlineStorageDirectory()),
       '日志': await _dirSize(Directory(p.join(support.path, 'logs'))),
       '数据库': dbSize,
     };
@@ -133,6 +135,9 @@ class _CacheCleanScreenState extends State<CacheCleanScreen> {
         await prefs.setUiFontFamily('system');
         readerFontFamilyNotifier.value = 'system';
         uiFontFamilyNotifier.value = 'system';
+      case '小说缓存':
+        // 同时停掉正在跑的下载并清掉下载列表，否则清完文件任务还显示在列表里。
+        await OfflineDownloadManager.instance.clearAll();
       case '日志':
         final dir = Directory(p.join(support.path, 'logs'));
         if (await dir.exists()) {

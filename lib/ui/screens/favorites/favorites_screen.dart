@@ -133,6 +133,11 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
               ),
             ),
             IconButton(
+              tooltip: '下载',
+              onPressed: () => context.push(RoutePath.downloads),
+              icon: const Icon(Icons.download_rounded),
+            ),
+            IconButton(
               tooltip: localizations.searchHint,
               onPressed: () => _openSearch(context),
               icon: const Icon(Icons.search_rounded),

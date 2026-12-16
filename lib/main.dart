@@ -11,6 +11,7 @@ import 'package:masiro/misc/back_exit_handler.dart';
 import 'package:masiro/misc/constant.dart';
 import 'package:masiro/misc/cookie.dart';
 import 'package:masiro/misc/deep_link_handler.dart';
+import 'package:masiro/misc/offline_download.dart';
 import 'package:masiro/misc/platform.dart';
 import 'package:masiro/misc/reader_font.dart';
 import 'package:masiro/misc/router.dart';
@@ -78,6 +79,8 @@ Future<void> main() async {
   await loadCustomUiFont(prefs0);
   // 简繁转换设置（默认不转换）
   ZhConversion.apply(PreferencesRepository().zhVariant);
+  // 离线下载任务（不自动继续，上次没下完的会以暂停状态出现在下载页）
+  await OfflineDownloadManager.instance.ensureLoaded();
   // 未登录（没有 cookie）时直接进登录页，避免首页/收藏以游客身份请求报错。
   final cookies = await getCookies();
   final initialLocation = cookies.isEmpty
