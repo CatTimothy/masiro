@@ -735,6 +735,8 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal>
                       child: child,
                     ),
                     if (_pull.visible && travel > 0.5)
+                      _pullEdgeShadow(size.width, travel, gapLeft),
+                    if (_pull.visible && travel > 0.5)
                       Positioned(
                         top: 0,
                         bottom: 0,
@@ -761,6 +763,33 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal>
           ),
         );
       },
+    );
+  }
+
+  /// 拉动让位时贴在页面边缘的阴影（和翻页阴影同款：22px、越靠页边越深），
+  /// 画在提示词下面，不会盖住提示文字。
+  Widget _pullEdgeShadow(double width, double travel, bool gapLeft) {
+    final shadowWidth = travel.clamp(0.0, 22.0).toDouble();
+    final alpha = (travel / _pull.readyTravel).clamp(0.0, 1.0).toDouble();
+    final dark = Colors.black.withValues(alpha: 0.62 * alpha);
+    final clear = Colors.black.withValues(alpha: 0);
+    final left = gapLeft ? travel - shadowWidth : width - travel;
+    return Positioned(
+      top: 0,
+      bottom: 0,
+      left: left,
+      width: shadowWidth,
+      child: IgnorePointer(
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.centerLeft,
+              end: Alignment.centerRight,
+              colors: gapLeft ? [clear, dark] : [dark, clear],
+            ),
+          ),
+        ),
+      ),
     );
   }
 
