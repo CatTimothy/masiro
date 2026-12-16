@@ -885,12 +885,12 @@ class _ReaderScreenState extends State<ReaderScreen>
             ),
           ),
         if (_chapterSwitchText != null)
-          Positioned(
-            left: 0,
-            right: 0,
-            top: MediaQuery.paddingOf(context).top + 12,
-            child: IgnorePointer(
-              child: Center(
+          Builder(
+            builder: (context) {
+              final horizontal =
+                  state.readerSettings.direction.isHorizontal;
+              final next = _chapterSwitchText == '进入下一章';
+              final Widget pill = IgnorePointer(
                 child: Material(
                   color: Colors.black.withValues(alpha: 0.72),
                   borderRadius: BorderRadius.circular(20),
@@ -919,8 +919,26 @@ class _ReaderScreenState extends State<ReaderScreen>
                     ),
                   ),
                 ),
-              ),
-            ),
+              );
+              if (horizontal) {
+                return Positioned(
+                  top: 0,
+                  bottom: 0,
+                  left: next ? null : 12,
+                  right: next ? 12 : null,
+                  child: Center(child: pill),
+                );
+              }
+              return Positioned(
+                left: 0,
+                right: 0,
+                top: next ? null : MediaQuery.paddingOf(context).top + 12,
+                bottom: next
+                    ? MediaQuery.paddingOf(context).bottom + 24
+                    : null,
+                child: Center(child: pill),
+              );
+            },
           ),
         BottomBar(
           isVisible: isHudVisible,
@@ -1097,7 +1115,9 @@ Color _actionsItemForegroundColorFor(BuildContext context, ReaderPaper paper) {
     int? prevChapterId,
     int? nextChapterId,
   ) {
-    if (!state.readerSettings.autoNextChapter) {
+    // 用最新偏好：从「更多→设置→阅读设置」改完开关后，阅读页 block 状态还是旧的，
+    // 之前必须重启 App 才生效。
+    if (!PreferencesRepository().autoNextChapter) {
       return;
     }
     final now = DateTime.now();
