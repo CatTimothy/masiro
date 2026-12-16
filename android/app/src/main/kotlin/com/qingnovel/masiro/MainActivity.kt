@@ -2,12 +2,16 @@ package com.qingnovel.masiro
 
 import android.app.Activity
 import android.Manifest
+import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.content.pm.ShortcutInfo
 import android.content.pm.ShortcutManager
 import android.graphics.drawable.Icon
+import android.net.Uri
 import android.os.Build
+import android.os.PowerManager
+import android.provider.Settings
 import android.util.Log
 import android.view.KeyEvent
 import io.flutter.embedding.android.FlutterActivity
@@ -31,6 +35,7 @@ class MainActivity : FlutterActivity() {
 
     private var pendingResult: MethodChannel.Result? = null
     private var pendingBytes: ByteArray? = null
+    private var pendingBatteryOptimizationPrompt = false
 
     override fun onCreate(savedInstanceState: android.os.Bundle?) {
         super.onCreate(savedInstanceState)
@@ -111,14 +116,6 @@ class MainActivity : FlutterActivity() {
     }
 
     private fun startDownloadForegroundService(text: String) {
-        // Android 13+ 的普通通知需要运行时权限；前台服务即使没授权也能跑，
-        // 但用户看不到进度通知，所以在真正触发下载时顺手申请。
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
-            checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) !=
-            PackageManager.PERMISSION_GRANTED
-        ) {
-            requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 4301)
-        }
         val intent = Intent(this, DownloadForegroundService::class.java).putExtra(
             DownloadForegroundService.EXTRA_TEXT,
             text,
@@ -127,6 +124,60 @@ class MainActivity : FlutterActivity() {
             startForegroundService(intent)
         } else {
             startService(intent)
+        }
+
+        // Android 13+ 的普通通知需要运行时权限；前台服务即使没授权也能跑，
+        // 但用户看不到进度通知，所以在真正触发下载时顺手申请。
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) !=
+            PackageManager.PERMISSION_GRANTED
+        ) {
+            // 等这个权限结果回来再弹电池优化，避免两个系统弹窗互相打断。
+            pendingBatteryOptimizationPrompt = true
+            requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 4301)
+        } else {
+            maybeRequestIgnoreBatteryOptimization()
+        }
+    }
+
+    override fun onRequestPermissionsResult(
+        requestCode: Int,
+        permissions: Array<out String>,
+        grantResults: IntArray,
+    ) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode == 4301 && pendingBatteryOptimizationPrompt) {
+            pendingBatteryOptimizationPrompt = false
+            maybeRequestIgnoreBatteryOptimization()
+        }
+    }
+
+    /** 第一次后台下载时，引导用户允许 App 忽略电池优化。 */
+    private fun maybeRequestIgnoreBatteryOptimization() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.M) {
+            return
+        }
+        val powerManager = getSystemService(PowerManager::class.java) ?: return
+        if (powerManager.isIgnoringBatteryOptimizations(packageName)) {
+            return
+        }
+        val prefs = getSharedPreferences("masiro_background", Context.MODE_PRIVATE)
+        if (prefs.getBoolean("battery_optimization_asked", false)) {
+            return
+        }
+        prefs.edit().putBoolean("battery_optimization_asked", true).apply()
+        try {
+            startActivity(
+                Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS).apply {
+                    data = Uri.parse("package:$packageName")
+                },
+            )
+        } catch (_: Exception) {
+            try {
+                startActivity(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS))
+            } catch (_: Exception) {
+                // 厂商系统没有对应设置页时忽略；不影响前台服务本身。
+            }
         }
     }
 
