@@ -1,0 +1,11 @@
+name: page_turn_animation
+description: Realistic 3D page turn and curl (vendored for masiro).
+version: 1.1.1
+publish_to: none
+environment:
+  sdk: '>=3.4.4 <4.0.0'
+  flutter: '>=3.27.0'
+dependencies:
+  flutter:
+    sdk: flutter
+  vector_math: '>=2.1.4 <3.0.0'
