@@ -3,52 +3,46 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:masiro/ui/screens/reader/corner_peel.dart';
 
 void main() {
-  group('CornerFoldGeometry', () {
+  group('CornerCurlGeometry', () {
     test('no fold when pointer equals anchor', () {
-      final geometry = CornerFoldGeometry(
+      final geometry = CornerCurlGeometry(
         slotSize: const Size(200, 300),
         anchor: const Offset(200, 300),
         pointer: const Offset(200, 300),
+        curlProgress: 0.5,
+        paperColor: const Color(0xFFF2E6CD),
+        opacity: 1,
       );
       expect(geometry.hasFold, isFalse);
     });
 
-    test('reflection maps the lifted corner to the fold target', () {
-      final geometry = CornerFoldGeometry(
+    test('keeps the pointer side flat and builds a 3D corner mesh', () {
+      final geometry = CornerCurlGeometry(
         slotSize: const Size(200, 300),
         anchor: const Offset(200, 300),
         pointer: Offset.zero,
+        curlProgress: 0.5,
+        paperColor: const Color(0xFFF2E6CD),
+        opacity: 1,
       );
-      final reflected = MatrixUtils.transformPoint(
-        geometry.reflectionMatrix,
-        const Offset(200, 300),
-      );
-      expect(reflected.dx, closeTo(0, 0.001));
-      expect(reflected.dy, closeTo(0, 0.001));
-      expect(geometry.foldedPolygon.contains(const Offset(165, 245)), isTrue);
-      expect(geometry.unfoldedRegion.contains(const Offset(10, 10)), isTrue);
+      expect(geometry.hasFold, isTrue);
+      expect(geometry.flatRegion.contains(const Offset(10, 10)), isTrue);
+      expect(geometry.flatRegion.contains(const Offset(190, 290)), isFalse);
+      expect(geometry.meshPositions, isNotEmpty);
+      expect(geometry.meshPositions.length % 3, 0);
+      expect(geometry.meshColors.length, geometry.meshPositions.length);
     });
 
-    test('pushes the fold past the page at full progress', () {
-      final geometry = CornerFoldGeometry(
-        slotSize: const Size(200, 300),
-        anchor: const Offset(200, 300),
-        pointer: const Offset(-200, -300),
-      );
-      final reflected = MatrixUtils.transformPoint(
-        geometry.reflectionMatrix,
-        const Offset(200, 300),
-      );
-      expect(reflected.dx, closeTo(-200, 0.001));
-      expect(reflected.dy, closeTo(-300, 0.001));
-    });
   });
 
-  testWidgets('overlay paints during a drag without exceptions', (tester) async {
+  testWidgets('overlay paints a 3D mesh during a drag without exceptions',
+      (tester) async {
     final controller = PageController();
-    final pointer = ValueNotifier<Offset?>(Offset.zero);
+    final pointerDown = ValueNotifier<Offset?>(Offset.zero);
+    final pointerPosition = ValueNotifier<Offset?>(Offset.zero);
     addTearDown(controller.dispose);
-    addTearDown(pointer.dispose);
+    addTearDown(pointerDown.dispose);
+    addTearDown(pointerPosition.dispose);
 
     await tester.pumpWidget(
       MaterialApp(
@@ -79,7 +73,8 @@ void main() {
                     rtl: false,
                     size: const Size(400, 600),
                     paperColor: const Color(0xFFF2E6CD),
-                    pointerDown: pointer,
+                    pointerDown: pointerDown,
+                    pointerPosition: pointerPosition,
                   ),
                 ],
               ),
@@ -100,7 +95,7 @@ void main() {
       find.byWidgetPredicate(
         (widget) =>
             widget is CustomPaint &&
-            widget.painter is CornerFoldShadowPainter,
+            widget.painter is CornerCurlMeshPainter,
       ),
       findsOneWidget,
     );

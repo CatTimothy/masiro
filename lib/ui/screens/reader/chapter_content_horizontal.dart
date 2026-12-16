@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/physics.dart';
 import 'package:go_router/go_router.dart';
 
 import 'package:logger/logger.dart';
@@ -100,6 +101,7 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal>
 
   late final ChapterBoundaryPull _pull;
   late final ChapterBoundaryPullPhysics _boundaryPhysics;
+  late final ChapterBoundaryPullPhysics _peelPhysics;
 
   /// 重排（换字号/旋转屏幕）前记录的锚点：取原页面中间的内容，
   /// 重排后仍落在包含它的那一页，避免整页内容往后跳。
@@ -120,6 +122,10 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal>
 
   /// 最近一次手指落点，供仿真翻页判断从上方角还是下方角掀起。
   final ValueNotifier<Offset?> _lastPointerDown = ValueNotifier<Offset?>(null);
+
+  /// 当前手指位置，仿真翻页用拖动方向决定折线角度。
+  final ValueNotifier<Offset?> _lastPointerPosition =
+      ValueNotifier<Offset?>(null);
   DateTime? _lastBoundaryAt;
 
   int get _fontSize => readerFontSizeNotifier.value ?? widget.fontSize;
@@ -137,6 +143,12 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal>
       _isPeelMode ? Curves.easeInOutCubic : Curves.easeOut;
 
   void _onFontFamilyChanged() {
+    if (mounted) {
+      setState(() {});
+    }
+  }
+
+  void _onPageTurnChanged() {
     if (mounted) {
       setState(() {});
     }
@@ -184,8 +196,22 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal>
       parent: const ClampingScrollPhysics(),
       pull: _pull,
     );
+    // 仿真翻页单独用更软的回弹、更高的拖动阈值和更低的甩动速度：
+    // 松手后收页更慢，快速轻扫不会一下就翻过去。
+    _peelPhysics = ChapterBoundaryPullPhysics(
+      parent: const ClampingScrollPhysics(),
+      pull: _pull,
+      springOverride: const SpringDescription(
+        mass: 1,
+        stiffness: 60,
+        damping: 16,
+      ),
+      maxFlingVelocityLimit: 2600,
+      dragThreshold: 30,
+    );
     readerFontSizeNotifier.addListener(_onFontSizeNotifier);
     readerFontFamilyNotifier.addListener(_onFontFamilyChanged);
+    readerPageTurnNotifier.addListener(_onPageTurnChanged);
   }
 
   @override
@@ -217,6 +243,8 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal>
     _controller?.removeListener(_updateTurnEdge);
     _controller?.dispose();
     _lastPointerDown.dispose();
+    _lastPointerPosition.dispose();
+    readerPageTurnNotifier.removeListener(_onPageTurnChanged);
     _pull.dispose();
     super.dispose();
   }
@@ -670,7 +698,7 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal>
           clipBehavior: Clip.none,
           controller: controller,
           reverse: rtl,
-          physics: _boundaryPhysics,
+          physics: _isPeelMode ? _peelPhysics : _boundaryPhysics,
           itemCount: _itemCount,
           onPageChanged: _onPageChanged,
           itemBuilder: (context, index) {
@@ -697,6 +725,16 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal>
           behavior: HitTestBehavior.translucent,
           onPointerDown: (event) {
             _lastPointerDown.value = event.localPosition;
+            _lastPointerPosition.value = event.localPosition;
+          },
+          onPointerMove: (event) {
+            _lastPointerPosition.value = event.localPosition;
+          },
+          onPointerUp: (_) {
+            _lastPointerPosition.value = null;
+          },
+          onPointerCancel: (_) {
+            _lastPointerPosition.value = null;
           },
           child: pageView,
         );
@@ -748,11 +786,8 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal>
                           rtl: rtl,
                           size: size,
                           paperColor: ReaderPaper.load().surfaceColor(context),
-                          flapBackground: ReaderBackground(
-                            paper: ReaderPaper.load(),
-                            fill: false,
-                          ),
                           pointerDown: _lastPointerDown,
+                          pointerPosition: _lastPointerPosition,
                           pageBuilder: (index) => _buildOpaquePage(
                             index,
                             style,

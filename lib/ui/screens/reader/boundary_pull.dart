@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/physics.dart';
 
 /// 章节边界拉动所处的阶段。
 enum BoundaryPullPhase {
@@ -268,13 +269,34 @@ class ChapterBoundaryPull extends ChangeNotifier {
 /// 放在物理链最外层：边界处的向外拖动全部吃掉（不再让 PageView/ScrollView
 /// 真的越界或反向滚动），普通区域和向内拖动原样交给底层物理。
 class ChapterBoundaryPullPhysics extends ScrollPhysics {
-  const ChapterBoundaryPullPhysics({super.parent, required this.pull});
+  const ChapterBoundaryPullPhysics({
+    super.parent,
+    required this.pull,
+    this.springOverride,
+    this.maxFlingVelocityLimit,
+    this.dragThreshold,
+  });
 
   final ChapterBoundaryPull pull;
 
+  /// 仿真翻页用的软回弹；为空则沿用父级。
+  final SpringDescription? springOverride;
+
+  /// 仿真翻页时限制甩动速度，避免轻扫一下就直接翻过去。
+  final double? maxFlingVelocityLimit;
+
+  /// 仿真翻页时先移动这么多才判定为翻页拖动。
+  final double? dragThreshold;
+
   @override
   ChapterBoundaryPullPhysics applyTo(ScrollPhysics? ancestor) {
-    return ChapterBoundaryPullPhysics(parent: buildParent(ancestor), pull: pull);
+    return ChapterBoundaryPullPhysics(
+      parent: buildParent(ancestor),
+      pull: pull,
+      springOverride: springOverride,
+      maxFlingVelocityLimit: maxFlingVelocityLimit,
+      dragThreshold: dragThreshold,
+    );
   }
 
   @override
@@ -284,6 +306,17 @@ class ChapterBoundaryPullPhysics extends ScrollPhysics {
 
   @override
   bool shouldAcceptUserOffset(ScrollMetrics position) => true;
+
+  @override
+  SpringDescription get spring => springOverride ?? super.spring;
+
+  @override
+  double get maxFlingVelocity =>
+      maxFlingVelocityLimit ?? super.maxFlingVelocity;
+
+  @override
+  double? get dragStartDistanceMotionThreshold =>
+      dragThreshold ?? super.dragStartDistanceMotionThreshold;
 }
 
 /// 边界让位时显示的提示，放在页面让出来的空隙里，不压正文。

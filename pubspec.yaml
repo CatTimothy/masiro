@@ -60,8 +60,6 @@ dependencies:
   url_launcher: 6.3.2
   encrypt: ^5.0.3
   crypto: ^3.0.3
-  page_turn_animation:
-    path: third_party/page_turn_animation
 
 
 dev_dependencies:
