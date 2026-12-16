@@ -159,7 +159,7 @@ class _DownloadChapterSheetState extends State<DownloadChapterSheet> {
                           value: _selected.contains(chapter.id),
                           onChanged: (value) {
                             setState(() {
-                              if (value == true) {
+                              if (value ?? false) {
                                 _selected.add(chapter.id);
                               } else {
                                 _selected.remove(chapter.id);

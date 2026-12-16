@@ -317,7 +317,7 @@ class _DownloadManagerScreenState extends State<DownloadManagerScreen> {
         ],
       ),
     );
-    if (confirmed == true) {
+    if (confirmed ?? false) {
       await _manager.deleteTask(task.novelId);
     }
   }
