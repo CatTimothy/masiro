@@ -32,6 +32,7 @@ import 'package:masiro/misc/share.dart';
 import 'package:masiro/misc/toast.dart';
 import 'package:masiro/misc/volume_keys.dart';
 import 'package:masiro/ui/screens/reader/bottom_bar.dart';
+import 'package:masiro/ui/screens/reader/boundary_pull.dart';
 import 'package:masiro/ui/screens/reader/chapter_actions_button.dart';
 import 'package:masiro/ui/screens/reader/chapter_content_horizontal.dart';
 import 'package:masiro/ui/screens/reader/chapter_content_scroll.dart';
@@ -61,7 +62,7 @@ class ReaderScreen extends StatefulWidget {
 }
 
 class _ReaderScreenState extends State<ReaderScreen>
-    with WidgetsBindingObserver {
+    with WidgetsBindingObserver, TickerProviderStateMixin {
   int? _lastReadChapterIdForPopResult;
 
   /// 旋转过程中的纸张遮罩：系统旋转动画期间会短暂露出窗口底色，
@@ -131,12 +132,13 @@ class _ReaderScreenState extends State<ReaderScreen>
   /// 阅读页纸张（背景色/背景图），来自本地设置。
   ReaderPaper _paper = ReaderPaper.load();
 
-  /// 切章过渡提示（“进入下一章/上一章”+加载圈）；切完清空。
-  String? _chapterSwitchText;
-  double _vPull = 0;
-  bool _vPullNext = false;
-  bool _vPullActive = false;
-  int? _chapterSwitchFrom;
+  /// 上下模式的边界拉动（上下共用一套阻尼/回弹/切章逻辑）。
+  late final ChapterBoundaryPull _vPull;
+  late final ChapterBoundaryPullPhysics _vPullPhysics;
+
+  /// 最近一次 buildLoadedScreen 的 context（位于 BlocProvider 内），
+  /// 音量键/边界回调用它取 bloc 和本地化文案。
+  BuildContext? _blocContext;
 
   bool _paperPrecached = false;
 
@@ -415,6 +417,15 @@ class _ReaderScreenState extends State<ReaderScreen>
   @override
   void initState() {
     super.initState();
+    _vPull = ChapterBoundaryPull(
+      vsync: this,
+      onCommitted: _handleVerticalBoundary,
+      onInvalid: _handleVerticalBoundary,
+    );
+    _vPullPhysics = ChapterBoundaryPullPhysics(
+      parent: const ClampingScrollPhysics(),
+      pull: _vPull,
+    );
     HardwareKeyboard.instance.addHandler(_onHardwareKey);
     WidgetsBinding.instance.addObserver(this);
     // 纸张设置（模糊/灰度等）一改就重绘，不必等翻页
@@ -473,6 +484,7 @@ class _ReaderScreenState extends State<ReaderScreen>
     _rotateTimer?.cancel();
     readerPaperRevision.removeListener(_onPaperChanged);
     readerFontFamilyNotifier.removeListener(_onReaderFontChanged);
+    _vPull.dispose();
     super.dispose();
   }
 
@@ -703,6 +715,9 @@ class _ReaderScreenState extends State<ReaderScreen>
     BuildContext context,
     ReaderScreenErrorState state,
   ) {
+    // 失败后正文被错误页替换：把上下模式的让位/切章状态清掉，
+    // 否则重试回到同一章时滚动会被一直冻住。
+    _vPull.reset(notify: false);
     final bloc = context.read<ReaderScreenBloc>();
     return EasyRefresh(
       header: classicHeader(context),
@@ -728,6 +743,7 @@ class _ReaderScreenState extends State<ReaderScreen>
   ) {
     final bloc = context.read<ReaderScreenBloc>();
     _blocRef = bloc;
+    _blocContext = context;
     final mq = MediaQuery.of(context);
     if (showDebugTools && _loggedOrientation != mq.orientation) {
       _loggedOrientation = mq.orientation;
@@ -747,19 +763,6 @@ class _ReaderScreenState extends State<ReaderScreen>
     }
     final chapterDetail = state.chapterDetail;
     final isHudVisible = state.isHudVisible;
-    // 新章已加载：清掉切章提示
-    if (_chapterSwitchText != null &&
-        _chapterSwitchFrom != null &&
-        _chapterSwitchFrom != chapterDetail.chapterId) {
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) {
-          setState(() {
-            _chapterSwitchText = null;
-            _chapterSwitchFrom = null;
-          });
-        }
-      });
-    }
     _applyVolumeKeys(state.readerSettings.volumeKeysPageTurn);
     final volumes = chapterDetail.volumes;
     final chapterId = chapterDetail.chapterId;
@@ -886,64 +889,6 @@ class _ReaderScreenState extends State<ReaderScreen>
                     ?.seekToRatio(value);
               },
             ),
-          ),
-        if (_chapterSwitchText != null)
-          Builder(
-            builder: (context) {
-              final horizontal =
-                  state.readerSettings.direction.isHorizontal;
-              final next = _chapterSwitchText == '进入下一章';
-              final Widget pill = IgnorePointer(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(
-                      horizontal
-                          ? (next
-                              ? Icons.arrow_back_rounded
-                              : Icons.arrow_forward_rounded)
-                          : (next
-                              ? Icons.arrow_upward_rounded
-                              : Icons.arrow_downward_rounded),
-                      size: 28,
-                      color: Theme.of(context).colorScheme.onSurface,
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      _chapterSwitchText!,
-                      style: Theme.of(context).textTheme.titleMedium,
-                    ),
-                    Text(
-                      '松手后进入',
-                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                            color: Theme.of(context)
-                                .colorScheme
-                                .onSurface
-                                .withValues(alpha: 0.6),
-                          ),
-                    ),
-                  ],
-                ),
-              );
-              if (horizontal) {
-                return Positioned(
-                  top: 0,
-                  bottom: 0,
-                  left: next ? null : 12,
-                  right: next ? 12 : null,
-                  child: Center(child: pill),
-                );
-              }
-              return Positioned(
-                left: 0,
-                right: 0,
-                top: next ? null : MediaQuery.paddingOf(context).top + 12,
-                bottom: next
-                    ? MediaQuery.paddingOf(context).bottom + 24
-                    : null,
-                child: Center(child: pill),
-              );
-            },
           ),
         BottomBar(
           isVisible: isHudVisible,
@@ -1112,41 +1057,52 @@ Color _actionsItemForegroundColorFor(BuildContext context, ReaderPaper paper) {
     return bottomInset + bars + 14;
   }
 
-  Widget _verticalPullHint(BuildContext context, bool ready, bool next) {
-    final theme = Theme.of(context);
-    return IgnorePointer(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(
-            next
-                ? (ready ? Icons.arrow_upward_rounded : Icons.arrow_upward_rounded)
-                : (ready
-                    ? Icons.arrow_downward_rounded
-                    : Icons.arrow_downward_rounded),
-            size: 28,
-            color: theme.colorScheme.onSurface,
-          ),
-          const SizedBox(height: 4),
-          Text(
-            ready
-                ? (next ? '松开进入下一章' : '松开进入上一章')
-                : (next ? '上拉进入下一章' : '下拉进入上一章'),
-            style: theme.textTheme.titleMedium,
-          ),
-          Text(
-            next ? '下拉维持在本章' : '上拉维持在本章',
-            style: theme.textTheme.bodySmall?.copyWith(
-              color: theme.colorScheme.onSurface.withValues(alpha: 0.6),
-            ),
-          ),
-        ],
-      ),
+  /// 上下模式是否真的能切到相邻章（没有相邻章或关闭自动翻章时不触发）。
+  bool _canSwitchVertical(bool next) {
+    if (!PreferencesRepository().autoNextChapter) {
+      return false;
+    }
+    final state = _blocRef?.state;
+    if (state is! ReaderScreenLoadedState) {
+      return false;
+    }
+    final chapterId = state.chapterDetail.chapterId;
+    final volumes = state.chapterDetail.volumes;
+    return (next
+            ? getNextChapter(volumes, chapterId)
+            : getPreviousChapter(volumes, chapterId)) !=
+        null;
+  }
+
+  /// 上下模式边界拉动/点击触发：用最近一次构建的 bloc context 切章。
+  void _handleVerticalBoundary(bool next) {
+    final ctx = _blocContext;
+    final state = _blocRef?.state;
+    if (ctx == null ||
+        !ctx.mounted ||
+        !mounted ||
+        state is! ReaderScreenLoadedState) {
+      _vPull.reset();
+      return;
+    }
+    final chapterId = state.chapterDetail.chapterId;
+    final volumes = state.chapterDetail.volumes;
+    final accepted = _onBoundary(
+      ctx,
+      state,
+      next,
+      getPreviousChapter(volumes, chapterId)?.id,
+      getNextChapter(volumes, chapterId)?.id,
     );
+    if (!accepted) {
+      _vPull.reset();
+    }
   }
 
   /// 读到章节末尾/开头继续翻页时，按设置切到下一章/上一章。
-  void _onBoundary(
+  ///
+  /// 返回是否真的发出了切章请求；调用方据此在失败时恢复拉动状态。
+  bool _onBoundary(
     BuildContext context,
     ReaderScreenLoadedState state,
     bool next,
@@ -1156,19 +1112,19 @@ Color _actionsItemForegroundColorFor(BuildContext context, ReaderPaper paper) {
     // 用最新偏好：从「更多→设置→阅读设置」改完开关后，阅读页 block 状态还是旧的，
     // 之前必须重启 App 才生效。
     if (!PreferencesRepository().autoNextChapter) {
-      return;
+      return false;
     }
     final now = DateTime.now();
     if (_lastBoundaryAt != null &&
         now.difference(_lastBoundaryAt!).inMilliseconds < 1000) {
-      return;
+      return false;
     }
     final targetId = next ? nextChapterId : prevChapterId;
     if (targetId == null) {
       final localizations = context.localizations();
       (next ? localizations.noNextChapter : localizations.noPreviousChapter)
           .toast();
-      return;
+      return false;
     }
     getIt<Logger>().i(
       'reader boundary: chapter=${state.chapterDetail.chapterId} -> '
@@ -1177,12 +1133,6 @@ Color _actionsItemForegroundColorFor(BuildContext context, ReaderPaper paper) {
     );
     _lastBoundaryAt = now;
     _lastReadChapterIdForPopResult = targetId;
-    if (mounted) {
-      setState(() {
-        _chapterSwitchText = next ? '进入下一章' : '进入上一章';
-        _chapterSwitchFrom = state.chapterDetail.chapterId;
-      });
-    }
     // 往后翻从新章开头开始，往前翻直接落到上一章末尾。
     context.read<ReaderScreenBloc>().add(
           ReaderScreenChapterNavigated(
@@ -1191,6 +1141,7 @@ Color _actionsItemForegroundColorFor(BuildContext context, ReaderPaper paper) {
             startAtEnd: !next,
           ),
         );
+    return true;
   }
 
   /// 正文 widget 缓存：键盘 insets 每帧变化时父级会重建，
@@ -1279,12 +1230,14 @@ Color _actionsItemForegroundColorFor(BuildContext context, ReaderPaper paper) {
       _lastPositionChapterId = chapterId;
       _lastPosition = null;
       _modePositions.clear();
+      _vPull.reset(notify: false);
     }
     var position = _lastPosition ?? state.position;
     var centerOnPosition = false;
     final directionName = state.readerSettings.direction.name;
     final previousDirection = _lastDirectionName;
     if (previousDirection != null && previousDirection != directionName) {
+      _vPull.reset(notify: false);
       _restoreToken++;
       // 同一位置来回切模式时，直接回到「上次离开该模式时」的位置，
       // 不要用另一个模式的中间位置再算一遍（会越切越偏）。
@@ -1374,6 +1327,7 @@ Color _actionsItemForegroundColorFor(BuildContext context, ReaderPaper paper) {
       position: position,
       restoreToken: _restoreToken,
       showOriginalBlank: state.readerSettings.showOriginalBlank,
+      physics: _vPullPhysics,
       onPositionChange: (value) {
         _lastPosition = value;
         bloc.add(ReaderScreenPositionChanged(position: value));
@@ -1432,6 +1386,12 @@ Color _actionsItemForegroundColorFor(BuildContext context, ReaderPaper paper) {
         },
         // 中间区域永远切换顶/底栏；左右两侧由翻页组件自己处理
         onCenterTap: () => _toggleHud(context),
+        canSwitchChapter: (next) {
+          if (!PreferencesRepository().autoNextChapter) {
+            return false;
+          }
+          return (next ? nextChapterId : prevChapterId) != null;
+        },
         onBoundary: (next) => _onBoundary(
           context,
           state,
@@ -1443,71 +1403,53 @@ Color _actionsItemForegroundColorFor(BuildContext context, ReaderPaper paper) {
     } else {
       content = NotificationListener<ScrollNotification>(
         onNotification: (notification) {
-          if (notification is OverscrollNotification) {
-            final metrics = notification.metrics;
-            final atTop = metrics.pixels <= metrics.minScrollExtent + 0.5;
-            final atBottom = metrics.pixels >= metrics.maxScrollExtent - 0.5;
-            final raw = notification.overscroll;
-            if ((raw < 0 && atTop) || (raw > 0 && atBottom)) {
-              final next = raw > 0;
-              if (!_vPullActive) {
-                _vPullActive = true;
-                _vPullNext = next;
-                _vPull = 0;
-              } else if (_vPullNext != next) {
-                _vPullActive = false;
-                _vPull = 0;
-              }
-              if (_vPullActive) {
-                final sameDir = (raw > 0) == _vPullNext;
-                _vPull = (sameDir ? _vPull + raw.abs() : _vPull - raw.abs())
-                    .clamp(0.0, 200.0);
-                if (_vPull <= 0) {
-                  _vPullActive = false;
-                }
-                if (mounted) {
-                  setState(() {});
-                }
-              }
-            }
+          if (notification is ScrollStartNotification &&
+              notification.dragDetails != null &&
+              showDebugTools) {
+            getIt<Logger>().i('reader-gesture: vertical drag start');
           }
-          if (notification is ScrollEndNotification && _vPullActive) {
-            final go = _vPull >= 80;
-            final next = _vPullNext;
-            setState(() {
-              _vPullActive = false;
-              _vPull = 0;
-            });
-            if (go) {
-              _onBoundary(
-                context,
-                state,
-                next,
-                prevChapterId,
-                nextChapterId,
-              );
-            }
+          if (notification is ScrollEndNotification) {
+            _vPull.endDrag(canSwitch: _canSwitchVertical(_vPull.next));
           }
           return false;
         },
-        child: Stack(
-          fit: StackFit.expand,
-          children: [
-            Transform.translate(
-              offset: Offset(0, _vPullActive ? (_vPullNext ? -_vPull : _vPull) : 0),
-              child: scrollReader,
-            ),
-            if (_vPullActive)
-              Positioned(
-                left: 0,
-                right: 0,
-                top: _vPullNext ? null : 16,
-                bottom: _vPullNext ? 24 : null,
-                child: Center(
-                  child: _verticalPullHint(context, _vPull >= 80, _vPullNext),
+        child: AnimatedBuilder(
+          animation: _vPull,
+          child: scrollReader,
+          builder: (context, child) {
+            final pull = _vPull;
+            final travel = pull.travel;
+            final translateY = pull.next ? -travel : travel;
+            return Stack(
+              fit: StackFit.expand,
+              children: [
+                Transform.translate(
+                  offset: Offset(0, translateY),
+                  child: child,
                 ),
-              ),
-          ],
+                if (pull.visible && travel > 0.5)
+                  Positioned(
+                    left: 0,
+                    right: 0,
+                    top: pull.next ? null : 0,
+                    bottom: pull.next ? 0 : null,
+                    height: travel,
+                    child: Center(
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: ChapterBoundaryHint(
+                          horizontal: false,
+                          next: pull.next,
+                          rtl: false,
+                          phase: pull.phase,
+                          ready: pull.ready,
+                        ),
+                      ),
+                    ),
+                  ),
+              ],
+            );
+          },
         ),
       );
     }
@@ -2242,6 +2184,9 @@ class _ReaderSettingsPanelState extends State<_ReaderSettingsPanel> {
                   perNovel: perNovel,
                 ),
               );
+              // 切方向后马上关掉设置面板：否则模态遮罩还盖在阅读区上，
+              // 用户会以为“切完方向后翻页失灵”，必须退出重进。
+              Navigator.of(context).maybePop();
             },
             onAutoNextChapterChanged: (enabled) {
               bloc.add(ReaderScreenAutoNextChapterChanged(enabled: enabled));

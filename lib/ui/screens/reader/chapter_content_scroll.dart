@@ -30,6 +30,9 @@ class ChapterContentScroll extends StatefulWidget {
   /// 是否显示原文段落之间的空行（阅读设置，默认隐藏）。
   final bool showOriginalBlank;
 
+  /// 边界拉动用的滚动物理（由阅读页传入）。
+  final ScrollPhysics? physics;
+
   const ChapterContentScroll({
     super.key,
     required this.content,
@@ -40,6 +43,7 @@ class ChapterContentScroll extends StatefulWidget {
     required this.fontSize,
     this.restoreToken = 0,
     this.showOriginalBlank = false,
+    this.physics,
   });
 
   @override
@@ -767,6 +771,7 @@ class ChapterContentScrollState extends State<ChapterContentScroll> {
         child: ListView.builder(
         key: _listKey,
         controller: listController,
+        physics: widget.physics,
         padding: EdgeInsets.only(
           top: padding?.top ?? 0,
           bottom: padding?.bottom ?? 0,
@@ -790,6 +795,7 @@ class ChapterContentScrollState extends State<ChapterContentScroll> {
         initialAlignment: initialAlignment,
         itemScrollController: itemScrollController,
         itemPositionsListener: itemPositionsListener,
+        physics: widget.physics,
         padding: EdgeInsets.only(
           top: padding?.top ?? 0,
           bottom: padding?.bottom ?? 0,

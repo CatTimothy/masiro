@@ -13,6 +13,7 @@ import 'package:masiro/misc/reader_font.dart';
 import 'package:masiro/misc/reader_paper.dart';
 import 'package:masiro/misc/render.dart';
 import 'package:masiro/misc/router.dart';
+import 'package:masiro/ui/screens/reader/boundary_pull.dart';
 import 'package:masiro/ui/screens/reader/chapter_paginator.dart';
 import 'package:masiro/ui/screens/reader/page_edge_shadow.dart';
 import 'package:masiro/ui/screens/reader/ruby_text.dart';
@@ -27,6 +28,9 @@ class ChapterContentHorizontal extends StatefulWidget {
   final ValueChanged<ReadPosition> onPositionChange;
   final ValueChanged<bool> onBoundary;
   final void Function(int current, int total)? onPageChanged;
+
+  /// 当前是否真的能切到上一章/下一章（没有相邻章或关闭自动翻章时为 false）。
+  final bool Function(bool next)? canSwitchChapter;
 
   /// 进入本章时直接落到最后一页。
   final bool openAtEnd;
@@ -65,6 +69,7 @@ class ChapterContentHorizontal extends StatefulWidget {
     required this.onPositionChange,
     required this.onBoundary,
     this.onPageChanged,
+    this.canSwitchChapter,
     this.onCenterTap,
     this.pageTurn = ReaderPageTurn.none,
     this.pageTopBar,
@@ -81,7 +86,8 @@ class ChapterContentHorizontal extends StatefulWidget {
       ChapterContentHorizontalState();
 }
 
-class ChapterContentHorizontalState extends State<ChapterContentHorizontal> {
+class ChapterContentHorizontalState extends State<ChapterContentHorizontal>
+    with TickerProviderStateMixin {
   PageController? _controller;
   List<ReaderPage> _pages = const [];
   Size? _lastSize;
@@ -90,6 +96,9 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal> {
   EdgeInsets? _lastPadding;
   int _currentPage = 0;
   bool _switching = false;
+
+  late final ChapterBoundaryPull _pull;
+  late final ChapterBoundaryPullPhysics _boundaryPhysics;
 
   /// 重排（换字号/旋转屏幕）前记录的锚点：取原页面中间的内容，
   /// 重排后仍落在包含它的那一页，避免整页内容往后跳。
@@ -127,6 +136,7 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal> {
     final keep = _pages.isNotEmpty && _currentPage < _pages.length
         ? _firstOfPage(_pages[_currentPage])
         : _pendingAnchor;
+    _pull.reset();
     setState(() {
       _pendingAnchor = keep;
       _pageCenterAnchor = null;
@@ -144,6 +154,20 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal> {
   @override
   void initState() {
     super.initState();
+    _pull = ChapterBoundaryPull(
+      vsync: this,
+      onCommitted: (next) {
+        if (!_handleBoundary(next)) {
+          // 被节流/已在切章中：别让页面一直停在“已让位”状态。
+          _pull.reset();
+        }
+      },
+      onInvalid: (next) => _handleBoundary(next),
+    );
+    _boundaryPhysics = ChapterBoundaryPullPhysics(
+      parent: const ClampingScrollPhysics(),
+      pull: _pull,
+    );
     readerFontSizeNotifier.addListener(_onFontSizeNotifier);
     readerFontFamilyNotifier.addListener(_onFontFamilyChanged);
   }
@@ -164,6 +188,7 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal> {
       _lastFontSize = 0;
       _currentPage = 0;
       _switching = false;
+      _pull.reset(notify: false);
       _pendingAnchor = null;
       _stableAnchor = null;
     }
@@ -175,6 +200,7 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal> {
     readerFontFamilyNotifier.removeListener(_onFontFamilyChanged);
     _controller?.removeListener(_updateTurnEdge);
     _controller?.dispose();
+    _pull.dispose();
     super.dispose();
   }
 
@@ -397,14 +423,16 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal> {
     widget.onPageChanged?.call(index, _pages.length);
   }
 
-  void _handleBoundary(bool next) {
+  bool _canSwitch(bool next) => widget.canSwitchChapter?.call(next) ?? true;
+
+  bool _handleBoundary(bool next) {
     if (_switching) {
-      return;
+      return false;
     }
     final now = DateTime.now();
     if (_lastBoundaryAt != null &&
         now.difference(_lastBoundaryAt!).inMilliseconds < 800) {
-      return;
+      return false;
     }
     _lastBoundaryAt = now;
     _switching = true;
@@ -413,6 +441,7 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _switching = false;
     });
+    return true;
   }
 
   /// 音量键翻页：与点按左右区域的行为一致。
@@ -429,7 +458,7 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal> {
           curve: Curves.easeOut,
         );
       } else {
-        _handleBoundary(true);
+        _pull.startTap(true, canSwitch: _canSwitch(true));
       }
     } else {
       if (page > 0.5) {
@@ -438,7 +467,7 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal> {
           curve: Curves.easeOut,
         );
       } else {
-        _handleBoundary(false);
+        _pull.startTap(false, canSwitch: _canSwitch(false));
       }
     }
   }
@@ -458,7 +487,7 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal> {
           curve: Curves.easeOut,
         );
       } else {
-        _handleBoundary(false);
+        _pull.startTap(false, canSwitch: _canSwitch(false));
       }
       return;
     }
@@ -470,21 +499,14 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal> {
           curve: Curves.easeOut,
         );
       } else {
-        _handleBoundary(true);
+        _pull.startTap(true, canSwitch: _canSwitch(true));
       }
       return;
     }
     widget.onCenterTap?.call();
   }
 
-  static const double _pullThreshold = 80;
-
   ReaderPageTurn? _loggedPageTurn;
-
-  /// 章节边界拉动（下拉刷新型）：累计越界距离与方向。
-  double _pullOverscroll = 0;
-  bool _pullNext = false;
-  bool _pullPending = false;
 
   double _lastWidth = 0;
   String _lastLayoutLog = '';
@@ -623,134 +645,118 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal> {
         _ensureController();
         final controller = _controller!;
 
+        final rtl = widget.direction.isRightToLeft;
+        final pageView = PageView.builder(
+          clipBehavior: Clip.none,
+          controller: controller,
+          reverse: rtl,
+          physics: _boundaryPhysics,
+          itemCount: _itemCount,
+          onPageChanged: _onPageChanged,
+          itemBuilder: (context, index) {
+            final page = _pages[index];
+            // 页面占满整屏（外层不再裁 SafeArea），安全区留白放在页面里
+            final body = Padding(
+              padding: paperPadding,
+              child: _buildPage(page, style, rubyInset),
+            );
+            // 顶/底栏属于页面本身：所有动画都随页面移动
+            final content = widget.pageTopBar == null &&
+                    widget.pageBottomBarBuilder == null
+                ? body
+                : Stack(
+                    fit: StackFit.expand,
+                    children: [
+                      body,
+                      if (widget.pageTopBar != null)
+                        Positioned(
+                          left: 0,
+                          right: 0,
+                          top: safe.top,
+                          child: widget.pageTopBar!,
+                        ),
+                      if (widget.pageBottomBarBuilder != null)
+                        Positioned(
+                          left: 0,
+                          right: 0,
+                          bottom: safe.bottom,
+                          child: widget.pageBottomBarBuilder!(
+                            index,
+                            _pages.length,
+                          ),
+                        ),
+                    ],
+                  );
+            return _TurnAnimatedPage(
+              controller: controller,
+              index: index,
+              width: size.width,
+              rtl: rtl,
+              pageTurn: widget.pageTurn,
+              safeInsets: safe,
+              child: content,
+            );
+          },
+        );
+
         return NotificationListener<ScrollNotification>(
-          // 用户真实拖动时解除锚点抑制；滑到首/末页继续拖动 → 切上一章/下一章
+          // 用户真实拖动时解除锚点抑制；拉到首/末页继续拉 → 让位提示/切章
           onNotification: (notification) {
             if (notification is ScrollStartNotification &&
                 notification.dragDetails != null) {
               _suppressStableAnchor = false;
-            }
-            if (notification is OverscrollNotification) {
-              // 带符号累计越界量：往回拉会减少进度，可随时取消
-              final raw = notification.overscroll;
-              if (raw != 0) {
-                if (!_pullPending) {
-                  if (raw.abs() < 0.5) {
-                    // ignore tiny jitter
-                  } else {
-                    _pullPending = true;
-                    _pullNext = raw > 0;
-                    _pullOverscroll = 0;
-                  }
-                }
-                if (_pullPending) {
-                  // raw>0 表示拖过末端（进入下一章），<0 表示拖过开头（上一章）
-                  final sameDir = (raw > 0) == _pullNext;
-                  _pullOverscroll = sameDir
-                      ? (_pullOverscroll + raw.abs()).clamp(0.0, 200.0)
-                      : (_pullOverscroll - raw.abs()).clamp(0.0, 200.0);
-                  if (_pullOverscroll <= 0) {
-                    _pullPending = false;
-                  }
-                  if (mounted) {
-                    setState(() {});
-                  }
-                }
+              if (showDebugTools) {
+                getIt<Logger>().i(
+                  'reader-gesture: horizontal drag start '
+                  'page=$_currentPage/${_pages.length}',
+                );
               }
             }
-            if (notification is ScrollEndNotification && _pullPending) {
-              final go = _pullOverscroll >= _pullThreshold;
-              final next = _pullNext;
-              setState(() {
-                _pullPending = false;
-                _pullOverscroll = 0;
-              });
-              if (go) {
-                _handleBoundary(next);
-              }
+            if (notification is ScrollEndNotification) {
+              _pull.endDrag(canSwitch: _canSwitch(_pull.next));
             }
             return false;
           },
           child: GestureDetector(
             behavior: HitTestBehavior.opaque,
             onTapUp: (details) => _handleTap(details.localPosition, size.width),
-            child: Stack(
-              fit: StackFit.expand,
-              children: [
-                Transform.translate(
-                  offset: Offset(
-                    _pullPending
-                        ? (_pullNext ? -_pullOverscroll : _pullOverscroll)
-                        : 0,
-                    0,
-                  ),
-                  child: PageView.builder(
-            clipBehavior: Clip.none,
-            controller: controller,
-            reverse: widget.direction.isRightToLeft,
-            itemCount: _itemCount,
-            onPageChanged: _onPageChanged,
-            itemBuilder: (context, index) {
-              final page = _pages[index];
-              // 页面占满整屏（外层不再裁 SafeArea），安全区留白放在页面里
-              final body = Padding(
-                padding: paperPadding,
-                child: _buildPage(page, style, rubyInset),
-              );
-              // 顶/底栏属于页面本身：所有动画都随页面移动
-              final content = widget.pageTopBar == null &&
-                      widget.pageBottomBarBuilder == null
-                  ? body
-                  : Stack(
-                      fit: StackFit.expand,
-                      children: [
-                        body,
-                        if (widget.pageTopBar != null)
-                          Positioned(
-                            left: 0,
-                            right: 0,
-                            top: safe.top,
-                            child: widget.pageTopBar!,
-                          ),
-                        if (widget.pageBottomBarBuilder != null)
-                          Positioned(
-                            left: 0,
-                            right: 0,
-                            bottom: safe.bottom,
-                            child: widget.pageBottomBarBuilder!(
-                              index,
-                              _pages.length,
+            child: AnimatedBuilder(
+              animation: _pull,
+              child: pageView,
+              builder: (context, child) {
+                final travel = _pull.travel;
+                final gapLeft = rtl ? _pull.next : !_pull.next;
+                final translateX = _pull.next == rtl ? travel : -travel;
+                return Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    Transform.translate(
+                      offset: Offset(translateX, 0),
+                      child: child,
+                    ),
+                    if (_pull.visible && travel > 0.5)
+                      Positioned(
+                        top: 0,
+                        bottom: 0,
+                        left: gapLeft ? 0 : null,
+                        right: gapLeft ? null : 0,
+                        width: travel,
+                        child: Center(
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: ChapterBoundaryHint(
+                              horizontal: true,
+                              next: _pull.next,
+                              rtl: rtl,
+                              phase: _pull.phase,
+                              ready: _pull.ready,
                             ),
                           ),
-                      ],
-                    );
-              return _TurnAnimatedPage(
-                controller: controller,
-                index: index,
-                width: size.width,
-                rtl: widget.direction.isRightToLeft,
-                pageTurn: widget.pageTurn,
-                safeInsets: safe,
-                child: content,
-              );
-            },
-            ),
-                ),
-                if (_pullPending)
-                  Positioned(
-                    left: _pullNext ? null : 12,
-                    right: _pullNext ? 12 : null,
-                    top: 0,
-                    bottom: 0,
-                    child: Center(
-                      child: _ChapterPullHint(
-                        progress: (_pullOverscroll / _pullThreshold)
-                            .clamp(0.0, 1.0),
-                        next: _pullNext,
+                        ),
                       ),
-                    ),
-                  ),
-              ],
+                  ],
+                );
+              },
             ),
           ),
         );
@@ -1015,57 +1021,5 @@ class _PageBgClipper extends CustomClipper<Rect> {
         oldClipper.bottom != bottom ||
         oldClipper.left != left ||
         oldClipper.right != right;
-  }
-}
-
-
-/// 章节边界拉动提示（仿收藏页下拉刷新：箭头 + 主文案 + 副文案）。
-class _ChapterPullHint extends StatelessWidget {
-  final double progress;
-  final bool next;
-
-  const _ChapterPullHint({required this.progress, required this.next});
-
-  @override
-  Widget build(BuildContext context) {
-    final ready = progress >= 1.0;
-    return IgnorePointer(
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(
-            next
-                ? (ready
-                    ? Icons.arrow_back_rounded
-                    : Icons.arrow_back_rounded)
-                : Icons.arrow_forward_rounded,
-            size: 28,
-            color: Theme.of(context).colorScheme.onSurface,
-          ),
-          const SizedBox(width: 12),
-          Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                ready
-                    ? (next ? '松开进入下一章' : '松开进入上一章')
-                    : (next ? '左拉进入下一章' : '右拉进入上一章'),
-                style: Theme.of(context).textTheme.titleMedium,
-              ),
-              Text(
-                next ? '右拉维持在本章' : '左拉维持在本章',
-                style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                      color: Theme.of(context)
-                          .colorScheme
-                          .onSurface
-                          .withValues(alpha: 0.6),
-                    ),
-              ),
-            ],
-          ),
-        ],
-      ),
-    );
   }
 }
