@@ -388,11 +388,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String get zhVariantTraditional => 'Convert all to Traditional';
 
   @override
-  String get novelBriefLinkInApp => 'Open brief links in app';
+  String get novelBriefLinkInApp => 'Open links in app';
 
   @override
   String get novelBriefLinkInAppHint =>
-      'When off, links in the brief open in the system browser';
+      'When off, links in the synopsis and reader open in the system browser';
 
   @override
   String get settingsHideR17 => 'Hide R17 works';

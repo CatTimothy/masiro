@@ -1,6 +1,8 @@
 import 'package:equatable/equatable.dart';
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:masiro/data/repository/model/chapter_detail.dart';
+import 'package:masiro/misc/web_link.dart';
 import 'package:masiro/misc/zh_conversion.dart';
 
 /// 纯空白文本元素（正文源码里的换行、缩进、空行）。
@@ -217,6 +219,8 @@ TextSpan chapterTextSpan(
   TextStyle style, {
   int? start,
   int? end,
+  Color? linkColor,
+  TapGestureRecognizer Function(String url)? linkRecognizer,
 }) {
   if (element is HeadingContent) {
     return TextSpan(
@@ -241,6 +245,19 @@ TextSpan chapterTextSpan(
   );
   final baseStyle = style;
   final runs = rubyRunsFor(element, start: from, end: to);
+  final links = linkRecognizer == null
+      ? const <({int start, int end, String url})>[]
+      : _webLinkRanges(text);
+  if (links.isNotEmpty && linkRecognizer != null) {
+    return _chapterTextSpanWithLinks(
+      text: text,
+      style: style,
+      runs: runs,
+      links: links,
+      linkColor: linkColor,
+      linkRecognizer: linkRecognizer,
+    );
+  }
   if (runs.isEmpty) {
     return TextSpan(text: text, style: baseStyle);
   }
@@ -264,6 +281,79 @@ TextSpan chapterTextSpan(
   }
   if (cursor < text.length) {
     children.add(TextSpan(text: text.substring(cursor), style: baseStyle));
+  }
+  return TextSpan(children: children);
+}
+
+List<({int start, int end, String url})> _webLinkRanges(String text) {
+  final ranges = <({int start, int end, String url})>[];
+  for (final match in webLinkPattern.allMatches(text)) {
+    final url = match.group(0);
+    if (url == null || url.isEmpty) {
+      continue;
+    }
+    ranges.add((start: match.start, end: match.end, url: url));
+  }
+  return ranges;
+}
+
+TextSpan _chapterTextSpanWithLinks({
+  required String text,
+  required TextStyle style,
+  required List<RubyRun> runs,
+  required List<({int start, int end, String url})> links,
+  required Color? linkColor,
+  required TapGestureRecognizer Function(String url) linkRecognizer,
+}) {
+  final boundaries = <int>{0, text.length};
+  for (final run in runs) {
+    boundaries
+      ..add(run.start)
+      ..add(run.end);
+  }
+  for (final link in links) {
+    boundaries
+      ..add(link.start)
+      ..add(link.end);
+  }
+  final sorted = boundaries.toList()..sort();
+  final children = <InlineSpan>[];
+  for (var i = 0; i < sorted.length - 1; i++) {
+    final from = sorted[i];
+    final to = sorted[i + 1];
+    if (to <= from) {
+      continue;
+    }
+    ({int start, int end, String url})? link;
+    for (final candidate in links) {
+      if (candidate.start <= from && candidate.end >= to) {
+        link = candidate;
+        break;
+      }
+    }
+    var inRuby = false;
+    for (final run in runs) {
+      if (run.start <= from && run.end >= to) {
+        inRuby = true;
+        break;
+      }
+    }
+    var segmentStyle = inRuby ? rubyBaseStyle(style) : style;
+    if (link != null) {
+      final color = linkColor ?? segmentStyle.color;
+      segmentStyle = segmentStyle.copyWith(
+        color: color,
+        decoration: TextDecoration.underline,
+        decorationColor: color,
+      );
+    }
+    children.add(
+      TextSpan(
+        text: text.substring(from, to),
+        style: segmentStyle,
+        recognizer: link == null ? null : linkRecognizer(link.url),
+      ),
+    );
   }
   return TextSpan(children: children);
 }
