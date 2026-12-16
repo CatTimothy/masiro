@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:masiro/data/repository/model/chapter_detail.dart';
+import 'package:masiro/misc/render.dart';
 import 'package:masiro/ui/screens/reader/chapter_paginator.dart';
 
 const _style = TextStyle(fontSize: 16);
@@ -145,6 +146,54 @@ void main() {
     );
 
     expect(shown.length, greaterThan(hidden.length));
+  });
+
+  test('显示原文空白时，图片旁边的空白不单独成页', () {
+    final elements = <ChapterContentElement>[
+      TextContent(text: '前文。'),
+      ImageContent(src: 'https://example.com/a.jpg'),
+      TextContent(text: '　　'),
+      ImageContent(src: 'https://example.com/b.jpg'),
+      TextContent(text: '　　'),
+      TextContent(text: '　　'),
+      TextContent(text: '后文。'),
+    ];
+
+    final pages = paginateChapter(
+      elements: elements,
+      style: _style,
+      width: 320,
+      height: 480,
+      includeBlankText: true,
+    );
+
+    final imagePageIndices = <int>[];
+    for (var i = 0; i < pages.length; i++) {
+      if (pages[i].fragments.any((fragment) => fragment.isImage)) {
+        imagePageIndices.add(i);
+      }
+    }
+    expect(imagePageIndices, hasLength(2));
+    expect(
+      imagePageIndices[1] - imagePageIndices[0],
+      1,
+      reason: '两张图片应连续翻页，中间不能夹着只含空白的页',
+    );
+
+    for (final page in pages) {
+      final onlyBlankText = page.fragments.every((fragment) {
+        final element = elements[fragment.elementIndex];
+        return element is TextContent && isBlankTextElement(element);
+      });
+      expect(onlyBlankText, isFalse);
+    }
+
+    // 三处空白元素（下标 2、4、5）都紧邻图片，应该被跳过。
+    final blankFragments = pages
+        .expand((page) => page.fragments)
+        .where((fragment) => const [2, 4, 5].contains(fragment.elementIndex))
+        .toList();
+    expect(blankFragments, isEmpty);
   });
 
   test('centerOn：锚点所在的页前后都有内容（锚点落在页面中间）', () {

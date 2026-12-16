@@ -52,6 +52,8 @@ class _Block {
 ///
 /// [includeBlankText] 对应阅读设置「显示原文空白」：为 true 时纯空白段落
 /// 也参与分页（原文段落间的空行会显示出来），为 false 时跳过。
+/// 紧邻图片的空白段落例外：图片独占整页，空白段落在图片之间/前后只会变成
+/// 一张全白的空页，无论该设置是否开启都跳过。
 ///
 /// [centerOn] 用于「换字号 / 旋转屏幕 / 切换空白开关」后的重排：传当前位置时，
 /// 分页会以它为锚点、往前后各排半页，让它落在这一页的**中间**。
@@ -121,6 +123,9 @@ List<_Block> _buildBlocks({
   required bool includeBlankText,
 }) {
   final blocks = <_Block>[];
+  final blankNearImage = includeBlankText
+      ? _blankTextAdjacentToImage(elements)
+      : const <int>{};
   for (var index = 0; index < elements.length; index++) {
     final element = elements[index];
     switch (element) {
@@ -147,13 +152,54 @@ List<_Block> _buildBlocks({
           ),
         );
       case TextContent():
-        if (!includeBlankText && isBlankTextElement(element)) {
+        if (isBlankTextElement(element) &&
+            (!includeBlankText || blankNearImage.contains(index))) {
           continue;
         }
         _addTextBlocks(blocks, index, element, style, width);
     }
   }
   return blocks;
+}
+
+/// 找出「紧邻图片」的纯空白文本元素下标。
+///
+/// 只看最近的可见元素：图片、标题、非空文本。这样图片前后连续的多个空白
+/// 段落会整组被识别出来，避免其中某个空白段单独占一页。
+Set<int> _blankTextAdjacentToImage(List<ChapterContentElement> elements) {
+  final result = <int>{};
+  bool isVisible(ChapterContentElement element) {
+    if (element is ImageContent || element is HeadingContent) {
+      return true;
+    }
+    return element is TextContent && !isBlankTextElement(element);
+  }
+
+  int? previousVisible;
+  for (var i = 0; i < elements.length; i++) {
+    final element = elements[i];
+    if (isVisible(element)) {
+      previousVisible = i;
+    } else if (element is TextContent &&
+        isBlankTextElement(element) &&
+        previousVisible != null &&
+        elements[previousVisible] is ImageContent) {
+      result.add(i);
+    }
+  }
+  int? nextVisible;
+  for (var i = elements.length - 1; i >= 0; i--) {
+    final element = elements[i];
+    if (isVisible(element)) {
+      nextVisible = i;
+    } else if (element is TextContent &&
+        isBlankTextElement(element) &&
+        nextVisible != null &&
+        elements[nextVisible] is ImageContent) {
+      result.add(i);
+    }
+  }
+  return result;
 }
 
 /// 把一个文字元素按行拆成块。

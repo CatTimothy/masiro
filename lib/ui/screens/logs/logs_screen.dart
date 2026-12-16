@@ -364,12 +364,17 @@ class _LogsScreenState extends State<LogsScreen>
     if (text.isEmpty) {
       return;
     }
-    // 鸿蒙走 EntryAbility 的系统分享面板；失败再退回保存。
+    // 鸿蒙走 EntryAbility 的系统分享面板。
+    // 日志动辄几百 KB，超过 systemShare.SharedData 的 IPC 约 200KB 上限，
+    // 不能把整段文本塞进 shareText；改成把日志写到缓存文件后分享文件 URI。
     if (isOhos) {
       try {
+        final dir = await getTemporaryDirectory();
+        final file = File(p.join(dir.path, 'masiro-log-share.log'));
+        await file.writeAsString(text);
         final shared = await _filesChannel.invokeMethod<bool>(
-          'shareText',
-          {'text': text},
+          'shareFile',
+          {'path': file.path},
         );
         if (shared ?? false) {
           return;

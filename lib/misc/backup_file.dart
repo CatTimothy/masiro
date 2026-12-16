@@ -29,16 +29,15 @@ class BackupFile {
   static const _uiFontDirName = 'app_fonts';
 
   /// 让用户选一个备份文件，返回内容（取消返回 null）。
+  ///
+  /// 鸿蒙上没有 file_selector 插件实现（MissingPluginException），
+  /// 改走 EntryAbility 的 pickFile：用系统 DocumentViewPicker 选文件，
+  /// 拷到缓存目录后把路径返回给 Dart 读取。
   static Future<String?> pick() async {
-    final file = await openFile(
-      acceptedTypeGroups: const [
-        XTypeGroup(label: 'backup', extensions: _extensions),
-      ],
-    );
-    if (file == null) {
+    final bytes = await _pickBytes();
+    if (bytes == null) {
       return null;
     }
-    final bytes = await file.readAsBytes();
     // 压缩包：取出 backup.masiro，并恢复自定义纸张图片
     if (bytes.length > 2 && bytes[0] == 0x50 && bytes[1] == 0x4B) {
       final archive = ZipDecoder().decodeBytes(bytes);
@@ -78,6 +77,36 @@ class BackupFile {
       return content;
     }
     return utf8.decode(bytes, allowMalformed: true);
+  }
+
+  static Future<Uint8List?> _pickBytes() async {
+    if (isOhos) {
+      try {
+        final path = await _filesChannel.invokeMethod<String>('pickFile');
+        if (path == null || path.isEmpty) {
+          return null;
+        }
+        final file = File(path);
+        final bytes = await file.readAsBytes();
+        try {
+          await file.delete();
+        } catch (_) {
+          // 临时文件删除失败不影响导入。
+        }
+        return bytes;
+      } catch (_) {
+        return null;
+      }
+    }
+    final file = await openFile(
+      acceptedTypeGroups: const [
+        XTypeGroup(label: 'backup', extensions: _extensions),
+      ],
+    );
+    if (file == null) {
+      return null;
+    }
+    return file.readAsBytes();
   }
 
   /// 把压缩包里的图片写回应用目录，返回新路径。

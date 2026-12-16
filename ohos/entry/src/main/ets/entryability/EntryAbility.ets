@@ -13,7 +13,7 @@ import { KeyCode } from '@ohos.multimodalInput.keyCode';
 import { KeyEvent } from '@ohos.multimodalInput.keyEvent';
 import { webview } from '@kit.ArkWeb';
 import { Want, AbilityConstant, Configuration, ConfigurationConstant } from '@kit.AbilityKit';
-import { fileIo, picker } from '@kit.CoreFileKit';
+import { fileIo, picker, fileUri } from '@kit.CoreFileKit';
 import { window } from '@kit.ArkUI';
 import systemShare from '@hms.collaboration.systemShare';
 import { GeneratedPluginRegistrant } from '../plugins/GeneratedPluginRegistrant';
@@ -142,11 +142,84 @@ export default class EntryAbility extends FlutterAbility {
             controller.show(this.context, {
               previewMode: systemShare.SharePreviewMode.DEFAULT,
               selectionMode: systemShare.SelectionMode.SINGLE,
+            }).then(() => {
+              result.success(true);
+            }).catch((error: Error) => {
+              result.error('share_error', `${error}`, null);
             });
-            result.success(true);
           } catch (error) {
             result.error('share_error', `${error}`, null);
           }
+          return;
+        }
+
+        if (call.method === 'shareFile') {
+          const path = (call.argument('path') as string) ?? '';
+          if (path.length === 0) {
+            result.success(false);
+            return;
+          }
+          try {
+            // 日志等文件可能超过 SharedData 的 IPC 上限（约 200KB），
+            // 不能把内容塞进 content，改为传应用沙箱文件 URI。
+            const uri = fileUri.getUriFromPath(path);
+            const data = new systemShare.SharedData({
+              utd: 'general.file',
+              uri: uri,
+            });
+            const controller = new systemShare.ShareController(data);
+            controller.show(this.context, {
+              previewMode: systemShare.SharePreviewMode.DEFAULT,
+              selectionMode: systemShare.SelectionMode.SINGLE,
+            }).then(() => {
+              result.success(true);
+            }).catch((error: Error) => {
+              result.error('share_file_error', `${error}`, null);
+            });
+          } catch (error) {
+            result.error('share_file_error', `${error}`, null);
+          }
+          return;
+        }
+
+        if (call.method === 'pickFile') {
+          const options = new picker.DocumentSelectOptions();
+          options.maxSelectNumber = 1;
+          const documentPicker = new picker.DocumentViewPicker(this.context);
+          documentPicker.select(options)
+            .then((uris: string[]) => {
+              if (!uris || uris.length === 0) {
+                result.success(null);
+                return;
+              }
+              try {
+                const file = fileIo.openSync(uris[0], fileIo.OpenMode.READ_ONLY);
+                try {
+                  const stat = fileIo.statSync(file.fd);
+                  const buffer = new ArrayBuffer(stat.size);
+                  fileIo.readSync(file.fd, buffer);
+                  const targetPath =
+                    `${this.context.cacheDir}/masiro-pick-${Date.now()}.tmp`;
+                  const target = fileIo.openSync(
+                    targetPath,
+                    fileIo.OpenMode.CREATE |
+                      fileIo.OpenMode.READ_WRITE |
+                      fileIo.OpenMode.TRUNC,
+                  );
+                  try {
+                    fileIo.writeSync(target.fd, buffer);
+                  } finally {
+                    fileIo.closeSync(target);
+                  }
+                  result.success(targetPath);
+                } finally {
+                  fileIo.closeSync(file);
+                }
+              } catch (error) {
+                result.error('pick_error', `${error}`, null);
+              }
+            })
+            .catch((error: Error) => result.error('pick_error', `${error}`, null));
           return;
         }
 

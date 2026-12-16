@@ -10,7 +10,10 @@ import 'package:masiro/data/repository/masiro_repository.dart';
 import 'package:masiro/data/repository/model/chapter_detail.dart';
 import 'package:masiro/data/repository/model/novel_detail.dart';
 import 'package:masiro/data/repository/model/volume.dart';
+import 'package:masiro/data/repository/preferences_repository.dart';
+import 'package:masiro/data/repository/user_repository.dart';
 import 'package:masiro/di/get_it.dart';
+import 'package:masiro/misc/constant.dart';
 import 'package:masiro/misc/url.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
@@ -433,6 +436,20 @@ class OfflineDownloadManager extends ChangeNotifier {
     required bool includeImages,
   }) async {
     await ensureLoaded();
+    // 下载章节页面会被站点算作阅读，把服务端 last_read_cid 改成下载章节。
+    // 下载前先把用户当前进度固定在本机（已有本机记录则保留），
+    // 详情页以后优先读本机记录，只有实际打开阅读页才会更新。
+    try {
+      final user = await getIt<UserRepository>().getCurrentUser();
+      final userId = user?.userId ?? defaultUserId;
+      await PreferencesRepository().setLastReadChapterIfAbsent(
+        userId,
+        novelId,
+        novel.lastReadChapterId,
+      );
+    } catch (error) {
+      _logger?.w('offline preserve progress failed: $error');
+    }
     final orderedChapters = <Chapter>[];
     final chapterById = <int, Chapter>{};
     for (final volume in novel.volumes) {
