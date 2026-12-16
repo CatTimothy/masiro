@@ -5,6 +5,9 @@ name: Tools · 生成 ios 工程
 
 on:
   workflow_dispatch:
+  # 临时推送触发：iOS 工程生成后这里会还原为仅手动触发。
+  push:
+    branches: [test-new-features]
 
 env:
   FLUTTER_VERSION: '3.29.0'
