@@ -870,10 +870,14 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal>
     double rubyInset,
     EdgeInsets safe,
   ) {
+    final paper = ReaderPaper.load();
     return Stack(
       fit: StackFit.expand,
       children: [
-        ReaderBackground(paper: ReaderPaper.load(), fill: false),
+        // 纸张是 theme 模式时 ReaderBackground 是空的，必须再垫一层不透明
+        // 底色，否则翻页叠加层会透出下面正在滑动的 PageView。
+        ColoredBox(color: paper.surfaceColor(context)),
+        ReaderBackground(paper: paper, fill: false),
         _buildPageContent(index, style, paperPadding, rubyInset, safe),
       ],
     );
