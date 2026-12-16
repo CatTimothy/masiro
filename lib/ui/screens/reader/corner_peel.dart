@@ -1,5 +1,3 @@
-import 'dart:ui' show BlurStyle, MaskFilter;
-
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 

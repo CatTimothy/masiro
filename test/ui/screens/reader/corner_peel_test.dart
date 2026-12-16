@@ -17,7 +17,7 @@ void main() {
       final geometry = CornerFoldGeometry(
         slotSize: const Size(200, 300),
         anchor: const Offset(200, 300),
-        pointer: const Offset(0, 0),
+        pointer: Offset.zero,
       );
       final reflected = MatrixUtils.transformPoint(
         geometry.reflectionMatrix,
