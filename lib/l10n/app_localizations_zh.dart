@@ -381,10 +381,10 @@ class AppLocalizationsZh extends AppLocalizations {
   String get zhVariantTraditional => '一律转换成繁体';
 
   @override
-  String get novelBriefLinkInApp => '简介链接用应用内打开';
+  String get novelBriefLinkInApp => '链接用应用内打开';
 
   @override
-  String get novelBriefLinkInAppHint => '关闭时用系统浏览器打开简介里的链接';
+  String get novelBriefLinkInAppHint => '关闭时简介和正文里的链接用系统浏览器打开';
 
   @override
   String get settingsHideR17 => '屏蔽 R17 作品';

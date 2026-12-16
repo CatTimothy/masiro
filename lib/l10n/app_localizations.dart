@@ -787,7 +787,7 @@ abstract class AppLocalizations {
   /// No description provided for @novelBriefLinkInApp.
   ///
   /// In zh, this message translates to:
-  /// **'简介链接用应用内打开'**
+  /// **'链接用应用内打开'**
   String get novelBriefLinkInApp;
 
   /// No description provided for @novelBriefLinkInAppHint.

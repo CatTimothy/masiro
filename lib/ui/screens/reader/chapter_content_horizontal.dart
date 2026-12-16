@@ -930,13 +930,11 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal>
     if (element is! TextContent) {
       return const SizedBox.shrink();
     }
-    final start = fragment.start.clamp(0, element.text.length);
-    final end = fragment.end.clamp(start, element.text.length);
-    return RubyText(
-      span: chapterTextSpan(element, style, start: start, end: end),
-      rubies: rubyRunsFor(element, start: start, end: end),
-      noteStyle: rubyNoteStyle(style),
-      baseFontSize: style.fontSize ?? 16,
+    return LinkedRubyText(
+      element: element,
+      style: style,
+      start: fragment.start,
+      end: fragment.end,
     );
   }
 }

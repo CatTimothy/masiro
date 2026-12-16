@@ -1,5 +1,68 @@
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
+import 'package:masiro/data/repository/model/chapter_detail.dart';
 import 'package:masiro/misc/render.dart';
+import 'package:masiro/misc/web_link.dart';
+
+/// 阅读正文文字：自动把 http(s) URL 变成可点击链接，同时保留注音。
+class LinkedRubyText extends StatefulWidget {
+  final TextContent element;
+  final TextStyle style;
+  final int? start;
+  final int? end;
+
+  const LinkedRubyText({
+    super.key,
+    required this.element,
+    required this.style,
+    this.start,
+    this.end,
+  });
+
+  @override
+  State<LinkedRubyText> createState() => _LinkedRubyTextState();
+}
+
+class _LinkedRubyTextState extends State<LinkedRubyText> {
+  final Map<String, TapGestureRecognizer> _recognizers = {};
+
+  TapGestureRecognizer _recognizerFor(String url) {
+    return _recognizers.putIfAbsent(url, () {
+      final recognizer = TapGestureRecognizer();
+      recognizer.onTap = () => openWebLink(context, url);
+      return recognizer;
+    });
+  }
+
+  @override
+  void dispose() {
+    for (final recognizer in _recognizers.values) {
+      recognizer.dispose();
+    }
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return RubyText(
+      span: chapterTextSpan(
+        widget.element,
+        widget.style,
+        start: widget.start,
+        end: widget.end,
+        linkColor: Theme.of(context).colorScheme.primary,
+        linkRecognizer: _recognizerFor,
+      ),
+      rubies: rubyRunsFor(
+        widget.element,
+        start: widget.start,
+        end: widget.end,
+      ),
+      noteStyle: rubyNoteStyle(widget.style),
+      baseFontSize: widget.style.fontSize ?? 16,
+    );
+  }
+}
 
 /// 正文文字：带注音（ruby）时在原文上方叠一层小字标注。
 ///
