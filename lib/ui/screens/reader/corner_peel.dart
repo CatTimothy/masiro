@@ -1,0 +1,413 @@
+import 'dart:ui' show BlurStyle, MaskFilter;
+
+import 'package:flutter/foundation.dart';
+import 'package:flutter/material.dart';
+
+/// 从页面一角掀起的仿真翻页效果。
+///
+/// 做法参考了 MIT 许可的 flip_page 项目（github.com/frisble/flip_page）里的
+/// 折纸几何：以拖拽角点和手指位置确定折线，用半平面裁剪分出未翻折区、
+/// 翻折区，再用反射矩阵把翻折区画到手的另一侧。这里没有直接依赖它的 Pager
+/// （那会绕开项目现有的 PageView、边界拉章和阅读手势），而是把同一套几何
+/// 叠加在现有 PageView 上，用 PageView 的页进度驱动，保持其余交互不变。
+class CornerPeelOverlay extends StatefulWidget {
+  final PageController controller;
+  final int pageCount;
+
+  /// 按页号构建整页（必须包含纸张背景和顶/底栏），用于绘制旧页和新页。
+  final Widget Function(int index) pageBuilder;
+  final bool rtl;
+  final Size size;
+
+  /// 最近一次手指落点，用来决定从上方角还是下方角掀起。
+  final ValueListenable<Offset?> pointerDown;
+
+  const CornerPeelOverlay({
+    super.key,
+    required this.controller,
+    required this.pageCount,
+    required this.pageBuilder,
+    required this.rtl,
+    required this.size,
+    required this.pointerDown,
+  });
+
+  @override
+  State<CornerPeelOverlay> createState() => _CornerPeelOverlayState();
+}
+
+class _CornerPeelOverlayState extends State<CornerPeelOverlay> {
+  double? _lastPage;
+  bool _forward = true;
+
+  @override
+  void didUpdateWidget(covariant CornerPeelOverlay oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.controller != widget.controller ||
+        oldWidget.pageCount != widget.pageCount) {
+      _lastPage = null;
+      _forward = true;
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedBuilder(
+      animation: Listenable.merge([
+        widget.controller,
+        widget.pointerDown,
+      ]),
+      builder: (context, _) {
+        final controller = widget.controller;
+        if (!controller.hasClients) {
+          return const SizedBox.shrink();
+        }
+        final page = controller.page;
+        if (page == null) {
+          return const SizedBox.shrink();
+        }
+
+        // PageController.page 只给出当前处在哪两页之间，不直接告诉翻页方向；
+        // 用相邻两次值的大小判断是从左页翻到右页，还是反过来。
+        final last = _lastPage;
+        if (last != null && page != last) {
+          _forward = page > last;
+        }
+        _lastPage = page;
+        final lower = page.floor();
+        final fraction = page - lower;
+        if (fraction <= 0.002 || fraction >= 0.998) {
+          return const SizedBox.shrink();
+        }
+
+        final oldIndex = _forward ? lower : lower + 1;
+        final newIndex = _forward ? lower + 1 : lower;
+        if (oldIndex < 0 ||
+            newIndex < 0 ||
+            oldIndex >= widget.pageCount ||
+            newIndex >= widget.pageCount) {
+          return const SizedBox.shrink();
+        }
+        final progress = _forward ? fraction : 1 - fraction;
+
+        // 左/右角由阅读方向和翻页方向决定；上/下角跟手指落点走，
+        // 手指在屏幕上半边就从上方角掀，否则从下方角掀。
+        final anchorLeft = widget.rtl ? _forward : !_forward;
+        final down = widget.pointerDown.value;
+        final anchorTop =
+            down != null && down.dy < widget.size.height / 2;
+        final anchor = Offset(
+          anchorLeft ? 0 : widget.size.width,
+          anchorTop ? 0 : widget.size.height,
+        );
+        final opposite = Offset(
+          anchor.dx == 0 ? widget.size.width : 0,
+          anchor.dy == 0 ? widget.size.height : 0,
+        );
+        // 翻完整页时把折线推过对角角点，否则旧页会剩下一半留在画面上。
+        final travel = (progress * 2).clamp(0.0, 2.0).toDouble();
+        final pointer = Offset(
+          anchor.dx + (opposite.dx - anchor.dx) * travel,
+          anchor.dy + (opposite.dy - anchor.dy) * travel,
+        );
+        final geometry = CornerFoldGeometry(
+          slotSize: widget.size,
+          anchor: anchor,
+          pointer: pointer,
+        );
+        if (!geometry.hasFold) {
+          return const SizedBox.shrink();
+        }
+
+        final newPage = widget.pageBuilder(newIndex);
+        final flatOldPage = widget.pageBuilder(oldIndex);
+        final foldedOldPage = widget.pageBuilder(oldIndex);
+
+        return IgnorePointer(
+          child: ExcludeSemantics(
+            child: ClipRect(
+              child: Stack(
+                fit: StackFit.expand,
+                children: [
+                  newPage,
+                  ClipPath(
+                    clipper: _PathClipper(geometry.unfoldedRegion),
+                    child: flatOldPage,
+                  ),
+                  ClipPath(
+                    clipper: _PathClipper(geometry.unfoldedRegion),
+                    child: CustomPaint(
+                      painter: CornerFoldShadowPainter(
+                        path: geometry.shadowPath,
+                        color: const Color(0x55000000),
+                      ),
+                    ),
+                  ),
+                  Transform(
+                    transform: geometry.reflectionMatrix,
+                    child: ClipPath(
+                      clipper: _PathClipper(geometry.foldedPolygon),
+                      child: Stack(
+                        fit: StackFit.expand,
+                        children: [
+                          foldedOldPage,
+                          // 纸张背面：压暗一点，避免看起来像透明贴纸。
+                          const ColoredBox(color: Color(0x2A000000)),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        );
+      },
+    );
+  }
+}
+
+/// 折纸几何：折线是 anchor → pointer 的垂直平分线。
+///
+/// 只依赖 2D 反射和半平面裁剪，不涉及相机或透视；对文字/图片页面都适用。
+/// 结构与数学直接参考 flip_page 的 FoldGeometry（MIT，Copyright (c) 2026
+/// Nicola Mazzocato），许可证全文见 third_party/flip_page/LICENSE。
+@immutable
+class CornerFoldGeometry {
+  factory CornerFoldGeometry({
+    required Size slotSize,
+    required Offset anchor,
+    required Offset pointer,
+  }) {
+    final vector = pointer - anchor;
+    final length = vector.distance;
+    if (length < _epsilon) {
+      return CornerFoldGeometry._unfolded(
+        slotSize: slotSize,
+        anchor: anchor,
+        pointer: pointer,
+      );
+    }
+
+    final normal = Offset(vector.dx / length, vector.dy / length);
+    final mid = Offset(
+      (anchor.dx + pointer.dx) / 2,
+      (anchor.dy + pointer.dy) / 2,
+    );
+    final perpendicular = Offset(-normal.dy, normal.dx);
+    final slotPolygon = <Offset>[
+      Offset.zero,
+      Offset(slotSize.width, 0),
+      Offset(slotSize.width, slotSize.height),
+      Offset(0, slotSize.height),
+    ];
+    final unfolded = _clipHalfPlane(slotPolygon, mid, normal);
+    final folded = _clipHalfPlane(
+      slotPolygon,
+      mid,
+      Offset(-normal.dx, -normal.dy),
+    );
+    return CornerFoldGeometry._folded(
+      slotSize: slotSize,
+      anchor: anchor,
+      pointer: pointer,
+      normal: normal,
+      mid: mid,
+      perpendicular: perpendicular,
+      unfolded: unfolded,
+      folded: folded,
+    );
+  }
+
+  CornerFoldGeometry._unfolded({
+    required this.slotSize,
+    required this.anchor,
+    required this.pointer,
+  })  : hasFold = false,
+        reflectionMatrix = Matrix4.identity(),
+        unfoldedRegion = Path()
+          ..addRect(Rect.fromLTWH(0, 0, slotSize.width, slotSize.height)),
+        foldedPolygon = Path(),
+        shadowPath = Path();
+
+  CornerFoldGeometry._folded({
+    required this.slotSize,
+    required this.anchor,
+    required this.pointer,
+    required Offset normal,
+    required Offset mid,
+    required Offset perpendicular,
+    required List<Offset> unfolded,
+    required List<Offset> folded,
+  })  : hasFold = true,
+        reflectionMatrix = _reflectionMatrix(normal, mid),
+        unfoldedRegion = _polyPath(unfolded),
+        foldedPolygon = _polyPath(folded),
+        shadowPath = _shadowPath(unfolded, mid, perpendicular, normal);
+
+  final Size slotSize;
+  final Offset anchor;
+  final Offset pointer;
+
+  final bool hasFold;
+  final Matrix4 reflectionMatrix;
+  final Path unfoldedRegion;
+  final Path foldedPolygon;
+  final Path shadowPath;
+
+  static const double _epsilon = 1e-6;
+
+  static Matrix4 _reflectionMatrix(Offset normal, Offset mid) {
+    final nx = normal.dx;
+    final ny = normal.dy;
+    final k = 2 * (nx * mid.dx + ny * mid.dy);
+    return Matrix4.identity()
+      ..setEntry(0, 0, 1 - 2 * nx * nx)
+      ..setEntry(0, 1, -2 * nx * ny)
+      ..setEntry(0, 3, k * nx)
+      ..setEntry(1, 0, -2 * nx * ny)
+      ..setEntry(1, 1, 1 - 2 * ny * ny)
+      ..setEntry(1, 3, k * ny);
+  }
+
+  static List<Offset> _clipHalfPlane(
+    List<Offset> polygon,
+    Offset origin,
+    Offset normal,
+  ) {
+    if (polygon.isEmpty) {
+      return const [];
+    }
+    final out = <Offset>[];
+    for (var i = 0; i < polygon.length; i++) {
+      final current = polygon[i];
+      final previous = polygon[(i - 1 + polygon.length) % polygon.length];
+      final currentSide = _signedDistance(current, origin, normal);
+      final previousSide = _signedDistance(previous, origin, normal);
+      if (currentSide >= 0) {
+        if (previousSide < 0) {
+          out.add(_intersect(previous, current, origin, normal));
+        }
+        out.add(current);
+      } else if (previousSide >= 0) {
+        out.add(_intersect(previous, current, origin, normal));
+      }
+    }
+    return out;
+  }
+
+  static double _signedDistance(Offset p, Offset origin, Offset normal) {
+    return (p.dx - origin.dx) * normal.dx + (p.dy - origin.dy) * normal.dy;
+  }
+
+  static Offset _intersect(
+    Offset a,
+    Offset b,
+    Offset origin,
+    Offset normal,
+  ) {
+    final da = _signedDistance(a, origin, normal);
+    final db = _signedDistance(b, origin, normal);
+    final denominator = da - db;
+    if (denominator.abs() < _epsilon) {
+      return a;
+    }
+    final t = da / denominator;
+    return Offset(a.dx + t * (b.dx - a.dx), a.dy + t * (b.dy - a.dy));
+  }
+
+  static Path _polyPath(List<Offset> vertices) {
+    final path = Path();
+    if (vertices.isEmpty) {
+      return path;
+    }
+    path.moveTo(vertices.first.dx, vertices.first.dy);
+    for (var i = 1; i < vertices.length; i++) {
+      path.lineTo(vertices[i].dx, vertices[i].dy);
+    }
+    path.close();
+    return path;
+  }
+
+  static Path _shadowPath(
+    List<Offset> unfolded,
+    Offset mid,
+    Offset perpendicular,
+    Offset normal,
+  ) {
+    if (unfolded.isEmpty) {
+      return Path();
+    }
+    const stripOffset = 0.5;
+    const span = 10000.0;
+    final inner = Offset(
+      mid.dx + stripOffset * normal.dx,
+      mid.dy + stripOffset * normal.dy,
+    );
+    var result = <Offset>[
+      mid - perpendicular * span,
+      mid + perpendicular * span,
+      inner + perpendicular * span,
+      inner - perpendicular * span,
+    ];
+    for (var i = 0; i < unfolded.length; i++) {
+      final a = unfolded[i];
+      final b = unfolded[(i + 1) % unfolded.length];
+      final edge = b - a;
+      final edgeNormal = Offset(-edge.dy, edge.dx);
+      final length = edgeNormal.distance;
+      if (length < _epsilon) {
+        continue;
+      }
+      result = _clipHalfPlane(
+        result,
+        a,
+        Offset(edgeNormal.dx / length, edgeNormal.dy / length),
+      );
+      if (result.isEmpty) {
+        return Path();
+      }
+    }
+    return _polyPath(result);
+  }
+}
+
+class _PathClipper extends CustomClipper<Path> {
+  final Path path;
+
+  const _PathClipper(this.path);
+
+  @override
+  Path getClip(Size size) => path;
+
+  @override
+  bool shouldReclip(_PathClipper oldClipper) => oldClipper.path != path;
+}
+
+class CornerFoldShadowPainter extends CustomPainter {
+  final Path path;
+  final Color color;
+
+  const CornerFoldShadowPainter({
+    required this.path,
+    required this.color,
+  });
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (path.getBounds().isEmpty) {
+      return;
+    }
+    canvas.drawPath(
+      path,
+      Paint()
+        ..color = color
+        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 8),
+    );
+  }
+
+  @override
+  bool shouldRepaint(CornerFoldShadowPainter oldDelegate) {
+    return oldDelegate.path != path || oldDelegate.color != color;
+  }
+}

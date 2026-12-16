@@ -15,6 +15,7 @@ import 'package:masiro/misc/render.dart';
 import 'package:masiro/misc/router.dart';
 import 'package:masiro/ui/screens/reader/boundary_pull.dart';
 import 'package:masiro/ui/screens/reader/chapter_paginator.dart';
+import 'package:masiro/ui/screens/reader/corner_peel.dart';
 import 'package:masiro/ui/screens/reader/page_edge_shadow.dart';
 import 'package:masiro/ui/screens/reader/ruby_text.dart';
 import 'package:masiro/ui/widgets/cached_image.dart';
@@ -46,7 +47,7 @@ class ChapterContentHorizontal extends StatefulWidget {
   final int restoreToken;
   final VoidCallback? onCenterTap;
 
-  /// 翻页动画：默认 / 覆盖 / 仿真 / 平移。
+  /// 翻页动画：默认 / 覆盖 / 景深 / 仿真 / 平移。
   final ReaderPageTurn pageTurn;
 
   /// 页面自带的顶栏（创建/更新时间）与底栏（章节名/页码/时间）。
@@ -116,6 +117,9 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal>
 
   /// 上次排版时的「显示原文空白」开关（变化时重新分页）。
   bool? _lastShowBlank;
+
+  /// 最近一次手指落点，供仿真翻页判断从上方角还是下方角掀起。
+  final ValueNotifier<Offset?> _lastPointerDown = ValueNotifier<Offset?>(null);
   DateTime? _lastBoundaryAt;
 
   int get _fontSize => readerFontSizeNotifier.value ?? widget.fontSize;
@@ -200,6 +204,7 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal>
     readerFontFamilyNotifier.removeListener(_onFontFamilyChanged);
     _controller?.removeListener(_updateTurnEdge);
     _controller?.dispose();
+    _lastPointerDown.dispose();
     _pull.dispose();
     super.dispose();
   }
@@ -290,7 +295,8 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal>
     final mode = readerPageTurnNotifier.value;
     if (controller == null ||
         !controller.hasClients ||
-        mode == ReaderPageTurn.none) {
+        mode == ReaderPageTurn.none ||
+        mode == ReaderPageTurn.peel) {
       if (turnEdgeNotifier.value.alpha != 0) {
         turnEdgeNotifier.value = TurnEdge.none;
       }
@@ -573,8 +579,10 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal>
             );
           }
         }
+        final effectiveFontSize =
+            effectiveReaderFontSize(context, _fontSize);
         final style = DefaultTextStyle.of(context).style.copyWith(
-          fontSize: _fontSize.toDouble(),
+          fontSize: effectiveFontSize,
           fontFamily: activeReaderFontFamily,
         );
         // 列宽取整：可用宽度裁到整数个汉字，零头左右平分 → 满行左右边界对齐。
@@ -593,7 +601,7 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal>
 
         if (_pages.isEmpty ||
             _lastSize != size ||
-            _lastFontSize != _fontSize.toDouble() ||
+            _lastFontSize != effectiveFontSize ||
             _lastFontFamily != activeReaderFontFamily ||
             _lastShowBlank != widget.showOriginalBlank ||
             _lastPadding != padding) {
@@ -618,7 +626,7 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal>
           _pageCenterAnchorIndex = null;
           _lastShowBlank = widget.showOriginalBlank;
           _lastSize = size;
-          _lastFontSize = _fontSize.toDouble();
+          _lastFontSize = effectiveFontSize;
           _lastFontFamily = activeReaderFontFamily;
           _lastPadding = padding;
           _pages = paginateChapter(
@@ -654,39 +662,14 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal>
           itemCount: _itemCount,
           onPageChanged: _onPageChanged,
           itemBuilder: (context, index) {
-            final page = _pages[index];
-            // 页面占满整屏（外层不再裁 SafeArea），安全区留白放在页面里
-            final body = Padding(
-              padding: paperPadding,
-              child: _buildPage(page, style, rubyInset),
-            );
             // 顶/底栏属于页面本身：所有动画都随页面移动
-            final content = widget.pageTopBar == null &&
-                    widget.pageBottomBarBuilder == null
-                ? body
-                : Stack(
-                    fit: StackFit.expand,
-                    children: [
-                      body,
-                      if (widget.pageTopBar != null)
-                        Positioned(
-                          left: 0,
-                          right: 0,
-                          top: safe.top,
-                          child: widget.pageTopBar!,
-                        ),
-                      if (widget.pageBottomBarBuilder != null)
-                        Positioned(
-                          left: 0,
-                          right: 0,
-                          bottom: safe.bottom,
-                          child: widget.pageBottomBarBuilder!(
-                            index,
-                            _pages.length,
-                          ),
-                        ),
-                    ],
-                  );
+            final content = _buildPageContent(
+              index,
+              style,
+              paperPadding,
+              rubyInset,
+              safe,
+            );
             return _TurnAnimatedPage(
               controller: controller,
               index: index,
@@ -697,6 +680,13 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal>
               child: content,
             );
           },
+        );
+        final gesturePageView = Listener(
+          behavior: HitTestBehavior.translucent,
+          onPointerDown: (event) {
+            _lastPointerDown.value = event.localPosition;
+          },
+          child: pageView,
         );
 
         return NotificationListener<ScrollNotification>(
@@ -722,7 +712,7 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal>
             onTapUp: (details) => _handleTap(details.localPosition, size.width),
             child: AnimatedBuilder(
               animation: _pull,
-              child: pageView,
+              child: gesturePageView,
               builder: (context, child) {
                 final travel = _pull.travel;
                 final gapLeft = rtl ? _pull.next : !_pull.next;
@@ -733,6 +723,28 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal>
                     Transform.translate(
                       offset: Offset(translateX, 0),
                       child: child,
+                    ),
+                    ValueListenableBuilder<ReaderPageTurn>(
+                      valueListenable: readerPageTurnNotifier,
+                      builder: (context, mode, _) {
+                        if (mode != ReaderPageTurn.peel) {
+                          return const SizedBox.shrink();
+                        }
+                        return CornerPeelOverlay(
+                          controller: controller,
+                          pageCount: _pages.length,
+                          rtl: rtl,
+                          size: size,
+                          pointerDown: _lastPointerDown,
+                          pageBuilder: (index) => _buildOpaquePage(
+                            index,
+                            style,
+                            paperPadding,
+                            rubyInset,
+                            safe,
+                          ),
+                        );
+                      },
                     ),
                     if (_pull.visible && travel > 0.5)
                       _pullEdgeShadow(size.width, travel, gapLeft),
@@ -790,6 +802,63 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal>
           ),
         ),
       ),
+    );
+  }
+
+  /// 构建一页正文 + 顶/底栏（不含纸张背景）。
+  Widget _buildPageContent(
+    int index,
+    TextStyle style,
+    EdgeInsets paperPadding,
+    double rubyInset,
+    EdgeInsets safe,
+  ) {
+    final page = _pages[index];
+    final body = Padding(
+      padding: paperPadding,
+      child: _buildPage(page, style, rubyInset),
+    );
+    return widget.pageTopBar == null && widget.pageBottomBarBuilder == null
+        ? body
+        : Stack(
+            fit: StackFit.expand,
+            children: [
+              body,
+              if (widget.pageTopBar != null)
+                Positioned(
+                  left: 0,
+                  right: 0,
+                  top: safe.top,
+                  child: widget.pageTopBar!,
+                ),
+              if (widget.pageBottomBarBuilder != null)
+                Positioned(
+                  left: 0,
+                  right: 0,
+                  bottom: safe.bottom,
+                  child: widget.pageBottomBarBuilder!(
+                    index,
+                    _pages.length,
+                  ),
+                ),
+            ],
+          );
+  }
+
+  /// 构建供仿真翻页使用的整页：纸张背景 + 页面内容。
+  Widget _buildOpaquePage(
+    int index,
+    TextStyle style,
+    EdgeInsets paperPadding,
+    double rubyInset,
+    EdgeInsets safe,
+  ) {
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        ReaderBackground(paper: ReaderPaper.load(), fill: false),
+        _buildPageContent(index, style, paperPadding, rubyInset, safe),
+      ],
     );
   }
 
@@ -1003,6 +1072,10 @@ class _TurnAnimatedPage extends StatelessWidget {
                 ],
               ),
             );
+          case ReaderPageTurn.peel:
+            // 角掀仿真由 ChapterContentHorizontal 上的叠加层负责；
+            // 这里保留普通页面，让叠加层能在上面接管整页绘制。
+            return content;
           case ReaderPageTurn.translate:
             if (delta > 0) {
               final fade = (1 - (delta - 0.15) / 0.7).clamp(0.0, 1.0);

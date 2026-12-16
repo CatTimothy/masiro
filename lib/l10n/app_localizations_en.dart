@@ -701,7 +701,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get readerPageTurnCover => 'Cover';
 
   @override
-  String get readerPageTurnCurl => 'Curl';
+  String get readerPageTurnCurl => 'Depth';
+
+  @override
+  String get readerPageTurnPeel => 'Page curl';
 
   @override
   String get readerPageTurnTranslate => 'Slide';

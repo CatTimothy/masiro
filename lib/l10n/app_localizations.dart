@@ -1356,6 +1356,12 @@ abstract class AppLocalizations {
   String get readerPageTurnCover;
   String get readerPageTurnCoverFade;
   String get readerPageTurnCurl;
+
+  /// No description provided for @readerPageTurnPeel.
+  ///
+  /// In zh, this message translates to:
+  /// **'仿真'**
+  String get readerPageTurnPeel;
   String get readerPageTurnTranslate;
   String get cacheCleared;
   String get clear;

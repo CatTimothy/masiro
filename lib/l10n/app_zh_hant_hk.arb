@@ -279,7 +279,8 @@
   "readerPageTurn": "翻頁動畫",
   "readerPageTurnNone": "默認",
   "readerPageTurnCover": "覆蓋",
-  "readerPageTurnCurl": "仿真",
+  "readerPageTurnCurl": "景深",
+  "readerPageTurnPeel": "仿真",
   "readerPageTurnTranslate": "平移",
   "readerPageTurnCoverFade": "覆蓋（透明）"
 }
