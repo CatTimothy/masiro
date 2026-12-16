@@ -133,6 +133,9 @@ class _ReaderScreenState extends State<ReaderScreen>
 
   /// 切章过渡提示（“进入下一章/上一章”+加载圈）；切完清空。
   String? _chapterSwitchText;
+  double _vPull = 0;
+  bool _vPullNext = false;
+  bool _vPullActive = false;
   int? _chapterSwitchFrom;
 
   bool _paperPrecached = false;
@@ -891,33 +894,35 @@ class _ReaderScreenState extends State<ReaderScreen>
                   state.readerSettings.direction.isHorizontal;
               final next = _chapterSwitchText == '进入下一章';
               final Widget pill = IgnorePointer(
-                child: Material(
-                  color: Colors.black.withValues(alpha: 0.72),
-                  borderRadius: BorderRadius.circular(20),
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 16,
-                      vertical: 8,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(
+                      horizontal
+                          ? (next
+                              ? Icons.arrow_back_rounded
+                              : Icons.arrow_forward_rounded)
+                          : (next
+                              ? Icons.arrow_upward_rounded
+                              : Icons.arrow_downward_rounded),
+                      size: 28,
+                      color: Theme.of(context).colorScheme.onSurface,
                     ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        const SizedBox(
-                          width: 14,
-                          height: 14,
-                          child: CircularProgressIndicator(
-                            strokeWidth: 2,
-                            color: Colors.white,
+                    const SizedBox(height: 4),
+                    Text(
+                      _chapterSwitchText!,
+                      style: Theme.of(context).textTheme.titleMedium,
+                    ),
+                    Text(
+                      '松手后进入',
+                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                            color: Theme.of(context)
+                                .colorScheme
+                                .onSurface
+                                .withValues(alpha: 0.6),
                           ),
-                        ),
-                        const SizedBox(width: 8),
-                        Text(
-                          _chapterSwitchText!,
-                          style: const TextStyle(color: Colors.white),
-                        ),
-                      ],
                     ),
-                  ),
+                  ],
                 ),
               );
               if (horizontal) {
@@ -1105,6 +1110,39 @@ Color _actionsItemForegroundColorFor(BuildContext context, ReaderPaper paper) {
         34 +
         (state.readerSettings.direction.isHorizontal ? 40 : 0);
     return bottomInset + bars + 14;
+  }
+
+  Widget _verticalPullHint(BuildContext context, bool ready, bool next) {
+    final theme = Theme.of(context);
+    return IgnorePointer(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(
+            next
+                ? (ready ? Icons.arrow_upward_rounded : Icons.arrow_upward_rounded)
+                : (ready
+                    ? Icons.arrow_downward_rounded
+                    : Icons.arrow_downward_rounded),
+            size: 28,
+            color: theme.colorScheme.onSurface,
+          ),
+          const SizedBox(height: 4),
+          Text(
+            ready
+                ? (next ? '松开进入下一章' : '松开进入上一章')
+                : (next ? '上拉进入下一章' : '下拉进入上一章'),
+            style: theme.textTheme.titleMedium,
+          ),
+          Text(
+            next ? '下拉维持在本章' : '上拉维持在本章',
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: theme.colorScheme.onSurface.withValues(alpha: 0.6),
+            ),
+          ),
+        ],
+      ),
+    );
   }
 
   /// 读到章节末尾/开头继续翻页时，按设置切到下一章/上一章。
@@ -1403,19 +1441,74 @@ Color _actionsItemForegroundColorFor(BuildContext context, ReaderPaper paper) {
         ),
       );
     } else {
-      content = NotificationListener<OverscrollNotification>(
+      content = NotificationListener<ScrollNotification>(
         onNotification: (notification) {
-          final metrics = notification.metrics;
-          if (notification.overscroll < 0 &&
-              metrics.pixels <= metrics.minScrollExtent + 0.5) {
-            _onBoundary(context, state, false, prevChapterId, nextChapterId);
-          } else if (notification.overscroll > 0 &&
-              metrics.pixels >= metrics.maxScrollExtent - 0.5) {
-            _onBoundary(context, state, true, prevChapterId, nextChapterId);
+          if (notification is OverscrollNotification) {
+            final metrics = notification.metrics;
+            final atTop = metrics.pixels <= metrics.minScrollExtent + 0.5;
+            final atBottom = metrics.pixels >= metrics.maxScrollExtent - 0.5;
+            final raw = notification.overscroll;
+            if ((raw < 0 && atTop) || (raw > 0 && atBottom)) {
+              final next = raw > 0;
+              if (!_vPullActive) {
+                _vPullActive = true;
+                _vPullNext = next;
+                _vPull = 0;
+              } else if (_vPullNext != next) {
+                _vPullActive = false;
+                _vPull = 0;
+              }
+              if (_vPullActive) {
+                final sameDir = (raw > 0) == _vPullNext;
+                _vPull = (sameDir ? _vPull + raw.abs() : _vPull - raw.abs())
+                    .clamp(0.0, 200.0);
+                if (_vPull <= 0) {
+                  _vPullActive = false;
+                }
+                if (mounted) {
+                  setState(() {});
+                }
+              }
+            }
+          }
+          if (notification is ScrollEndNotification && _vPullActive) {
+            final go = _vPull >= 80;
+            final next = _vPullNext;
+            setState(() {
+              _vPullActive = false;
+              _vPull = 0;
+            });
+            if (go) {
+              _onBoundary(
+                context,
+                state,
+                next,
+                prevChapterId,
+                nextChapterId,
+              );
+            }
           }
           return false;
         },
-        child: scrollReader,
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            Transform.translate(
+              offset: Offset(0, _vPullActive ? (_vPullNext ? -_vPull : _vPull) : 0),
+              child: scrollReader,
+            ),
+            if (_vPullActive)
+              Positioned(
+                left: 0,
+                right: 0,
+                top: _vPullNext ? null : 16,
+                bottom: _vPullNext ? 24 : null,
+                child: Center(
+                  child: _verticalPullHint(context, _vPull >= 80, _vPullNext),
+                ),
+              ),
+          ],
+        ),
       );
     }
 
