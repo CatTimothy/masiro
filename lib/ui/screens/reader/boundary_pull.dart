@@ -310,8 +310,11 @@ class ChapterBoundaryHint extends StatelessWidget {
     final destination = next ? '下一章' : '上一章';
 
     // 左右模式：右拉/左拉方向受 RTL 影响；上下模式只有上拉/下拉。
-    final arrowBack = horizontal && (next != rtl);
-    final pullLeft = horizontal && arrowBack;
+    // 下拉刷新式箭头：未到阈值时指向“手指拉的方向”，到阈值后翻成反方向
+    // （提示“松开”），和详情页下拉刷新一致。
+    final pullBack = horizontal && (next != rtl);
+    final pullLeft = horizontal && pullBack;
+    final arrowBack = horizontal ? (ready ? !pullBack : pullBack) : false;
 
     String action;
     String subtitleAction;
@@ -370,8 +373,12 @@ class ChapterBoundaryHint extends StatelessWidget {
                     ? Icons.arrow_back_rounded
                     : Icons.arrow_forward_rounded)
                 : (next
-                    ? Icons.arrow_upward_rounded
-                    : Icons.arrow_downward_rounded),
+                    ? (ready
+                        ? Icons.arrow_downward_rounded
+                        : Icons.arrow_upward_rounded)
+                    : (ready
+                        ? Icons.arrow_upward_rounded
+                        : Icons.arrow_downward_rounded)),
             size: 22,
             color: color,
           ),

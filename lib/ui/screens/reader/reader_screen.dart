@@ -829,11 +829,22 @@ class _ReaderScreenState extends State<ReaderScreen>
             duration: const Duration(milliseconds: 260),
             switchInCurve: Curves.easeOut,
             switchOutCurve: Curves.easeIn,
+            // 过渡中的旧内容只负责淡出，绝对不能接收手势：
+            // 否则换章/切方向后旧内容会挡住新内容的翻页与滚动。
+            layoutBuilder: (currentChild, previousChildren) => Stack(
+              alignment: Alignment.center,
+              children: [
+                for (final child in previousChildren)
+                  IgnorePointer(child: child),
+                if (currentChild != null) currentChild,
+              ],
+            ),
             child: KeyedSubtree(
-            // 章节或阅读方向变化时都做一次淡入淡出，避免硬切。
-            key: ValueKey<String>(
-                '$chapterId-${state.readerSettings.direction.name}',
-              ),
+            // 只在换章时淡入淡出。切换左右/上下方向不能做新旧内容叠放：
+            // AnimatedSwitcher 过渡期间两份内容同时在树上，旧内容的翻页/滚动
+            // 手势会盖住新内容，表现就是“切完方向翻不了页”，而且左右 LTR<->RTL
+            // 还会复用同章的 GlobalKey 报错。
+            key: ValueKey<String>('$chapterId'),
               child: DefaultTextStyle.merge(
                 style: TextStyle(
                   color: _paper.effectiveTextColor(context),
@@ -1493,7 +1504,15 @@ Color _actionsItemForegroundColorFor(BuildContext context, ReaderPaper paper) {
               )
             : GestureDetector(
                 behavior: HitTestBehavior.opaque,
-                onTap: () => _toggleHud(context),
+                onTap: () {
+                  if (showDebugTools) {
+                    getIt<Logger>().i(
+                      'reader-gesture: hud tap dir='
+                      '${state.readerSettings.direction.name}',
+                    );
+                  }
+                  _toggleHud(context);
+                },
                 child: contentWidget,
               );
 
