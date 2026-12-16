@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
@@ -102,6 +103,11 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal>
   late final ChapterBoundaryPullPhysics _boundaryPhysics;
   late final ChapterBoundaryPullPhysics _peelPhysics;
 
+  /// 纸张纹理，供仿真翻页的纸背取样；主题/纯色纸张为空。
+  ui.Image? _paperBackTexture;
+  String? _paperBackTextureKey;
+  int _paperBackTextureSerial = 0;
+
   /// 重排（换字号/旋转屏幕）前记录的锚点：取原页面中间的内容，
   /// 重排后仍落在包含它的那一页，避免整页内容往后跳。
   ReadPosition? _pendingAnchor;
@@ -151,6 +157,35 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal>
     if (mounted) {
       setState(() {});
     }
+  }
+
+  void _onPaperChanged() {
+    _reloadPaperBackTexture();
+  }
+
+  void _reloadPaperBackTexture() {
+    final paper = ReaderPaper.load();
+    final key = '${paper.mode.name}|${paper.builtin}|'
+        '${paper.imagePath ?? ''}|${paper.dark}|${paper.grayscale}|'
+        '${paper.blurSigma}|${paper.fit.name}';
+    if (key == _paperBackTextureKey) {
+      return;
+    }
+    _paperBackTextureKey = key;
+    final serial = ++_paperBackTextureSerial;
+    paper.loadBackTexture().then((image) {
+      if (!mounted || serial != _paperBackTextureSerial) {
+        image?.dispose();
+        return;
+      }
+      final old = _paperBackTexture;
+      setState(() {
+        _paperBackTexture = image;
+      });
+      if (old != null) {
+        WidgetsBinding.instance.addPostFrameCallback((_) => old.dispose());
+      }
+    });
   }
 
   void _onFontSizeNotifier() {
@@ -206,11 +241,13 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal>
         damping: 16,
       ),
       maxFlingVelocityLimit: 2600,
-      dragThreshold: 30,
+      dragThreshold: 12,
     );
     readerFontSizeNotifier.addListener(_onFontSizeNotifier);
     readerFontFamilyNotifier.addListener(_onFontFamilyChanged);
     readerPageTurnNotifier.addListener(_onPageTurnChanged);
+    readerPaperRevision.addListener(_onPaperChanged);
+    _reloadPaperBackTexture();
   }
 
   @override
@@ -244,6 +281,10 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal>
     _lastPointerDown.dispose();
     _lastPointerPosition.dispose();
     readerPageTurnNotifier.removeListener(_onPageTurnChanged);
+    readerPaperRevision.removeListener(_onPaperChanged);
+    _paperBackTextureSerial++;
+    _paperBackTexture?.dispose();
+    _paperBackTexture = null;
     _pull.dispose();
     super.dispose();
   }
@@ -785,6 +826,7 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal>
                           rtl: rtl,
                           size: size,
                           paperColor: ReaderPaper.load().surfaceColor(context),
+                          paperTexture: _paperBackTexture,
                           pointerDown: _lastPointerDown,
                           pointerPosition: _lastPointerPosition,
                           pageBuilder: (index) => _buildOpaquePage(
