@@ -631,25 +631,27 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal> {
               _suppressStableAnchor = false;
             }
             if (notification is OverscrollNotification) {
-              // 用越界方向判断：overscroll>0 是拖过末端（进入下一章），
-              // <0 是拖过开头（进入上一章）；方向不对不累积，可随时拉回取消。
-              if (notification.overscroll != 0) {
-                final next = notification.overscroll > 0;
+              // 带符号累计越界量：往回拉会减少进度，可随时取消
+              final raw = notification.overscroll;
+              if (raw != 0) {
                 if (!_pullPending) {
-                  _pullPending = true;
-                  _pullNext = next;
-                  _pullOverscroll = 0;
-                } else if (_pullNext != next) {
-                  // 中途反向 → 取消本次拉动
-                  setState(() {
-                    _pullPending = false;
+                  if (raw.abs() < 0.5) {
+                    // ignore tiny jitter
+                  } else {
+                    _pullPending = true;
+                    _pullNext = raw > 0;
                     _pullOverscroll = 0;
-                  });
+                  }
                 }
                 if (_pullPending) {
-                  _pullOverscroll =
-                      (_pullOverscroll + notification.overscroll.abs())
-                          .clamp(0.0, 200.0);
+                  // raw>0 表示拖过末端（进入下一章），<0 表示拖过开头（上一章）
+                  final sameDir = (raw > 0) == _pullNext;
+                  _pullOverscroll = sameDir
+                      ? (_pullOverscroll + raw.abs()).clamp(0.0, 200.0)
+                      : (_pullOverscroll - raw.abs()).clamp(0.0, 200.0);
+                  if (_pullOverscroll <= 0) {
+                    _pullPending = false;
+                  }
                   if (mounted) {
                     setState(() {});
                   }
