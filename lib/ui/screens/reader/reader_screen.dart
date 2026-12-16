@@ -1,6 +1,5 @@
 import 'dart:async';
 import 'dart:io';
-import 'dart:ui' as ui;
 
 import 'package:easy_refresh/easy_refresh.dart';
 import 'package:flutter/material.dart';
@@ -145,62 +144,6 @@ class _ReaderScreenState extends State<ReaderScreen>
 
   bool _paperPrecached = false;
 
-  /// 时间栏实际屏幕位置（实测），用于让纸带与整屏背景对齐。
-
-
-  /// 诊断：抓进入阅读页后前 20 帧的平均色，定位“闪屏”发生在哪一帧。
-  final GlobalKey _frameProbeKey = GlobalKey();
-  var _probeFrames = 0;
-
-  void _probeFrameColors() {
-    if (_probeFrames >= 20) {
-      return;
-    }
-    WidgetsBinding.instance.addPostFrameCallback((_) async {
-      if (!mounted || _probeFrames >= 20) {
-        return;
-      }
-      _probeFrames++;
-      try {
-        final boundary = _frameProbeKey.currentContext?.findRenderObject();
-        if (boundary is! RenderRepaintBoundary) {
-          return;
-        }
-        final image = await boundary.toImage(pixelRatio: 0.05);
-        final data = await image.toByteData(format: ui.ImageByteFormat.rawRgba);
-        final width = image.width;
-        final height = image.height;
-        image.dispose();
-        if (data == null || !getIt.isRegistered<Logger>()) {
-          return;
-        }
-        final pixels = data.buffer.asUint8List();
-        var r = 0.0;
-        var g = 0.0;
-        var b = 0.0;
-        var n = 0;
-        for (var i = 0; i + 3 < pixels.length; i += 4) {
-          r += pixels[i];
-          g += pixels[i + 1];
-          b += pixels[i + 2];
-          n++;
-        }
-        if (n == 0) {
-          return;
-        }
-        String hex(num v) =>
-            v.round().toRadixString(16).padLeft(2, '0');
-        getIt<Logger>().i(
-          'reader-probe-frame: #$_probeFrames '
-          'avg=${hex(r ~/ n)}${hex(g ~/ n)}${hex(b ~/ n)} '
-          'size=${width}x$height',
-        );
-      } catch (_) {
-        // 探测失败不影响使用
-      }
-    });
-  }
-
   /// 诊断计数：区分「外层 setState」和「bloc 状态事件」两种重建来源。
   int _buildTick = 0;
   int _blocTick = 0;
@@ -216,7 +159,7 @@ class _ReaderScreenState extends State<ReaderScreen>
   String _selectionContext = '';
   var _hasTextSelection = false;
   final GlobalKey _bgKey = GlobalKey();
-  
+
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
@@ -565,12 +508,10 @@ class _ReaderScreenState extends State<ReaderScreen>
       }
     }
     final theme = _paperTheme(context);
-    _probeFrameColors();
     _buildTick++;
     if (getIt.isRegistered<Logger>()) {
       getIt<Logger>().i('reader-frame: outer=$_buildTick bloc=$_blocTick');
     }
-    _probeFrameColors();
     if (showDebugTools) {
       final mq = MediaQuery.of(context);
       getIt<Logger>().i(
@@ -580,7 +521,6 @@ class _ReaderScreenState extends State<ReaderScreen>
       );
     }
     return RepaintBoundary(
-      key: _frameProbeKey,
       child: Theme(
       data: theme,
       child: Scaffold(
@@ -2494,10 +2434,16 @@ class TapAwareSelectionState extends State<TapAwareSelection> {
         contextMenuBuilder: (context, state) =>
             _buildContextMenu(context, state),
         onSelectionChanged: (value) {
-          final has = value != null;
+          // 注意：SelectableRegion 在单击文字后会把选区「折叠」成一个光标，
+          // 此时仍会回调一个非 null 的 SelectedContent（plainText 为空）。
+          // 之前把它当成真的选中了文字，_everSelected/_hasSelection 变为 true，
+          // AbsorbPointer 就会把后续所有滑动吞掉，表现为“要点几下、等一会儿才能滑”。
+          // 只有选到了非空文字才算选中。
+          final text = value?.plainText ?? '';
+          final has = text.isNotEmpty;
           if (has) {
             _everSelected = true;
-            _selectedText = value.plainText;
+            _selectedText = text;
           }
           if (has != _hasSelection) {
             setState(() => _hasSelection = has);
