@@ -12,10 +12,12 @@ import 'package:masiro/data/repository/preferences_repository.dart';
 import 'package:masiro/misc/chapter.dart';
 import 'package:masiro/misc/context.dart';
 import 'package:masiro/misc/easy_refresh.dart';
+import 'package:masiro/misc/offline_download.dart';
 import 'package:masiro/misc/router.dart';
 import 'package:masiro/misc/share.dart';
 import 'package:masiro/misc/toast.dart';
 import 'package:masiro/misc/url.dart';
+import 'package:masiro/ui/screens/novel/download_chapter_sheet.dart';
 import 'package:masiro/ui/screens/novel/expandable_brief.dart';
 import 'package:masiro/ui/screens/novel/novel_header.dart';
 import 'package:masiro/ui/screens/novel/volume_list.dart';
@@ -88,7 +90,7 @@ class _NovelScreenState extends State<NovelScreen> {
     final isFavorite = header.isFavorite;
 
     return Scaffold(
-      appBar: buildAppBar(context, isFavorite),
+      appBar: buildAppBar(context, isFavorite, novelDetail),
       body: PopScope(
         canPop: false,
         onPopInvokedWithResult: (didPop, result) {
@@ -107,7 +109,11 @@ class _NovelScreenState extends State<NovelScreen> {
     );
   }
 
-  AppBar buildAppBar(BuildContext context, bool isFavorite) {
+  AppBar buildAppBar(
+    BuildContext context,
+    bool isFavorite,
+    NovelDetail novelDetail,
+  ) {
     final bloc = context.read<NovelScreenBloc>();
     final localizations = context.localizations();
 
@@ -127,6 +133,11 @@ class _NovelScreenState extends State<NovelScreen> {
       title: Text(localizations.detail),
       actions: [
         IconButton(
+          tooltip: '下载',
+          onPressed: () => _openDownloadDialog(context, novelDetail),
+          icon: const Icon(Icons.download_rounded),
+        ),
+        IconButton(
           onPressed: () => _shareNovel(context),
           icon: const Icon(Icons.share_rounded),
         ),
@@ -145,6 +156,40 @@ class _NovelScreenState extends State<NovelScreen> {
         ),
       ],
     );
+  }
+
+  Future<void> _openDownloadDialog(
+    BuildContext context,
+    NovelDetail novelDetail,
+  ) async {
+    final selection = await showModalBottomSheet<DownloadChapterSelection>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Theme.of(context).colorScheme.surface,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (context) => DownloadChapterSheet(novel: novelDetail),
+    );
+    if (selection == null || !context.mounted) {
+      return;
+    }
+    try {
+      final started = await OfflineDownloadManager.instance.enqueue(
+        novelId: widget.novelId,
+        novel: novelDetail,
+        chapterIds: selection.chapterIds,
+        includeImages: selection.includeImages,
+      );
+      if (!context.mounted) {
+        return;
+      }
+      (started ? '已加入下载' : '这些章节已经下载').toast();
+    } catch (_) {
+      if (context.mounted) {
+        '加入下载失败'.toast();
+      }
+    }
   }
 
   /// 分享作品：手机走系统分享，桌面复制短链。
