@@ -2,6 +2,7 @@ import 'dart:io';
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:go_router/go_router.dart';
 
 import 'package:logger/logger.dart';
@@ -103,10 +104,13 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal>
   late final ChapterBoundaryPullPhysics _boundaryPhysics;
   late final ChapterBoundaryPullPhysics _peelPhysics;
 
-  /// 纸张纹理，供仿真翻页的纸背取样；主题/纯色纸张为空。
+  /// 纸张纹理，供仿真翻页在捕获不到旧页时兜底；主题/纯色纸张为空。
   ui.Image? _paperBackTexture;
   String? _paperBackTextureKey;
   int _paperBackTextureSerial = 0;
+
+  /// 仿真翻页每页的捕获边界：把当前页拍成贴图，贴到卷起的纸面上。
+  final Map<int, GlobalKey> _pageTurnKeys = {};
 
   /// 重排（换字号/旋转屏幕）前记录的锚点：取原页面中间的内容，
   /// 重排后仍落在包含它的那一页，避免整页内容往后跳。
@@ -161,6 +165,23 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal>
 
   void _onPaperChanged() {
     _reloadPaperBackTexture();
+  }
+
+  /// 仿真翻页时把 PageView 里的旧页整页拍下来；返回的图由叠加层负责释放。
+  ui.Image? _capturePageImage(int index) {
+    final renderObject =
+        _pageTurnKeys[index]?.currentContext?.findRenderObject();
+    if (renderObject is! RenderRepaintBoundary) {
+      return null;
+    }
+    try {
+      final ratio = (MediaQuery.maybeOf(context)?.devicePixelRatio ?? 2.0)
+          .clamp(1.0, 2.0)
+          .toDouble();
+      return renderObject.toImageSync(pixelRatio: ratio);
+    } catch (_) {
+      return null;
+    }
   }
 
   void _reloadPaperBackTexture() {
@@ -743,13 +764,25 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal>
           onPageChanged: _onPageChanged,
           itemBuilder: (context, index) {
             // 顶/底栏属于页面本身：所有动画都随页面移动
-            final content = _buildPageContent(
-              index,
-              style,
-              paperPadding,
-              rubyInset,
-              safe,
-            );
+            final isPeel = _isPeelMode;
+            final Widget content = isPeel
+                ? RepaintBoundary(
+                    key: _pageTurnKeys.putIfAbsent(index, GlobalKey.new),
+                    child: _buildOpaquePage(
+                      index,
+                      style,
+                      paperPadding,
+                      rubyInset,
+                      safe,
+                    ),
+                  )
+                : _buildPageContent(
+                    index,
+                    style,
+                    paperPadding,
+                    rubyInset,
+                    safe,
+                  );
             return _TurnAnimatedPage(
               controller: controller,
               index: index,
@@ -827,6 +860,7 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal>
                           size: size,
                           paperColor: ReaderPaper.load().surfaceColor(context),
                           paperTexture: _paperBackTexture,
+                          capturePage: _capturePageImage,
                           pointerDown: _lastPointerDown,
                           pointerPosition: _lastPointerPosition,
                           pageBuilder: (index) => _buildOpaquePage(
