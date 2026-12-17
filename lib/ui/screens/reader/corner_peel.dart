@@ -526,6 +526,7 @@ class _CornerPeelOverlayState extends State<CornerPeelOverlay> {
                       shadowOffset: -geometry.normal * 14,
                       shadowOpacity: 0.42 * geometry.opacity,
                       normal: geometry.normal,
+                      mid: geometry.mid,
                       flatRegion: geometry.flatRegion,
                     ),
                   ),
@@ -1107,6 +1108,7 @@ class CornerCurlMeshPainter extends CustomPainter {
   final Offset shadowOffset;
   final double shadowOpacity;
   final Offset normal;
+  final Offset mid;
   final Path flatRegion;
 
   const CornerCurlMeshPainter({
@@ -1121,6 +1123,7 @@ class CornerCurlMeshPainter extends CustomPainter {
     required this.shadowOffset,
     required this.shadowOpacity,
     required this.normal,
+    required this.mid,
     required this.flatRegion,
   });
 
@@ -1136,77 +1139,88 @@ class CornerCurlMeshPainter extends CustomPainter {
     _paintMesh(canvas);
   }
 
-  static double _cross(Offset o, Offset a, Offset b) {
-    return (a.dx - o.dx) * (b.dy - o.dy) -
-        (a.dy - o.dy) * (b.dx - o.dx);
-  }
-
-  static List<Offset> _convexHull(List<Offset> points) {
-    if (points.length <= 3) {
-      return points;
-    }
-    final sorted = points.toSet().toList()
-      ..sort((a, b) => a.dx == b.dx ? a.dy.compareTo(b.dy) : a.dx.compareTo(b.dx));
-    final lower = <Offset>[];
-    for (final p in sorted) {
-      while (lower.length >= 2 &&
-          _cross(lower[lower.length - 2], lower.last, p) <= 0) {
-        lower.removeLast();
-      }
-      lower.add(p);
-    }
-    final upper = <Offset>[];
-    for (var i = sorted.length - 1; i >= 0; i--) {
-      final p = sorted[i];
-      while (upper.length >= 2 &&
-          _cross(upper[upper.length - 2], upper.last, p) <= 0) {
-        upper.removeLast();
-      }
-      upper.add(p);
-    }
-    lower.removeLast();
-    upper.removeLast();
-    return [...lower, ...upper];
-  }
-
   void _paintShadow(Canvas canvas, Size size) {
     if (shadowOpacity <= 0.001 || positions.length < 3) {
       return;
     }
-    // 只沿纸卷外轮廓画一条柔和的阴影带：包含两条直角边和长边，
-    // 内部不铺灰，也不再透出大片半透明层。
-    final hull = _convexHull(positions);
-    if (hull.length < 3) {
-      return;
+    final meshPath = Path()..fillType = ui.PathFillType.nonZero;
+    final edgeCounts = <String, int>{};
+    final edgeSegments = <String, List<Offset>>{};
+    String edgeKey(Offset a, Offset b) {
+      final ax = (a.dx * 2).round();
+      final ay = (a.dy * 2).round();
+      final bx = (b.dx * 2).round();
+      final by = (b.dy * 2).round();
+      final aFirst = ax < bx || (ax == bx && ay <= by);
+      return aFirst ? '$ax,$ay,$bx,$by' : '$bx,$by,$ax,$ay';
     }
-    final path = Path();
-    path.moveTo(hull.first.dx, hull.first.dy);
-    for (var i = 1; i < hull.length; i++) {
-      path.lineTo(hull[i].dx, hull[i].dy);
+
+    for (var ti = 0; ti < faces.length; ti++) {
+      if (faces[ti]) {
+        continue;
+      }
+      final i = ti * 3;
+      final a = positions[i];
+      final b = positions[i + 1];
+      final c = positions[i + 2];
+      meshPath.moveTo(a.dx, a.dy);
+      meshPath.lineTo(b.dx, b.dy);
+      meshPath.lineTo(c.dx, c.dy);
+      meshPath.close();
+      for (final seg in [
+        [a, b],
+        [b, c],
+        [c, a],
+      ]) {
+        final key = edgeKey(seg[0], seg[1]);
+        edgeCounts[key] = (edgeCounts[key] ?? 0) + 1;
+        edgeSegments.putIfAbsent(key, () => [seg[0], seg[1]]);
+      }
     }
-    path.close();
-    // 掀起的纸角投到本页（有字旧页）上的三角形阴影；只画在未翻走的
-    // 平铺旧页一侧，不落到下一页空白处。
+    final boundaryPath = Path();
+    for (final entry in edgeCounts.entries) {
+      if (entry.value != 1) {
+        continue;
+      }
+      final seg = edgeSegments[entry.key]!;
+      boundaryPath.moveTo(seg[0].dx, seg[0].dy);
+      boundaryPath.lineTo(seg[1].dx, seg[1].dy);
+    }
+
+    // 本页（有字旧页）上的三角投影：掀起的纸背真实三角向旧页侧平移，
+    // 裁剪到平铺旧页，靠折线深、远端淡出。
     canvas.save();
     canvas.clipPath(flatRegion);
-    canvas.translate(normal.dx * 14, normal.dy * 14);
+    final oldShadow = meshPath.shift(normal * 14);
+    final gradient = ui.Gradient.linear(
+      mid,
+      mid + normal * 150,
+      [
+        Colors.black.withValues(alpha: shadowOpacity * 0.72),
+        Colors.black.withValues(alpha: 0),
+      ],
+      [0.0, 1.0],
+    );
     canvas.drawPath(
-      path,
+      oldShadow,
       Paint()
-        ..color = Colors.black.withValues(alpha: shadowOpacity * 0.70)
+        ..shader = gradient
         ..maskFilter = const ui.MaskFilter.blur(
           ui.BlurStyle.normal,
           16,
         ),
     );
     canvas.restore();
+
+    // 纸背三角三边（长边 + 两条直角纸边）的窄阴影带；内部网格边
+    // 已通过 edgeCounts 去重，不会画成直线楔形或满屏灰。
     canvas.save();
     canvas.translate(shadowOffset.dx, shadowOffset.dy);
     canvas.drawPath(
-      path,
+      boundaryPath,
       Paint()
         ..style = PaintingStyle.stroke
-        ..strokeWidth = 24
+        ..strokeWidth = 22
         ..strokeJoin = StrokeJoin.round
         ..color = Colors.black.withValues(alpha: shadowOpacity)
         ..maskFilter = const ui.MaskFilter.blur(
