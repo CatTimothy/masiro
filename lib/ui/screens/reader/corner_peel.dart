@@ -275,8 +275,12 @@ class _CornerPeelOverlayState extends State<CornerPeelOverlay> {
         if (atRest) {
           _turnActive = false;
           _lastPage = page;
+          final pointerUp = widget.pointerPosition.value == null;
           _pointerWasDown = false;
-          _lockedDirection = null;
+          // 手指还按着但从整数页继续拖时保留方向，避免跨页时突然回到默认角。
+          if (pointerUp) {
+            _lockedDirection = null;
+          }
           _lastActualPointer = null;
           _releaseActive = false;
           _releasePointer = null;
@@ -293,7 +297,9 @@ class _CornerPeelOverlayState extends State<CornerPeelOverlay> {
         // 形成可打断的手势；到达整页位置才结束。
         if (!_turnActive) {
           _turnActive = true;
-          _lockedDirection = null;
+          if (pointerNow == null) {
+            _lockedDirection = null;
+          }
           _releaseActive = false;
           _releasePointer = null;
           _releaseProgress = 0;
