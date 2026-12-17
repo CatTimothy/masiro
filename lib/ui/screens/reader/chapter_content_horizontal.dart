@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 import 'dart:ui' as ui;
 
@@ -137,6 +138,13 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal>
       ValueNotifier<Offset?>(null);
   DateTime? _lastBoundaryAt;
 
+  /// 音量键/方向键翻页时使用整条侧边卷起，不按手指落点选角。
+  final ValueNotifier<bool> _edgePageTurn = ValueNotifier<bool>(false);
+  int _keyTurnTarget = 0;
+  bool _keyTurnInFlight = false;
+  int _keyTurnToken = 0;
+  DateTime? _lastKeyTurnAt;
+
   int get _fontSize => readerFontSizeNotifier.value ?? widget.fontSize;
 
   bool get _isPeelMode =>
@@ -176,7 +184,7 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal>
     }
     try {
       final ratio = (MediaQuery.maybeOf(context)?.devicePixelRatio ?? 2.0)
-          .clamp(1.0, 2.0)
+          .clamp(1.0, 1.5)
           .toDouble();
       return renderObject.toImageSync(pixelRatio: ratio);
     } catch (_) {
@@ -301,6 +309,7 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal>
     _controller?.dispose();
     _lastPointerDown.dispose();
     _lastPointerPosition.dispose();
+    _edgePageTurn.dispose();
     readerPageTurnNotifier.removeListener(_onPageTurnChanged);
     readerPaperRevision.removeListener(_onPaperChanged);
     _paperBackTextureSerial++;
@@ -551,32 +560,48 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal>
     return true;
   }
 
-  /// 音量键翻页：与点按左右区域的行为一致。
-  void turnPage(bool next) {
+  /// 音量键/方向键/快速点按翻页。以「正在动画的目标页」为基准连续
+  /// 加页，避免动画没结束时 nextPage 永远只指向同一整数页；连按时用
+  /// 更短的动画时长，让上一轮快速收完再继续下一轮。
+  void turnPage(bool next, {bool edge = false}) {
     final controller = _controller;
-    if (controller == null) {
+    if (controller == null || _pages.isEmpty) {
       return;
     }
-    final page = controller.page ?? 0;
-    if (next) {
-      if (page < _pages.length - 1.5) {
-        controller.nextPage(
-          duration: _turnDuration,
-          curve: _turnCurve,
-        );
-      } else {
-        _pull.startTap(true, canSwitch: _canSwitch(true));
-      }
-    } else {
-      if (page > 0.5) {
-        controller.previousPage(
-          duration: _turnDuration,
-          curve: _turnCurve,
-        );
-      } else {
-        _pull.startTap(false, canSwitch: _canSwitch(false));
-      }
+    _edgePageTurn.value = edge;
+    final base = _keyTurnInFlight
+        ? _keyTurnTarget
+        : (controller.page ?? 0).round();
+    final target = base + (next ? 1 : -1);
+    if (target < 0 || target >= _pages.length) {
+      _keyTurnInFlight = false;
+      _keyTurnToken++;
+      _pull.startTap(next, canSwitch: _canSwitch(next));
+      return;
     }
+    final now = DateTime.now();
+    final rapid = _keyTurnInFlight ||
+        (_lastKeyTurnAt != null &&
+            now.difference(_lastKeyTurnAt!).inMilliseconds < 450);
+    _lastKeyTurnAt = now;
+    _keyTurnTarget = target;
+    _keyTurnInFlight = true;
+    final token = ++_keyTurnToken;
+    unawaited(
+      controller
+          .animateToPage(
+            target,
+            duration: rapid
+                ? const Duration(milliseconds: 200)
+                : _turnDuration,
+            curve: rapid ? Curves.easeOutCubic : _turnCurve,
+          )
+          .whenComplete(() {
+        if (mounted && token == _keyTurnToken) {
+          _keyTurnInFlight = false;
+        }
+      }),
+    );
   }
 
   void _handleTap(Offset localPosition, double width) {
@@ -587,27 +612,11 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal>
       return;
     }
     if (ratio < 0.3) {
-      final page = controller.page ?? 0;
-      if (page > 0.5) {
-        controller.previousPage(
-          duration: _turnDuration,
-          curve: _turnCurve,
-        );
-      } else {
-        _pull.startTap(false, canSwitch: _canSwitch(false));
-      }
+      turnPage(false, edge: true);
       return;
     }
     if (ratio > 0.7) {
-      final page = controller.page ?? 0;
-      if (page < _pages.length - 1.5) {
-        controller.nextPage(
-          duration: _turnDuration,
-          curve: _turnCurve,
-        );
-      } else {
-        _pull.startTap(true, canSwitch: _canSwitch(true));
-      }
+      turnPage(true, edge: true);
       return;
     }
     widget.onCenterTap?.call();
@@ -797,10 +806,19 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal>
         final gesturePageView = Listener(
           behavior: HitTestBehavior.translucent,
           onPointerDown: (event) {
+            _edgePageTurn.value = false;
             _lastPointerDown.value = event.localPosition;
             _lastPointerPosition.value = event.localPosition;
           },
           onPointerMove: (event) {
+            final down = _lastPointerDown.value;
+            if (down != null &&
+                (event.localPosition - down).distance > 12) {
+              // 真正拖动时中断连按动画队列，交给 PageView 跟手。
+              _keyTurnInFlight = false;
+              _keyTurnTarget = 0;
+              _keyTurnToken++;
+            }
             _lastPointerPosition.value = event.localPosition;
           },
           onPointerUp: (_) {
@@ -863,6 +881,7 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal>
                           capturePage: _capturePageImage,
                           pointerDown: _lastPointerDown,
                           pointerPosition: _lastPointerPosition,
+                          edgeTurn: _edgePageTurn,
                           pageBuilder: (index) => _buildOpaquePage(
                             index,
                             style,

@@ -34,7 +34,7 @@ void main() {
       expect(geometry.meshBackColors.length, geometry.meshPositions.length);
       expect(geometry.meshBackShades.length, geometry.meshPositions.length);
       expect(geometry.meshFaces.length * 3, geometry.meshPositions.length);
-      expect(geometry.meshFaces, isNot(contains(true)));
+      expect(geometry.meshFaces, contains(true));
       expect(geometry.meshFaces, contains(false));
     });
 

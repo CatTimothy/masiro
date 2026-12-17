@@ -478,7 +478,7 @@ class _ReaderScreenState extends State<ReaderScreen>
     }
     final chapterId = state.chapterDetail.chapterId;
     if (state.readerSettings.direction.isHorizontal) {
-      _keyForChapter(chapterId).currentState?.turnPage(next);
+      _keyForChapter(chapterId).currentState?.turnPage(next, edge: true);
     } else {
       _scrollKeyFor(chapterId).currentState?.scrollByPage(next);
     }
