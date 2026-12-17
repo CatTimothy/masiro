@@ -453,6 +453,9 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal>
     final anchor = _pendingAnchor;
     _pendingAnchor = null;
     _currentPage = _pageForPosition(anchor);
+    // 记住进入当前页时用的阅读锚点。旋转时优先用它，而不是用当前页
+    // 第一行；否则横屏一页可能从更早的 e6 开始，转回竖屏会被锚到上一页。
+    _stableAnchor ??= anchor ?? widget.position;
     var headText = '-';
     if (_pages.isNotEmpty) {
       final head = _pages[_currentPage].fragments.first;
