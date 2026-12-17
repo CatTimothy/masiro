@@ -774,6 +774,7 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal>
                       paperPadding,
                       rubyInset,
                       safe,
+                      includeFooter: false,
                     ),
                   )
                 : _buildPageContent(
@@ -847,6 +848,30 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal>
                       offset: Offset(translateX, 0),
                       child: child,
                     ),
+                    if (_isPeelMode &&
+                        widget.pageBottomBarBuilder != null &&
+                        _pages.isNotEmpty)
+                      AnimatedBuilder(
+                        animation: controller,
+                        builder: (context, _) {
+                          final page = controller.page ?? _currentPage.toDouble();
+                          final index = page
+                              .round()
+                              .clamp(0, _pages.length - 1)
+                              .toInt();
+                          return Positioned(
+                            left: 0,
+                            right: 0,
+                            bottom: safe.bottom,
+                            child: IgnorePointer(
+                              child: widget.pageBottomBarBuilder!(
+                                index,
+                                _pages.length,
+                              ),
+                            ),
+                          );
+                        },
+                      ),
                     ValueListenableBuilder<ReaderPageTurn>(
                       valueListenable: readerPageTurnNotifier,
                       builder: (context, mode, _) {
@@ -863,12 +888,20 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal>
                           capturePage: _capturePageImage,
                           pointerDown: _lastPointerDown,
                           pointerPosition: _lastPointerPosition,
+                          footerBuilder: widget.pageBottomBarBuilder == null
+                              ? null
+                              : (index) => widget.pageBottomBarBuilder!(
+                                    index,
+                                    _pages.length,
+                                  ),
+                          footerBottomInset: safe.bottom,
                           pageBuilder: (index) => _buildOpaquePage(
                             index,
                             style,
                             paperPadding,
                             rubyInset,
                             safe,
+                            includeFooter: false,
                           ),
                         );
                       },
@@ -938,14 +971,16 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal>
     TextStyle style,
     EdgeInsets paperPadding,
     double rubyInset,
-    EdgeInsets safe,
-  ) {
+    EdgeInsets safe, {
+    bool includeFooter = true,
+  }) {
     final page = _pages[index];
     final body = Padding(
       padding: paperPadding,
       child: _buildPage(page, style, rubyInset),
     );
-    return widget.pageTopBar == null && widget.pageBottomBarBuilder == null
+    final showFooter = includeFooter && widget.pageBottomBarBuilder != null;
+    return widget.pageTopBar == null && !showFooter
         ? body
         : Stack(
             fit: StackFit.expand,
@@ -958,7 +993,7 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal>
                   top: safe.top,
                   child: widget.pageTopBar!,
                 ),
-              if (widget.pageBottomBarBuilder != null)
+              if (showFooter)
                 Positioned(
                   left: 0,
                   right: 0,
@@ -978,8 +1013,9 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal>
     TextStyle style,
     EdgeInsets paperPadding,
     double rubyInset,
-    EdgeInsets safe,
-  ) {
+    EdgeInsets safe, {
+    bool includeFooter = true,
+  }) {
     final paper = ReaderPaper.load();
     return Stack(
       fit: StackFit.expand,
@@ -988,7 +1024,14 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal>
         // 底色，否则翻页叠加层会透出下面正在滑动的 PageView。
         ColoredBox(color: paper.surfaceColor(context)),
         ReaderBackground(paper: paper, fill: false),
-        _buildPageContent(index, style, paperPadding, rubyInset, safe),
+        _buildPageContent(
+          index,
+          style,
+          paperPadding,
+          rubyInset,
+          safe,
+          includeFooter: includeFooter,
+        ),
       ],
     );
   }

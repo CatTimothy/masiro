@@ -27,6 +27,10 @@ class CornerPeelOverlay extends StatefulWidget {
   /// 把旧页拍成贴图，贴到卷起的纸面上；返回的图由本叠加层释放。
   final ui.Image? Function(int index)? capturePage;
 
+  /// 翻页时固定在底部的旧页页脚（由宿主构建），以及底部安全区。
+  final Widget Function(int index)? footerBuilder;
+  final double footerBottomInset;
+
   /// 最近一次手指落点，用来决定从哪一角/哪条边掀起。
   final ValueListenable<Offset?> pointerDown;
 
@@ -45,6 +49,8 @@ class CornerPeelOverlay extends StatefulWidget {
     required this.pointerPosition,
     this.paperTexture,
     this.capturePage,
+    this.footerBuilder,
+    this.footerBottomInset = 0,
   });
 
   @override
@@ -57,6 +63,7 @@ class _CornerPeelOverlayState extends State<CornerPeelOverlay> {
   bool _turnActive = false;
   bool _lockedAnchorLeft = false;
   double _lockedAnchorY = 0;
+  bool _pointerWasDown = false;
 
   /// 本次翻页锁定的折线方向（由拖动起点指向手指）。锁住后手指抖动也
   /// 不会把翻页方向甩来甩去，松开后整段动画保持同一个角度。
@@ -76,9 +83,38 @@ class _CornerPeelOverlayState extends State<CornerPeelOverlay> {
       _turnActive = false;
       _lockedAnchorLeft = false;
       _lockedAnchorY = 0;
+      _pointerWasDown = false;
       _lockedDirection = null;
       _releasePageImage();
     }
+  }
+
+  void _setAnchorFromPointerDown() {
+    final down = widget.pointerDown.value;
+    final width = widget.size.width;
+    final height = widget.size.height;
+    // 左右侧优先跟随按下的位置（方便四个角和左右边都能起手）；
+    // 按在中间时再按阅读方向和翻页方向决定。上下则分成上角、下角
+    // 与中段纸边三种：中段就是「翻右边/左边」的侧边卷起。
+    var anchorLeft = widget.rtl ? _forward : !_forward;
+    if (down != null) {
+      if (down.dx < width * 0.35) {
+        anchorLeft = true;
+      } else if (down.dx > width * 0.65) {
+        anchorLeft = false;
+      }
+    }
+    _lockedAnchorLeft = anchorLeft;
+    final cornerZone = height * 0.25;
+    var anchorY = down?.dy ?? height;
+    if (anchorY <= cornerZone) {
+      anchorY = 0;
+    } else if (anchorY >= height - cornerZone) {
+      anchorY = height;
+    } else {
+      anchorY = anchorY.clamp(0.0, height).toDouble();
+    }
+    _lockedAnchorY = anchorY;
   }
 
   void _releasePageImage() {
@@ -136,13 +172,14 @@ class _CornerPeelOverlayState extends State<CornerPeelOverlay> {
         if (atRest) {
           _turnActive = false;
           _lastPage = page;
+          _pointerWasDown = false;
           _lockedDirection = null;
           _releasePageImage();
           return const SizedBox.shrink();
         }
 
-        // 一次翻页过程中锁定方向：手指往回拉也只在原方向上收回，不把
-        // 翻页的角从一侧甩到另一侧。到达整页位置才解除锁定。
+        // 一次翻页过程中保持同一个目标页；再次按下可以重新抓纸角/纸边，
+        // 形成可打断的手势；到达整页位置才结束。
         if (!_turnActive) {
           _turnActive = true;
           _lockedDirection = null;
@@ -150,31 +187,17 @@ class _CornerPeelOverlayState extends State<CornerPeelOverlay> {
           if (last != null) {
             _forward = page > last;
           }
-          final down = widget.pointerDown.value;
-          final width = widget.size.width;
-          final height = widget.size.height;
-          // 左右侧优先跟随按下的位置（方便四个角和左右边都能起手）；
-          // 按在中间时再按阅读方向和翻页方向决定。上下则分成上角、下角
-          // 与中段纸边三种：中段就是「翻右边/左边」的侧边卷起。
-          var anchorLeft = widget.rtl ? _forward : !_forward;
-          if (down != null) {
-            if (down.dx < width * 0.35) {
-              anchorLeft = true;
-            } else if (down.dx > width * 0.65) {
-              anchorLeft = false;
-            }
+          _pointerWasDown = widget.pointerPosition.value != null;
+          _setAnchorFromPointerDown();
+        } else {
+          // 已经翻了一段时再次按下：允许重新抓住纸角/纸边，重置方向，
+          // 形成可打断的翻页；不改变当前页目标。
+          final downNow = widget.pointerPosition.value != null;
+          if (downNow && !_pointerWasDown) {
+            _lockedDirection = null;
+            _setAnchorFromPointerDown();
           }
-          _lockedAnchorLeft = anchorLeft;
-          final cornerZone = height * 0.25;
-          var anchorY = down?.dy ?? height;
-          if (anchorY <= cornerZone) {
-            anchorY = 0;
-          } else if (anchorY >= height - cornerZone) {
-            anchorY = height;
-          } else {
-            anchorY = anchorY.clamp(0.0, height).toDouble();
-          }
-          _lockedAnchorY = anchorY;
+          _pointerWasDown = downNow;
         }
         _lastPage = page;
         final lower = page.floor();
@@ -216,40 +239,48 @@ class _CornerPeelOverlayState extends State<CornerPeelOverlay> {
         );
         final defaultDirection = _unit(opposite - anchor);
 
-        // 用实际拖动方向确定折线角度；只锁定一次，避免来回抖动。
-        // 方向是相对「角点→对角」的偏转量，并夹在一个范围内：这样
-        // 斜着拖会改变纸角角度，但仍是从角落掀起，不会变成整边翻页。
-        if (_lockedDirection == null) {
-          final actual = widget.pointerPosition.value;
-          if (actual != null) {
-            final vector = actual - anchor;
-            if (vector.distance > 16) {
-              final actualDirection = _unit(vector);
-              if (actualDirection != Offset.zero) {
-                final baseAngle =
-                    math.atan2(defaultDirection.dy, defaultDirection.dx);
-                final actualAngle =
-                    math.atan2(actualDirection.dy, actualDirection.dx);
-                var delta = actualAngle - baseAngle;
-                while (delta > math.pi) {
-                  delta -= 2 * math.pi;
+        // 折线角度持续跟随手指方向（低通平滑，避免抖动），不再一次锁定。
+        // 相对「角点→对角」的偏转夹在 ±0.9 rad 内，既会随手的角度变化，
+        // 又仍从当前纸角/侧边掀起。
+        final actual = widget.pointerPosition.value;
+        if (actual != null) {
+          final vector = actual - anchor;
+          if (vector.distance > 16) {
+            final actualDirection = _unit(vector);
+            if (actualDirection != Offset.zero) {
+              final baseAngle =
+                  math.atan2(defaultDirection.dy, defaultDirection.dx);
+              final actualAngle =
+                  math.atan2(actualDirection.dy, actualDirection.dx);
+              var delta = actualAngle - baseAngle;
+              while (delta > math.pi) {
+                delta -= 2 * math.pi;
+              }
+              while (delta < -math.pi) {
+                delta += 2 * math.pi;
+              }
+              delta = delta.clamp(-0.90, 0.90).toDouble();
+              final target = _rotate(defaultDirection, delta);
+              if (_lockedDirection == null) {
+                _lockedDirection = target;
+              } else {
+                final blended =
+                    _lockedDirection! * 0.70 + target * 0.30;
+                final normalized = _unit(blended);
+                if (normalized != Offset.zero) {
+                  _lockedDirection = normalized;
                 }
-                while (delta < -math.pi) {
-                  delta += 2 * math.pi;
-                }
-                delta = delta.clamp(-0.60, 0.60).toDouble();
-                _lockedDirection = _rotate(defaultDirection, delta);
               }
             }
           }
         }
         final direction = _lockedDirection ?? defaultDirection;
 
-        // 先给一个很小的起始角（手指一动就出现），再按 progress 平方
+        // 先给一个很小的起始角（手指一动就出现），再按 progress 三次方
         // 慢慢长大；到 progress=1 时折线已推过对角。这样既不会“拉很
         // 长才看到动画”，也不会一起手就铺开一大片。
         final p = progress.clamp(0.0, 1.0).toDouble();
-        final travel = 0.025 + 0.975 * p * p;
+        final travel = 0.015 + 0.985 * p * p * p;
         final foldDistance = (opposite - anchor).distance * 2 * travel;
         final pointer = anchor + direction * foldDistance;
         final geometry = CornerCurlGeometry(
@@ -304,6 +335,13 @@ class _CornerPeelOverlayState extends State<CornerPeelOverlay> {
                       shadowOpacity: 0.52 * geometry.opacity,
                     ),
                   ),
+                  if (widget.footerBuilder != null)
+                    Positioned(
+                      left: 0,
+                      right: 0,
+                      bottom: widget.footerBottomInset,
+                      child: widget.footerBuilder!(oldIndex),
+                    ),
                 ],
               ),
             ),

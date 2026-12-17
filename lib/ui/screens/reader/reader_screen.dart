@@ -396,16 +396,46 @@ class _ReaderScreenState extends State<ReaderScreen>
     }
   }
 
-  /// 硬件/系统音量键兜底：部分平台会把音量键转成逻辑键交给 Flutter。
+  /// 硬件键：方向键翻页（上/左=上一页，下/右=下一页，所有平台），
+  /// 以及部分平台把音量键转成逻辑键时的兜底。
   bool _onHardwareKey(KeyEvent event) {
-    if (!_volumeKeysEnabled || event is! KeyDownEvent) {
+    if (event is! KeyDownEvent && event is! KeyRepeatEvent) {
       return false;
     }
-    if (event.logicalKey == LogicalKeyboardKey.audioVolumeUp) {
+    final key = event.logicalKey;
+    final previous = key == LogicalKeyboardKey.arrowUp ||
+        key == LogicalKeyboardKey.arrowLeft;
+    final next = key == LogicalKeyboardKey.arrowDown ||
+        key == LogicalKeyboardKey.arrowRight;
+    if (previous || next) {
+      if (!mounted) {
+        return false;
+      }
+      // 设置页/搜索/弹窗等不是当前路由时不抢方向键。
+      final route = ModalRoute.of(context);
+      if (route != null && !route.isCurrent) {
+        return false;
+      }
+      // 正在输入时让方向键移动光标，不翻页。
+      final focus = FocusManager.instance.primaryFocus;
+      final focusContext = focus?.context;
+      if (focusContext != null &&
+          (focusContext.widget is EditableText ||
+              focusContext.findAncestorWidgetOfExactType<EditableText>() !=
+                  null)) {
+        return false;
+      }
+      _onVolumeKey(next);
+      return true;
+    }
+    if (!_volumeKeysEnabled) {
+      return false;
+    }
+    if (key == LogicalKeyboardKey.audioVolumeUp) {
       _onVolumeKey(false);
       return true;
     }
-    if (event.logicalKey == LogicalKeyboardKey.audioVolumeDown) {
+    if (key == LogicalKeyboardKey.audioVolumeDown) {
       _onVolumeKey(true);
       return true;
     }
