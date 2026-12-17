@@ -1,6 +1,8 @@
 import 'dart:io';
 
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:dio/dio.dart';
+import 'package:flutter_cache_manager/flutter_cache_manager.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
@@ -15,6 +17,8 @@ import 'package:share_plus/share_plus.dart';
 
 const _imageChannel = MethodChannel('com.qingnovel.masiro/files');
 
+final _imageViewerCache = DefaultCacheManager();
+
 /// 全屏查看封面：黑底、左上返回、右上保存图片。
 class ImageViewerScreen extends StatelessWidget {
   const ImageViewerScreen({super.key, required this.url, this.title});
@@ -25,28 +29,45 @@ class ImageViewerScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final localPath = _localPath(url);
-    final Widget image = localPath == null
-        ? Image.network(
-            url,
-            fit: BoxFit.contain,
-            loadingBuilder: (context, child, progress) => progress == null
-                ? child
-                : const Center(
-                    child: CircularProgressIndicator(
-                      color: Colors.white,
-                    ),
-                  ),
-            errorBuilder: (context, error, stack) => const Center(
-              child: Icon(Icons.broken_image, color: Colors.white54),
-            ),
-          )
-        : Image.file(
-            File(localPath),
-            fit: BoxFit.contain,
-            errorBuilder: (context, error, stack) => const Center(
-              child: Icon(Icons.broken_image, color: Colors.white54),
-            ),
-          );
+    final Widget image;
+    if (localPath != null) {
+      image = Image.file(
+        File(localPath),
+        fit: BoxFit.contain,
+        errorBuilder: (context, error, stack) => const Center(
+          child: Icon(Icons.broken_image, color: Colors.white54),
+        ),
+      );
+    } else if (isOhos) {
+      image = Image.network(
+        url,
+        fit: BoxFit.contain,
+        loadingBuilder: (context, child, progress) => progress == null
+            ? child
+            : const Center(
+                child: CircularProgressIndicator(
+                  color: Colors.white,
+                ),
+              ),
+        errorBuilder: (context, error, stack) => const Center(
+          child: Icon(Icons.broken_image, color: Colors.white54),
+        ),
+      );
+    } else {
+      // 先让查看器把网络图落到磁盘缓存；分享时直接拿缓存文件，
+      // 不再重新走网络（之前第一次分享会等十几秒）。
+      image = CachedNetworkImage(
+        imageUrl: url,
+        cacheManager: _imageViewerCache,
+        fit: BoxFit.contain,
+        placeholder: (context, url) => const Center(
+          child: CircularProgressIndicator(color: Colors.white),
+        ),
+        errorWidget: (context, url, error) => const Center(
+          child: Icon(Icons.broken_image, color: Colors.white54),
+        ),
+      );
+    }
     return Scaffold(
       backgroundColor: Colors.black,
       body: SafeArea(
@@ -155,35 +176,50 @@ class ImageViewerScreen extends StatelessWidget {
   Future<void> _share(BuildContext context) async {
     final localizations = context.localizations();
     try {
-      final bytes = await _loadBytes();
-      if (bytes.isEmpty) {
-        localizations.operationFailed.toast();
-        return;
-      }
       final localPath = _localPath(url);
       final extension = _saveExtension(localPath ?? url);
       final mimeType = _mimeType(extension);
-      final name = _shareFileName(extension);
-      // 与日志分享一致：鸿蒙走原生 shareFile；其它平台用系统分享面板。
       if (isOhos) {
-        try {
-          final dir = await getTemporaryDirectory();
-          final file = File(p.join(dir.path, name));
-          await file.writeAsBytes(bytes);
-          final shared = await _imageChannel.invokeMethod<bool>(
-            'shareFile',
-            {'path': file.path},
-          );
-          if (shared ?? false) {
-            return;
-          }
-        } catch (_) {
-          // 原生分享不可用时继续走下面的通用兜底。
+        final bytes = await _loadBytes();
+        if (bytes.isEmpty) {
+          localizations.operationFailed.toast();
+          return;
+        }
+        final dir = await getTemporaryDirectory();
+        final file = File(p.join(dir.path, _shareFileName(extension)));
+        await file.writeAsBytes(bytes);
+        final shared = await _imageChannel.invokeMethod<bool>(
+          'shareFile',
+          {'path': file.path},
+        );
+        if (shared ?? false) {
+          return;
         }
       }
-      final dir = await getTemporaryDirectory();
-      final file = File(p.join(dir.path, name));
-      await file.writeAsBytes(bytes);
+      File? file;
+      if (localPath != null) {
+        final local = File(localPath);
+        if (await local.exists()) {
+          file = local;
+        }
+      }
+      if (file == null) {
+        try {
+          file = await _imageViewerCache.getSingleFile(url);
+        } catch (_) {
+          file = null;
+        }
+      }
+      if (file == null || !await file.exists()) {
+        final bytes = await _loadBytes();
+        if (bytes.isEmpty) {
+          localizations.operationFailed.toast();
+          return;
+        }
+        final dir = await getTemporaryDirectory();
+        file = File(p.join(dir.path, _shareFileName(extension)));
+        await file.writeAsBytes(bytes);
+      }
       if (!context.mounted) {
         return;
       }
