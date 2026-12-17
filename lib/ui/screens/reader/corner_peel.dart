@@ -861,7 +861,7 @@ class CornerCurlGeometry {
       final angleT = ((surfaceAngle - math.pi / 2) / (math.pi / 2))
           .clamp(0.0, 1.0)
           .toDouble();
-      final backLight = 0.98 + 0.02 * angleT;
+      final backLight = 0.82 + 0.15 * angleT;
       final backDarkness =
           ((1 - backLight) * 0.90).clamp(0.0, 1.0).toDouble();
       final backBase = paperColor.computeLuminance() > 0.5
@@ -1229,27 +1229,11 @@ class CornerCurlMeshPainter extends CustomPainter {
       }
     }
     if (atlas != null) {
-      final frontPositions = <Offset>[];
-      final frontUvs = <Offset>[];
-      final frontShades = <Color>[];
-      for (var i = 0; i < faces.length; i++) {
-        if (!faces[i]) {
-          continue;
-        }
-        for (var k = 0; k < 3; k++) {
-          frontPositions.add(positions[i * 3 + k]);
-          frontUvs.add(mappedUvs[i * 3 + k]);
-          frontShades.add(selectedShades[i * 3 + k]);
-        }
-      }
-      if (frontPositions.isEmpty) {
-        return;
-      }
       final vertices = ui.Vertices(
         ui.VertexMode.triangles,
-        frontPositions,
-        textureCoordinates: frontUvs,
-        colors: frontShades,
+        positions,
+        textureCoordinates: mappedUvs,
+        colors: selectedShades,
       );
       final shader = ui.ImageShader(
         atlas,
@@ -1263,24 +1247,10 @@ class CornerCurlMeshPainter extends CustomPainter {
         Paint()..shader = shader,
       );
     } else {
-      final frontPositions = <Offset>[];
-      final frontColors = <Color>[];
-      for (var i = 0; i < faces.length; i++) {
-        if (!faces[i]) {
-          continue;
-        }
-        for (var k = 0; k < 3; k++) {
-          frontPositions.add(positions[i * 3 + k]);
-          frontColors.add(selectedColors[i * 3 + k]);
-        }
-      }
-      if (frontPositions.isEmpty) {
-        return;
-      }
       final vertices = ui.Vertices(
         ui.VertexMode.triangles,
-        frontPositions,
-        colors: frontColors,
+        positions,
+        colors: selectedColors,
       );
       canvas.drawVertices(
         vertices,
