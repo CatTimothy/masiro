@@ -807,7 +807,8 @@ class CornerCurlGeometry {
       final front = surfaceAngle < math.pi / 2;
       // 内侧朝外缘（接近折线/轮廓一侧）压暗，和背面在交界处接近，
       // 避免一条高亮边以及正反面交界的锯齿配色。
-      final frontLight = 0.68 + 0.15 * math.cos(surfaceAngle);
+      final frontLight =
+          s < 0 ? 0.95 : 0.68 + 0.15 * math.cos(surfaceAngle);
       final frontDarkness =
           ((1 - frontLight) * 0.55).clamp(0.0, 1.0).toDouble();
       // 纸背是一条连续的卷面：沿纸张离折线的距离做明暗渐变，避免大块
