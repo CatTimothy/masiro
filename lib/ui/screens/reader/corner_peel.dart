@@ -24,6 +24,9 @@ class CornerPeelOverlay extends StatefulWidget {
   /// 纸张纹理（内置纸/自定义图片）；为空时用 paperColor 纯色。
   final ui.Image? paperTexture;
 
+  /// 把旧页拍成贴图，贴到卷起的纸面上；返回的图由本叠加层释放。
+  final ui.Image? Function(int index)? capturePage;
+
   /// 最近一次手指落点，用来决定从哪一角/哪条边掀起。
   final ValueListenable<Offset?> pointerDown;
 
@@ -41,6 +44,7 @@ class CornerPeelOverlay extends StatefulWidget {
     required this.pointerDown,
     required this.pointerPosition,
     this.paperTexture,
+    this.capturePage,
   });
 
   @override
@@ -58,6 +62,10 @@ class _CornerPeelOverlayState extends State<CornerPeelOverlay> {
   /// 不会把翻页方向甩来甩去，松开后整段动画保持同一个角度。
   Offset? _lockedDirection;
 
+  /// 本次翻页捕获到的旧页贴图；卷起的纸面用它显示对应的正文。
+  ui.Image? _pageImage;
+  int? _pageImageIndex;
+
   @override
   void didUpdateWidget(covariant CornerPeelOverlay oldWidget) {
     super.didUpdateWidget(oldWidget);
@@ -69,7 +77,24 @@ class _CornerPeelOverlayState extends State<CornerPeelOverlay> {
       _lockedAnchorLeft = false;
       _lockedAnchorY = 0;
       _lockedDirection = null;
+      _releasePageImage();
     }
+  }
+
+  void _releasePageImage() {
+    final image = _pageImage;
+    _pageImage = null;
+    _pageImageIndex = null;
+    if (image != null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => image.dispose());
+    }
+  }
+
+  @override
+  void dispose() {
+    _pageImage?.dispose();
+    _pageImage = null;
+    super.dispose();
   }
 
   Offset _unit(Offset vector) {
@@ -112,6 +137,7 @@ class _CornerPeelOverlayState extends State<CornerPeelOverlay> {
           _turnActive = false;
           _lastPage = page;
           _lockedDirection = null;
+          _releasePageImage();
           return const SizedBox.shrink();
         }
 
@@ -167,6 +193,17 @@ class _CornerPeelOverlayState extends State<CornerPeelOverlay> {
         }
         final progress = _forward ? fraction : 1 - fraction;
 
+        if (_pageImageIndex != oldIndex) {
+          _releasePageImage();
+        }
+        if (_pageImage == null) {
+          final image = widget.capturePage?.call(oldIndex);
+          if (image != null) {
+            _pageImage = image;
+            _pageImageIndex = oldIndex;
+          }
+        }
+
         // 按下的侧边和纵向位置在本次翻页开始时锁定，锚点/对点关于页面
         // 中心对称。上角、下角是角；中段是整条侧边的卷起。
         final anchor = Offset(
@@ -208,9 +245,11 @@ class _CornerPeelOverlayState extends State<CornerPeelOverlay> {
         }
         final direction = _lockedDirection ?? defaultDirection;
 
-        // 折线跟页面进度线性推进：手指一动，纸角立即有反馈；到
-        // progress=1 时折线已推过对角。
-        final travel = progress.clamp(0.0, 1.0).toDouble();
+        // 先给一个很小的起始角（手指一动就出现），再按 progress 平方
+        // 慢慢长大；到 progress=1 时折线已推过对角。这样既不会“拉很
+        // 长才看到动画”，也不会一起手就铺开一大片。
+        final p = progress.clamp(0.0, 1.0).toDouble();
+        final travel = 0.025 + 0.975 * p * p;
         final foldDistance = (opposite - anchor).distance * 2 * travel;
         final pointer = anchor + direction * foldDistance;
         final geometry = CornerCurlGeometry(
@@ -227,9 +266,13 @@ class _CornerPeelOverlayState extends State<CornerPeelOverlay> {
 
         final oldPage = widget.pageBuilder(oldIndex);
         final newPage = widget.pageBuilder(newIndex);
-        final texture = widget.paperTexture;
-        final useTexture = texture != null &&
-            widget.paperColor.computeLuminance() > 0.35;
+        final pageTexture = _pageImage;
+        final fallbackTexture = widget.paperTexture;
+        final texture = pageTexture ??
+            (fallbackTexture != null &&
+                    widget.paperColor.computeLuminance() > 0.35
+                ? fallbackTexture
+                : null);
 
         return IgnorePointer(
           child: ExcludeSemantics(
@@ -256,7 +299,7 @@ class _CornerPeelOverlayState extends State<CornerPeelOverlay> {
                       colors: geometry.meshColors,
                       shadeColors: geometry.meshShades,
                       textureCoordinates: geometry.meshUvs,
-                      paperTexture: useTexture ? texture : null,
+                      paperTexture: texture,
                       shadowOffset: geometry.normal * 10,
                       shadowOpacity: 0.52 * geometry.opacity,
                     ),
