@@ -903,7 +903,7 @@ class CornerCurlGeometry {
     // 网格在整页四周多铺 8px 纸边，遮住自由边的锯齿与露出的目标页文字。
     // 鸿蒙图形后端对页边越界 UV 的 clamp 采样会拉出线状纹理；
     // 鸿蒙不再向页面四周多铺 16px，安卓保持 3388aa5 原效果。
-    const pageOverlap = isOhos ? 0.0 : 16.0;
+    final pageOverlap = isOhos ? 0.0 : 16.0;
     final grid = List<List<Offset>>.generate(
       divisions + 1,
       (i) => List<Offset>.generate(
