@@ -1,6 +1,5 @@
 import 'dart:io';
 
-import 'package:file_selector/file_selector.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:masiro/data/repository/preferences_repository.dart';
@@ -60,16 +59,11 @@ class _UiFontCardState extends State<_UiFontCard> {
 
   Future<void> _import() async {
     try {
-      final file = await openFile(
-        acceptedTypeGroups: const [
-          XTypeGroup(label: '字体', extensions: ['ttf', 'otf']),
-        ],
-      );
-      if (file == null) {
+      final picked = await pickFontFile();
+      if (picked == null) {
         return;
       }
-      final path =
-          await importUiFontFile(await file.readAsBytes(), file.name);
+      final path = await importUiFontFile(picked.bytes, picked.name);
       if (path == null) {
         return;
       }
