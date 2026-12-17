@@ -872,7 +872,7 @@ class CornerCurlGeometry {
       final angleT = ((surfaceAngle - math.pi / 2) / (math.pi / 2))
           .clamp(0.0, 1.0)
           .toDouble();
-      final backLight = 0.68 + 0.22 * angleT;
+      final backLight = 0.84 + 0.14 * angleT;
       final backDarkness =
           ((1 - backLight) * 0.90).clamp(0.0, 1.0).toDouble();
       final backBase = paperColor.computeLuminance() > 0.5
@@ -1221,13 +1221,21 @@ class CornerCurlMeshPainter extends CustomPainter {
     // 本页（有字旧页）上的三角投影，画在纸背之后，不能被不透明纸背盖掉。
     canvas.save();
     canvas.clipPath(flatRegion);
-    final oldShadow = path.shift(normal * 6);
+    // 不把旧页投影压到掀起的纸背上：只留纸背外侧的旧页区域。
+    canvas.clipPath(path, clipOp: ui.ClipOp.difference);
+    final bounds = path.getBounds();
+    final center = bounds.center;
+    final matrix = Matrix4.identity()
+      ..translate(center.dx + normal.dx * 8, center.dy + normal.dy * 8)
+      ..scale(1.12)
+      ..translate(-center.dx, -center.dy);
+    final oldShadow = path.transform(matrix.storage);
     final gradient = ui.Gradient.linear(
       mid,
       mid + normal * 150,
       [
         Colors.black.withValues(
-          alpha: (shadowOpacity * 1.67).clamp(0.0, 0.75).toDouble(),
+          alpha: (shadowOpacity * 1.55).clamp(0.0, 0.68).toDouble(),
         ),
         Colors.black.withValues(alpha: 0),
       ],
@@ -1239,7 +1247,7 @@ class CornerCurlMeshPainter extends CustomPainter {
         ..shader = gradient
         ..maskFilter = const ui.MaskFilter.blur(
           ui.BlurStyle.normal,
-          12,
+          18,
         ),
     );
     canvas.restore();
