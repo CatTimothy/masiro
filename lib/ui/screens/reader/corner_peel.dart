@@ -1130,42 +1130,68 @@ class CornerCurlMeshPainter extends CustomPainter {
     _paintMesh(canvas);
   }
 
+  static double _cross(Offset o, Offset a, Offset b) {
+    return (a.dx - o.dx) * (b.dy - o.dy) -
+        (a.dy - o.dy) * (b.dx - o.dx);
+  }
+
+  static List<Offset> _convexHull(List<Offset> points) {
+    if (points.length <= 3) {
+      return points;
+    }
+    final sorted = points.toSet().toList()
+      ..sort((a, b) => a.dx == b.dx ? a.dy.compareTo(b.dy) : a.dx.compareTo(b.dx));
+    final lower = <Offset>[];
+    for (final p in sorted) {
+      while (lower.length >= 2 &&
+          _cross(lower[lower.length - 2], lower.last, p) <= 0) {
+        lower.removeLast();
+      }
+      lower.add(p);
+    }
+    final upper = <Offset>[];
+    for (var i = sorted.length - 1; i >= 0; i--) {
+      final p = sorted[i];
+      while (upper.length >= 2 &&
+          _cross(upper[upper.length - 2], upper.last, p) <= 0) {
+        upper.removeLast();
+      }
+      upper.add(p);
+    }
+    lower.removeLast();
+    upper.removeLast();
+    return [...lower, ...upper];
+  }
+
   void _paintShadow(Canvas canvas, Size size) {
-    if (shadowOpacity <= 0.001) {
+    if (shadowOpacity <= 0.001 || positions.length < 3) {
       return;
     }
-    final shadowPath = Path()..fillType = ui.PathFillType.nonZero;
-    final meshPath = Path()..fillType = ui.PathFillType.nonZero;
-    for (var i = 0; i + 2 < positions.length; i += 3) {
-      final a = positions[i];
-      final b = positions[i + 1];
-      final c = positions[i + 2];
-      shadowPath.moveTo(a.dx + shadowOffset.dx, a.dy + shadowOffset.dy);
-      shadowPath.lineTo(b.dx + shadowOffset.dx, b.dy + shadowOffset.dy);
-      shadowPath.lineTo(c.dx + shadowOffset.dx, c.dy + shadowOffset.dy);
-      shadowPath.close();
-      meshPath.moveTo(a.dx, a.dy);
-      meshPath.lineTo(b.dx, b.dy);
-      meshPath.lineTo(c.dx, c.dy);
-      meshPath.close();
+    // 只沿纸卷外轮廓画一条柔和的阴影带：包含两条直角边和长边，
+    // 内部不铺灰，也不再透出大片半透明层。
+    final hull = _convexHull(positions);
+    if (hull.length < 3) {
+      return;
     }
-    canvas.saveLayer(
-      Offset.zero & size,
-      Paint(),
-    );
+    final path = Path();
+    path.moveTo(hull.first.dx, hull.first.dy);
+    for (var i = 1; i < hull.length; i++) {
+      path.lineTo(hull[i].dx, hull[i].dy);
+    }
+    path.close();
+    canvas.save();
+    canvas.translate(shadowOffset.dx, shadowOffset.dy);
     canvas.drawPath(
-      shadowPath,
+      path,
       Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 24
+        ..strokeJoin = StrokeJoin.round
         ..color = Colors.black.withValues(alpha: shadowOpacity)
         ..maskFilter = const ui.MaskFilter.blur(
           ui.BlurStyle.normal,
           10,
         ),
-    );
-    // 只在纸卷轮廓外侧留投影：轮廓内部清掉，不能透出大块灰层。
-    canvas.drawPath(
-      meshPath,
-      Paint()..blendMode = BlendMode.clear,
     );
     canvas.restore();
   }
@@ -1203,11 +1229,27 @@ class CornerCurlMeshPainter extends CustomPainter {
       }
     }
     if (atlas != null) {
+      final frontPositions = <Offset>[];
+      final frontUvs = <Offset>[];
+      final frontShades = <Color>[];
+      for (var i = 0; i < faces.length; i++) {
+        if (!faces[i]) {
+          continue;
+        }
+        for (var k = 0; k < 3; k++) {
+          frontPositions.add(positions[i * 3 + k]);
+          frontUvs.add(mappedUvs[i * 3 + k]);
+          frontShades.add(selectedShades[i * 3 + k]);
+        }
+      }
+      if (frontPositions.isEmpty) {
+        return;
+      }
       final vertices = ui.Vertices(
         ui.VertexMode.triangles,
-        positions,
-        textureCoordinates: mappedUvs,
-        colors: selectedShades,
+        frontPositions,
+        textureCoordinates: frontUvs,
+        colors: frontShades,
       );
       final shader = ui.ImageShader(
         atlas,
@@ -1221,14 +1263,28 @@ class CornerCurlMeshPainter extends CustomPainter {
         Paint()..shader = shader,
       );
     } else {
+      final frontPositions = <Offset>[];
+      final frontColors = <Color>[];
+      for (var i = 0; i < faces.length; i++) {
+        if (!faces[i]) {
+          continue;
+        }
+        for (var k = 0; k < 3; k++) {
+          frontPositions.add(positions[i * 3 + k]);
+          frontColors.add(selectedColors[i * 3 + k]);
+        }
+      }
+      if (frontPositions.isEmpty) {
+        return;
+      }
       final vertices = ui.Vertices(
         ui.VertexMode.triangles,
-        positions,
-        colors: selectedColors,
+        frontPositions,
+        colors: frontColors,
       );
       canvas.drawVertices(
         vertices,
-        BlendMode.dst,
+        BlendMode.srcOver,
         Paint(),
       );
     }
