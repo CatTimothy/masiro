@@ -150,6 +150,9 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal>
   int _pendingTurns = 0;
   bool _pendingEdge = false;
   bool _keyTurnInFlight = false;
+  /// 连续翻页动画期间挡住 PageView 的触摸命中，避免点击/触摸中断正在
+  /// 播放的动画（抽风的根因）；外层点击区域仍能接收点击并入队。
+  final ValueNotifier<bool> _absorbPageTurns = ValueNotifier<bool>(false);
   int _keyTurnToken = 0;
   DateTime? _lastKeyTurnAt;
 
@@ -319,6 +322,7 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal>
     _lastPointerDown.dispose();
     _lastPointerPosition.dispose();
     _edgePageTurn.dispose();
+    _absorbPageTurns.dispose();
     readerPageTurnNotifier.removeListener(_onPageTurnChanged);
     readerPaperRevision.removeListener(_onPaperChanged);
     _paperBackTextureSerial++;
@@ -591,6 +595,7 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal>
     if (controller == null || _pages.isEmpty) {
       _pendingTurns = 0;
       _keyTurnInFlight = false;
+      _absorbPageTurns.value = false;
       return;
     }
     _edgePageTurn.value = edge;
@@ -599,6 +604,7 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal>
     if (target < 0 || target >= _pages.length) {
       _pendingTurns = 0;
       _keyTurnInFlight = false;
+      _absorbPageTurns.value = false;
       _keyTurnToken++;
       _pull.startTap(next, canSwitch: _canSwitch(next));
       return;
@@ -610,6 +616,7 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal>
             now.difference(_lastKeyTurnAt!).inMilliseconds < 450);
     _lastKeyTurnAt = now;
     _keyTurnInFlight = true;
+    _absorbPageTurns.value = true;
     final token = ++_keyTurnToken;
     unawaited(
       controller
@@ -629,6 +636,8 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal>
           final direction = _pendingTurns > 0;
           _pendingTurns += direction ? -1 : 1;
           _startKeyTurn(direction, _pendingEdge, rapid: true);
+        } else {
+          _absorbPageTurns.value = false;
         }
       }),
     );
@@ -836,11 +845,17 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal>
         final gesturePageView = Listener(
           behavior: HitTestBehavior.translucent,
           onPointerDown: (event) {
+            if (_keyTurnInFlight) {
+              return;
+            }
             _edgePageTurn.value = false;
             _lastPointerDown.value = event.localPosition;
             _lastPointerPosition.value = event.localPosition;
           },
           onPointerMove: (event) {
+            if (_keyTurnInFlight) {
+              return;
+            }
             final down = _lastPointerDown.value;
             if (down != null &&
                 (event.localPosition - down).distance > 12) {
@@ -848,16 +863,28 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal>
               _keyTurnInFlight = false;
               _pendingTurns = 0;
               _keyTurnToken++;
+              _absorbPageTurns.value = false;
             }
             _lastPointerPosition.value = event.localPosition;
           },
           onPointerUp: (_) {
+            if (_keyTurnInFlight) {
+              return;
+            }
             _lastPointerPosition.value = null;
           },
           onPointerCancel: (_) {
+            if (_keyTurnInFlight) {
+              return;
+            }
             _lastPointerPosition.value = null;
           },
-          child: pageView,
+          child: ValueListenableBuilder<bool>(
+            valueListenable: _absorbPageTurns,
+            child: pageView,
+            builder: (context, absorbing, child) =>
+                AbsorbPointer(absorbing: absorbing, child: child),
+          ),
         );
 
         return NotificationListener<ScrollNotification>(
