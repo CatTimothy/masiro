@@ -81,6 +81,13 @@ class _CornerPeelOverlayState extends State<CornerPeelOverlay> {
   ui.Image? _pageImage;
   int? _pageImageIndex;
 
+  /// 正反面合成到一张图集里，整张网格只画一次；避免正反面分两次
+  /// drawVertices 在交界处留下半透明缝，也减少一次 draw。
+  ui.Image? _meshAtlas;
+  ui.Image? _atlasFrontSource;
+  ui.Image? _atlasBackSource;
+  Color? _atlasPaperColor;
+
   @override
   void didUpdateWidget(covariant CornerPeelOverlay oldWidget) {
     super.didUpdateWidget(oldWidget);
@@ -129,7 +136,89 @@ class _CornerPeelOverlayState extends State<CornerPeelOverlay> {
     _lockedAnchorY = anchorY;
   }
 
+  void _releaseMeshAtlas() {
+    final atlas = _meshAtlas;
+    _meshAtlas = null;
+    _atlasFrontSource = null;
+    _atlasBackSource = null;
+    _atlasPaperColor = null;
+    if (atlas != null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => atlas.dispose());
+    }
+  }
+
+  void _ensureMeshAtlas() {
+    final frontSource = _pageImage ?? widget.paperTexture;
+    final backSource = widget.paperTexture;
+    if (frontSource == null && backSource == null) {
+      if (_meshAtlas != null) {
+        _releaseMeshAtlas();
+      }
+      return;
+    }
+    if (_meshAtlas != null &&
+        identical(_atlasFrontSource, frontSource) &&
+        identical(_atlasBackSource, backSource) &&
+        _atlasPaperColor == widget.paperColor) {
+      return;
+    }
+    final old = _meshAtlas;
+    _meshAtlas = null;
+    final width = (frontSource?.width ?? backSource?.width ?? 64).toDouble();
+    final height =
+        (frontSource?.height ?? backSource?.height ?? 64).toDouble();
+    final recorder = ui.PictureRecorder();
+    final canvas = Canvas(recorder);
+    final paint = Paint();
+    if (frontSource != null) {
+      canvas.drawImageRect(
+        frontSource,
+        Rect.fromLTWH(
+          0,
+          0,
+          frontSource.width.toDouble(),
+          frontSource.height.toDouble(),
+        ),
+        Rect.fromLTWH(0, 0, width, height),
+        paint,
+      );
+    } else {
+      canvas.drawRect(
+        Rect.fromLTWH(0, 0, width, height),
+        Paint()..color = widget.paperColor,
+      );
+    }
+    if (backSource != null) {
+      canvas.drawImageRect(
+        backSource,
+        Rect.fromLTWH(
+          0,
+          0,
+          backSource.width.toDouble(),
+          backSource.height.toDouble(),
+        ),
+        Rect.fromLTWH(0, height, width, height),
+        paint,
+      );
+    } else {
+      canvas.drawRect(
+        Rect.fromLTWH(0, height, width, height),
+        Paint()..color = widget.paperColor,
+      );
+    }
+    _meshAtlas = recorder
+        .endRecording()
+        .toImageSync(width.round(), (height * 2).round());
+    _atlasFrontSource = frontSource;
+    _atlasBackSource = backSource;
+    _atlasPaperColor = widget.paperColor;
+    if (old != null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => old.dispose());
+    }
+  }
+
   void _releasePageImage() {
+    _releaseMeshAtlas();
     final image = _pageImage;
     _pageImage = null;
     _pageImageIndex = null;
@@ -140,6 +229,8 @@ class _CornerPeelOverlayState extends State<CornerPeelOverlay> {
 
   @override
   void dispose() {
+    _meshAtlas?.dispose();
+    _meshAtlas = null;
     _pageImage?.dispose();
     _pageImage = null;
     super.dispose();
@@ -262,6 +353,7 @@ class _CornerPeelOverlayState extends State<CornerPeelOverlay> {
             _pageImageIndex = oldIndex;
           }
         }
+        _ensureMeshAtlas();
 
         // 按下的侧边和纵向位置在本次翻页开始时锁定，锚点/对点关于页面
         // 中心对称。上角、下角是角；中段是整条侧边的卷起。
@@ -357,13 +449,6 @@ class _CornerPeelOverlayState extends State<CornerPeelOverlay> {
 
         final oldPage = widget.pageBuilder(oldIndex);
         final newPage = widget.pageBuilder(newIndex);
-        final pageTexture = _pageImage;
-        final fallbackTexture = widget.paperTexture;
-        final lightPaper = fallbackTexture != null &&
-            widget.paperColor.computeLuminance() > 0.35;
-        final frontTexture =
-            pageTexture ?? (lightPaper ? fallbackTexture : null);
-
         return IgnorePointer(
           child: ExcludeSemantics(
             child: ClipRect(
@@ -380,7 +465,7 @@ class _CornerPeelOverlayState extends State<CornerPeelOverlay> {
                       painter: CornerCurlShadowPainter(
                         path: geometry.shadowPath,
                         color: const Color(0x4D000000)
-                            .withValues(alpha: 0.20 * geometry.opacity),
+                            .withValues(alpha: 0.24 * geometry.opacity),
                       ),
                     ),
                   CustomPaint(
@@ -392,10 +477,9 @@ class _CornerPeelOverlayState extends State<CornerPeelOverlay> {
                       backShadeColors: geometry.meshBackShades,
                       textureCoordinates: geometry.meshUvs,
                       faces: geometry.meshFaces,
-                      frontTexture: frontTexture,
-                      backTexture: fallbackTexture,
-                      shadowOffset: geometry.normal * 10,
-                      shadowOpacity: 0.52 * geometry.opacity,
+                      texture: _meshAtlas,
+                      shadowOffset: geometry.normal * 26,
+                      shadowOpacity: 0.60 * geometry.opacity,
                     ),
                   ),
                   if (widget.footerBuilder != null)
@@ -507,7 +591,6 @@ class CornerCurlGeometry {
       (anchor.dx + pointer.dx) / 2,
       (anchor.dy + pointer.dy) / 2,
     );
-    final perpendicular = Offset(-normal.dy, normal.dx);
     final slotPolygon = <Offset>[
       Offset.zero,
       Offset(slotSize.width, 0),
@@ -516,12 +599,13 @@ class CornerCurlGeometry {
     ];
     final flatPolygon = _clipHalfPlane(slotPolygon, mid, normal);
     final flatRegion = _polyPath(flatPolygon);
-    final shadowPath = _shadowPath(
+    // 被掀起的整块纸角形状：作为落下的角状阴影，而不是一条折线阴影。
+    final anchorPolygon = _clipHalfPlane(
+      slotPolygon,
       mid,
-      normal,
-      perpendicular,
-      slotSize.longestSide * 1.2,
+      Offset(-normal.dx, -normal.dy),
     );
+    final shadowPath = _polyPath(anchorPolygon);
 
     var maxS = 0.0;
     for (final corner in slotPolygon) {
@@ -546,7 +630,6 @@ class CornerCurlGeometry {
       pointer: pointer,
       normal: normal,
       mid: mid,
-      perpendicular: perpendicular,
       flatRegion: flatRegion,
       shadowPath: shadowPath,
       bend: bend,
@@ -566,7 +649,6 @@ class CornerCurlGeometry {
         pointer = Offset.zero,
         normal = Offset.zero,
         mid = Offset.zero,
-        perpendicular = Offset.zero,
         flatRegion = Path(),
         shadowPath = Path(),
         bend = 0,
@@ -586,7 +668,6 @@ class CornerCurlGeometry {
     required this.pointer,
     required this.normal,
     required this.mid,
-    required this.perpendicular,
     required this.flatRegion,
     required this.shadowPath,
     required this.bend,
@@ -605,7 +686,6 @@ class CornerCurlGeometry {
   final Offset pointer;
   final Offset normal;
   final Offset mid;
-  final Offset perpendicular;
   final Path flatRegion;
   final Path shadowPath;
   final double bend;
@@ -682,23 +762,6 @@ class CornerCurlGeometry {
     return path;
   }
 
-  static Path _shadowPath(
-    Offset mid,
-    Offset normal,
-    Offset perpendicular,
-    double span,
-  ) {
-    const halfWidth = 5.0;
-    final inner = mid - normal * halfWidth;
-    final outer = mid + normal * halfWidth;
-    return _polyPath(<Offset>[
-      inner - perpendicular * span,
-      inner + perpendicular * span,
-      outer + perpendicular * span,
-      outer - perpendicular * span,
-    ]);
-  }
-
   static _CurlMeshData _buildMesh({
     required Size slotSize,
     required Offset mid,
@@ -768,9 +831,9 @@ class CornerCurlGeometry {
       final sNorm = maxS <= 1e-6
           ? 0.0
           : (s / maxS).clamp(0.0, 1.0).toDouble();
-      final backLight = 0.32 + 0.48 * sNorm;
+      final backLight = 0.78 + 0.18 * sNorm;
       final backDarkness =
-          ((1 - backLight) * 0.95).clamp(0.0, 1.0).toDouble();
+          ((1 - backLight) * 0.85).clamp(0.0, 1.0).toDouble();
       final backBase = paperColor.computeLuminance() > 0.5
           ? Color.lerp(paperColor, Colors.white, 0.18)!
           : paperColor;
@@ -945,8 +1008,7 @@ class CornerCurlMeshPainter extends CustomPainter {
   final List<Color> backShadeColors;
   final List<Offset> textureCoordinates;
   final List<bool> faces;
-  final ui.Image? frontTexture;
-  final ui.Image? backTexture;
+  final ui.Image? texture;
   final Offset shadowOffset;
   final double shadowOpacity;
 
@@ -958,8 +1020,7 @@ class CornerCurlMeshPainter extends CustomPainter {
     required this.backShadeColors,
     required this.textureCoordinates,
     required this.faces,
-    required this.frontTexture,
-    required this.backTexture,
+    required this.texture,
     required this.shadowOffset,
     required this.shadowOpacity,
   });
@@ -973,8 +1034,7 @@ class CornerCurlMeshPainter extends CustomPainter {
     }
 
     _paintShadow(canvas, size);
-    _paintFace(canvas, front: true);
-    _paintFace(canvas, front: false);
+    _paintMesh(canvas);
   }
 
   void _paintShadow(Canvas canvas, Size size) {
@@ -993,8 +1053,8 @@ class CornerCurlMeshPainter extends CustomPainter {
       Offset.zero & size,
       Paint()
         ..imageFilter = ui.ImageFilter.blur(
-          sigmaX: 16,
-          sigmaY: 16,
+          sigmaX: 22,
+          sigmaY: 22,
         ),
     );
     canvas.drawVertices(
@@ -1005,47 +1065,47 @@ class CornerCurlMeshPainter extends CustomPainter {
     canvas.restore();
   }
 
-  void _paintFace(Canvas canvas, {required bool front}) {
-    final facePositions = <Offset>[];
-    final faceUvs = <Offset>[];
-    final faceShades = <Color>[];
-    final faceColors = <Color>[];
-    final shading = front ? shadeColors : backShadeColors;
-    final fallback = front ? colors : backColors;
-    if (shading.length != positions.length ||
-        fallback.length != positions.length ||
+  void _paintMesh(Canvas canvas) {
+    if (colors.length != positions.length ||
+        shadeColors.length != positions.length ||
+        backColors.length != positions.length ||
+        backShadeColors.length != positions.length ||
         textureCoordinates.length != positions.length) {
       return;
     }
+    final atlas = texture;
+    final halfHeight = atlas == null ? 0.0 : atlas.height / 2;
+    final selectedColors = <Color>[];
+    final selectedShades = <Color>[];
+    final mappedUvs = <Offset>[];
     for (var i = 0; i < faces.length; i++) {
-      if (faces[i] != front) {
-        continue;
-      }
+      final front = faces[i];
       for (var k = 0; k < 3; k++) {
         final index = i * 3 + k;
-        facePositions.add(positions[index]);
-        faceUvs.add(textureCoordinates[index]);
-        faceShades.add(shading[index]);
-        faceColors.add(fallback[index]);
+        selectedColors.add(front ? colors[index] : backColors[index]);
+        selectedShades.add(
+          front ? shadeColors[index] : backShadeColors[index],
+        );
+        if (atlas != null) {
+          final uv = textureCoordinates[index];
+          mappedUvs.add(
+            Offset(
+              uv.dx * atlas.width,
+              (front ? 0.0 : halfHeight) + uv.dy * halfHeight,
+            ),
+          );
+        }
       }
     }
-    if (facePositions.isEmpty) {
-      return;
-    }
-    final texture = front ? frontTexture : backTexture;
-    if (texture != null) {
-      final textureCoordinatesInPixels = <Offset>[
-        for (final uv in faceUvs)
-          Offset(uv.dx * texture.width, uv.dy * texture.height),
-      ];
+    if (atlas != null) {
       final vertices = ui.Vertices(
         ui.VertexMode.triangles,
-        facePositions,
-        textureCoordinates: textureCoordinatesInPixels,
-        colors: faceShades,
+        positions,
+        textureCoordinates: mappedUvs,
+        colors: selectedShades,
       );
       final shader = ui.ImageShader(
-        texture,
+        atlas,
         ui.TileMode.clamp,
         ui.TileMode.clamp,
         Matrix4.identity().storage,
@@ -1058,8 +1118,8 @@ class CornerCurlMeshPainter extends CustomPainter {
     } else {
       final vertices = ui.Vertices(
         ui.VertexMode.triangles,
-        facePositions,
-        colors: faceColors,
+        positions,
+        colors: selectedColors,
       );
       canvas.drawVertices(
         vertices,
@@ -1078,8 +1138,7 @@ class CornerCurlMeshPainter extends CustomPainter {
         oldDelegate.backShadeColors != backShadeColors ||
         oldDelegate.textureCoordinates != textureCoordinates ||
         oldDelegate.faces != faces ||
-        oldDelegate.frontTexture != frontTexture ||
-        oldDelegate.backTexture != backTexture ||
+        oldDelegate.texture != texture ||
         oldDelegate.shadowOffset != shadowOffset ||
         oldDelegate.shadowOpacity != shadowOpacity;
   }
@@ -1103,7 +1162,7 @@ class CornerCurlShadowPainter extends CustomPainter {
       path,
       Paint()
         ..color = color
-        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 10),
+        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 18),
     );
   }
 
