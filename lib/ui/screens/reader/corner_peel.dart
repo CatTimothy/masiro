@@ -7,8 +7,9 @@ import 'package:flutter/material.dart';
 /// 从页面一角掀起的仿真翻页。
 ///
 /// 不是把纸角做 2D 镜像：把被掀起的纸角按 64 条铰链卷成一个 3D 纸卷，
-/// 再按轻透视投影到屏幕；手指的拖动方向决定折线方向，纸背用纸色明暗
-/// 画出卷曲。纸面保持 PageView 的实时内容，只把尚未翻走的部分裁掉。
+/// 再按轻透视投影到屏幕；折线直接跟当前手指位置走。正面的旧页贴图显示
+/// 正文，背面是纸张纹理 + 阴影，不把正文透到纸背；还有折线处和纸卷的
+/// 投影阴影。尚未翻走的部分裁出来继续显示 PageView 的实时内容。
 class CornerPeelOverlay extends StatefulWidget {
   final PageController controller;
   final int pageCount;
@@ -69,7 +70,14 @@ class _CornerPeelOverlayState extends State<CornerPeelOverlay> {
   /// 不会把翻页方向甩来甩去，松开后整段动画保持同一个角度。
   Offset? _lockedDirection;
 
-  /// 本次翻页捕获到的旧页贴图；卷起的纸面用它显示对应的正文。
+  /// 当前手指位置和松手后的过渡状态：拖动时折线直接跟手指走，
+  /// 松手后从最后手指位置平滑过渡到 PageView 的收页进度。
+  Offset? _lastActualPointer;
+  bool _releaseActive = false;
+  Offset? _releasePointer;
+  double _releaseProgress = 0;
+
+  /// 本次翻页捕获到的旧页贴图；只贴在纸卷的正面，背面保持空白纸。
   ui.Image? _pageImage;
   int? _pageImageIndex;
 
@@ -85,6 +93,10 @@ class _CornerPeelOverlayState extends State<CornerPeelOverlay> {
       _lockedAnchorY = 0;
       _pointerWasDown = false;
       _lockedDirection = null;
+      _lastActualPointer = null;
+      _releaseActive = false;
+      _releasePointer = null;
+      _releaseProgress = 0;
       _releasePageImage();
     }
   }
@@ -174,30 +186,46 @@ class _CornerPeelOverlayState extends State<CornerPeelOverlay> {
           _lastPage = page;
           _pointerWasDown = false;
           _lockedDirection = null;
+          _lastActualPointer = null;
+          _releaseActive = false;
+          _releasePointer = null;
+          _releaseProgress = 0;
           _releasePageImage();
           return const SizedBox.shrink();
         }
+
+        final pointerNow = widget.pointerPosition.value;
+        final downNow = pointerNow != null;
+        final justReleased = _turnActive && !downNow && _pointerWasDown;
 
         // 一次翻页过程中保持同一个目标页；再次按下可以重新抓纸角/纸边，
         // 形成可打断的手势；到达整页位置才结束。
         if (!_turnActive) {
           _turnActive = true;
           _lockedDirection = null;
+          _releaseActive = false;
+          _releasePointer = null;
+          _releaseProgress = 0;
           final last = _lastPage;
           if (last != null) {
             _forward = page > last;
           }
-          _pointerWasDown = widget.pointerPosition.value != null;
+          _pointerWasDown = downNow;
+          _lastActualPointer = pointerNow;
           _setAnchorFromPointerDown();
         } else {
           // 已经翻了一段时再次按下：允许重新抓住纸角/纸边，重置方向，
           // 形成可打断的翻页；不改变当前页目标。
-          final downNow = widget.pointerPosition.value != null;
           if (downNow && !_pointerWasDown) {
             _lockedDirection = null;
+            _releaseActive = false;
+            _releasePointer = null;
             _setAnchorFromPointerDown();
           }
           _pointerWasDown = downNow;
+        }
+        if (pointerNow != null) {
+          _lastActualPointer = pointerNow;
         }
         _lastPage = page;
         final lower = page.floor();
@@ -215,6 +243,14 @@ class _CornerPeelOverlayState extends State<CornerPeelOverlay> {
           return const SizedBox.shrink();
         }
         final progress = _forward ? fraction : 1 - fraction;
+        if (justReleased) {
+          final releasedAt = _lastActualPointer;
+          if (releasedAt != null) {
+            _releaseActive = true;
+            _releasePointer = releasedAt;
+            _releaseProgress = progress;
+          }
+        }
 
         if (_pageImageIndex != oldIndex) {
           _releasePageImage();
@@ -242,7 +278,7 @@ class _CornerPeelOverlayState extends State<CornerPeelOverlay> {
         // 折线角度持续跟随手指方向（低通平滑，避免抖动），不再一次锁定。
         // 相对「角点→对角」的偏转夹在 ±0.9 rad 内，既会随手的角度变化，
         // 又仍从当前纸角/侧边掀起。
-        final actual = widget.pointerPosition.value;
+        final actual = pointerNow;
         if (actual != null) {
           final vector = actual - anchor;
           if (vector.distance > 16) {
@@ -276,13 +312,37 @@ class _CornerPeelOverlayState extends State<CornerPeelOverlay> {
         }
         final direction = _lockedDirection ?? defaultDirection;
 
-        // 先给一个很小的起始角（手指一动就出现），再按 progress 三次方
-        // 慢慢长大；到 progress=1 时折线已推过对角。这样既不会“拉很
-        // 长才看到动画”，也不会一起手就铺开一大片。
+        // 拖动时 pointer 直接跟手指位置；轻点/松手后才会用 progress³
+        // 把折线推到对角，保证收页动画的开头仍然是小角。
         final p = progress.clamp(0.0, 1.0).toDouble();
-        final travel = 0.015 + 0.985 * p * p * p;
-        final foldDistance = (opposite - anchor).distance * 2 * travel;
-        final pointer = anchor + direction * foldDistance;
+        double travelFor(double value) =>
+            0.015 + 0.985 * value * value * value;
+        final foldDistance =
+            (opposite - anchor).distance * 2 * travelFor(p);
+        final synthetic = anchor + direction * foldDistance;
+        Offset pointer;
+        if (pointerNow != null) {
+          // 拖动中：折线直接按当前手指位置算，手指刚离开纸角就能看到
+          // 一个小角，拖到中间时自然变大，而不是等 PageView 进度。
+          pointer = pointerNow;
+        } else if (_releaseActive && _releasePointer != null) {
+          // 松手后：从最后手指位置平滑过渡到 PageView 的收页位置。
+          final releaseBase =
+              anchor + direction * ((opposite - anchor).distance *
+                  2 *
+                  travelFor(_releaseProgress));
+          final correction = _releasePointer! - releaseBase;
+          final denominator =
+              p >= _releaseProgress ? 1 - _releaseProgress : _releaseProgress;
+          final blend = denominator > 1e-6
+              ? (1 - (p - _releaseProgress).abs() / denominator)
+                  .clamp(0.0, 1.0)
+                  .toDouble()
+              : 0.0;
+          pointer = synthetic + correction * blend;
+        } else {
+          pointer = synthetic;
+        }
         final geometry = CornerCurlGeometry(
           slotSize: widget.size,
           anchor: anchor,
@@ -299,11 +359,10 @@ class _CornerPeelOverlayState extends State<CornerPeelOverlay> {
         final newPage = widget.pageBuilder(newIndex);
         final pageTexture = _pageImage;
         final fallbackTexture = widget.paperTexture;
-        final texture = pageTexture ??
-            (fallbackTexture != null &&
-                    widget.paperColor.computeLuminance() > 0.35
-                ? fallbackTexture
-                : null);
+        final lightPaper = fallbackTexture != null &&
+            widget.paperColor.computeLuminance() > 0.35;
+        final frontTexture =
+            pageTexture ?? (lightPaper ? fallbackTexture : null);
 
         return IgnorePointer(
           child: ExcludeSemantics(
@@ -329,8 +388,12 @@ class _CornerPeelOverlayState extends State<CornerPeelOverlay> {
                       positions: geometry.meshPositions,
                       colors: geometry.meshColors,
                       shadeColors: geometry.meshShades,
+                      backColors: geometry.meshBackColors,
+                      backShadeColors: geometry.meshBackShades,
                       textureCoordinates: geometry.meshUvs,
-                      paperTexture: texture,
+                      faces: geometry.meshFaces,
+                      frontTexture: frontTexture,
+                      backTexture: fallbackTexture,
                       shadowOffset: geometry.normal * 10,
                       shadowOpacity: 0.52 * geometry.opacity,
                     ),
@@ -358,6 +421,9 @@ class _ProjectedVertex {
     required this.position,
     required this.color,
     required this.shadeColor,
+    required this.backColor,
+    required this.backShadeColor,
+    required this.front,
     required this.uv,
     required this.depth,
   });
@@ -365,6 +431,9 @@ class _ProjectedVertex {
   final Offset position;
   final Color color;
   final Color shadeColor;
+  final bool front;
+  final Color backColor;
+  final Color backShadeColor;
   final Offset uv;
   final double depth;
 }
@@ -375,12 +444,18 @@ class _CurlMeshData {
     required this.positions,
     required this.colors,
     required this.shades,
+    required this.backColors,
+    required this.backShades,
+    required this.faces,
     required this.uvs,
   });
 
   final List<Offset> positions;
   final List<Color> colors;
   final List<Color> shades;
+  final List<Color> backColors;
+  final List<Color> backShades;
+  final List<bool> faces;
   final List<Offset> uvs;
 }
 
@@ -390,6 +465,9 @@ class _CurlTriangle {
     required this.positions,
     required this.colors,
     required this.shades,
+    required this.backColors,
+    required this.backShades,
+    required this.front,
     required this.uvs,
     required this.depth,
   });
@@ -397,6 +475,9 @@ class _CurlTriangle {
   final List<Offset> positions;
   final List<Color> colors;
   final List<Color> shades;
+  final List<Color> backColors;
+  final List<Color> backShades;
+  final bool front;
   final List<Offset> uvs;
   final double depth;
 }
@@ -449,12 +530,13 @@ class CornerCurlGeometry {
         maxS = s;
       }
     }
-    final bend = 0.7 * maxS * (1 - curlProgress * curlProgress);
+    final bend = maxS * (1 - curlProgress * curlProgress);
     final mesh = _buildMesh(
       slotSize: slotSize,
       mid: mid,
       normal: normal,
       bend: bend,
+      maxS: maxS,
       paperColor: paperColor,
       opacity: opacity.clamp(0.0, 1.0).toDouble(),
     );
@@ -472,6 +554,9 @@ class CornerCurlGeometry {
       meshPositions: mesh.positions,
       meshColors: mesh.colors,
       meshShades: mesh.shades,
+      meshBackColors: mesh.backColors,
+      meshBackShades: mesh.backShades,
+      meshFaces: mesh.faces,
       meshUvs: mesh.uvs,
     );
   }
@@ -489,6 +574,9 @@ class CornerCurlGeometry {
         meshPositions = const [],
         meshColors = const [],
         meshShades = const [],
+        meshBackColors = const [],
+        meshBackShades = const [],
+        meshFaces = const [],
         meshUvs = const [],
         hasFold = false;
 
@@ -506,6 +594,9 @@ class CornerCurlGeometry {
     required this.meshPositions,
     required this.meshColors,
     required this.meshShades,
+    required this.meshBackColors,
+    required this.meshBackShades,
+    required this.meshFaces,
     required this.meshUvs,
   }) : hasFold = true;
 
@@ -522,6 +613,9 @@ class CornerCurlGeometry {
   final List<Offset> meshPositions;
   final List<Color> meshColors;
   final List<Color> meshShades;
+  final List<Color> meshBackColors;
+  final List<Color> meshBackShades;
+  final List<bool> meshFaces;
   final List<Offset> meshUvs;
   final bool hasFold;
 
@@ -610,6 +704,7 @@ class CornerCurlGeometry {
     required Offset mid,
     required Offset normal,
     required double bend,
+    required double maxS,
     required Color paperColor,
     required double opacity,
   }) {
@@ -621,6 +716,9 @@ class CornerCurlGeometry {
         positions: <Offset>[],
         colors: <Color>[],
         shades: <Color>[],
+        backColors: <Color>[],
+        backShades: <Color>[],
+        faces: <bool>[],
         uvs: <Offset>[],
       );
     }
@@ -661,25 +759,48 @@ class CornerCurlGeometry {
           (((position.dx / width * 2 - 1) / q) + 1) / 2 * width;
       final screenY = (1 - ndcY) / 2 * height;
 
-      final light = 0.84 + 0.16 * math.cos(surfaceAngle - 0.8);
-      final darkness = ((1 - light) * 0.55).clamp(0.0, 1.0).toDouble();
+      final front = surfaceAngle < math.pi / 2;
+      final frontLight = 0.84 + 0.16 * math.cos(surfaceAngle - 0.8);
+      final frontDarkness =
+          ((1 - frontLight) * 0.55).clamp(0.0, 1.0).toDouble();
+      // 纸背是一条连续的卷面：沿纸张离折线的距离做明暗渐变，避免大块
+      // 卷面落在同一铰链角度时变成一块纯色。越靠折线越暗，外侧较亮。
+      final sNorm = maxS <= 1e-6
+          ? 0.0
+          : (s / maxS).clamp(0.0, 1.0).toDouble();
+      final backLight = 0.32 + 0.48 * sNorm;
+      final backDarkness =
+          ((1 - backLight) * 0.95).clamp(0.0, 1.0).toDouble();
       final backBase = paperColor.computeLuminance() > 0.5
           ? Color.lerp(paperColor, Colors.white, 0.18)!
           : paperColor;
       final color = Color.lerp(
-        backBase,
+        paperColor,
         Colors.black,
-        darkness,
+        frontDarkness,
       )!.withValues(alpha: opacity);
       final shadeColor = Color.lerp(
         Colors.white.withValues(alpha: opacity),
         Colors.black.withValues(alpha: opacity),
-        darkness,
+        frontDarkness,
+      )!;
+      final backColor = Color.lerp(
+        backBase,
+        Colors.black,
+        backDarkness,
+      )!.withValues(alpha: opacity);
+      final backShadeColor = Color.lerp(
+        Colors.white.withValues(alpha: opacity),
+        Colors.black.withValues(alpha: opacity),
+        backDarkness,
       )!;
       return _ProjectedVertex(
         position: Offset(screenX, screenY),
         color: color,
         shadeColor: shadeColor,
+        backColor: backColor,
+        backShadeColor: backShadeColor,
+        front: front,
         uv: Offset(p.dx / width, p.dy / height),
         depth: z,
       );
@@ -739,6 +860,13 @@ class CornerCurlGeometry {
             positions: [a.position, b.position, c.position],
             colors: [a.color, b.color, c.color],
             shades: [a.shadeColor, b.shadeColor, c.shadeColor],
+            backColors: [a.backColor, b.backColor, c.backColor],
+            backShades: [
+              a.backShadeColor,
+              b.backShadeColor,
+              c.backShadeColor,
+            ],
+            front: [a.front, b.front, c.front].where((v) => v).length >= 2,
             uvs: [a.uv, b.uv, c.uv],
             depth: (a.depth + b.depth + c.depth) / 3,
           ),
@@ -770,17 +898,26 @@ class CornerCurlGeometry {
     final positions = <Offset>[];
     final colors = <Color>[];
     final shades = <Color>[];
+    final backColors = <Color>[];
+    final backShades = <Color>[];
+    final faces = <bool>[];
     final uvs = <Offset>[];
     for (final triangle in triangles) {
       positions.addAll(triangle.positions);
       colors.addAll(triangle.colors);
       shades.addAll(triangle.shades);
+      backColors.addAll(triangle.backColors);
+      backShades.addAll(triangle.backShades);
+      faces.add(triangle.front);
       uvs.addAll(triangle.uvs);
     }
     return _CurlMeshData(
       positions: positions,
       colors: colors,
       shades: shades,
+      backColors: backColors,
+      backShades: backShades,
+      faces: faces,
       uvs: uvs,
     );
   }
@@ -798,14 +935,18 @@ class _PathClipper extends CustomClipper<Path> {
   bool shouldReclip(_PathClipper oldClipper) => oldClipper.path != path;
 }
 
-/// 把纸张背面的三角形网格画出来：有纸张纹理时用纹理取样，否则用纸色；
-/// 网格下方再画一层随纸卷移动的柔和阴影。
+/// 画纸卷：正面用旧页贴图（能看到正文），背面用纸张纹理（不显示正文），
+/// 然后按折线角度把纸背压暗。网格下方再画一层随纸卷移动的柔和阴影。
 class CornerCurlMeshPainter extends CustomPainter {
   final List<Offset> positions;
   final List<Color> colors;
   final List<Color> shadeColors;
+  final List<Color> backColors;
+  final List<Color> backShadeColors;
   final List<Offset> textureCoordinates;
-  final ui.Image? paperTexture;
+  final List<bool> faces;
+  final ui.Image? frontTexture;
+  final ui.Image? backTexture;
   final Offset shadowOffset;
   final double shadowOpacity;
 
@@ -813,18 +954,30 @@ class CornerCurlMeshPainter extends CustomPainter {
     required this.positions,
     required this.colors,
     required this.shadeColors,
+    required this.backColors,
+    required this.backShadeColors,
     required this.textureCoordinates,
-    required this.paperTexture,
+    required this.faces,
+    required this.frontTexture,
+    required this.backTexture,
     required this.shadowOffset,
     required this.shadowOpacity,
   });
 
   @override
   void paint(Canvas canvas, Size size) {
-    if (positions.isEmpty || positions.length % 3 != 0) {
+    if (positions.isEmpty ||
+        positions.length % 3 != 0 ||
+        faces.length * 3 != positions.length) {
       return;
     }
 
+    _paintShadow(canvas, size);
+    _paintFace(canvas, front: true);
+    _paintFace(canvas, front: false);
+  }
+
+  void _paintShadow(Canvas canvas, Size size) {
     final shadowPositions = <Offset>[
       for (final position in positions) position + shadowOffset,
     ];
@@ -850,20 +1003,46 @@ class CornerCurlMeshPainter extends CustomPainter {
       Paint(),
     );
     canvas.restore();
+  }
 
-    final texture = paperTexture;
-    if (texture != null &&
-        textureCoordinates.length == positions.length &&
-        shadeColors.length == positions.length) {
+  void _paintFace(Canvas canvas, {required bool front}) {
+    final facePositions = <Offset>[];
+    final faceUvs = <Offset>[];
+    final faceShades = <Color>[];
+    final faceColors = <Color>[];
+    final shading = front ? shadeColors : backShadeColors;
+    final fallback = front ? colors : backColors;
+    if (shading.length != positions.length ||
+        fallback.length != positions.length ||
+        textureCoordinates.length != positions.length) {
+      return;
+    }
+    for (var i = 0; i < faces.length; i++) {
+      if (faces[i] != front) {
+        continue;
+      }
+      for (var k = 0; k < 3; k++) {
+        final index = i * 3 + k;
+        facePositions.add(positions[index]);
+        faceUvs.add(textureCoordinates[index]);
+        faceShades.add(shading[index]);
+        faceColors.add(fallback[index]);
+      }
+    }
+    if (facePositions.isEmpty) {
+      return;
+    }
+    final texture = front ? frontTexture : backTexture;
+    if (texture != null) {
       final textureCoordinatesInPixels = <Offset>[
-        for (final uv in textureCoordinates)
+        for (final uv in faceUvs)
           Offset(uv.dx * texture.width, uv.dy * texture.height),
       ];
       final vertices = ui.Vertices(
         ui.VertexMode.triangles,
-        positions,
+        facePositions,
         textureCoordinates: textureCoordinatesInPixels,
-        colors: shadeColors,
+        colors: faceShades,
       );
       final shader = ui.ImageShader(
         texture,
@@ -879,8 +1058,8 @@ class CornerCurlMeshPainter extends CustomPainter {
     } else {
       final vertices = ui.Vertices(
         ui.VertexMode.triangles,
-        positions,
-        colors: colors,
+        facePositions,
+        colors: faceColors,
       );
       canvas.drawVertices(
         vertices,
@@ -895,8 +1074,12 @@ class CornerCurlMeshPainter extends CustomPainter {
     return oldDelegate.positions != positions ||
         oldDelegate.colors != colors ||
         oldDelegate.shadeColors != shadeColors ||
+        oldDelegate.backColors != backColors ||
+        oldDelegate.backShadeColors != backShadeColors ||
         oldDelegate.textureCoordinates != textureCoordinates ||
-        oldDelegate.paperTexture != paperTexture ||
+        oldDelegate.faces != faces ||
+        oldDelegate.frontTexture != frontTexture ||
+        oldDelegate.backTexture != backTexture ||
         oldDelegate.shadowOffset != shadowOffset ||
         oldDelegate.shadowOpacity != shadowOpacity;
   }
