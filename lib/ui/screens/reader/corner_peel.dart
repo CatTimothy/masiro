@@ -523,7 +523,7 @@ class _CornerPeelOverlayState extends State<CornerPeelOverlay> {
                       textureCoordinates: geometry.meshUvs,
                       faces: geometry.meshFaces,
                       texture: _meshAtlas,
-                      shadowOffset: -geometry.normal * 14,
+                      shadowOffset: -geometry.normal * 18,
                       shadowOpacity: 0.42 * geometry.opacity,
                       normal: geometry.normal,
                       mid: geometry.mid,
@@ -872,7 +872,7 @@ class CornerCurlGeometry {
       final angleT = ((surfaceAngle - math.pi / 2) / (math.pi / 2))
           .clamp(0.0, 1.0)
           .toDouble();
-      final backLight = 0.82 + 0.15 * angleT;
+      final backLight = 0.68 + 0.22 * angleT;
       final backDarkness =
           ((1 - backLight) * 0.90).clamp(0.0, 1.0).toDouble();
       final backBase = paperColor.computeLuminance() > 0.5
@@ -1174,6 +1174,7 @@ class CornerCurlMeshPainter extends CustomPainter {
 
     _paintShadow(canvas, size);
     _paintMesh(canvas);
+    _paintOldPageShadow(canvas);
   }
 
   void _paintShadow(Canvas canvas, Size size) {
@@ -1187,8 +1188,37 @@ class CornerCurlMeshPainter extends CustomPainter {
     }
     path.close();
 
-    // 本页（有字旧页）上的三角投影：纸背真实三角向旧页侧平移，
-    // 裁剪到平铺旧页；比之前更实，不能透出下面文字，也不能留亮缝。
+    // 长边 + 两条直角边：只沿真实纸背三角的边界画窄阴影带。
+    canvas.save();
+    canvas.translate(shadowOffset.dx, shadowOffset.dy);
+    canvas.drawPath(
+      path,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 24
+        ..strokeJoin = StrokeJoin.round
+        ..color = Colors.black.withValues(
+          alpha: (shadowOpacity * 1.45).clamp(0.0, 0.70).toDouble(),
+        )
+        ..maskFilter = const ui.MaskFilter.blur(
+          ui.BlurStyle.normal,
+          9,
+        ),
+    );
+    canvas.restore();
+  }
+
+  void _paintOldPageShadow(Canvas canvas) {
+    if (shadowOpacity <= 0.001 || shadowOutline.length < 3) {
+      return;
+    }
+    final path = Path();
+    path.moveTo(shadowOutline.first.dx, shadowOutline.first.dy);
+    for (var i = 1; i < shadowOutline.length; i++) {
+      path.lineTo(shadowOutline[i].dx, shadowOutline[i].dy);
+    }
+    path.close();
+    // 本页（有字旧页）上的三角投影，画在纸背之后，不能被不透明纸背盖掉。
     canvas.save();
     canvas.clipPath(flatRegion);
     final oldShadow = path.shift(normal * 6);
@@ -1197,7 +1227,7 @@ class CornerCurlMeshPainter extends CustomPainter {
       mid + normal * 150,
       [
         Colors.black.withValues(
-          alpha: (shadowOpacity * 1.38).clamp(0.0, 0.65).toDouble(),
+          alpha: (shadowOpacity * 1.67).clamp(0.0, 0.75).toDouble(),
         ),
         Colors.black.withValues(alpha: 0),
       ],
@@ -1210,23 +1240,6 @@ class CornerCurlMeshPainter extends CustomPainter {
         ..maskFilter = const ui.MaskFilter.blur(
           ui.BlurStyle.normal,
           12,
-        ),
-    );
-    canvas.restore();
-
-    // 长边 + 两条直角边：只沿真实纸背三角的边界画窄阴影带。
-    canvas.save();
-    canvas.translate(shadowOffset.dx, shadowOffset.dy);
-    canvas.drawPath(
-      path,
-      Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 22
-        ..strokeJoin = StrokeJoin.round
-        ..color = Colors.black.withValues(alpha: shadowOpacity)
-        ..maskFilter = const ui.MaskFilter.blur(
-          ui.BlurStyle.normal,
-          10,
         ),
     );
     canvas.restore();
