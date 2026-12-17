@@ -236,15 +236,6 @@ class _CornerPeelOverlayState extends State<CornerPeelOverlay> {
     return vector / length;
   }
 
-  Offset _rotate(Offset vector, double angle) {
-    final c = math.cos(angle);
-    final s = math.sin(angle);
-    return Offset(
-      vector.dx * c - vector.dy * s,
-      vector.dx * s + vector.dy * c,
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     return AnimatedBuilder(
