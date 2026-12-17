@@ -1134,8 +1134,8 @@ class CornerCurlMeshPainter extends CustomPainter {
     if (shadowOpacity <= 0.001) {
       return;
     }
-    final shadowPath = Path()..fillType = PathFillType.nonZero;
-    final meshPath = Path()..fillType = PathFillType.nonZero;
+    final shadowPath = Path()..fillType = ui.PathFillType.nonZero;
+    final meshPath = Path()..fillType = ui.PathFillType.nonZero;
     for (var i = 0; i + 2 < positions.length; i += 3) {
       final a = positions[i];
       final b = positions[i + 1];
@@ -1158,7 +1158,7 @@ class CornerCurlMeshPainter extends CustomPainter {
       Paint()
         ..color = Colors.black.withValues(alpha: shadowOpacity)
         ..maskFilter = ui.MaskFilter.blur(
-          BlurStyle.normal,
+          ui.BlurStyle.normal,
           10,
         ),
     );
