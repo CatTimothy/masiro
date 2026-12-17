@@ -978,6 +978,29 @@ class CornerCurlGeometry {
       if (source.length < 3) {
         return;
       }
+      if (frontLimit <= 0) {
+        addTriangle(source, front: false);
+        return;
+      }
+      var minS = double.infinity;
+      var maxS = -double.infinity;
+      for (final p in source) {
+        final s = -_signedDistance(p, mid, normal);
+        if (s < minS) {
+          minS = s;
+        }
+        if (s > maxS) {
+          maxS = s;
+        }
+      }
+      if (maxS <= 0 || minS >= frontLimit) {
+        addTriangle(source, front: false);
+        return;
+      }
+      if (minS >= 0 && maxS <= frontLimit) {
+        addTriangle(source, front: true);
+        return;
+      }
       final low = _clipHalfPlane(source, mid, normal);
       if (low.length >= 3) {
         addTriangle(low, front: false);
