@@ -5,9 +5,6 @@ import android.Manifest
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
-import android.content.pm.ShortcutInfo
-import android.content.pm.ShortcutManager
-import android.graphics.drawable.Icon
 import android.net.Uri
 import android.os.Build
 import android.os.PowerManager
@@ -39,7 +36,6 @@ class MainActivity : FlutterActivity() {
 
     override fun onCreate(savedInstanceState: android.os.Bundle?) {
         super.onCreate(savedInstanceState)
-        refreshAppShortcuts()
     }
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
@@ -358,43 +354,6 @@ class MainActivity : FlutterActivity() {
             return true
         }
         return super.onKeyUp(keyCode, event)
-    }
-
-    /// 快捷方式改为动态生成并显式指向当前包的 MainActivity。原来的静态
-    /// shortcuts.xml 只有隐式 masiro:// 链接，正式版和测试版都注册同一 scheme，
-    /// 长按正式版快捷方式时系统可能解析到测试版。
-    private fun refreshAppShortcuts() {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.N_MR1) {
-            return
-        }
-        try {
-            val manager = getSystemService(ShortcutManager::class.java) ?: return
-            data class Entry(val id: String, val short: String, val long: String, val icon: Int, val url: String)
-
-            val entries = listOf(
-                Entry("history", getString(R.string.shortcut_history_short), getString(R.string.shortcut_history_long), R.drawable.ic_shortcut_history, "masiro://history"),
-                Entry("favorites", getString(R.string.shortcut_favorites_short), getString(R.string.shortcut_favorites_long), R.drawable.ic_shortcut_favorites, "masiro://favorites"),
-                Entry("signin", getString(R.string.shortcut_signin_short), getString(R.string.shortcut_signin_long), R.drawable.ic_shortcut_signin, "masiro://signin"),
-            )
-            val shortcuts = entries.map { e ->
-                val intent = Intent(Intent.ACTION_VIEW).apply {
-                    // 用真实类名 MainActivity，不把 applicationId 当类名前缀：
-                    // 测试版包名是 com.qingnovel.masiro.debug，但类仍是
-                    // com.qingnovel.masiro.MainActivity。
-                    setClass(this@MainActivity, MainActivity::class.java)
-                    data = android.net.Uri.parse(e.url)
-                }
-                ShortcutInfo.Builder(this, e.id)
-                    .setShortLabel(e.short)
-                    .setLongLabel(e.long)
-                    .setIcon(Icon.createWithResource(this, e.icon))
-                    .setIntent(intent)
-                    .build()
-            }
-            manager.dynamicShortcuts = shortcuts
-        } catch (error: Exception) {
-            Log.w("MasiroShortcuts", "refresh failed: $error")
-        }
     }
 
     override fun onNewIntent(intent: Intent) {

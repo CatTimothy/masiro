@@ -4,8 +4,12 @@
 
 ### 一、修复
 
-- **Android 快捷方式拉起测试版**：移除静态 `shortcuts.xml`（只有隐式 `masiro://` 链接，正式版/测试版都注册，系统可能解析到另一个包）；改为运行时动态生成快捷方式，并显式指向**当前包**的 `MainActivity`。正式版快捷方式打开正式版，测试版打开测试版。
-- 同时修复测试版动态快捷方式的类名错误：测试版 applicationId 是 `com.qingnovel.masiro.debug`，但 Activity 类仍是 `com.qingnovel.masiro.MainActivity`。
+- **Android 快捷方式拉起测试版**：静态 `shortcuts.xml` 原来只写隐式 `masiro://` 链接，正式版/测试版都注册同一 scheme，系统可能解析到另一个包。现在按构建类型提供显式快捷方式：
+  - 正式版 `targetPackage=com.qingnovel.masiro`；
+  - 测试版 `targetPackage=com.qingnovel.masiro.debug`；
+  - 两者 `targetClass` 都是当前真实类 `com.qingnovel.masiro.MainActivity`。
+  正式版快捷方式打开正式版，测试版打开测试版，不再经过系统包选择。
+- 移除运行时的动态快捷方式覆盖，避免和静态快捷方式 ID 冲突或重复。
 - 其余功能与 2.0.0 相同。
 
 ### 二、安装包

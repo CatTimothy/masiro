@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:shortcutId="history"
+        android:icon="@drawable/ic_shortcut_history"
+        android:enabled="true"
+        android:shortcutShortLabel="@string/shortcut_history_short"
+        android:shortcutLongLabel="@string/shortcut_history_long">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:data="masiro://history"
+            android:targetPackage="com.qingnovel.masiro.debug"
+            android:targetClass="com.qingnovel.masiro.MainActivity" />
+    </shortcut>
+    <shortcut
+        android:shortcutId="favorites"
+        android:icon="@drawable/ic_shortcut_favorites"
+        android:enabled="true"
+        android:shortcutShortLabel="@string/shortcut_favorites_short"
+        android:shortcutLongLabel="@string/shortcut_favorites_long">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:data="masiro://favorites"
+            android:targetPackage="com.qingnovel.masiro.debug"
+            android:targetClass="com.qingnovel.masiro.MainActivity" />
+    </shortcut>
+    <shortcut
+        android:shortcutId="signin"
+        android:icon="@drawable/ic_shortcut_signin"
+        android:enabled="true"
+        android:shortcutShortLabel="@string/shortcut_signin_short"
+        android:shortcutLongLabel="@string/shortcut_signin_long">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:data="masiro://signin"
+            android:targetPackage="com.qingnovel.masiro.debug"
+            android:targetClass="com.qingnovel.masiro.MainActivity" />
+    </shortcut>
+</shortcuts>
