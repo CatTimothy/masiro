@@ -1,5 +1,4 @@
 import 'dart:io';
-import 'dart:typed_data';
 import 'dart:ui' show FlutterView;
 
 import 'package:file_selector/file_selector.dart';
