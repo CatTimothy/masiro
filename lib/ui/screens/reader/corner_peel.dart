@@ -122,7 +122,7 @@ class _CornerPeelOverlayState extends State<CornerPeelOverlay> {
 
   void _setAnchorFromPointerDown() {
     final down = widget.pointerDown.value;
-    if (widget.edgeTurn?.value == true) {
+    if (widget.edgeTurn?.value ?? false) {
       _lockedAnchorLeft = widget.rtl ? _forward : !_forward;
       _lockedAnchorY = widget.size.height / 2;
       _anchorPointerDown = null;
