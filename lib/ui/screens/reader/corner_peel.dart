@@ -196,7 +196,7 @@ class _CornerPeelOverlayState extends State<CornerPeelOverlay> {
     final paint = Paint();
     // 先给两半铺不透明纸底：页面抓图或纸背贴图带 alpha 时，也不会透出
     // 下面正在翻的页（之前高亮空白区透明灰层的来源）。
-    final opaquePaper = widget.paperColor.alpha < 255
+    final opaquePaper = widget.paperColor.a < 0.999
         ? const Color(0xFFE8D8B8)
         : widget.paperColor.withValues(alpha: 1);
     final basePaint = Paint()..color = opaquePaper;
