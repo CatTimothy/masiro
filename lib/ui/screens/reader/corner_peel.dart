@@ -34,6 +34,9 @@ class CornerPeelOverlay extends StatefulWidget {
   /// 当前手指位置；拖动方向决定折线角度。
   final ValueListenable<Offset?> pointerPosition;
 
+  /// 音量键/方向键翻页：整条侧边卷起，而不是从一个纸角掀起。
+  final ValueListenable<bool>? edgeTurn;
+
   const CornerPeelOverlay({
     super.key,
     required this.controller,
@@ -46,6 +49,7 @@ class CornerPeelOverlay extends StatefulWidget {
     required this.pointerPosition,
     this.paperTexture,
     this.capturePage,
+    this.edgeTurn,
   });
 
   @override
@@ -67,6 +71,7 @@ class _CornerPeelOverlayState extends State<CornerPeelOverlay> {
   /// 松手后从最后手指位置平滑过渡到 PageView 的收页进度。
   Offset? _lastActualPointer;
   Offset? _anchorPointerDown;
+  Offset? _lockedDirection;
   bool _releaseActive = false;
   Offset? _releasePointer;
   double _releaseProgress = 0;
@@ -82,6 +87,12 @@ class _CornerPeelOverlayState extends State<CornerPeelOverlay> {
   ui.Image? _atlasBackSource;
   Color? _atlasPaperColor;
 
+  /// 翻页过程中缓存当前旧页/新页的 widget，避免每一帧都重建整页文字。
+  int? _cacheOldIndex;
+  int? _cacheNewIndex;
+  Widget? _cacheOldPage;
+  Widget? _cacheNewPage;
+
   @override
   void didUpdateWidget(covariant CornerPeelOverlay oldWidget) {
     super.didUpdateWidget(oldWidget);
@@ -94,15 +105,29 @@ class _CornerPeelOverlayState extends State<CornerPeelOverlay> {
       _lockedAnchorY = 0;
       _pointerWasDown = false;
       _lastActualPointer = null;
+      _lockedDirection = null;
       _releaseActive = false;
       _releasePointer = null;
       _releaseProgress = 0;
       _releasePageImage();
     }
+    if (oldWidget.controller != widget.controller ||
+        oldWidget.pageCount != widget.pageCount) {
+      _cacheOldIndex = null;
+      _cacheNewIndex = null;
+      _cacheOldPage = null;
+      _cacheNewPage = null;
+    }
   }
 
   void _setAnchorFromPointerDown() {
     final down = widget.pointerDown.value;
+    if (widget.edgeTurn?.value == true) {
+      _lockedAnchorLeft = widget.rtl ? _forward : !_forward;
+      _lockedAnchorY = widget.size.height / 2;
+      _anchorPointerDown = null;
+      return;
+    }
     // 同一个按下点（同一根手指）在整个手势里锁死纸角侧边；反向拖回时
     // PageView 的 _forward 会翻转，但纸角不能跟着跳到另一边。
     if (down != null && down == _anchorPointerDown) {
@@ -243,6 +268,15 @@ class _CornerPeelOverlayState extends State<CornerPeelOverlay> {
     return vector / length;
   }
 
+  Offset _rotate(Offset vector, double angle) {
+    final c = math.cos(angle);
+    final s = math.sin(angle);
+    return Offset(
+      vector.dx * c - vector.dy * s,
+      vector.dx * s + vector.dy * c,
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return AnimatedBuilder(
@@ -250,6 +284,7 @@ class _CornerPeelOverlayState extends State<CornerPeelOverlay> {
         widget.controller,
         widget.pointerDown,
         widget.pointerPosition,
+        if (widget.edgeTurn != null) widget.edgeTurn!,
       ]),
       builder: (context, _) {
         final controller = widget.controller;
@@ -269,12 +304,17 @@ class _CornerPeelOverlayState extends State<CornerPeelOverlay> {
           _pointerWasDown = false;
           // 手指还按着但从整数页继续拖时保留方向，避免跨页时突然回到默认角。
           if (pointerUp) {
-                }
+            _lockedDirection = null;
+          }
           _lastActualPointer = null;
           _releaseActive = false;
           _releasePointer = null;
           _releaseProgress = 0;
           _releasePageImage();
+          _cacheOldIndex = null;
+          _cacheNewIndex = null;
+          _cacheOldPage = null;
+          _cacheNewPage = null;
           return const SizedBox.shrink();
         }
 
@@ -286,8 +326,6 @@ class _CornerPeelOverlayState extends State<CornerPeelOverlay> {
         // 形成可打断的手势；到达整页位置才结束。
         if (!_turnActive) {
           _turnActive = true;
-          if (pointerNow == null) {
-                }
           _releaseActive = false;
           _releasePointer = null;
           _releaseProgress = 0;
@@ -359,7 +397,43 @@ class _CornerPeelOverlayState extends State<CornerPeelOverlay> {
         );
         final defaultDirection = _unit(opposite - anchor);
 
-        final direction = defaultDirection;
+        // 折线角度持续跟随手指方向（低通平滑 + 每帧限速），既会随手的角度
+        // 变化，又避免绕动时甩向另一侧；手指抬起后才回到默认方向。
+        final actual = pointerNow;
+        if (actual != null) {
+          final vector = actual - anchor;
+          if (vector.distance > 16) {
+            final actualDirection = _unit(vector);
+            if (actualDirection != Offset.zero) {
+              final baseAngle =
+                  math.atan2(defaultDirection.dy, defaultDirection.dx);
+              final actualAngle =
+                  math.atan2(actualDirection.dy, actualDirection.dx);
+              var delta = actualAngle - baseAngle;
+              while (delta > math.pi) {
+                delta -= 2 * math.pi;
+              }
+              while (delta < -math.pi) {
+                delta += 2 * math.pi;
+              }
+              delta = delta.clamp(-0.90, 0.90).toDouble();
+              final target = _rotate(defaultDirection, delta);
+              final current = _lockedDirection ?? defaultDirection;
+              final proposed = _unit(current * 0.82 + target * 0.18);
+              var step = math.atan2(proposed.dy, proposed.dx) -
+                  math.atan2(current.dy, current.dx);
+              while (step > math.pi) {
+                step -= 2 * math.pi;
+              }
+              while (step < -math.pi) {
+                step += 2 * math.pi;
+              }
+              step = step.clamp(-0.06, 0.06).toDouble();
+              _lockedDirection = _rotate(current, step);
+            }
+          }
+        }
+        final direction = _lockedDirection ?? defaultDirection;
 
         // 拖动时角的大小跟手指离锚点的距离，折线方向固定为角点→对角；
         // 轻点/松手后用 progress³ 推到对角。
@@ -404,8 +478,22 @@ class _CornerPeelOverlayState extends State<CornerPeelOverlay> {
           return const SizedBox.shrink();
         }
 
-        final oldPage = widget.pageBuilder(oldIndex);
-        final newPage = widget.pageBuilder(newIndex);
+        final Widget oldPage;
+        if (_cacheOldIndex == oldIndex && _cacheOldPage != null) {
+          oldPage = _cacheOldPage!;
+        } else {
+          oldPage = RepaintBoundary(child: widget.pageBuilder(oldIndex));
+          _cacheOldIndex = oldIndex;
+          _cacheOldPage = oldPage;
+        }
+        final Widget newPage;
+        if (_cacheNewIndex == newIndex && _cacheNewPage != null) {
+          newPage = _cacheNewPage!;
+        } else {
+          newPage = RepaintBoundary(child: widget.pageBuilder(newIndex));
+          _cacheNewIndex = newIndex;
+          _cacheNewPage = newPage;
+        }
         return IgnorePointer(
           child: ExcludeSemantics(
             child: ClipRect(
@@ -754,7 +842,7 @@ class CornerCurlGeometry {
           (((position.dx / width * 2 - 1) / q) + 1) / 2 * width;
       final screenY = (1 - ndcY) / 2 * height;
 
-      const front = false;
+      final front = s > 0 && surfaceAngle < math.pi / 2;
       // 内侧朝外缘（接近折线/轮廓一侧）压暗，和背面在交界处接近，
       // 避免一条高亮边以及正反面交界的锯齿配色。
       final frontLight =
@@ -766,7 +854,7 @@ class CornerCurlGeometry {
       final angleT = ((surfaceAngle - math.pi / 2) / (math.pi / 2))
           .clamp(0.0, 1.0)
           .toDouble();
-      final backLight = 0.68 + 0.18 * angleT;
+      final backLight = 0.70 + 0.28 * angleT;
       final backDarkness =
           ((1 - backLight) * 0.90).clamp(0.0, 1.0).toDouble();
       final backBase = paperColor.computeLuminance() > 0.5
@@ -1003,8 +1091,8 @@ class CornerCurlMeshPainter extends CustomPainter {
       Offset.zero & size,
       Paint()
         ..imageFilter = ui.ImageFilter.blur(
-          sigmaX: 16,
-          sigmaY: 16,
+          sigmaX: 12,
+          sigmaY: 12,
         ),
     );
     canvas.drawVertices(
