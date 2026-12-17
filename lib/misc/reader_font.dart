@@ -1,6 +1,8 @@
 import 'dart:io';
+import 'dart:typed_data';
 import 'dart:ui' show FlutterView;
 
+import 'package:file_selector/file_selector.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
@@ -170,6 +172,49 @@ Future<void> loadCustomReaderFont(PreferencesRepository prefs) async {
 }
 
 /// 把用户选择的字体文件复制进应用目录并返回新路径。
+const _fontFilesChannel = MethodChannel('com.qingnovel.masiro/files');
+
+/// 选字体文件。鸿蒙没有 file_selector 插件，走 EntryAbility 的 pickFile
+/// （DocumentViewPicker，拷到缓存后返回路径）；其它平台走 file_selector。
+Future<({Uint8List bytes, String name})?> pickFontFile() async {
+  if (isOhos) {
+    try {
+      final path = await _fontFilesChannel.invokeMethod<String>('pickFile');
+      if (path == null || path.isEmpty) {
+        return null;
+      }
+      final file = File(path);
+      final data = await file.readAsBytes();
+      try {
+        await file.delete();
+      } catch (_) {
+        // 临时文件删除失败不影响导入。
+      }
+      if (data.isEmpty) {
+        return null;
+      }
+      final list = Uint8List.fromList(data);
+      final isOtf = list.length >= 4 &&
+          list[0] == 0x4F &&
+          list[1] == 0x54 &&
+          list[2] == 0x54 &&
+          list[3] == 0x4F;
+      return (bytes: list, name: isOtf ? 'font.otf' : 'font.ttf');
+    } catch (_) {
+      return null;
+    }
+  }
+  final file = await openFile(
+    acceptedTypeGroups: const [
+      XTypeGroup(label: '字体', extensions: ['ttf', 'otf']),
+    ],
+  );
+  if (file == null) {
+    return null;
+  }
+  return (bytes: Uint8List.fromList(await file.readAsBytes()), name: file.name);
+}
+
 Future<String?> importReaderFontFile(List<int> bytes, String fileName) async {
   final dir = await getApplicationSupportDirectory();
   final fontDir = Directory(p.join(dir.path, 'reader_fonts'));

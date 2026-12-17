@@ -1,6 +1,5 @@
 import 'dart:io';
 
-import 'package:file_selector/file_selector.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:masiro/data/repository/app_configuration_repository.dart';
@@ -93,19 +92,11 @@ class _ReaderSettingsScreenState extends State<ReaderSettingsScreen> {
 
   Future<void> _importFont() async {
     try {
-      final file = await openFile(
-        acceptedTypeGroups: const [
-          XTypeGroup(
-            label: '字体',
-            extensions: ['ttf', 'otf'],
-          ),
-        ],
-      );
-      if (file == null) {
+      final picked = await pickFontFile();
+      if (picked == null) {
         return;
       }
-      final bytes = await file.readAsBytes();
-      final path = await importReaderFontFile(bytes, file.name);
+      final path = await importReaderFontFile(picked.bytes, picked.name);
       if (path == null) {
         return;
       }
