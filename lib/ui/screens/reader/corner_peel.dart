@@ -1157,7 +1157,7 @@ class CornerCurlMeshPainter extends CustomPainter {
       shadowPath,
       Paint()
         ..color = Colors.black.withValues(alpha: shadowOpacity)
-        ..maskFilter = ui.MaskFilter.blur(
+        ..maskFilter = const ui.MaskFilter.blur(
           ui.BlurStyle.normal,
           10,
         ),
