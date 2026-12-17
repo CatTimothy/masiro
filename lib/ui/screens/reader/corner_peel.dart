@@ -365,9 +365,8 @@ class _CornerPeelOverlayState extends State<CornerPeelOverlay> {
         );
         final defaultDirection = _unit(opposite - anchor);
 
-        // 折线角度持续跟随手指方向（低通平滑，避免抖动），不再一次锁定。
-        // 相对「角点→对角」的偏转夹在 ±0.9 rad 内，既会随手的角度变化，
-        // 又仍从当前纸角/侧边掀起。
+        // 折线方向在一次手势里只确定一次（相对「角点→对角」夹在 ±0.9rad
+        // 内），之后手指绕动也不突然翻向；角大小仍跟手指离锚点距离变化。
         final actual = pointerNow;
         if (actual != null) {
           final vector = actual - anchor;
@@ -386,25 +385,8 @@ class _CornerPeelOverlayState extends State<CornerPeelOverlay> {
                 delta += 2 * math.pi;
               }
               delta = delta.clamp(-0.90, 0.90).toDouble();
-              final target = _rotate(defaultDirection, delta);
-              final current = _lockedDirection ?? defaultDirection;
-              final proposed =
-                  _unit(current * 0.82 + target * 0.18);
-              if (proposed != Offset.zero) {
-                // 限制每帧折线角变化，手指乱抖/绕过锚点时不会突然翻向。
-                final currentAngle =
-                    math.atan2(current.dy, current.dx);
-                final proposedAngle =
-                    math.atan2(proposed.dy, proposed.dx);
-                var step = proposedAngle - currentAngle;
-                while (step > math.pi) {
-                  step -= 2 * math.pi;
-                }
-                while (step < -math.pi) {
-                  step += 2 * math.pi;
-                }
-                step = step.clamp(-0.06, 0.06).toDouble();
-                _lockedDirection = _rotate(current, step);
+              if (_lockedDirection == null) {
+                _lockedDirection = _rotate(defaultDirection, delta);
               }
             }
           }
@@ -804,7 +786,7 @@ class CornerCurlGeometry {
           (((position.dx / width * 2 - 1) / q) + 1) / 2 * width;
       final screenY = (1 - ndcY) / 2 * height;
 
-      final front = surfaceAngle < math.pi / 2;
+      final front = s > 0 && surfaceAngle < math.pi / 2;
       // 内侧朝外缘（接近折线/轮廓一侧）压暗，和背面在交界处接近，
       // 避免一条高亮边以及正反面交界的锯齿配色。
       final frontLight =
@@ -855,13 +837,15 @@ class CornerCurlGeometry {
     }
 
     final triangles = <_CurlTriangle>[];
+    // 网格在整页四周多铺 8px 纸边，遮住自由边的锯齿与露出的目标页文字。
+    const pageOverlap = 8.0;
     final grid = List<List<Offset>>.generate(
       divisions + 1,
       (i) => List<Offset>.generate(
         divisions + 1,
         (j) => Offset(
-          width * i / divisions,
-          height * j / divisions,
+          -pageOverlap + (width + pageOverlap * 2) * i / divisions,
+          -pageOverlap + (height + pageOverlap * 2) * j / divisions,
         ),
       ),
     );
