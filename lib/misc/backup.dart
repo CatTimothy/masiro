@@ -15,6 +15,7 @@ import 'package:masiro/data/repository/preferences_repository.dart';
 import 'package:masiro/di/get_it.dart';
 import 'package:masiro/misc/backup_file.dart';
 import 'package:masiro/misc/reader_font.dart';
+import 'package:masiro/misc/reader_paper.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// 备份导出 / 导入。
@@ -245,6 +246,15 @@ class BackupService {
       if (restoredPaper != null) {
         await PreferencesRepository().setReaderPaperImage(restoredPaper);
         BackupFile.restoredPaperImage = null;
+        // 备份里的「图片是否深色」可能缺失或来自旧设备；用实际还原的
+        // 图片重新算一次，否则自动反色会按浅色图处理，直到重启才修正。
+        final stats = await paperImageStats(restoredPaper);
+        await ReaderPaper.load()
+            .copyWith(
+              imageIsDark: stats.luminance < 0.45,
+              imageColor: stats.color,
+            )
+            .save();
       }
       // 字体文件同理：覆盖被导入的旧绝对路径
       final restoredReaderFont = BackupFile.restoredReaderFont;
