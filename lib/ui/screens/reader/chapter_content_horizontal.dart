@@ -113,6 +113,13 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal>
   /// 仿真翻页每页的捕获边界：把当前页拍成贴图，贴到卷起的纸面上。
   final Map<int, GlobalKey> _pageTurnKeys = {};
 
+  /// 跨页面翻动缓存的正文 widget（不含顶/底栏）；字体、分页或纸张变化时清空。
+  final Map<int, Widget> _pageBodyCache = <int, Widget>{};
+  List<ReaderPage>? _pageBodyCachePages;
+  TextStyle? _pageBodyCacheStyle;
+  EdgeInsets? _pageBodyCachePadding;
+  double? _pageBodyCacheRuby;
+
   /// 重排（换字号/旋转屏幕）前记录的锚点：取原页面中间的内容，
   /// 重排后仍落在包含它的那一页，避免整页内容往后跳。
   ReadPosition? _pendingAnchor;
@@ -140,7 +147,8 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal>
 
   /// 音量键/方向键翻页时使用整条侧边卷起，不按手指落点选角。
   final ValueNotifier<bool> _edgePageTurn = ValueNotifier<bool>(false);
-  int _keyTurnTarget = 0;
+  int _pendingTurns = 0;
+  bool _pendingEdge = false;
   bool _keyTurnInFlight = false;
   int _keyTurnToken = 0;
   DateTime? _lastKeyTurnAt;
@@ -151,9 +159,9 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal>
       widget.pageTurn == ReaderPageTurn.peel ||
       readerPageTurnNotifier.value == ReaderPageTurn.peel;
 
-  /// 角掀仿真放慢一点，避免 220ms 一闪而过；其它模式保持原来的轻快。
+  /// 角掀仿真保留可见的翻折过程，但不拖沓；连按时另用更短时长。
   Duration get _turnDuration => _isPeelMode
-      ? const Duration(milliseconds: 560)
+      ? const Duration(milliseconds: 380)
       : const Duration(milliseconds: 220);
 
   Curve get _turnCurve =>
@@ -172,6 +180,7 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal>
   }
 
   void _onPaperChanged() {
+    _pageBodyCache.clear();
     _reloadPaperBackTexture();
   }
 
@@ -184,7 +193,7 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal>
     }
     try {
       final ratio = (MediaQuery.maybeOf(context)?.devicePixelRatio ?? 2.0)
-          .clamp(1.0, 1.5)
+          .clamp(1.0, 1.25)
           .toDouble();
       return renderObject.toImageSync(pixelRatio: ratio);
     } catch (_) {
@@ -560,45 +569,66 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal>
     return true;
   }
 
-  /// 音量键/方向键/快速点按翻页。以「正在动画的目标页」为基准连续
-  /// 加页，避免动画没结束时 nextPage 永远只指向同一整数页；连按时用
-  /// 更短的动画时长，让上一轮快速收完再继续下一轮。
+  /// 音量键/方向键/快速点按翻页。当前动画未完时先把请求排队，动画
+  /// 一收完马上按队列继续下一页；连按使用 200ms 的短动画，避免
+  /// nextPage 卡在同一整数页。
   void turnPage(bool next, {bool edge = false}) {
     final controller = _controller;
     if (controller == null || _pages.isEmpty) {
       return;
     }
     _edgePageTurn.value = edge;
-    final base = _keyTurnInFlight
-        ? _keyTurnTarget
-        : (controller.page ?? 0).round();
+    if (_keyTurnInFlight) {
+      _pendingTurns += next ? 1 : -1;
+      _pendingEdge = edge;
+      return;
+    }
+    _startKeyTurn(next, edge, rapid: false);
+  }
+
+  void _startKeyTurn(bool next, bool edge, {required bool rapid}) {
+    final controller = _controller;
+    if (controller == null || _pages.isEmpty) {
+      _pendingTurns = 0;
+      _keyTurnInFlight = false;
+      return;
+    }
+    _edgePageTurn.value = edge;
+    final base = (controller.page ?? 0).round();
     final target = base + (next ? 1 : -1);
     if (target < 0 || target >= _pages.length) {
+      _pendingTurns = 0;
       _keyTurnInFlight = false;
       _keyTurnToken++;
       _pull.startTap(next, canSwitch: _canSwitch(next));
       return;
     }
     final now = DateTime.now();
-    final rapid = _keyTurnInFlight ||
+    final fast = rapid ||
+        _pendingTurns != 0 ||
         (_lastKeyTurnAt != null &&
             now.difference(_lastKeyTurnAt!).inMilliseconds < 450);
     _lastKeyTurnAt = now;
-    _keyTurnTarget = target;
     _keyTurnInFlight = true;
     final token = ++_keyTurnToken;
     unawaited(
       controller
           .animateToPage(
             target,
-            duration: rapid
+            duration: fast
                 ? const Duration(milliseconds: 200)
                 : _turnDuration,
-            curve: rapid ? Curves.easeOutCubic : _turnCurve,
+            curve: fast ? Curves.easeOutCubic : _turnCurve,
           )
           .whenComplete(() {
-        if (mounted && token == _keyTurnToken) {
-          _keyTurnInFlight = false;
+        if (!mounted || token != _keyTurnToken) {
+          return;
+        }
+        _keyTurnInFlight = false;
+        if (_pendingTurns != 0) {
+          final direction = _pendingTurns > 0;
+          _pendingTurns += direction ? -1 : 1;
+          _startKeyTurn(direction, _pendingEdge, rapid: true);
         }
       }),
     );
@@ -816,7 +846,7 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal>
                 (event.localPosition - down).distance > 12) {
               // 真正拖动时中断连按动画队列，交给 PageView 跟手。
               _keyTurnInFlight = false;
-              _keyTurnTarget = 0;
+              _pendingTurns = 0;
               _keyTurnToken++;
             }
             _lastPointerPosition.value = event.localPosition;
@@ -951,6 +981,40 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal>
     );
   }
 
+  /// 正文 widget 只在分页/字体/留白变化时重建，翻页与快速连翻复用；
+  /// 顶栏/底栏仍每次按当前状态构建。
+  Widget _cachedPageBody(
+    int index,
+    TextStyle style,
+    EdgeInsets paperPadding,
+    double rubyInset,
+  ) {
+    if (!identical(_pageBodyCachePages, _pages) ||
+        _pageBodyCacheStyle != style ||
+        _pageBodyCachePadding != paperPadding ||
+        _pageBodyCacheRuby != rubyInset) {
+      _pageBodyCache.clear();
+      _pageBodyCachePages = _pages;
+      _pageBodyCacheStyle = style;
+      _pageBodyCachePadding = paperPadding;
+      _pageBodyCacheRuby = rubyInset;
+    }
+    final cached = _pageBodyCache.remove(index);
+    if (cached != null) {
+      _pageBodyCache[index] = cached;
+      return cached;
+    }
+    final body = Padding(
+      padding: paperPadding,
+      child: _buildPage(_pages[index], style, rubyInset),
+    );
+    if (_pageBodyCache.length >= 8) {
+      _pageBodyCache.remove(_pageBodyCache.keys.first);
+    }
+    _pageBodyCache[index] = body;
+    return body;
+  }
+
   /// 构建一页正文 + 顶/底栏（不含纸张背景）。
   Widget _buildPageContent(
     int index,
@@ -960,11 +1024,7 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal>
     EdgeInsets safe, {
     bool includeFooter = true,
   }) {
-    final page = _pages[index];
-    final body = Padding(
-      padding: paperPadding,
-      child: _buildPage(page, style, rubyInset),
-    );
+    final body = _cachedPageBody(index, style, paperPadding, rubyInset);
     final showFooter = includeFooter && widget.pageBottomBarBuilder != null;
     return widget.pageTopBar == null && !showFooter
         ? body
