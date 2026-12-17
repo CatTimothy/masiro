@@ -72,6 +72,8 @@ class _CornerPeelOverlayState extends State<CornerPeelOverlay> {
   Offset? _lastActualPointer;
   Offset? _anchorPointerDown;
   Offset? _lockedDirection;
+  Offset? _directionSample;
+  DateTime? _directionStillSince;
   bool _releaseActive = false;
   Offset? _releasePointer;
   double _releaseProgress = 0;
@@ -106,6 +108,8 @@ class _CornerPeelOverlayState extends State<CornerPeelOverlay> {
       _pointerWasDown = false;
       _lastActualPointer = null;
       _lockedDirection = null;
+      _directionSample = null;
+      _directionStillSince = null;
       _releaseActive = false;
       _releasePointer = null;
       _releaseProgress = 0;
@@ -305,6 +309,8 @@ class _CornerPeelOverlayState extends State<CornerPeelOverlay> {
           // 手指还按着但从整数页继续拖时保留方向，避免跨页时突然回到默认角。
           if (pointerUp) {
             _lockedDirection = null;
+            _directionSample = null;
+            _directionStillSince = null;
           }
           _lastActualPointer = null;
           _releaseActive = false;
@@ -397,28 +403,54 @@ class _CornerPeelOverlayState extends State<CornerPeelOverlay> {
         );
         final defaultDirection = _unit(opposite - anchor);
 
-        // 折线方向在本次手势第一次出现有效手指向量时确定一次，之后
-        // 不再随手指绕动；同一手势纸角/方向稳定，换手势可以重新选方向。
-        if (_lockedDirection == null && pointerNow != null) {
-          final vector = pointerNow - anchor;
-          if (vector.distance > 16) {
-            final actualDirection = _unit(vector);
-            if (actualDirection != Offset.zero) {
-              final baseAngle =
-                  math.atan2(defaultDirection.dy, defaultDirection.dx);
-              final actualAngle =
-                  math.atan2(actualDirection.dy, actualDirection.dx);
-              var delta = actualAngle - baseAngle;
-              while (delta > math.pi) {
-                delta -= 2 * math.pi;
+        // 快速移动时保持默认折线方向；手指停住后再按当前手指方向
+        // 平滑校正。这样连翻时不会刚抬手就甩动折线，慢拖仍能改方向。
+        if (pointerNow != null) {
+          final sample = _directionSample;
+          if (sample == null ||
+              (pointerNow - sample).distance > 0.8) {
+            _directionSample = pointerNow;
+            _directionStillSince = DateTime.now();
+          } else if (_directionStillSince != null &&
+              DateTime.now()
+                      .difference(_directionStillSince!)
+                      .inMilliseconds >=
+                  120) {
+            final vector = pointerNow - anchor;
+            if (vector.distance > 16) {
+              final actualDirection = _unit(vector);
+              if (actualDirection != Offset.zero) {
+                final baseAngle =
+                    math.atan2(defaultDirection.dy, defaultDirection.dx);
+                final actualAngle =
+                    math.atan2(actualDirection.dy, actualDirection.dx);
+                var delta = actualAngle - baseAngle;
+                while (delta > math.pi) {
+                  delta -= 2 * math.pi;
+                }
+                while (delta < -math.pi) {
+                  delta += 2 * math.pi;
+                }
+                delta = delta.clamp(-0.90, 0.90).toDouble();
+                final target = _rotate(defaultDirection, delta);
+                final current = _lockedDirection ?? defaultDirection;
+                final proposed = _unit(current * 0.82 + target * 0.18);
+                var step = math.atan2(proposed.dy, proposed.dx) -
+                    math.atan2(current.dy, current.dx);
+                while (step > math.pi) {
+                  step -= 2 * math.pi;
+                }
+                while (step < -math.pi) {
+                  step += 2 * math.pi;
+                }
+                step = step.clamp(-0.06, 0.06).toDouble();
+                _lockedDirection = _rotate(current, step);
               }
-              while (delta < -math.pi) {
-                delta += 2 * math.pi;
-              }
-              delta = delta.clamp(-0.90, 0.90).toDouble();
-              _lockedDirection = _rotate(defaultDirection, delta);
             }
           }
+        } else {
+          _directionSample = null;
+          _directionStillSince = null;
         }
         final direction = _lockedDirection ?? defaultDirection;
 
@@ -504,7 +536,7 @@ class _CornerPeelOverlayState extends State<CornerPeelOverlay> {
                       faces: geometry.meshFaces,
                       texture: _meshAtlas,
                       shadowOffset: -geometry.normal * 14,
-                      shadowOpacity: 0.42 * geometry.opacity,
+                      shadowOpacity: 0,
                     ),
                   ),
                 ],
@@ -841,7 +873,7 @@ class CornerCurlGeometry {
       final angleT = ((surfaceAngle - math.pi / 2) / (math.pi / 2))
           .clamp(0.0, 1.0)
           .toDouble();
-      final backLight = 0.70 + 0.28 * angleT;
+      final backLight = 0.86 + 0.12 * angleT;
       final backDarkness =
           ((1 - backLight) * 0.90).clamp(0.0, 1.0).toDouble();
       final backBase = paperColor.computeLuminance() > 0.5
@@ -1111,6 +1143,9 @@ class CornerCurlMeshPainter extends CustomPainter {
   }
 
   void _paintShadow(Canvas canvas, Size size) {
+    if (shadowOpacity <= 0.001) {
+      return;
+    }
     final shadowPositions = <Offset>[
       for (final position in positions) position + shadowOffset,
     ];
