@@ -397,11 +397,10 @@ class _CornerPeelOverlayState extends State<CornerPeelOverlay> {
         );
         final defaultDirection = _unit(opposite - anchor);
 
-        // 折线角度持续跟随手指方向（低通平滑 + 每帧限速），既会随手的角度
-        // 变化，又避免绕动时甩向另一侧；手指抬起后才回到默认方向。
-        final actual = pointerNow;
-        if (actual != null) {
-          final vector = actual - anchor;
+        // 折线方向在本次手势第一次出现有效手指向量时确定一次，之后
+        // 不再随手指绕动；同一手势纸角/方向稳定，换手势可以重新选方向。
+        if (_lockedDirection == null && pointerNow != null) {
+          final vector = pointerNow - anchor;
           if (vector.distance > 16) {
             final actualDirection = _unit(vector);
             if (actualDirection != Offset.zero) {
@@ -417,19 +416,7 @@ class _CornerPeelOverlayState extends State<CornerPeelOverlay> {
                 delta += 2 * math.pi;
               }
               delta = delta.clamp(-0.90, 0.90).toDouble();
-              final target = _rotate(defaultDirection, delta);
-              final current = _lockedDirection ?? defaultDirection;
-              final proposed = _unit(current * 0.82 + target * 0.18);
-              var step = math.atan2(proposed.dy, proposed.dx) -
-                  math.atan2(current.dy, current.dx);
-              while (step > math.pi) {
-                step -= 2 * math.pi;
-              }
-              while (step < -math.pi) {
-                step += 2 * math.pi;
-              }
-              step = step.clamp(-0.06, 0.06).toDouble();
-              _lockedDirection = _rotate(current, step);
+              _lockedDirection = _rotate(defaultDirection, delta);
             }
           }
         }
@@ -893,7 +880,7 @@ class CornerCurlGeometry {
 
     final triangles = <_CurlTriangle>[];
     // 网格在整页四周多铺 8px 纸边，遮住自由边的锯齿与露出的目标页文字。
-    const pageOverlap = 8.0;
+    const pageOverlap = 16.0;
     final grid = List<List<Offset>>.generate(
       divisions + 1,
       (i) => List<Offset>.generate(
@@ -993,41 +980,30 @@ class CornerCurlGeometry {
           maxS = s;
         }
       }
-      if (maxS <= 0 || minS >= frontLimit) {
-        addTriangle(source, front: false);
-        return;
-      }
-      if (minS >= 0 && maxS <= frontLimit) {
+      if (maxS <= frontLimit) {
         addTriangle(source, front: true);
         return;
       }
-      final low = _clipHalfPlane(source, mid, normal);
-      if (low.length >= 3) {
-        addTriangle(low, front: false);
+      if (minS >= frontLimit) {
+        addTriangle(source, front: false);
+        return;
       }
       final reversed = Offset(-normal.dx, -normal.dy);
-      if (frontLimit > 0) {
-        final front = _clipHalfPlane(
-          _clipHalfPlane(source, mid, reversed),
-          mid - normal * frontLimit,
-          normal,
-        );
-        if (front.length >= 3) {
-          addTriangle(front, front: true);
-        }
-        final high = _clipHalfPlane(
-          source,
-          mid - normal * frontLimit,
-          reversed,
-        );
-        if (high.length >= 3) {
-          addTriangle(high, front: false);
-        }
-      } else {
-        final high = _clipHalfPlane(source, mid, reversed);
-        if (high.length >= 3) {
-          addTriangle(high, front: false);
-        }
+      final front = _clipHalfPlane(
+        source,
+        mid - normal * frontLimit,
+        normal,
+      );
+      if (front.length >= 3) {
+        addTriangle(front, front: true);
+      }
+      final high = _clipHalfPlane(
+        source,
+        mid - normal * frontLimit,
+        reversed,
+      );
+      if (high.length >= 3) {
+        addTriangle(high, front: false);
       }
     }
 
