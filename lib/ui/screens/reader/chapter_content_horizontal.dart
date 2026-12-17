@@ -774,7 +774,6 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal>
                       paperPadding,
                       rubyInset,
                       safe,
-                      includeFooter: false,
                     ),
                   )
                 : _buildPageContent(
@@ -848,30 +847,6 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal>
                       offset: Offset(translateX, 0),
                       child: child,
                     ),
-                    if (_isPeelMode &&
-                        widget.pageBottomBarBuilder != null &&
-                        _pages.isNotEmpty)
-                      AnimatedBuilder(
-                        animation: controller,
-                        builder: (context, _) {
-                          final page = controller.page ?? _currentPage.toDouble();
-                          final index = page
-                              .round()
-                              .clamp(0, _pages.length - 1)
-                              .toInt();
-                          return Positioned(
-                            left: 0,
-                            right: 0,
-                            bottom: safe.bottom,
-                            child: IgnorePointer(
-                              child: widget.pageBottomBarBuilder!(
-                                index,
-                                _pages.length,
-                              ),
-                            ),
-                          );
-                        },
-                      ),
                     ValueListenableBuilder<ReaderPageTurn>(
                       valueListenable: readerPageTurnNotifier,
                       builder: (context, mode, _) {
@@ -888,20 +863,12 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal>
                           capturePage: _capturePageImage,
                           pointerDown: _lastPointerDown,
                           pointerPosition: _lastPointerPosition,
-                          footerBuilder: widget.pageBottomBarBuilder == null
-                              ? null
-                              : (index) => widget.pageBottomBarBuilder!(
-                                    index,
-                                    _pages.length,
-                                  ),
-                          footerBottomInset: safe.bottom,
                           pageBuilder: (index) => _buildOpaquePage(
                             index,
                             style,
                             paperPadding,
                             rubyInset,
                             safe,
-                            includeFooter: false,
                           ),
                         );
                       },

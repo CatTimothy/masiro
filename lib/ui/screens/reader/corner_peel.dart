@@ -28,10 +28,6 @@ class CornerPeelOverlay extends StatefulWidget {
   /// 把旧页拍成贴图，贴到卷起的纸面上；返回的图由本叠加层释放。
   final ui.Image? Function(int index)? capturePage;
 
-  /// 翻页时固定在底部的旧页页脚（由宿主构建），以及底部安全区。
-  final Widget Function(int index)? footerBuilder;
-  final double footerBottomInset;
-
   /// 最近一次手指落点，用来决定从哪一角/哪条边掀起。
   final ValueListenable<Offset?> pointerDown;
 
@@ -50,8 +46,6 @@ class CornerPeelOverlay extends StatefulWidget {
     required this.pointerPosition,
     this.paperTexture,
     this.capturePage,
-    this.footerBuilder,
-    this.footerBottomInset = 0,
   });
 
   @override
@@ -487,13 +481,6 @@ class _CornerPeelOverlayState extends State<CornerPeelOverlay> {
                       shadowOpacity: 0.42 * geometry.opacity,
                     ),
                   ),
-                  if (widget.footerBuilder != null)
-                    Positioned(
-                      left: 0,
-                      right: 0,
-                      bottom: widget.footerBottomInset,
-                      child: widget.footerBuilder!(oldIndex),
-                    ),
                 ],
               ),
             ),
@@ -781,7 +768,7 @@ class CornerCurlGeometry {
     final step = bend / _hinges;
     const angleStep = math.pi / (_hinges + 1);
     // 网格往手指侧多铺 3px，盖住旧页裁切和网格之间的抗锯齿缝。
-    const overlap = 3.0;
+    const overlap = 6.0;
     final clipOrigin = mid + normal * overlap;
     double angleFor(int turnIndex) => turnIndex * angleStep;
 
@@ -818,7 +805,9 @@ class CornerCurlGeometry {
       final screenY = (1 - ndcY) / 2 * height;
 
       final front = surfaceAngle < math.pi / 2;
-      final frontLight = 0.84 + 0.16 * math.cos(surfaceAngle - 0.8);
+      // 内侧朝外缘（接近折线/轮廓一侧）压暗，和背面在交界处接近，
+      // 避免一条高亮边以及正反面交界的锯齿配色。
+      final frontLight = 0.68 + 0.15 * math.cos(surfaceAngle);
       final frontDarkness =
           ((1 - frontLight) * 0.55).clamp(0.0, 1.0).toDouble();
       // 纸背是一条连续的卷面：沿纸张离折线的距离做明暗渐变，避免大块
