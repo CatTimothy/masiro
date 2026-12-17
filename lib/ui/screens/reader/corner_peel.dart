@@ -861,7 +861,7 @@ class CornerCurlGeometry {
       final angleT = ((surfaceAngle - math.pi / 2) / (math.pi / 2))
           .clamp(0.0, 1.0)
           .toDouble();
-      final backLight = 0.86 + 0.12 * angleT;
+      final backLight = 0.98 + 0.02 * angleT;
       final backDarkness =
           ((1 - backLight) * 0.90).clamp(0.0, 1.0).toDouble();
       final backBase = paperColor.computeLuminance() > 0.5
@@ -1134,29 +1134,38 @@ class CornerCurlMeshPainter extends CustomPainter {
     if (shadowOpacity <= 0.001) {
       return;
     }
-    final shadowPositions = <Offset>[
-      for (final position in positions) position + shadowOffset,
-    ];
-    final shadowVertices = ui.Vertices(
-      ui.VertexMode.triangles,
-      shadowPositions,
-      colors: List<Color>.filled(
-        positions.length,
-        Colors.black.withValues(alpha: shadowOpacity),
-      ),
-    );
+    final shadowPath = Path()..fillType = PathFillType.nonZero;
+    final meshPath = Path()..fillType = PathFillType.nonZero;
+    for (var i = 0; i + 2 < positions.length; i += 3) {
+      final a = positions[i];
+      final b = positions[i + 1];
+      final c = positions[i + 2];
+      shadowPath.moveTo(a.dx + shadowOffset.dx, a.dy + shadowOffset.dy);
+      shadowPath.lineTo(b.dx + shadowOffset.dx, b.dy + shadowOffset.dy);
+      shadowPath.lineTo(c.dx + shadowOffset.dx, c.dy + shadowOffset.dy);
+      shadowPath.close();
+      meshPath.moveTo(a.dx, a.dy);
+      meshPath.lineTo(b.dx, b.dy);
+      meshPath.lineTo(c.dx, c.dy);
+      meshPath.close();
+    }
     canvas.saveLayer(
       Offset.zero & size,
+      Paint(),
+    );
+    canvas.drawPath(
+      shadowPath,
       Paint()
-        ..imageFilter = ui.ImageFilter.blur(
-          sigmaX: 10,
-          sigmaY: 10,
+        ..color = Colors.black.withValues(alpha: shadowOpacity)
+        ..maskFilter = ui.MaskFilter.blur(
+          BlurStyle.normal,
+          10,
         ),
     );
-    canvas.drawVertices(
-      shadowVertices,
-      BlendMode.dst,
-      Paint(),
+    // 只在纸卷轮廓外侧留投影：轮廓内部清掉，不能透出大块灰层。
+    canvas.drawPath(
+      meshPath,
+      Paint()..blendMode = BlendMode.clear,
     );
     canvas.restore();
   }

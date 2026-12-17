@@ -332,7 +332,7 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal>
   /// 拖动进度条时跳到指定页（传入的是内容页下标，从 0 开始）。
   void seekToPage(int index) {
     final controller = _controller;
-    if (controller == null || _pages.isEmpty) {
+    if (controller == null || _pages.isEmpty || _switching) {
       return;
     }
     final target = index.clamp(0, _pages.length - 1);
@@ -561,10 +561,11 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal>
     _lastBoundaryAt = now;
     _switching = true;
     widget.onBoundary(next);
-    // 没有哨兵页：界面先停在当前页，等新章节内容回来后由 didUpdateWidget 重建。
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      _switching = false;
-    });
+    // 一旦开始切章就锁住所有翻页/触摸；等新章节内容回来后 didUpdateWidget
+    // 会解除。执行前可以打断，进入执行后不能翻当前章其它页。
+    if (mounted) {
+      setState(() {});
+    }
     return true;
   }
 
@@ -573,7 +574,7 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal>
   /// 快速点击也能继续翻页，同时不会在动画中途被截断乱飞。
   void turnPage(bool next, {bool edge = false}) {
     final controller = _controller;
-    if (controller == null || _pages.isEmpty) {
+    if (controller == null || _pages.isEmpty || _switching) {
       return;
     }
     _edgePageTurn.value = edge;
@@ -583,8 +584,23 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal>
             now.difference(_lastKeyTurnAt!).inMilliseconds < 450);
     if (_keyTurnInFlight) {
       _finishKeyTurnNow();
+    } else {
+      _settlePageNow();
     }
     _startKeyTurn(next, edge, rapid: rapid);
+  }
+
+  void _settlePageNow() {
+    final controller = _controller;
+    if (controller == null || !controller.hasClients) {
+      return;
+    }
+    final page = controller.page ?? 0;
+    final atRest = (page - page.roundToDouble()).abs() < 0.001;
+    if (atRest && !controller.position.isScrollingNotifier.value) {
+      return;
+    }
+    controller.jumpToPage(page.round());
   }
 
   void _finishKeyTurnNow() {
@@ -635,6 +651,9 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal>
 
   void _handleTap(Offset localPosition, double width) {
     _suppressStableAnchor = false;
+    if (_switching) {
+      return;
+    }
     final ratio = localPosition.dx / width;
     final controller = _controller;
     if (controller == null) {
@@ -797,7 +816,9 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal>
           clipBehavior: Clip.none,
           controller: controller,
           reverse: rtl,
-          physics: _isPeelMode ? _peelPhysics : _boundaryPhysics,
+          physics: _switching
+              ? const NeverScrollableScrollPhysics()
+              : (_isPeelMode ? _peelPhysics : _boundaryPhysics),
           itemCount: _itemCount,
           onPageChanged: _onPageChanged,
           itemBuilder: (context, index) {
@@ -837,6 +858,8 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal>
           onPointerDown: (event) {
             if (_keyTurnInFlight) {
               _finishKeyTurnNow();
+            } else {
+              _settlePageNow();
             }
             _edgePageTurn.value = false;
             _lastPointerDown.value = event.localPosition;
