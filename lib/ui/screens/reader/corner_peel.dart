@@ -72,8 +72,6 @@ class _CornerPeelOverlayState extends State<CornerPeelOverlay> {
   Offset? _lastActualPointer;
   Offset? _anchorPointerDown;
   Offset? _lockedDirection;
-  Offset? _directionSample;
-  DateTime? _directionStillSince;
   bool _releaseActive = false;
   Offset? _releasePointer;
   double _releaseProgress = 0;
@@ -108,8 +106,6 @@ class _CornerPeelOverlayState extends State<CornerPeelOverlay> {
       _pointerWasDown = false;
       _lastActualPointer = null;
       _lockedDirection = null;
-      _directionSample = null;
-      _directionStillSince = null;
       _releaseActive = false;
       _releasePointer = null;
       _releaseProgress = 0;
@@ -198,6 +194,14 @@ class _CornerPeelOverlayState extends State<CornerPeelOverlay> {
     final recorder = ui.PictureRecorder();
     final canvas = Canvas(recorder);
     final paint = Paint();
+    // 先给两半铺不透明纸底：页面抓图或纸背贴图带 alpha 时，也不会透出
+    // 下面正在翻的页（之前高亮空白区透明灰层的来源）。
+    final opaquePaper = widget.paperColor.alpha < 255
+        ? const Color(0xFFE8D8B8)
+        : widget.paperColor.withValues(alpha: 1);
+    final basePaint = Paint()..color = opaquePaper;
+    canvas.drawRect(Rect.fromLTWH(0, 0, width, height), basePaint);
+    canvas.drawRect(Rect.fromLTWH(0, height, width, height), basePaint);
     if (frontSource != null) {
       canvas.drawImageRect(
         frontSource,
@@ -213,7 +217,7 @@ class _CornerPeelOverlayState extends State<CornerPeelOverlay> {
     } else {
       canvas.drawRect(
         Rect.fromLTWH(0, 0, width, height),
-        Paint()..color = widget.paperColor,
+        Paint()..color = opaquePaper,
       );
     }
     if (backSource != null) {
@@ -231,7 +235,7 @@ class _CornerPeelOverlayState extends State<CornerPeelOverlay> {
     } else {
       canvas.drawRect(
         Rect.fromLTWH(0, height, width, height),
-        Paint()..color = widget.paperColor,
+        Paint()..color = opaquePaper,
       );
     }
     _meshAtlas = recorder
@@ -309,8 +313,6 @@ class _CornerPeelOverlayState extends State<CornerPeelOverlay> {
           // 手指还按着但从整数页继续拖时保留方向，避免跨页时突然回到默认角。
           if (pointerUp) {
             _lockedDirection = null;
-            _directionSample = null;
-            _directionStillSince = null;
           }
           _lastActualPointer = null;
           _releaseActive = false;
@@ -403,54 +405,40 @@ class _CornerPeelOverlayState extends State<CornerPeelOverlay> {
         );
         final defaultDirection = _unit(opposite - anchor);
 
-        // 快速移动时保持默认折线方向；手指停住后再按当前手指方向
-        // 平滑校正。这样连翻时不会刚抬手就甩动折线，慢拖仍能改方向。
+        // 折线角度持续跟随手指方向（低通 + 每帧限速），角能自由转，
+        // 但手指快速绕动时不会被甩到另一侧。
         if (pointerNow != null) {
-          final sample = _directionSample;
-          if (sample == null ||
-              (pointerNow - sample).distance > 0.8) {
-            _directionSample = pointerNow;
-            _directionStillSince = DateTime.now();
-          } else if (_directionStillSince != null &&
-              DateTime.now()
-                      .difference(_directionStillSince!)
-                      .inMilliseconds >=
-                  120) {
-            final vector = pointerNow - anchor;
-            if (vector.distance > 16) {
-              final actualDirection = _unit(vector);
-              if (actualDirection != Offset.zero) {
-                final baseAngle =
-                    math.atan2(defaultDirection.dy, defaultDirection.dx);
-                final actualAngle =
-                    math.atan2(actualDirection.dy, actualDirection.dx);
-                var delta = actualAngle - baseAngle;
-                while (delta > math.pi) {
-                  delta -= 2 * math.pi;
-                }
-                while (delta < -math.pi) {
-                  delta += 2 * math.pi;
-                }
-                delta = delta.clamp(-0.90, 0.90).toDouble();
-                final target = _rotate(defaultDirection, delta);
-                final current = _lockedDirection ?? defaultDirection;
-                final proposed = _unit(current * 0.82 + target * 0.18);
-                var step = math.atan2(proposed.dy, proposed.dx) -
-                    math.atan2(current.dy, current.dx);
-                while (step > math.pi) {
-                  step -= 2 * math.pi;
-                }
-                while (step < -math.pi) {
-                  step += 2 * math.pi;
-                }
-                step = step.clamp(-0.06, 0.06).toDouble();
-                _lockedDirection = _rotate(current, step);
+          final vector = pointerNow - anchor;
+          if (vector.distance > 16) {
+            final actualDirection = _unit(vector);
+            if (actualDirection != Offset.zero) {
+              final baseAngle =
+                  math.atan2(defaultDirection.dy, defaultDirection.dx);
+              final actualAngle =
+                  math.atan2(actualDirection.dy, actualDirection.dx);
+              var delta = actualAngle - baseAngle;
+              while (delta > math.pi) {
+                delta -= 2 * math.pi;
               }
+              while (delta < -math.pi) {
+                delta += 2 * math.pi;
+              }
+              delta = delta.clamp(-0.90, 0.90).toDouble();
+              final target = _rotate(defaultDirection, delta);
+              final current = _lockedDirection ?? defaultDirection;
+              final proposed = _unit(current * 0.82 + target * 0.18);
+              var step = math.atan2(proposed.dy, proposed.dx) -
+                  math.atan2(current.dy, current.dx);
+              while (step > math.pi) {
+                step -= 2 * math.pi;
+              }
+              while (step < -math.pi) {
+                step += 2 * math.pi;
+              }
+              step = step.clamp(-0.06, 0.06).toDouble();
+              _lockedDirection = _rotate(current, step);
             }
           }
-        } else {
-          _directionSample = null;
-          _directionStillSince = null;
         }
         final direction = _lockedDirection ?? defaultDirection;
 
@@ -536,7 +524,7 @@ class _CornerPeelOverlayState extends State<CornerPeelOverlay> {
                       faces: geometry.meshFaces,
                       texture: _meshAtlas,
                       shadowOffset: -geometry.normal * 14,
-                      shadowOpacity: 0,
+                      shadowOpacity: 0.42 * geometry.opacity,
                     ),
                   ),
                 ],
