@@ -525,6 +525,8 @@ class _CornerPeelOverlayState extends State<CornerPeelOverlay> {
                       texture: _meshAtlas,
                       shadowOffset: -geometry.normal * 14,
                       shadowOpacity: 0.42 * geometry.opacity,
+                      normal: geometry.normal,
+                      flatRegion: geometry.flatRegion,
                     ),
                   ),
                 ],
@@ -1104,6 +1106,8 @@ class CornerCurlMeshPainter extends CustomPainter {
   final ui.Image? texture;
   final Offset shadowOffset;
   final double shadowOpacity;
+  final Offset normal;
+  final Path flatRegion;
 
   const CornerCurlMeshPainter({
     required this.positions,
@@ -1116,6 +1120,8 @@ class CornerCurlMeshPainter extends CustomPainter {
     required this.texture,
     required this.shadowOffset,
     required this.shadowOpacity,
+    required this.normal,
+    required this.flatRegion,
   });
 
   @override
@@ -1179,6 +1185,21 @@ class CornerCurlMeshPainter extends CustomPainter {
       path.lineTo(hull[i].dx, hull[i].dy);
     }
     path.close();
+    // 掀起的纸角投到本页（有字旧页）上的三角形阴影；只画在未翻走的
+    // 平铺旧页一侧，不落到下一页空白处。
+    canvas.save();
+    canvas.clipPath(flatRegion);
+    canvas.translate(normal.dx * 14, normal.dy * 14);
+    canvas.drawPath(
+      path,
+      Paint()
+        ..color = Colors.black.withValues(alpha: shadowOpacity * 0.70)
+        ..maskFilter = const ui.MaskFilter.blur(
+          ui.BlurStyle.normal,
+          16,
+        ),
+    );
+    canvas.restore();
     canvas.save();
     canvas.translate(shadowOffset.dx, shadowOffset.dy);
     canvas.drawPath(
