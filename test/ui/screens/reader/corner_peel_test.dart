@@ -31,6 +31,11 @@ void main() {
       expect(geometry.meshPositions, isNotEmpty);
       expect(geometry.meshPositions.length % 3, 0);
       expect(geometry.meshColors.length, geometry.meshPositions.length);
+      expect(geometry.meshBackColors.length, geometry.meshPositions.length);
+      expect(geometry.meshBackShades.length, geometry.meshPositions.length);
+      expect(geometry.meshFaces.length * 3, geometry.meshPositions.length);
+      expect(geometry.meshFaces, contains(true));
+      expect(geometry.meshFaces, contains(false));
     });
 
   });
@@ -38,8 +43,12 @@ void main() {
   testWidgets('overlay paints a 3D mesh during a drag without exceptions',
       (tester) async {
     final controller = PageController();
-    final pointerDown = ValueNotifier<Offset?>(Offset.zero);
-    final pointerPosition = ValueNotifier<Offset?>(Offset.zero);
+    final pointerDown = ValueNotifier<Offset?>(
+      const Offset(400, 600),
+    );
+    final pointerPosition = ValueNotifier<Offset?>(
+      const Offset(400, 600),
+    );
     addTearDown(controller.dispose);
     addTearDown(pointerDown.dispose);
     addTearDown(pointerPosition.dispose);
@@ -88,6 +97,7 @@ void main() {
       tester.getCenter(find.byType(PageView)),
     );
     await gesture.moveBy(const Offset(-120, 0));
+    pointerPosition.value = const Offset(280, 600);
     await tester.pump();
 
     expect(tester.takeException(), isNull);
