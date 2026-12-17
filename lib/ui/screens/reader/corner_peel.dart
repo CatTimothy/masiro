@@ -62,7 +62,6 @@ class _CornerPeelOverlayState extends State<CornerPeelOverlay> {
 
   /// 本次翻页锁定的折线方向（由拖动起点指向手指）。锁住后手指抖动也
   /// 不会把翻页方向甩来甩去，松开后整段动画保持同一个角度。
-  Offset? _lockedDirection;
 
   /// 当前手指位置和松手后的过渡状态：拖动时折线直接跟手指走，
   /// 松手后从最后手指位置平滑过渡到 PageView 的收页进度。
@@ -93,7 +92,6 @@ class _CornerPeelOverlayState extends State<CornerPeelOverlay> {
       _lockedAnchorLeft = false;
       _lockedAnchorY = 0;
       _pointerWasDown = false;
-      _lockedDirection = null;
       _lastActualPointer = null;
       _releaseActive = false;
       _releasePointer = null;
@@ -273,8 +271,7 @@ class _CornerPeelOverlayState extends State<CornerPeelOverlay> {
           _pointerWasDown = false;
           // 手指还按着但从整数页继续拖时保留方向，避免跨页时突然回到默认角。
           if (pointerUp) {
-            _lockedDirection = null;
-          }
+                }
           _lastActualPointer = null;
           _releaseActive = false;
           _releasePointer = null;
@@ -292,8 +289,7 @@ class _CornerPeelOverlayState extends State<CornerPeelOverlay> {
         if (!_turnActive) {
           _turnActive = true;
           if (pointerNow == null) {
-            _lockedDirection = null;
-          }
+                }
           _releaseActive = false;
           _releasePointer = null;
           _releaseProgress = 0;
@@ -365,34 +361,10 @@ class _CornerPeelOverlayState extends State<CornerPeelOverlay> {
         );
         final defaultDirection = _unit(opposite - anchor);
 
-        // 折线方向在一次手势里只确定一次（相对「角点→对角」夹在 ±0.9rad
-        // 内），之后手指绕动也不突然翻向；角大小仍跟手指离锚点距离变化。
-        final actual = pointerNow;
-        if (actual != null) {
-          final vector = actual - anchor;
-          if (vector.distance > 16) {
-            final actualDirection = _unit(vector);
-            if (actualDirection != Offset.zero) {
-              final baseAngle =
-                  math.atan2(defaultDirection.dy, defaultDirection.dx);
-              final actualAngle =
-                  math.atan2(actualDirection.dy, actualDirection.dx);
-              var delta = actualAngle - baseAngle;
-              while (delta > math.pi) {
-                delta -= 2 * math.pi;
-              }
-              while (delta < -math.pi) {
-                delta += 2 * math.pi;
-              }
-              delta = delta.clamp(-0.90, 0.90).toDouble();
-              _lockedDirection ??= _rotate(defaultDirection, delta);
-            }
-          }
-        }
-        final direction = _lockedDirection ?? defaultDirection;
+        final direction = defaultDirection;
 
-        // 拖动时角的大小跟手指离锚点的距离，方向用平滑/夹紧后的
-        // 折线角；轻点/松手后用 progress³ 推到对角。
+        // 拖动时角的大小跟手指离锚点的距离，折线方向固定为角点→对角；
+        // 轻点/松手后用 progress³ 推到对角。
         final p = progress.clamp(0.0, 1.0).toDouble();
         double travelFor(double value) =>
             0.015 + 0.985 * value * value * value;
@@ -401,8 +373,8 @@ class _CornerPeelOverlayState extends State<CornerPeelOverlay> {
         final synthetic = anchor + direction * foldDistance;
         Offset pointer;
         if (pointerNow != null) {
-          // 拖动中：手指离锚点的距离实时决定角的大小，但折线方向用
-          // 平滑/夹紧后的方向；手指绕到锚点另一侧或抖动时不会突然翻向。
+          // 拖动中：手指离锚点的距离实时决定角的大小，折线方向固定，
+          // 手指绕到锚点另一侧或抖动时不会突然翻向。
           pointer = anchor + direction * (pointerNow - anchor).distance;
         } else if (_releaseActive && _releasePointer != null) {
           // 松手后：从最后手指位置平滑过渡到 PageView 的收页位置。
@@ -784,7 +756,7 @@ class CornerCurlGeometry {
           (((position.dx / width * 2 - 1) / q) + 1) / 2 * width;
       final screenY = (1 - ndcY) / 2 * height;
 
-      final front = s > 0 && surfaceAngle < math.pi / 2;
+      const front = false;
       // 内侧朝外缘（接近折线/轮廓一侧）压暗，和背面在交界处接近，
       // 避免一条高亮边以及正反面交界的锯齿配色。
       final frontLight =
@@ -796,7 +768,7 @@ class CornerCurlGeometry {
       final angleT = ((surfaceAngle - math.pi / 2) / (math.pi / 2))
           .clamp(0.0, 1.0)
           .toDouble();
-      final backLight = 0.70 + 0.28 * angleT;
+      final backLight = 0.68 + 0.18 * angleT;
       final backDarkness =
           ((1 - backLight) * 0.90).clamp(0.0, 1.0).toDouble();
       final backBase = paperColor.computeLuminance() > 0.5
