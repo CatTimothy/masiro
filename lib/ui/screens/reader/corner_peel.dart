@@ -385,9 +385,7 @@ class _CornerPeelOverlayState extends State<CornerPeelOverlay> {
                 delta += 2 * math.pi;
               }
               delta = delta.clamp(-0.90, 0.90).toDouble();
-              if (_lockedDirection == null) {
-                _lockedDirection = _rotate(defaultDirection, delta);
-              }
+              _lockedDirection ??= _rotate(defaultDirection, delta);
             }
           }
         }
