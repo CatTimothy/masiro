@@ -483,7 +483,7 @@ class _CornerPeelOverlayState extends State<CornerPeelOverlay> {
                       textureCoordinates: geometry.meshUvs,
                       faces: geometry.meshFaces,
                       texture: _meshAtlas,
-                      shadowOffset: geometry.normal * 14,
+                      shadowOffset: -geometry.normal * 14,
                       shadowOpacity: 0.42 * geometry.opacity,
                     ),
                   ),
