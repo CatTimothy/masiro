@@ -1227,21 +1227,13 @@ class CornerCurlMeshPainter extends CustomPainter {
       path,
     );
     canvas.clipPath(oldClip);
-    final center = path.getBounds().center;
-    final oldShadow = Path();
-    for (var i = 0; i < shadowOutline.length; i++) {
-      final p = shadowOutline[i];
-      final scaled = Offset(
-        center.dx + (p.dx - center.dx) * 1.12 + normal.dx * 8,
-        center.dy + (p.dy - center.dy) * 1.12 + normal.dy * 8,
-      );
-      if (i == 0) {
-        oldShadow.moveTo(scaled.dx, scaled.dy);
-      } else {
-        oldShadow.lineTo(scaled.dx, scaled.dy);
-      }
-    }
-    oldShadow.close();
+    // 纸背轮廓 + 向旧页偏移后的轮廓取并集：阴影从纸背边缘起，
+    // 向旧页连续铺开，不留中间亮缝；外侧再用 difference 裁掉纸背。
+    final oldShadow = Path.combine(
+      ui.PathOperation.union,
+      path,
+      path.shift(normal * 56),
+    );
     final gradient = ui.Gradient.linear(
       mid,
       mid + normal * 150,
