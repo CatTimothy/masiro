@@ -528,6 +528,7 @@ class _CornerPeelOverlayState extends State<CornerPeelOverlay> {
                       normal: geometry.normal,
                       mid: geometry.mid,
                       flatRegion: geometry.flatRegion,
+                      shadowOutline: geometry.meshShadowOutline,
                     ),
                   ),
                 ],
@@ -571,6 +572,7 @@ class _CurlMeshData {
     required this.backShades,
     required this.faces,
     required this.uvs,
+    required this.shadowOutline,
   });
 
   final List<Offset> positions;
@@ -580,6 +582,7 @@ class _CurlMeshData {
   final List<Color> backShades;
   final List<bool> faces;
   final List<Offset> uvs;
+  final List<Offset> shadowOutline;
 }
 
 @immutable
@@ -673,6 +676,7 @@ class CornerCurlGeometry {
       meshBackShades: mesh.backShades,
       meshFaces: mesh.faces,
       meshUvs: mesh.uvs,
+      meshShadowOutline: mesh.shadowOutline,
     );
   }
 
@@ -709,6 +713,7 @@ class CornerCurlGeometry {
     required this.meshBackShades,
     required this.meshFaces,
     required this.meshUvs,
+    required this.meshShadowOutline,
   }) : hasFold = true;
 
   final Size slotSize;
@@ -726,6 +731,7 @@ class CornerCurlGeometry {
   final List<Color> meshBackShades;
   final List<bool> meshFaces;
   final List<Offset> meshUvs;
+  final List<Offset> meshShadowOutline;
   final bool hasFold;
 
   static const double _epsilon = 1e-6;
@@ -811,6 +817,7 @@ class CornerCurlGeometry {
         backShades: <Color>[],
         faces: <bool>[],
         uvs: <Offset>[],
+        shadowOutline: <Offset>[],
       );
     }
 
@@ -1070,6 +1077,32 @@ class CornerCurlGeometry {
       faces.add(triangle.front);
       uvs.addAll(triangle.uvs);
     }
+    final pagePolygon = <Offset>[
+      Offset.zero,
+      Offset(width, 0),
+      Offset(width, height),
+      Offset(0, height),
+    ];
+    var backRegion = pagePolygon;
+    if (frontLimit > 0) {
+      backRegion = _clipHalfPlane(
+        pagePolygon,
+        mid - normal * frontLimit,
+        Offset(-normal.dx, -normal.dy),
+      );
+    }
+    final shadowOutline = <Offset>[];
+    if (backRegion.length >= 3) {
+      const samplesPerEdge = 16;
+      for (var i = 0; i < backRegion.length; i++) {
+        final a = backRegion[i];
+        final b = backRegion[(i + 1) % backRegion.length];
+        for (var k = 0; k < samplesPerEdge; k++) {
+          final p = Offset.lerp(a, b, k / samplesPerEdge)!;
+          shadowOutline.add(project(p).position);
+        }
+      }
+    }
     return _CurlMeshData(
       positions: positions,
       colors: colors,
@@ -1078,6 +1111,7 @@ class CornerCurlGeometry {
       backShades: backShades,
       faces: faces,
       uvs: uvs,
+      shadowOutline: shadowOutline,
     );
   }
 }
@@ -1110,6 +1144,7 @@ class CornerCurlMeshPainter extends CustomPainter {
   final Offset normal;
   final Offset mid;
   final Path flatRegion;
+  final List<Offset> shadowOutline;
 
   const CornerCurlMeshPainter({
     required this.positions,
@@ -1125,6 +1160,7 @@ class CornerCurlMeshPainter extends CustomPainter {
     required this.normal,
     required this.mid,
     required this.flatRegion,
+    required this.shadowOutline,
   });
 
   @override
@@ -1140,63 +1176,28 @@ class CornerCurlMeshPainter extends CustomPainter {
   }
 
   void _paintShadow(Canvas canvas, Size size) {
-    if (shadowOpacity <= 0.001 || positions.length < 3) {
+    if (shadowOpacity <= 0.001 || shadowOutline.length < 3) {
       return;
     }
-    final meshPath = Path()..fillType = ui.PathFillType.nonZero;
-    final edgeCounts = <String, int>{};
-    final edgeSegments = <String, List<Offset>>{};
-    String edgeKey(Offset a, Offset b) {
-      final ax = (a.dx * 2).round();
-      final ay = (a.dy * 2).round();
-      final bx = (b.dx * 2).round();
-      final by = (b.dy * 2).round();
-      final aFirst = ax < bx || (ax == bx && ay <= by);
-      return aFirst ? '$ax,$ay,$bx,$by' : '$bx,$by,$ax,$ay';
+    final path = Path();
+    path.moveTo(shadowOutline.first.dx, shadowOutline.first.dy);
+    for (var i = 1; i < shadowOutline.length; i++) {
+      path.lineTo(shadowOutline[i].dx, shadowOutline[i].dy);
     }
+    path.close();
 
-    for (var ti = 0; ti < faces.length; ti++) {
-      if (faces[ti]) {
-        continue;
-      }
-      final i = ti * 3;
-      final a = positions[i];
-      final b = positions[i + 1];
-      final c = positions[i + 2];
-      meshPath.moveTo(a.dx, a.dy);
-      meshPath.lineTo(b.dx, b.dy);
-      meshPath.lineTo(c.dx, c.dy);
-      meshPath.close();
-      for (final seg in [
-        [a, b],
-        [b, c],
-        [c, a],
-      ]) {
-        final key = edgeKey(seg[0], seg[1]);
-        edgeCounts[key] = (edgeCounts[key] ?? 0) + 1;
-        edgeSegments.putIfAbsent(key, () => [seg[0], seg[1]]);
-      }
-    }
-    final boundaryPath = Path();
-    for (final entry in edgeCounts.entries) {
-      if (entry.value != 1) {
-        continue;
-      }
-      final seg = edgeSegments[entry.key]!;
-      boundaryPath.moveTo(seg[0].dx, seg[0].dy);
-      boundaryPath.lineTo(seg[1].dx, seg[1].dy);
-    }
-
-    // 本页（有字旧页）上的三角投影：掀起的纸背真实三角向旧页侧平移，
-    // 裁剪到平铺旧页，靠折线深、远端淡出。
+    // 本页（有字旧页）上的三角投影：纸背真实三角向旧页侧平移，
+    // 裁剪到平铺旧页；比之前更实，不能透出下面文字，也不能留亮缝。
     canvas.save();
     canvas.clipPath(flatRegion);
-    final oldShadow = meshPath.shift(normal * 14);
+    final oldShadow = path.shift(normal * 6);
     final gradient = ui.Gradient.linear(
       mid,
       mid + normal * 150,
       [
-        Colors.black.withValues(alpha: shadowOpacity * 0.72),
+        Colors.black.withValues(
+          alpha: (shadowOpacity * 1.38).clamp(0.0, 0.65).toDouble(),
+        ),
         Colors.black.withValues(alpha: 0),
       ],
       [0.0, 1.0],
@@ -1207,17 +1208,16 @@ class CornerCurlMeshPainter extends CustomPainter {
         ..shader = gradient
         ..maskFilter = const ui.MaskFilter.blur(
           ui.BlurStyle.normal,
-          16,
+          12,
         ),
     );
     canvas.restore();
 
-    // 纸背三角三边（长边 + 两条直角纸边）的窄阴影带；内部网格边
-    // 已通过 edgeCounts 去重，不会画成直线楔形或满屏灰。
+    // 长边 + 两条直角边：只沿真实纸背三角的边界画窄阴影带。
     canvas.save();
     canvas.translate(shadowOffset.dx, shadowOffset.dy);
     canvas.drawPath(
-      boundaryPath,
+      path,
       Paint()
         ..style = PaintingStyle.stroke
         ..strokeWidth = 22
@@ -1264,6 +1264,31 @@ class CornerCurlMeshPainter extends CustomPainter {
       }
     }
     if (atlas != null) {
+      // 纸背图集若带透明，翻起的三角会透出下面旧页文字（高光透明区）。
+      // 先在纸背三角下垫一层完全不透明的纸色。
+      final backPositions = <Offset>[];
+      final backSolidColors = <Color>[];
+      for (var i = 0; i < faces.length; i++) {
+        if (faces[i]) {
+          continue;
+        }
+        for (var k = 0; k < 3; k++) {
+          final index = i * 3 + k;
+          backPositions.add(positions[index]);
+          backSolidColors.add(selectedColors[index]);
+        }
+      }
+      if (backPositions.isNotEmpty) {
+        canvas.drawVertices(
+          ui.Vertices(
+            ui.VertexMode.triangles,
+            backPositions,
+            colors: backSolidColors,
+          ),
+          BlendMode.srcOver,
+          Paint(),
+        );
+      }
       final vertices = ui.Vertices(
         ui.VertexMode.triangles,
         positions,
