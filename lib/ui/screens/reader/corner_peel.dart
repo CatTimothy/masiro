@@ -695,6 +695,7 @@ class CornerCurlGeometry {
         meshBackShades = const [],
         meshFaces = const [],
         meshUvs = const [],
+        meshShadowOutline = const [],
         hasFold = false;
 
   const CornerCurlGeometry._folded({
