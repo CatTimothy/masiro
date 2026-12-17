@@ -360,15 +360,15 @@ class MainActivity : FlutterActivity() {
         return super.onKeyUp(keyCode, event)
     }
 
-    /// 按当前包名重建应用快捷方式：测试版（.debug）与正式版各用各的，
-    /// 静态 shortcuts.xml 里写死的 targetPackage 会让测试版拉起正式版。
+    /// 快捷方式改为动态生成并显式指向当前包的 MainActivity。原来的静态
+    /// shortcuts.xml 只有隐式 masiro:// 链接，正式版和测试版都注册同一 scheme，
+    /// 长按正式版快捷方式时系统可能解析到测试版。
     private fun refreshAppShortcuts() {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.N_MR1) {
             return
         }
         try {
             val manager = getSystemService(ShortcutManager::class.java) ?: return
-            val pkg = packageName
             data class Entry(val id: String, val short: String, val long: String, val icon: Int, val url: String)
 
             val entries = listOf(
@@ -378,7 +378,10 @@ class MainActivity : FlutterActivity() {
             )
             val shortcuts = entries.map { e ->
                 val intent = Intent(Intent.ACTION_VIEW).apply {
-                    setClassName(pkg, "$pkg.MainActivity")
+                    // 用真实类名 MainActivity，不把 applicationId 当类名前缀：
+                    // 测试版包名是 com.qingnovel.masiro.debug，但类仍是
+                    // com.qingnovel.masiro.MainActivity。
+                    setClass(this@MainActivity, MainActivity::class.java)
                     data = android.net.Uri.parse(e.url)
                 }
                 ShortcutInfo.Builder(this, e.id)
