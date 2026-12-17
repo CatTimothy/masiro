@@ -147,12 +147,8 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal>
 
   /// 音量键/方向键翻页时使用整条侧边卷起，不按手指落点选角。
   final ValueNotifier<bool> _edgePageTurn = ValueNotifier<bool>(false);
-  int _pendingTurns = 0;
-  bool _pendingEdge = false;
   bool _keyTurnInFlight = false;
-  /// 连续翻页动画期间挡住 PageView 的触摸命中，避免点击/触摸中断正在
-  /// 播放的动画（抽风的根因）；外层点击区域仍能接收点击并入队。
-  final ValueNotifier<bool> _absorbPageTurns = ValueNotifier<bool>(false);
+  int _keyTurnTarget = 0;
   int _keyTurnToken = 0;
   DateTime? _lastKeyTurnAt;
 
@@ -322,7 +318,6 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal>
     _lastPointerDown.dispose();
     _lastPointerPosition.dispose();
     _edgePageTurn.dispose();
-    _absorbPageTurns.dispose();
     readerPageTurnNotifier.removeListener(_onPageTurnChanged);
     readerPaperRevision.removeListener(_onPaperChanged);
     _paperBackTextureSerial++;
@@ -573,72 +568,67 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal>
     return true;
   }
 
-  /// 音量键/方向键/快速点按翻页。当前动画未完时先把请求排队，动画
-  /// 一收完马上按队列继续下一页；连按使用 200ms 的短动画，避免
-  /// nextPage 卡在同一整数页。
+  /// 音量键/方向键/快速点按翻页。上一段动画还没播完时，直接把上一段
+  /// 跳到目标页（跳过剩余帧），再从目标页开始下一页的短动画；不挡触摸，
+  /// 快速点击也能继续翻页，同时不会在动画中途被截断乱飞。
   void turnPage(bool next, {bool edge = false}) {
     final controller = _controller;
     if (controller == null || _pages.isEmpty) {
       return;
     }
     _edgePageTurn.value = edge;
+    final now = DateTime.now();
+    final rapid = _keyTurnInFlight ||
+        (_lastKeyTurnAt != null &&
+            now.difference(_lastKeyTurnAt!).inMilliseconds < 450);
     if (_keyTurnInFlight) {
-      _pendingTurns += next ? 1 : -1;
-      _pendingEdge = edge;
-      return;
+      _finishKeyTurnNow();
     }
-    _startKeyTurn(next, edge, rapid: false);
+    _startKeyTurn(next, edge, rapid: rapid);
+  }
+
+  void _finishKeyTurnNow() {
+    final controller = _controller;
+    _keyTurnToken++;
+    _keyTurnInFlight = false;
+    if (controller != null && controller.hasClients) {
+      controller.jumpToPage(_keyTurnTarget);
+    }
   }
 
   void _startKeyTurn(bool next, bool edge, {required bool rapid}) {
     final controller = _controller;
     if (controller == null || _pages.isEmpty) {
-      _pendingTurns = 0;
       _keyTurnInFlight = false;
-      _absorbPageTurns.value = false;
       return;
     }
     _edgePageTurn.value = edge;
     final base = (controller.page ?? 0).round();
     final target = base + (next ? 1 : -1);
     if (target < 0 || target >= _pages.length) {
-      _pendingTurns = 0;
       _keyTurnInFlight = false;
-      _absorbPageTurns.value = false;
       _keyTurnToken++;
       _pull.startTap(next, canSwitch: _canSwitch(next));
       return;
     }
-    final now = DateTime.now();
-    final fast = rapid ||
-        _pendingTurns != 0 ||
-        (_lastKeyTurnAt != null &&
-            now.difference(_lastKeyTurnAt!).inMilliseconds < 450);
-    _lastKeyTurnAt = now;
+    _lastKeyTurnAt = DateTime.now();
+    _keyTurnTarget = target;
     _keyTurnInFlight = true;
-    _absorbPageTurns.value = true;
     final token = ++_keyTurnToken;
     unawaited(
       controller
           .animateToPage(
             target,
-            duration: fast
-                ? const Duration(milliseconds: 200)
+            duration: rapid
+                ? const Duration(milliseconds: 160)
                 : _turnDuration,
-            curve: fast ? Curves.easeOutCubic : _turnCurve,
+            curve: rapid ? Curves.easeOutCubic : _turnCurve,
           )
           .whenComplete(() {
         if (!mounted || token != _keyTurnToken) {
           return;
         }
         _keyTurnInFlight = false;
-        if (_pendingTurns != 0) {
-          final direction = _pendingTurns > 0;
-          _pendingTurns += direction ? -1 : 1;
-          _startKeyTurn(direction, _pendingEdge, rapid: true);
-        } else {
-          _absorbPageTurns.value = false;
-        }
       }),
     );
   }
@@ -846,45 +836,22 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal>
           behavior: HitTestBehavior.translucent,
           onPointerDown: (event) {
             if (_keyTurnInFlight) {
-              return;
+              _finishKeyTurnNow();
             }
             _edgePageTurn.value = false;
             _lastPointerDown.value = event.localPosition;
             _lastPointerPosition.value = event.localPosition;
           },
           onPointerMove: (event) {
-            if (_keyTurnInFlight) {
-              return;
-            }
-            final down = _lastPointerDown.value;
-            if (down != null &&
-                (event.localPosition - down).distance > 12) {
-              // 真正拖动时中断连按动画队列，交给 PageView 跟手。
-              _keyTurnInFlight = false;
-              _pendingTurns = 0;
-              _keyTurnToken++;
-              _absorbPageTurns.value = false;
-            }
             _lastPointerPosition.value = event.localPosition;
           },
           onPointerUp: (_) {
-            if (_keyTurnInFlight) {
-              return;
-            }
             _lastPointerPosition.value = null;
           },
           onPointerCancel: (_) {
-            if (_keyTurnInFlight) {
-              return;
-            }
             _lastPointerPosition.value = null;
           },
-          child: ValueListenableBuilder<bool>(
-            valueListenable: _absorbPageTurns,
-            child: pageView,
-            builder: (context, absorbing, child) =>
-                AbsorbPointer(absorbing: absorbing, child: child),
-          ),
+          child: pageView,
         );
 
         return NotificationListener<ScrollNotification>(
