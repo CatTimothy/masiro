@@ -66,6 +66,7 @@ class _CornerPeelOverlayState extends State<CornerPeelOverlay> {
   /// 当前手指位置和松手后的过渡状态：拖动时折线直接跟手指走，
   /// 松手后从最后手指位置平滑过渡到 PageView 的收页进度。
   Offset? _lastActualPointer;
+  Offset? _anchorPointerDown;
   bool _releaseActive = false;
   Offset? _releasePointer;
   double _releaseProgress = 0;
@@ -102,6 +103,12 @@ class _CornerPeelOverlayState extends State<CornerPeelOverlay> {
 
   void _setAnchorFromPointerDown() {
     final down = widget.pointerDown.value;
+    // 同一个按下点（同一根手指）在整个手势里锁死纸角侧边；反向拖回时
+    // PageView 的 _forward 会翻转，但纸角不能跟着跳到另一边。
+    if (down != null && down == _anchorPointerDown) {
+      return;
+    }
+    _anchorPointerDown = down;
     final width = widget.size.width;
     final height = widget.size.height;
     // 左右侧优先跟随按下的位置（方便四个角和左右边都能起手）；
