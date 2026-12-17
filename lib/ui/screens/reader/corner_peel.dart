@@ -1184,10 +1184,16 @@ class CornerCurlMeshPainter extends CustomPainter {
         );
         if (atlas != null) {
           final uv = textureCoordinates[index];
+          // 页面多铺的 16px 会让 uv 越出 0..1；且图集正/背两半恰好
+          // 贴在一起，直接按 uv*尺寸 采样会在上下边界插到另一半，鸿蒙
+          // 上表现为两条直角边附近一条条线状纹理。这里把 uv 夹在
+          // 0..1，并采样每个半区内部的像素中心，避免跨半区取色。
+          final u = uv.dx.clamp(0.0, 1.0);
+          final v = uv.dy.clamp(0.0, 1.0);
           mappedUvs.add(
             Offset(
-              uv.dx * atlas.width,
-              (front ? 0.0 : halfHeight) + uv.dy * halfHeight,
+              0.5 + u * (atlas.width - 1),
+              (front ? 0.0 : halfHeight) + 0.5 + v * (halfHeight - 1),
             ),
           );
         }
