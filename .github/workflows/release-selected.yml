@@ -8,7 +8,7 @@ on:
       version:
         description: '版本号（tag 与文件名用，如 1.5.0）'
         required: true
-        default: '1.5.0'
+        default: '2.0.0'
         type: string
       android:
         description: '构建安卓 APK'
