@@ -3,6 +3,7 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:masiro/misc/platform.dart';
 
 /// 从页面一角掀起的仿真翻页。
 ///
@@ -900,7 +901,9 @@ class CornerCurlGeometry {
 
     final triangles = <_CurlTriangle>[];
     // 网格在整页四周多铺 8px 纸边，遮住自由边的锯齿与露出的目标页文字。
-    const pageOverlap = 16.0;
+    // 鸿蒙图形后端对页边越界 UV 的 clamp 采样会拉出线状纹理；
+    // 鸿蒙不再向页面四周多铺 16px，安卓保持 3388aa5 原效果。
+    const pageOverlap = isOhos ? 0.0 : 16.0;
     final grid = List<List<Offset>>.generate(
       divisions + 1,
       (i) => List<Offset>.generate(

@@ -1015,14 +1015,20 @@ Color _actionsItemForegroundColorFor(BuildContext context, ReaderPaper paper) {
     if (text == null) {
       return null;
     }
-    return IgnorePointer(
-      child: Padding(
-        padding: const EdgeInsets.only(top: 4, bottom: 1),
-        child: Text(
-          text,
-          textAlign: TextAlign.center,
-          style: Theme.of(context).textTheme.labelSmall?.copyWith(
-            color: _paper.effectiveTextColor(context).withValues(alpha: 0.6),
+    return Builder(
+      builder: (context) => IgnorePointer(
+        child: Padding(
+          padding: const EdgeInsets.only(top: 4, bottom: 1),
+          child: Text(
+            text,
+            textAlign: TextAlign.center,
+            // 和底部信息栏使用同一个内层页面主题色；原来用外层 context
+            // 取色，夜间模式下会留在暗色，和底栏不一致。
+            style: Theme.of(context).textTheme.labelSmall?.copyWith(
+              color: Theme.of(context).colorScheme.onSurface.withValues(
+                alpha: 0.6,
+              ),
+            ),
           ),
         ),
       ),
