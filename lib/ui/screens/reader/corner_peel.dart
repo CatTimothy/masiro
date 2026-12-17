@@ -473,6 +473,7 @@ class _CornerPeelOverlayState extends State<CornerPeelOverlay> {
           curlProgress: progress,
           paperColor: widget.paperColor,
           opacity: 1,
+          meshDivisions: (widget.edgeTurn?.value ?? false) ? 32 : 44,
         );
         if (!geometry.hasFold) {
           return const SizedBox.shrink();
@@ -537,7 +538,6 @@ class _ProjectedVertex {
     required this.shadeColor,
     required this.backColor,
     required this.backShadeColor,
-    required this.front,
     required this.uv,
     required this.depth,
   });
@@ -545,7 +545,6 @@ class _ProjectedVertex {
   final Offset position;
   final Color color;
   final Color shadeColor;
-  final bool front;
   final Color backColor;
   final Color backShadeColor;
   final Offset uv;
@@ -610,6 +609,7 @@ class CornerCurlGeometry {
     required double curlProgress,
     required Color paperColor,
     required double opacity,
+    int meshDivisions = 44,
   }) {
     final vector = pointer - anchor;
     final length = vector.distance;
@@ -645,6 +645,7 @@ class CornerCurlGeometry {
       bend: bend,
       paperColor: paperColor,
       opacity: opacity.clamp(0.0, 1.0).toDouble(),
+      divisions: meshDivisions,
     );
     return CornerCurlGeometry._folded(
       slotSize: slotSize,
@@ -787,8 +788,8 @@ class CornerCurlGeometry {
     required double bend,
     required Color paperColor,
     required double opacity,
+    required int divisions,
   }) {
-    const divisions = 44;
     final width = slotSize.width;
     final height = slotSize.height;
     if (width <= 0 || height <= 0 || opacity <= 0.001) {
@@ -842,7 +843,6 @@ class CornerCurlGeometry {
           (((position.dx / width * 2 - 1) / q) + 1) / 2 * width;
       final screenY = (1 - ndcY) / 2 * height;
 
-      final front = s > 0 && surfaceAngle < math.pi / 2;
       // 内侧朝外缘（接近折线/轮廓一侧）压暗，和背面在交界处接近，
       // 避免一条高亮边以及正反面交界的锯齿配色。
       final frontLight =
@@ -886,7 +886,6 @@ class CornerCurlGeometry {
         shadeColor: shadeColor,
         backColor: backColor,
         backShadeColor: backShadeColor,
-        front: front,
         uv: Offset(p.dx / width, p.dy / height),
         depth: z,
       );
@@ -940,7 +939,7 @@ class CornerCurlGeometry {
       return out;
     }
 
-    void addTriangle(List<Offset> source) {
+    void addTriangle(List<Offset> source, {required bool front}) {
       if (source.length < 3) {
         return;
       }
@@ -964,11 +963,48 @@ class CornerCurlGeometry {
               b.backShadeColor,
               c.backShadeColor,
             ],
-            front: [a.front, b.front, c.front].where((v) => v).length >= 2,
+            front: front,
             uvs: [a.uv, b.uv, c.uv],
             depth: (a.depth + b.depth + c.depth) / 3,
           ),
         );
+      }
+    }
+
+    final frontTurns = (math.pi / 2 / angleStep).ceil();
+    final frontLimit = step > _epsilon ? frontTurns * step : 0.0;
+
+    void splitAndAdd(List<Offset> source) {
+      if (source.length < 3) {
+        return;
+      }
+      final low = _clipHalfPlane(source, mid, normal);
+      if (low.length >= 3) {
+        addTriangle(low, front: false);
+      }
+      final reversed = Offset(-normal.dx, -normal.dy);
+      if (frontLimit > 0) {
+        final front = _clipHalfPlane(
+          _clipHalfPlane(source, mid, reversed),
+          mid - normal * frontLimit,
+          normal,
+        );
+        if (front.length >= 3) {
+          addTriangle(front, front: true);
+        }
+        final high = _clipHalfPlane(
+          source,
+          mid - normal * frontLimit,
+          reversed,
+        );
+        if (high.length >= 3) {
+          addTriangle(high, front: false);
+        }
+      } else {
+        final high = _clipHalfPlane(source, mid, reversed);
+        if (high.length >= 3) {
+          addTriangle(high, front: false);
+        }
       }
     }
 
@@ -988,8 +1024,8 @@ class CornerCurlGeometry {
             s11 + overlap <= 0) {
           continue;
         }
-        addTriangle(clip(p00, p10, p11));
-        addTriangle(clip(p00, p11, p01));
+        splitAndAdd(clip(p00, p10, p11));
+        splitAndAdd(clip(p00, p11, p01));
       }
     }
 
@@ -1091,8 +1127,8 @@ class CornerCurlMeshPainter extends CustomPainter {
       Offset.zero & size,
       Paint()
         ..imageFilter = ui.ImageFilter.blur(
-          sigmaX: 12,
-          sigmaY: 12,
+          sigmaX: 10,
+          sigmaY: 10,
         ),
     );
     canvas.drawVertices(
