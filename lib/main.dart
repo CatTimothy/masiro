@@ -11,8 +11,11 @@ import 'package:masiro/misc/back_exit_handler.dart';
 import 'package:masiro/misc/constant.dart';
 import 'package:masiro/misc/cookie.dart';
 import 'package:masiro/misc/deep_link_handler.dart';
+import 'package:masiro/misc/offline_download.dart';
 import 'package:masiro/misc/platform.dart';
+import 'package:masiro/misc/reader_font.dart';
 import 'package:masiro/misc/router.dart';
+import 'package:masiro/misc/zh_conversion.dart';
 import 'package:masiro/ui/app.dart';
 import 'package:window_manager/window_manager.dart';
 
@@ -68,6 +71,22 @@ Future<void> main() async {
   final migrationMs = startupWatch.elapsedMilliseconds - getItMs;
 
   await PreferencesRepository.init();
+  // 非手机旧字号归一化：只做一次，手机不改写。
+  try {
+    await migrateReaderFontSizeIfNeeded();
+  } catch (error, stackTrace) {
+    getIt<Logger>().e('阅读字号归一化失败', error: error, stackTrace: stackTrace);
+  }
+  // 字体：加载导入的阅读字体 / 界面字体，并恢复选择
+  final prefs0 = PreferencesRepository();
+  readerFontFamilyNotifier.value = prefs0.readerFontFamily;
+  uiFontFamilyNotifier.value = prefs0.uiFontFamily;
+  await loadCustomReaderFont(prefs0);
+  await loadCustomUiFont(prefs0);
+  // 简繁转换设置（默认不转换）
+  ZhConversion.apply(PreferencesRepository().zhVariant);
+  // 离线下载任务（不自动继续，上次没下完的会以暂停状态出现在下载页）
+  await OfflineDownloadManager.instance.ensureLoaded();
   // 未登录（没有 cookie）时直接进登录页，避免首页/收藏以游客身份请求报错。
   final cookies = await getCookies();
   final initialLocation = cookies.isEmpty
@@ -179,18 +198,29 @@ class BootstrapLoadingApp extends StatelessWidget {
               MediaQuery.platformBrightnessOf(context) == Brightness.dark;
           return Scaffold(
             backgroundColor:
-                isDark ? const Color(0xFF121212) : const Color(0xFFF3EFFA),
-            body: const Center(
+                isDark ? const Color(0xFF121212) : const Color(0xFFF8F6FC),
+            body: Center(
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  SizedBox(
-                    width: 32,
-                    height: 32,
-                    child: CircularProgressIndicator(strokeWidth: 3),
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(24),
+                    child: Image.asset(
+                      'assets/icon/icon.png',
+                      width: 104,
+                      height: 104,
+                      fit: BoxFit.cover,
+                    ),
                   ),
-                  SizedBox(height: 16),
-                  Text('真白萌 启动中…'),
+                  const SizedBox(height: 22),
+                  SizedBox(
+                    width: 26,
+                    height: 26,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2.6,
+                      color: isDark ? Colors.white54 : const Color(0xFF547DD1),
+                    ),
+                  ),
                 ],
               ),
             ),

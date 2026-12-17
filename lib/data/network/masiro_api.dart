@@ -1,4 +1,8 @@
+import 'dart:async';
+import 'dart:convert';
+
 import 'package:dio/dio.dart';
+import 'package:logger/logger.dart';
 import 'package:masiro/data/network/response/chapter_detail_response.dart';
 import 'package:masiro/data/network/response/common_response.dart';
 import 'package:masiro/data/network/response/novel_detail_response.dart';
@@ -72,6 +76,150 @@ class MasiroApi {
     return false;
   }
 
+  /// 章节点赞 / 取消点赞（站点用 `/admin/doThumbUp` 与 `/admin/cancelThumbUp`）。
+  ///
+  /// 参数来自网页里实际的 XHR：`id=<chapterId>&type=1&_token=<csrf>`，
+  /// 返回 JSON，`code=1` 表示成功。
+  static Future<({bool ok, bool alreadyDone, int? num, String? msg})>
+      setChapterThumbUp(
+    int chapterId, {
+    required bool up,
+    required String csrfToken,
+  }) async {
+    final path = up ? 'admin/doThumbUp' : 'admin/cancelThumbUp';
+    try {
+      final response = await _dio
+          .post<dynamic>(
+            path,
+            data: {
+              'id': chapterId,
+              'type': 1,
+              '_token': csrfToken,
+            },
+            options: Options(
+              headers: {
+                'Referer':
+                    'https://masiro.me/admin/novelReading?cid=$chapterId',
+                'X-CSRF-TOKEN': csrfToken,
+                'X-Requested-With': 'XMLHttpRequest',
+              },
+              validateStatus: (status) => status != null && status < 500,
+            ),
+          )
+          .timeout(const Duration(seconds: 10));
+      final status = response.statusCode ?? 0;
+      final raw = response.data?.toString() ?? '';
+      getIt<Logger>().i(
+        'thumb-up path=$path status=$status body=${raw.length > 300 ? raw.substring(0, 300) : raw}',
+      );
+      if (status < 200 || status >= 400) {
+        return (ok: false, alreadyDone: false, num: null, msg: 'HTTP $status');
+      }
+      final data = response.data;
+      if (data is Map) {
+        final code = data['code'];
+        final ok = code == 1 || code == '1' || code == null;
+        // code = -1：站点认为状态已经是目标状态（已点过赞 / 已取消）。
+        final alreadyDone = code == -1 || code == '-1';
+        final rawNum = data['num'];
+        final num = rawNum is int
+            ? rawNum
+            : (rawNum is String ? int.tryParse(rawNum) : null);
+        final msg = data['msg']?.toString();
+        return (ok: ok, alreadyDone: alreadyDone, num: num, msg: msg);
+      }
+      return (ok: true, alreadyDone: false, num: null, msg: null);
+    } catch (error) {
+      return (ok: false, alreadyDone: false, num: null, msg: '$error');
+    }
+  }
+
+  /// 打赏（站点 `/admin/pay`）。
+  ///
+  /// 表单：`pay_user=<译者uid>&cost=<金额>&type=0`，
+  /// 需要 X-CSRF-TOKEN / X-Requested-With 头；返回 {code:1,msg:打赏成功！}
+  static Future<({bool ok, String? msg})> rewardChapter({
+    required int payUser,
+    required int cost,
+    required String csrfToken,
+    required int chapterId,
+  }) async {
+    try {
+      final response = await _dio
+          .post<dynamic>(
+            'admin/pay',
+            data: {
+              'pay_user': payUser,
+              'cost': cost,
+              'type': 0,
+            },
+            options: Options(
+              headers: {
+                'Referer':
+                    'https://masiro.me/admin/novelReading?cid=$chapterId',
+                'X-CSRF-TOKEN': csrfToken,
+                'X-Requested-With': 'XMLHttpRequest',
+              },
+              validateStatus: (status) => status != null && status < 500,
+            ),
+          )
+          .timeout(const Duration(seconds: 10));
+      final status = response.statusCode ?? 0;
+      final raw = response.data?.toString() ?? '';
+      getIt<Logger>().i(
+        'reward status=$status body=${raw.length > 300 ? raw.substring(0, 300) : raw}',
+      );
+      if (status < 200 || status >= 400) {
+        return (ok: false, msg: 'HTTP $status');
+      }
+      final data = response.data;
+      if (data is Map) {
+        final code = data['code'];
+        final ok = code == 1 || code == '1' || code == null;
+        return (ok: ok, msg: data['msg']?.toString());
+      }
+      return (ok: true, msg: null);
+    } catch (error) {
+      return (ok: false, msg: '$error');
+    }
+  }
+
+  /// 读取章节的点赞状态：数字 + 是否已点赞（从章节页 `#likeShare` 解析）。
+  ///
+  /// 站点在已点赞时会给 `span` 加 `cancel`/`undo`/`active` 之类的 class，
+  /// 这里两种都兼容，并把原始片段写进日志便于确认。
+  static Future<({int? count, bool liked})> fetchChapterLikeState(
+    int chapterId,
+  ) async {
+    try {
+      final html = await fetchPlain('admin/novelReading?cid=$chapterId');
+      final likeIndex = html.indexOf('likeShare');
+      final snippet = likeIndex >= 0
+          ? html.substring(
+              likeIndex,
+              (likeIndex + 300).clamp(0, html.length),
+            )
+          : '';
+      getIt<Logger>().i('like-state html=${snippet.replaceAll('\n', ' ')}');
+      final spanMatch = RegExp(
+        r'<span[^>]*class="([^"]*thumbs-up[^"]*)"[^>]*>(.*?)</span>\s*</span>',
+        dotAll: true,
+      ).firstMatch(snippet);
+      final classes = spanMatch?.group(1) ?? '';
+      final body = spanMatch?.group(2) ?? '';
+      final countMatch = RegExp(r'\d+').firstMatch(body);
+      final count = countMatch == null ? null : int.tryParse(countMatch.group(0)!);
+      final liked = classes.contains('cancel') ||
+          classes.contains('undo') ||
+          classes.contains('active') ||
+          classes.contains('is-thumb-up');
+      return (count: count, liked: liked);
+    } catch (error) {
+      getIt<Logger>().i('like-state failed: $error');
+      return (count: null, liked: false);
+    }
+  }
+
   /// 随机推荐（首页第六个板块）。返回 `{"code":1,"data":[{...}]}`。
   static Future<List<RecentUpdateItem>> getRandomNovels() async {
     final response = await _dio.get(
@@ -106,12 +254,16 @@ class MasiroApi {
   }
 
   /// 调试用：抓取任意页面/脚本内容（带登录态）。
-  static Future<String> fetchPlain(String path) async {
+  static Future<String> fetchPlain(String path, {bool noCache = true}) async {
     final response = await _dio.get<String>(
       path,
       options: Options(
         responseType: ResponseType.plain,
-        headers: {'Referer': MasiroUrl.novelsUrl},
+        headers: {
+          'Referer': MasiroUrl.novelsUrl,
+          if (noCache) 'Cache-Control': 'no-cache',
+          if (noCache) 'Pragma': 'no-cache',
+        },
       ),
     );
     return response.data ?? '';
@@ -155,16 +307,45 @@ class MasiroApi {
     int novelId,
     int chapterId,
   ) async {
-    final response = await _dio.get(
-      MasiroUrl.novelReadingUrl,
-      queryParameters: {'cid': chapterId},
-      options: Options(
-        headers: {
-          'Referer': 'https://masiro.me/admin/novelView?novel_id=$novelId',
-        },
-      ),
-    );
-    return ChapterDetailResponse.fromHtml(response.data);
+    // 章节切换时出现过请求一直不返回：Dio 默认没有超时，界面会永远停在
+    // 「正在切换」。这里给单次请求 15 秒超时并取消，再自动重试一次；
+    // 两次都失败才进入可下拉重试的错误页，而不是无限等待。
+    for (var attempt = 0; attempt < 2; attempt++) {
+      final cancelToken = CancelToken();
+      try {
+        final response = await _dio.get(
+          MasiroUrl.novelReadingUrl,
+          queryParameters: {'cid': chapterId},
+          cancelToken: cancelToken,
+          options: Options(
+            headers: {
+              'Referer': 'https://masiro.me/admin/novelView?novel_id=$novelId',
+            },
+          ),
+        ).timeout(
+          const Duration(seconds: 15),
+          onTimeout: () {
+            cancelToken.cancel('chapter request timeout');
+            throw TimeoutException('chapter request timeout');
+          },
+        );
+        return ChapterDetailResponse.fromHtml(response.data);
+      } on TimeoutException {
+        if (attempt == 1) {
+          rethrow;
+        }
+      } on DioException catch (error) {
+        if (CancelToken.isCancel(error)) {
+          if (attempt == 1) {
+            throw TimeoutException('chapter request timeout');
+          }
+        } else {
+          rethrow;
+        }
+      }
+      await Future<void>.delayed(const Duration(milliseconds: 300));
+    }
+    throw TimeoutException('chapter request timeout');
   }
 
   static Future<void> collectNovel(int novelId, String csrfToken) async {
@@ -286,6 +467,327 @@ class MasiroApi {
     );
     final isFound = response.statusCode == 302;
     return isFound && response.headers.value('location') == MasiroUrl.adminUrl;
+  }
+
+  /// 上传评论图片：`POST /img/bathUpload?type=comment`（每张 5G）
+  ///
+  /// 返回图片 URL（站点两种返回格式：`{data:[url]}` 或 `{status:200,location:url}`）。
+  static Future<({bool ok, String? url, String? msg})> uploadCommentImage({
+    required String filePath,
+    required String csrfToken,
+    required String fileName,
+  }) async {
+    try {
+      final multipart = await MultipartFile.fromFile(
+        filePath,
+        filename: fileName,
+      );
+      final form = FormData()
+        ..fields.add(MapEntry('_token', csrfToken))
+        ..files.add(MapEntry(Uri.encodeComponent(fileName), multipart));
+      final response = await _dio
+          .post<dynamic>(
+            'img/bathUpload',
+            queryParameters: {'type': 'comment'},
+            data: form,
+            options: Options(
+              headers: {
+                'Referer': 'https://masiro.me/admin',
+                'X-Requested-With': 'XMLHttpRequest',
+                'Accept': 'application/json, text/javascript, */*; q=0.01',
+              },
+              validateStatus: (status) => status != null,
+              responseType: ResponseType.plain,
+            ),
+          )
+          .timeout(const Duration(seconds: 60));
+      final status = response.statusCode ?? 0;
+      final raw = response.data?.toString() ?? '';
+      getIt<Logger>().i(
+        'comment-upload status=$status body=${raw.length > 400 ? raw.substring(0, 400) : raw}',
+      );
+      if (status < 200 || status >= 300) {
+        return (ok: false, url: null, msg: 'HTTP $status');
+      }
+      final decoded = _tryDecodeJson(raw);
+      if (decoded != null) {
+        final location = decoded['location']?.toString();
+        if (location != null && location.isNotEmpty) {
+          return (ok: true, url: location, msg: null);
+        }
+        final data = decoded['data'];
+        if (data is List && data.isNotEmpty) {
+          return (ok: true, url: data.first.toString(), msg: null);
+        }
+        final url = decoded['url']?.toString();
+        if (url != null && url.isNotEmpty) {
+          return (ok: true, url: url, msg: null);
+        }
+        final msg = decoded['msg']?.toString();
+        return (ok: false, url: null, msg: msg ?? '上传失败');
+      }
+      return (ok: false, url: null, msg: raw.isEmpty ? null : raw.substring(0, 120));
+    } catch (error) {
+      getIt<Logger>().i('comment-upload failed: $error');
+      return (ok: false, url: null, msg: null);
+    }
+  }
+
+  /// 发表评论 / 回复。
+  ///
+  /// 章节评论 `POST /admin/chapterComment`，作品评论 `POST /admin/novelComment`，
+  /// 表单：chapter_id|novel_id、parent_id、top_id、reply_user、_token、comment。
+  static Future<({bool ok, String? msg})> postComment({
+    required int? chapterId,
+    required int? novelId,
+    required String content,
+    required String csrfToken,
+    int parentId = 0,
+    int topId = 0,
+    int replyUser = 0,
+    List<int> atUserIds = const [],
+  }) async {
+    final isChapter = chapterId != null;
+    final path = isChapter ? 'admin/chapterComment' : 'admin/novelComment';
+    // 站点是从 wangEditor 取 innerHTML 提交的，这里保证一定是 HTML（块级元素 + <br>）
+    final html = _commentToHtml(content);
+    final referer = isChapter
+        ? 'https://masiro.me/admin/novelReading?cid=$chapterId'
+        : 'https://masiro.me/admin/novelView?novel_id=$novelId';
+    try {
+      final response = await _dio
+          .post<dynamic>(
+            path,
+            data: {
+              if (isChapter) 'chapter_id': chapterId else 'novel_id': novelId,
+              'parent_id': parentId,
+              'top_id': topId,
+              'reply_user': replyUser,
+              '_token': csrfToken,
+              'page': '',
+              'comment': html,
+              // @ 的 uid 列表：站点会 json_decode，缺这个字段会直接 500
+              'at': jsonEncode(atUserIds),
+            },
+            options: Options(
+              headers: {
+                'Referer': referer,
+                'X-CSRF-TOKEN': csrfToken,
+                'X-Requested-With': 'XMLHttpRequest',
+                'Content-Type':
+                    'application/x-www-form-urlencoded; charset=UTF-8',
+                'Accept': 'application/json, text/javascript, */*; q=0.01',
+              },
+              // 不按状态码抛异常：4xx/5xx 也要拿到 body 才能判断原因
+              validateStatus: (status) => status != null,
+              responseType: ResponseType.plain,
+              followRedirects: false,
+            ),
+          )
+          .timeout(const Duration(seconds: 15));
+      final status = response.statusCode ?? 0;
+      final raw = response.data?.toString() ?? '';
+      getIt<Logger>().i(
+        'comment-post path=$path status=$status body=${raw.length > 500 ? raw.substring(0, 500) : raw}',
+      );
+      if (status == 419) {
+        return (ok: false, msg: 'csrf');
+      }
+      if (status < 200 || status >= 300) {
+        final location = response.headers.value('location') ?? '';
+        return (ok: false, msg: 'HTTP $status ${location.isEmpty ? '' : location}'
+            .trim());
+      }
+      final decoded = _tryDecodeJson(raw);
+      if (decoded != null) {
+        final code = decoded['code'];
+        return (ok: code == 1 || code == '1', msg: decoded['msg']?.toString());
+      }
+      if (raw.contains('登录')) {
+        return (ok: false, msg: '未登录或登录已失效');
+      }
+      return (ok: false, msg: raw.isEmpty ? null : raw.substring(0, 120));
+    } catch (error) {
+      getIt<Logger>().i('comment-post failed: $error');
+      return (ok: false, msg: null);
+    }
+  }
+
+  /// 把输入内容包成站点期望的 HTML（已有块级标签就不重复包）。
+  static String _commentToHtml(String content) {
+    final trimmed = content.trim();
+    final hasBlock = RegExp(
+      r'<(p|div|blockquote|ul|ol|h[1-6])\b',
+      caseSensitive: false,
+    ).hasMatch(trimmed);
+    final body = trimmed.replaceAll('\r\n', '\n').replaceAll('\n', '<br>');
+    return hasBlock ? body : '<p>$body</p>';
+  }
+
+  static Map<String, dynamic>? _tryDecodeJson(String raw) {
+    if (raw.isEmpty) {
+      return null;
+    }
+    try {
+      final value = jsonDecode(raw);
+      return value is Map<String, dynamic> ? value : null;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// 搜索用户（评论 @ 用）：`GET /admin/searchUser?keyword=…`
+  static Future<List<({int id, String name, String? avatar})>> searchUsers(
+    String keyword,
+  ) async {
+    try {
+      final response = await _dio.get<dynamic>(
+        'admin/searchUser',
+        queryParameters: {'keyword': keyword},
+        options: Options(
+          headers: {
+            'X-Requested-With': 'XMLHttpRequest',
+            'Accept': 'application/json, text/javascript, */*; q=0.01',
+          },
+          validateStatus: (status) => status != null,
+          responseType: ResponseType.plain,
+        ),
+      );
+      final raw = response.data?.toString() ?? '';
+      getIt<Logger>().i('user-search status=${response.statusCode} body=${raw.length > 400 ? raw.substring(0, 400) : raw}');
+      final decoded = jsonDecode(raw);
+      final list = decoded is List ? decoded : (decoded is Map ? decoded['data'] : null);
+      if (list is! List) {
+        return const [];
+      }
+      final users = <({int id, String name, String? avatar})>[];
+      for (final item in list) {
+        if (item is! Map) {
+          continue;
+        }
+        final id = int.tryParse('${item['id'] ?? item['uid'] ?? ''}');
+        final name = '${item['name'] ?? item['username'] ?? item['title'] ?? ''}';
+        if (id == null || name.isEmpty) {
+          continue;
+        }
+        users.add((id: id, name: name, avatar: item['avatar']?.toString()));
+      }
+      return users;
+    } catch (error) {
+      getIt<Logger>().i('user-search failed: $error');
+      return const [];
+    }
+  }
+
+  /// 举报评论：`POST /admin/tipoffComment`
+  ///
+  /// 表单 `comment_id`、`tip_off_user`、`comment_type`（1 作品 / 2 章节 / 3 论坛）、`reason`。
+  static Future<({bool ok, String? msg})> reportComment({
+    required int commentId,
+    required int tipOffUser,
+    required int commentType,
+    required String reason,
+  }) async {
+    try {
+      final response = await _dio
+          .post<dynamic>(
+            'admin/tipoffComment',
+            data: {
+              'comment_id': commentId,
+              'tip_off_user': tipOffUser,
+              'comment_type': commentType,
+              'reason': reason,
+            },
+            options: Options(
+              headers: {
+                'X-Requested-With': 'XMLHttpRequest',
+                'Accept': 'application/json, text/javascript, */*; q=0.01',
+              },
+              validateStatus: (status) => status != null,
+              responseType: ResponseType.plain,
+            ),
+          )
+          .timeout(const Duration(seconds: 15));
+      final raw = response.data?.toString() ?? '';
+      getIt<Logger>().i(
+        'comment-report status=${response.statusCode} body=$raw',
+      );
+      final decoded = _tryDecodeJson(raw);
+      if (decoded != null) {
+        final code = decoded['code'];
+        return (ok: code == 1 || code == '1', msg: decoded['msg']?.toString());
+      }
+      return (ok: false, msg: null);
+    } catch (error) {
+      getIt<Logger>().i('comment-report failed: $error');
+      return (ok: false, msg: null);
+    }
+  }
+
+  /// 删除自己的评论。
+  ///
+  /// 章节评论 `POST /admin/deleteChapterComment`，作品评论 `POST /admin/deleteComment`，
+  /// 表单 `id=<评论id>&page=<页码>`。
+  static Future<({bool ok, String? msg})> deleteComment({
+    required int? chapterId,
+    required int? novelId,
+    required int commentId,
+    required int page,
+    required String csrfToken,
+  }) async {
+    final isChapter = chapterId != null;
+    final path = isChapter ? 'admin/deleteChapterComment' : 'admin/deleteComment';
+    final referer = isChapter
+        ? 'https://masiro.me/admin/novelReading?cid=$chapterId'
+        : 'https://masiro.me/admin/novelView?novel_id=$novelId';
+    try {
+      final response = await _dio
+          .post<dynamic>(
+            path,
+            data: {'id': commentId, 'page': page},
+            options: Options(
+              headers: {
+                'Referer': referer,
+                'X-CSRF-TOKEN': csrfToken,
+                'X-Requested-With': 'XMLHttpRequest',
+                'Content-Type':
+                    'application/x-www-form-urlencoded; charset=UTF-8',
+                'Accept': 'application/json, text/javascript, */*; q=0.01',
+              },
+              validateStatus: (status) => status != null,
+              responseType: ResponseType.plain,
+              followRedirects: false,
+            ),
+          )
+          .timeout(const Duration(seconds: 15));
+      final status = response.statusCode ?? 0;
+      final raw = response.data?.toString() ?? '';
+      getIt<Logger>().i('comment-delete path=$path status=$status body=$raw');
+      final decoded = _tryDecodeJson(raw);
+      if (decoded != null) {
+        final code = decoded['code'];
+        return (ok: code == 1 || code == '1', msg: decoded['msg']?.toString());
+      }
+      return (ok: status >= 200 && status < 300, msg: null);
+    } catch (error) {
+      getIt<Logger>().i('comment-delete failed: $error');
+      return (ok: false, msg: null);
+    }
+  }
+
+  /// 取页面里的 CSRF token（评论表单的 `_token`）。
+  static Future<String> fetchCsrfToken({
+    int? chapterId,
+    int? novelId,
+  }) async {
+    final html = await fetchPlain(
+      chapterId != null
+          ? 'admin/novelReading?cid=$chapterId'
+          : 'admin/novelView?novel_id=$novelId',
+    );
+    return RegExp(r'name="_token"\s+value="([^"]+)"').firstMatch(html)?.group(1) ??
+        RegExp(r'value="([^"]+)"\s+name="_token"').firstMatch(html)?.group(1) ??
+        '';
   }
 
   static Future<PagedCommentResponse> getChapterComments({

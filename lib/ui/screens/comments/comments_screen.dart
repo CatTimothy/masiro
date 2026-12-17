@@ -1,13 +1,19 @@
+import 'dart:async';
+
 import 'package:easy_refresh/easy_refresh.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
+import 'package:logger/logger.dart';
 import 'package:masiro/bloc/screen/comments/comments_screen_bloc.dart';
 import 'package:masiro/bloc/screen/comments/comments_screen_state.dart';
+import 'package:masiro/data/repository/masiro_repository.dart';
+import 'package:masiro/di/get_it.dart';
 import 'package:masiro/misc/context.dart';
 import 'package:masiro/misc/easy_refresh.dart';
 import 'package:masiro/misc/platform.dart';
 import 'package:masiro/ui/screens/comments/comment_card.dart';
+import 'package:masiro/ui/screens/comments/comment_composer.dart';
 import 'package:masiro/ui/screens/comments/pagination_dialog.dart';
 import 'package:masiro/ui/widgets/message.dart';
 
@@ -31,9 +37,13 @@ class _CommentsScreenState extends State<CommentsScreen> {
 
   int? _targetPage;
 
+  /// Bloc 引用：楼层跳转直接调它，不再依赖「刷新回调」间接传参。
+  CommentsScreenBloc? _bloc;
+
   @override
   void initState() {
     super.initState();
+    _loadMyUserId();
     _scrollController = ScrollController();
     if (isDesktop) {
       _scrollController.addListener(_onScroll);
@@ -53,6 +63,7 @@ class _CommentsScreenState extends State<CommentsScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final sw = Stopwatch()..start();
     final localizations = context.localizations();
 
     final novelId = widget.novelId;
@@ -69,7 +80,8 @@ class _CommentsScreenState extends State<CommentsScreen> {
       ),
       child: BlocBuilder<CommentsScreenBloc, CommentsScreenState>(
         builder: (context, state) {
-          return Scaffold(
+          final inner = Stopwatch()..start();
+          final scaffold = Scaffold(
             appBar: AppBar(
               leading: IconButton(
                 onPressed: () => context.pop(),
@@ -78,13 +90,30 @@ class _CommentsScreenState extends State<CommentsScreen> {
               title: Text(title),
               actions: [
                 IconButton(
+                  tooltip: localizations.comment,
+                  onPressed: () => _postComment(context),
+                  icon: const Icon(Icons.add_comment_rounded),
+                ),
+                IconButton(
                   onPressed: () => _selectPage(state),
                   icon: const Icon(Icons.receipt_long_rounded),
                 ),
               ],
             ),
-            body: buildEasyRefresh(context, state),
+            // 横屏时评论内容避让左右安全区（刘海/手势区）
+            body: SafeArea(
+              top: false,
+              bottom: false,
+              child: buildEasyRefresh(context, state),
+            ),
           );
+          if (getIt.isRegistered<Logger>()) {
+            getIt<Logger>().i(
+              'comments-build: outer=${sw.elapsedMilliseconds - inner.elapsedMilliseconds}ms '
+              'inner=${inner.elapsedMilliseconds}ms comments=${state.comments.length}',
+            );
+          }
+          return scaffold;
         },
       ),
     );
@@ -96,6 +125,7 @@ class _CommentsScreenState extends State<CommentsScreen> {
   ) {
     final localizations = context.localizations();
     final bloc = context.read<CommentsScreenBloc>();
+    _bloc = bloc;
     final comments = state.comments;
 
     return EasyRefresh(
@@ -120,10 +150,19 @@ class _CommentsScreenState extends State<CommentsScreen> {
           ? ListView.builder(
               controller: _scrollController,
               padding: const EdgeInsets.symmetric(horizontal: 20),
+              // 固定缓存范围：避免键盘动画时把整列评论都重新布局。
+              cacheExtent: 600,
               itemCount: comments.length,
               itemBuilder: (context, index) {
                 final comment = comments[index];
-                return CommentCard(comment: comment);
+                // 每条评论独立一层：单条重排不会带着整列一起重绘。
+                return RepaintBoundary(
+                  child: CommentCard(
+                    comment: comment,
+                    page: state.page,
+                    onPosted: () => bloc.jumpToPage(state.page),
+                  ),
+                );
               },
             )
           : LayoutBuilder(
@@ -155,11 +194,35 @@ class _CommentsScreenState extends State<CommentsScreen> {
     });
   }
 
+  /// 拉一次当前账号 uid，决定「删除评论」按钮是否显示。
+  Future<void> _loadMyUserId() async {
+    await getIt<MasiroRepository>().ensureMyUserId(
+      chapterId: widget.chapterId,
+      novelId: widget.novelId,
+    );
+    if (mounted) {
+      setState(() {});
+    }
+  }
+
   bool get _isBottom {
     if (!_scrollController.hasClients) return false;
     final maxScroll = _scrollController.position.maxScrollExtent;
     final currentScroll = _scrollController.offset;
     return currentScroll >= (maxScroll - 5.0);
+  }
+
+  /// 发表新评论（顶层，parent/top 都是 0）。
+  Future<void> _postComment(BuildContext blocContext) async {
+    final posted = await showCommentComposer(
+      context,
+      chapterId: widget.chapterId,
+      novelId: widget.novelId,
+    );
+    if (!posted || !blocContext.mounted) {
+      return;
+    }
+    await blocContext.read<CommentsScreenBloc>().reloadLastPage();
   }
 
   void _selectPage(CommentsScreenState state) {
@@ -173,9 +236,15 @@ class _CommentsScreenState extends State<CommentsScreen> {
           totalPages: totalPages,
           currentPage: currentPage,
           onPageChanged: (int page) {
-            _targetPage = page;
-            _easyRefreshController.callRefresh();
+            // 之前是设置 _targetPage 再触发下拉刷新去消费它：
+            // 只要刷新控制器不在 idle（比如刚手动下拉过），callRefresh 就会被忽略，
+            // 于是「刷新后再跳楼层」永远不生效。这里直接调用 bloc。
+            _targetPage = null;
             context.pop();
+            final bloc = _bloc;
+            if (bloc != null) {
+              unawaited(bloc.jumpToPage(page));
+            }
           },
         );
       },

@@ -11,6 +11,22 @@ class ChapterDetail extends Equatable {
 
   final PaymentInfo? paymentInfo;
 
+  /// 创建 / 更新时间（站点展示的原文，例如 `2021-05-23 10:17:42`）。
+  final String? createdAt;
+  final String? updatedAt;
+
+  /// 点赞数。
+  final int? likeCount;
+
+  /// 分享链接（例如 `https://masi.ro/c2529`）。
+  final String? shareUrl;
+
+  /// 当前账号是否已点赞本章。
+  final bool liked;
+
+  /// 打赏收款人 uid（站点章节页 data-uid）。
+  final int? rewardUserId;
+
   const ChapterDetail({
     required this.chapterId,
     required this.title,
@@ -19,6 +35,12 @@ class ChapterDetail extends Equatable {
     required this.csrfToken,
     required this.volumes,
     required this.paymentInfo,
+    this.createdAt,
+    this.updatedAt,
+    this.likeCount,
+    this.shareUrl,
+    this.liked = false,
+    this.rewardUserId,
   });
 
   @override
@@ -29,6 +51,7 @@ class ChapterDetail extends Equatable {
         textContent,
         volumes,
         csrfToken,
+        rewardUserId,
       ];
 }
 
@@ -43,17 +66,39 @@ class ChapterContent extends Equatable {
 
 sealed class ChapterContentElement extends Equatable {}
 
+/// 行内注音（ruby）：`text` 的 [start, end) 是被注音的文字，[note] 是标注。
+///
+/// 站点把注音写成 `<ruby>同胞<rp>(</rp><rt>Friend</rt><rp>)</rp></ruby>`，
+/// 解析后正文仍是「同胞」，标注「Friend」单独保存，渲染时画在文字上方。
+class RubyNote extends Equatable {
+  final int start;
+  final int end;
+  final String note;
+
+  const RubyNote({
+    required this.start,
+    required this.end,
+    required this.note,
+  });
+
+  @override
+  List<Object?> get props => [start, end, note];
+}
+
 class TextContent extends ChapterContentElement {
   final String text;
 
-  TextContent({required this.text});
+  /// 行内注音标注（可以为空）。
+  final List<RubyNote> notes;
 
-  TextContent copyWith({String? text}) {
-    return TextContent(text: text ?? this.text);
+  TextContent({required this.text, this.notes = const []});
+
+  TextContent copyWith({String? text, List<RubyNote>? notes}) {
+    return TextContent(text: text ?? this.text, notes: notes ?? this.notes);
   }
 
   @override
-  List<Object?> get props => [text];
+  List<Object?> get props => [text, notes];
 }
 
 class ImageContent extends ChapterContentElement {
@@ -63,6 +108,20 @@ class ImageContent extends ChapterContentElement {
 
   @override
   List<Object?> get props => [src];
+}
+
+/// 章节标题块：`level` 1 是「第几章」（卷），2 是具体小节。
+///
+/// 站点正文第一行会把「大章节篇.小节」挤在同一行，解析时替换成两行标题，
+/// 阅读器按 h1 / h2 的字号层级渲染。
+class HeadingContent extends ChapterContentElement {
+  final int level;
+  final String text;
+
+  HeadingContent({required this.level, required this.text});
+
+  @override
+  List<Object?> get props => [level, text];
 }
 
 class PaymentInfo extends Equatable {

@@ -59,6 +59,55 @@ jobs:
             echo "keyAlias=$KEY_ALIAS"
             echo "storeFile=key.jks"
           } > android/key.properties
+      - name: 调试包改名（真白萌测试）
+        if: inputs.enable_debug_tools != false
+        run: |
+          # 桌面显示名：简体 真白萌测试 / 繁体 真白萌測試 / 英文 masiro test
+          sed -i 's#>真白萌<#>真白萌测试<#' android/app/src/main/res/values/strings.xml
+          sed -i 's#>真白萌<#>真白萌測試<#' \
+            android/app/src/main/res/values-zh-rHK/strings.xml \
+            android/app/src/main/res/values-zh-rTW/strings.xml
+          sed -i 's#>masiro<#>masiro test<#' android/app/src/main/res/values-en/strings.xml
+          grep -h -A1 'name="app_name"' android/app/src/main/res/values*/strings.xml
+
+      - name: 调试包图标（绿色主题）
+        if: inputs.enable_debug_tools != false
+        run: |
+          # 调试包换图标：用完整图形（去掉自适应图标，避免系统按方形底合成）
+          rm -f android/app/src/main/res/mipmap-anydpi-v26/launcher_icon.xml
+          for d in mdpi hdpi xhdpi xxhdpi xxxhdpi; do
+            cp assets/icon/debug_icon.png \
+              "android/app/src/main/res/mipmap-$d/launcher_icon.png"
+          done
+          sed -i 's#\#547dd1#\#67e8c7#' \
+            android/app/src/main/res/values/colors.xml
+          grep -n "ic_launcher_background" android/app/src/main/res/values/colors.xml
+
+      - name: 调试包内置图标（flutter_assets 里的 icon.png）
+        if: inputs.enable_debug_tools != false
+        run: |
+          # 设置页/关于页等处读的是 assets/icon/icon.png，测试包也换成绿色图标
+          cp assets/icon/debug_icon.png assets/icon/icon.png
+
+      - name: 配置 Gradle 镜像
+        run: |
+          # Maven Central 限量时 3.29 的 Kotlin 插件解析会 429；给所有 settings
+          # （包括 Flutter 自带的 gradle included build）优先加阿里云镜像。
+          mkdir -p ~/.gradle/init.d
+          cat > ~/.gradle/init.d/mirror.gradle <<'GRADLE'
+          gradle.beforeSettings { settings ->
+              settings.pluginManagement.repositories {
+                  maven { url = 'https://maven.aliyun.com/repository/gradle-plugin' }
+                  maven { url = 'https://maven.aliyun.com/repository/public' }
+                  maven { url = 'https://maven.aliyun.com/repository/central' }
+              }
+              settings.dependencyResolutionManagement.repositories {
+                  maven { url = 'https://maven.aliyun.com/repository/public' }
+                  maven { url = 'https://maven.aliyun.com/repository/central' }
+                  maven { url = 'https://maven.aliyun.com/repository/google' }
+              }
+          }
+          GRADLE
       - name: Build APK
         env:
           EXTRA_DEFINE: ${{ inputs.extra_define }}

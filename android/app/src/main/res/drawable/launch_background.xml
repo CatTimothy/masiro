@@ -1,10 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 启动画面：浅色底 + 应用图标，避免冷启动时出现纯白空屏 -->
+<!-- 启动画面：品牌底色 + 圆角图标（PNG），避免冷启动出现纯白/方块 -->
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
     <item android:drawable="@color/launch_background" />
     <item>
         <bitmap
             android:gravity="center"
-            android:src="@mipmap/launcher_icon" />
+            android:src="@drawable/splash_icon" />
     </item>
 </layer-list>

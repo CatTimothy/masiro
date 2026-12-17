@@ -36,8 +36,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get mobilePhoneLoginTip => '请在网页中登录，登录成功后点击右上角按钮关闭当前页面';
 
   @override
-  String get desktopLoginTip =>
-      '点击下面按钮将打开本地安装的 Chrome 或 Chromium 浏览器，请手动输入帐号密码进行登录，本软件在检测到登录成功后会自动关闭浏览器';
+  String get desktopLoginTip => '点击下面按钮将打开本地安装的 Chrome 或 Chromium 浏览器，请手动输入帐号密码进行登录，本软件在检测到登录成功后会自动关闭浏览器';
 
   @override
   String get chromePath => 'Chrome 或 Chromium 安装位置:';
@@ -266,6 +265,147 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get deleteAccount => '删除账号';
+
+  @override
+  String get readerPaper => '纸张';
+
+  @override
+  String get readerPaperTheme => '跟随主题';
+
+  @override
+  String get readerPaperColor => '纯色';
+
+  @override
+  String get readerPaperBuiltin => '内置纸张';
+
+  @override
+  String get readerPaperImage => '自定义图片';
+
+  @override
+  String get readerPaperPickImage => '选择图片';
+
+  @override
+  String get readerPaperFitCrop => '裁切铺满';
+
+  @override
+  String get readerPaperFitContain => '完整显示';
+
+  @override
+  String get readerPaperFitStretch => '拉伸铺满';
+
+  @override
+  String get readerPaperLetterbox => '留白颜色';
+
+  @override
+  String get readerPaperBlur => '图片模糊';
+
+  @override
+  String get readerPaperGrayscale => '黑白程度';
+
+  @override
+  String get readerPaperDark => '深色纸张';
+
+  @override
+  String get readerPaperVineYellow => '米黄羊皮纸';
+
+  @override
+  String get readerTextColorAuto => '文字颜色跟随纸张';
+
+  @override
+  String get readerDirection => '阅读方向';
+
+  @override
+  String get readerDirectionVertical => '上下滚动';
+
+  @override
+  String get readerDirectionLtr => '左右翻页（从左往右）';
+
+  @override
+  String get readerDirectionRtl => '左右翻页（从右往左）';
+
+  @override
+  String get readerDirectionPerNovel => '仅对本作品生效';
+
+  @override
+  String get readerDirectionPerNovelHint => '其它作品仍使用全局设置';
+
+  @override
+  String get autoNextChapter => '连续翻章';
+
+  @override
+  String get autoNextChapterHint => '读到章节末尾继续翻页时自动进入下一章';
+
+  @override
+  String get noPreviousChapter => '已经是第一章了';
+
+  @override
+  String get noNextChapter => '已经是最后一章了';
+
+  @override
+  String get readerMarginHorizontal => '左右留白';
+
+  @override
+  String get volumeKeysPageTurn => '音量键翻页';
+
+  @override
+  String get volumeKeysPageTurnHint => '阅读时按音量键翻上一页/下一页';
+
+  @override
+  String get readerShowOriginalBlank => '显示原文空白';
+
+  @override
+  String get readerShowOriginalBlankHint => '按原文显示段落之间的空行（默认隐藏）';
+
+  @override
+  String get readerFirstLineIndent => '首行缩进';
+
+  @override
+  String get readerFirstLineIndentHint => '段落首行缩进两字；原文已有空格的段落保持原样';
+
+  @override
+  String get readerSettings => '阅读设置';
+
+  @override
+  String get zhVariant => '简繁转换';
+
+  @override
+  String get zhVariantHint => '只转换可阅读的内容（标题、正文、简介等），不影响界面文字';
+
+  @override
+  String get zhVariantNone => '不转换';
+
+  @override
+  String get zhVariantSimplified => '一律转换成简体';
+
+  @override
+  String get zhVariantTraditional => '一律转换成繁体';
+
+  @override
+  String get novelBriefLinkInApp => '链接用应用内打开';
+
+  @override
+  String get novelBriefLinkInAppHint => '关闭时简介和正文里的链接用系统浏览器打开';
+
+  @override
+  String get settingsHideR17 => '屏蔽 R17 作品';
+
+  @override
+  String get settingsHideR17Hint => '列表里不显示带 R17 标签的作品';
+
+  @override
+  String get readerShowChapterActions => '阅读页悬浮按钮';
+
+  @override
+  String get readerShowChapterActionsHint => '呼出底栏时在底栏上方显示点赞 / 分享 / 打赏按钮';
+
+  @override
+  String get readerAllowTextSelection => '长按复制文字';
+
+  @override
+  String get readerAllowTextSelectionHint => '长按正文可选择并复制';
+
+  @override
+  String get readerMarginVertical => '上下留白';
 
   @override
   String get addAnAccount => '添加账号';
@@ -530,11 +670,219 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get restoreHomeTabOnLaunchHint => '关闭时每次打开 App 都从「翻译」开始';
+
+  @override
+  String get authExpiredTitle => '登录已过期';
+
+  @override
+  String get authExpiredHint => '登录状态已失效，请重新登录后再继续使用。';
+
+  @override
+  String get authExpiredRelogin => '去登录';
+
+  @override
+  String get readerPageTurn => '翻页动画';
+
+  @override
+  String get readerPageTurnNone => '默认';
+
+  @override
+  @override
+  String get readerPageTurnCoverFade => '覆盖（透明）';
+
+  @override
+  String get readerPageTurnCover => '覆盖';
+
+  @override
+  String get readerPageTurnCurl => '景深';
+
+  @override
+  String get readerPageTurnPeel => '仿真';
+
+  @override
+  String get readerPageTurnTranslate => '平移';
+
+  @override
+  String get cacheClean => '缓存清理';
+
+  @override
+  String get cacheCleared => '缓存已清理';
+
+  @override
+  String get clear => '清理';
+
+  @override
+  String get backupTitle => '备份与恢复';
+
+  @override
+  String get backupExport => '导出备份';
+
+  @override
+  String get backupExportHint => '把所有账号、设置、阅读进度、自定义背景图、纸张颜色与字体导出成备份文件（.zip）';
+
+  @override
+  String get backupImport => '导入备份';
+
+  @override
+  String get backupImportHint => '选择备份文件（.zip）并输入密码恢复';
+
+  @override
+  String get backupShareAccount => '分享当前账号';
+
+  @override
+  String get backupShareAccountHint => '只导出当前登录的账号（口令加密）';
+
+  @override
+  String get backupPassword => '设置密码';
+
+  @override
+  String get backupPasswordHint => '备份密码（至少 4 位）';
+
+  @override
+  String get backupContentHint => '粘贴备份内容';
+
+  @override
+  String get backupActivated => '备份已恢复，账号已就绪';
+
+  @override
+  String backupImported(int count) => '已恢复 $count 个账号';
+
+  @override
+  String get backupNoAccount => '当前没有登录的账号';
+
+  @override
+  String get backupFailed => '备份操作失败';
+
+  @override
+  String get backupSaveFile => '保存为文件';
+
+  @override
+  String get backupPickFile => '选择备份文件';
+
+  @override
+  String get backupSaved => '备份已保存';
+
+  @override
+  String get backupNotice => '备份文件是压缩包，内含账号 cookie、阅读进度、自定义背景图、纸张颜色与字体（可选），请妥善保管；导入后建议重启 App 让账号生效。';
+
+  @override
+  String get probeCommentEditor => '抓取评论编辑器（表情/@/图片）';
+
+  @override
+  String get comment => '评论';
+
+  @override
+  String get commentBold => '加粗';
+
+  @override
+  String get commentStrike => '删除线';
+
+  @override
+  String get commentQuote => '引用';
+
+  @override
+  String get commentLink => '链接';
+
+  @override
+  String get commentLinkText => '链接文字';
+
+  @override
+  String get commentLinkInsert => '插入';
+
+  @override
+  String get commentEmoji => '表情';
+
+  @override
+  String get commentMention => '@用户';
+
+  @override
+  String get commentPreview => '预览';
+
+  @override
+  String get commentImage => '网络图片';
+
+  @override
+  String get commentImageHint => '图片链接';
+
+  @override
+  String get commentImageByUrl => '网络图片（填链接）';
+
+  @override
+  String get commentImageUpload => '上传图片';
+
+  @override
+  String get commentImageUploadHint => '每张图手续费 5G';
+
+  @override
+  String get commentImageUploadFailed => '图片上传失败';
+
+  @override
+  String get commentMentionHint => '搜索用户名';
+
+  @override
+  String get commentMentionEmpty => '没有找到用户';
+
+  @override
+  String get commentDelete => '删除评论';
+
+  @override
+  String get commentDeleted => '已删除';
+
+  @override
+  String get commentDeleteFailed => '删除失败，请稍后重试';
+
+  @override
+  String get commentReport => '举报';
+
+  @override
+  String get commentReportReason => '举报理由';
+
+  @override
+  String get commentReportEmpty => '举报理由不能为空';
+
+  @override
+  String get commentReported => '举报成功';
+
+  @override
+  String get commentReportFailed => '举报失败，请稍后重试';
+
+  @override
+  String get send => '发送';
+
+  @override
+  String get commentInputHint => '说点什么…';
+
+  @override
+  String get commentEmpty => '评论内容不能为空';
+
+  @override
+  String get commentFailed => '评论失败，请稍后重试';
+
+  @override
+  String get commentPosted => '评论成功';
+
+  @override
+  String get reward => '打赏';
+
+  @override
+  String get rewardTaxTitle => '税率：';
+
+  @override
+  String get rewardTaxPrincipal => '本金 (G)';
+
+  @override
+  String get rewardTaxAmount => '税金 (G)';
+
+  @override
+  String get rewardAmountHint => '金额';
+
+  @override
+  String get rewardFailed => '打赏失败，请检查登录状态或网络';
 }
 
 /// The translations for Chinese, as used in Hong Kong, using the Han script (`zh_Hant_HK`).
 class AppLocalizationsZhHantHk extends AppLocalizationsZh {
-  AppLocalizationsZhHantHk() : super('zh_Hant_HK');
+  AppLocalizationsZhHantHk(): super('zh_Hant_HK');
 
   @override
   String get home => '首頁';
@@ -564,8 +912,7 @@ class AppLocalizationsZhHantHk extends AppLocalizationsZh {
   String get mobilePhoneLoginTip => '請在網頁中登入，登入成功後點擊右上角按鈕關閉目前頁面';
 
   @override
-  String get desktopLoginTip =>
-      '點擊下方按鈕會開啟本機安裝的 Chrome 或 Chromium，請手動輸入帳號密碼登入，本軟體偵測到登入成功後會自動關閉瀏覽器';
+  String get desktopLoginTip => '點擊下方按鈕會開啟本機安裝的 Chrome 或 Chromium，請手動輸入帳號密碼登入，本軟體偵測到登入成功後會自動關閉瀏覽器';
 
   @override
   String get chromePath => 'Chrome 或 Chromium 安裝位置:';
@@ -794,6 +1141,42 @@ class AppLocalizationsZhHantHk extends AppLocalizationsZh {
 
   @override
   String get deleteAccount => '刪除帳號';
+
+  @override
+  String get readerDirection => '閱讀方向';
+
+  @override
+  String get readerDirectionVertical => '上下捲動';
+
+  @override
+  String get readerDirectionLtr => '左右翻頁（從左往右）';
+
+  @override
+  String get readerDirectionRtl => '左右翻頁（從右往左）';
+
+  @override
+  String get readerDirectionPerNovel => '僅對本作品生效';
+
+  @override
+  String get readerDirectionPerNovelHint => '其它作品仍使用全域設定';
+
+  @override
+  String get autoNextChapter => '連續翻章';
+
+  @override
+  String get autoNextChapterHint => '讀到章節末尾繼續翻頁時自動進入下一章';
+
+  @override
+  String get noPreviousChapter => '已經是第一章了';
+
+  @override
+  String get noNextChapter => '已經是最後一章了';
+
+  @override
+  String get readerMarginHorizontal => '左右留白';
+
+  @override
+  String get readerMarginVertical => '上下留白';
 
   @override
   String get addAnAccount => '新增帳號';
@@ -1062,7 +1445,7 @@ class AppLocalizationsZhHantHk extends AppLocalizationsZh {
 
 /// The translations for Chinese, as used in Taiwan, using the Han script (`zh_Hant_TW`).
 class AppLocalizationsZhHantTw extends AppLocalizationsZh {
-  AppLocalizationsZhHantTw() : super('zh_Hant_TW');
+  AppLocalizationsZhHantTw(): super('zh_Hant_TW');
 
   @override
   String get home => '首頁';
@@ -1092,8 +1475,7 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
   String get mobilePhoneLoginTip => '請在網頁中登入，登入成功後點擊右上角按鈕關閉目前頁面';
 
   @override
-  String get desktopLoginTip =>
-      '點擊下方按鈕會開啟本機安裝的 Chrome 或 Chromium，請手動輸入帳號密碼登入，本軟體偵測到登入成功後會自動關閉瀏覽器';
+  String get desktopLoginTip => '點擊下方按鈕會開啟本機安裝的 Chrome 或 Chromium，請手動輸入帳號密碼登入，本軟體偵測到登入成功後會自動關閉瀏覽器';
 
   @override
   String get chromePath => 'Chrome 或 Chromium 安裝位置:';
@@ -1322,6 +1704,42 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
 
   @override
   String get deleteAccount => '刪除帳號';
+
+  @override
+  String get readerDirection => '閱讀方向';
+
+  @override
+  String get readerDirectionVertical => '上下捲動';
+
+  @override
+  String get readerDirectionLtr => '左右翻頁（從左往右）';
+
+  @override
+  String get readerDirectionRtl => '左右翻頁（從右往左）';
+
+  @override
+  String get readerDirectionPerNovel => '僅對本作品生效';
+
+  @override
+  String get readerDirectionPerNovelHint => '其它作品仍使用全域設定';
+
+  @override
+  String get autoNextChapter => '連續翻章';
+
+  @override
+  String get autoNextChapterHint => '讀到章節末尾繼續翻頁時自動進入下一章';
+
+  @override
+  String get noPreviousChapter => '已經是第一章了';
+
+  @override
+  String get noNextChapter => '已經是最後一章了';
+
+  @override
+  String get readerMarginHorizontal => '左右留白';
+
+  @override
+  String get readerMarginVertical => '上下留白';
 
   @override
   String get addAnAccount => '新增帳號';

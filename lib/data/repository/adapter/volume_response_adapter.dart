@@ -1,5 +1,6 @@
 import 'package:masiro/data/network/response/volume_response.dart';
 import 'package:masiro/data/repository/model/volume.dart';
+import 'package:masiro/misc/html_entities.dart';
 
 List<Volume> volumeResponseToVolumeList(
   List<VolumeResponse> volumes,
@@ -10,7 +11,8 @@ List<Volume> volumeResponseToVolumeList(
       id: c.id,
       novelId: c.novelId,
       volumeId: c.parentId,
-      title: c.title,
+      // 站点 JSON 里标题带 HTML 实体（如 &#039;），统一解码
+      title: decodeHtmlEntities(c.title),
       limitLv: c.limitLv,
       cost: c.cost,
       createdTime: c.episodeCreateTime,
@@ -19,7 +21,11 @@ List<Volume> volumeResponseToVolumeList(
   );
   final volumeModels = volumes.map((v) {
     final chapterList = chapterModels.where((c) => c.volumeId == v.id).toList();
-    return Volume(id: v.id, title: v.title, chapters: chapterList);
+    return Volume(
+      id: v.id,
+      title: decodeHtmlEntities(v.title),
+      chapters: chapterList,
+    );
   }).toList();
   return volumeModels;
 }

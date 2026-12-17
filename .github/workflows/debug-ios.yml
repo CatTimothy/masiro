@@ -1,0 +1,12 @@
+name: Debug · iOS
+
+# 打 iOS 未签名调试包（Runner.app 的 Payload zip），不发布。
+on:
+  workflow_dispatch:
+
+jobs:
+  ios:
+    uses: ./.github/workflows/_build-desktop-debug.yml
+    with:
+      target: ios
+      artifact_name: masiro-debug-ios

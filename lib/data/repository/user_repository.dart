@@ -131,6 +131,28 @@ class UserRepository {
     getIt<ProfileRepository>().clearCache();
   }
 
+  /// 导入备份后调用：把数据库里「当前账号」的 cookie 重新灌进 dio，
+  /// 这样不用再走一次网页登录也能直接使用。
+  Future<bool> activateImportedAccount() async {
+    final currentCookie = await _userDao.getCurrentCookie();
+    if (currentCookie == null || currentCookie.cookieList.isEmpty) {
+      return false;
+    }
+    await resetCookieManager();
+    final cookieJar = await getCookieJar();
+    await cookieJar.saveFromResponse(
+      Uri.parse(MasiroUrl.baseUrl),
+      [
+        for (final pair in currentCookie.cookieList)
+          Cookie(pair.key, pair.value),
+      ],
+    );
+    // saveFromResponse 会写一条 userId=-1 的当前账号，这里把导入的 id 写回去
+    await _userDao.putCurrentCookie(currentCookie);
+    getIt<ProfileRepository>().clearCache();
+    return true;
+  }
+
   /// Sets the [cookies] as the current cookies to be used by `dio` requests.
   /// Also, requests and saves the current user information into the database.
   Future<void> saveCurrentCookieAndUser(List<Cookie> cookies) async {

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android 12+ 系统开屏：只显示品牌底色，图标由 Flutter 启动页绘制
+     （部分机型会把桌面图标直接画在开屏上，导致方块，所以这里不放图标） -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+    <solid android:color="@android:color/transparent" />
+</shape>

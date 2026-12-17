@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
+import 'package:masiro/misc/reader_paper.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 // Keys
@@ -67,6 +68,347 @@ class PreferencesRepository {
     }
   }
 
+  // ---- 阅读设置 ----
+  static const _readerDirectionKey = 'reader_direction';
+  static const _readerDirectionPerNovelPrefix = 'reader_direction_';
+  static const _autoNextChapterKey = 'auto_next_chapter';
+
+  /// 全局阅读方向。
+  String get readerDirection =>
+      _prefs.getString(_readerDirectionKey) ?? 'vertical';
+
+  Future<void> setReaderDirection(String value) async {
+    await _prefs.setString(_readerDirectionKey, value);
+  }
+
+  /// 某本书单独设置的阅读方向；未设置时返回 null。
+  String? readerDirectionForNovel(int novelId) =>
+      _prefs.getString('$_readerDirectionPerNovelPrefix$novelId');
+
+  /// 传 null 表示清除该书的单独设置（回到全局）。
+  Future<void> setReaderDirectionForNovel(int novelId, String? value) async {
+    final key = '$_readerDirectionPerNovelPrefix$novelId';
+    if (value == null) {
+      await _prefs.remove(key);
+    } else {
+      await _prefs.setString(key, value);
+    }
+  }
+
+  static const _readerMarginHKey = 'reader_margin_h';
+  static const _readerMarginVKey = 'reader_margin_v';
+
+  double get readerMarginH => _prefs.getDouble(_readerMarginHKey) ?? 20;
+
+  Future<void> setReaderMarginH(double value) async {
+    await _prefs.setDouble(_readerMarginHKey, value);
+  }
+
+  double get readerMarginV => _prefs.getDouble(_readerMarginVKey) ?? 12;
+
+  static const _volumeKeysKey = 'volume_keys_page_turn';
+
+  /// 音量键翻页：默认开启。
+  bool get volumeKeysPageTurn => _prefs.getBool(_volumeKeysKey) ?? true;
+
+  Future<void> setVolumeKeysPageTurn(bool value) async {
+    await _prefs.setBool(_volumeKeysKey, value);
+  }
+
+  static const _showOriginalBlankKey = 'reader_show_original_blank';
+
+  /// 显示原文空行：默认关闭（站点原文段落间普遍带一个空行）。
+  bool get showOriginalBlank =>
+      _prefs.getBool(_showOriginalBlankKey) ?? false;
+
+  Future<void> setShowOriginalBlank(bool value) async {
+    await _prefs.setBool(_showOriginalBlankKey, value);
+  }
+
+  static const _firstLineIndentKey = 'reader_first_line_indent';
+
+  /// 首行缩进：默认开启。
+  bool get firstLineIndent => _prefs.getBool(_firstLineIndentKey) ?? true;
+
+  Future<void> setFirstLineIndent(bool value) async {
+    await _prefs.setBool(_firstLineIndentKey, value);
+  }
+
+  static const _readerFontScaleMigratedKey = 'reader_font_scale_v1_migrated';
+
+  /// 阅读字号归一化只做一次；手机也会标记，避免备份回来时被误除。
+  bool get readerFontScaleMigrated =>
+      _prefs.getBool(_readerFontScaleMigratedKey) ?? false;
+
+  Future<void> setReaderFontScaleMigrated(bool value) async {
+    await _prefs.setBool(_readerFontScaleMigratedKey, value);
+  }
+
+  static const _pageTurnKey = 'reader_page_turn';
+
+  /// 左右翻页动画：默认无动画。
+  String get readerPageTurn => _prefs.getString(_pageTurnKey) ?? 'none';
+
+  Future<void> setReaderPageTurn(String value) async {
+    await _prefs.setString(_pageTurnKey, value);
+  }
+
+  // ---- 阅读页纸张（背景） ----
+  static const _readerPaperModeKey = 'reader_paper_mode';
+  static const _readerPaperColorKey = 'reader_paper_color';
+  static const _readerPaperBuiltinKey = 'reader_paper_builtin';
+  static const _readerPaperImageKey = 'reader_paper_image';
+  static const _readerPaperFitKey = 'reader_paper_fit';
+  static const _readerPaperDarkKey = 'reader_paper_dark';
+  static const _readerTextAutoColorKey = 'reader_text_auto_color';
+  static const _readerTextColorKey = 'reader_text_color';
+
+  String get readerPaperMode =>
+      _prefs.getString(_readerPaperModeKey) ?? 'theme';
+
+
+
+  Future<void> setUiFontFamily(String value) async {
+    await _prefs.setString('ui_font_family', value);
+    readerPaperRevision.value++;
+  }
+
+  String get uiFontFamily =>
+      _prefs.getString('ui_font_family') ?? 'system';
+
+  Future<void> setUiFontFilePath(String? value) async {
+    if (value == null) {
+      await _prefs.remove('ui_font_file');
+    } else {
+      await _prefs.setString('ui_font_file', value);
+    }
+    readerPaperRevision.value++;
+  }
+
+  String? get uiFontFilePath => _prefs.getString('ui_font_file');
+
+  Future<void> setReaderFontFamily(String value) async {
+    await _prefs.setString('reader_font_family', value);
+    readerPaperRevision.value++;
+  }
+
+  String get readerFontFamily =>
+      _prefs.getString('reader_font_family') ?? 'system';
+
+  Future<void> setReaderFontFilePath(String? value) async {
+    if (value == null) {
+      await _prefs.remove('reader_font_file');
+    } else {
+      await _prefs.setString('reader_font_file', value);
+    }
+    readerPaperRevision.value++;
+  }
+
+  String? get readerFontFilePath => _prefs.getString('reader_font_file');
+
+  Future<void> setReaderPaperMode(String value) async {
+    await _prefs.setString(_readerPaperModeKey, value);
+    readerPaperRevision.value++;
+  }
+
+  /// 纸张纯色（ARGB）。
+  int get readerPaperColor =>
+      _prefs.getInt(_readerPaperColorKey) ?? 0xFFF3DDB3;
+
+  Future<void> setReaderPaperColor(int value) async {
+    await _prefs.setInt(_readerPaperColorKey, value);
+    readerPaperRevision.value++;
+  }
+
+  String get readerPaperBuiltin =>
+      _prefs.getString(_readerPaperBuiltinKey) ?? 'vine_yellow';
+
+  Future<void> setReaderPaperBuiltin(String value) async {
+    await _prefs.setString(_readerPaperBuiltinKey, value);
+    readerPaperRevision.value++;
+  }
+
+  String? get readerPaperImage => _prefs.getString(_readerPaperImageKey);
+
+  Future<void> setReaderPaperImage(String? value) async {
+    if (value == null) {
+      await _prefs.remove(_readerPaperImageKey);
+    } else {
+      await _prefs.setString(_readerPaperImageKey, value);
+    }
+    readerPaperRevision.value++;
+  }
+
+  String get readerPaperFit => _prefs.getString(_readerPaperFitKey) ?? 'crop';
+
+  Future<void> setReaderPaperFit(String value) async {
+    await _prefs.setString(_readerPaperFitKey, value);
+    readerPaperRevision.value++;
+  }
+
+  bool get readerPaperDark => _prefs.getBool(_readerPaperDarkKey) ?? false;
+
+  Future<void> setReaderPaperDark(bool value) async {
+    await _prefs.setBool(_readerPaperDarkKey, value);
+    readerPaperRevision.value++;
+  }
+
+  bool get readerTextAutoColor =>
+      _prefs.getBool(_readerTextAutoColorKey) ?? true;
+
+  Future<void> setTextAutoColor(bool value) async {
+    await _prefs.setBool(_readerTextAutoColorKey, value);
+    readerPaperRevision.value++;
+  }
+
+  int get readerTextColor => _prefs.getInt(_readerTextColorKey) ?? 0xFF1F1F1F;
+
+  static const _paperLetterboxKey = 'reader_paper_letterbox';
+  static const _paperBlurKey = 'reader_paper_blur';
+  static const _paperGrayKey = 'reader_paper_grayscale';
+  static const _paperImageDarkKey = 'reader_paper_image_dark';
+  static const _paperImageColorKey = 'reader_paper_image_color';
+
+  int get readerPaperLetterbox =>
+      _prefs.getInt(_paperLetterboxKey) ?? 0xFFF3DDB3;
+
+  Future<void> setReaderPaperLetterbox(int value) async {
+    await _prefs.setInt(_paperLetterboxKey, value);
+    readerPaperRevision.value++;
+  }
+
+  double get readerPaperBlur => _prefs.getDouble(_paperBlurKey) ?? 0;
+
+  Future<void> setReaderPaperBlur(double value) async {
+    await _prefs.setDouble(_paperBlurKey, value);
+    readerPaperRevision.value++;
+  }
+
+  double get readerPaperGrayscale => _prefs.getDouble(_paperGrayKey) ?? 0;
+
+  Future<void> setReaderPaperGrayscale(double value) async {
+    await _prefs.setDouble(_paperGrayKey, value);
+    readerPaperRevision.value++;
+  }
+
+  bool get readerPaperImageDark =>
+      _prefs.getBool(_paperImageDarkKey) ?? false;
+
+  Future<void> setReaderPaperImageDark(bool value) async {
+    await _prefs.setBool(_paperImageDarkKey, value);
+    readerPaperRevision.value++;
+  }
+
+  int get readerPaperImageColor =>
+      _prefs.getInt(_paperImageColorKey) ?? 0xFF17171B;
+
+  Future<void> setReaderPaperImageColor(int value) async {
+    await _prefs.setInt(_paperImageColorKey, value);
+    readerPaperRevision.value++;
+  }
+
+  Future<void> setTextColor(int value) async {
+    await _prefs.setInt(_readerTextColorKey, value);
+    readerPaperRevision.value++;
+  }
+
+  static const _likedChapterPrefix = 'reader_liked_';
+
+  /// 某章是否已点赞（站点页面不反映点赞状态，只能本地记）。
+  bool isChapterLiked(int chapterId) =>
+      _prefs.getBool('$_likedChapterPrefix$chapterId') ?? false;
+
+  Future<void> setChapterLiked(int chapterId, bool liked) async {
+    await _prefs.setBool('$_likedChapterPrefix$chapterId', liked);
+  }
+
+  static const _zhVariantKey = 'zh_variant';
+
+  /// 简繁转换：none / simplified / traditional（默认不转换）。
+  String get zhVariant => _prefs.getString(_zhVariantKey) ?? 'none';
+
+  Future<void> setZhVariant(String value) async {
+    await _prefs.setString(_zhVariantKey, value);
+  }
+
+  static const _briefLinkInAppKey = 'novel_brief_link_in_app';
+
+  /// 简介里的链接是否用应用内 WebView 打开（默认用系统浏览器）。
+  bool get briefLinkInApp => _prefs.getBool(_briefLinkInAppKey) ?? false;
+
+  Future<void> setBriefLinkInApp(bool value) async {
+    await _prefs.setBool(_briefLinkInAppKey, value);
+  }
+
+  static const _hideR17Key = 'hide_r17';
+
+  /// 屏蔽 R17 作品：默认开启。
+  bool get hideR17 => _prefs.getBool(_hideR17Key) ?? true;
+
+  Future<void> setHideR17(bool value) async {
+    await _prefs.setBool(_hideR17Key, value);
+  }
+
+  static const _showChapterActionsKey = 'reader_chapter_actions';
+  static const _allowTextSelectionKey = 'reader_text_selection';
+  static const _chapterActionsXKey = 'reader_chapter_actions_x';
+  static const _chapterActionsYKey = 'reader_chapter_actions_y';
+
+  /// 阅读页悬浮按钮（点赞/分享/打赏），默认开启。
+  bool get showChapterActions =>
+      _prefs.getBool(_showChapterActionsKey) ?? true;
+
+  Future<void> setShowChapterActions(bool value) async {
+    await _prefs.setBool(_showChapterActionsKey, value);
+  }
+
+  /// 长按文字复制，默认关闭。
+  bool get allowTextSelection =>
+      _prefs.getBool(_allowTextSelectionKey) ?? true;
+
+  Future<void> setAllowTextSelection(bool value) async {
+    await _prefs.setBool(_allowTextSelectionKey, value);
+  }
+
+  /// 位置记录的版本：3 起才是「距右下角像素」（旧版归一化坐标旋转会跑位）。
+  static const _chapterActionsVersionKey = 'reader_chapter_actions_pos_v';
+  static const _chapterActionsVersion = 3;
+
+  /// 悬浮按钮位置：按钮右下角到屏幕右下角的像素距离。
+  /// null 表示没拖过，用默认位置。
+  ({double right, double bottom})? get chapterActionsPosition {
+    final version = _prefs.getInt(_chapterActionsVersionKey) ?? 0;
+    if (version < _chapterActionsVersion) {
+      return null;
+    }
+    final x = _prefs.getDouble(_chapterActionsXKey);
+    final y = _prefs.getDouble(_chapterActionsYKey);
+    if (x == null || y == null) {
+      return null;
+    }
+    return (right: x, bottom: y);
+  }
+
+  Future<void> setChapterActionsPosition({
+    required double right,
+    required double bottom,
+  }) async {
+    await _prefs.setDouble(_chapterActionsXKey, right);
+    await _prefs.setDouble(_chapterActionsYKey, bottom);
+    await _prefs.setInt(_chapterActionsVersionKey, _chapterActionsVersion);
+  }
+
+  Future<void> setReaderMarginV(double value) async {
+    await _prefs.setDouble(_readerMarginVKey, value);
+  }
+
+  /// 连续翻章：读到章节末尾/开头继续翻时自动进下一章/上一章。
+  bool get autoNextChapter => _prefs.getBool(_autoNextChapterKey) ?? true;
+
+  Future<void> setAutoNextChapter(bool value) async {
+    await _prefs.setBool(_autoNextChapterKey, value);
+  }
+
   String get language => _prefs.getString(_languageKey) ?? 'system';
 
   Future<void> setLanguage(String value) async {
@@ -77,8 +419,42 @@ class PreferencesRepository {
   static const _searchHistoryLimit = 20;
 
   /// 搜索历史（最近在前）。
-  List<String> get searchHistory =>
-      _prefs.getStringList(_searchHistoryKey) ?? const [];
+  ///
+  /// 兼容两种历史数据：正常的 `List<String>`，以及早期/导入备份时存成
+  /// JSON 字符串的形态（直接 getStringList 会抛类型错误，搜索页白屏）。
+  List<String> get searchHistory => _readStringList(_searchHistoryKey);
+
+  List<String> _readStringList(String key) {
+    try {
+      return _prefs.getStringList(key) ?? const [];
+    } catch (_) {
+      final raw = _prefs.getString(key);
+      if (raw == null || raw.isEmpty) {
+        return const [];
+      }
+      try {
+        final decoded = jsonDecode(raw);
+        if (decoded is List) {
+          return [for (final item in decoded) '$item'];
+        }
+      } catch (_) {
+        // 不是合法 JSON（例如备份里是 List.toString() 的 "[a, b]"）：
+        // 去掉方括号后按逗号拆开。
+        if (raw.startsWith('[') && raw.endsWith(']')) {
+          final inner = raw.substring(1, raw.length - 1).trim();
+          if (inner.isEmpty) {
+            return const [];
+          }
+          return [
+            for (final item in inner.split(','))
+              if (item.trim().isNotEmpty)
+                item.trim().replaceAll('"', '').replaceAll("'", ''),
+          ];
+        }
+      }
+      return [for (final item in raw.split('||')) if (item.isNotEmpty) item];
+    }
+  }
 
   /// 记录一次搜索：去重后插入最前，最多保留 20 条。
   Future<void> addSearchHistory(String keyword) async {
@@ -188,6 +564,54 @@ class PreferencesRepository {
 
   Future<void> clearReadingHistory() async {
     await _prefs.remove(_historyKey);
+  }
+
+  /// 删除单条阅读历史。
+  Future<void> removeReadingHistory(int novelId) async {
+    final list = readingHistory
+        .where((item) => item['novelId'] != novelId)
+        .toList();
+    if (list.isEmpty) {
+      await _prefs.remove(_historyKey);
+      return;
+    }
+    await _prefs.setString(_historyKey, jsonEncode(list));
+  }
+
+  // ---- 每部作品的本地「上次读到」 ----
+  //
+  // 站点在打开 novelReading 页面时会更新服务端进度；离线下载会批量打开
+  // 章节页面，从而把服务端进度改成下载章节。这里在本机记住用户真正读到的章节：
+  // 下载只会在本机还没有记录时固定当前进度，不会把下载章节写进来；
+  // 只有阅读页实际加载章节时才更新为新的章节。
+  static const _lastReadChapterPrefix = 'last_read_chapter_';
+
+  String _lastReadChapterKey(int userId, int novelId) =>
+      '$_lastReadChapterPrefix${userId}_$novelId';
+
+  /// 没有本机记录时返回 null，由调用方回退到服务端的 last_read_cid。
+  int? lastReadChapterForNovel(int userId, int novelId) =>
+      _prefs.getInt(_lastReadChapterKey(userId, novelId));
+
+  Future<void> setLastReadChapter(
+    int userId,
+    int novelId,
+    int chapterId,
+  ) async {
+    await _prefs.setInt(_lastReadChapterKey(userId, novelId), chapterId);
+  }
+
+  /// 下载前固定原有进度：只在还没有本机记录时写入，避免覆盖真实阅读进度。
+  Future<void> setLastReadChapterIfAbsent(
+    int userId,
+    int novelId,
+    int chapterId,
+  ) async {
+    final key = _lastReadChapterKey(userId, novelId);
+    if (_prefs.containsKey(key)) {
+      return;
+    }
+    await _prefs.setInt(key, chapterId);
   }
 
   /// 上次自动签到的日期（yyyy-MM-dd），用于每天只跑一次。

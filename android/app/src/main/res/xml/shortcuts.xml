@@ -8,8 +8,6 @@
         android:shortcutLongLabel="@string/shortcut_history_long">
         <intent
             android:action="android.intent.action.VIEW"
-            android:targetPackage="com.qingnovel.masiro"
-            android:targetClass="com.qingnovel.masiro.MainActivity"
             android:data="masiro://history" />
     </shortcut>
 
@@ -21,8 +19,6 @@
         android:shortcutLongLabel="@string/shortcut_favorites_long">
         <intent
             android:action="android.intent.action.VIEW"
-            android:targetPackage="com.qingnovel.masiro"
-            android:targetClass="com.qingnovel.masiro.MainActivity"
             android:data="masiro://favorites" />
     </shortcut>
 
@@ -34,8 +30,6 @@
         android:shortcutLongLabel="@string/shortcut_signin_long">
         <intent
             android:action="android.intent.action.VIEW"
-            android:targetPackage="com.qingnovel.masiro"
-            android:targetClass="com.qingnovel.masiro.MainActivity"
             android:data="masiro://signin" />
     </shortcut>
 </shortcuts>

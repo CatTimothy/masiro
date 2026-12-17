@@ -46,6 +46,18 @@ class NovelDetailHeaderResponse {
   String csrfToken;
   String coverImg;
 
+  /// 标签、热度、字数、更新、原作信息（详情页补全用）。
+  List<String> tags;
+  int? comments;
+  int? likes;
+  int? collections;
+  int? views;
+  int? words;
+  int? chapterCount;
+  String? updateTitle;
+  String? updateTime;
+  String? originalInfo;
+
   NovelDetailHeaderResponse({
     required this.title,
     required this.author,
@@ -56,6 +68,16 @@ class NovelDetailHeaderResponse {
     required this.isFavorite,
     required this.csrfToken,
     required this.coverImg,
+    this.tags = const [],
+    this.comments,
+    this.likes,
+    this.collections,
+    this.views,
+    this.words,
+    this.chapterCount,
+    this.updateTitle,
+    this.updateTime,
+    this.originalInfo,
   });
 
   factory NovelDetailHeaderResponse.fromDocument(Document document) {
@@ -76,6 +98,29 @@ class NovelDetailHeaderResponse {
     final csrfToken = querySelector('input.csrf')?.attributes['value'] ?? '';
     final coverImg =
         querySelector('.img-thumbnail')?.attributes['data-src'] ?? '';
+    final tags = querySelectorAll('.tags .label')
+        .map((e) => e.text.trim())
+        .where((e) => e.isNotEmpty)
+        .toList();
+    final hotText = querySelector('.n-hot')?.text ?? '';
+    int? matchNumber(String keyword) {
+      final match = RegExp('$keyword\\s*(\\d+)').firstMatch(hotText);
+      return match == null ? null : int.tryParse(match.group(1)!);
+    }
+    final comments = matchNumber('评论');
+    final likes = matchNumber('点赞');
+    final collections = matchNumber('收藏');
+    final views = matchNumber('阅读');
+    final chaptersText = querySelector('.n-chapters')?.text ?? '';
+    final wordsMatch = RegExp(r'(\d+)\s*字').firstMatch(chaptersText);
+    final chapterCountMatch = RegExp(r'共\s*(\d+)\s*话').firstMatch(
+      chaptersText,
+    );
+    final updateNode = querySelector('.n-update');
+    final updateTitle = updateNode?.querySelector('.nw-a')?.text.trim();
+    final updateTime =
+        updateNode?.querySelector('.s-font')?.text.trim();
+    final originalInfo = querySelector('.n-ori')?.text.trim();
     return NovelDetailHeaderResponse(
       title: title,
       author: author,
@@ -86,6 +131,18 @@ class NovelDetailHeaderResponse {
       isFavorite: isFavorite,
       csrfToken: csrfToken,
       coverImg: coverImg,
+      tags: tags,
+      comments: comments,
+      likes: likes,
+      collections: collections,
+      views: views,
+      words: wordsMatch == null ? null : int.tryParse(wordsMatch.group(1)!),
+      chapterCount: chapterCountMatch == null
+          ? null
+          : int.tryParse(chapterCountMatch.group(1)!),
+      updateTitle: updateTitle,
+      updateTime: updateTime,
+      originalInfo: originalInfo,
     );
   }
 }

@@ -62,8 +62,7 @@ import 'app_localizations_zh.dart';
 /// be consistent with the languages listed in the AppLocalizations.supportedLocales
 /// property.
 abstract class AppLocalizations {
-  AppLocalizations(String locale)
-      : localeName = intl.Intl.canonicalizedLocale(locale.toString());
+  AppLocalizations(String locale) : localeName = intl.Intl.canonicalizedLocale(locale.toString());
 
   final String localeName;
 
@@ -71,8 +70,7 @@ abstract class AppLocalizations {
     return Localizations.of<AppLocalizations>(context, AppLocalizations);
   }
 
-  static const LocalizationsDelegate<AppLocalizations> delegate =
-      _AppLocalizationsDelegate();
+  static const LocalizationsDelegate<AppLocalizations> delegate = _AppLocalizationsDelegate();
 
   /// A list of this localizations delegate along with the default localizations
   /// delegates.
@@ -84,8 +82,7 @@ abstract class AppLocalizations {
   /// Additional delegates can be added by appending to this list in
   /// MaterialApp. This list does not have to be used at all if a custom list
   /// of delegates is preferred or required.
-  static const List<LocalizationsDelegate<dynamic>> localizationsDelegates =
-      <LocalizationsDelegate<dynamic>>[
+  static const List<LocalizationsDelegate<dynamic>> localizationsDelegates = <LocalizationsDelegate<dynamic>>[
     delegate,
     GlobalMaterialLocalizations.delegate,
     GlobalCupertinoLocalizations.delegate,
@@ -96,10 +93,8 @@ abstract class AppLocalizations {
   static const List<Locale> supportedLocales = <Locale>[
     Locale('en'),
     Locale('zh'),
-    Locale.fromSubtags(
-        languageCode: 'zh', countryCode: 'HK', scriptCode: 'Hant'),
-    Locale.fromSubtags(
-        languageCode: 'zh', countryCode: 'TW', scriptCode: 'Hant')
+    Locale.fromSubtags(languageCode: 'zh', countryCode: 'HK', scriptCode: 'Hant'),
+    Locale.fromSubtags(languageCode: 'zh', countryCode: 'TW', scriptCode: 'Hant')
   ];
 
   /// No description provided for @home.
@@ -606,6 +601,243 @@ abstract class AppLocalizations {
   /// **'删除账号'**
   String get deleteAccount;
 
+  /// No description provided for @readerPaper.
+  String get readerPaper;
+
+  /// No description provided for @readerPaperTheme.
+  String get readerPaperTheme;
+
+  /// No description provided for @readerPaperColor.
+  String get readerPaperColor;
+
+  /// No description provided for @readerPaperBuiltin.
+  String get readerPaperBuiltin;
+
+  /// No description provided for @readerPaperImage.
+  String get readerPaperImage;
+
+  /// No description provided for @readerPaperPickImage.
+  String get readerPaperPickImage;
+
+  /// No description provided for @readerPaperFitCrop.
+  String get readerPaperFitCrop;
+
+  /// No description provided for @readerPaperFitContain.
+  String get readerPaperFitContain;
+
+  /// No description provided for @readerPaperFitStretch.
+  String get readerPaperFitStretch;
+
+  /// No description provided for @readerPaperLetterbox.
+  String get readerPaperLetterbox;
+
+  /// No description provided for @readerPaperBlur.
+  String get readerPaperBlur;
+
+  /// No description provided for @readerPaperGrayscale.
+  String get readerPaperGrayscale;
+
+  /// No description provided for @readerPaperDark.
+  String get readerPaperDark;
+
+  /// No description provided for @readerPaperVineYellow.
+  String get readerPaperVineYellow;
+
+  /// No description provided for @readerTextColorAuto.
+  String get readerTextColorAuto;
+
+  /// No description provided for @readerDirection.
+  ///
+  /// In zh, this message translates to:
+  /// **'阅读方向'**
+  String get readerDirection;
+
+  /// No description provided for @readerDirectionVertical.
+  ///
+  /// In zh, this message translates to:
+  /// **'上下滚动'**
+  String get readerDirectionVertical;
+
+  /// No description provided for @readerDirectionLtr.
+  ///
+  /// In zh, this message translates to:
+  /// **'左右翻页（从左往右）'**
+  String get readerDirectionLtr;
+
+  /// No description provided for @readerDirectionRtl.
+  ///
+  /// In zh, this message translates to:
+  /// **'左右翻页（从右往左）'**
+  String get readerDirectionRtl;
+
+  /// No description provided for @readerDirectionPerNovel.
+  ///
+  /// In zh, this message translates to:
+  /// **'仅对本作品生效'**
+  String get readerDirectionPerNovel;
+
+  /// No description provided for @readerDirectionPerNovelHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'其它作品仍使用全局设置'**
+  String get readerDirectionPerNovelHint;
+
+  /// No description provided for @autoNextChapter.
+  ///
+  /// In zh, this message translates to:
+  /// **'连续翻章'**
+  String get autoNextChapter;
+
+  /// No description provided for @autoNextChapterHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'读到章节末尾继续翻页时自动进入下一章'**
+  String get autoNextChapterHint;
+
+  /// No description provided for @noPreviousChapter.
+  ///
+  /// In zh, this message translates to:
+  /// **'已经是第一章了'**
+  String get noPreviousChapter;
+
+  /// No description provided for @noNextChapter.
+  ///
+  /// In zh, this message translates to:
+  /// **'已经是最后一章了'**
+  String get noNextChapter;
+
+  /// No description provided for @readerMarginHorizontal.
+  ///
+  /// In zh, this message translates to:
+  /// **'左右留白'**
+  String get readerMarginHorizontal;
+
+  /// No description provided for @volumeKeysPageTurn.
+  ///
+  /// In zh, this message translates to:
+  /// **'音量键翻页'**
+  String get volumeKeysPageTurn;
+
+  /// No description provided for @volumeKeysPageTurnHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'阅读时按音量键翻上一页/下一页'**
+  String get volumeKeysPageTurnHint;
+
+  /// No description provided for @readerShowOriginalBlank.
+  ///
+  /// In zh, this message translates to:
+  /// **'显示原文空白'**
+  String get readerShowOriginalBlank;
+
+  /// No description provided for @readerShowOriginalBlankHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'按原文显示段落之间的空行（默认隐藏）'**
+  String get readerShowOriginalBlankHint;
+
+  /// No description provided for @readerFirstLineIndent.
+  ///
+  /// In zh, this message translates to:
+  /// **'首行缩进'**
+  String get readerFirstLineIndent;
+
+  /// No description provided for @readerFirstLineIndentHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'段落首行缩进两字；原文已有空格的段落保持原样'**
+  String get readerFirstLineIndentHint;
+
+  /// No description provided for @readerShowChapterActions.
+  ///
+  /// In zh, this message translates to:
+  /// **'阅读页悬浮按钮'**
+  String get readerSettings;
+
+  /// No description provided for @settingsHideR17.
+  ///
+  /// In zh, this message translates to:
+  /// **'屏蔽 R17 作品'**
+  String get zhVariant;
+
+  /// No description provided for @zhVariantHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'只转换可阅读的内容（标题、正文、简介等），不影响界面文字'**
+  String get zhVariantHint;
+
+  /// No description provided for @zhVariantNone.
+  ///
+  /// In zh, this message translates to:
+  /// **'不转换'**
+  String get zhVariantNone;
+
+  /// No description provided for @zhVariantSimplified.
+  ///
+  /// In zh, this message translates to:
+  /// **'一律转换成简体'**
+  String get zhVariantSimplified;
+
+  /// No description provided for @zhVariantTraditional.
+  ///
+  /// In zh, this message translates to:
+  /// **'一律转换成繁体'**
+  String get zhVariantTraditional;
+
+  /// No description provided for @novelBriefLinkInApp.
+  ///
+  /// In zh, this message translates to:
+  /// **'链接用应用内打开'**
+  String get novelBriefLinkInApp;
+
+  /// No description provided for @novelBriefLinkInAppHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'关闭时用系统浏览器打开简介里的链接'**
+  String get novelBriefLinkInAppHint;
+
+  /// No description provided for @settingsHideR17.
+  ///
+  /// In zh, this message translates to:
+  /// **'屏蔽 R17 作品'**
+  String get settingsHideR17;
+
+  /// No description provided for @settingsHideR17Hint.
+  ///
+  /// In zh, this message translates to:
+  /// **'列表里不显示带 R17 标签的作品'**
+  String get settingsHideR17Hint;
+
+  /// No description provided for @readerShowChapterActions.
+  ///
+  /// In zh, this message translates to:
+  /// **'阅读页悬浮按钮'**
+  String get readerShowChapterActions;
+
+  /// No description provided for @readerShowChapterActionsHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'显示可拖动的点赞 / 分享 / 打赏按钮'**
+  String get readerShowChapterActionsHint;
+
+  /// No description provided for @readerAllowTextSelection.
+  ///
+  /// In zh, this message translates to:
+  /// **'长按复制文字'**
+  String get readerAllowTextSelection;
+
+  /// No description provided for @readerAllowTextSelectionHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'长按正文可选择并复制'**
+  String get readerAllowTextSelectionHint;
+
+  /// No description provided for @readerMarginVertical.
+  ///
+  /// In zh, this message translates to:
+  /// **'上下留白'**
+  String get readerMarginVertical;
+
   /// No description provided for @addAnAccount.
   ///
   /// In zh, this message translates to:
@@ -1109,10 +1341,311 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'关闭时每次打开 App 都从「翻译」开始'**
   String get restoreHomeTabOnLaunchHint;
+
+  /// No description provided for @reward.
+  ///
+  /// In zh, this message translates to:
+  /// **'打赏'**
+  String get authExpiredTitle;
+  String get authExpiredHint;
+  String get authExpiredRelogin;
+
+  String get cacheClean;
+  String get readerPageTurn;
+  String get readerPageTurnNone;
+  String get readerPageTurnCover;
+  String get readerPageTurnCoverFade;
+  String get readerPageTurnCurl;
+
+  /// No description provided for @readerPageTurnPeel.
+  ///
+  /// In zh, this message translates to:
+  /// **'仿真'**
+  String get readerPageTurnPeel;
+  String get readerPageTurnTranslate;
+  String get cacheCleared;
+  String get clear;
+
+  String get backupTitle;
+
+  /// No description provided for @backupExport.
+  String get backupExport;
+
+  /// No description provided for @backupExportHint.
+  String get backupExportHint;
+
+  /// No description provided for @backupImport.
+  String get backupImport;
+
+  /// No description provided for @backupImportHint.
+  String get backupImportHint;
+
+  /// No description provided for @backupShareAccount.
+  String get backupShareAccount;
+
+  /// No description provided for @backupShareAccountHint.
+  String get backupShareAccountHint;
+
+  /// No description provided for @backupPassword.
+  String get backupPassword;
+
+  /// No description provided for @backupPasswordHint.
+  String get backupPasswordHint;
+
+  /// No description provided for @backupContentHint.
+  String get backupContentHint;
+
+  /// No description provided for @backupActivated.
+  String get backupActivated;
+
+  /// No description provided for @backupImported.
+  String backupImported(int count);
+
+  /// No description provided for @backupNoAccount.
+  String get backupNoAccount;
+
+  /// No description provided for @backupFailed.
+  String get backupFailed;
+
+  /// No description provided for @backupSaveFile.
+  String get backupSaveFile;
+
+  /// No description provided for @backupPickFile.
+  String get backupPickFile;
+
+  /// No description provided for @backupSaved.
+  String get backupSaved;
+
+  /// No description provided for @backupNotice.
+  String get backupNotice;
+
+  /// No description provided for @probeCommentEditor.
+  String get probeCommentEditor;
+
+  /// No description provided for @comment.
+  ///
+  /// In zh, this message translates to:
+  /// **'评论'**
+  String get comment;
+
+  /// No description provided for @commentBold.
+  ///
+  /// In zh, this message translates to:
+  /// **'加粗'**
+  String get commentBold;
+
+  /// No description provided for @commentStrike.
+  ///
+  /// In zh, this message translates to:
+  /// **'删除线'**
+  String get commentStrike;
+
+  /// No description provided for @commentQuote.
+  ///
+  /// In zh, this message translates to:
+  /// **'引用'**
+  String get commentQuote;
+
+  /// No description provided for @commentLink.
+  ///
+  /// In zh, this message translates to:
+  /// **'链接'**
+  String get commentLink;
+
+  /// No description provided for @commentLinkText.
+  ///
+  /// In zh, this message translates to:
+  /// **'链接文字'**
+  String get commentLinkText;
+
+  /// No description provided for @commentLinkInsert.
+  ///
+  /// In zh, this message translates to:
+  /// **'插入'**
+  String get commentLinkInsert;
+
+  /// No description provided for @commentEmoji.
+  ///
+  /// In zh, this message translates to:
+  /// **'表情'**
+  String get commentEmoji;
+
+  /// No description provided for @commentMention.
+  ///
+  /// In zh, this message translates to:
+  /// **'@用户'**
+  String get commentMention;
+
+  /// No description provided for @commentPreview.
+  ///
+  /// In zh, this message translates to:
+  /// **'预览'**
+  String get commentPreview;
+
+  /// No description provided for @commentImage.
+  ///
+  /// In zh, this message translates to:
+  /// **'网络图片'**
+  String get commentImage;
+
+  /// No description provided for @commentImageHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'图片链接'**
+  String get commentImageHint;
+
+  /// No description provided for @commentImageByUrl.
+  ///
+  /// In zh, this message translates to:
+  /// **'网络图片（填链接）'**
+  String get commentImageByUrl;
+
+  /// No description provided for @commentImageUpload.
+  ///
+  /// In zh, this message translates to:
+  /// **'上传图片'**
+  String get commentImageUpload;
+
+  /// No description provided for @commentImageUploadHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'每张图手续费 5G'**
+  String get commentImageUploadHint;
+
+  /// No description provided for @commentImageUploadFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'图片上传失败'**
+  String get commentImageUploadFailed;
+
+  /// No description provided for @commentMentionHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'搜索用户名'**
+  String get commentMentionHint;
+
+  /// No description provided for @commentMentionEmpty.
+  ///
+  /// In zh, this message translates to:
+  /// **'没有找到用户'**
+  String get commentMentionEmpty;
+
+  /// No description provided for @commentDelete.
+  ///
+  /// In zh, this message translates to:
+  /// **'删除评论'**
+  String get commentDelete;
+
+  /// No description provided for @commentDeleted.
+  ///
+  /// In zh, this message translates to:
+  /// **'已删除'**
+  String get commentDeleted;
+
+  /// No description provided for @commentDeleteFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'删除失败，请稍后重试'**
+  String get commentDeleteFailed;
+
+  /// No description provided for @commentReport.
+  ///
+  /// In zh, this message translates to:
+  /// **'举报'**
+  String get commentReport;
+
+  /// No description provided for @commentReportReason.
+  ///
+  /// In zh, this message translates to:
+  /// **'举报理由'**
+  String get commentReportReason;
+
+  /// No description provided for @commentReportEmpty.
+  ///
+  /// In zh, this message translates to:
+  /// **'举报理由不能为空'**
+  String get commentReportEmpty;
+
+  /// No description provided for @commentReported.
+  ///
+  /// In zh, this message translates to:
+  /// **'举报成功'**
+  String get commentReported;
+
+  /// No description provided for @commentReportFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'举报失败，请稍后重试'**
+  String get commentReportFailed;
+
+  /// No description provided for @send.
+  ///
+  /// In zh, this message translates to:
+  /// **'发送'**
+  String get send;
+
+  /// No description provided for @commentInputHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'说点什么…'**
+  String get commentInputHint;
+
+  /// No description provided for @commentEmpty.
+  ///
+  /// In zh, this message translates to:
+  /// **'评论内容不能为空'**
+  String get commentEmpty;
+
+  /// No description provided for @commentFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'评论失败，请稍后重试'**
+  String get commentFailed;
+
+  /// No description provided for @commentPosted.
+  ///
+  /// In zh, this message translates to:
+  /// **'评论成功'**
+  String get commentPosted;
+
+  /// No description provided for @reward.
+  ///
+  /// In zh, this message translates to:
+  /// **'打赏'**
+  String get reward;
+
+  /// No description provided for @rewardTaxTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'税率：'**
+  String get rewardTaxTitle;
+
+  /// No description provided for @rewardTaxPrincipal.
+  ///
+  /// In zh, this message translates to:
+  /// **'本金 (G)'**
+  String get rewardTaxPrincipal;
+
+  /// No description provided for @rewardTaxAmount.
+  ///
+  /// In zh, this message translates to:
+  /// **'税金 (G)'**
+  String get rewardTaxAmount;
+
+  /// No description provided for @rewardAmountHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'金额'**
+  String get rewardAmountHint;
+
+  /// No description provided for @rewardFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'打赏失败，请检查登录状态或网络'**
+  String get rewardFailed;
 }
 
-class _AppLocalizationsDelegate
-    extends LocalizationsDelegate<AppLocalizations> {
+class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {
   const _AppLocalizationsDelegate();
 
   @override
@@ -1121,33 +1654,30 @@ class _AppLocalizationsDelegate
   }
 
   @override
-  bool isSupported(Locale locale) =>
-      <String>['en', 'zh'].contains(locale.languageCode);
+  bool isSupported(Locale locale) => <String>['en', 'zh'].contains(locale.languageCode);
 
   @override
   bool shouldReload(_AppLocalizationsDelegate old) => false;
 }
 
 AppLocalizations lookupAppLocalizations(Locale locale) {
-  // Lookup logic when language+script+country codes are specified.
+    // Lookup logic when language+script+country codes are specified.
   switch (locale.toString()) {
-    case 'zh_Hant_HK':
-      return AppLocalizationsZhHantHk();
-    case 'zh_Hant_TW':
-      return AppLocalizationsZhHantTw();
+    case 'zh_Hant_HK': return AppLocalizationsZhHantHk();
+        case 'zh_Hant_TW': return AppLocalizationsZhHantTw();
   }
+
 
   // Lookup logic when only language code is specified.
   switch (locale.languageCode) {
-    case 'en':
-      return AppLocalizationsEn();
-    case 'zh':
-      return AppLocalizationsZh();
+    case 'en': return AppLocalizationsEn();
+    case 'zh': return AppLocalizationsZh();
   }
 
   throw FlutterError(
-      'AppLocalizations.delegate failed to load unsupported locale "$locale". This is likely '
-      'an issue with the localizations generation tool. Please file an issue '
-      'on GitHub with a reproducible sample app and the gen-l10n configuration '
-      'that was used.');
+    'AppLocalizations.delegate failed to load unsupported locale "$locale". This is likely '
+    'an issue with the localizations generation tool. Please file an issue '
+    'on GitHub with a reproducible sample app and the gen-l10n configuration '
+    'that was used.'
+  );
 }

@@ -8,12 +8,14 @@ import 'package:go_router/go_router.dart';
 import 'package:masiro/data/network/failure_mapper.dart';
 import 'package:masiro/data/repository/masiro_repository.dart';
 import 'package:masiro/di/get_it.dart';
+import 'package:masiro/misc/comment_probe.dart';
 import 'package:masiro/misc/context.dart';
 import 'package:masiro/misc/debug_tools.dart';
 import 'package:masiro/misc/desktop_save.dart';
 import 'package:masiro/misc/failure_message.dart';
 import 'package:masiro/misc/log.dart';
 import 'package:masiro/misc/platform.dart';
+import 'package:masiro/misc/router.dart';
 import 'package:masiro/misc/toast.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
@@ -220,6 +222,8 @@ class _LogsScreenState extends State<LogsScreen>
             _dump('probe');
           } else if (value == 'dumpCollectForm') {
             _dump('collectForm');
+          } else if (value == 'probeCommentEditor') {
+            _probeCommentEditor();
           }
         },
         itemBuilder: (context) => [
@@ -247,6 +251,10 @@ class _LogsScreenState extends State<LogsScreen>
             PopupMenuItem(
               value: 'dumpCollectForm',
               child: Text(localizations.dumpCollectForm),
+            ),
+            PopupMenuItem(
+              value: 'probeCommentEditor',
+              child: Text(localizations.probeCommentEditor),
             ),
           ],
         ],
@@ -356,12 +364,17 @@ class _LogsScreenState extends State<LogsScreen>
     if (text.isEmpty) {
       return;
     }
-    // 鸿蒙走 EntryAbility 的系统分享面板；失败再退回保存。
+    // 鸿蒙走 EntryAbility 的系统分享面板。
+    // 日志动辄几百 KB，超过 systemShare.SharedData 的 IPC 约 200KB 上限，
+    // 不能把整段文本塞进 shareText；改成把日志写到缓存文件后分享文件 URI。
     if (isOhos) {
       try {
+        final dir = await getTemporaryDirectory();
+        final file = File(p.join(dir.path, 'masiro-log-share.log'));
+        await file.writeAsString(text);
         final shared = await _filesChannel.invokeMethod<bool>(
-          'shareText',
-          {'text': text},
+          'shareFile',
+          {'path': file.path},
         );
         if (shared ?? false) {
           return;
@@ -373,6 +386,17 @@ class _LogsScreenState extends State<LogsScreen>
       return;
     }
     try {
+      // 安卓的 Intent 有 ~1MB 事务上限，日志一大就分享失败（表现为“点了没反应”）。
+      // 超过 80KB 改成分享文件。
+      if (text.length > 80000) {
+        final dir = await getTemporaryDirectory();
+        final file = File(p.join(dir.path, 'masiro-log-share.log'));
+        await file.writeAsString(text);
+        await SharePlus.instance.share(
+          ShareParams(files: [XFile(file.path, mimeType: 'text/plain')]),
+        );
+        return;
+      }
       await SharePlus.instance.share(ShareParams(text: text));
     } catch (_) {
       // 桌面等没有分享面板的平台退回剪贴板，保证功能可用。
@@ -418,8 +442,9 @@ class _LogsScreenState extends State<LogsScreen>
       }
     }
 
-    // Android：SAF 选择器；鸿蒙：原生 EntryAbility 里的 DocumentViewPicker。
-    if (Platform.isAndroid || isOhos) {
+    // Android：SAF 选择器；鸿蒙：原生 EntryAbility 里的 DocumentViewPicker；
+    // iOS：AppDelegate 里的 UIDocumentPickerViewController 导出到「文件」。
+    if (Platform.isAndroid || isOhos || Platform.isIOS) {
       try {
         final savedPath = await _filesChannel.invokeMethod<String>(
           'saveWithPicker',
@@ -485,6 +510,19 @@ class _LogsScreenState extends State<LogsScreen>
   }
 
   /// 调试入口：把站点原始数据写进日志。
+  /// 打开站点原生的评论框，抓表情 / @ / 图片上传的请求与图片地址。
+  Future<void> _probeCommentEditor() async {
+    await context.push(
+      RoutePath.webView,
+      extra: {
+        'url': 'https://masiro.me/admin/novelView?novel_id=70',
+        'title': context.localizations().probeCommentEditor,
+        'script': commentProbeScript,
+        'channel': 'MasiroDiag',
+      },
+    );
+  }
+
   Future<void> _dump(String kind) async {
     final localizations = context.localizations();
     final repository = getIt<MasiroRepository>();
