@@ -1,11 +1,19 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:go_router/go_router.dart';
+import 'package:logger/logger.dart';
 import 'package:masiro/data/repository/model/novel_filter.dart';
+import 'package:masiro/di/get_it.dart';
+import 'package:masiro/misc/auth_expired.dart';
 import 'package:masiro/misc/cookie.dart';
+import 'package:masiro/misc/debug_tools.dart';
 import 'package:masiro/misc/platform.dart';
+import 'package:masiro/misc/reader_paper.dart';
 import 'package:masiro/ui/screens/about/about_screen.dart';
+import 'package:masiro/ui/screens/about/changelog_screen.dart';
 import 'package:masiro/ui/screens/comments/comments_screen.dart';
+import 'package:masiro/ui/screens/downloads/download_manager_screen.dart';
+import 'package:masiro/ui/screens/downloads/downloaded_novel_screen.dart';
 import 'package:masiro/ui/screens/error/error_screen.dart';
 import 'package:masiro/ui/screens/favorites/favorites_screen.dart';
 import 'package:masiro/ui/screens/favorites/favorites_search_screen.dart';
@@ -21,6 +29,9 @@ import 'package:masiro/ui/screens/novel/novel_screen.dart';
 import 'package:masiro/ui/screens/reader/reader_screen.dart';
 import 'package:masiro/ui/screens/search/search_input_screen.dart';
 import 'package:masiro/ui/screens/search/search_screen.dart';
+import 'package:masiro/ui/screens/settings/backup_screen.dart';
+import 'package:masiro/ui/screens/settings/cache_clean_screen.dart';
+import 'package:masiro/ui/screens/settings/reader_settings_screen.dart';
 import 'package:masiro/ui/screens/settings/settings_screen.dart';
 import 'package:masiro/ui/screens/settings/theme_screen.dart';
 import 'package:masiro/ui/screens/web_view/web_view_screen.dart';
@@ -32,6 +43,8 @@ class RoutePath {
   static const String more = '/more';
   static const String webView = '/web-view';
   static const String favoritesSearch = '/favorites-search';
+  static const String downloads = '/downloads';
+  static const String downloadedNovel = '/downloads/novel';
   static const String imageViewer = '/image-viewer';
   static const String history = '/history';
   static const String settings = '/settings';
@@ -42,11 +55,15 @@ class RoutePath {
   static const String search = '/search';
   static const String searchInput = '/searchInput';
   static const String licenses = '/licenses';
+  static const String changelog = '/about/changelog';
   static const String license = '/license';
   static const String about = '/about';
   static const String comments = '/comments';
   static const String logs = '/logs';
+  static const String cacheClean = '/settings/cache';
   static const String theme = '/theme';
+  static const String readerSettings = '/reader-settings';
+  static const String backup = '/backup';
 }
 
 final GlobalKey<NavigatorState> _rootNavigatorKey =
@@ -83,15 +100,57 @@ GoRouter buildRouter({required String initialLocation}) => GoRouter(
     ],
     GoRoute(
       path: RoutePath.reader,
-      builder: (context, state) {
+      // 阅读页用淡入 + 纸张色不透明底：避免进入时露出应用主题的米白底色
+      pageBuilder: (context, state) {
         final params = state.extra as Map;
         final novelId = params['novelId']!;
         final chapterId = params['chapterId']!;
-        return ReaderScreen(
-          novelId: novelId,
-          chapterId: chapterId,
+        // 与「收藏 → 详情页」一致的默认转场动画（进入淡入、返回淡出）。
+        return MaterialPage<void>(
+          key: state.pageKey,
+          // 键盘 insets 每帧变化时，路由会重新走 pageBuilder；
+          // 这里用 Host 缓存真实页面 widget，避免整页跟着重建。
+          //
+          // 页面最底层直接铺当前纸张背景（图片已预热，首帧就能画），
+          // 这样进入瞬间看到的就是纸/图本身，不会先黑一帧再出图。
+          // 不再用 _PageHost 缓存整棵子树：缓存会让 MediaQuery.removeViewInsets
+          // 只构建一次，旋转后阅读页仍然拿到竖屏的 MediaQuery
+          //（底部信息栏横屏不避让、字号/动画设置不生效都源于此）。
+          // MediaQuery 放在外层每次重算（旋转能拿到新安全区），
+          // 重的页面子树放 _PageHost 里缓存（键盘 insets 每帧变化不重建整页）。
+          child: Builder(
+            builder: (context) {
+              final mq = MediaQuery.of(context);
+              if (showDebugTools && getIt.isRegistered<Logger>()) {
+                getIt<Logger>().i(
+                  'route-media: w=${mq.size.width.toStringAsFixed(0)} '
+                  'h=${mq.size.height.toStringAsFixed(0)} '
+                  'land=${mq.orientation == Orientation.landscape}',
+                );
+              }
+              return MediaQuery.removeViewInsets(
+                context: context,
+                removeBottom: true,
+                child: _PageHost(
+                  builder: (context) => Stack(
+                    fit: StackFit.expand,
+                    children: [
+                      // 只保留一层纸张底：ReaderScreen 自己还有一层背景。
+                      // 之前路由里套了两层完全相同的 ReaderBackground，进页多建两次图片。
+                      ReaderBackground(paper: ReaderPaper.load()),
+                      ReaderScreen(novelId: novelId, chapterId: chapterId),
+                    ],
+                  ),
+                ),
+              );
+            },
+          ),
         );
       },
+    ),
+    GoRoute(
+      path: RoutePath.changelog,
+      builder: (context, state) => const ChangelogScreen(),
     ),
     GoRoute(
       path: RoutePath.licenses,
@@ -138,6 +197,18 @@ GoRouter buildRouter({required String initialLocation}) => GoRouter(
       builder: (context, state) => const HistoryScreen(),
     ),
     GoRoute(
+      path: RoutePath.downloads,
+      builder: (context, state) => const DownloadManagerScreen(),
+    ),
+    GoRoute(
+      path: RoutePath.downloadedNovel,
+      builder: (context, state) {
+        final params = state.extra as Map? ?? const {};
+        final novelId = params['novelId'] as int? ?? 0;
+        return DownloadedNovelScreen(novelId: novelId);
+      },
+    ),
+    GoRoute(
       path: RoutePath.imageViewer,
       builder: (context, state) {
         final params = state.extra as Map? ?? const {};
@@ -160,8 +231,15 @@ GoRouter buildRouter({required String initialLocation}) => GoRouter(
         return WebViewScreen(
           url: params['url'] as String? ?? '',
           title: params['title'] as String?,
+          scriptAfterLoad: params['script'] as String?,
+          popAfterScript: params['popAfterScript'] as bool? ?? false,
+          javascriptChannelName: params['channel'] as String?,
         );
       },
+    ),
+    GoRoute(
+      path: RoutePath.cacheClean,
+      builder: (context, state) => const CacheCleanScreen(),
     ),
     GoRoute(
       path: RoutePath.logs,
@@ -176,12 +254,33 @@ GoRouter buildRouter({required String initialLocation}) => GoRouter(
       },
     ),
     GoRoute(
+      path: RoutePath.backup,
+      builder: (context, state) => const BackupScreen(),
+    ),
+    GoRoute(
+      path: RoutePath.readerSettings,
+      builder: (context, state) {
+        return const ReaderSettingsScreen();
+      },
+    ),
+    GoRoute(
       path: RoutePath.comments,
       builder: (context, state) {
         final params = state.extra as Map;
         final chapterId = params['chapterId'];
         final novelId = params['novelId'];
-        return CommentsScreen(novelId: novelId, chapterId: chapterId);
+        // 键盘 insets 只影响输入弹窗，不该让整页评论列表重建；
+        // 但 MediaQuery 必须每次重算（旋转后安全区才正确）。
+        return Builder(
+          builder: (context) => MediaQuery.removeViewInsets(
+            context: context,
+            removeBottom: true,
+            child: _PageHost(
+              builder: (context) =>
+                  CommentsScreen(novelId: novelId, chapterId: chapterId),
+            ),
+          ),
+        );
       },
     ),
     if (isMobilePhone) ...[
@@ -203,6 +302,9 @@ final _applicationShellRoutes = ShellRoute(
       redirect: (context, state) async {
         // 未登录时统一回到登录页，避免首页以游客身份请求出现"未知错误"。
         final cookies = await getCookies();
+        if (cookies.isEmpty) {
+          markAuthExpired();
+        }
         return cookies.isEmpty ? RoutePath.login : null;
       },
     ),
@@ -211,6 +313,9 @@ final _applicationShellRoutes = ShellRoute(
       builder: (context, state) => const FavoritesScreen(),
       redirect: (context, state) async {
         final cookies = await getCookies();
+        if (cookies.isEmpty) {
+          markAuthExpired();
+        }
         if (cookies.isEmpty) {
           return RoutePath.login;
         } else {
@@ -230,7 +335,18 @@ final _novelScreenRoute = GoRoute(
   builder: (context, state) {
     final extra = state.extra as Map;
     final novelId = extra['novelId']!;
-    return NovelScreen(novelId: novelId);
+    // 详情页在评论/阅读页之下，键盘 insets 变化不应该让它重新布局
+    // （它上面有封面和一堆富文本，重排一次就是几百毫秒）；
+    // MediaQuery 放外层每次重算，页面子树用 _PageHost 缓存。
+    return Builder(
+      builder: (context) => MediaQuery.removeViewInsets(
+        context: context,
+        removeBottom: true,
+        child: _PageHost(
+          builder: (context) => NovelScreen(novelId: novelId),
+        ),
+      ),
+    );
   },
 );
 
@@ -245,3 +361,24 @@ final _searchScreenRoute = GoRoute(
     );
   },
 );
+
+
+/// 页面内容只构建一次：路由因键盘 insets 变化重建时，复用同一个子 widget，
+/// Flutter 会跳过整棵子树的构建（这是收起键盘卡顿的根源）。
+class _PageHost extends StatefulWidget {
+  final WidgetBuilder builder;
+
+  const _PageHost({required this.builder});
+
+  @override
+  State<_PageHost> createState() => _PageHostState();
+}
+
+class _PageHostState extends State<_PageHost> {
+  Widget? _child;
+
+  @override
+  Widget build(BuildContext context) {
+    return _child ??= widget.builder(context);
+  }
+}

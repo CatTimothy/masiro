@@ -9,11 +9,15 @@ const _defaultSize = 3;
 class CommentCardReplyList extends StatefulWidget {
   final Comment comment;
   final List<Comment> replies;
+  final VoidCallback? onPosted;
+  final int page;
 
   const CommentCardReplyList({
     super.key,
     required this.comment,
     required this.replies,
+    this.onPosted,
+    this.page = 1,
   });
 
   @override
@@ -52,6 +56,8 @@ class _CommentCardReplyListState extends State<CommentCardReplyList> {
                 comment: reply,
                 parentComment: comment,
                 replyIndex: index,
+                onPosted: widget.onPosted,
+                page: widget.page,
               );
             }),
             if (!isExpanded)

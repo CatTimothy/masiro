@@ -4,6 +4,7 @@ import 'package:logger/logger.dart';
 import 'package:masiro/data/network/home_sections_parser.dart';
 import 'package:masiro/data/network/masiro_api.dart';
 import 'package:masiro/data/network/novel_filter_parser.dart';
+import 'package:masiro/data/network/response/paged_novel_response.dart';
 import 'package:masiro/data/network/response/recent_updates_response.dart';
 import 'package:masiro/data/repository/adapter/chapter_detail_response_adapter.dart';
 import 'package:masiro/data/repository/adapter/comment_response_adapter.dart';
@@ -20,6 +21,7 @@ import 'package:masiro/data/repository/model/profile.dart';
 import 'package:masiro/data/repository/preferences_repository.dart';
 import 'package:masiro/di/get_it.dart';
 import 'package:masiro/misc/filter_form_dump.dart';
+import 'package:masiro/misc/zh_conversion.dart';
 // TODO(qixiao): Create error handlers or interceptors to globally handle errors.
 
 @lazySingleton
@@ -29,9 +31,10 @@ class MasiroRepository {
       page: 1,
       keyword: keyword,
     );
+    _logNovelKeysOnce();
     final total = firstPage.pages;
     if (total == 1) {
-      return firstPage.novels.map(novelResponseToNovel).toList();
+      return _filterR17(firstPage.novels.map(novelResponseToNovel).toList());
     }
 
     // Fetch all pages if the total number is more than one.
@@ -44,7 +47,32 @@ class MasiroRepository {
       allNovels.addAll(nextPage.novels.map(novelResponseToNovel));
     }
 
-    return allNovels;
+    return _filterR17(allNovels);
+  }
+
+  /// 第一次拉到列表时把原始字段名写进日志，便于确认 r17 的真实字段。
+  void _logNovelKeysOnce() {
+    if (_novelKeysLogged) {
+      return;
+    }
+    _novelKeysLogged = true;
+    final keys = NovelResponse.lastRawKeys;
+    if (keys != null) {
+      getIt<Logger>().i(
+        'novel json keys=${keys.join(',')} r17Raw=${NovelResponse.lastRawR17}',
+      );
+    }
+  }
+
+  static bool _novelKeysLogged = false;
+
+  /// 设置里开启「屏蔽 R17」时把 R17 作品过滤掉。
+  List<Novel> _filterR17(List<Novel> novels) {
+    if (!PreferencesRepository().hideR17) {
+      return novels;
+    }
+    final filtered = novels.where((novel) => !novel.r17).toList();
+    return filtered;
   }
 
   Future<NovelDetail> getNovelDetail(int novelId) async {
@@ -91,20 +119,53 @@ class MasiroRepository {
     String? order,
     String? tags,
   }) async {
-    final response = await MasiroApi.searchNovels(
-      page: page ?? 1,
-      keyword: keyword,
-      isOriginal: isOriginal,
-      status: status,
-      order: order,
-      tags: tags,
-    );
-    final novels = response.novels.map(novelResponseToNovel).toList();
+    final pageNumber = page ?? 1;
+    final raw = keyword?.trim() ?? '';
+    // 搜索同时查简体 / 繁体：先把关键词转出两种写法（去重），
+    // 一次输入就能同时搜到「轮回」和「輪迴」。
+    final variants = <String>{};
+    if (raw.isEmpty) {
+      variants.add('');
+    } else {
+      variants.add(raw);
+      variants.add(ZhConversion.toSimplified(raw));
+      variants.add(ZhConversion.toTraditional(raw));
+    }
+
+    final merged = <Novel>[];
+    final seen = <int>{};
+    var totalPages = 0;
+    var totalCount = 0;
+    String? responsePage;
+    for (final variant in variants) {
+      final response = await MasiroApi.searchNovels(
+        page: pageNumber,
+        keyword: variant.isEmpty ? keyword : variant,
+        isOriginal: isOriginal,
+        status: status,
+        order: order,
+        tags: tags,
+      );
+      _logNovelKeysOnce();
+      for (final novel in response.novels.map(novelResponseToNovel)) {
+        if (seen.add(novel.id)) {
+          merged.add(novel);
+        }
+      }
+      if (response.pages > totalPages) {
+        totalPages = response.pages;
+      }
+      if (response.total > totalCount) {
+        totalCount = response.total;
+      }
+      responsePage ??= response.page;
+    }
+
     return PagedData<Novel>(
-      data: novels,
-      page: int.parse(response.page),
-      totalCount: response.total,
-      totalPages: response.pages,
+      data: _filterR17(merged),
+      page: int.parse(responsePage ?? '$pageNumber'),
+      totalCount: totalCount,
+      totalPages: totalPages,
     );
   }
 
@@ -138,6 +199,55 @@ class MasiroRepository {
     return DateTime.now().difference(at).inSeconds < minutes * 60;
   }
 
+  /// 最近更新里过滤 R17（设置开启时）。
+  RecentUpdatesResponse _filterRecentR17(RecentUpdatesResponse response) {
+    if (!PreferencesRepository().hideR17) {
+      return response;
+    }
+    return RecentUpdatesResponse(
+      code: response.code,
+      msg: response.msg,
+      groups: [
+        for (final group in response.groups)
+          group.where((item) => !item.r17).toList(),
+      ],
+    );
+  }
+
+  /// 章节点赞 / 取消点赞。
+  Future<({bool ok, bool alreadyDone, int? num, String? msg})>
+      setChapterThumbUp(
+    int chapterId, {
+    required bool up,
+    required String csrfToken,
+  }) {
+    return MasiroApi.setChapterThumbUp(
+      chapterId,
+      up: up,
+      csrfToken: csrfToken,
+    );
+  }
+
+  /// 章节打赏。
+  Future<({bool ok, String? msg})> rewardChapter({
+    required int payUser,
+    required int cost,
+    required String csrfToken,
+    required int chapterId,
+  }) {
+    return MasiroApi.rewardChapter(
+      payUser: payUser,
+      cost: cost,
+      csrfToken: csrfToken,
+      chapterId: chapterId,
+    );
+  }
+
+  /// 章节当前点赞状态（数字 + 是否已点赞）。
+  Future<({int? count, bool liked})> getChapterLikeState(int chapterId) {
+    return MasiroApi.fetchChapterLikeState(chapterId);
+  }
+
   /// 首页：最近更新。
   ///
   /// `data` 是第一组（翻译）与第二组（原创），对应站点上的两个切换项。
@@ -154,7 +264,8 @@ class MasiroRepository {
       return cached;
     }
     final response = await MasiroApi.getRecentUpdates();
-    _recentUpdatesCache = response;
+    final filtered = _filterRecentR17(response);
+    _recentUpdatesCache = filtered;
     _recentUpdatesAt = DateTime.now();
     return response;
   }
@@ -195,7 +306,11 @@ class MasiroRepository {
 
   /// 首页：随机推荐。
   Future<List<RecentUpdateItem>> getRandomNovels() async {
-    return MasiroApi.getRandomNovels();
+    final items = await MasiroApi.getRandomNovels();
+    if (!PreferencesRepository().hideR17) {
+      return items;
+    }
+    return items.where((item) => !item.r17).toList();
   }
 
   /// 调试：抓小说详情页里收藏按钮区域（`.btn-box`）与所有 form。
@@ -317,6 +432,235 @@ class MasiroRepository {
   Future<String> signIn() async {
     final response = await MasiroApi.dailySignIn();
     return response.msg;
+  }
+
+  final Map<String, String> _csrfTokens = {};
+
+  /// 当前账号 uid（从页面 `.user_id` 解析，用于判断「自己的评论」）。
+  int? myUserId;
+
+  /// 确保拿到当前账号 uid（评论删除按钮要用），顺带缓存 token。
+  Future<int?> ensureMyUserId({int? chapterId, int? novelId}) async {
+    if (myUserId != null) {
+      return myUserId;
+    }
+    final key = chapterId != null ? 'c$chapterId' : 'n$novelId';
+    final html = await MasiroApi.fetchPlain(
+      chapterId != null
+          ? 'admin/novelReading?cid=$chapterId'
+          : 'admin/novelView?novel_id=$novelId',
+    );
+    _readUserId(html);
+    final token = _tokenFromHtml(html);
+    if (token.isNotEmpty) {
+      _csrfTokens[key] = token;
+    }
+    return myUserId;
+  }
+
+  /// 上传评论图片（需要页面 token）。
+  Future<({bool ok, String? url, String? msg})> uploadCommentImage({
+    required String filePath,
+    required int? chapterId,
+    required int? novelId,
+  }) async {
+    final key = chapterId != null ? 'c$chapterId' : 'n$novelId';
+    var token = _csrfTokens[key];
+    if (token == null || token.isEmpty) {
+      final html = await MasiroApi.fetchPlain(
+        chapterId != null
+            ? 'admin/novelReading?cid=$chapterId'
+            : 'admin/novelView?novel_id=$novelId',
+      );
+      token = _tokenFromHtml(html);
+      if (token.isNotEmpty) {
+        _csrfTokens[key] = token;
+      }
+    }
+    if (token.isEmpty) {
+      return (ok: false, url: null, msg: '无法获取上传 token');
+    }
+    return MasiroApi.uploadCommentImage(
+      filePath: filePath,
+      csrfToken: token,
+      fileName: filePath.split('/').last,
+    );
+  }
+
+  /// 举报评论。
+  Future<({bool ok, String? msg})> reportComment({
+    required int commentId,
+    required int tipOffUser,
+    required int commentType,
+    required String reason,
+  }) {
+    return MasiroApi.reportComment(
+      commentId: commentId,
+      tipOffUser: tipOffUser,
+      commentType: commentType,
+      reason: reason,
+    );
+  }
+
+  /// 删除自己的评论。
+  Future<({bool ok, String? msg})> deleteComment({
+    required int? chapterId,
+    required int? novelId,
+    required int commentId,
+    required int page,
+  }) async {
+    final key = chapterId != null ? 'c$chapterId' : 'n$novelId';
+    var token = _csrfTokens[key];
+    if (token == null || token.isEmpty) {
+      final html = await MasiroApi.fetchPlain(
+        chapterId != null
+            ? 'admin/novelReading?cid=$chapterId'
+            : 'admin/novelView?novel_id=$novelId',
+      );
+      token = _tokenFromHtml(html);
+      _readUserId(html);
+      if (token.isNotEmpty) {
+        _csrfTokens[key] = token;
+      }
+    }
+    if (token.isEmpty) {
+      return (ok: false, msg: '无法获取评论 token，请重新打开页面');
+    }
+    return MasiroApi.deleteComment(
+      chapterId: chapterId,
+      novelId: novelId,
+      commentId: commentId,
+      page: page,
+      csrfToken: token,
+    );
+  }
+
+  /// 搜索用户（@ 用）。
+  Future<List<({int id, String name, String? avatar})>> searchUsers(
+    String keyword,
+  ) {
+    return MasiroApi.searchUsers(keyword);
+  }
+
+  /// 回查第一页评论，确认内容是否已经发出去（用于「500 但实际成功」）。
+  Future<bool> _commentExists({
+    required int? chapterId,
+    required int? novelId,
+    required String text,
+  }) async {
+    final plain = text
+        .replaceAll(RegExp(r'<[^>]+>'), '')
+        .replaceAll('&nbsp;', ' ')
+        .replaceAll(RegExp(r'\s+'), ' ')
+        .trim();
+    if (plain.isEmpty) {
+      return false;
+    }
+    final needle = plain.substring(0, plain.length < 10 ? plain.length : 10);
+    try {
+      final paged = chapterId != null
+          ? await getChapterComments(
+              chapterId: chapterId,
+              page: 1,
+              pageSize: 10,
+            )
+          : await getNovelComments(novelId: novelId!, page: 1, pageSize: 10);
+      for (final comment in paged.data) {
+        if (comment.content.contains(needle)) {
+          return true;
+        }
+        for (final reply in comment.replies) {
+          if (reply.content.contains(needle)) {
+            return true;
+          }
+        }
+      }
+    } catch (_) {
+      return false;
+    }
+    return false;
+  }
+
+  String _tokenFromHtml(String html) {
+    return RegExp(r'name="_token"\s+value="([^"]+)"').firstMatch(html)?.group(1) ??
+        RegExp(r'value="([^"]+)"\s+name="_token"').firstMatch(html)?.group(1) ??
+        '';
+  }
+
+  void _readUserId(String html) {
+    final match = RegExp(r'class="user_id"\s+value="(\d+)"').firstMatch(html) ??
+        RegExp(r'value="(\d+)"\s+class="user_id"').firstMatch(html);
+    final id = int.tryParse(match?.group(1) ?? '');
+    if (id != null) {
+      myUserId = id;
+    }
+  }
+
+  /// 发表评论 / 回复（token 按页面缓存，避免重复拉 HTML）。
+  Future<({bool ok, String? msg})> postComment({
+    required int? chapterId,
+    required int? novelId,
+    required String content,
+    int parentId = 0,
+    int topId = 0,
+    int replyUser = 0,
+    List<int> atUserIds = const [],
+  }) async {
+    final key = chapterId != null ? 'c$chapterId' : 'n$novelId';
+    var token = _csrfTokens[key];
+    if (token == null || token.isEmpty) {
+      final html = await MasiroApi.fetchPlain(
+        chapterId != null
+            ? 'admin/novelReading?cid=$chapterId'
+            : 'admin/novelView?novel_id=$novelId',
+      );
+      token = _tokenFromHtml(html);
+      _readUserId(html);
+      if (token.isNotEmpty) {
+        _csrfTokens[key] = token;
+      }
+    }
+    if (token.isEmpty) {
+      return (ok: false, msg: '无法获取评论 token，请重新打开页面');
+    }
+    var result = await MasiroApi.postComment(
+      chapterId: chapterId,
+      novelId: novelId,
+      content: content,
+      csrfToken: token,
+      parentId: parentId,
+      topId: topId,
+      replyUser: replyUser,
+      atUserIds: atUserIds,
+    );
+    if (!result.ok &&
+        (result.msg ?? '').startsWith('HTTP 5') &&
+        await _commentExists(chapterId: chapterId, novelId: novelId, text: content)) {
+      // 站点把评论写进去了，但响应是 500（服务端后续处理出错）：按成功算
+      return (ok: true, msg: null);
+    }
+    if (!result.ok && result.msg == 'csrf') {
+      // token 过期：重新取一次再发
+      final fresh = await MasiroApi.fetchPlain(
+        chapterId != null
+            ? 'admin/novelReading?cid=$chapterId'
+            : 'admin/novelView?novel_id=$novelId',
+      ).then(_tokenFromHtml);
+      if (fresh.isNotEmpty) {
+        _csrfTokens[key] = fresh;
+        result = await MasiroApi.postComment(
+          chapterId: chapterId,
+          novelId: novelId,
+          content: content,
+          csrfToken: fresh,
+          parentId: parentId,
+          topId: topId,
+          replyUser: replyUser,
+          atUserIds: atUserIds,
+        );
+      }
+    }
+    return result;
   }
 
   Future<PagedData<Comment>> getChapterComments({

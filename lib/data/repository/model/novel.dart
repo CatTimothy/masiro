@@ -11,6 +11,12 @@ final class Novel extends Equatable {
   final String? lastUpdatedTime;
   final int lvLimit;
 
+  /// 站点标签原文。
+  final String tags;
+
+  /// 是否 R17（站点标记），用于设置里的「屏蔽 R17 作品」。
+  final bool r17;
+
   const Novel({
     required this.id,
     required this.title,
@@ -21,6 +27,8 @@ final class Novel extends Equatable {
     required this.lastUpdated,
     required this.lastUpdatedTime,
     required this.lvLimit,
+    this.tags = '',
+    this.r17 = false,
   });
 
   @override
@@ -34,5 +42,7 @@ final class Novel extends Equatable {
         lastUpdated,
         lastUpdatedTime,
         lvLimit,
+        tags,
+        r17,
       ];
 }

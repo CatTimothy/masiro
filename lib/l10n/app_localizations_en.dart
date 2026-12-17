@@ -33,12 +33,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get login => 'Log in';
 
   @override
-  String get mobilePhoneLoginTip =>
-      'Log in on the web page, then tap the button in the top-right corner to close it';
+  String get mobilePhoneLoginTip => 'Log in on the web page, then tap the button in the top-right corner to close it';
 
   @override
-  String get desktopLoginTip =>
-      'Tapping the button below opens your local Chrome or Chromium. Sign in there manually; the app detects success and closes the browser automatically';
+  String get desktopLoginTip => 'Tapping the button below opens your local Chrome or Chromium. Sign in there manually; the app detects success and closes the browser automatically';
 
   @override
   String get chromePath => 'Chrome or Chromium location:';
@@ -68,8 +66,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get errorTip => 'Something went wrong';
 
   @override
-  String get errorNetwork =>
-      'Network error. Check your connection and try again';
+  String get errorNetwork => 'Network error. Check your connection and try again';
 
   @override
   String get errorTimeout => 'Request timed out. Try again later';
@@ -87,8 +84,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get errorServer => 'Server error. Try again later';
 
   @override
-  String get errorParse =>
-      'Failed to parse the page; the site may have changed';
+  String get errorParse => 'Failed to parse the page; the site may have changed';
 
   @override
   String get errorUnknown => 'Unexpected error. Try again later';
@@ -244,8 +240,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get logout => 'Log out';
 
   @override
-  String get logoutPrompt =>
-      'Local data will be cleared, including login state and reading history. Log out?';
+  String get logoutPrompt => 'Local data will be cleared, including login state and reading history. Log out?';
 
   @override
   String get about => 'About';
@@ -270,6 +265,157 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get deleteAccount => 'Delete account';
+
+  @override
+  String get readerPaper => 'Paper';
+
+  @override
+  String get readerPaperTheme => 'Theme';
+
+  @override
+  String get readerPaperColor => 'Solid color';
+
+  @override
+  String get readerPaperBuiltin => 'Built-in paper';
+
+  @override
+  String get readerPaperImage => 'Custom image';
+
+  @override
+  String get readerPaperPickImage => 'Choose image';
+
+  @override
+  String get readerPaperFitCrop => 'Crop to fill';
+
+  @override
+  String get readerPaperFitContain => 'Fit whole image';
+
+  @override
+  String get readerPaperFitStretch => 'Stretch to fill';
+
+  @override
+  String get readerPaperLetterbox => 'Letterbox color';
+
+  @override
+  String get readerPaperBlur => 'Image blur';
+
+  @override
+  String get readerPaperGrayscale => 'Grayscale';
+
+  @override
+  String get readerPaperDark => 'Dark paper';
+
+  @override
+  String get readerPaperVineYellow => 'Vine yellow parchment';
+
+  @override
+  String get readerTextColorAuto => 'Text color follows paper';
+
+  @override
+  String get readerDirection => 'Reading direction';
+
+  @override
+  String get readerDirectionVertical => 'Vertical scroll';
+
+  @override
+  String get readerDirectionLtr => 'Horizontal (left to right)';
+
+  @override
+  String get readerDirectionRtl => 'Horizontal (right to left)';
+
+  @override
+  String get readerDirectionPerNovel => 'Apply to this novel only';
+
+  @override
+  String get readerDirectionPerNovelHint => 'Other novels keep using the global setting';
+
+  @override
+  String get autoNextChapter => 'Continuous chapters';
+
+  @override
+  String get autoNextChapterHint => 'Flip past the end of a chapter to open the next one';
+
+  @override
+  String get noPreviousChapter => 'This is the first chapter';
+
+  @override
+  String get noNextChapter => 'This is the last chapter';
+
+  @override
+  String get readerMarginHorizontal => 'Horizontal margin';
+
+  @override
+  String get volumeKeysPageTurn => 'Volume key paging';
+
+  @override
+  String get volumeKeysPageTurnHint =>
+      'Use volume keys to turn pages while reading';
+
+  @override
+  String get readerShowOriginalBlank => 'Show original blank lines';
+
+  @override
+  String get readerShowOriginalBlankHint =>
+      'Keep the blank lines between paragraphs from the original '
+      '(hidden by default)';
+
+  @override
+  String get readerFirstLineIndent => 'First-line indent';
+
+  @override
+  String get readerFirstLineIndentHint =>
+      'Indent the first line of paragraphs; paragraphs that already start '
+      'with spaces are kept as-is';
+
+  @override
+  String get readerSettings => 'Reading settings';
+
+  @override
+  String get zhVariant => 'Chinese variant';
+
+  @override
+  String get zhVariantHint =>
+      'Only readable content (titles, chapters, brief) is converted; '
+      'UI text is unchanged';
+
+  @override
+  String get zhVariantNone => 'No conversion';
+
+  @override
+  String get zhVariantSimplified => 'Convert all to Simplified';
+
+  @override
+  String get zhVariantTraditional => 'Convert all to Traditional';
+
+  @override
+  String get novelBriefLinkInApp => 'Open links in app';
+
+  @override
+  String get novelBriefLinkInAppHint =>
+      'When off, links in the synopsis and reader open in the system browser';
+
+  @override
+  String get settingsHideR17 => 'Hide R17 works';
+
+  @override
+  String get settingsHideR17Hint => 'Hide novels tagged R17 from lists';
+
+  @override
+  String get readerShowChapterActions => 'Floating reader actions';
+
+  @override
+  String get readerShowChapterActionsHint =>
+      'Show like / share / reward above the bottom bar when it is shown';
+
+  @override
+  String get readerAllowTextSelection => 'Long-press to copy';
+
+  @override
+  String get readerAllowTextSelectionHint =>
+      'Long-press the text to select and copy';
+
+  @override
+  String get readerMarginVertical => 'Vertical margin';
 
   @override
   String get addAnAccount => 'Add account';
@@ -341,8 +487,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get clearAllLogs => 'Clear all logs';
 
   @override
-  String get clearAllLogsConfirm =>
-      'History and this run\'s logs will be deleted permanently. Continue?';
+  String get clearAllLogsConfirm => 'History and this run\'s logs will be deleted permanently. Continue?';
 
   @override
   String get noHistoryLogs => 'No history logs';
@@ -498,8 +643,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get autoSignIn => 'Auto sign-in';
 
   @override
-  String get autoSignInDescription =>
-      'Sign in all logged-in accounts once per day';
+  String get autoSignInDescription => 'Sign in all logged-in accounts once per day';
 
   @override
   String get checkUpdate => 'Check for updates';
@@ -526,8 +670,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get doubleBackToExit => 'Double back to exit';
 
   @override
-  String get doubleBackToExitDescription =>
-      'Press back twice quickly to exit the app';
+  String get doubleBackToExitDescription => 'Press back twice quickly to exit the app';
 
   @override
   String get pressAgainToExit => 'Press back again to exit';
@@ -536,6 +679,217 @@ class AppLocalizationsEn extends AppLocalizations {
   String get restoreHomeTabOnLaunch => 'Restore last tab on launch';
 
   @override
-  String get restoreHomeTabOnLaunchHint =>
-      'When off, the app always starts on the first tab';
+  String get authExpiredTitle => 'Session expired';
+
+  @override
+  String get authExpiredHint => 'Your sign-in has expired. Please sign in again to continue.';
+
+  @override
+  String get authExpiredRelogin => 'Sign in';
+
+  @override
+  String get readerPageTurn => 'Page turn animation';
+
+  @override
+  String get readerPageTurnNone => 'Default';
+
+  @override
+  @override
+  String get readerPageTurnCoverFade => 'Cover (transparent)';
+
+  @override
+  String get readerPageTurnCover => 'Cover';
+
+  @override
+  String get readerPageTurnCurl => 'Depth';
+
+  @override
+  String get readerPageTurnPeel => 'Page curl';
+
+  @override
+  String get readerPageTurnTranslate => 'Slide';
+
+  @override
+  String get cacheClean => 'Clear cache';
+
+  @override
+  String get cacheCleared => 'Cache cleared';
+
+  @override
+  String get clear => 'Clear';
+
+  @override
+  String get backupTitle => 'Backup & restore';
+
+  @override
+  String get backupExport => 'Export backup';
+
+  @override
+  String get backupExportHint =>
+      'Export all accounts and settings as an encrypted token';
+
+  @override
+  String get backupImport => 'Import backup';
+
+  @override
+  String get backupImportHint => 'Choose a backup file (.zip) and enter the password';
+
+  @override
+  String get backupShareAccount => 'Share current account';
+
+  @override
+  String get backupShareAccountHint =>
+      'Export only the signed-in account (encrypted)';
+
+  @override
+  String get backupPassword => 'Set password';
+
+  @override
+  String get backupPasswordHint => 'Backup password (min 4 chars)';
+
+  @override
+  String get backupContentHint => 'Paste backup content';
+
+  @override
+  String get backupActivated => 'Backup restored, account is ready';
+
+  @override
+  String backupImported(int count) => 'Restored $count accounts';
+
+  @override
+  String get backupNoAccount => 'No signed-in account';
+
+  @override
+  String get backupFailed => 'Backup operation failed';
+
+  @override
+  String get backupSaveFile => 'Save as file';
+
+  @override
+  String get backupPickFile => 'Pick backup file';
+
+  @override
+  String get backupSaved => 'Backup saved';
+
+  @override
+  String get backupNotice =>
+      'The backup contains account cookies. Keep it safe; restart the app '
+      'after importing.';
+
+  @override
+  String get probeCommentEditor => 'Probe comment editor (emoji/@/image)';
+
+  @override
+  String get comment => 'Comment';
+
+  @override
+  String get commentBold => 'Bold';
+
+  @override
+  String get commentStrike => 'Strikethrough';
+
+  @override
+  String get commentQuote => 'Quote';
+
+  @override
+  String get commentLink => 'Link';
+
+  @override
+  String get commentLinkText => 'Link text';
+
+  @override
+  String get commentLinkInsert => 'Insert';
+
+  @override
+  String get commentEmoji => 'Emoji';
+
+  @override
+  String get commentMention => '@User';
+
+  @override
+  String get commentPreview => 'Preview';
+
+  @override
+  String get commentImage => 'Image URL';
+
+  @override
+  String get commentImageHint => 'Image link';
+
+  @override
+  String get commentImageByUrl => 'Image URL';
+
+  @override
+  String get commentImageUpload => 'Upload image';
+
+  @override
+  String get commentImageUploadHint => '5G per image';
+
+  @override
+  String get commentImageUploadFailed => 'Image upload failed';
+
+  @override
+  String get commentMentionHint => 'Search user name';
+
+  @override
+  String get commentMentionEmpty => 'No user found';
+
+  @override
+  String get commentDelete => 'Delete comment';
+
+  @override
+  String get commentDeleted => 'Deleted';
+
+  @override
+  String get commentDeleteFailed => 'Delete failed, please retry';
+
+  @override
+  String get commentReport => 'Report';
+
+  @override
+  String get commentReportReason => 'Report reason';
+
+  @override
+  String get commentReportEmpty => 'Reason cannot be empty';
+
+  @override
+  String get commentReported => 'Reported';
+
+  @override
+  String get commentReportFailed => 'Report failed, please retry';
+
+  @override
+  String get send => 'Send';
+
+  @override
+  String get commentInputHint => 'Say something…';
+
+  @override
+  String get commentEmpty => 'Comment cannot be empty';
+
+  @override
+  String get commentFailed => 'Comment failed, please retry';
+
+  @override
+  String get commentPosted => 'Comment posted';
+
+  @override
+  String get reward => 'Reward';
+
+  @override
+  String get rewardTaxTitle => 'Tax rate:';
+
+  @override
+  String get rewardTaxPrincipal => 'Principal (G)';
+
+  @override
+  String get rewardTaxAmount => 'Tax (G)';
+
+  @override
+  String get rewardAmountHint => 'Amount';
+
+  @override
+  String get rewardFailed => 'Reward failed, check your login or network';
+
+  @override
+  String get restoreHomeTabOnLaunchHint => 'When off, the app always starts on the first tab';
 }

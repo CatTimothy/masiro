@@ -6,7 +6,11 @@ import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:go_router/go_router.dart';
+import 'package:logger/logger.dart';
 import 'package:masiro/bloc/global/user/user_bloc.dart';
+import 'package:masiro/bloc/global/user/user_event.dart';
+import 'package:masiro/data/repository/user_repository.dart';
+import 'package:masiro/di/get_it.dart';
 import 'package:masiro/misc/context.dart';
 import 'package:masiro/misc/debug_tools.dart';
 import 'package:masiro/misc/failure_message.dart';
@@ -15,6 +19,7 @@ import 'package:masiro/misc/router.dart';
 import 'package:masiro/misc/toast.dart';
 import 'package:masiro/misc/url.dart';
 import 'package:masiro/misc/webview_cookies.dart';
+import 'package:masiro/ui/screens/settings/backup_import_dialog.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 import 'package:webview_flutter/webview_flutter.dart';
@@ -56,6 +61,30 @@ class _MobilePhoneLoginState extends State<MobilePhoneLogin> {
     _showLoginTip();
   }
 
+  /// 没登录成功时也能直接导入一份备份（账号会写进本地库）。
+  Future<void> _importBackup(BuildContext context) async {
+    final ok = await showBackupImportDialog(context);
+    if (!ok || !context.mounted) {
+      return;
+    }
+    // 把导入的当前账号 cookie 灌回 dio，并刷新 UserBloc（否则还要再登录一次）
+    try {
+      await getIt<UserRepository>().activateImportedAccount();
+    } catch (error) {
+      getIt<Logger>().e('activateImportedAccount failed', error: error);
+    }
+    if (!context.mounted) {
+      return;
+    }
+    context.read<UserBloc>().add(UserInitialized());
+    context.localizations().backupActivated.toast();
+    if (context.canPop()) {
+      context.pop();
+    } else {
+      context.go(RoutePath.favorites);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final localizations = context.localizations();
@@ -93,6 +122,11 @@ class _MobilePhoneLoginState extends State<MobilePhoneLogin> {
               icon: const Icon(Icons.download_rounded),
               onPressed: _exportDebugLog,
             ),
+          IconButton(
+            tooltip: localizations.backupImport,
+            icon: const Icon(Icons.settings_backup_restore_rounded),
+            onPressed: () => _importBackup(context),
+          ),
           IconButton(
             icon: const Icon(Icons.check_rounded),
             onPressed: () => _saveCookies(context),

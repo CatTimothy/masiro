@@ -73,6 +73,15 @@ class _AboutScreenState extends State<AboutScreen> {
               onLongPress: () => _copy(context, MasiroUrl.baseUrlWithoutSlash),
             ),
             ListTile(
+              leading: const Icon(Icons.history_rounded),
+              title: Text(
+                Localizations.localeOf(context).languageCode == 'zh'
+                    ? '更新日志'
+                    : 'Changelog',
+              ),
+              onTap: () => context.push(RoutePath.changelog),
+            ),
+            ListTile(
               leading: const Icon(Icons.code_rounded),
               title: Text(localizations.license),
               onTap: () => context.push(RoutePath.licenses),

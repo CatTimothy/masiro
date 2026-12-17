@@ -9,6 +9,10 @@ on:
         required: false
         type: string
         default: masiro-debug-harmonyos
+      enable_debug_tools:
+        required: false
+        type: boolean
+        default: true
 
 env:
   FLUTTER_OHOS_TAG: '3.44.9+ohos-1.0.0-beta'
@@ -61,8 +65,53 @@ jobs:
       - name: 调试包改名（bundleName 追加 .debug）
         if: inputs.enable_debug_tools != false
         run: |
-          sed -i 's#com.qingnovel.masiro.harmony#com.qingnovel.masiro.harmony.debug#g' ohos/AppScope/app.json5
-          grep bundleName ohos/AppScope/app.json5
+          # 应用包名 + 桌面快捷方式（快捷方式里的 wants.bundleName 写死了正式包名，
+          # 不改的话长按图标的快捷方式会指向不存在的包，点了没反应）。
+          files=(
+            ohos/AppScope/app.json5
+            ohos/entry/src/main/resources/base/profile/shortcuts_config.json
+          )
+          for file in "${files[@]}"; do
+            sed -i 's#com.qingnovel.masiro.harmony#com.qingnovel.masiro.harmony.debug#g' "$file"
+          done
+          grep -n bundleName ohos/AppScope/app.json5 \
+            ohos/entry/src/main/resources/base/profile/shortcuts_config.json
+          # 调试包名称：真白萌测试 / 真白萌測試 / masiro test
+          sed -i 's#"value": "真白萌"#"value": "真白萌测试"#' \
+            ohos/AppScope/resources/base/element/string.json \
+            ohos/AppScope/resources/zh_CN/element/string.json
+          sed -i 's#"value": "真白萌"#"value": "真白萌測試"#' \
+            ohos/AppScope/resources/zh_TW/element/string.json
+          sed -i 's#"value": "masiro"#"value": "masiro test"#' \
+            ohos/AppScope/resources/en_US/element/string.json
+          sed -i 's#"value": "真白萌"#"value": "真白萌测试"#' \
+            ohos/entry/src/main/resources/base/element/string.json \
+            ohos/entry/src/main/resources/zh_CN/element/string.json
+          sed -i 's#"value": "真白萌"#"value": "真白萌測試"#' \
+            ohos/entry/src/main/resources/zh_TW/element/string.json
+          sed -i 's#"value": "masiro"#"value": "masiro test"#' \
+            ohos/entry/src/main/resources/en_US/element/string.json
+          # 调试包换图标（绿色主题）
+          # app_icon 是「应用图标」，icon_default 才是桌面图标：
+          # 桌面图标要把透明边角填成绿色（否则会被当成留白，看起来比正式版小）。
+          cp assets/icon/debug_icon.png ohos/AppScope/resources/base/media/app_icon.png
+          # 关于页读的是 Flutter 资源里的 icon.png，也要换掉（会打进 flutter_assets）
+          cp assets/icon/debug_icon.png assets/icon/icon.png
+          # 安装包里还有两处图标/启动占位图，也要换成测试图标
+          cp assets/icon/debug_icon_default.png \
+            ohos/AppScope/resources/base/media/icon.png
+          cp assets/icon/debug_icon_default.png \
+            ohos/entry/src/main/resources/base/media/icon.png
+          # 启动占位图：336×336 透明圆角（与正式版同尺寸，不填色）
+          cp assets/icon/debug_icon_round_336.png \
+            ohos/entry/src/main/resources/base/media/startup_placeholder.png
+          cp assets/icon/debug_icon_default.png \
+            ohos/AppScope/resources/base/media/icon_default.png
+          cp assets/icon/debug_icon_default.png \
+            ohos/entry/src/main/resources/base/media/icon_default.png
+          grep -h -A1 "app_name\|EntryAbility_label" \
+            ohos/AppScope/resources/*/element/string.json \
+            ohos/entry/src/main/resources/*/element/string.json | head -30
 
       - name: 构建 HAP
         run: |

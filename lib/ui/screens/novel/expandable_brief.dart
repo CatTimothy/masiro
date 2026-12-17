@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:masiro/misc/context.dart';
+import 'package:masiro/misc/zh_conversion.dart';
 import 'package:masiro/ui/widgets/after_layout.dart';
+import 'package:masiro/ui/widgets/linkified_text.dart';
 
 const _maskHeight = 40.0;
 const _defaultMaxHeight = 200.0;
@@ -27,7 +29,10 @@ class _ExpandableBriefState extends State<ExpandableBrief> {
 
     final boxDecoration = BoxDecoration(
       gradient: LinearGradient(
-        colors: [surfaceColor.withValues(alpha: 0.5), surfaceColor.withValues(alpha: 1.0)],
+        colors: [
+          surfaceColor.withValues(alpha: 0.5),
+          surfaceColor.withValues(alpha: 1.0),
+        ],
         begin: Alignment.topCenter,
         end: Alignment.bottomCenter,
       ),
@@ -55,9 +60,8 @@ class _ExpandableBriefState extends State<ExpandableBrief> {
               });
             },
             child: SelectionArea(
-              child: Text(
-                widget.brief,
-                softWrap: true,
+              child: LinkifiedText(
+                ZhConversion.convert(widget.brief),
                 style: textTheme.bodyLarge,
               ),
             ),

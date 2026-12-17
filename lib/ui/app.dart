@@ -1,18 +1,91 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
+import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:go_router/go_router.dart';
+import 'package:logger/logger.dart';
 import 'package:masiro/bloc/global/app_locale_cubit.dart';
 import 'package:masiro/bloc/global/app_theme_cubit.dart';
 import 'package:masiro/bloc/global/user/user_bloc.dart';
 import 'package:masiro/bloc/global/user/user_event.dart';
+import 'package:masiro/di/get_it.dart';
 import 'package:masiro/l10n/app_localizations.dart';
 import 'package:masiro/misc/constant.dart';
+import 'package:masiro/misc/debug_tools.dart';
+import 'package:masiro/misc/reader_font.dart';
+import 'package:masiro/misc/reader_paper.dart';
 import 'package:masiro/misc/tray_icon.dart';
+import 'package:masiro/ui/widgets/auth_expired_dialog.dart';
 import 'package:tray_manager/tray_manager.dart';
 import 'package:window_manager/window_manager.dart';
+
+/// 启动后把阅读纸张背景图预热到 Flutter 图片缓存里：
+/// 这样真正进阅读页时第一帧就能画出纸/图，不会露出底色。
+bool _paperWarmed = false;
+
+void _warmReaderPaper(BuildContext context) {
+  if (_paperWarmed) {
+    return;
+  }
+  _paperWarmed = true;
+  WidgetsBinding.instance.addPostFrameCallback((_) async {
+    final paper = ReaderPaper.load();
+    if (!context.mounted) {
+      return;
+    }
+    final media = MediaQuery.of(context);
+    final width =
+        (media.size.width * media.devicePixelRatio).round().clamp(480, 2400);
+    final ImageProvider<Object>? provider;
+    switch (paper.mode) {
+      case ReaderPaperMode.builtin:
+        final builtin = builtinPaperById(paper.builtin) ?? builtinPapers.first;
+        provider = ResizeImage(AssetImage(builtin.cover), width: width);
+      case ReaderPaperMode.image:
+        final path = paper.imagePath;
+        provider = path == null
+            ? null
+            : ResizeImage(FileImage(File(path)), width: width);
+      case ReaderPaperMode.theme:
+      case ReaderPaperMode.color:
+        provider = null;
+    }
+    if (provider != null) {
+      await precacheImage(provider, context).catchError((Object _) {});
+      if (getIt.isRegistered<Logger>()) {
+        getIt<Logger>().i('reader-paper: warm mode=${paper.mode.name} width=$width');
+      }
+    }
+  });
+}
+
+/// 调试用：记录超过 32ms 的慢帧（build/raster 分别多久），
+/// 用于定位「收起键盘最后一帧卡 300ms」这类问题。
+void _logSlowFrames() {
+  if (!showDebugTools) {
+    return;
+  }
+  SchedulerBinding.instance.addTimingsCallback((timings) {
+    for (final t in timings) {
+      final build = t.buildDuration.inMilliseconds;
+      final raster = t.rasterDuration.inMilliseconds;
+      final total = t.totalSpan.inMilliseconds;
+      // 注释写的是「超过 32ms」的慢帧，之前却是 build/raster >=16 就记；
+      // 60fps 下 16ms 的帧被疯狂写入日志（同步文件写）反而制造卡顿。
+      // 只记明显慢帧，减少日志量和日志本身的 I/O。
+      if (build >= 32 || raster >= 32 || total >= 50) {
+        getIt<Logger>().i(
+          'frame-slow: build=${build}ms raster=${raster}ms '
+          'total=${total}ms',
+        );
+      }
+    }
+  });
+}
 
 class App extends StatefulWidget {
   /// 由 `main` 按用户偏好的「初始页面」构建后传入。
@@ -27,6 +100,7 @@ class App extends StatefulWidget {
 class _AppState extends State<App> with WindowListener, TrayListener {
   @override
   void initState() {
+    _logSlowFrames();
     super.initState();
     windowManager.addListener(this);
     trayManager.addListener(this);
@@ -74,7 +148,9 @@ class _AppState extends State<App> with WindowListener, TrayListener {
           final themeMode = appThemeData.themeMode;
           final themeColor = appThemeData.themeColor;
 
-          return MaterialApp.router(
+          return ValueListenableBuilder<String?>(
+            valueListenable: uiFontFamilyNotifier,
+            builder: (context, _, __) => MaterialApp.router(
             title: appName,
             locale: language.locale,
             themeMode: themeMode,
@@ -82,6 +158,7 @@ class _AppState extends State<App> with WindowListener, TrayListener {
             // 否则底部手势条区域会变成一条纯色块。
             theme: ThemeData(
               useMaterial3: true,
+              fontFamily: activeUiFontFamily,
               colorScheme: ColorScheme.fromSeed(
                 seedColor: Color(themeColor),
                 brightness: Brightness.light,
@@ -89,6 +166,7 @@ class _AppState extends State<App> with WindowListener, TrayListener {
             ),
             darkTheme: ThemeData(
               useMaterial3: true,
+              fontFamily: activeUiFontFamily,
               colorScheme: ColorScheme.fromSeed(
                 seedColor: Color(themeColor),
                 brightness: Brightness.dark,
@@ -120,11 +198,15 @@ class _AppState extends State<App> with WindowListener, TrayListener {
                 systemNavigationBarIconBrightness:
                     isDark ? Brightness.light : Brightness.dark,
               );
+              _warmReaderPaper(context);
               return AnnotatedRegion<SystemUiOverlayStyle>(
                 value: overlay,
-                child: FlutterSmartDialog.init()(context, child),
+                child: AuthExpiredWatcher(
+                  child: FlutterSmartDialog.init()(context, child),
+                ),
               );
             },
+          ),
           );
         },
       ),

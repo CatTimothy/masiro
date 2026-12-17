@@ -33,6 +33,7 @@ jobs:
         with:
           name: di-generated
           path: |
+            lib/l10n/app_localizations*.dart
             lib/di/injectable.config.dart
             lib/**/*.g.dart
             windows/runner/resources/app_icon.ico

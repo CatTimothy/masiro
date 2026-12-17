@@ -1,9 +1,22 @@
 package com.qingnovel.masiro
 
 import android.app.Activity
+import android.Manifest
+import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
+import android.content.pm.ShortcutInfo
+import android.content.pm.ShortcutManager
+import android.graphics.drawable.Icon
+import android.net.Uri
+import android.os.Build
+import android.os.PowerManager
+import android.provider.Settings
+import android.util.Log
+import android.view.KeyEvent
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
+import io.flutter.plugin.common.EventChannel
 import io.flutter.plugin.common.MethodChannel
 
 class MainActivity : FlutterActivity() {
@@ -12,10 +25,22 @@ class MainActivity : FlutterActivity() {
     private var backChannel: MethodChannel? = null
     private val deepLinkChannelName = "com.qingnovel.masiro/deeplink"
     private var deepLinkChannel: MethodChannel? = null
+    private val volumeChannelName = "com.qingnovel.masiro/volume"
+    private var volumeChannel: EventChannel? = null
+    /** Dart 侧订阅时置 true，退订置 false（与 VeneraX 的做法一致）。 */
+    private var volumeListening = false
+
+    private var volumeSink: EventChannel.EventSink? = null
     private var pendingDeepLink: String? = null
 
     private var pendingResult: MethodChannel.Result? = null
     private var pendingBytes: ByteArray? = null
+    private var pendingBatteryOptimizationPrompt = false
+
+    override fun onCreate(savedInstanceState: android.os.Bundle?) {
+        super.onCreate(savedInstanceState)
+        refreshAppShortcuts()
+    }
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
@@ -35,6 +60,20 @@ class MainActivity : FlutterActivity() {
                 result.notImplemented()
             }
         }
+        EventChannel(flutterEngine.dartExecutor.binaryMessenger, volumeChannelName)
+            .setStreamHandler(object : EventChannel.StreamHandler {
+                override fun onListen(arguments: Any?, events: EventChannel.EventSink) {
+                    volumeListening = true
+                    volumeSink = events
+                    Log.i("MasiroVolume", "listening=true")
+                }
+
+                override fun onCancel(arguments: Any?) {
+                    volumeListening = false
+                    volumeSink = null
+                    Log.i("MasiroVolume", "listening=false")
+                }
+            })
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, channelName)
             .setMethodCallHandler { call, result ->
                 when (call.method) {
@@ -48,9 +87,134 @@ class MainActivity : FlutterActivity() {
                         }
                         saveWithPicker(name, bytes, mimeType, result)
                     }
+                    "sideInsets" -> {
+                        // 两侧安全区（刘海/挖孔/手势区），单位 px
+                        result.success(sideInsetsPx())
+                    }
+                    "bottomInset" -> {
+                        // 沉浸式下 Flutter 的 padding/viewPadding 都是 0，
+                        // 这里直接问系统要导航栏/手势区高度（单位：px）。
+                        result.success(bottomInsetPx())
+                    }
+                    "startBackgroundDownload" -> {
+                        try {
+                            startDownloadForegroundService(
+                                call.argument<String>("text") ?: "正在后台下载小说",
+                            )
+                            result.success(true)
+                        } catch (error: Exception) {
+                            result.error("BACKGROUND_START_FAILED", error.message, null)
+                        }
+                    }
+                    "stopBackgroundDownload" -> {
+                        stopService(Intent(this, DownloadForegroundService::class.java))
+                        result.success(true)
+                    }
                     else -> result.notImplemented()
                 }
             }
+    }
+
+    private fun startDownloadForegroundService(text: String) {
+        val intent = Intent(this, DownloadForegroundService::class.java).putExtra(
+            DownloadForegroundService.EXTRA_TEXT,
+            text,
+        )
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            startForegroundService(intent)
+        } else {
+            startService(intent)
+        }
+
+        // Android 13+ 的普通通知需要运行时权限；前台服务即使没授权也能跑，
+        // 但用户看不到进度通知，所以在真正触发下载时顺手申请。
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) !=
+            PackageManager.PERMISSION_GRANTED
+        ) {
+            // 等这个权限结果回来再弹电池优化，避免两个系统弹窗互相打断。
+            pendingBatteryOptimizationPrompt = true
+            requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 4301)
+        } else {
+            maybeRequestIgnoreBatteryOptimization()
+        }
+    }
+
+    override fun onRequestPermissionsResult(
+        requestCode: Int,
+        permissions: Array<out String>,
+        grantResults: IntArray,
+    ) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode == 4301 && pendingBatteryOptimizationPrompt) {
+            pendingBatteryOptimizationPrompt = false
+            maybeRequestIgnoreBatteryOptimization()
+        }
+    }
+
+    /** 第一次后台下载时，引导用户允许 App 忽略电池优化。 */
+    private fun maybeRequestIgnoreBatteryOptimization() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.M) {
+            return
+        }
+        val powerManager = getSystemService(PowerManager::class.java) ?: return
+        if (powerManager.isIgnoringBatteryOptimizations(packageName)) {
+            return
+        }
+        val prefs = getSharedPreferences("masiro_background", Context.MODE_PRIVATE)
+        if (prefs.getBoolean("battery_optimization_asked", false)) {
+            return
+        }
+        prefs.edit().putBoolean("battery_optimization_asked", true).apply()
+        try {
+            startActivity(
+                Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS).apply {
+                    data = Uri.parse("package:$packageName")
+                },
+            )
+        } catch (_: Exception) {
+            try {
+                startActivity(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS))
+            } catch (_: Exception) {
+                // 厂商系统没有对应设置页时忽略；不影响前台服务本身。
+            }
+        }
+    }
+
+    /** 两侧安全区宽度（挖孔 + 系统手势区取较大者），单位 px。 */
+    private fun sideInsetsPx(): Map<String, Int> {
+        var left = 0
+        var right = 0
+        if (android.os.Build.VERSION.SDK_INT >= 29) {
+            val insets = window?.decorView?.rootWindowInsets
+            if (insets != null) {
+                val cutout = insets.getInsets(android.view.WindowInsets.Type.displayCutout())
+                val gesture = insets.getInsets(android.view.WindowInsets.Type.systemGestures())
+                left = maxOf(cutout.left, gesture.left)
+                right = maxOf(cutout.right, gesture.right)
+            }
+        }
+        return mapOf("left" to left, "right" to right)
+    }
+
+    /** 底部系统安全区高度（导航栏 + 手势区取较大者），单位 px。 */
+    private fun bottomInsetPx(): Int {
+        var navBar = 0
+        val id = resources.getIdentifier("navigation_bar_height", "dimen", "android")
+        if (id > 0) {
+            navBar = resources.getDimensionPixelSize(id)
+        }
+        var gesture = 0
+        if (android.os.Build.VERSION.SDK_INT >= 29) {
+            val insets = window?.decorView?.rootWindowInsets
+            if (insets != null) {
+                gesture = insets.getInsets(android.view.WindowInsets.Type.systemGestures()).bottom
+                val tappable =
+                    insets.getInsets(android.view.WindowInsets.Type.tappableElement()).bottom
+                if (tappable > gesture) gesture = tappable
+            }
+        }
+        return if (navBar > gesture) navBar else gesture
     }
 
     /**
@@ -150,6 +314,84 @@ class MainActivity : FlutterActivity() {
                 finish()
             }
         })
+    }
+
+    override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+        // FlutterView 有时会把音量键吞掉，导致 onKeyDown 收不到；
+        // 这里在分发阶段就拦截，保证两种路径都能翻页。
+        if (volumeListening &&
+            (event.keyCode == KeyEvent.KEYCODE_VOLUME_UP ||
+                event.keyCode == KeyEvent.KEYCODE_VOLUME_DOWN)
+        ) {
+            if (event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0) {
+                Log.i("MasiroVolume", "dispatch key=${event.keyCode}")
+                volumeSink?.success(
+                    if (event.keyCode == KeyEvent.KEYCODE_VOLUME_UP) 1 else 2,
+                )
+            }
+            return true
+        }
+        return super.dispatchKeyEvent(event)
+    }
+
+    override fun onKeyDown(keyCode: Int, event: KeyEvent?): Boolean {
+        if (volumeListening) {
+            Log.i("MasiroVolume", "key=$keyCode")
+            when (keyCode) {
+                KeyEvent.KEYCODE_VOLUME_UP -> {
+                    volumeSink?.success(1)
+                    return true
+                }
+                KeyEvent.KEYCODE_VOLUME_DOWN -> {
+                    volumeSink?.success(2)
+                    return true
+                }
+            }
+        }
+        return super.onKeyDown(keyCode, event)
+    }
+
+    override fun onKeyUp(keyCode: Int, event: KeyEvent?): Boolean {
+        if (volumeListening &&
+            (keyCode == KeyEvent.KEYCODE_VOLUME_UP || keyCode == KeyEvent.KEYCODE_VOLUME_DOWN)
+        ) {
+            return true
+        }
+        return super.onKeyUp(keyCode, event)
+    }
+
+    /// 按当前包名重建应用快捷方式：测试版（.debug）与正式版各用各的，
+    /// 静态 shortcuts.xml 里写死的 targetPackage 会让测试版拉起正式版。
+    private fun refreshAppShortcuts() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.N_MR1) {
+            return
+        }
+        try {
+            val manager = getSystemService(ShortcutManager::class.java) ?: return
+            val pkg = packageName
+            data class Entry(val id: String, val short: String, val long: String, val icon: Int, val url: String)
+
+            val entries = listOf(
+                Entry("history", getString(R.string.shortcut_history_short), getString(R.string.shortcut_history_long), R.drawable.ic_shortcut_history, "masiro://history"),
+                Entry("favorites", getString(R.string.shortcut_favorites_short), getString(R.string.shortcut_favorites_long), R.drawable.ic_shortcut_favorites, "masiro://favorites"),
+                Entry("signin", getString(R.string.shortcut_signin_short), getString(R.string.shortcut_signin_long), R.drawable.ic_shortcut_signin, "masiro://signin"),
+            )
+            val shortcuts = entries.map { e ->
+                val intent = Intent(Intent.ACTION_VIEW).apply {
+                    setClassName(pkg, "$pkg.MainActivity")
+                    data = android.net.Uri.parse(e.url)
+                }
+                ShortcutInfo.Builder(this, e.id)
+                    .setShortLabel(e.short)
+                    .setLongLabel(e.long)
+                    .setIcon(Icon.createWithResource(this, e.icon))
+                    .setIntent(intent)
+                    .build()
+            }
+            manager.dynamicShortcuts = shortcuts
+        } catch (error: Exception) {
+            Log.w("MasiroShortcuts", "refresh failed: $error")
+        }
     }
 
     override fun onNewIntent(intent: Intent) {

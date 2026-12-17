@@ -2,7 +2,7 @@ name: masiro
 description: "A masiro client."
 publish_to: 'none'
 
-version: 1.1.2+171
+version: 1.5.0+2172
 
 environment:
   sdk: '>=3.4.4 <4.0.0'
@@ -28,6 +28,7 @@ dependencies:
   dio: ^5.6.0
   cookie_jar: ^4.0.8
   dio_cookie_manager: ^3.1.1
+  archive: ^3.6.1
   path: ^1.9.0
   path_provider: ^2.1.4
   html: ^0.15.4
@@ -44,6 +45,7 @@ dependencies:
   isar: *isar_version
   isar_flutter_libs: *isar_version
   webview_flutter: ^4.9.0
+  webview_flutter_android: ^3.16.7
   # 固定在具体 commit：上游包已停止维护，跟随 master 会导致构建不可复现
   # （见 docs/ROADMAP.md 第 3 节 P0）。升级时改成新的 commit 并单独提交。
   webview_cookie_manager:
@@ -56,9 +58,13 @@ dependencies:
   share_plus: ^12.0.2
   file_selector: ^1.0.3
   url_launcher: 6.3.2
+  encrypt: ^5.0.3
+  crypto: ^3.0.3
 
 
 dev_dependencies:
+  integration_test:
+    sdk: flutter
   flutter_test:
     sdk: flutter
 
@@ -76,6 +82,7 @@ flutter:
   assets:
     - pubspec.yaml
     - assets/icon/icon.png
+    - assets/reader_themes/
 
 # 鸿蒙（OHOS Flutter）兼容：官方 3.x 的 TargetPlatform switch 缺 default 分支，
 # 编译到 HarmonyOS 会因 TargetPlatform.ohos 报 exhaustiveness 错误。

@@ -30,6 +30,9 @@
         "startWindowIcon": "$media:startup_placeholder",
         "startWindowBackground": "$color:start_window_background",
         "exported": true,
+        "backgroundModes": [
+          "dataTransfer"
+        ],
         "skills": [
           {
             "entities": [
@@ -44,6 +47,7 @@
     ],
     "requestPermissions": [
       {"name" :  "ohos.permission.INTERNET"},
+      {"name" :  "ohos.permission.KEEP_BACKGROUND_RUNNING"}
     ]
   }
 }

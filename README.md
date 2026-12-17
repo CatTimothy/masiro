@@ -44,13 +44,18 @@
 - 封面、书名、作者、翻译、状态，整列相对封面垂直居中
 - 显示「上次读到：章节名」
 - 简介可展开 / 收起
-- 封面圆角，点击全屏查看（可缩放）并保存为图片
+- 封面圆角，点击全屏查看（可缩放），支持保存与分享图片
 - 分卷章节列表，高亮上次读到的章节
 - 顶栏与状态栏同色，滚动时不变深
 
 **阅读**
 
 - 章节阅读、进度记录、字号与阅读模式设置
+- 左右翻页动画：默认 / 覆盖 / 景深 / 仿真（从角掀起的 3D 纸卷）/ 平移
+- 支持硬件键盘翻页：↑/← 上一页，↓/→ 下一页（Android、鸿蒙、iOS、桌面全平台）
+- 非手机阅读字号按 26/21 倍率渲染：平板新版 21 号等于旧版 26 号视觉大小，手机字号不变
+- 正文里的 http(s) 链接自动变可点击，按设置用系统浏览器或应用内网页打开
+- 首次升级时非手机旧字号自动归一化一次（如旧 26 → 新 21），保持显示大小；滑块下限调整为 10
 - 正文图片点击全屏查看（黑底、可缩放，带返回与保存）
 - 顶栏 / 底栏 / 安全区配色统一，滚动不变深
 - 加载为屏幕中间转圈
@@ -93,9 +98,15 @@
 - [x] Android：支持（universal / arm64-v8a / armeabi-v7a / x86_64）
 - [x] Linux：支持，未测试
 - [x] Windows：支持，但登录暂需要Chrome浏览器
-- [x] macOS：未测试，无签名
-- [x] iOS：未测试，无签名
+- [x] macOS：未测试，无签名（已补网络客户端和文件读写 entitlements）
+- [x] iOS：未测试，无签名（已提交 ios 工程；相册/文件保存和 iCloud 排除已接）
 - [x] HarmonyOS：支持，无签名
+
+> 离线下载四端共用同一套 Dart 存储（应用支持目录）；iOS 离线目录已从 iCloud 备份排除。
+> 安卓/鸿蒙下载开始时启动前台服务/长时任务，切后台或锁屏继续；iOS 切后台后由原生
+> background URLSession 继续下载原始章节和图片，回前台再整理成离线章节。安卓划掉
+> 任务会停止下载。安卓第一次下载会请求忽略电池优化；iOS 回到前台或下次启动会自动
+> 续跑后台交出去的任务。真机后台行为尚未验证。
 
 ### 界面预览
 
@@ -115,9 +126,21 @@
 | :---: | :---: |
 | <img src="docs/screenshots/07-more-portrait.jpg" width="260"> | <img src="docs/screenshots/08-more-landscape.jpg" width="520"> |
 
-| 详情页 |
+| 详情页（竖屏） | 详情页（横屏） |
+| :---: | :---: |
+| <img src="docs/screenshots/09-detail-portrait.jpg" width="260"> | <img src="docs/screenshots/10-detail-landscape.jpg" width="520"> |
+
+| 评论区 |
 | :---: |
-| <img src="docs/screenshots/09-detail-portrait.jpg" width="260"> |
+| <img src="docs/screenshots/10-comments-portrait.jpg" width="260"> |
+
+| 阅读页（竖屏） | 阅读页（横屏） |
+| :---: | :---: |
+| <img src="docs/screenshots/11-reader-portrait.jpg" width="260"> | <img src="docs/screenshots/12-reader-landscape.jpg" width="520"> |
+
+| 上下翻页 | 自定义图片背景（带模糊） |
+| :---: | :---: |
+| <img src="docs/screenshots/13-reader-scroll.jpg" width="260"> | <img src="docs/screenshots/14-reader-paper.jpg" width="260"> |
 
 ## 致谢
 
