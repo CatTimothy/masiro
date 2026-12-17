@@ -69,9 +69,25 @@ class ImageViewerScreen extends StatelessWidget {
             Positioned(
               right: 4,
               top: 4,
-              child: IconButton(
-                onPressed: () => _save(context),
-                icon: const Icon(Icons.download_rounded, color: Colors.white),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  IconButton(
+                    tooltip: '分享',
+                    onPressed: () => _share(context),
+                    icon: const Icon(
+                      Icons.ios_share_rounded,
+                      color: Colors.white,
+                    ),
+                  ),
+                  IconButton(
+                    onPressed: () => _save(context),
+                    icon: const Icon(
+                      Icons.download_rounded,
+                      color: Colors.white,
+                    ),
+                  ),
+                ],
               ),
             ),
           ],
@@ -117,29 +133,86 @@ class ImageViewerScreen extends StatelessWidget {
     };
   }
 
-  Future<void> _save(BuildContext context) async {
+  Future<Uint8List> _loadBytes() async {
+    final localPath = _localPath(url);
+    final List<int> data;
+    if (localPath != null) {
+      data = await File(localPath).readAsBytes();
+    } else {
+      final response = await getIt<Dio>().get<List<int>>(
+        url,
+        options: Options(responseType: ResponseType.bytes),
+      );
+      data = response.data ?? const [];
+    }
+    return Uint8List.fromList(data);
+  }
+
+  String _shareFileName(String extension) {
+    return 'masiro-${DateTime.now().millisecondsSinceEpoch}.$extension';
+  }
+
+  Future<void> _share(BuildContext context) async {
     final localizations = context.localizations();
     try {
-      final localPath = _localPath(url);
-      final List<int> data;
-      if (localPath != null) {
-        data = await File(localPath).readAsBytes();
-      } else {
-        final response = await getIt<Dio>().get<List<int>>(
-          url,
-          options: Options(responseType: ResponseType.bytes),
-        );
-        data = response.data ?? const [];
-      }
-      final bytes = Uint8List.fromList(data);
+      final bytes = await _loadBytes();
       if (bytes.isEmpty) {
         localizations.operationFailed.toast();
         return;
       }
+      final localPath = _localPath(url);
       final extension = _saveExtension(localPath ?? url);
       final mimeType = _mimeType(extension);
-      final name =
-          'masiro-${DateTime.now().millisecondsSinceEpoch}.$extension';
+      final name = _shareFileName(extension);
+      // 与日志分享一致：鸿蒙走原生 shareFile；其它平台用系统分享面板。
+      if (isOhos) {
+        try {
+          final dir = await getTemporaryDirectory();
+          final file = File(p.join(dir.path, name));
+          await file.writeAsBytes(bytes);
+          final shared = await _imageChannel.invokeMethod<bool>(
+            'shareFile',
+            {'path': file.path},
+          );
+          if (shared ?? false) {
+            return;
+          }
+        } catch (_) {
+          // 原生分享不可用时继续走下面的通用兜底。
+        }
+      }
+      final dir = await getTemporaryDirectory();
+      final file = File(p.join(dir.path, name));
+      await file.writeAsBytes(bytes);
+      if (!context.mounted) {
+        return;
+      }
+      final size = MediaQuery.sizeOf(context);
+      await SharePlus.instance.share(
+        ShareParams(
+          files: [XFile(file.path, mimeType: mimeType)],
+          sharePositionOrigin: Rect.fromLTWH(0, 0, size.width, size.height),
+        ),
+      );
+    } catch (_) {
+      if (context.mounted) {
+        localizations.operationFailed.toast();
+      }
+    }
+  }
+
+  Future<void> _save(BuildContext context) async {
+    final localizations = context.localizations();
+    try {
+      final bytes = await _loadBytes();
+      if (bytes.isEmpty) {
+        localizations.operationFailed.toast();
+        return;
+      }
+      final localPath = _localPath(url);
+      final extension = _saveExtension(localPath ?? url);
+      final mimeType = _mimeType(extension);
+      final name = _shareFileName(extension);
       if (isDesktop) {
         // 桌面端让用户选择保存位置。
         final path = await saveBytesWithPicker(

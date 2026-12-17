@@ -305,13 +305,11 @@ class _CornerPeelOverlayState extends State<CornerPeelOverlay> {
           _lastActualPointer = pointerNow;
           _setAnchorFromPointerDown();
         } else {
-          // 已经翻了一段时再次按下：允许重新抓住纸角/纸边，重置方向，
-          // 形成可打断的翻页；不改变当前页目标。
+          // 已经翻了一段时再次按下：恢复为跟手，但保持原来的纸角/方向，
+          // 避免中途重新选角导致翻角方向突然抽风；拖动仍可反向打断。
           if (downNow && !_pointerWasDown) {
-            _lockedDirection = null;
             _releaseActive = false;
             _releasePointer = null;
-            _setAnchorFromPointerDown();
           }
           _pointerWasDown = downNow;
         }
@@ -404,8 +402,8 @@ class _CornerPeelOverlayState extends State<CornerPeelOverlay> {
         }
         final direction = _lockedDirection ?? defaultDirection;
 
-        // 拖动时 pointer 直接跟手指位置；轻点/松手后才会用 progress³
-        // 把折线推到对角，保证收页动画的开头仍然是小角。
+        // 拖动时角的大小跟手指离锚点的距离，方向用平滑/夹紧后的
+        // 折线角；轻点/松手后用 progress³ 推到对角。
         final p = progress.clamp(0.0, 1.0).toDouble();
         double travelFor(double value) =>
             0.015 + 0.985 * value * value * value;
@@ -414,9 +412,9 @@ class _CornerPeelOverlayState extends State<CornerPeelOverlay> {
         final synthetic = anchor + direction * foldDistance;
         Offset pointer;
         if (pointerNow != null) {
-          // 拖动中：折线直接按当前手指位置算，手指刚离开纸角就能看到
-          // 一个小角，拖到中间时自然变大，而不是等 PageView 进度。
-          pointer = pointerNow;
+          // 拖动中：手指离锚点的距离实时决定角的大小，但折线方向用
+          // 平滑/夹紧后的方向；手指绕到锚点另一侧或抖动时不会突然翻向。
+          pointer = anchor + direction * (pointerNow - anchor).distance;
         } else if (_releaseActive && _releasePointer != null) {
           // 松手后：从最后手指位置平滑过渡到 PageView 的收页位置。
           final releaseBase =
@@ -441,7 +439,7 @@ class _CornerPeelOverlayState extends State<CornerPeelOverlay> {
           pointer: pointer,
           curlProgress: progress,
           paperColor: widget.paperColor,
-          opacity: progress < 0.8 ? 1 : (1 - progress) / 0.2,
+          opacity: 1,
         );
         if (!geometry.hasFold) {
           return const SizedBox.shrink();
@@ -464,8 +462,10 @@ class _CornerPeelOverlayState extends State<CornerPeelOverlay> {
                     CustomPaint(
                       painter: CornerCurlShadowPainter(
                         path: geometry.shadowPath,
+                        gradientStart: geometry.shadowGradientStart,
+                        gradientEnd: geometry.shadowGradientEnd,
                         color: const Color(0x4D000000)
-                            .withValues(alpha: 0.24 * geometry.opacity),
+                            .withValues(alpha: 0.38 * geometry.opacity),
                       ),
                     ),
                   CustomPaint(
@@ -478,8 +478,6 @@ class _CornerPeelOverlayState extends State<CornerPeelOverlay> {
                       textureCoordinates: geometry.meshUvs,
                       faces: geometry.meshFaces,
                       texture: _meshAtlas,
-                      shadowOffset: geometry.normal * 26,
-                      shadowOpacity: 0.60 * geometry.opacity,
                     ),
                   ),
                   if (widget.footerBuilder != null)
@@ -587,6 +585,7 @@ class CornerCurlGeometry {
       return CornerCurlGeometry._empty(slotSize);
     }
     final normal = Offset(vector.dx / length, vector.dy / length);
+    final perpendicular = Offset(-normal.dy, normal.dx);
     final mid = Offset(
       (anchor.dx + pointer.dx) / 2,
       (anchor.dy + pointer.dy) / 2,
@@ -599,13 +598,17 @@ class CornerCurlGeometry {
     ];
     final flatPolygon = _clipHalfPlane(slotPolygon, mid, normal);
     final flatRegion = _polyPath(flatPolygon);
-    // 被掀起的整块纸角形状：作为落下的角状阴影，而不是一条折线阴影。
-    final anchorPolygon = _clipHalfPlane(
-      slotPolygon,
-      mid,
-      Offset(-normal.dx, -normal.dy),
-    );
-    final shadowPath = _polyPath(anchorPolygon);
+    // 沿长边（折线）中心深、两侧渐隐的软阴影，不再画硬直条。
+    const shadowHalfWidth = 14.0;
+    final shadowSpan = slotSize.longestSide * 1.2;
+    final shadowStart = mid - normal * shadowHalfWidth;
+    final shadowEnd = mid + normal * shadowHalfWidth;
+    final shadowPath = _polyPath(<Offset>[
+      shadowStart - perpendicular * shadowSpan,
+      shadowStart + perpendicular * shadowSpan,
+      shadowEnd + perpendicular * shadowSpan,
+      shadowEnd - perpendicular * shadowSpan,
+    ]);
 
     var maxS = 0.0;
     for (final corner in slotPolygon) {
@@ -620,7 +623,6 @@ class CornerCurlGeometry {
       mid: mid,
       normal: normal,
       bend: bend,
-      maxS: maxS,
       paperColor: paperColor,
       opacity: opacity.clamp(0.0, 1.0).toDouble(),
     );
@@ -632,6 +634,8 @@ class CornerCurlGeometry {
       mid: mid,
       flatRegion: flatRegion,
       shadowPath: shadowPath,
+      shadowGradientStart: shadowStart,
+      shadowGradientEnd: shadowEnd,
       bend: bend,
       opacity: opacity.clamp(0.0, 1.0).toDouble(),
       meshPositions: mesh.positions,
@@ -651,6 +655,8 @@ class CornerCurlGeometry {
         mid = Offset.zero,
         flatRegion = Path(),
         shadowPath = Path(),
+        shadowGradientStart = Offset.zero,
+        shadowGradientEnd = Offset.zero,
         bend = 0,
         opacity = 1,
         meshPositions = const [],
@@ -670,6 +676,8 @@ class CornerCurlGeometry {
     required this.mid,
     required this.flatRegion,
     required this.shadowPath,
+    required this.shadowGradientStart,
+    required this.shadowGradientEnd,
     required this.bend,
     required this.opacity,
     required this.meshPositions,
@@ -688,6 +696,8 @@ class CornerCurlGeometry {
   final Offset mid;
   final Path flatRegion;
   final Path shadowPath;
+  final Offset shadowGradientStart;
+  final Offset shadowGradientEnd;
   final double bend;
   final double opacity;
   final List<Offset> meshPositions;
@@ -767,7 +777,6 @@ class CornerCurlGeometry {
     required Offset mid,
     required Offset normal,
     required double bend,
-    required double maxS,
     required Color paperColor,
     required double opacity,
   }) {
@@ -828,12 +837,12 @@ class CornerCurlGeometry {
           ((1 - frontLight) * 0.55).clamp(0.0, 1.0).toDouble();
       // 纸背是一条连续的卷面：沿纸张离折线的距离做明暗渐变，避免大块
       // 卷面落在同一铰链角度时变成一块纯色。越靠折线越暗，外侧较亮。
-      final sNorm = maxS <= 1e-6
-          ? 0.0
-          : (s / maxS).clamp(0.0, 1.0).toDouble();
-      final backLight = 0.78 + 0.18 * sNorm;
+      final angleT = ((surfaceAngle - math.pi / 2) / (math.pi / 2))
+          .clamp(0.0, 1.0)
+          .toDouble();
+      final backLight = 0.70 + 0.28 * angleT;
       final backDarkness =
-          ((1 - backLight) * 0.85).clamp(0.0, 1.0).toDouble();
+          ((1 - backLight) * 0.90).clamp(0.0, 1.0).toDouble();
       final backBase = paperColor.computeLuminance() > 0.5
           ? Color.lerp(paperColor, Colors.white, 0.18)!
           : paperColor;
@@ -1009,8 +1018,6 @@ class CornerCurlMeshPainter extends CustomPainter {
   final List<Offset> textureCoordinates;
   final List<bool> faces;
   final ui.Image? texture;
-  final Offset shadowOffset;
-  final double shadowOpacity;
 
   const CornerCurlMeshPainter({
     required this.positions,
@@ -1021,8 +1028,6 @@ class CornerCurlMeshPainter extends CustomPainter {
     required this.textureCoordinates,
     required this.faces,
     required this.texture,
-    required this.shadowOffset,
-    required this.shadowOpacity,
   });
 
   @override
@@ -1033,36 +1038,7 @@ class CornerCurlMeshPainter extends CustomPainter {
       return;
     }
 
-    _paintShadow(canvas, size);
     _paintMesh(canvas);
-  }
-
-  void _paintShadow(Canvas canvas, Size size) {
-    final shadowPositions = <Offset>[
-      for (final position in positions) position + shadowOffset,
-    ];
-    final shadowVertices = ui.Vertices(
-      ui.VertexMode.triangles,
-      shadowPositions,
-      colors: List<Color>.filled(
-        positions.length,
-        Colors.black.withValues(alpha: shadowOpacity),
-      ),
-    );
-    canvas.saveLayer(
-      Offset.zero & size,
-      Paint()
-        ..imageFilter = ui.ImageFilter.blur(
-          sigmaX: 22,
-          sigmaY: 22,
-        ),
-    );
-    canvas.drawVertices(
-      shadowVertices,
-      BlendMode.dst,
-      Paint(),
-    );
-    canvas.restore();
   }
 
   void _paintMesh(Canvas canvas) {
@@ -1138,18 +1114,20 @@ class CornerCurlMeshPainter extends CustomPainter {
         oldDelegate.backShadeColors != backShadeColors ||
         oldDelegate.textureCoordinates != textureCoordinates ||
         oldDelegate.faces != faces ||
-        oldDelegate.texture != texture ||
-        oldDelegate.shadowOffset != shadowOffset ||
-        oldDelegate.shadowOpacity != shadowOpacity;
+        oldDelegate.texture != texture;
   }
 }
 
 class CornerCurlShadowPainter extends CustomPainter {
   final Path path;
+  final Offset gradientStart;
+  final Offset gradientEnd;
   final Color color;
 
   const CornerCurlShadowPainter({
     required this.path,
+    required this.gradientStart,
+    required this.gradientEnd,
     required this.color,
   });
 
@@ -1158,16 +1136,33 @@ class CornerCurlShadowPainter extends CustomPainter {
     if (path.getBounds().isEmpty) {
       return;
     }
-    canvas.drawPath(
-      path,
-      Paint()
-        ..color = color
-        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 18),
-    );
+    canvas.save();
+    canvas.clipRect(Offset.zero & size);
+    final shadowPaint = Paint();
+    if ((gradientEnd - gradientStart).distance > 0.01) {
+      shadowPaint.shader = ui.Gradient.linear(
+        gradientStart,
+        gradientEnd,
+        <Color>[
+          color.withValues(alpha: 0),
+          color,
+          color.withValues(alpha: 0),
+        ],
+        <double>[0, 0.5, 1],
+      );
+    } else {
+      shadowPaint.color = color;
+    }
+    shadowPaint.maskFilter = const MaskFilter.blur(BlurStyle.normal, 12);
+    canvas.drawPath(path, shadowPaint);
+    canvas.restore();
   }
 
   @override
   bool shouldRepaint(CornerCurlShadowPainter oldDelegate) {
-    return oldDelegate.path != path || oldDelegate.color != color;
+    return oldDelegate.path != path ||
+        oldDelegate.gradientStart != gradientStart ||
+        oldDelegate.gradientEnd != gradientEnd ||
+        oldDelegate.color != color;
   }
 }
