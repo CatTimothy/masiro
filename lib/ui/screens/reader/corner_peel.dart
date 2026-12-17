@@ -1220,16 +1220,28 @@ class CornerCurlMeshPainter extends CustomPainter {
     path.close();
     // 本页（有字旧页）上的三角投影，画在纸背之后，不能被不透明纸背盖掉。
     canvas.save();
-    canvas.clipPath(flatRegion);
     // 不把旧页投影压到掀起的纸背上：只留纸背外侧的旧页区域。
-    canvas.clipPath(path, clipOp: ui.ClipOp.difference);
-    final bounds = path.getBounds();
-    final center = bounds.center;
-    final matrix = Matrix4.identity()
-      ..translate(center.dx + normal.dx * 8, center.dy + normal.dy * 8)
-      ..scale(1.12)
-      ..translate(-center.dx, -center.dy);
-    final oldShadow = path.transform(matrix.storage);
+    final oldClip = Path.combine(
+      ui.PathOperation.difference,
+      flatRegion,
+      path,
+    );
+    canvas.clipPath(oldClip);
+    final center = path.getBounds().center;
+    final oldShadow = Path();
+    for (var i = 0; i < shadowOutline.length; i++) {
+      final p = shadowOutline[i];
+      final scaled = Offset(
+        center.dx + (p.dx - center.dx) * 1.12 + normal.dx * 8,
+        center.dy + (p.dy - center.dy) * 1.12 + normal.dy * 8,
+      );
+      if (i == 0) {
+        oldShadow.moveTo(scaled.dx, scaled.dy);
+      } else {
+        oldShadow.lineTo(scaled.dx, scaled.dy);
+      }
+    }
+    oldShadow.close();
     final gradient = ui.Gradient.linear(
       mid,
       mid + normal * 150,
