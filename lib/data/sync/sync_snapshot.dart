@@ -425,11 +425,9 @@ class SyncSnapshotService {
       if (name.isEmpty || encoded is! String) {
         continue;
       }
-      Uint8List bytes;
-      try {
-        bytes = base64Decode(encoded);
-      } catch (error) {
-        _log('decode file $key: $error');
+      final bytes = _tryBase64Decode(encoded);
+      if (bytes == null) {
+        _log('decode file $key failed');
         continue;
       }
       if (directoryName == 'reader_fonts') {
@@ -545,6 +543,15 @@ class SyncSnapshotService {
         }
       default:
         await prefs.setString(key, '$raw');
+    }
+  }
+
+  static Uint8List? _tryBase64Decode(String encoded) {
+    try {
+      return base64Decode(encoded);
+    } catch (error) {
+      _log('decode base64: $error');
+      return null;
     }
   }
 
