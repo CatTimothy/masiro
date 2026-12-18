@@ -4,12 +4,12 @@
 
 ### 一、修复
 
-- **Android 快捷方式拉起测试版**：静态 `shortcuts.xml` 原来只写隐式 `masiro://` 链接，正式版/测试版都注册同一 scheme，系统可能解析到另一个包。现在按构建类型提供显式快捷方式：
+- **Android 快捷方式拉起测试版**：静态 `shortcuts.xml` 原来只写隐式 `masiro://` 链接，正式版/测试版都注册同一 scheme，系统可能解析到另一个包。现在按 **applicationId（包名）** 选择静态快捷方式资源：
   - 正式版 `targetPackage=com.qingnovel.masiro`；
   - 测试版 `targetPackage=com.qingnovel.masiro.debug`；
   - 两者 `targetClass` 都是当前真实类 `com.qingnovel.masiro.MainActivity`。
-  正式版快捷方式打开正式版，测试版打开测试版，不再经过系统包选择。
-- 移除运行时的动态快捷方式覆盖，避免和静态快捷方式 ID 冲突或重复。
+  调试包实际是 release buildType + `.debug` applicationId，`src/debug/res` 不会生效，所以 Gradle 按 `MASIRO_PACKAGE_SUFFIX` 选择 `shortcutsRelease` / `shortcutsDebug` 资源。
+- 移除运行时的动态快捷方式覆盖，避免和静态快捷方式 ID 冲突或重复；CI 不变量同时校验两份资源的目标包和类名。
 - 其余功能与 2.0.0 相同。
 
 ### 二、安装包
