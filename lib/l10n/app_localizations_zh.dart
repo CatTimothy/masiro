@@ -1264,6 +1264,82 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get syncPhaseFailed => '失败';
+
+  @override
+  String get syncLogPrivacyNote =>
+      '日志不记录 WebDAV 地址、账号、密码、同步密码、Cookie 或账号列表；失败只记录错误类别。';
+
+  @override
+  String get syncLogActionConfig => '连接配置';
+
+  @override
+  String get syncTaskTriggerConfig => '配置';
+
+  @override
+  String syncLogRemoteCount(Object count) {
+    return '远端快照 $count 个';
+  }
+
+  @override
+  String syncLogCount(Object count) {
+    return '数量 $count 项';
+  }
+
+  @override
+  String syncLogVersionPair(Object local, Object remote) {
+    return '本机 v$local · 远端 v$remote';
+  }
+
+  @override
+  String get syncLogBytes => '大小（字节）';
+
+  @override
+  String get syncLogStateStarted => '开始同步';
+
+  @override
+  String get syncLogStateScheduled => '已安排自动同步';
+
+  @override
+  String get syncLogStateRecovered => '已确认上次上传';
+
+  @override
+  String get syncLogStateRemoteListed => '已读取远端快照';
+
+  @override
+  String get syncLogStateRemoteEmpty => '云端没有快照';
+
+  @override
+  String get syncLogStateDownloaded => '快照下载完成';
+
+  @override
+  String get syncLogStateApplied => '快照应用完成';
+
+  @override
+  String get syncLogStateSnapshotBuilt => '快照生成完成';
+
+  @override
+  String get syncLogStateUploaded => '快照上传完成';
+
+  @override
+  String get syncLogStateLatestUploading => '开始更新 latest';
+
+  @override
+  String get syncLogStateLatestUploaded => 'latest 更新完成';
+
+  @override
+  String get syncLogStateLatestUploadFailed => 'latest 更新失败';
+
+  @override
+  String get syncLogStatePruned => '旧备份清理完成';
+
+  @override
+  String get syncLogStatePruneFailed => '清理旧备份失败';
+
+  @override
+  String get syncLogStateTested => '连接测试';
+
+  @override
+  String get syncLogStateResult => '同步记录';
 }
 
 /// The translations for Chinese, as used in Hong Kong, using the Han script (`zh_Hant_HK`).
@@ -2526,6 +2602,82 @@ class AppLocalizationsZhHantHk extends AppLocalizationsZh {
 
   @override
   String get syncPhaseFailed => '失敗';
+
+  @override
+  String get syncLogPrivacyNote =>
+      '日誌不會記錄 WebDAV 位址、帳號、密碼、同步密碼、Cookie 或帳號列表；失敗只記錄錯誤類別。';
+
+  @override
+  String get syncLogActionConfig => '連線設定';
+
+  @override
+  String get syncTaskTriggerConfig => '設定';
+
+  @override
+  String syncLogRemoteCount(Object count) {
+    return '遠端快照 $count 個';
+  }
+
+  @override
+  String syncLogCount(Object count) {
+    return '數量 $count 項';
+  }
+
+  @override
+  String syncLogVersionPair(Object local, Object remote) {
+    return '本機 v$local · 遠端 v$remote';
+  }
+
+  @override
+  String get syncLogBytes => '大小（位元組）';
+
+  @override
+  String get syncLogStateStarted => '開始同步';
+
+  @override
+  String get syncLogStateScheduled => '已安排自動同步';
+
+  @override
+  String get syncLogStateRecovered => '已確認上次上傳';
+
+  @override
+  String get syncLogStateRemoteListed => '已讀取遠端快照';
+
+  @override
+  String get syncLogStateRemoteEmpty => '雲端沒有快照';
+
+  @override
+  String get syncLogStateDownloaded => '快照下載完成';
+
+  @override
+  String get syncLogStateApplied => '快照套用完成';
+
+  @override
+  String get syncLogStateSnapshotBuilt => '快照產生完成';
+
+  @override
+  String get syncLogStateUploaded => '快照上傳完成';
+
+  @override
+  String get syncLogStateLatestUploading => '開始更新 latest';
+
+  @override
+  String get syncLogStateLatestUploaded => 'latest 更新完成';
+
+  @override
+  String get syncLogStateLatestUploadFailed => 'latest 更新失敗';
+
+  @override
+  String get syncLogStatePruned => '舊備份清理完成';
+
+  @override
+  String get syncLogStatePruneFailed => '清理舊備份失敗';
+
+  @override
+  String get syncLogStateTested => '連線測試';
+
+  @override
+  String get syncLogStateResult => '同步記錄';
 }
 
 /// The translations for Chinese, as used in Taiwan, using the Han script (`zh_Hant_TW`).
@@ -3788,4 +3940,80 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
 
   @override
   String get syncPhaseFailed => '失敗';
+
+  @override
+  String get syncLogPrivacyNote =>
+      '日誌不會記錄 WebDAV 位址、帳號、密碼、同步密碼、Cookie 或帳號清單；失敗只記錄錯誤類別。';
+
+  @override
+  String get syncLogActionConfig => '連線設定';
+
+  @override
+  String get syncTaskTriggerConfig => '設定';
+
+  @override
+  String syncLogRemoteCount(Object count) {
+    return '遠端快照 $count 個';
+  }
+
+  @override
+  String syncLogCount(Object count) {
+    return '數量 $count 項';
+  }
+
+  @override
+  String syncLogVersionPair(Object local, Object remote) {
+    return '本機 v$local · 遠端 v$remote';
+  }
+
+  @override
+  String get syncLogBytes => '大小（位元組）';
+
+  @override
+  String get syncLogStateStarted => '開始同步';
+
+  @override
+  String get syncLogStateScheduled => '已安排自動同步';
+
+  @override
+  String get syncLogStateRecovered => '已確認上次上傳';
+
+  @override
+  String get syncLogStateRemoteListed => '已讀取遠端快照';
+
+  @override
+  String get syncLogStateRemoteEmpty => '雲端沒有快照';
+
+  @override
+  String get syncLogStateDownloaded => '快照下載完成';
+
+  @override
+  String get syncLogStateApplied => '快照套用完成';
+
+  @override
+  String get syncLogStateSnapshotBuilt => '快照產生完成';
+
+  @override
+  String get syncLogStateUploaded => '快照上傳完成';
+
+  @override
+  String get syncLogStateLatestUploading => '開始更新 latest';
+
+  @override
+  String get syncLogStateLatestUploaded => 'latest 更新完成';
+
+  @override
+  String get syncLogStateLatestUploadFailed => 'latest 更新失敗';
+
+  @override
+  String get syncLogStatePruned => '舊備份清理完成';
+
+  @override
+  String get syncLogStatePruneFailed => '清理舊備份失敗';
+
+  @override
+  String get syncLogStateTested => '連線測試';
+
+  @override
+  String get syncLogStateResult => '同步記錄';
 }

@@ -80,7 +80,7 @@ class SyncState {
 /// 单次同步过程按状态记录的日志。只保存在本机。
 ///
 /// 日志不保存 WebDAV 地址、账号、密码、同步密码、Cookie 或账号列表；
-/// 失败只记录 [SyncFailureKind] 名称，避免服务端原始响应泄露敏感内容。
+/// 失败只记录错误类别名称，避免服务端原始响应泄露敏感内容。
 class SyncLogEntry {
   const SyncLogEntry({
     required this.time,
