@@ -2,6 +2,8 @@ import 'package:injectable/injectable.dart';
 import 'package:isar/isar.dart';
 import 'package:masiro/data/database/entity/app_configuration_entity.dart';
 import 'package:masiro/data/database/json/json_store.dart';
+import 'package:masiro/data/sync/sync_events.dart';
+import 'package:masiro/data/sync/sync_types.dart';
 import 'package:masiro/di/get_it.dart';
 import 'package:masiro/misc/platform.dart';
 
@@ -22,16 +24,25 @@ class AppConfigurationDao {
     AppConfigurationEntity appConfiguration,
   ) async {
     if (isOhos) {
-      return _json.putAppConfiguration(appConfiguration);
+      final id = await _json.putAppConfiguration(appConfiguration);
+      _notifyChanged();
+      return id;
     }
     final configuration = await getAppConfiguration();
-    return _isar.writeTxn(() async {
+    final id = await _isar.writeTxn(() async {
       return _isar.appConfigurationEntitys.put(
         appConfiguration.copyWith(
           id: configuration?.id ?? appConfiguration.id,
         ),
       );
     });
+    _notifyChanged();
+    return id;
+  }
+
+  void _notifyChanged() {
+    SyncEvents.instance.categoryChanged(SyncCategory.appSettings);
+    SyncEvents.instance.categoryChanged(SyncCategory.readerSettings);
   }
 
   Future<Id> updateDbVersion(int dbVersion) async {

@@ -2,6 +2,8 @@ import 'package:injectable/injectable.dart';
 import 'package:isar/isar.dart';
 import 'package:masiro/data/database/entity/chapter_record_entity.dart';
 import 'package:masiro/data/database/json/json_store.dart';
+import 'package:masiro/data/sync/sync_events.dart';
+import 'package:masiro/data/sync/sync_types.dart';
 import 'package:masiro/di/get_it.dart';
 import 'package:masiro/misc/platform.dart';
 
@@ -20,11 +22,15 @@ class ChapterRecordDao {
 
   Future<Id> putChapterRecord(ChapterRecordEntity chapterRecord) async {
     if (isOhos) {
-      return _json.putChapterRecord(chapterRecord);
+      final id = await _json.putChapterRecord(chapterRecord);
+      SyncEvents.instance.categoryChanged(SyncCategory.progress);
+      return id;
     }
-    return _isar.writeTxn(() async {
+    final id = await _isar.writeTxn(() async {
       return _isar.chapterRecordEntitys.put(chapterRecord);
     });
+    SyncEvents.instance.categoryChanged(SyncCategory.progress);
+    return id;
   }
 
   Future<ChapterRecordEntity?> findChapterRecord(
@@ -55,11 +61,15 @@ class ChapterRecordDao {
     List<ChapterRecordEntity> chapterRecords,
   ) async {
     if (isOhos) {
-      return _json.putAllChapterRecords(chapterRecords);
+      final ids = await _json.putAllChapterRecords(chapterRecords);
+      SyncEvents.instance.categoryChanged(SyncCategory.progress);
+      return ids;
     }
-    return _isar.writeTxn(() async {
+    final ids = await _isar.writeTxn(() async {
       return _isar.chapterRecordEntitys.putAll(chapterRecords);
     });
+    SyncEvents.instance.categoryChanged(SyncCategory.progress);
+    return ids;
   }
 
   Future<void> clearChapterRecords() async {

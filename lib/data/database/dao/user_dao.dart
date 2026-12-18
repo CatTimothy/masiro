@@ -3,6 +3,8 @@ import 'package:isar/isar.dart';
 import 'package:masiro/data/database/entity/current_cookie_entity.dart';
 import 'package:masiro/data/database/entity/user_entity.dart';
 import 'package:masiro/data/database/json/json_store.dart';
+import 'package:masiro/data/sync/sync_events.dart';
+import 'package:masiro/data/sync/sync_types.dart';
 import 'package:masiro/di/get_it.dart';
 import 'package:masiro/misc/constant.dart';
 import 'package:masiro/misc/platform.dart';
@@ -22,20 +24,28 @@ class UserDao {
 
   Future<Id> putUser(UserEntity entity) async {
     if (isOhos) {
-      return _json.putUser(entity);
+      final id = await _json.putUser(entity);
+      SyncEvents.instance.categoryChanged(SyncCategory.accounts);
+      return id;
     }
-    return _isar.writeTxn(() async {
+    final id = await _isar.writeTxn(() async {
       return _isar.userEntitys.put(entity);
     });
+    SyncEvents.instance.categoryChanged(SyncCategory.accounts);
+    return id;
   }
 
   Future<bool> deleteUser(int userId) async {
     if (isOhos) {
-      return _json.deleteUser(userId);
+      final deleted = await _json.deleteUser(userId);
+      SyncEvents.instance.categoryChanged(SyncCategory.accounts);
+      return deleted;
     }
-    return _isar.writeTxn(() async {
+    final deleted = await _isar.writeTxn(() async {
       return _isar.userEntitys.delete(userId);
     });
+    SyncEvents.instance.categoryChanged(SyncCategory.accounts);
+    return deleted;
   }
 
   Future<List<UserEntity>> getUserList() async {
@@ -63,16 +73,20 @@ class UserDao {
 
   Future<Id> putCurrentCookie(CurrentCookieEntity entity) async {
     if (isOhos) {
-      return _json.putCurrentCookie(entity);
+      final id = await _json.putCurrentCookie(entity);
+      SyncEvents.instance.categoryChanged(SyncCategory.accounts);
+      return id;
     }
     final currentCookie = await getCurrentCookie();
-    return _isar.writeTxn(() async {
+    final id = await _isar.writeTxn(() async {
       return _isar.currentCookieEntitys.put(
         entity.copyWith(
           id: currentCookie?.id ?? entity.id,
         ),
       );
     });
+    SyncEvents.instance.categoryChanged(SyncCategory.accounts);
+    return id;
   }
 
   Future<void> clearCurrentCookie() async {
@@ -97,7 +111,9 @@ class UserDao {
 
   Future<void> putCurrentUserCookie(String key, String? value) async {
     if (isOhos) {
-      return _json.putCurrentUserCookie(key, value);
+      await _json.putCurrentUserCookie(key, value);
+      SyncEvents.instance.categoryChanged(SyncCategory.accounts);
+      return;
     }
     final currentCookie = await getCurrentCookie();
     final cookies = currentCookie?.cookieList ?? [];
@@ -124,5 +140,6 @@ class UserDao {
         );
       }
     });
+    SyncEvents.instance.categoryChanged(SyncCategory.accounts);
   }
 }
