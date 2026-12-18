@@ -32,6 +32,7 @@ import 'package:masiro/misc/url.dart';
 import 'package:masiro/misc/zh_conversion.dart';
 import 'package:masiro/ui/widgets/cached_image.dart';
 import 'package:masiro/ui/widgets/error_message.dart';
+import 'package:masiro/ui/widgets/sync_status_icon.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 /// 首页：最近更新（翻译/原创）+ 公告 + 小说推荐 + 论坛推荐，横向可滑。
@@ -403,6 +404,7 @@ class _HomeScreenState extends State<HomeScreen>
                 style: Theme.of(context).textTheme.titleLarge,
               ),
             ),
+            const SyncStatusIcon(),
             IconButton(
               tooltip: localizations.history,
               onPressed: () => context.push(RoutePath.history),

@@ -115,7 +115,7 @@ class SyncCubit extends Cubit<SyncViewState> with WidgetsBindingObserver {
 
   Future<void> saveConfig(SyncConfig config) => _service.saveConfig(config);
 
-  Future<void> testConnection(SyncConfig config) =>
+  Future<SyncFailure?> testConnection(SyncConfig config) =>
       _service.testConnection(config);
 
   Future<void> syncNow() => _service.syncNow();

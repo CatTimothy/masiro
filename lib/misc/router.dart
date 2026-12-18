@@ -34,8 +34,12 @@ import 'package:masiro/ui/screens/settings/cache_clean_screen.dart';
 import 'package:masiro/ui/screens/settings/reader_settings_screen.dart';
 import 'package:masiro/ui/screens/settings/settings_screen.dart';
 import 'package:masiro/ui/screens/settings/theme_screen.dart';
+import 'package:masiro/ui/screens/settings/webdav_sync_screen.dart';
+import 'package:masiro/ui/screens/sync/sync_logs_screen.dart';
+import 'package:masiro/ui/screens/sync/sync_tasks_screen.dart';
 import 'package:masiro/ui/screens/web_view/web_view_screen.dart';
 import 'package:masiro/ui/widgets/router_outlet_with_nav_bar.dart';
+import 'package:masiro/ui/widgets/sync_failure_host.dart';
 
 class RoutePath {
   static const String home = '/home';
@@ -64,6 +68,9 @@ class RoutePath {
   static const String theme = '/theme';
   static const String readerSettings = '/reader-settings';
   static const String backup = '/backup';
+  static const String webDavSync = '/webdav-sync';
+  static const String syncTasks = '/sync-tasks';
+  static const String syncLogs = '/sync-logs';
 }
 
 final GlobalKey<NavigatorState> _rootNavigatorKey =
@@ -193,6 +200,18 @@ GoRouter buildRouter({required String initialLocation}) => GoRouter(
       },
     ),
     GoRoute(
+      path: RoutePath.webDavSync,
+      builder: (context, state) => const WebDavSyncScreen(),
+    ),
+    GoRoute(
+      path: RoutePath.syncTasks,
+      builder: (context, state) => const SyncTasksScreen(),
+    ),
+    GoRoute(
+      path: RoutePath.syncLogs,
+      builder: (context, state) => const SyncLogsScreen(),
+    ),
+    GoRoute(
       path: RoutePath.history,
       builder: (context, state) => const HistoryScreen(),
     ),
@@ -298,7 +317,8 @@ final _applicationShellRoutes = ShellRoute(
   routes: <RouteBase>[
     GoRoute(
       path: RoutePath.home,
-      builder: (context, state) => const HomeScreen(),
+      builder: (context, state) =>
+          const SyncFailureHost(child: HomeScreen()),
       redirect: (context, state) async {
         // 未登录时统一回到登录页，避免首页以游客身份请求出现"未知错误"。
         final cookies = await getCookies();
@@ -310,7 +330,8 @@ final _applicationShellRoutes = ShellRoute(
     ),
     GoRoute(
       path: RoutePath.favorites,
-      builder: (context, state) => const FavoritesScreen(),
+      builder: (context, state) =>
+          const SyncFailureHost(child: FavoritesScreen()),
       redirect: (context, state) async {
         final cookies = await getCookies();
         if (cookies.isEmpty) {
