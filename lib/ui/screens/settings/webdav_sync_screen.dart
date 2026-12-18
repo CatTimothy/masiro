@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
@@ -7,8 +5,10 @@ import 'package:masiro/bloc/global/sync_cubit.dart';
 import 'package:masiro/data/sync/sync_config.dart';
 import 'package:masiro/data/sync/sync_failure.dart';
 import 'package:masiro/data/sync/sync_file.dart';
+import 'package:masiro/data/sync/sync_service.dart';
 import 'package:masiro/data/sync/sync_types.dart';
 import 'package:masiro/data/sync/webdav_client.dart';
+import 'package:masiro/l10n/app_localizations.dart';
 import 'package:masiro/misc/context.dart';
 import 'package:masiro/misc/router.dart';
 import 'package:masiro/misc/sync_l10n.dart';
@@ -436,8 +436,10 @@ class _WebDavSyncScreenState extends State<WebDavSyncScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(localizations.webDavMode,
-                style: Theme.of(context).textTheme.titleSmall),
+            Text(
+              localizations.webDavMode,
+              style: Theme.of(context).textTheme.titleSmall,
+            ),
             const SizedBox(height: 8),
             SegmentedButton<WebDavSyncMode>(
               showSelectedIcon: false,
@@ -488,8 +490,10 @@ class _WebDavSyncScreenState extends State<WebDavSyncScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(localizations.webDavRetention,
-                style: Theme.of(context).textTheme.titleSmall),
+            Text(
+              localizations.webDavRetention,
+              style: Theme.of(context).textTheme.titleSmall,
+            ),
             const SizedBox(height: 8),
             SegmentedButton<WebDavRetentionMode>(
               showSelectedIcon: false,
@@ -580,8 +584,10 @@ class _WebDavSyncScreenState extends State<WebDavSyncScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(localizations.webDavScope,
-                style: Theme.of(context).textTheme.titleSmall),
+            Text(
+              localizations.webDavScope,
+              style: Theme.of(context).textTheme.titleSmall,
+            ),
             const SizedBox(height: 4),
             Text(
               localizations.webDavScopeHint,

@@ -109,7 +109,9 @@ Future<bool> showBackupImportDialog(BuildContext context) async {
     }
     localizations.backupImported(result.users).toast();
     // 恢复的 WebDAV 配置如果开启了自动同步，按导入的配置执行一次同步。
-    unawaited(context.read<SyncCubit>().afterManualBackupImported());
+    if (context.mounted) {
+      unawaited(context.read<SyncCubit>().afterManualBackupImported());
+    }
   } else {
     (result.error ?? localizations.backupFailed).toast();
   }
