@@ -6,7 +6,7 @@ name: Release · 正式发版（全平台）
 on:
   workflow_dispatch:
   push:
-    tags: ['v*']
+    tags: ['v1.*']
 
 env:
   FLUTTER_VERSION: '3.29.0'
@@ -45,19 +45,35 @@ jobs:
             echo "keyAlias=$KEY_ALIAS"
             echo "storeFile=key.jks"
           } > android/key.properties
-      - run: flutter build apk --release --no-tree-shake-icons
-      # 按 ABI 拆分（v7a / v8a / x86_64）。Flutter 的 --split-per-abi 不产出 32 位 x86。
-      - run: flutter build apk --release --split-per-abi --no-tree-shake-icons
+      # 注意：不要用 `--split-per-abi`。Flutter 会给分 ABI 包额外加
+      # 1000/2000/4000 的内部版本号，导致正式版 arm64 变成 4200、无法和
+      # debug/通用包统一。这里按 target-platform 分别构建，每个包都保持
+      # pubspec +build 的基础版本号。
+      - name: Build Android APKs
+        run: |
+          set -euo pipefail
+          mkdir -p out
+          flutter build apk --release --no-tree-shake-icons
+          cp build/app/outputs/flutter-apk/app-release.apk \
+            "out/masiro-${GITHUB_REF_NAME}-android-universal.apk"
+          flutter build apk --release --target-platform android-arm64 \
+            --no-tree-shake-icons
+          cp build/app/outputs/flutter-apk/app-release.apk \
+            "out/masiro-${GITHUB_REF_NAME}-android-arm64-v8a.apk"
+          flutter build apk --release --target-platform android-arm \
+            --no-tree-shake-icons
+          cp build/app/outputs/flutter-apk/app-release.apk \
+            "out/masiro-${GITHUB_REF_NAME}-android-armeabi-v7a.apk"
+          flutter build apk --release --target-platform android-x64 \
+            --no-tree-shake-icons
+          cp build/app/outputs/flutter-apk/app-release.apk \
+            "out/masiro-${GITHUB_REF_NAME}-android-x86_64.apk"
       # 32 位 x86 引擎在 Flutter release 中不可用，单独尝试，失败不影响整体。
       - name: Try x86 (best effort)
         continue-on-error: true
         run: |
           flutter build apk --release --target-platform android-x86 \
             --no-tree-shake-icons || echo "x86 release 不可用，跳过"
-      - run: |
-          mkdir -p out
-          cp build/app/outputs/flutter-apk/app-release.apk \
-            "out/masiro-${GITHUB_REF_NAME}-android-universal.apk"
 
       # 额外产出 Flutter 3.27 版本：老设备（如 Android 10）上 3.29 的 WebView
       # 可能过不了 Cloudflare 验证，这份包作为备用，文件名带 -flutter327 后缀。
@@ -73,15 +89,6 @@ jobs:
           flutter build apk --release --no-tree-shake-icons
           cp build/app/outputs/flutter-apk/app-release.apk \
             "out/masiro-${GITHUB_REF_NAME}-android-universal-flutter327.apk"
-          for abi in armeabi-v7a arm64-v8a x86_64 x86; do
-            src="build/app/outputs/flutter-apk/app-${abi}-release.apk"
-            if [ -f "$src" ]; then
-              cp "$src" "out/masiro-${GITHUB_REF_NAME}-android-${abi}.apk"
-              echo "ok: $abi"
-            else
-              echo "skip: $abi"
-            fi
-          done
           ls -lh out
       - uses: actions/upload-artifact@v4
         with:
@@ -151,8 +158,8 @@ jobs:
           retention-days: 14
 
   macos:
-    # 公共仓库 macOS arm64 runner 长期排队；用 Intel runner。
-    runs-on: macos-15-intel
+    # 公共仓库 macOS arm64 runner 长期排队；用 Intel runner 出 x64 包。
+    runs-on: macos-13
     steps:
       - uses: actions/checkout@v4
       - uses: subosito/flutter-action@v2
@@ -178,7 +185,7 @@ jobs:
           retention-days: 14
 
   ios:
-    runs-on: macos-15-intel
+    runs-on: macos-latest
     # 无签名证书，产物不可直接安装；不阻塞其他平台发布
     continue-on-error: true
     steps:
@@ -308,7 +315,8 @@ jobs:
   publish:
     runs-on: ubuntu-latest
     needs: [android, linux, windows, macos, ios, harmonyos]
-    if: startsWith(github.ref, 'refs/tags/v')
+    # 1.0.0 之前只跑构建、不发布正式 Release
+    if: startsWith(github.ref, 'refs/tags/v1.')
     permissions:
       contents: write
     steps:

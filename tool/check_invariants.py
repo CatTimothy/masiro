@@ -312,8 +312,13 @@ check_file_exists("docs/release-notes-1.0.0.md", "1.0.0 发布说明存在")
 check_contains("README.md", "### 支持平台", "README 含支持平台章节")
 check_contains(
     ".github/workflows/release.yaml",
-    "split-per-abi",
-    "发布工作流按 ABI 拆分 APK",
+    "target-platform android-arm64",
+    "发布工作流按 ABI 分别构建",
+)
+check_not_contains(
+    ".github/workflows/release.yaml",
+    "flutter build apk --release --split-per-abi",
+    "发布工作流不再用 split-per-abi（避免 ABI 内部版本号偏移）",
 )
 check_contains(
     ".github/workflows/release.yaml",
