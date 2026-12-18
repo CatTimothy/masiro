@@ -9,6 +9,7 @@ import UserNotifications
 /// 只有 App 在前台时才创建 Live Activity，后台自动同步只更新任务状态。
 final class MasiroSyncCardBridge: NSObject, UNUserNotificationCenterDelegate {
     private let notificationIdentifier = "masiro_webdav_sync"
+    private var backgroundTask: UIBackgroundTaskIdentifier = .invalid
 
     override init() {
         super.init()
@@ -16,12 +17,12 @@ final class MasiroSyncCardBridge: NSObject, UNUserNotificationCenterDelegate {
     }
 
     func start(result: @escaping FlutterResult) {
+        beginBackgroundTask()
+        removeLocalNotification()
         guard UIApplication.shared.applicationState == .active else {
             result(true)
             return
         }
-
-        removeLocalNotification()
         if #available(iOS 16.1, *), ActivityAuthorizationInfo().areActivitiesEnabled {
             let attributes = MasiroSyncAttributes(startedAt: Date())
             let state = MasiroSyncAttributes.ContentState(
@@ -53,11 +54,32 @@ final class MasiroSyncCardBridge: NSObject, UNUserNotificationCenterDelegate {
                 for activity in Activity<MasiroSyncAttributes>.activities {
                     await activity.end(nil, dismissalPolicy: .immediate)
                 }
+                self.endBackgroundTask()
                 result(true)
             }
             return
         }
+        endBackgroundTask()
         result(true)
+    }
+
+    private func beginBackgroundTask() {
+        guard backgroundTask == .invalid else {
+            return
+        }
+        backgroundTask = UIApplication.shared.beginBackgroundTask(
+            withName: "MasiroWebDavSync"
+        ) { [weak self] in
+            self?.endBackgroundTask()
+        }
+    }
+
+    private func endBackgroundTask() {
+        guard backgroundTask != .invalid else {
+            return
+        }
+        UIApplication.shared.endBackgroundTask(backgroundTask)
+        backgroundTask = .invalid
     }
 
     private func scheduleLocalNotification() {

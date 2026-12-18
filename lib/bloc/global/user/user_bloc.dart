@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:cookie_jar/cookie_jar.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:logger/logger.dart';
@@ -10,6 +12,7 @@ import 'package:masiro/data/repository/model/failure.dart';
 import 'package:masiro/data/repository/model/user.dart';
 import 'package:masiro/data/repository/profile_repository.dart';
 import 'package:masiro/data/repository/user_repository.dart';
+import 'package:masiro/data/sync/sync_events.dart';
 import 'package:masiro/di/get_it.dart';
 import 'package:masiro/misc/cookie.dart';
 import 'package:masiro/misc/platform.dart';
@@ -21,10 +24,21 @@ class UserBloc extends Bloc<UserEvent, UserState> {
   final _profileRepository = getIt<ProfileRepository>();
   final _favoritesRepository = getIt<FavoritesRepository>();
 
+  StreamSubscription<int>? _appliedSubscription;
+
   UserBloc() : super(const UserState()) {
     on<UserInitialized>(_onUserInitialized);
     on<UserSignedIn>(_onUserSignedIn);
     on<UserSwitched>(_onUserSwitched);
+    _appliedSubscription = SyncEvents.instance.applied.listen((_) {
+      add(UserInitialized());
+    });
+  }
+
+  @override
+  Future<void> close() async {
+    await _appliedSubscription?.cancel();
+    return super.close();
   }
 
   Future<void> _onUserInitialized(

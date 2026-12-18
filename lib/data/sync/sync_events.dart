@@ -11,8 +11,19 @@ class SyncEvents {
 
   final StreamController<SyncCategory> _controller =
       StreamController<SyncCategory>.broadcast(sync: true);
+  final StreamController<int> _appliedController =
+      StreamController<int>.broadcast(sync: true);
+  int _appliedRevision = 0;
 
   Stream<SyncCategory> get changes => _controller.stream;
+
+  /// 远端快照已经应用到本机后发出；应用主题、语言、账号等全局状态据此刷新。
+  Stream<int> get applied => _appliedController.stream;
+
+  void appDataApplied() {
+    _appliedRevision++;
+    _appliedController.add(_appliedRevision);
+  }
 
   /// 某个 SharedPreferences 键发生写入。设备本地键不会发出事件。
   void preferenceChanged(String key) {

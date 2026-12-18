@@ -10,6 +10,7 @@ import 'package:masiro/data/database/dao/user_dao.dart';
 import 'package:masiro/data/database/entity/chapter_record_entity.dart';
 import 'package:masiro/data/database/entity/current_cookie_entity.dart';
 import 'package:masiro/data/database/entity/user_entity.dart';
+import 'package:masiro/data/repository/model/reader_direction.dart';
 import 'package:masiro/data/repository/preferences_repository.dart';
 import 'package:masiro/data/repository/user_repository.dart';
 import 'package:masiro/data/sync/sync_config.dart';
@@ -317,6 +318,7 @@ class SyncSnapshotService {
       final fontSize = _asInt(config['fontSize']);
       if (fontSize != null) {
         next = next.copyWith(fontSize: fontSize);
+        readerFontSizeNotifier.value = fontSize;
       }
     }
     if (next != entity) {
