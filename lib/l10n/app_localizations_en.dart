@@ -33,10 +33,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get login => 'Log in';
 
   @override
-  String get mobilePhoneLoginTip => 'Log in on the web page, then tap the button in the top-right corner to close it';
+  String get mobilePhoneLoginTip =>
+      'Log in on the web page, then tap the button in the top-right corner to close it';
 
   @override
-  String get desktopLoginTip => 'Tapping the button below opens your local Chrome or Chromium. Sign in there manually; the app detects success and closes the browser automatically';
+  String get desktopLoginTip =>
+      'Tapping the button below opens your local Chrome or Chromium. Sign in there manually; the app detects success and closes the browser automatically';
 
   @override
   String get chromePath => 'Chrome or Chromium location:';
@@ -66,7 +68,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get errorTip => 'Something went wrong';
 
   @override
-  String get errorNetwork => 'Network error. Check your connection and try again';
+  String get errorNetwork =>
+      'Network error. Check your connection and try again';
 
   @override
   String get errorTimeout => 'Request timed out. Try again later';
@@ -84,7 +87,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get errorServer => 'Server error. Try again later';
 
   @override
-  String get errorParse => 'Failed to parse the page; the site may have changed';
+  String get errorParse =>
+      'Failed to parse the page; the site may have changed';
 
   @override
   String get errorUnknown => 'Unexpected error. Try again later';
@@ -240,7 +244,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get logout => 'Log out';
 
   @override
-  String get logoutPrompt => 'Local data will be cleared, including login state and reading history. Log out?';
+  String get logoutPrompt =>
+      'Local data will be cleared, including login state and reading history. Log out?';
 
   @override
   String get about => 'About';
@@ -327,13 +332,15 @@ class AppLocalizationsEn extends AppLocalizations {
   String get readerDirectionPerNovel => 'Apply to this novel only';
 
   @override
-  String get readerDirectionPerNovelHint => 'Other novels keep using the global setting';
+  String get readerDirectionPerNovelHint =>
+      'Other novels keep using the global setting';
 
   @override
   String get autoNextChapter => 'Continuous chapters';
 
   @override
-  String get autoNextChapterHint => 'Flip past the end of a chapter to open the next one';
+  String get autoNextChapterHint =>
+      'Flip past the end of a chapter to open the next one';
 
   @override
   String get noPreviousChapter => 'This is the first chapter';
@@ -356,16 +363,14 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get readerShowOriginalBlankHint =>
-      'Keep the blank lines between paragraphs from the original '
-      '(hidden by default)';
+      'Keep the blank lines between paragraphs from the original (hidden by default)';
 
   @override
   String get readerFirstLineIndent => 'First-line indent';
 
   @override
   String get readerFirstLineIndentHint =>
-      'Indent the first line of paragraphs; paragraphs that already start '
-      'with spaces are kept as-is';
+      'Indent the first line of paragraphs; paragraphs that already start with spaces are kept as-is';
 
   @override
   String get readerSettings => 'Reading settings';
@@ -375,8 +380,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get zhVariantHint =>
-      'Only readable content (titles, chapters, brief) is converted; '
-      'UI text is unchanged';
+      'Only readable content (titles, chapters, brief) is converted; UI text is unchanged';
 
   @override
   String get zhVariantNone => 'No conversion';
@@ -487,7 +491,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get clearAllLogs => 'Clear all logs';
 
   @override
-  String get clearAllLogsConfirm => 'History and this run\'s logs will be deleted permanently. Continue?';
+  String get clearAllLogsConfirm =>
+      'History and this run\'s logs will be deleted permanently. Continue?';
 
   @override
   String get noHistoryLogs => 'No history logs';
@@ -643,7 +648,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get autoSignIn => 'Auto sign-in';
 
   @override
-  String get autoSignInDescription => 'Sign in all logged-in accounts once per day';
+  String get autoSignInDescription =>
+      'Sign in all logged-in accounts once per day';
 
   @override
   String get checkUpdate => 'Check for updates';
@@ -670,7 +676,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get doubleBackToExit => 'Double back to exit';
 
   @override
-  String get doubleBackToExitDescription => 'Press back twice quickly to exit the app';
+  String get doubleBackToExitDescription =>
+      'Press back twice quickly to exit the app';
 
   @override
   String get pressAgainToExit => 'Press back again to exit';
@@ -679,44 +686,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get restoreHomeTabOnLaunch => 'Restore last tab on launch';
 
   @override
-  String get authExpiredTitle => 'Session expired';
-
-  @override
-  String get authExpiredHint => 'Your sign-in has expired. Please sign in again to continue.';
-
-  @override
-  String get authExpiredRelogin => 'Sign in';
-
-  @override
-  String get readerPageTurn => 'Page turn animation';
-
-  @override
-  String get readerPageTurnNone => 'Default';
-
-  @override
-  @override
-  String get readerPageTurnCoverFade => 'Cover (transparent)';
-
-  @override
-  String get readerPageTurnCover => 'Cover';
-
-  @override
-  String get readerPageTurnCurl => 'Depth';
-
-  @override
-  String get readerPageTurnPeel => 'Page curl';
-
-  @override
-  String get readerPageTurnTranslate => 'Slide';
-
-  @override
-  String get cacheClean => 'Clear cache';
-
-  @override
-  String get cacheCleared => 'Cache cleared';
-
-  @override
-  String get clear => 'Clear';
+  String get restoreHomeTabOnLaunchHint =>
+      'When off, the app always starts on the first tab';
 
   @override
   String get backupTitle => 'Backup & restore';
@@ -726,13 +697,14 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get backupExportHint =>
-      'Export all accounts and settings as an encrypted token';
+      'Export accounts, settings, reading progress and custom backgrounds as a .zip';
 
   @override
   String get backupImport => 'Import backup';
 
   @override
-  String get backupImportHint => 'Choose a backup file (.zip) and enter the password';
+  String get backupImportHint =>
+      'Choose a backup file (.zip) and enter the password';
 
   @override
   String get backupShareAccount => 'Share current account';
@@ -754,7 +726,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get backupActivated => 'Backup restored, account is ready';
 
   @override
-  String backupImported(int count) => 'Restored $count accounts';
+  String backupImported(Object count) {
+    return 'Restored $count accounts';
+  }
 
   @override
   String get backupNoAccount => 'No signed-in account';
@@ -773,8 +747,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get backupNotice =>
-      'The backup contains account cookies. Keep it safe; restart the app '
-      'after importing.';
+      'The backup is a zip containing account cookies, reading progress, custom backgrounds and the WebDAV configuration. Keep it safe; restart the app after importing.';
 
   @override
   String get probeCommentEditor => 'Probe comment editor (emoji/@/image)';
@@ -810,7 +783,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get commentPreview => 'Preview';
 
   @override
-  String get commentImage => 'Image URL';
+  String get commentImage => 'Image';
 
   @override
   String get commentImageHint => 'Image link';
@@ -891,5 +864,438 @@ class AppLocalizationsEn extends AppLocalizations {
   String get rewardFailed => 'Reward failed, check your login or network';
 
   @override
-  String get restoreHomeTabOnLaunchHint => 'When off, the app always starts on the first tab';
+  String get authExpiredTitle => 'Session expired';
+
+  @override
+  String get authExpiredHint =>
+      'Your sign-in has expired. Please sign in again to continue.';
+
+  @override
+  String get authExpiredRelogin => 'Sign in';
+
+  @override
+  String get cacheClean => 'Clear cache';
+
+  @override
+  String get cacheCleared => 'Cache cleared';
+
+  @override
+  String get clear => 'Clear';
+
+  @override
+  String get readerPageTurn => 'Page turn animation';
+
+  @override
+  String get readerPageTurnNone => 'Default';
+
+  @override
+  String get readerPageTurnCover => 'Cover';
+
+  @override
+  String get readerPageTurnCurl => 'Depth';
+
+  @override
+  String get readerPageTurnPeel => 'Page curl';
+
+  @override
+  String get readerPageTurnTranslate => 'Slide';
+
+  @override
+  String get readerPageTurnCoverFade => 'Cover (transparent)';
+
+  @override
+  String get webDavSyncTitle => 'WebDAV sync';
+
+  @override
+  String get webDavSyncSubtitle =>
+      'Sync settings, reading progress and account data over WebDAV';
+
+  @override
+  String get webDavConfigTitle => 'WebDAV configuration';
+
+  @override
+  String get webDavAddress => 'WebDAV address';
+
+  @override
+  String get webDavAddressHint => 'https://example.com/dav/';
+
+  @override
+  String get webDavUsername => 'Username';
+
+  @override
+  String get webDavUsernameHint => 'WebDAV username';
+
+  @override
+  String get webDavPassword => 'Password';
+
+  @override
+  String get webDavPasswordHint => 'WebDAV password';
+
+  @override
+  String get webDavSyncPassword => 'Sync password';
+
+  @override
+  String get webDavSyncPasswordHint =>
+      'Set once; used to encrypt cloud snapshots';
+
+  @override
+  String get webDavSyncPasswordWarning =>
+      'The sync password is never uploaded; changing it makes old snapshots unreadable.';
+
+  @override
+  String get webDavTestConnection => 'Test connection';
+
+  @override
+  String get webDavTestSuccess => 'Connection succeeded';
+
+  @override
+  String get webDavTestFailed => 'Connection failed';
+
+  @override
+  String get webDavSave => 'Save';
+
+  @override
+  String get webDavMoreSettings => 'More sync settings';
+
+  @override
+  String get webDavConfigSaved => 'WebDAV configuration saved';
+
+  @override
+  String get webDavInvalidConfig =>
+      'Enter the WebDAV address and sync password';
+
+  @override
+  String get webDavConnection => 'Connection';
+
+  @override
+  String get webDavMode => 'Sync mode';
+
+  @override
+  String get webDavModeRealtime => 'Real-time';
+
+  @override
+  String get webDavModeDataSaver => 'Data saver';
+
+  @override
+  String get webDavModeManual => 'Manual only';
+
+  @override
+  String get webDavModeRealtimeHint =>
+      'Upload about 15 seconds after a change, with a 30-second cap';
+
+  @override
+  String get webDavModeDataSaverHint =>
+      'Batch changes and upload at most every 30 minutes';
+
+  @override
+  String get webDavModeManualHint => 'Only runs after you tap sync';
+
+  @override
+  String get webDavRetention => 'Backup retention';
+
+  @override
+  String get webDavRetentionAll => 'All platforms';
+
+  @override
+  String get webDavRetentionPerPlatform => 'Per platform';
+
+  @override
+  String get webDavRetentionHint =>
+      'Number of snapshots kept for each platform';
+
+  @override
+  String get webDavScope => 'Sync scope';
+
+  @override
+  String get webDavScopeHint =>
+      'Unchecked data is neither uploaded nor overwritten by the cloud';
+
+  @override
+  String get webDavScopeAppSettings => 'App settings';
+
+  @override
+  String get webDavScopeReaderSettings => 'Reader settings';
+
+  @override
+  String get webDavScopeProgress => 'Reading progress';
+
+  @override
+  String get webDavScopeReadingHistory => 'Reading history';
+
+  @override
+  String get webDavScopeSearchHistory => 'Search history';
+
+  @override
+  String get webDavScopeAccounts => 'Accounts & cookies';
+
+  @override
+  String get webDavScopeFonts => 'Custom fonts';
+
+  @override
+  String get webDavScopePaper => 'Custom paper images';
+
+  @override
+  String get webDavLogs => 'Sync logs';
+
+  @override
+  String get webDavTasks => 'Sync tasks';
+
+  @override
+  String get webDavForceUpload => 'Force upload this device';
+
+  @override
+  String get webDavForceUploadTitle => 'Force upload this device?';
+
+  @override
+  String get webDavForceUploadConfirm =>
+      'The local data will be uploaded as the newest backup and replace a newer cloud copy.';
+
+  @override
+  String get webDavRestore => 'Restore from cloud';
+
+  @override
+  String get webDavRestoreTitle => 'Choose a cloud backup';
+
+  @override
+  String get webDavRestoreConfirmTitle => 'Restore cloud backup?';
+
+  @override
+  String webDavRestoreConfirm(Object platform, Object version) {
+    return 'Local data will be replaced by the $platform snapshot at version $version.';
+  }
+
+  @override
+  String get webDavRestoreEmpty => 'No cloud backups found';
+
+  @override
+  String get webDavSyncNow => 'Sync now';
+
+  @override
+  String get webDavPending => 'Pending sync';
+
+  @override
+  String get webDavSynced => 'Synced';
+
+  @override
+  String get webDavSyncing => 'Syncing';
+
+  @override
+  String get webDavSyncFailedShort => 'Sync failed';
+
+  @override
+  String get webDavNotConfigured => 'Not configured';
+
+  @override
+  String get webDavSyncErrorTitle => 'WebDAV sync failed';
+
+  @override
+  String get webDavRetry => 'Retry';
+
+  @override
+  String get webDavViewTasks => 'View tasks';
+
+  @override
+  String get webDavLastSync => 'Last sync';
+
+  @override
+  String get webDavNeverSynced => 'Never synced';
+
+  @override
+  String get webDavAdvancedSection => 'Sync settings';
+
+  @override
+  String get syncTaskTitle => 'Sync tasks';
+
+  @override
+  String get syncTaskCurrent => 'Current task';
+
+  @override
+  String get syncTaskHistory => 'Recent tasks';
+
+  @override
+  String get syncTaskEmpty => 'No sync tasks';
+
+  @override
+  String get syncLogTitle => 'Sync logs';
+
+  @override
+  String get syncLogEmpty => 'No sync logs';
+
+  @override
+  String get syncLogClear => 'Clear logs';
+
+  @override
+  String get syncLogClearConfirmTitle => 'Clear sync logs?';
+
+  @override
+  String get syncLogClearConfirm =>
+      'All sync logs saved on this device will be removed.';
+
+  @override
+  String get syncLogSuccess => 'Succeeded';
+
+  @override
+  String get syncLogFailed => 'Failed';
+
+  @override
+  String get syncLogFile => 'File';
+
+  @override
+  String get syncLogVersion => 'Version';
+
+  @override
+  String get syncLogPlatform => 'Platform';
+
+  @override
+  String get syncLogDuration => 'Duration';
+
+  @override
+  String get syncLogError => 'Error';
+
+  @override
+  String get syncTaskStatusRunning => 'Running';
+
+  @override
+  String get syncTaskStatusCompleted => 'Completed';
+
+  @override
+  String get syncTaskStatusFailed => 'Failed';
+
+  @override
+  String get syncTaskStatusCanceled => 'Canceled';
+
+  @override
+  String get syncTaskActionSync => 'Sync';
+
+  @override
+  String get syncTaskActionUpload => 'Upload';
+
+  @override
+  String get syncTaskActionDownload => 'Download';
+
+  @override
+  String get syncTaskActionForceUpload => 'Force upload';
+
+  @override
+  String get syncTaskActionRestore => 'Restore backup';
+
+  @override
+  String get syncTaskTriggerManual => 'Manual';
+
+  @override
+  String get syncTaskTriggerStartup => 'Startup';
+
+  @override
+  String get syncTaskTriggerResume => 'Resumed';
+
+  @override
+  String get syncTaskTriggerPause => 'Background';
+
+  @override
+  String get syncTaskTriggerChange => 'Data changed';
+
+  @override
+  String get syncTaskTriggerImport => 'Backup imported';
+
+  @override
+  String get syncTaskTriggerForce => 'Force upload';
+
+  @override
+  String get syncTaskTriggerRestore => 'Restore';
+
+  @override
+  String get syncTaskTriggerRecovery => 'Recover upload';
+
+  @override
+  String get syncLogDirectionUpload => 'Upload';
+
+  @override
+  String get syncLogDirectionDownload => 'Download';
+
+  @override
+  String get syncLogDirectionCheck => 'Check';
+
+  @override
+  String get syncLogDirectionDelete => 'Cleanup';
+
+  @override
+  String get syncPlatformUnknown => 'Unknown platform';
+
+  @override
+  String get syncErrorNotConfigured => 'WebDAV is not fully configured';
+
+  @override
+  String get syncErrorAuth =>
+      'Authentication failed; check the WebDAV credentials';
+
+  @override
+  String get syncErrorForbidden => 'The WebDAV server denied access';
+
+  @override
+  String get syncErrorNotFound => 'WebDAV address or directory not found';
+
+  @override
+  String get syncErrorConflict => 'Remote file conflict';
+
+  @override
+  String get syncErrorMethodNotAllowed =>
+      'This WebDAV service does not support a required method';
+
+  @override
+  String get syncErrorInsufficientStorage => 'WebDAV storage is full';
+
+  @override
+  String get syncErrorTimeout => 'Connection timed out; try again later';
+
+  @override
+  String get syncErrorNetwork => 'Network connection failed';
+
+  @override
+  String get syncErrorProtocol => 'WebDAV returned an unrecognized response';
+
+  @override
+  String get syncErrorServer => 'WebDAV server error';
+
+  @override
+  String get syncErrorPassword =>
+      'Wrong sync password or unreadable cloud snapshot';
+
+  @override
+  String get syncErrorFormat => 'Unsupported or damaged cloud snapshot';
+
+  @override
+  String get syncErrorUnknown => 'Unknown error';
+
+  @override
+  String get syncLogActionPrune => 'Prune old backups';
+
+  @override
+  String get syncPhasePreparing => 'Preparing';
+
+  @override
+  String get syncPhaseChecking => 'Checking remote';
+
+  @override
+  String get syncPhaseBuilding => 'Building snapshot';
+
+  @override
+  String get syncPhaseUploading => 'Uploading snapshot';
+
+  @override
+  String get syncPhasePruning => 'Pruning old backups';
+
+  @override
+  String get syncPhaseCompleted => 'Completed';
+
+  @override
+  String get syncPhaseUpToDate => 'Up to date';
+
+  @override
+  String get syncPhaseDownloading => 'Downloading snapshot';
+
+  @override
+  String get syncPhaseApplying => 'Applying snapshot';
+
+  @override
+  String get syncPhaseFailed => 'Failed';
 }

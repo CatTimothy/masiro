@@ -36,7 +36,8 @@ class AppLocalizationsZh extends AppLocalizations {
   String get mobilePhoneLoginTip => '请在网页中登录，登录成功后点击右上角按钮关闭当前页面';
 
   @override
-  String get desktopLoginTip => '点击下面按钮将打开本地安装的 Chrome 或 Chromium 浏览器，请手动输入帐号密码进行登录，本软件在检测到登录成功后会自动关闭浏览器';
+  String get desktopLoginTip =>
+      '点击下面按钮将打开本地安装的 Chrome 或 Chromium 浏览器，请手动输入帐号密码进行登录，本软件在检测到登录成功后会自动关闭浏览器';
 
   @override
   String get chromePath => 'Chrome 或 Chromium 安装位置:';
@@ -672,53 +673,13 @@ class AppLocalizationsZh extends AppLocalizations {
   String get restoreHomeTabOnLaunchHint => '关闭时每次打开 App 都从「翻译」开始';
 
   @override
-  String get authExpiredTitle => '登录已过期';
-
-  @override
-  String get authExpiredHint => '登录状态已失效，请重新登录后再继续使用。';
-
-  @override
-  String get authExpiredRelogin => '去登录';
-
-  @override
-  String get readerPageTurn => '翻页动画';
-
-  @override
-  String get readerPageTurnNone => '默认';
-
-  @override
-  @override
-  String get readerPageTurnCoverFade => '覆盖（透明）';
-
-  @override
-  String get readerPageTurnCover => '覆盖';
-
-  @override
-  String get readerPageTurnCurl => '景深';
-
-  @override
-  String get readerPageTurnPeel => '仿真';
-
-  @override
-  String get readerPageTurnTranslate => '平移';
-
-  @override
-  String get cacheClean => '缓存清理';
-
-  @override
-  String get cacheCleared => '缓存已清理';
-
-  @override
-  String get clear => '清理';
-
-  @override
   String get backupTitle => '备份与恢复';
 
   @override
   String get backupExport => '导出备份';
 
   @override
-  String get backupExportHint => '把所有账号、设置、阅读进度、自定义背景图、纸张颜色与字体导出成备份文件（.zip）';
+  String get backupExportHint => '把所有账号、设置、阅读进度和自定义背景图导出成备份文件（.zip）';
 
   @override
   String get backupImport => '导入备份';
@@ -745,7 +706,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get backupActivated => '备份已恢复，账号已就绪';
 
   @override
-  String backupImported(int count) => '已恢复 $count 个账号';
+  String backupImported(Object count) {
+    return '已恢复 $count 个账号';
+  }
 
   @override
   String get backupNoAccount => '当前没有登录的账号';
@@ -763,7 +726,8 @@ class AppLocalizationsZh extends AppLocalizations {
   String get backupSaved => '备份已保存';
 
   @override
-  String get backupNotice => '备份文件是压缩包，内含账号 cookie、阅读进度、自定义背景图、纸张颜色与字体（可选），请妥善保管；导入后建议重启 App 让账号生效。';
+  String get backupNotice =>
+      '备份文件是压缩包，内含账号 cookie、阅读进度、自定义背景图和 WebDAV 配置，请妥善保管；导入后建议重启 App 让账号生效。';
 
   @override
   String get probeCommentEditor => '抓取评论编辑器（表情/@/图片）';
@@ -799,7 +763,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get commentPreview => '预览';
 
   @override
-  String get commentImage => '网络图片';
+  String get commentImage => '图片';
 
   @override
   String get commentImageHint => '图片链接';
@@ -878,11 +842,433 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get rewardFailed => '打赏失败，请检查登录状态或网络';
+
+  @override
+  String get authExpiredTitle => '登录已过期';
+
+  @override
+  String get authExpiredHint => '登录状态已失效，请重新登录后再继续使用。';
+
+  @override
+  String get authExpiredRelogin => '去登录';
+
+  @override
+  String get cacheClean => '缓存清理';
+
+  @override
+  String get cacheCleared => '缓存已清理';
+
+  @override
+  String get clear => '清理';
+
+  @override
+  String get readerPageTurn => '翻页动画';
+
+  @override
+  String get readerPageTurnNone => '默认';
+
+  @override
+  String get readerPageTurnCover => '覆盖';
+
+  @override
+  String get readerPageTurnCurl => '景深';
+
+  @override
+  String get readerPageTurnPeel => '仿真';
+
+  @override
+  String get readerPageTurnTranslate => '平移';
+
+  @override
+  String get readerPageTurnCoverFade => '覆盖（透明）';
+
+  @override
+  String get webDavSyncTitle => 'WebDAV 同步';
+
+  @override
+  String get webDavSyncSubtitle => '通过 WebDAV 同步设置、阅读进度和账号数据';
+
+  @override
+  String get webDavConfigTitle => 'WebDAV 配置';
+
+  @override
+  String get webDavAddress => 'WebDAV 地址';
+
+  @override
+  String get webDavAddressHint => 'https://example.com/dav/';
+
+  @override
+  String get webDavUsername => '用户名';
+
+  @override
+  String get webDavUsernameHint => 'WebDAV 用户名';
+
+  @override
+  String get webDavPassword => '密码';
+
+  @override
+  String get webDavPasswordHint => 'WebDAV 密码';
+
+  @override
+  String get webDavSyncPassword => '同步密码';
+
+  @override
+  String get webDavSyncPasswordHint => '首次设置后一直用于加密云端快照';
+
+  @override
+  String get webDavSyncPasswordWarning => '同步密码不会上传到云端；修改后旧快照将无法解密。';
+
+  @override
+  String get webDavTestConnection => '测试连接';
+
+  @override
+  String get webDavTestSuccess => '连接成功';
+
+  @override
+  String get webDavTestFailed => '连接失败';
+
+  @override
+  String get webDavSave => '保存';
+
+  @override
+  String get webDavMoreSettings => '更多同步设置';
+
+  @override
+  String get webDavConfigSaved => 'WebDAV 配置已保存';
+
+  @override
+  String get webDavInvalidConfig => '请填写 WebDAV 地址和同步密码';
+
+  @override
+  String get webDavConnection => '连接';
+
+  @override
+  String get webDavMode => '同步模式';
+
+  @override
+  String get webDavModeRealtime => '实时';
+
+  @override
+  String get webDavModeDataSaver => '省流';
+
+  @override
+  String get webDavModeManual => '仅手动';
+
+  @override
+  String get webDavModeRealtimeHint => '修改后约 15 秒上传，最长 30 秒结算';
+
+  @override
+  String get webDavModeDataSaverHint => '修改后最多合并 30 分钟再上传';
+
+  @override
+  String get webDavModeManualHint => '只有点击同步才会执行';
+
+  @override
+  String get webDavRetention => '备份保留';
+
+  @override
+  String get webDavRetentionAll => '所有平台';
+
+  @override
+  String get webDavRetentionPerPlatform => '每个平台';
+
+  @override
+  String get webDavRetentionHint => '每个平台各自保留的数量';
+
+  @override
+  String get webDavScope => '同步范围';
+
+  @override
+  String get webDavScopeHint => '取消勾选的数据不会上传，也不会被云端覆盖';
+
+  @override
+  String get webDavScopeAppSettings => '应用设置';
+
+  @override
+  String get webDavScopeReaderSettings => '阅读设置';
+
+  @override
+  String get webDavScopeProgress => '阅读进度';
+
+  @override
+  String get webDavScopeReadingHistory => '阅读历史';
+
+  @override
+  String get webDavScopeSearchHistory => '搜索历史';
+
+  @override
+  String get webDavScopeAccounts => '账号与 Cookie';
+
+  @override
+  String get webDavScopeFonts => '自定义字体';
+
+  @override
+  String get webDavScopePaper => '自定义纸张图片';
+
+  @override
+  String get webDavLogs => '同步日志';
+
+  @override
+  String get webDavTasks => '同步任务';
+
+  @override
+  String get webDavForceUpload => '强制上传本机';
+
+  @override
+  String get webDavForceUploadTitle => '强制上传本机？';
+
+  @override
+  String get webDavForceUploadConfirm => '将把本机数据作为最新备份上传，并覆盖云端较新的版本。';
+
+  @override
+  String get webDavRestore => '从云端恢复';
+
+  @override
+  String get webDavRestoreTitle => '选择云端备份';
+
+  @override
+  String get webDavRestoreConfirmTitle => '恢复云端备份？';
+
+  @override
+  String webDavRestoreConfirm(Object platform, Object version) {
+    return '将使用 $platform 平台版本 $version 的快照覆盖本机数据。';
+  }
+
+  @override
+  String get webDavRestoreEmpty => '云端没有可用备份';
+
+  @override
+  String get webDavSyncNow => '立即同步';
+
+  @override
+  String get webDavPending => '待同步';
+
+  @override
+  String get webDavSynced => '已同步';
+
+  @override
+  String get webDavSyncing => '同步中';
+
+  @override
+  String get webDavSyncFailedShort => '同步失败';
+
+  @override
+  String get webDavNotConfigured => '未配置';
+
+  @override
+  String get webDavSyncErrorTitle => 'WebDAV 同步失败';
+
+  @override
+  String get webDavRetry => '重试';
+
+  @override
+  String get webDavViewTasks => '查看任务';
+
+  @override
+  String get webDavLastSync => '上次同步';
+
+  @override
+  String get webDavNeverSynced => '尚未同步';
+
+  @override
+  String get webDavAdvancedSection => '同步设置';
+
+  @override
+  String get syncTaskTitle => '同步任务';
+
+  @override
+  String get syncTaskCurrent => '当前任务';
+
+  @override
+  String get syncTaskHistory => '最近任务';
+
+  @override
+  String get syncTaskEmpty => '暂无同步任务';
+
+  @override
+  String get syncLogTitle => '同步日志';
+
+  @override
+  String get syncLogEmpty => '暂无同步日志';
+
+  @override
+  String get syncLogClear => '清空日志';
+
+  @override
+  String get syncLogClearConfirmTitle => '清空同步日志？';
+
+  @override
+  String get syncLogClearConfirm => '将清空本机保存的全部同步日志。';
+
+  @override
+  String get syncLogSuccess => '成功';
+
+  @override
+  String get syncLogFailed => '失败';
+
+  @override
+  String get syncLogFile => '文件';
+
+  @override
+  String get syncLogVersion => '版本';
+
+  @override
+  String get syncLogPlatform => '平台';
+
+  @override
+  String get syncLogDuration => '耗时';
+
+  @override
+  String get syncLogError => '错误';
+
+  @override
+  String get syncTaskStatusRunning => '进行中';
+
+  @override
+  String get syncTaskStatusCompleted => '已完成';
+
+  @override
+  String get syncTaskStatusFailed => '失败';
+
+  @override
+  String get syncTaskStatusCanceled => '已取消';
+
+  @override
+  String get syncTaskActionSync => '同步';
+
+  @override
+  String get syncTaskActionUpload => '上传';
+
+  @override
+  String get syncTaskActionDownload => '下载';
+
+  @override
+  String get syncTaskActionForceUpload => '强制上传';
+
+  @override
+  String get syncTaskActionRestore => '恢复备份';
+
+  @override
+  String get syncTaskTriggerManual => '手动';
+
+  @override
+  String get syncTaskTriggerStartup => '启动';
+
+  @override
+  String get syncTaskTriggerResume => '回到前台';
+
+  @override
+  String get syncTaskTriggerPause => '切到后台';
+
+  @override
+  String get syncTaskTriggerChange => '数据变更';
+
+  @override
+  String get syncTaskTriggerImport => '导入备份';
+
+  @override
+  String get syncTaskTriggerForce => '强制上传';
+
+  @override
+  String get syncTaskTriggerRestore => '恢复备份';
+
+  @override
+  String get syncTaskTriggerRecovery => '恢复上传状态';
+
+  @override
+  String get syncLogDirectionUpload => '上传';
+
+  @override
+  String get syncLogDirectionDownload => '下载';
+
+  @override
+  String get syncLogDirectionCheck => '检查';
+
+  @override
+  String get syncLogDirectionDelete => '清理';
+
+  @override
+  String get syncPlatformUnknown => '未知平台';
+
+  @override
+  String get syncErrorNotConfigured => 'WebDAV 尚未配置完成';
+
+  @override
+  String get syncErrorAuth => '认证失败，请检查 WebDAV 用户名或密码';
+
+  @override
+  String get syncErrorForbidden => '服务器拒绝访问，请检查 WebDAV 权限';
+
+  @override
+  String get syncErrorNotFound => 'WebDAV 地址或目录不存在';
+
+  @override
+  String get syncErrorConflict => '远端文件状态冲突';
+
+  @override
+  String get syncErrorMethodNotAllowed => '这个 WebDAV 服务不支持同步所需的方法';
+
+  @override
+  String get syncErrorInsufficientStorage => 'WebDAV 空间不足';
+
+  @override
+  String get syncErrorTimeout => '连接超时，请稍后重试';
+
+  @override
+  String get syncErrorNetwork => '网络连接失败';
+
+  @override
+  String get syncErrorProtocol => 'WebDAV 返回了无法识别的响应';
+
+  @override
+  String get syncErrorServer => 'WebDAV 服务器错误';
+
+  @override
+  String get syncErrorPassword => '同步密码错误或云端快照无法解密';
+
+  @override
+  String get syncErrorFormat => '云端快照格式不受支持或已损坏';
+
+  @override
+  String get syncErrorUnknown => '发生未知错误';
+
+  @override
+  String get syncLogActionPrune => '清理旧备份';
+
+  @override
+  String get syncPhasePreparing => '准备中';
+
+  @override
+  String get syncPhaseChecking => '检查远端';
+
+  @override
+  String get syncPhaseBuilding => '生成快照';
+
+  @override
+  String get syncPhaseUploading => '上传快照';
+
+  @override
+  String get syncPhasePruning => '清理旧备份';
+
+  @override
+  String get syncPhaseCompleted => '已完成';
+
+  @override
+  String get syncPhaseUpToDate => '已是最新';
+
+  @override
+  String get syncPhaseDownloading => '下载快照';
+
+  @override
+  String get syncPhaseApplying => '应用快照';
+
+  @override
+  String get syncPhaseFailed => '失败';
 }
 
 /// The translations for Chinese, as used in Hong Kong, using the Han script (`zh_Hant_HK`).
 class AppLocalizationsZhHantHk extends AppLocalizationsZh {
-  AppLocalizationsZhHantHk(): super('zh_Hant_HK');
+  AppLocalizationsZhHantHk() : super('zh_Hant_HK');
 
   @override
   String get home => '首頁';
@@ -912,7 +1298,8 @@ class AppLocalizationsZhHantHk extends AppLocalizationsZh {
   String get mobilePhoneLoginTip => '請在網頁中登入，登入成功後點擊右上角按鈕關閉目前頁面';
 
   @override
-  String get desktopLoginTip => '點擊下方按鈕會開啟本機安裝的 Chrome 或 Chromium，請手動輸入帳號密碼登入，本軟體偵測到登入成功後會自動關閉瀏覽器';
+  String get desktopLoginTip =>
+      '點擊下方按鈕會開啟本機安裝的 Chrome 或 Chromium，請手動輸入帳號密碼登入，本軟體偵測到登入成功後會自動關閉瀏覽器';
 
   @override
   String get chromePath => 'Chrome 或 Chromium 安裝位置:';
@@ -1143,6 +1530,51 @@ class AppLocalizationsZhHantHk extends AppLocalizationsZh {
   String get deleteAccount => '刪除帳號';
 
   @override
+  String get readerPaper => '紙張';
+
+  @override
+  String get readerPaperTheme => '跟隨主題';
+
+  @override
+  String get readerPaperColor => '純色';
+
+  @override
+  String get readerPaperBuiltin => '內置紙張';
+
+  @override
+  String get readerPaperImage => '自定義圖片';
+
+  @override
+  String get readerPaperPickImage => '選擇圖片';
+
+  @override
+  String get readerPaperFitCrop => '裁切鋪滿';
+
+  @override
+  String get readerPaperFitContain => '完整顯示';
+
+  @override
+  String get readerPaperFitStretch => '拉伸鋪滿';
+
+  @override
+  String get readerPaperLetterbox => '留白顏色';
+
+  @override
+  String get readerPaperBlur => '圖片模糊';
+
+  @override
+  String get readerPaperGrayscale => '黑白程度';
+
+  @override
+  String get readerPaperDark => '深色紙張';
+
+  @override
+  String get readerPaperVineYellow => '米黃羊皮紙';
+
+  @override
+  String get readerTextColorAuto => '文字顏色跟隨紙張';
+
+  @override
   String get readerDirection => '閱讀方向';
 
   @override
@@ -1174,6 +1606,66 @@ class AppLocalizationsZhHantHk extends AppLocalizationsZh {
 
   @override
   String get readerMarginHorizontal => '左右留白';
+
+  @override
+  String get volumeKeysPageTurn => '音量鍵翻頁';
+
+  @override
+  String get volumeKeysPageTurnHint => '閱讀時按音量鍵翻上一頁/下一頁';
+
+  @override
+  String get readerShowOriginalBlank => '顯示原文空白';
+
+  @override
+  String get readerShowOriginalBlankHint => '按原文顯示段落之間的空行（預設隱藏）';
+
+  @override
+  String get readerFirstLineIndent => '首行縮進';
+
+  @override
+  String get readerFirstLineIndentHint => '段落首行縮進兩字；原文已有空格的段落保持原樣';
+
+  @override
+  String get readerSettings => '閱讀設定';
+
+  @override
+  String get zhVariant => '簡繁轉換';
+
+  @override
+  String get zhVariantHint => '只轉換可閱讀的內容（標題、正文、簡介等），不影響界面文字';
+
+  @override
+  String get zhVariantNone => '不轉換';
+
+  @override
+  String get zhVariantSimplified => '一律轉換成簡體';
+
+  @override
+  String get zhVariantTraditional => '一律轉換成繁體';
+
+  @override
+  String get novelBriefLinkInApp => '鏈接用應用內打開';
+
+  @override
+  String get novelBriefLinkInAppHint => '關閉時簡介和正文裡的鏈接用系統瀏覽器打開';
+
+  @override
+  String get settingsHideR17 => '屏蔽 R17 作品';
+
+  @override
+  String get settingsHideR17Hint => '列表裡不顯示帶 R17 標籤的作品';
+
+  @override
+  String get readerShowChapterActions => '閱讀頁懸浮按鈕';
+
+  @override
+  String get readerShowChapterActionsHint => '呼出底欄時在底欄上方顯示點讚 / 分享 / 打賞按鈕';
+
+  @override
+  String get readerAllowTextSelection => '長按複製文字';
+
+  @override
+  String get readerAllowTextSelectionHint => '長按正文可選擇並複製';
 
   @override
   String get readerMarginVertical => '上下留白';
@@ -1441,11 +1933,604 @@ class AppLocalizationsZhHantHk extends AppLocalizationsZh {
 
   @override
   String get restoreHomeTabOnLaunchHint => '關閉時每次開啟 App 都從「翻譯」開始';
+
+  @override
+  String get backupTitle => '備份與恢復';
+
+  @override
+  String get backupExport => '導出備份';
+
+  @override
+  String get backupExportHint => '把所有帳號、設定、閱讀進度和自訂背景圖匯出成備份檔案（.zip）';
+
+  @override
+  String get backupImport => '導入備份';
+
+  @override
+  String get backupImportHint => '選擇備份檔案（.zip）並輸入密碼恢復';
+
+  @override
+  String get backupShareAccount => '分享當前賬號';
+
+  @override
+  String get backupShareAccountHint => '只導出當前登錄的賬號（口令加密）';
+
+  @override
+  String get backupPassword => '設置密碼';
+
+  @override
+  String get backupPasswordHint => '備份密碼（至少 4 位）';
+
+  @override
+  String get backupContentHint => '粘貼備份內容';
+
+  @override
+  String get backupActivated => '備份已恢復，賬號已就緒';
+
+  @override
+  String backupImported(Object count) {
+    return '已恢復 $count 個賬號';
+  }
+
+  @override
+  String get backupNoAccount => '當前沒有登錄的賬號';
+
+  @override
+  String get backupFailed => '備份操作失敗';
+
+  @override
+  String get backupSaveFile => '保存為文件';
+
+  @override
+  String get backupPickFile => '選擇備份文件';
+
+  @override
+  String get backupSaved => '備份已保存';
+
+  @override
+  String get backupNotice =>
+      '備份檔案是壓縮包，內含帳號 cookie、閱讀進度、自訂背景圖和 WebDAV 設定，請妥善保管；匯入後建議重啟 App 讓帳號生效。';
+
+  @override
+  String get probeCommentEditor => '抓取評論編輯器（表情/@/圖片）';
+
+  @override
+  String get comment => '評論';
+
+  @override
+  String get commentBold => '加粗';
+
+  @override
+  String get commentStrike => '刪除線';
+
+  @override
+  String get commentQuote => '引用';
+
+  @override
+  String get commentLink => '鏈接';
+
+  @override
+  String get commentLinkText => '鏈接文字';
+
+  @override
+  String get commentLinkInsert => '插入';
+
+  @override
+  String get commentEmoji => '表情';
+
+  @override
+  String get commentMention => '@用戶';
+
+  @override
+  String get commentPreview => '預覽';
+
+  @override
+  String get commentImage => '圖片';
+
+  @override
+  String get commentImageHint => '圖片鏈接';
+
+  @override
+  String get commentImageByUrl => '網絡圖片（填鏈接）';
+
+  @override
+  String get commentImageUpload => '上傳圖片';
+
+  @override
+  String get commentImageUploadHint => '每張圖手續費 5G';
+
+  @override
+  String get commentImageUploadFailed => '圖片上傳失敗';
+
+  @override
+  String get commentMentionHint => '搜索用戶名';
+
+  @override
+  String get commentMentionEmpty => '沒有找到用戶';
+
+  @override
+  String get commentDelete => '刪除評論';
+
+  @override
+  String get commentDeleted => '已刪除';
+
+  @override
+  String get commentDeleteFailed => '刪除失敗，請稍後重試';
+
+  @override
+  String get commentReport => '舉報';
+
+  @override
+  String get commentReportReason => '舉報理由';
+
+  @override
+  String get commentReportEmpty => '舉報理由不能為空';
+
+  @override
+  String get commentReported => '舉報成功';
+
+  @override
+  String get commentReportFailed => '舉報失敗，請稍後重試';
+
+  @override
+  String get send => '發送';
+
+  @override
+  String get commentInputHint => '說點什麼…';
+
+  @override
+  String get commentEmpty => '評論內容不能為空';
+
+  @override
+  String get commentFailed => '評論失敗，請稍後重試';
+
+  @override
+  String get commentPosted => '評論成功';
+
+  @override
+  String get reward => '打賞';
+
+  @override
+  String get rewardTaxTitle => '稅率：';
+
+  @override
+  String get rewardTaxPrincipal => '本金 (G)';
+
+  @override
+  String get rewardTaxAmount => '稅金 (G)';
+
+  @override
+  String get rewardAmountHint => '金額';
+
+  @override
+  String get rewardFailed => '打賞失敗，請檢查登入狀態或網絡';
+
+  @override
+  String get authExpiredTitle => '登錄已過期';
+
+  @override
+  String get authExpiredHint => '登錄狀態已失效，請重新登錄後再繼續使用。';
+
+  @override
+  String get authExpiredRelogin => '去登錄';
+
+  @override
+  String get cacheClean => '緩存清理';
+
+  @override
+  String get cacheCleared => '緩存已清理';
+
+  @override
+  String get clear => '清理';
+
+  @override
+  String get readerPageTurn => '翻頁動畫';
+
+  @override
+  String get readerPageTurnNone => '默認';
+
+  @override
+  String get readerPageTurnCover => '覆蓋';
+
+  @override
+  String get readerPageTurnCurl => '景深';
+
+  @override
+  String get readerPageTurnPeel => '仿真';
+
+  @override
+  String get readerPageTurnTranslate => '平移';
+
+  @override
+  String get readerPageTurnCoverFade => '覆蓋（透明）';
+
+  @override
+  String get webDavSyncTitle => 'WebDAV 同步';
+
+  @override
+  String get webDavSyncSubtitle => '透過 WebDAV 同步設定、閱讀進度與帳號資料';
+
+  @override
+  String get webDavConfigTitle => 'WebDAV 設定';
+
+  @override
+  String get webDavAddress => 'WebDAV 位址';
+
+  @override
+  String get webDavAddressHint => 'https://example.com/dav/';
+
+  @override
+  String get webDavUsername => '使用者名稱';
+
+  @override
+  String get webDavUsernameHint => 'WebDAV 使用者名稱';
+
+  @override
+  String get webDavPassword => '密碼';
+
+  @override
+  String get webDavPasswordHint => 'WebDAV 密碼';
+
+  @override
+  String get webDavSyncPassword => '同步密碼';
+
+  @override
+  String get webDavSyncPasswordHint => '首次設定後一直用於加密雲端快照';
+
+  @override
+  String get webDavSyncPasswordWarning => '同步密碼不會上傳到雲端；修改後舊快照將無法解密。';
+
+  @override
+  String get webDavTestConnection => '測試連線';
+
+  @override
+  String get webDavTestSuccess => '連線成功';
+
+  @override
+  String get webDavTestFailed => '連線失敗';
+
+  @override
+  String get webDavSave => '儲存';
+
+  @override
+  String get webDavMoreSettings => '更多同步設定';
+
+  @override
+  String get webDavConfigSaved => 'WebDAV 設定已儲存';
+
+  @override
+  String get webDavInvalidConfig => '請填寫 WebDAV 位址與同步密碼';
+
+  @override
+  String get webDavConnection => '連線';
+
+  @override
+  String get webDavMode => '同步模式';
+
+  @override
+  String get webDavModeRealtime => '即時';
+
+  @override
+  String get webDavModeDataSaver => '節流';
+
+  @override
+  String get webDavModeManual => '僅手動';
+
+  @override
+  String get webDavModeRealtimeHint => '修改後約 15 秒上傳，最長 30 秒結算';
+
+  @override
+  String get webDavModeDataSaverHint => '修改後最多合併 30 分鐘再上傳';
+
+  @override
+  String get webDavModeManualHint => '只有點擊同步才會執行';
+
+  @override
+  String get webDavRetention => '備份保留';
+
+  @override
+  String get webDavRetentionAll => '所有平台';
+
+  @override
+  String get webDavRetentionPerPlatform => '每個平台';
+
+  @override
+  String get webDavRetentionHint => '每個平台各自保留的數量';
+
+  @override
+  String get webDavScope => '同步範圍';
+
+  @override
+  String get webDavScopeHint => '取消勾選的資料不會上傳，也不會被雲端覆蓋';
+
+  @override
+  String get webDavScopeAppSettings => '應用程式設定';
+
+  @override
+  String get webDavScopeReaderSettings => '閱讀設定';
+
+  @override
+  String get webDavScopeProgress => '閱讀進度';
+
+  @override
+  String get webDavScopeReadingHistory => '閱讀紀錄';
+
+  @override
+  String get webDavScopeSearchHistory => '搜尋紀錄';
+
+  @override
+  String get webDavScopeAccounts => '帳號與 Cookie';
+
+  @override
+  String get webDavScopeFonts => '自訂字體';
+
+  @override
+  String get webDavScopePaper => '自訂紙張圖片';
+
+  @override
+  String get webDavLogs => '同步日誌';
+
+  @override
+  String get webDavTasks => '同步任務';
+
+  @override
+  String get webDavForceUpload => '強制上傳本機';
+
+  @override
+  String get webDavForceUploadTitle => '強制上傳本機？';
+
+  @override
+  String get webDavForceUploadConfirm => '將把本機資料作為最新備份上傳，並覆蓋雲端較新的版本。';
+
+  @override
+  String get webDavRestore => '從雲端還原';
+
+  @override
+  String get webDavRestoreTitle => '選擇雲端備份';
+
+  @override
+  String get webDavRestoreConfirmTitle => '還原雲端備份？';
+
+  @override
+  String webDavRestoreConfirm(Object platform, Object version) {
+    return '將使用 $platform 平台版本 $version 的快照覆蓋本機資料。';
+  }
+
+  @override
+  String get webDavRestoreEmpty => '雲端沒有可用備份';
+
+  @override
+  String get webDavSyncNow => '立即同步';
+
+  @override
+  String get webDavPending => '待同步';
+
+  @override
+  String get webDavSynced => '已同步';
+
+  @override
+  String get webDavSyncing => '同步中';
+
+  @override
+  String get webDavSyncFailedShort => '同步失敗';
+
+  @override
+  String get webDavNotConfigured => '未設定';
+
+  @override
+  String get webDavSyncErrorTitle => 'WebDAV 同步失敗';
+
+  @override
+  String get webDavRetry => '重試';
+
+  @override
+  String get webDavViewTasks => '查看任務';
+
+  @override
+  String get webDavLastSync => '上次同步';
+
+  @override
+  String get webDavNeverSynced => '尚未同步';
+
+  @override
+  String get webDavAdvancedSection => '同步設定';
+
+  @override
+  String get syncTaskTitle => '同步任務';
+
+  @override
+  String get syncTaskCurrent => '目前任務';
+
+  @override
+  String get syncTaskHistory => '最近任務';
+
+  @override
+  String get syncTaskEmpty => '暫無同步任務';
+
+  @override
+  String get syncLogTitle => '同步日誌';
+
+  @override
+  String get syncLogEmpty => '暫無同步日誌';
+
+  @override
+  String get syncLogClear => '清除日誌';
+
+  @override
+  String get syncLogClearConfirmTitle => '清除同步日誌？';
+
+  @override
+  String get syncLogClearConfirm => '將清除本機儲存的所有同步日誌。';
+
+  @override
+  String get syncLogSuccess => '成功';
+
+  @override
+  String get syncLogFailed => '失敗';
+
+  @override
+  String get syncLogFile => '檔案';
+
+  @override
+  String get syncLogVersion => '版本';
+
+  @override
+  String get syncLogPlatform => '平台';
+
+  @override
+  String get syncLogDuration => '耗時';
+
+  @override
+  String get syncLogError => '錯誤';
+
+  @override
+  String get syncTaskStatusRunning => '進行中';
+
+  @override
+  String get syncTaskStatusCompleted => '已完成';
+
+  @override
+  String get syncTaskStatusFailed => '失敗';
+
+  @override
+  String get syncTaskStatusCanceled => '已取消';
+
+  @override
+  String get syncTaskActionSync => '同步';
+
+  @override
+  String get syncTaskActionUpload => '上傳';
+
+  @override
+  String get syncTaskActionDownload => '下載';
+
+  @override
+  String get syncTaskActionForceUpload => '強制上傳';
+
+  @override
+  String get syncTaskActionRestore => '還原備份';
+
+  @override
+  String get syncTaskTriggerManual => '手動';
+
+  @override
+  String get syncTaskTriggerStartup => '啟動';
+
+  @override
+  String get syncTaskTriggerResume => '回到前景';
+
+  @override
+  String get syncTaskTriggerPause => '切到背景';
+
+  @override
+  String get syncTaskTriggerChange => '資料變更';
+
+  @override
+  String get syncTaskTriggerImport => '匯入備份';
+
+  @override
+  String get syncTaskTriggerForce => '強制上傳';
+
+  @override
+  String get syncTaskTriggerRestore => '還原備份';
+
+  @override
+  String get syncTaskTriggerRecovery => '恢復上傳狀態';
+
+  @override
+  String get syncLogDirectionUpload => '上傳';
+
+  @override
+  String get syncLogDirectionDownload => '下載';
+
+  @override
+  String get syncLogDirectionCheck => '檢查';
+
+  @override
+  String get syncLogDirectionDelete => '清理';
+
+  @override
+  String get syncPlatformUnknown => '未知平台';
+
+  @override
+  String get syncErrorNotConfigured => 'WebDAV 尚未設定完成';
+
+  @override
+  String get syncErrorAuth => '驗證失敗，請檢查 WebDAV 使用者名稱或密碼';
+
+  @override
+  String get syncErrorForbidden => '伺服器拒絕存取，請檢查 WebDAV 權限';
+
+  @override
+  String get syncErrorNotFound => 'WebDAV 位址或目錄不存在';
+
+  @override
+  String get syncErrorConflict => '遠端檔案狀態衝突';
+
+  @override
+  String get syncErrorMethodNotAllowed => '此 WebDAV 服務不支援同步所需的方法';
+
+  @override
+  String get syncErrorInsufficientStorage => 'WebDAV 空間不足';
+
+  @override
+  String get syncErrorTimeout => '連線逾時，請稍後重試';
+
+  @override
+  String get syncErrorNetwork => '網路連線失敗';
+
+  @override
+  String get syncErrorProtocol => 'WebDAV 回傳了無法識別的回應';
+
+  @override
+  String get syncErrorServer => 'WebDAV 伺服器錯誤';
+
+  @override
+  String get syncErrorPassword => '同步密碼錯誤或雲端快照無法解密';
+
+  @override
+  String get syncErrorFormat => '雲端快照格式不受支援或已損壞';
+
+  @override
+  String get syncErrorUnknown => '發生未知錯誤';
+
+  @override
+  String get syncLogActionPrune => '清理舊備份';
+
+  @override
+  String get syncPhasePreparing => '準備中';
+
+  @override
+  String get syncPhaseChecking => '檢查遠端';
+
+  @override
+  String get syncPhaseBuilding => '產生快照';
+
+  @override
+  String get syncPhaseUploading => '上傳快照';
+
+  @override
+  String get syncPhasePruning => '清理舊備份';
+
+  @override
+  String get syncPhaseCompleted => '已完成';
+
+  @override
+  String get syncPhaseUpToDate => '已是最新';
+
+  @override
+  String get syncPhaseDownloading => '下載快照';
+
+  @override
+  String get syncPhaseApplying => '套用快照';
+
+  @override
+  String get syncPhaseFailed => '失敗';
 }
 
 /// The translations for Chinese, as used in Taiwan, using the Han script (`zh_Hant_TW`).
 class AppLocalizationsZhHantTw extends AppLocalizationsZh {
-  AppLocalizationsZhHantTw(): super('zh_Hant_TW');
+  AppLocalizationsZhHantTw() : super('zh_Hant_TW');
 
   @override
   String get home => '首頁';
@@ -1475,7 +2560,8 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
   String get mobilePhoneLoginTip => '請在網頁中登入，登入成功後點擊右上角按鈕關閉目前頁面';
 
   @override
-  String get desktopLoginTip => '點擊下方按鈕會開啟本機安裝的 Chrome 或 Chromium，請手動輸入帳號密碼登入，本軟體偵測到登入成功後會自動關閉瀏覽器';
+  String get desktopLoginTip =>
+      '點擊下方按鈕會開啟本機安裝的 Chrome 或 Chromium，請手動輸入帳號密碼登入，本軟體偵測到登入成功後會自動關閉瀏覽器';
 
   @override
   String get chromePath => 'Chrome 或 Chromium 安裝位置:';
@@ -1706,6 +2792,51 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
   String get deleteAccount => '刪除帳號';
 
   @override
+  String get readerPaper => '紙張';
+
+  @override
+  String get readerPaperTheme => '跟隨主題';
+
+  @override
+  String get readerPaperColor => '純色';
+
+  @override
+  String get readerPaperBuiltin => '內置紙張';
+
+  @override
+  String get readerPaperImage => '自定義圖片';
+
+  @override
+  String get readerPaperPickImage => '選擇圖片';
+
+  @override
+  String get readerPaperFitCrop => '裁切鋪滿';
+
+  @override
+  String get readerPaperFitContain => '完整顯示';
+
+  @override
+  String get readerPaperFitStretch => '拉伸鋪滿';
+
+  @override
+  String get readerPaperLetterbox => '留白顏色';
+
+  @override
+  String get readerPaperBlur => '圖片模糊';
+
+  @override
+  String get readerPaperGrayscale => '黑白程度';
+
+  @override
+  String get readerPaperDark => '深色紙張';
+
+  @override
+  String get readerPaperVineYellow => '米黃羊皮紙';
+
+  @override
+  String get readerTextColorAuto => '文字顏色跟隨紙張';
+
+  @override
   String get readerDirection => '閱讀方向';
 
   @override
@@ -1737,6 +2868,66 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
 
   @override
   String get readerMarginHorizontal => '左右留白';
+
+  @override
+  String get volumeKeysPageTurn => '音量鍵翻頁';
+
+  @override
+  String get volumeKeysPageTurnHint => '閱讀時按音量鍵翻上一頁/下一頁';
+
+  @override
+  String get readerShowOriginalBlank => '顯示原文空白';
+
+  @override
+  String get readerShowOriginalBlankHint => '按原文顯示段落之間的空行（預設隱藏）';
+
+  @override
+  String get readerFirstLineIndent => '首行縮進';
+
+  @override
+  String get readerFirstLineIndentHint => '段落首行縮進兩字；原文已有空格的段落保持原樣';
+
+  @override
+  String get readerSettings => '閱讀設定';
+
+  @override
+  String get zhVariant => '簡繁轉換';
+
+  @override
+  String get zhVariantHint => '只轉換可閱讀的內容（標題、正文、簡介等），不影響界面文字';
+
+  @override
+  String get zhVariantNone => '不轉換';
+
+  @override
+  String get zhVariantSimplified => '一律轉換成簡體';
+
+  @override
+  String get zhVariantTraditional => '一律轉換成繁體';
+
+  @override
+  String get novelBriefLinkInApp => '鏈接用應用內打開';
+
+  @override
+  String get novelBriefLinkInAppHint => '關閉時簡介和正文裡的鏈接用系統瀏覽器打開';
+
+  @override
+  String get settingsHideR17 => '屏蔽 R17 作品';
+
+  @override
+  String get settingsHideR17Hint => '列表裡不顯示帶 R17 標籤的作品';
+
+  @override
+  String get readerShowChapterActions => '閱讀頁懸浮按鈕';
+
+  @override
+  String get readerShowChapterActionsHint => '呼出底欄時在底欄上方顯示點讚 / 分享 / 打賞按鈕';
+
+  @override
+  String get readerAllowTextSelection => '長按複製文字';
+
+  @override
+  String get readerAllowTextSelectionHint => '長按正文可選擇並複製';
 
   @override
   String get readerMarginVertical => '上下留白';
@@ -2004,4 +3195,597 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
 
   @override
   String get restoreHomeTabOnLaunchHint => '關閉時每次開啟 App 都從「翻譯」開始';
+
+  @override
+  String get backupTitle => '備份與恢復';
+
+  @override
+  String get backupExport => '導出備份';
+
+  @override
+  String get backupExportHint => '把所有帳號、設定、閱讀進度和自訂背景圖匯出成備份檔案（.zip）';
+
+  @override
+  String get backupImport => '導入備份';
+
+  @override
+  String get backupImportHint => '選擇備份檔案（.zip）並輸入密碼恢復';
+
+  @override
+  String get backupShareAccount => '分享當前賬號';
+
+  @override
+  String get backupShareAccountHint => '只導出當前登錄的賬號（口令加密）';
+
+  @override
+  String get backupPassword => '設置密碼';
+
+  @override
+  String get backupPasswordHint => '備份密碼（至少 4 位）';
+
+  @override
+  String get backupContentHint => '粘貼備份內容';
+
+  @override
+  String get backupActivated => '備份已恢復，賬號已就緒';
+
+  @override
+  String backupImported(Object count) {
+    return '已恢復 $count 個賬號';
+  }
+
+  @override
+  String get backupNoAccount => '當前沒有登錄的賬號';
+
+  @override
+  String get backupFailed => '備份操作失敗';
+
+  @override
+  String get backupSaveFile => '保存為文件';
+
+  @override
+  String get backupPickFile => '選擇備份文件';
+
+  @override
+  String get backupSaved => '備份已保存';
+
+  @override
+  String get backupNotice =>
+      '備份檔案是壓縮包，內含帳號 cookie、閱讀進度、自訂背景圖和 WebDAV 設定，請妥善保管；匯入後建議重啟 App 讓帳號生效。';
+
+  @override
+  String get probeCommentEditor => '抓取評論編輯器（表情/@/圖片）';
+
+  @override
+  String get comment => '評論';
+
+  @override
+  String get commentBold => '加粗';
+
+  @override
+  String get commentStrike => '刪除線';
+
+  @override
+  String get commentQuote => '引用';
+
+  @override
+  String get commentLink => '鏈接';
+
+  @override
+  String get commentLinkText => '鏈接文字';
+
+  @override
+  String get commentLinkInsert => '插入';
+
+  @override
+  String get commentEmoji => '表情';
+
+  @override
+  String get commentMention => '@用戶';
+
+  @override
+  String get commentPreview => '預覽';
+
+  @override
+  String get commentImage => '圖片';
+
+  @override
+  String get commentImageHint => '圖片鏈接';
+
+  @override
+  String get commentImageByUrl => '網絡圖片（填鏈接）';
+
+  @override
+  String get commentImageUpload => '上傳圖片';
+
+  @override
+  String get commentImageUploadHint => '每張圖手續費 5G';
+
+  @override
+  String get commentImageUploadFailed => '圖片上傳失敗';
+
+  @override
+  String get commentMentionHint => '搜索用戶名';
+
+  @override
+  String get commentMentionEmpty => '沒有找到用戶';
+
+  @override
+  String get commentDelete => '刪除評論';
+
+  @override
+  String get commentDeleted => '已刪除';
+
+  @override
+  String get commentDeleteFailed => '刪除失敗，請稍後重試';
+
+  @override
+  String get commentReport => '舉報';
+
+  @override
+  String get commentReportReason => '舉報理由';
+
+  @override
+  String get commentReportEmpty => '舉報理由不能為空';
+
+  @override
+  String get commentReported => '舉報成功';
+
+  @override
+  String get commentReportFailed => '舉報失敗，請稍後重試';
+
+  @override
+  String get send => '發送';
+
+  @override
+  String get commentInputHint => '說點什麼…';
+
+  @override
+  String get commentEmpty => '評論內容不能為空';
+
+  @override
+  String get commentFailed => '評論失敗，請稍後重試';
+
+  @override
+  String get commentPosted => '評論成功';
+
+  @override
+  String get reward => '打賞';
+
+  @override
+  String get rewardTaxTitle => '稅率：';
+
+  @override
+  String get rewardTaxPrincipal => '本金 (G)';
+
+  @override
+  String get rewardTaxAmount => '稅金 (G)';
+
+  @override
+  String get rewardAmountHint => '金額';
+
+  @override
+  String get rewardFailed => '打賞失敗，請檢查登入狀態或網絡';
+
+  @override
+  String get authExpiredTitle => '登錄已過期';
+
+  @override
+  String get authExpiredHint => '登錄狀態已失效，請重新登錄後再繼續使用。';
+
+  @override
+  String get authExpiredRelogin => '去登錄';
+
+  @override
+  String get cacheClean => '緩存清理';
+
+  @override
+  String get cacheCleared => '緩存已清理';
+
+  @override
+  String get clear => '清理';
+
+  @override
+  String get readerPageTurn => '翻頁動畫';
+
+  @override
+  String get readerPageTurnNone => '默認';
+
+  @override
+  String get readerPageTurnCover => '覆蓋';
+
+  @override
+  String get readerPageTurnCurl => '景深';
+
+  @override
+  String get readerPageTurnPeel => '仿真';
+
+  @override
+  String get readerPageTurnTranslate => '平移';
+
+  @override
+  String get readerPageTurnCoverFade => '覆蓋（透明）';
+
+  @override
+  String get webDavSyncTitle => 'WebDAV 同步';
+
+  @override
+  String get webDavSyncSubtitle => '透過 WebDAV 同步設定、閱讀進度與帳號資料';
+
+  @override
+  String get webDavConfigTitle => 'WebDAV 設定';
+
+  @override
+  String get webDavAddress => 'WebDAV 位址';
+
+  @override
+  String get webDavAddressHint => 'https://example.com/dav/';
+
+  @override
+  String get webDavUsername => '使用者名稱';
+
+  @override
+  String get webDavUsernameHint => 'WebDAV 使用者名稱';
+
+  @override
+  String get webDavPassword => '密碼';
+
+  @override
+  String get webDavPasswordHint => 'WebDAV 密碼';
+
+  @override
+  String get webDavSyncPassword => '同步密碼';
+
+  @override
+  String get webDavSyncPasswordHint => '首次設定後一直用於加密雲端快照';
+
+  @override
+  String get webDavSyncPasswordWarning => '同步密碼不會上傳到雲端；修改後舊快照將無法解密。';
+
+  @override
+  String get webDavTestConnection => '測試連線';
+
+  @override
+  String get webDavTestSuccess => '連線成功';
+
+  @override
+  String get webDavTestFailed => '連線失敗';
+
+  @override
+  String get webDavSave => '儲存';
+
+  @override
+  String get webDavMoreSettings => '更多同步設定';
+
+  @override
+  String get webDavConfigSaved => 'WebDAV 設定已儲存';
+
+  @override
+  String get webDavInvalidConfig => '請填寫 WebDAV 位址與同步密碼';
+
+  @override
+  String get webDavConnection => '連線';
+
+  @override
+  String get webDavMode => '同步模式';
+
+  @override
+  String get webDavModeRealtime => '即時';
+
+  @override
+  String get webDavModeDataSaver => '節流';
+
+  @override
+  String get webDavModeManual => '僅手動';
+
+  @override
+  String get webDavModeRealtimeHint => '修改後約 15 秒上傳，最長 30 秒結算';
+
+  @override
+  String get webDavModeDataSaverHint => '修改後最多合併 30 分鐘再上傳';
+
+  @override
+  String get webDavModeManualHint => '只有點擊同步才會執行';
+
+  @override
+  String get webDavRetention => '備份保留';
+
+  @override
+  String get webDavRetentionAll => '所有平台';
+
+  @override
+  String get webDavRetentionPerPlatform => '每個平台';
+
+  @override
+  String get webDavRetentionHint => '每個平台各自保留的數量';
+
+  @override
+  String get webDavScope => '同步範圍';
+
+  @override
+  String get webDavScopeHint => '取消勾選的資料不會上傳，也不會被雲端覆蓋';
+
+  @override
+  String get webDavScopeAppSettings => '應用程式設定';
+
+  @override
+  String get webDavScopeReaderSettings => '閱讀設定';
+
+  @override
+  String get webDavScopeProgress => '閱讀進度';
+
+  @override
+  String get webDavScopeReadingHistory => '閱讀紀錄';
+
+  @override
+  String get webDavScopeSearchHistory => '搜尋紀錄';
+
+  @override
+  String get webDavScopeAccounts => '帳號與 Cookie';
+
+  @override
+  String get webDavScopeFonts => '自訂字體';
+
+  @override
+  String get webDavScopePaper => '自訂紙張圖片';
+
+  @override
+  String get webDavLogs => '同步日誌';
+
+  @override
+  String get webDavTasks => '同步任務';
+
+  @override
+  String get webDavForceUpload => '強制上傳本機';
+
+  @override
+  String get webDavForceUploadTitle => '強制上傳本機？';
+
+  @override
+  String get webDavForceUploadConfirm => '將把本機資料作為最新備份上傳，並覆蓋雲端較新的版本。';
+
+  @override
+  String get webDavRestore => '從雲端還原';
+
+  @override
+  String get webDavRestoreTitle => '選擇雲端備份';
+
+  @override
+  String get webDavRestoreConfirmTitle => '還原雲端備份？';
+
+  @override
+  String webDavRestoreConfirm(Object platform, Object version) {
+    return '將使用 $platform 平台版本 $version 的快照覆蓋本機資料。';
+  }
+
+  @override
+  String get webDavRestoreEmpty => '雲端沒有可用備份';
+
+  @override
+  String get webDavSyncNow => '立即同步';
+
+  @override
+  String get webDavPending => '待同步';
+
+  @override
+  String get webDavSynced => '已同步';
+
+  @override
+  String get webDavSyncing => '同步中';
+
+  @override
+  String get webDavSyncFailedShort => '同步失敗';
+
+  @override
+  String get webDavNotConfigured => '未設定';
+
+  @override
+  String get webDavSyncErrorTitle => 'WebDAV 同步失敗';
+
+  @override
+  String get webDavRetry => '重試';
+
+  @override
+  String get webDavViewTasks => '查看任務';
+
+  @override
+  String get webDavLastSync => '上次同步';
+
+  @override
+  String get webDavNeverSynced => '尚未同步';
+
+  @override
+  String get webDavAdvancedSection => '同步設定';
+
+  @override
+  String get syncTaskTitle => '同步任務';
+
+  @override
+  String get syncTaskCurrent => '目前任務';
+
+  @override
+  String get syncTaskHistory => '最近任務';
+
+  @override
+  String get syncTaskEmpty => '暫無同步任務';
+
+  @override
+  String get syncLogTitle => '同步日誌';
+
+  @override
+  String get syncLogEmpty => '暫無同步日誌';
+
+  @override
+  String get syncLogClear => '清除日誌';
+
+  @override
+  String get syncLogClearConfirmTitle => '清除同步日誌？';
+
+  @override
+  String get syncLogClearConfirm => '將清除本機儲存的所有同步日誌。';
+
+  @override
+  String get syncLogSuccess => '成功';
+
+  @override
+  String get syncLogFailed => '失敗';
+
+  @override
+  String get syncLogFile => '檔案';
+
+  @override
+  String get syncLogVersion => '版本';
+
+  @override
+  String get syncLogPlatform => '平台';
+
+  @override
+  String get syncLogDuration => '耗時';
+
+  @override
+  String get syncLogError => '錯誤';
+
+  @override
+  String get syncTaskStatusRunning => '進行中';
+
+  @override
+  String get syncTaskStatusCompleted => '已完成';
+
+  @override
+  String get syncTaskStatusFailed => '失敗';
+
+  @override
+  String get syncTaskStatusCanceled => '已取消';
+
+  @override
+  String get syncTaskActionSync => '同步';
+
+  @override
+  String get syncTaskActionUpload => '上傳';
+
+  @override
+  String get syncTaskActionDownload => '下載';
+
+  @override
+  String get syncTaskActionForceUpload => '強制上傳';
+
+  @override
+  String get syncTaskActionRestore => '還原備份';
+
+  @override
+  String get syncTaskTriggerManual => '手動';
+
+  @override
+  String get syncTaskTriggerStartup => '啟動';
+
+  @override
+  String get syncTaskTriggerResume => '回到前景';
+
+  @override
+  String get syncTaskTriggerPause => '切到背景';
+
+  @override
+  String get syncTaskTriggerChange => '資料變更';
+
+  @override
+  String get syncTaskTriggerImport => '匯入備份';
+
+  @override
+  String get syncTaskTriggerForce => '強制上傳';
+
+  @override
+  String get syncTaskTriggerRestore => '還原備份';
+
+  @override
+  String get syncTaskTriggerRecovery => '恢復上傳狀態';
+
+  @override
+  String get syncLogDirectionUpload => '上傳';
+
+  @override
+  String get syncLogDirectionDownload => '下載';
+
+  @override
+  String get syncLogDirectionCheck => '檢查';
+
+  @override
+  String get syncLogDirectionDelete => '清理';
+
+  @override
+  String get syncPlatformUnknown => '未知平台';
+
+  @override
+  String get syncErrorNotConfigured => 'WebDAV 尚未設定完成';
+
+  @override
+  String get syncErrorAuth => '驗證失敗，請檢查 WebDAV 使用者名稱或密碼';
+
+  @override
+  String get syncErrorForbidden => '伺服器拒絕存取，請檢查 WebDAV 權限';
+
+  @override
+  String get syncErrorNotFound => 'WebDAV 位址或目錄不存在';
+
+  @override
+  String get syncErrorConflict => '遠端檔案狀態衝突';
+
+  @override
+  String get syncErrorMethodNotAllowed => '此 WebDAV 服務不支援同步所需的方法';
+
+  @override
+  String get syncErrorInsufficientStorage => 'WebDAV 空間不足';
+
+  @override
+  String get syncErrorTimeout => '連線逾時，請稍後重試';
+
+  @override
+  String get syncErrorNetwork => '網路連線失敗';
+
+  @override
+  String get syncErrorProtocol => 'WebDAV 回傳了無法識別的回應';
+
+  @override
+  String get syncErrorServer => 'WebDAV 伺服器錯誤';
+
+  @override
+  String get syncErrorPassword => '同步密碼錯誤或雲端快照無法解密';
+
+  @override
+  String get syncErrorFormat => '雲端快照格式不受支援或已損壞';
+
+  @override
+  String get syncErrorUnknown => '發生未知錯誤';
+
+  @override
+  String get syncLogActionPrune => '清理舊備份';
+
+  @override
+  String get syncPhasePreparing => '準備中';
+
+  @override
+  String get syncPhaseChecking => '檢查遠端';
+
+  @override
+  String get syncPhaseBuilding => '產生快照';
+
+  @override
+  String get syncPhaseUploading => '上傳快照';
+
+  @override
+  String get syncPhasePruning => '清理舊備份';
+
+  @override
+  String get syncPhaseCompleted => '已完成';
+
+  @override
+  String get syncPhaseUpToDate => '已是最新';
+
+  @override
+  String get syncPhaseDownloading => '下載快照';
+
+  @override
+  String get syncPhaseApplying => '套用快照';
+
+  @override
+  String get syncPhaseFailed => '失敗';
 }
