@@ -112,7 +112,7 @@ class _WebDavConfigDialogState extends State<_WebDavConfigDialog> {
     }
   }
 
-  Future<void> _save() async {
+  Future<void> _save({bool openAdvanced = false}) async {
     if (!_validate() || _busy) {
       return;
     }
@@ -121,8 +121,12 @@ class _WebDavConfigDialogState extends State<_WebDavConfigDialog> {
     if (!mounted) {
       return;
     }
-    context.localizations().webDavConfigSaved.toast();
-    Navigator.of(context).pop(_WebDavQuickResult.saved);
+    if (!openAdvanced) {
+      context.localizations().webDavConfigSaved.toast();
+    }
+    Navigator.of(context).pop(
+      openAdvanced ? _WebDavQuickResult.more : _WebDavQuickResult.saved,
+    );
   }
 
   @override
@@ -210,9 +214,7 @@ class _WebDavConfigDialogState extends State<_WebDavConfigDialog> {
                 child: TextButton(
                   onPressed: _busy
                       ? null
-                      : () => Navigator.of(context).pop(
-                            _WebDavQuickResult.more,
-                          ),
+                      : () => _save(openAdvanced: true),
                   child: Text(localizations.webDavMoreSettings),
                 ),
               ),

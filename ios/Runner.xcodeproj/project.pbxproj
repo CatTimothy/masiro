@@ -18,7 +18,7 @@
 		5746D8FCCAB597E4C4566D93 /* MasiroSyncCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8D744FBE34456DACAB86B957 /* MasiroSyncCard.swift */; };
 		B96F4D18B56F6D951EB4B966 /* MasiroSyncAttributes.swift in Sources */ = {isa = PBXBuildFile; fileRef = F2F388ACD9187609A190450F /* MasiroSyncAttributes.swift */; };
 		A8568DD727FDCC491B0B67B7 /* MasiroSyncWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7DF48A7DE321E7D35F4F4AC7 /* MasiroSyncWidget.swift */; };
-		75B77C8AB5755BAC31140025 /* MasiroSyncWidget.appex in Embed App Extensions */ = {isa = PBXBuildFile; fileRef = 736879F8BC7997FF598D08B9 /* MasiroSyncWidget.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, CodeSignOnCopy, ); }; };
+		75B77C8AB5755BAC31140025 /* MasiroSyncWidget.appex in Embed App Extensions */ = {isa = PBXBuildFile; fileRef = 736879F8BC7997FF598D08B9 /* MasiroSyncWidget.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */

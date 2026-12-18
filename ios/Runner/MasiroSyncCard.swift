@@ -10,6 +10,7 @@ import UserNotifications
 final class MasiroSyncCardBridge: NSObject, UNUserNotificationCenterDelegate {
     private let notificationIdentifier = "masiro_webdav_sync"
     private var backgroundTask: UIBackgroundTaskIdentifier = .invalid
+    private var active = false
 
     override init() {
         super.init()
@@ -17,6 +18,7 @@ final class MasiroSyncCardBridge: NSObject, UNUserNotificationCenterDelegate {
     }
 
     func start(result: @escaping FlutterResult) {
+        active = true
         beginBackgroundTask()
         removeLocalNotification()
         guard UIApplication.shared.applicationState == .active else {
@@ -48,11 +50,16 @@ final class MasiroSyncCardBridge: NSObject, UNUserNotificationCenterDelegate {
     }
 
     func stop(result: @escaping FlutterResult) {
+        active = false
         removeLocalNotification()
         if #available(iOS 16.1, *) {
             Task { @MainActor in
                 for activity in Activity<MasiroSyncAttributes>.activities {
-                    await activity.end(nil, dismissalPolicy: .immediate)
+                    if #available(iOS 16.2, *) {
+                        await activity.end(nil, dismissalPolicy: .immediate)
+                    } else {
+                        await activity.end(nil)
+                    }
                 }
                 self.endBackgroundTask()
                 result(true)
@@ -85,7 +92,7 @@ final class MasiroSyncCardBridge: NSObject, UNUserNotificationCenterDelegate {
     private func scheduleLocalNotification() {
         let center = UNUserNotificationCenter.current()
         center.requestAuthorization(options: [.alert, .sound]) { granted, _ in
-            guard granted else {
+            guard granted, self.active else {
                 return
             }
             let content = UNMutableNotificationContent()
@@ -111,6 +118,10 @@ final class MasiroSyncCardBridge: NSObject, UNUserNotificationCenterDelegate {
         willPresent notification: UNNotification,
         withCompletionHandler completionHandler: @escaping (UNNotificationPresentationOptions) -> Void
     ) {
-        completionHandler([.alert])
+        if #available(iOS 14.0, *) {
+            completionHandler([.banner, .list])
+        } else {
+            completionHandler([.alert])
+        }
     }
 }
