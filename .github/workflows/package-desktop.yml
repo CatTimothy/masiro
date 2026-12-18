@@ -1,0 +1,66 @@
+name: Package · Desktop installers
+
+# 手动构建 Linux .deb 和 macOS .dmg 安装包用于验证，不创建 Release、
+# 不推 tag。Windows 安装器由 Debug · Windows 工作流验证。
+on:
+  workflow_dispatch:
+
+env:
+  FLUTTER_VERSION: '3.29.0'
+
+jobs:
+  linux:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          sudo apt-get update
+          sudo apt-get install -y curl unzip xz-utils libglu1-mesa clang cmake \
+            ninja-build pkg-config libayatana-appindicator3-dev libgtk-3-dev \
+            liblzma-dev libstdc++-12-dev
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - run: flutter gen-l10n
+      - run: flutter build linux --release
+        env:
+          CXXFLAGS: '-Wno-error=deprecated-declarations'
+      - name: Build Debian installer
+        run: |
+          set -euo pipefail
+          version="$(sed -n 's/^version: *\([^+]*\).*/\1/p' pubspec.yaml | head -1)"
+          mkdir -p out
+          bash linux/packaging/build_deb.sh \
+            "$version" "out/masiro-${GITHUB_REF_NAME}-linux-amd64.deb"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: masiro-linux-deb
+          path: out/*.deb
+          retention-days: 14
+
+  macos:
+    runs-on: macos-15-intel
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - run: flutter gen-l10n
+      - run: flutter build macos --release
+      - name: Build DMG installer
+        run: |
+          set -euo pipefail
+          mkdir -p out
+          bash macos/packaging/build_dmg.sh \
+            "out/masiro-${GITHUB_REF_NAME}-macos-unsigned.dmg"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: masiro-macos-dmg
+          path: out/*.dmg
+          retention-days: 14
