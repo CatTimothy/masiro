@@ -236,7 +236,10 @@ export default class EntryAbility extends FlutterAbility {
     const notificationId = this.backgroundSyncNotificationId;
     this.backgroundSyncRunning = false;
     this.backgroundSyncNotificationId = 0;
-    await backgroundTaskManager.stopBackgroundRunning(this.context);
+    // 如果离线下载正在使用同一个长时任务，不能把它的保活一起停掉。
+    if (!this.backgroundDownloadRunning) {
+      await backgroundTaskManager.stopBackgroundRunning(this.context);
+    }
     if (notificationId !== 0) {
       notificationManager.cancel(notificationId).catch(() => {
         // 长时任务结束时系统可能已经移除通知。
