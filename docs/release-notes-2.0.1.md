@@ -1,6 +1,6 @@
 ## 真白萌 2.0.1
 
-2.0.1 是 2.0.0 的修复版本：修复 Android 正式版桌面长按快捷方式可能拉起测试版的问题，统一 Android 各安装包的内部版本号，并为 Windows / macOS / Linux 新增单文件桌面安装程序。
+2.0.1 是 2.0.0 的修复版本：修复 Android 正式版桌面长按快捷方式可能拉起测试版的问题，统一 Android 各安装包的内部版本号，并为 Windows / macOS / Linux 新增单文件桌面安装程序；原有的 zip 压缩包继续保留。
 
 ### 一、新增
 
@@ -10,7 +10,7 @@
 
 ### 二、修改
 
-- **桌面端发布格式**：Windows / macOS / Linux 从 zip 压缩包改为对应平台的单文件安装程序，无需先解压再运行。
+- **桌面端交付**：保留原有的 zip 压缩包（解压后可免安装运行），同时新增 Windows `.exe` 安装器、macOS `.dmg` 安装盘和 Linux `.deb` 安装包；用户可按习惯选择安装程序或压缩包。
 - **Android 内部版本号统一**：2.0.0 的 Android 分 ABI 包因为 Flutter `--split-per-abi` 被加了偏移（armeabi-v7a 3200、arm64-v8a 4200、x86_64 6200）；2.0.1 所有 Android 包统一为基础内部版本号 **2201**，调试包也是 2201。
 - **2.0.0 更新说明修正**：翻页动画只在左右模式支持；上下模式是上下滚动，不支持默认 / 覆盖 / 景深 / 仿真 / 平移这些翻页动画。
 
@@ -45,8 +45,11 @@
 | `masiro-v2.0.1-android-universal-flutter327.apk` | 兼容包（Flutter 3.27），登录卡在安全验证时改用这个 |
 | `masiro-v2.0.1-harmonyos-unsigned.hap` | HarmonyOS NEXT，需用 DevEco 签名后安装 |
 | `masiro-v2.0.1-windows-x64-setup.exe` | Windows 64 位安装程序，双击安装，无需解压 |
+| `masiro-v2.0.1-windows-x64.zip` | Windows 64 位免安装包，解压后运行 `masiro.exe` |
 | `masiro-v2.0.1-linux-amd64.deb` | Debian / Ubuntu x64 安装包 |
+| `masiro-v2.0.1-linux-x64.zip` | Linux x64 免安装包，解压后运行 `masiro` |
 | `masiro-v2.0.1-macos-unsigned.dmg` | macOS 安装盘，未签名，打开后拖入 Applications |
+| `masiro-v2.0.1-macos-unsigned.zip` | macOS 未签名应用压缩包，解压后运行应用 |
 | `masiro-v2.0.1-ios-unsigned.zip` | iOS 未签名包，需自备证书重签后安装 |
 
 > 32 位 x86 已被 Flutter 官方移除 release 引擎，无法出包。
