@@ -28,7 +28,7 @@ void main() {
     });
 
     test('保存后重新读取配置与范围', () async {
-      final store = const SyncConfigStore();
+      const store = SyncConfigStore();
       final next = const SyncConfig().copyWith(
         url: 'https://example.com/dav/',
         username: 'user',
