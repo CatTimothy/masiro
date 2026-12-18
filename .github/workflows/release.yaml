@@ -133,8 +133,8 @@ jobs:
   windows:
     # 必须用 windows-2022：windows-latest 已切到 2025 镜像，
     # Flutter 3.29 在那上面会探测到不存在的 VS2019 生成器。
+    # 正式版必须产出 Windows 安装器，不能用 continue-on-error 静默跳过。
     runs-on: windows-2022
-    continue-on-error: true
     steps:
       - uses: actions/checkout@v4
       - uses: subosito/flutter-action@v2

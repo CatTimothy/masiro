@@ -325,6 +325,26 @@ check_contains(
     "gh release edit",
     "发布后通过 gh 写入 Release 正文",
 )
+check_contains(
+    ".github/workflows/release.yaml",
+    "linux/packaging/build_deb.sh",
+    "发布工作流构建 Linux 安装包",
+)
+check_contains(
+    ".github/workflows/release.yaml",
+    "macos/packaging/build_dmg.sh",
+    "发布工作流构建 macOS 安装盘",
+)
+check_contains(
+    ".github/workflows/release.yaml",
+    "windows/installer/build.ps1",
+    "发布工作流构建 Windows 安装器",
+)
+check_not_contains(
+    ".github/workflows/release.yaml",
+    "Compress-Archive",
+    "发布工作流桌面端不再打 zip 压缩包",
+)
 
 print("== 3.2 鸿蒙适配 ==")
 check_file_exists("ohos/AppScope/app.json5", "鸿蒙工程存在")
