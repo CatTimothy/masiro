@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Masiro
+Name[zh_CN]=真白萌
+Comment=Third-party Masiro client for reading novels
+Exec=/opt/masiro/masiro %U
+Icon=masiro
+Terminal=false
+Categories=Network;Office;
+StartupNotify=true

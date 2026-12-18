@@ -28,11 +28,16 @@ jobs:
       - run: flutter pub get
       - run: flutter gen-l10n
       - run: flutter build windows --release ${{ env.DEBUG_DEFINE }}
-      - run: |
-          Compress-Archive -Path build/windows/x64/runner/Release/* `
-            -DestinationPath "$env:RUNNER_TEMP/masiro-debug-windows.zip"
+      - name: Install Inno Setup
+        run: choco install innosetup -y --no-progress
+      - name: Build installer
+        shell: pwsh
+        run: |
+          $version = (Select-String -Path pubspec.yaml -Pattern '^version:\s*([^+\s]+)').Matches[0].Groups[1].Value
+          $name = "masiro-debug-windows-x64-setup"
+          pwsh -NoProfile -File windows/installer/build.ps1 -AppVersion $version -OutputName $name
       - uses: actions/upload-artifact@v4
         with:
           name: ${{ inputs.artifact_name }}
-          path: ${{ runner.temp }}/masiro-debug-windows.zip
+          path: out/*.exe
           retention-days: 14

@@ -121,16 +121,18 @@ jobs:
       - run: flutter pub get
       - run: flutter gen-l10n
       - run: flutter build windows --release
+      - name: Install Inno Setup
+        run: choco install innosetup -y --no-progress
       - name: 收集产物
         env:
           VERSION: ${{ inputs.version }}
         shell: pwsh
         run: |
-          New-Item -ItemType Directory -Force -Path out | Out-Null
-          Compress-Archive -Path build/windows/x64/runner/Release/* `
-            -DestinationPath "out/masiro-v$env:VERSION-windows.zip"
+          $version = (Select-String -Path pubspec.yaml -Pattern '^version:\s*([^+\s]+)').Matches[0].Groups[1].Value
+          $name = "masiro-v$env:VERSION-windows-x64-setup"
+          pwsh -NoProfile -File windows/installer/build.ps1 -AppVersion $version -OutputName $name
       - uses: actions/upload-artifact@v4
         with:
           name: masiro-release-windows
-          path: out/*.zip
+          path: out/*.exe
           retention-days: 14

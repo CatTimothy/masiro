@@ -117,15 +117,17 @@ jobs:
           # tray_manager 的 Linux 插件用了已弃用的 app_indicator_new，
           # 上游把告警当错误（-Werror），这里只降级这一条。
           CXXFLAGS: '-Wno-error=deprecated-declarations'
-      - run: |
-          cd build/linux/x64/release
-          zip -r "masiro-${GITHUB_REF_NAME}-linux-x64.zip" bundle
-          mkdir -p "${GITHUB_WORKSPACE}/out"
-          mv "masiro-${GITHUB_REF_NAME}-linux-x64.zip" "${GITHUB_WORKSPACE}/out/"
+      - name: Build Debian installer
+        run: |
+          set -euo pipefail
+          version="$(sed -n 's/^version: *\([^+]*\).*/\1/p' pubspec.yaml | head -1)"
+          mkdir -p out
+          bash linux/packaging/build_deb.sh \
+            "$version" "out/masiro-${GITHUB_REF_NAME}-linux-amd64.deb"
       - uses: actions/upload-artifact@v4
         with:
           name: masiro-linux
-          path: out/*.zip
+          path: out/*.deb
           retention-days: 14
 
   windows:
@@ -145,16 +147,18 @@ jobs:
       - run: flutter pub get
       - run: flutter gen-l10n
       - run: flutter build windows --release
-      - name: Package
+      - name: Install Inno Setup
+        run: choco install innosetup -y --no-progress
+      - name: Build installer
         shell: pwsh
         run: |
-          New-Item -ItemType Directory -Force -Path out | Out-Null
-          Compress-Archive -Path build/windows/x64/runner/Release/* `
-            -DestinationPath "out/masiro-$env:GITHUB_REF_NAME-windows-x64.zip"
+          $version = (Select-String -Path pubspec.yaml -Pattern '^version:\s*([^+\s]+)').Matches[0].Groups[1].Value
+          $name = "masiro-$env:GITHUB_REF_NAME-windows-x64-setup"
+          pwsh -NoProfile -File windows/installer/build.ps1 -AppVersion $version -OutputName $name
       - uses: actions/upload-artifact@v4
         with:
           name: masiro-windows
-          path: out/*.zip
+          path: out/*.exe
           retention-days: 14
 
   macos:
@@ -172,16 +176,16 @@ jobs:
       # 未签名构建：产物可直接运行，但首次打开会被 Gatekeeper 拦，
       # 需要用户在「系统设置 → 隐私与安全性」里手动放行。
       - run: flutter build macos --release
-      - run: |
+      - name: Build DMG installer
+        run: |
+          set -euo pipefail
           mkdir -p out
-          cd build/macos/Build/Products/Release
-          # PRODUCT_NAME 是「真白萌」，所以 .app 不叫 masiro.app
-          zip -r "masiro-${GITHUB_REF_NAME}-macos-unsigned.zip" *.app
-          mv "masiro-${GITHUB_REF_NAME}-macos-unsigned.zip" "${GITHUB_WORKSPACE}/out/"
+          bash macos/packaging/build_dmg.sh \
+            "out/masiro-${GITHUB_REF_NAME}-macos-unsigned.dmg"
       - uses: actions/upload-artifact@v4
         with:
           name: masiro-macos-unsigned
-          path: out/*.zip
+          path: out/*.dmg
           retention-days: 14
 
   ios:
