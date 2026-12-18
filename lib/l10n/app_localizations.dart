@@ -2567,6 +2567,144 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'失败'**
   String get syncPhaseFailed;
+
+  /// No description provided for @syncLogPrivacyNote.
+  ///
+  /// In zh, this message translates to:
+  /// **'日志不记录 WebDAV 地址、账号、密码、同步密码、Cookie 或账号列表；失败只记录错误类别。'**
+  String get syncLogPrivacyNote;
+
+  /// No description provided for @syncLogActionConfig.
+  ///
+  /// In zh, this message translates to:
+  /// **'连接配置'**
+  String get syncLogActionConfig;
+
+  /// No description provided for @syncTaskTriggerConfig.
+  ///
+  /// In zh, this message translates to:
+  /// **'配置'**
+  String get syncTaskTriggerConfig;
+
+  /// No description provided for @syncLogRemoteCount.
+  ///
+  /// In zh, this message translates to:
+  /// **'远端快照 {count} 个'**
+  String syncLogRemoteCount(Object count);
+
+  /// No description provided for @syncLogCount.
+  ///
+  /// In zh, this message translates to:
+  /// **'数量 {count} 项'**
+  String syncLogCount(Object count);
+
+  /// No description provided for @syncLogVersionPair.
+  ///
+  /// In zh, this message translates to:
+  /// **'本机 v{local} · 远端 v{remote}'**
+  String syncLogVersionPair(Object local, Object remote);
+
+  /// No description provided for @syncLogBytes.
+  ///
+  /// In zh, this message translates to:
+  /// **'大小（字节）'**
+  String get syncLogBytes;
+
+  /// No description provided for @syncLogStateStarted.
+  ///
+  /// In zh, this message translates to:
+  /// **'开始同步'**
+  String get syncLogStateStarted;
+
+  /// No description provided for @syncLogStateScheduled.
+  ///
+  /// In zh, this message translates to:
+  /// **'已安排自动同步'**
+  String get syncLogStateScheduled;
+
+  /// No description provided for @syncLogStateRecovered.
+  ///
+  /// In zh, this message translates to:
+  /// **'已确认上次上传'**
+  String get syncLogStateRecovered;
+
+  /// No description provided for @syncLogStateRemoteListed.
+  ///
+  /// In zh, this message translates to:
+  /// **'已读取远端快照'**
+  String get syncLogStateRemoteListed;
+
+  /// No description provided for @syncLogStateRemoteEmpty.
+  ///
+  /// In zh, this message translates to:
+  /// **'云端没有快照'**
+  String get syncLogStateRemoteEmpty;
+
+  /// No description provided for @syncLogStateDownloaded.
+  ///
+  /// In zh, this message translates to:
+  /// **'快照下载完成'**
+  String get syncLogStateDownloaded;
+
+  /// No description provided for @syncLogStateApplied.
+  ///
+  /// In zh, this message translates to:
+  /// **'快照应用完成'**
+  String get syncLogStateApplied;
+
+  /// No description provided for @syncLogStateSnapshotBuilt.
+  ///
+  /// In zh, this message translates to:
+  /// **'快照生成完成'**
+  String get syncLogStateSnapshotBuilt;
+
+  /// No description provided for @syncLogStateUploaded.
+  ///
+  /// In zh, this message translates to:
+  /// **'快照上传完成'**
+  String get syncLogStateUploaded;
+
+  /// No description provided for @syncLogStateLatestUploading.
+  ///
+  /// In zh, this message translates to:
+  /// **'开始更新 latest'**
+  String get syncLogStateLatestUploading;
+
+  /// No description provided for @syncLogStateLatestUploaded.
+  ///
+  /// In zh, this message translates to:
+  /// **'latest 更新完成'**
+  String get syncLogStateLatestUploaded;
+
+  /// No description provided for @syncLogStateLatestUploadFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'latest 更新失败'**
+  String get syncLogStateLatestUploadFailed;
+
+  /// No description provided for @syncLogStatePruned.
+  ///
+  /// In zh, this message translates to:
+  /// **'旧备份清理完成'**
+  String get syncLogStatePruned;
+
+  /// No description provided for @syncLogStatePruneFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'清理旧备份失败'**
+  String get syncLogStatePruneFailed;
+
+  /// No description provided for @syncLogStateTested.
+  ///
+  /// In zh, this message translates to:
+  /// **'连接测试'**
+  String get syncLogStateTested;
+
+  /// No description provided for @syncLogStateResult.
+  ///
+  /// In zh, this message translates to:
+  /// **'同步记录'**
+  String get syncLogStateResult;
 }
 
 class _AppLocalizationsDelegate

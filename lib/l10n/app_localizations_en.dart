@@ -1298,4 +1298,80 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get syncPhaseFailed => 'Failed';
+
+  @override
+  String get syncLogPrivacyNote =>
+      'Logs do not store the WebDAV URL, username, password, sync password, cookies, or account list. Failures record only an error category.';
+
+  @override
+  String get syncLogActionConfig => 'Connection settings';
+
+  @override
+  String get syncTaskTriggerConfig => 'Config';
+
+  @override
+  String syncLogRemoteCount(Object count) {
+    return '$count remote snapshots';
+  }
+
+  @override
+  String syncLogCount(Object count) {
+    return 'Count: $count';
+  }
+
+  @override
+  String syncLogVersionPair(Object local, Object remote) {
+    return 'Local v$local · Remote v$remote';
+  }
+
+  @override
+  String get syncLogBytes => 'Size (bytes)';
+
+  @override
+  String get syncLogStateStarted => 'Sync started';
+
+  @override
+  String get syncLogStateScheduled => 'Auto sync scheduled';
+
+  @override
+  String get syncLogStateRecovered => 'Previous upload confirmed';
+
+  @override
+  String get syncLogStateRemoteListed => 'Remote snapshots loaded';
+
+  @override
+  String get syncLogStateRemoteEmpty => 'No cloud snapshots';
+
+  @override
+  String get syncLogStateDownloaded => 'Snapshot downloaded';
+
+  @override
+  String get syncLogStateApplied => 'Snapshot applied';
+
+  @override
+  String get syncLogStateSnapshotBuilt => 'Snapshot generated';
+
+  @override
+  String get syncLogStateUploaded => 'Snapshot uploaded';
+
+  @override
+  String get syncLogStateLatestUploading => 'Updating latest';
+
+  @override
+  String get syncLogStateLatestUploaded => 'latest updated';
+
+  @override
+  String get syncLogStateLatestUploadFailed => 'latest update failed';
+
+  @override
+  String get syncLogStatePruned => 'Old backups cleaned';
+
+  @override
+  String get syncLogStatePruneFailed => 'Old backup cleanup failed';
+
+  @override
+  String get syncLogStateTested => 'Connection test';
+
+  @override
+  String get syncLogStateResult => 'Sync record';
 }
