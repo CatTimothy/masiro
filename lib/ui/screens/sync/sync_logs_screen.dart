@@ -154,10 +154,11 @@ class _SyncLogsScreenState extends State<SyncLogsScreen> {
       'pruned',
       'latestUploaded',
     };
+    final finished = log.success && finishedStates.contains(log.state);
     final IconData icon;
     if (!log.success) {
       icon = Icons.error_outline_rounded;
-    } else if (finishedStates.contains(log.state)) {
+    } else if (finished) {
       icon = Icons.check_circle_outline_rounded;
     } else {
       icon = Icons.sync_rounded;
@@ -186,12 +187,13 @@ class _SyncLogsScreenState extends State<SyncLogsScreen> {
                     style: Theme.of(context).textTheme.titleMedium,
                   ),
                 ),
-                Text(
-                  log.success
-                      ? localizations.syncLogSuccess
-                      : localizations.syncLogFailed,
-                  style: TextStyle(color: color),
-                ),
+                if (finished || !log.success)
+                  Text(
+                    finished
+                        ? localizations.syncLogSuccess
+                        : localizations.syncLogFailed,
+                    style: TextStyle(color: color),
+                  ),
               ],
             ),
             const SizedBox(height: 6),
