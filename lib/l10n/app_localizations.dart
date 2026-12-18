@@ -62,7 +62,8 @@ import 'app_localizations_zh.dart';
 /// be consistent with the languages listed in the AppLocalizations.supportedLocales
 /// property.
 abstract class AppLocalizations {
-  AppLocalizations(String locale) : localeName = intl.Intl.canonicalizedLocale(locale.toString());
+  AppLocalizations(String locale)
+      : localeName = intl.Intl.canonicalizedLocale(locale.toString());
 
   final String localeName;
 
@@ -70,7 +71,8 @@ abstract class AppLocalizations {
     return Localizations.of<AppLocalizations>(context, AppLocalizations);
   }
 
-  static const LocalizationsDelegate<AppLocalizations> delegate = _AppLocalizationsDelegate();
+  static const LocalizationsDelegate<AppLocalizations> delegate =
+      _AppLocalizationsDelegate();
 
   /// A list of this localizations delegate along with the default localizations
   /// delegates.
@@ -82,7 +84,8 @@ abstract class AppLocalizations {
   /// Additional delegates can be added by appending to this list in
   /// MaterialApp. This list does not have to be used at all if a custom list
   /// of delegates is preferred or required.
-  static const List<LocalizationsDelegate<dynamic>> localizationsDelegates = <LocalizationsDelegate<dynamic>>[
+  static const List<LocalizationsDelegate<dynamic>> localizationsDelegates =
+      <LocalizationsDelegate<dynamic>>[
     delegate,
     GlobalMaterialLocalizations.delegate,
     GlobalCupertinoLocalizations.delegate,
@@ -93,8 +96,10 @@ abstract class AppLocalizations {
   static const List<Locale> supportedLocales = <Locale>[
     Locale('en'),
     Locale('zh'),
-    Locale.fromSubtags(languageCode: 'zh', countryCode: 'HK', scriptCode: 'Hant'),
-    Locale.fromSubtags(languageCode: 'zh', countryCode: 'TW', scriptCode: 'Hant')
+    Locale.fromSubtags(
+        languageCode: 'zh', countryCode: 'HK', scriptCode: 'Hant'),
+    Locale.fromSubtags(
+        languageCode: 'zh', countryCode: 'TW', scriptCode: 'Hant')
   ];
 
   /// No description provided for @home.
@@ -602,48 +607,93 @@ abstract class AppLocalizations {
   String get deleteAccount;
 
   /// No description provided for @readerPaper.
+  ///
+  /// In zh, this message translates to:
+  /// **'纸张'**
   String get readerPaper;
 
   /// No description provided for @readerPaperTheme.
+  ///
+  /// In zh, this message translates to:
+  /// **'跟随主题'**
   String get readerPaperTheme;
 
   /// No description provided for @readerPaperColor.
+  ///
+  /// In zh, this message translates to:
+  /// **'纯色'**
   String get readerPaperColor;
 
   /// No description provided for @readerPaperBuiltin.
+  ///
+  /// In zh, this message translates to:
+  /// **'内置纸张'**
   String get readerPaperBuiltin;
 
   /// No description provided for @readerPaperImage.
+  ///
+  /// In zh, this message translates to:
+  /// **'自定义图片'**
   String get readerPaperImage;
 
   /// No description provided for @readerPaperPickImage.
+  ///
+  /// In zh, this message translates to:
+  /// **'选择图片'**
   String get readerPaperPickImage;
 
   /// No description provided for @readerPaperFitCrop.
+  ///
+  /// In zh, this message translates to:
+  /// **'裁切铺满'**
   String get readerPaperFitCrop;
 
   /// No description provided for @readerPaperFitContain.
+  ///
+  /// In zh, this message translates to:
+  /// **'完整显示'**
   String get readerPaperFitContain;
 
   /// No description provided for @readerPaperFitStretch.
+  ///
+  /// In zh, this message translates to:
+  /// **'拉伸铺满'**
   String get readerPaperFitStretch;
 
   /// No description provided for @readerPaperLetterbox.
+  ///
+  /// In zh, this message translates to:
+  /// **'留白颜色'**
   String get readerPaperLetterbox;
 
   /// No description provided for @readerPaperBlur.
+  ///
+  /// In zh, this message translates to:
+  /// **'图片模糊'**
   String get readerPaperBlur;
 
   /// No description provided for @readerPaperGrayscale.
+  ///
+  /// In zh, this message translates to:
+  /// **'黑白程度'**
   String get readerPaperGrayscale;
 
   /// No description provided for @readerPaperDark.
+  ///
+  /// In zh, this message translates to:
+  /// **'深色纸张'**
   String get readerPaperDark;
 
   /// No description provided for @readerPaperVineYellow.
+  ///
+  /// In zh, this message translates to:
+  /// **'米黄羊皮纸'**
   String get readerPaperVineYellow;
 
   /// No description provided for @readerTextColorAuto.
+  ///
+  /// In zh, this message translates to:
+  /// **'文字颜色跟随纸张'**
   String get readerTextColorAuto;
 
   /// No description provided for @readerDirection.
@@ -748,16 +798,16 @@ abstract class AppLocalizations {
   /// **'段落首行缩进两字；原文已有空格的段落保持原样'**
   String get readerFirstLineIndentHint;
 
-  /// No description provided for @readerShowChapterActions.
+  /// No description provided for @readerSettings.
   ///
   /// In zh, this message translates to:
-  /// **'阅读页悬浮按钮'**
+  /// **'阅读设置'**
   String get readerSettings;
 
-  /// No description provided for @settingsHideR17.
+  /// No description provided for @zhVariant.
   ///
   /// In zh, this message translates to:
-  /// **'屏蔽 R17 作品'**
+  /// **'简繁转换'**
   String get zhVariant;
 
   /// No description provided for @zhVariantHint.
@@ -793,7 +843,7 @@ abstract class AppLocalizations {
   /// No description provided for @novelBriefLinkInAppHint.
   ///
   /// In zh, this message translates to:
-  /// **'关闭时用系统浏览器打开简介里的链接'**
+  /// **'关闭时简介和正文里的链接用系统浏览器打开'**
   String get novelBriefLinkInAppHint;
 
   /// No description provided for @settingsHideR17.
@@ -817,7 +867,7 @@ abstract class AppLocalizations {
   /// No description provided for @readerShowChapterActionsHint.
   ///
   /// In zh, this message translates to:
-  /// **'显示可拖动的点赞 / 分享 / 打赏按钮'**
+  /// **'呼出底栏时在底栏上方显示点赞 / 分享 / 打赏按钮'**
   String get readerShowChapterActionsHint;
 
   /// No description provided for @readerAllowTextSelection.
@@ -1342,84 +1392,118 @@ abstract class AppLocalizations {
   /// **'关闭时每次打开 App 都从「翻译」开始'**
   String get restoreHomeTabOnLaunchHint;
 
-  /// No description provided for @reward.
+  /// No description provided for @backupTitle.
   ///
   /// In zh, this message translates to:
-  /// **'打赏'**
-  String get authExpiredTitle;
-  String get authExpiredHint;
-  String get authExpiredRelogin;
-
-  String get cacheClean;
-  String get readerPageTurn;
-  String get readerPageTurnNone;
-  String get readerPageTurnCover;
-  String get readerPageTurnCoverFade;
-  String get readerPageTurnCurl;
-
-  /// No description provided for @readerPageTurnPeel.
-  ///
-  /// In zh, this message translates to:
-  /// **'仿真'**
-  String get readerPageTurnPeel;
-  String get readerPageTurnTranslate;
-  String get cacheCleared;
-  String get clear;
-
+  /// **'备份与恢复'**
   String get backupTitle;
 
   /// No description provided for @backupExport.
+  ///
+  /// In zh, this message translates to:
+  /// **'导出备份'**
   String get backupExport;
 
   /// No description provided for @backupExportHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'把所有账号、设置、阅读进度和自定义背景图导出成备份文件（.zip）'**
   String get backupExportHint;
 
   /// No description provided for @backupImport.
+  ///
+  /// In zh, this message translates to:
+  /// **'导入备份'**
   String get backupImport;
 
   /// No description provided for @backupImportHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'选择备份文件（.zip）并输入密码恢复'**
   String get backupImportHint;
 
   /// No description provided for @backupShareAccount.
+  ///
+  /// In zh, this message translates to:
+  /// **'分享当前账号'**
   String get backupShareAccount;
 
   /// No description provided for @backupShareAccountHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'只导出当前登录的账号（口令加密）'**
   String get backupShareAccountHint;
 
   /// No description provided for @backupPassword.
+  ///
+  /// In zh, this message translates to:
+  /// **'设置密码'**
   String get backupPassword;
 
   /// No description provided for @backupPasswordHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'备份密码（至少 4 位）'**
   String get backupPasswordHint;
 
   /// No description provided for @backupContentHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'粘贴备份内容'**
   String get backupContentHint;
 
   /// No description provided for @backupActivated.
+  ///
+  /// In zh, this message translates to:
+  /// **'备份已恢复，账号已就绪'**
   String get backupActivated;
 
   /// No description provided for @backupImported.
-  String backupImported(int count);
+  ///
+  /// In zh, this message translates to:
+  /// **'已恢复 {count} 个账号'**
+  String backupImported(Object count);
 
   /// No description provided for @backupNoAccount.
+  ///
+  /// In zh, this message translates to:
+  /// **'当前没有登录的账号'**
   String get backupNoAccount;
 
   /// No description provided for @backupFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'备份操作失败'**
   String get backupFailed;
 
   /// No description provided for @backupSaveFile.
+  ///
+  /// In zh, this message translates to:
+  /// **'保存为文件'**
   String get backupSaveFile;
 
   /// No description provided for @backupPickFile.
+  ///
+  /// In zh, this message translates to:
+  /// **'选择备份文件'**
   String get backupPickFile;
 
   /// No description provided for @backupSaved.
+  ///
+  /// In zh, this message translates to:
+  /// **'备份已保存'**
   String get backupSaved;
 
   /// No description provided for @backupNotice.
+  ///
+  /// In zh, this message translates to:
+  /// **'备份文件是压缩包，内含账号 cookie、阅读进度、自定义背景图和 WebDAV 配置，请妥善保管；导入后建议重启 App 让账号生效。'**
   String get backupNotice;
 
   /// No description provided for @probeCommentEditor.
+  ///
+  /// In zh, this message translates to:
+  /// **'抓取评论编辑器（表情/@/图片）'**
   String get probeCommentEditor;
 
   /// No description provided for @comment.
@@ -1485,7 +1569,7 @@ abstract class AppLocalizations {
   /// No description provided for @commentImage.
   ///
   /// In zh, this message translates to:
-  /// **'网络图片'**
+  /// **'图片'**
   String get commentImage;
 
   /// No description provided for @commentImageHint.
@@ -1643,9 +1727,850 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'打赏失败，请检查登录状态或网络'**
   String get rewardFailed;
+
+  /// No description provided for @authExpiredTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'登录已过期'**
+  String get authExpiredTitle;
+
+  /// No description provided for @authExpiredHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'登录状态已失效，请重新登录后再继续使用。'**
+  String get authExpiredHint;
+
+  /// No description provided for @authExpiredRelogin.
+  ///
+  /// In zh, this message translates to:
+  /// **'去登录'**
+  String get authExpiredRelogin;
+
+  /// No description provided for @cacheClean.
+  ///
+  /// In zh, this message translates to:
+  /// **'缓存清理'**
+  String get cacheClean;
+
+  /// No description provided for @cacheCleared.
+  ///
+  /// In zh, this message translates to:
+  /// **'缓存已清理'**
+  String get cacheCleared;
+
+  /// No description provided for @clear.
+  ///
+  /// In zh, this message translates to:
+  /// **'清理'**
+  String get clear;
+
+  /// No description provided for @readerPageTurn.
+  ///
+  /// In zh, this message translates to:
+  /// **'翻页动画'**
+  String get readerPageTurn;
+
+  /// No description provided for @readerPageTurnNone.
+  ///
+  /// In zh, this message translates to:
+  /// **'默认'**
+  String get readerPageTurnNone;
+
+  /// No description provided for @readerPageTurnCover.
+  ///
+  /// In zh, this message translates to:
+  /// **'覆盖'**
+  String get readerPageTurnCover;
+
+  /// No description provided for @readerPageTurnCurl.
+  ///
+  /// In zh, this message translates to:
+  /// **'景深'**
+  String get readerPageTurnCurl;
+
+  /// No description provided for @readerPageTurnPeel.
+  ///
+  /// In zh, this message translates to:
+  /// **'仿真'**
+  String get readerPageTurnPeel;
+
+  /// No description provided for @readerPageTurnTranslate.
+  ///
+  /// In zh, this message translates to:
+  /// **'平移'**
+  String get readerPageTurnTranslate;
+
+  /// No description provided for @readerPageTurnCoverFade.
+  ///
+  /// In zh, this message translates to:
+  /// **'覆盖（透明）'**
+  String get readerPageTurnCoverFade;
+
+  /// No description provided for @webDavSyncTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'WebDAV 同步'**
+  String get webDavSyncTitle;
+
+  /// No description provided for @webDavSyncSubtitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'通过 WebDAV 同步设置、阅读进度和账号数据'**
+  String get webDavSyncSubtitle;
+
+  /// No description provided for @webDavConfigTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'WebDAV 配置'**
+  String get webDavConfigTitle;
+
+  /// No description provided for @webDavAddress.
+  ///
+  /// In zh, this message translates to:
+  /// **'WebDAV 地址'**
+  String get webDavAddress;
+
+  /// No description provided for @webDavAddressHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'https://example.com/dav/'**
+  String get webDavAddressHint;
+
+  /// No description provided for @webDavUsername.
+  ///
+  /// In zh, this message translates to:
+  /// **'用户名'**
+  String get webDavUsername;
+
+  /// No description provided for @webDavUsernameHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'WebDAV 用户名'**
+  String get webDavUsernameHint;
+
+  /// No description provided for @webDavPassword.
+  ///
+  /// In zh, this message translates to:
+  /// **'密码'**
+  String get webDavPassword;
+
+  /// No description provided for @webDavPasswordHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'WebDAV 密码'**
+  String get webDavPasswordHint;
+
+  /// No description provided for @webDavSyncPassword.
+  ///
+  /// In zh, this message translates to:
+  /// **'同步密码'**
+  String get webDavSyncPassword;
+
+  /// No description provided for @webDavSyncPasswordHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'首次设置后一直用于加密云端快照'**
+  String get webDavSyncPasswordHint;
+
+  /// No description provided for @webDavSyncPasswordWarning.
+  ///
+  /// In zh, this message translates to:
+  /// **'同步密码不会上传到云端；修改后旧快照将无法解密。'**
+  String get webDavSyncPasswordWarning;
+
+  /// No description provided for @webDavTestConnection.
+  ///
+  /// In zh, this message translates to:
+  /// **'测试连接'**
+  String get webDavTestConnection;
+
+  /// No description provided for @webDavTestSuccess.
+  ///
+  /// In zh, this message translates to:
+  /// **'连接成功'**
+  String get webDavTestSuccess;
+
+  /// No description provided for @webDavTestFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'连接失败'**
+  String get webDavTestFailed;
+
+  /// No description provided for @webDavSave.
+  ///
+  /// In zh, this message translates to:
+  /// **'保存'**
+  String get webDavSave;
+
+  /// No description provided for @webDavMoreSettings.
+  ///
+  /// In zh, this message translates to:
+  /// **'更多同步设置'**
+  String get webDavMoreSettings;
+
+  /// No description provided for @webDavConfigSaved.
+  ///
+  /// In zh, this message translates to:
+  /// **'WebDAV 配置已保存'**
+  String get webDavConfigSaved;
+
+  /// No description provided for @webDavInvalidConfig.
+  ///
+  /// In zh, this message translates to:
+  /// **'请填写 WebDAV 地址和同步密码'**
+  String get webDavInvalidConfig;
+
+  /// No description provided for @webDavConnection.
+  ///
+  /// In zh, this message translates to:
+  /// **'连接'**
+  String get webDavConnection;
+
+  /// No description provided for @webDavMode.
+  ///
+  /// In zh, this message translates to:
+  /// **'同步模式'**
+  String get webDavMode;
+
+  /// No description provided for @webDavModeRealtime.
+  ///
+  /// In zh, this message translates to:
+  /// **'实时'**
+  String get webDavModeRealtime;
+
+  /// No description provided for @webDavModeDataSaver.
+  ///
+  /// In zh, this message translates to:
+  /// **'省流'**
+  String get webDavModeDataSaver;
+
+  /// No description provided for @webDavModeManual.
+  ///
+  /// In zh, this message translates to:
+  /// **'仅手动'**
+  String get webDavModeManual;
+
+  /// No description provided for @webDavModeRealtimeHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'修改后约 15 秒上传，最长 30 秒结算'**
+  String get webDavModeRealtimeHint;
+
+  /// No description provided for @webDavModeDataSaverHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'修改后最多合并 30 分钟再上传'**
+  String get webDavModeDataSaverHint;
+
+  /// No description provided for @webDavModeManualHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'只有点击同步才会执行'**
+  String get webDavModeManualHint;
+
+  /// No description provided for @webDavRetention.
+  ///
+  /// In zh, this message translates to:
+  /// **'备份保留'**
+  String get webDavRetention;
+
+  /// No description provided for @webDavRetentionAll.
+  ///
+  /// In zh, this message translates to:
+  /// **'所有平台'**
+  String get webDavRetentionAll;
+
+  /// No description provided for @webDavRetentionPerPlatform.
+  ///
+  /// In zh, this message translates to:
+  /// **'每个平台'**
+  String get webDavRetentionPerPlatform;
+
+  /// No description provided for @webDavRetentionHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'每个平台各自保留的数量'**
+  String get webDavRetentionHint;
+
+  /// No description provided for @webDavScope.
+  ///
+  /// In zh, this message translates to:
+  /// **'同步范围'**
+  String get webDavScope;
+
+  /// No description provided for @webDavScopeHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'取消勾选的数据不会上传，也不会被云端覆盖'**
+  String get webDavScopeHint;
+
+  /// No description provided for @webDavScopeAppSettings.
+  ///
+  /// In zh, this message translates to:
+  /// **'应用设置'**
+  String get webDavScopeAppSettings;
+
+  /// No description provided for @webDavScopeReaderSettings.
+  ///
+  /// In zh, this message translates to:
+  /// **'阅读设置'**
+  String get webDavScopeReaderSettings;
+
+  /// No description provided for @webDavScopeProgress.
+  ///
+  /// In zh, this message translates to:
+  /// **'阅读进度'**
+  String get webDavScopeProgress;
+
+  /// No description provided for @webDavScopeReadingHistory.
+  ///
+  /// In zh, this message translates to:
+  /// **'阅读历史'**
+  String get webDavScopeReadingHistory;
+
+  /// No description provided for @webDavScopeSearchHistory.
+  ///
+  /// In zh, this message translates to:
+  /// **'搜索历史'**
+  String get webDavScopeSearchHistory;
+
+  /// No description provided for @webDavScopeAccounts.
+  ///
+  /// In zh, this message translates to:
+  /// **'账号与 Cookie'**
+  String get webDavScopeAccounts;
+
+  /// No description provided for @webDavScopeFonts.
+  ///
+  /// In zh, this message translates to:
+  /// **'自定义字体'**
+  String get webDavScopeFonts;
+
+  /// No description provided for @webDavScopePaper.
+  ///
+  /// In zh, this message translates to:
+  /// **'自定义纸张图片'**
+  String get webDavScopePaper;
+
+  /// No description provided for @webDavLogs.
+  ///
+  /// In zh, this message translates to:
+  /// **'同步日志'**
+  String get webDavLogs;
+
+  /// No description provided for @webDavTasks.
+  ///
+  /// In zh, this message translates to:
+  /// **'同步任务'**
+  String get webDavTasks;
+
+  /// No description provided for @webDavForceUpload.
+  ///
+  /// In zh, this message translates to:
+  /// **'强制上传本机'**
+  String get webDavForceUpload;
+
+  /// No description provided for @webDavForceUploadTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'强制上传本机？'**
+  String get webDavForceUploadTitle;
+
+  /// No description provided for @webDavForceUploadConfirm.
+  ///
+  /// In zh, this message translates to:
+  /// **'将把本机数据作为最新备份上传，并覆盖云端较新的版本。'**
+  String get webDavForceUploadConfirm;
+
+  /// No description provided for @webDavRestore.
+  ///
+  /// In zh, this message translates to:
+  /// **'从云端恢复'**
+  String get webDavRestore;
+
+  /// No description provided for @webDavRestoreTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'选择云端备份'**
+  String get webDavRestoreTitle;
+
+  /// No description provided for @webDavRestoreConfirmTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'恢复云端备份？'**
+  String get webDavRestoreConfirmTitle;
+
+  /// No description provided for @webDavRestoreConfirm.
+  ///
+  /// In zh, this message translates to:
+  /// **'将使用 {platform} 平台版本 {version} 的快照覆盖本机数据。'**
+  String webDavRestoreConfirm(Object platform, Object version);
+
+  /// No description provided for @webDavRestoreEmpty.
+  ///
+  /// In zh, this message translates to:
+  /// **'云端没有可用备份'**
+  String get webDavRestoreEmpty;
+
+  /// No description provided for @webDavSyncNow.
+  ///
+  /// In zh, this message translates to:
+  /// **'立即同步'**
+  String get webDavSyncNow;
+
+  /// No description provided for @webDavPending.
+  ///
+  /// In zh, this message translates to:
+  /// **'待同步'**
+  String get webDavPending;
+
+  /// No description provided for @webDavSynced.
+  ///
+  /// In zh, this message translates to:
+  /// **'已同步'**
+  String get webDavSynced;
+
+  /// No description provided for @webDavSyncing.
+  ///
+  /// In zh, this message translates to:
+  /// **'同步中'**
+  String get webDavSyncing;
+
+  /// No description provided for @webDavSyncFailedShort.
+  ///
+  /// In zh, this message translates to:
+  /// **'同步失败'**
+  String get webDavSyncFailedShort;
+
+  /// No description provided for @webDavNotConfigured.
+  ///
+  /// In zh, this message translates to:
+  /// **'未配置'**
+  String get webDavNotConfigured;
+
+  /// No description provided for @webDavSyncErrorTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'WebDAV 同步失败'**
+  String get webDavSyncErrorTitle;
+
+  /// No description provided for @webDavRetry.
+  ///
+  /// In zh, this message translates to:
+  /// **'重试'**
+  String get webDavRetry;
+
+  /// No description provided for @webDavViewTasks.
+  ///
+  /// In zh, this message translates to:
+  /// **'查看任务'**
+  String get webDavViewTasks;
+
+  /// No description provided for @webDavLastSync.
+  ///
+  /// In zh, this message translates to:
+  /// **'上次同步'**
+  String get webDavLastSync;
+
+  /// No description provided for @webDavNeverSynced.
+  ///
+  /// In zh, this message translates to:
+  /// **'尚未同步'**
+  String get webDavNeverSynced;
+
+  /// No description provided for @webDavAdvancedSection.
+  ///
+  /// In zh, this message translates to:
+  /// **'同步设置'**
+  String get webDavAdvancedSection;
+
+  /// No description provided for @syncTaskTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'同步任务'**
+  String get syncTaskTitle;
+
+  /// No description provided for @syncTaskCurrent.
+  ///
+  /// In zh, this message translates to:
+  /// **'当前任务'**
+  String get syncTaskCurrent;
+
+  /// No description provided for @syncTaskHistory.
+  ///
+  /// In zh, this message translates to:
+  /// **'最近任务'**
+  String get syncTaskHistory;
+
+  /// No description provided for @syncTaskEmpty.
+  ///
+  /// In zh, this message translates to:
+  /// **'暂无同步任务'**
+  String get syncTaskEmpty;
+
+  /// No description provided for @syncLogTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'同步日志'**
+  String get syncLogTitle;
+
+  /// No description provided for @syncLogEmpty.
+  ///
+  /// In zh, this message translates to:
+  /// **'暂无同步日志'**
+  String get syncLogEmpty;
+
+  /// No description provided for @syncLogClear.
+  ///
+  /// In zh, this message translates to:
+  /// **'清空日志'**
+  String get syncLogClear;
+
+  /// No description provided for @syncLogClearConfirmTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'清空同步日志？'**
+  String get syncLogClearConfirmTitle;
+
+  /// No description provided for @syncLogClearConfirm.
+  ///
+  /// In zh, this message translates to:
+  /// **'将清空本机保存的全部同步日志。'**
+  String get syncLogClearConfirm;
+
+  /// No description provided for @syncLogSuccess.
+  ///
+  /// In zh, this message translates to:
+  /// **'成功'**
+  String get syncLogSuccess;
+
+  /// No description provided for @syncLogFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'失败'**
+  String get syncLogFailed;
+
+  /// No description provided for @syncLogFile.
+  ///
+  /// In zh, this message translates to:
+  /// **'文件'**
+  String get syncLogFile;
+
+  /// No description provided for @syncLogVersion.
+  ///
+  /// In zh, this message translates to:
+  /// **'版本'**
+  String get syncLogVersion;
+
+  /// No description provided for @syncLogPlatform.
+  ///
+  /// In zh, this message translates to:
+  /// **'平台'**
+  String get syncLogPlatform;
+
+  /// No description provided for @syncLogDuration.
+  ///
+  /// In zh, this message translates to:
+  /// **'耗时'**
+  String get syncLogDuration;
+
+  /// No description provided for @syncLogError.
+  ///
+  /// In zh, this message translates to:
+  /// **'错误'**
+  String get syncLogError;
+
+  /// No description provided for @syncTaskStatusRunning.
+  ///
+  /// In zh, this message translates to:
+  /// **'进行中'**
+  String get syncTaskStatusRunning;
+
+  /// No description provided for @syncTaskStatusCompleted.
+  ///
+  /// In zh, this message translates to:
+  /// **'已完成'**
+  String get syncTaskStatusCompleted;
+
+  /// No description provided for @syncTaskStatusFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'失败'**
+  String get syncTaskStatusFailed;
+
+  /// No description provided for @syncTaskStatusCanceled.
+  ///
+  /// In zh, this message translates to:
+  /// **'已取消'**
+  String get syncTaskStatusCanceled;
+
+  /// No description provided for @syncTaskActionSync.
+  ///
+  /// In zh, this message translates to:
+  /// **'同步'**
+  String get syncTaskActionSync;
+
+  /// No description provided for @syncTaskActionUpload.
+  ///
+  /// In zh, this message translates to:
+  /// **'上传'**
+  String get syncTaskActionUpload;
+
+  /// No description provided for @syncTaskActionDownload.
+  ///
+  /// In zh, this message translates to:
+  /// **'下载'**
+  String get syncTaskActionDownload;
+
+  /// No description provided for @syncTaskActionForceUpload.
+  ///
+  /// In zh, this message translates to:
+  /// **'强制上传'**
+  String get syncTaskActionForceUpload;
+
+  /// No description provided for @syncTaskActionRestore.
+  ///
+  /// In zh, this message translates to:
+  /// **'恢复备份'**
+  String get syncTaskActionRestore;
+
+  /// No description provided for @syncTaskTriggerManual.
+  ///
+  /// In zh, this message translates to:
+  /// **'手动'**
+  String get syncTaskTriggerManual;
+
+  /// No description provided for @syncTaskTriggerStartup.
+  ///
+  /// In zh, this message translates to:
+  /// **'启动'**
+  String get syncTaskTriggerStartup;
+
+  /// No description provided for @syncTaskTriggerResume.
+  ///
+  /// In zh, this message translates to:
+  /// **'回到前台'**
+  String get syncTaskTriggerResume;
+
+  /// No description provided for @syncTaskTriggerPause.
+  ///
+  /// In zh, this message translates to:
+  /// **'切到后台'**
+  String get syncTaskTriggerPause;
+
+  /// No description provided for @syncTaskTriggerChange.
+  ///
+  /// In zh, this message translates to:
+  /// **'数据变更'**
+  String get syncTaskTriggerChange;
+
+  /// No description provided for @syncTaskTriggerImport.
+  ///
+  /// In zh, this message translates to:
+  /// **'导入备份'**
+  String get syncTaskTriggerImport;
+
+  /// No description provided for @syncTaskTriggerForce.
+  ///
+  /// In zh, this message translates to:
+  /// **'强制上传'**
+  String get syncTaskTriggerForce;
+
+  /// No description provided for @syncTaskTriggerRestore.
+  ///
+  /// In zh, this message translates to:
+  /// **'恢复备份'**
+  String get syncTaskTriggerRestore;
+
+  /// No description provided for @syncTaskTriggerRecovery.
+  ///
+  /// In zh, this message translates to:
+  /// **'恢复上传状态'**
+  String get syncTaskTriggerRecovery;
+
+  /// No description provided for @syncLogDirectionUpload.
+  ///
+  /// In zh, this message translates to:
+  /// **'上传'**
+  String get syncLogDirectionUpload;
+
+  /// No description provided for @syncLogDirectionDownload.
+  ///
+  /// In zh, this message translates to:
+  /// **'下载'**
+  String get syncLogDirectionDownload;
+
+  /// No description provided for @syncLogDirectionCheck.
+  ///
+  /// In zh, this message translates to:
+  /// **'检查'**
+  String get syncLogDirectionCheck;
+
+  /// No description provided for @syncLogDirectionDelete.
+  ///
+  /// In zh, this message translates to:
+  /// **'清理'**
+  String get syncLogDirectionDelete;
+
+  /// No description provided for @syncPlatformUnknown.
+  ///
+  /// In zh, this message translates to:
+  /// **'未知平台'**
+  String get syncPlatformUnknown;
+
+  /// No description provided for @syncErrorNotConfigured.
+  ///
+  /// In zh, this message translates to:
+  /// **'WebDAV 尚未配置完成'**
+  String get syncErrorNotConfigured;
+
+  /// No description provided for @syncErrorAuth.
+  ///
+  /// In zh, this message translates to:
+  /// **'认证失败，请检查 WebDAV 用户名或密码'**
+  String get syncErrorAuth;
+
+  /// No description provided for @syncErrorForbidden.
+  ///
+  /// In zh, this message translates to:
+  /// **'服务器拒绝访问，请检查 WebDAV 权限'**
+  String get syncErrorForbidden;
+
+  /// No description provided for @syncErrorNotFound.
+  ///
+  /// In zh, this message translates to:
+  /// **'WebDAV 地址或目录不存在'**
+  String get syncErrorNotFound;
+
+  /// No description provided for @syncErrorConflict.
+  ///
+  /// In zh, this message translates to:
+  /// **'远端文件状态冲突'**
+  String get syncErrorConflict;
+
+  /// No description provided for @syncErrorMethodNotAllowed.
+  ///
+  /// In zh, this message translates to:
+  /// **'这个 WebDAV 服务不支持同步所需的方法'**
+  String get syncErrorMethodNotAllowed;
+
+  /// No description provided for @syncErrorInsufficientStorage.
+  ///
+  /// In zh, this message translates to:
+  /// **'WebDAV 空间不足'**
+  String get syncErrorInsufficientStorage;
+
+  /// No description provided for @syncErrorTimeout.
+  ///
+  /// In zh, this message translates to:
+  /// **'连接超时，请稍后重试'**
+  String get syncErrorTimeout;
+
+  /// No description provided for @syncErrorNetwork.
+  ///
+  /// In zh, this message translates to:
+  /// **'网络连接失败'**
+  String get syncErrorNetwork;
+
+  /// No description provided for @syncErrorProtocol.
+  ///
+  /// In zh, this message translates to:
+  /// **'WebDAV 返回了无法识别的响应'**
+  String get syncErrorProtocol;
+
+  /// No description provided for @syncErrorServer.
+  ///
+  /// In zh, this message translates to:
+  /// **'WebDAV 服务器错误'**
+  String get syncErrorServer;
+
+  /// No description provided for @syncErrorPassword.
+  ///
+  /// In zh, this message translates to:
+  /// **'同步密码错误或云端快照无法解密'**
+  String get syncErrorPassword;
+
+  /// No description provided for @syncErrorFormat.
+  ///
+  /// In zh, this message translates to:
+  /// **'云端快照格式不受支持或已损坏'**
+  String get syncErrorFormat;
+
+  /// No description provided for @syncErrorUnknown.
+  ///
+  /// In zh, this message translates to:
+  /// **'发生未知错误'**
+  String get syncErrorUnknown;
+
+  /// No description provided for @syncLogActionPrune.
+  ///
+  /// In zh, this message translates to:
+  /// **'清理旧备份'**
+  String get syncLogActionPrune;
+
+  /// No description provided for @syncPhasePreparing.
+  ///
+  /// In zh, this message translates to:
+  /// **'准备中'**
+  String get syncPhasePreparing;
+
+  /// No description provided for @syncPhaseChecking.
+  ///
+  /// In zh, this message translates to:
+  /// **'检查远端'**
+  String get syncPhaseChecking;
+
+  /// No description provided for @syncPhaseBuilding.
+  ///
+  /// In zh, this message translates to:
+  /// **'生成快照'**
+  String get syncPhaseBuilding;
+
+  /// No description provided for @syncPhaseUploading.
+  ///
+  /// In zh, this message translates to:
+  /// **'上传快照'**
+  String get syncPhaseUploading;
+
+  /// No description provided for @syncPhasePruning.
+  ///
+  /// In zh, this message translates to:
+  /// **'清理旧备份'**
+  String get syncPhasePruning;
+
+  /// No description provided for @syncPhaseCompleted.
+  ///
+  /// In zh, this message translates to:
+  /// **'已完成'**
+  String get syncPhaseCompleted;
+
+  /// No description provided for @syncPhaseUpToDate.
+  ///
+  /// In zh, this message translates to:
+  /// **'已是最新'**
+  String get syncPhaseUpToDate;
+
+  /// No description provided for @syncPhaseDownloading.
+  ///
+  /// In zh, this message translates to:
+  /// **'下载快照'**
+  String get syncPhaseDownloading;
+
+  /// No description provided for @syncPhaseApplying.
+  ///
+  /// In zh, this message translates to:
+  /// **'应用快照'**
+  String get syncPhaseApplying;
+
+  /// No description provided for @syncPhaseFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'失败'**
+  String get syncPhaseFailed;
 }
 
-class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {
+class _AppLocalizationsDelegate
+    extends LocalizationsDelegate<AppLocalizations> {
   const _AppLocalizationsDelegate();
 
   @override
@@ -1654,30 +2579,33 @@ class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> 
   }
 
   @override
-  bool isSupported(Locale locale) => <String>['en', 'zh'].contains(locale.languageCode);
+  bool isSupported(Locale locale) =>
+      <String>['en', 'zh'].contains(locale.languageCode);
 
   @override
   bool shouldReload(_AppLocalizationsDelegate old) => false;
 }
 
 AppLocalizations lookupAppLocalizations(Locale locale) {
-    // Lookup logic when language+script+country codes are specified.
+  // Lookup logic when language+script+country codes are specified.
   switch (locale.toString()) {
-    case 'zh_Hant_HK': return AppLocalizationsZhHantHk();
-        case 'zh_Hant_TW': return AppLocalizationsZhHantTw();
+    case 'zh_Hant_HK':
+      return AppLocalizationsZhHantHk();
+    case 'zh_Hant_TW':
+      return AppLocalizationsZhHantTw();
   }
-
 
   // Lookup logic when only language code is specified.
   switch (locale.languageCode) {
-    case 'en': return AppLocalizationsEn();
-    case 'zh': return AppLocalizationsZh();
+    case 'en':
+      return AppLocalizationsEn();
+    case 'zh':
+      return AppLocalizationsZh();
   }
 
   throw FlutterError(
-    'AppLocalizations.delegate failed to load unsupported locale "$locale". This is likely '
-    'an issue with the localizations generation tool. Please file an issue '
-    'on GitHub with a reproducible sample app and the gen-l10n configuration '
-    'that was used.'
-  );
+      'AppLocalizations.delegate failed to load unsupported locale "$locale". This is likely '
+      'an issue with the localizations generation tool. Please file an issue '
+      'on GitHub with a reproducible sample app and the gen-l10n configuration '
+      'that was used.');
 }
