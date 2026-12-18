@@ -8,6 +8,9 @@ plugins {
     id "dev.flutter.flutter-gradle-plugin"
 }
 
+// 包名后缀：正式版为空，调试包 CI 传入 .debug。
+def masiroPackageSuffix = System.getenv("MASIRO_PACKAGE_SUFFIX") ?: ""
+
 // 正式签名配置从 android/key.properties 读取（该文件不入库，由 CI 从 Secrets 生成）。
 // 本地没有该文件时回落到 debug 签名，保证 `flutter run --release` 仍可运行。
 def keystorePropertiesFile = rootProject.file("key.properties")
@@ -33,12 +36,22 @@ android {
 
     defaultConfig {
         // 调试包用独立包名，可与正式版共存（CI 通过环境变量传入 .debug）。
-        def packageSuffix = System.getenv("MASIRO_PACKAGE_SUFFIX") ?: ""
-        applicationId = "com.qingnovel.masiro" + packageSuffix
+        applicationId = "com.qingnovel.masiro" + masiroPackageSuffix
         minSdk = flutter.minSdkVersion
         targetSdk = flutter.targetSdkVersion
         versionCode = flutter.versionCode
         versionName = flutter.versionName
+    }
+
+    sourceSets {
+        main {
+            // 调试包是 release buildType + .debug applicationId，所以不能靠
+            // src/debug/res 区分；按 applicationId 这里选对应的静态快捷方式。
+            // 每份 shortcuts.xml 写死当前包的 targetPackage，避免系统跨包解析。
+            res.srcDirs += (masiroPackageSuffix == '.debug'
+                ? 'src/shortcutsDebug/res'
+                : 'src/shortcutsRelease/res')
+        }
     }
 
     signingConfigs {
