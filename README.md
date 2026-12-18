@@ -152,6 +152,14 @@
 | :---: | :---: |
 | <img src="docs/screenshots/13-reader-scroll.jpg" width="260"> | <img src="docs/screenshots/14-reader-paper.jpg" width="260"> |
 
+## Star History
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/chart?repos=Qing-Novel/masiro&type=date&theme=dark&legend=top-left" />
+  <source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/chart?repos=Qing-Novel/masiro&type=date&legend=top-left" />
+  <img alt="Star History Chart" src="https://api.star-history.com/chart?repos=Qing-Novel/masiro&type=date&legend=top-left" />
+</picture>
+
 ## 致谢
 
 特别感谢 [Qing-Novel](https://github.com/Qing-Novel) 大佬制作的图标。
