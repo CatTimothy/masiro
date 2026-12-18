@@ -228,7 +228,7 @@ class SyncService extends ChangeNotifier {
       final client = _client();
       final remoteFiles = await _listRemote(client);
       _lastRemoteCheckAt = DateTime.now();
-      _updateTask(task.id, phase: '检查远端');
+      _updateTask(task.id, phase: 'checking');
       await _adoptPendingPublish(remoteFiles);
       final remoteMax = SyncFileNames.maxVersion(remoteFiles);
       if (remoteFiles.isNotEmpty && remoteMax > _state.version) {
@@ -266,7 +266,7 @@ class SyncService extends ChangeNotifier {
     try {
       final client = _client();
       final remoteFiles = await _listRemote(client);
-      _updateTask(task.id, phase: '检查远端', action: SyncTaskAction.upload);
+      _updateTask(task.id, phase: 'checking', action: SyncTaskAction.upload);
       await _upload(client, remoteFiles, task, trigger);
     } catch (error) {
       await _recordFailure(error, task, trigger, started);
@@ -377,12 +377,12 @@ class SyncService extends ChangeNotifier {
     _updateTask(
       task.id,
       action: SyncTaskAction.download,
-      phase: '下载快照',
+      phase: 'downloading',
       fileName: file.fileName,
       bytes: file.size,
     );
     final bytes = await client.download(file.fileName);
-    _updateTask(task.id, phase: '应用快照', progress: 0.6);
+    _updateTask(task.id, phase: 'applying', progress: 0.6);
     final payload = utf8.decode(bytes);
     final snapshot = SyncSnapshotCodec.decode(payload, _config.syncPassword);
     _isApplyingRemote = true;
@@ -404,7 +404,7 @@ class SyncService extends ChangeNotifier {
       lastError: null,
     );
     await _persistState();
-    _updateTask(task.id, phase: '已完成', progress: 1);
+    _updateTask(task.id, phase: 'completed', progress: 1);
     await _localStore.addLog(
       SyncLogEntry(
         time: now,
@@ -441,7 +441,7 @@ class SyncService extends ChangeNotifier {
     _updateTask(
       task.id,
       action: SyncTaskAction.upload,
-      phase: '生成快照',
+      phase: 'building',
       progress: 0.2,
     );
     final snapshot = await _snapshotService.build(
@@ -454,7 +454,7 @@ class SyncService extends ChangeNotifier {
     final bytes = Uint8List.fromList(utf8.encode(payload));
     _updateTask(
       task.id,
-      phase: '上传快照',
+      phase: 'uploading',
       progress: 0.5,
       fileName: fileName,
       bytes: bytes.length,
@@ -481,9 +481,9 @@ class SyncService extends ChangeNotifier {
       lastError: null,
     );
     await _persistState();
-    _updateTask(task.id, phase: '清理旧备份', progress: 0.9);
+    _updateTask(task.id, phase: 'pruning', progress: 0.9);
     await _prune(client, files, fileName, trigger);
-    _updateTask(task.id, phase: '已完成', progress: 1);
+    _updateTask(task.id, phase: 'completed', progress: 1);
     await _localStore.addLog(
       SyncLogEntry(
         time: now,
@@ -562,7 +562,7 @@ class SyncService extends ChangeNotifier {
     final now = DateTime.now();
     _state = _state.copyWith(lastError: null, lastSyncAt: now);
     await _persistState();
-    _updateTask(task.id, phase: '已是最新', progress: 1);
+    _updateTask(task.id, phase: 'upToDate', progress: 1);
     await _localStore.addLog(
       SyncLogEntry(
         time: now,
@@ -588,7 +588,7 @@ class SyncService extends ChangeNotifier {
     _failureController.add(failure);
     _updateTask(
       task.id,
-      phase: '失败',
+      phase: 'failed',
       error: failure.message,
     );
     final current = _currentTask(task.id);
@@ -645,7 +645,7 @@ class SyncService extends ChangeNotifier {
       trigger: trigger,
       status: SyncTaskStatus.running,
       startedAt: DateTime.now(),
-      phase: '准备中',
+      phase: 'preparing',
     );
     _tasks.insert(0, task);
     if (_tasks.length > 50) {
@@ -693,7 +693,7 @@ class SyncService extends ChangeNotifier {
           ? SyncTaskStatus.completed
           : SyncTaskStatus.failed,
       finishedAt: DateTime.now(),
-      phase: current.error == null ? '已完成' : '失败',
+      phase: current.error == null ? 'completed' : 'failed',
     );
     notifyListeners();
   }

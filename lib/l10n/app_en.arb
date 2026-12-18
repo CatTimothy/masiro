@@ -231,7 +231,7 @@
   "backupSaveFile": "Save as file",
   "backupPickFile": "Pick backup file",
   "backupSaved": "Backup saved",
-  "backupNotice": "The backup is a zip containing account cookies, reading progress and custom backgrounds. Keep it safe; restart the app after importing.",
+  "backupNotice": "The backup is a zip containing account cookies, reading progress, custom backgrounds and the WebDAV configuration. Keep it safe; restart the app after importing.",
   "probeCommentEditor": "Probe comment editor (emoji/@/image)",
   "comment": "Comment",
   "commentBold": "Bold",
@@ -399,5 +399,15 @@
   "syncErrorPassword": "Wrong sync password or unreadable cloud snapshot",
   "syncErrorFormat": "Unsupported or damaged cloud snapshot",
   "syncErrorUnknown": "Unknown error",
-  "syncLogActionPrune": "Prune old backups"
+  "syncLogActionPrune": "Prune old backups",
+  "syncPhasePreparing": "Preparing",
+  "syncPhaseChecking": "Checking remote",
+  "syncPhaseBuilding": "Building snapshot",
+  "syncPhaseUploading": "Uploading snapshot",
+  "syncPhasePruning": "Pruning old backups",
+  "syncPhaseCompleted": "Completed",
+  "syncPhaseUpToDate": "Up to date",
+  "syncPhaseDownloading": "Downloading snapshot",
+  "syncPhaseApplying": "Applying snapshot",
+  "syncPhaseFailed": "Failed"
 }

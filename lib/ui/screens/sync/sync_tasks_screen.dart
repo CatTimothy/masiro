@@ -101,7 +101,10 @@ class SyncTasksScreen extends StatelessWidget {
             ),
             if (task.phase.isNotEmpty) ...[
               const SizedBox(height: 8),
-              Text(task.phase),
+              Text(
+                '${syncTaskPhaseLabel(localizations, task.phase)} · '
+                '${syncTaskTriggerLabel(localizations, task.trigger)}',
+              ),
             ],
             if (task.fileName != null) ...[
               const SizedBox(height: 4),
