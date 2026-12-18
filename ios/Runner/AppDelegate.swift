@@ -2,12 +2,15 @@ import Flutter
 import Foundation
 import Photos
 import UIKit
+import UserNotifications
 
 @main
 @objc class AppDelegate: FlutterAppDelegate {
   private var filesChannel: FlutterMethodChannel?
+  private var syncChannel: FlutterMethodChannel?
   private var exportDelegate: DocumentExportDelegate?
   private lazy var backgroundTransfer = BackgroundOfflineTransfer()
+  private let syncCard = MasiroSyncCardBridge()
 
   override func application(
     _ application: UIApplication,
@@ -24,9 +27,35 @@ import UIKit
       channel.setMethodCallHandler { [weak self] call, result in
         self?.handleFilesMethod(call, result: result)
       }
+
+      let syncChannel = FlutterMethodChannel(
+        name: "com.qingnovel.masiro/sync",
+        binaryMessenger: controller.binaryMessenger
+      )
+      self.syncChannel = syncChannel
+      syncChannel.setMethodCallHandler { [weak self] call, result in
+        guard let self else {
+          result(FlutterMethodNotImplemented)
+          return
+        }
+        switch call.method {
+        case "startSyncCard":
+          self.syncCard.start(result: result)
+        case "stopSyncCard":
+          self.syncCard.stop(result: result)
+        default:
+          result(FlutterMethodNotImplemented)
+        }
+      }
     }
 
-    return super.application(application, didFinishLaunchingWithOptions: launchOptions)
+    let launched = super.application(
+      application,
+      didFinishLaunchingWithOptions: launchOptions
+    )
+    // 旧 iOS 的本地通知回退需要前台展示；放在 super 之后避免被 FlutterAppDelegate 覆盖。
+    UNUserNotificationCenter.current().delegate = syncCard
+    return launched
   }
 
   override func application(

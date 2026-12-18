@@ -70,6 +70,26 @@ class MainActivity : FlutterActivity() {
                     Log.i("MasiroVolume", "listening=false")
                 }
             })
+        MethodChannel(
+            flutterEngine.dartExecutor.binaryMessenger,
+            "com.qingnovel.masiro/sync",
+        ).setMethodCallHandler { call, result ->
+            when (call.method) {
+                "startSyncCard" -> {
+                    try {
+                        startSyncForegroundService()
+                        result.success(true)
+                    } catch (error: Exception) {
+                        result.error("SYNC_CARD_START_FAILED", error.message, null)
+                    }
+                }
+                "stopSyncCard" -> {
+                    stopService(Intent(this, SyncForegroundService::class.java))
+                    result.success(true)
+                }
+                else -> result.notImplemented()
+            }
+        }
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, channelName)
             .setMethodCallHandler { call, result ->
                 when (call.method) {
@@ -109,6 +129,21 @@ class MainActivity : FlutterActivity() {
                     else -> result.notImplemented()
                 }
             }
+    }
+
+    private fun startSyncForegroundService() {
+        val intent = Intent(this, SyncForegroundService::class.java)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            startForegroundService(intent)
+        } else {
+            startService(intent)
+        }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) !=
+            PackageManager.PERMISSION_GRANTED
+        ) {
+            requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 4302)
+        }
     }
 
     private fun startDownloadForegroundService(text: String) {

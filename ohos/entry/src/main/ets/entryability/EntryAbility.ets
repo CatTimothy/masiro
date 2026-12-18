@@ -40,6 +40,8 @@ export default class EntryAbility extends FlutterAbility {
   private backgroundNotificationId: number = 0;
   private backgroundProgress: number = 1;
   private backgroundProgressTimer: number = -1;
+  private backgroundSyncRunning: boolean = false;
+  private backgroundSyncNotificationId: number = 0;
 
   /** 当前系统是否深色模式。 */
   private isDarkMode(): boolean {
@@ -164,6 +166,84 @@ export default class EntryAbility extends FlutterAbility {
     });
   }
 
+  /** WebDAV 同步期间的长时任务 + 系统卡片。 */
+  private async startSyncCard(): Promise<void> {
+    if (this.backgroundSyncRunning) {
+      return;
+    }
+    try {
+      await notificationManager.requestEnableNotification(this.context);
+    } catch (_) {
+      // 没有通知权限时继续尝试启动长时任务，失败由系统报出。
+    }
+    const info: wantAgent.WantAgentInfo = {
+      wants: [
+        {
+          bundleName: this.context.abilityInfo.bundleName,
+          abilityName: this.context.abilityInfo.name,
+        },
+      ],
+      actionType: wantAgent.OperationType.START_ABILITY,
+      requestCode: 1,
+      actionFlags: [wantAgent.WantAgentFlags.UPDATE_PRESENT_FLAG],
+    };
+    const agent: WantAgent = await wantAgent.getWantAgent(info);
+    const backgroundModes: string[] = ['dataTransfer'];
+    const notification = await backgroundTaskManager.startBackgroundRunning(
+      this.context,
+      backgroundModes,
+      agent,
+    );
+    this.backgroundSyncNotificationId = notification.notificationId;
+    this.backgroundSyncRunning = true;
+    this.publishSyncNotification();
+  }
+
+  private publishSyncNotification(): void {
+    if (!this.backgroundSyncRunning || this.backgroundSyncNotificationId === 0) {
+      return;
+    }
+    const template: notificationManager.NotificationTemplate = {
+      name: 'syncTemplate',
+      data: {
+        title: '真白萌',
+        fileName: 'webdav-sync',
+        progressValue: 1,
+      },
+    };
+    const request: notificationManager.NotificationRequest = {
+      content: {
+        notificationContentType: notificationManager.ContentType.NOTIFICATION_CONTENT_SYSTEM_LIVE_VIEW,
+        systemLiveView: {
+          typeCode: 8,
+          title: '真白萌',
+          text: 'WebDAV 同步中',
+        },
+      },
+      id: this.backgroundSyncNotificationId,
+      notificationSlotType: notificationManager.SlotType.LIVE_VIEW,
+      template: template,
+    };
+    notificationManager.publish(request).catch(() => {
+      // 通知更新失败不影响同步；系统回收长时任务前会再次尝试。
+    });
+  }
+
+  private async stopSyncCard(): Promise<void> {
+    if (!this.backgroundSyncRunning) {
+      return;
+    }
+    const notificationId = this.backgroundSyncNotificationId;
+    this.backgroundSyncRunning = false;
+    this.backgroundSyncNotificationId = 0;
+    await backgroundTaskManager.stopBackgroundRunning(this.context);
+    if (notificationId !== 0) {
+      notificationManager.cancel(notificationId).catch(() => {
+        // 长时任务结束时系统可能已经移除通知。
+      });
+    }
+  }
+
   private async stopBackgroundDownload(): Promise<void> {
     if (!this.backgroundDownloadRunning) {
       return;
@@ -193,6 +273,13 @@ export default class EntryAbility extends FlutterAbility {
     if (this.backgroundDownloadRunning) {
       this.stopBackgroundProgressTimer();
       this.backgroundDownloadRunning = false;
+      backgroundTaskManager.stopBackgroundRunning(this.context).catch(() => {
+        // Ability 已销毁时系统可能已经回收长时任务，忽略关闭失败。
+      });
+    }
+    if (this.backgroundSyncRunning) {
+      this.backgroundSyncRunning = false;
+      this.backgroundSyncNotificationId = 0;
       backgroundTaskManager.stopBackgroundRunning(this.context).catch(() => {
         // Ability 已销毁时系统可能已经回收长时任务，忽略关闭失败。
       });
@@ -249,6 +336,32 @@ export default class EntryAbility extends FlutterAbility {
     // 参考 VeneraX：用系统 inputConsumer 监听音量键，订阅即开启、退订即恢复系统音量。
     new EventChannel(flutterEngine.dartExecutor, 'com.qingnovel.masiro/volume')
       .setStreamHandler(new VolumeKeyStreamHandler());
+
+    const sync = new MethodChannel(
+      flutterEngine.dartExecutor,
+      'com.qingnovel.masiro/sync',
+    );
+    sync.setMethodCallHandler({
+      onMethodCall: (call: MethodCall, result: MethodResult) => {
+        if (call.method === 'startSyncCard') {
+          this.startSyncCard()
+            .then(() => result.success(true))
+            .catch((error: Error) => {
+              result.error('SYNC_CARD_START_FAILED', `${error}`, null);
+            });
+          return;
+        }
+        if (call.method === 'stopSyncCard') {
+          this.stopSyncCard()
+            .then(() => result.success(true))
+            .catch((error: Error) => {
+              result.error('SYNC_CARD_STOP_FAILED', `${error}`, null);
+            });
+          return;
+        }
+        result.notImplemented();
+      },
+    });
 
     const files = new MethodChannel(
       flutterEngine.dartExecutor,

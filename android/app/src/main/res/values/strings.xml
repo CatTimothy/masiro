@@ -5,4 +5,7 @@
     <string name="background_download_channel">后台下载</string>
     <string name="background_download_channel_desc">小说离线下载在后台继续时显示</string>
     <string name="background_download_running">正在后台下载小说</string>
+    <string name="background_sync_channel">WebDAV 同步</string>
+    <string name="background_sync_channel_desc">WebDAV 数据同步时显示</string>
+    <string name="background_sync_running">WebDAV 同步中</string>
 </resources>
