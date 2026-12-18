@@ -141,13 +141,18 @@ class SyncService extends ChangeNotifier {
     unawaited(syncNow(trigger: 'pause'));
   }
 
-  Future<void> testConnection(SyncConfig config) async {
-    final client = WebDavClient(
-      url: config.url,
-      username: config.username,
-      password: config.password,
-    );
-    await client.testConnection();
+  Future<SyncFailure?> testConnection(SyncConfig config) async {
+    try {
+      final client = WebDavClient(
+        url: config.url,
+        username: config.username,
+        password: config.password,
+      );
+      await client.testConnection();
+      return null;
+    } catch (error) {
+      return _mapFailure(error);
+    }
   }
 
   Future<void> saveConfig(SyncConfig next) async {

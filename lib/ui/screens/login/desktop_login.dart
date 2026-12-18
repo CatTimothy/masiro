@@ -13,6 +13,8 @@ import 'package:masiro/misc/platform.dart';
 import 'package:masiro/misc/router.dart';
 import 'package:masiro/misc/toast.dart';
 import 'package:masiro/misc/url.dart';
+import 'package:masiro/ui/screens/login/login_import.dart';
+import 'package:masiro/ui/screens/login/webdav_login_button.dart';
 import 'package:puppeteer/plugins/stealth.dart';
 import 'package:puppeteer/puppeteer.dart';
 
@@ -52,6 +54,14 @@ class _DesktopLoginState extends State<DesktopLogin> {
           icon: const Icon(Icons.close_rounded),
         ),
         title: Text(localizations.login),
+        actions: [
+          const WebDavLoginButton(),
+          IconButton(
+            tooltip: localizations.backupImport,
+            icon: const Icon(Icons.settings_backup_restore_rounded),
+            onPressed: () => importBackupOnLogin(context),
+          ),
+        ],
       ),
       body: Center(
         child: Column(

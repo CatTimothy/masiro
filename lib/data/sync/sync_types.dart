@@ -69,16 +69,6 @@ extension SyncPlatformInfo on SyncPlatform {
         SyncPlatform.unknown => 'unknown',
       };
 
-  String get label => switch (this) {
-        SyncPlatform.android => 'Android',
-        SyncPlatform.ios => 'iOS',
-        SyncPlatform.windows => 'Windows',
-        SyncPlatform.macos => 'macOS',
-        SyncPlatform.linux => 'Linux',
-        SyncPlatform.ohos => 'HarmonyOS',
-        SyncPlatform.unknown => '未知平台',
-      };
-
   static SyncPlatform fromWireName(String? value) {
     for (final platform in SyncPlatform.values) {
       if (platform.wireName == value) {

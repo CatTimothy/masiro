@@ -16,6 +16,7 @@ import 'package:masiro/misc/scroll_reset_notifier.dart';
 import 'package:masiro/ui/widgets/error_message.dart';
 import 'package:masiro/ui/widgets/message.dart';
 import 'package:masiro/ui/widgets/novel_summary_card.dart';
+import 'package:masiro/ui/widgets/sync_status_icon.dart';
 
 class FavoritesScreen extends StatefulWidget {
   const FavoritesScreen({super.key});
@@ -132,8 +133,9 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
                 style: Theme.of(context).textTheme.titleLarge,
               ),
             ),
+            const SyncStatusIcon(),
             IconButton(
-              tooltip: '下载',
+              tooltip: localizations.download,
               onPressed: () => context.push(RoutePath.downloads),
               icon: const Icon(Icons.download_rounded),
             ),
