@@ -2,4 +2,7 @@
 <resources>
     <!-- English locale: show the latin name -->
     <string name="app_name">masiro</string>
+    <string name="background_sync_channel">WebDAV sync</string>
+    <string name="background_sync_channel_desc">Shown while WebDAV data is syncing</string>
+    <string name="background_sync_running">Syncing over WebDAV</string>
 </resources>

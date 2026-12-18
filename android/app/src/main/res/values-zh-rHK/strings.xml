@@ -2,4 +2,7 @@
 <resources>
     <!-- 繁體中文（香港） -->
     <string name="app_name">真白萌</string>
+    <string name="background_sync_channel">WebDAV 同步</string>
+    <string name="background_sync_channel_desc">WebDAV 資料同步時顯示</string>
+    <string name="background_sync_running">WebDAV 同步中</string>
 </resources>

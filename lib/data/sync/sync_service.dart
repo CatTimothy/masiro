@@ -9,6 +9,7 @@ import 'package:masiro/data/sync/sync_events.dart';
 import 'package:masiro/data/sync/sync_failure.dart';
 import 'package:masiro/data/sync/sync_file.dart';
 import 'package:masiro/data/sync/sync_local_store.dart';
+import 'package:masiro/data/sync/sync_message_card.dart';
 import 'package:masiro/data/sync/sync_snapshot.dart';
 import 'package:masiro/data/sync/sync_task.dart';
 import 'package:masiro/data/sync/sync_types.dart';
@@ -32,6 +33,7 @@ class SyncService extends ChangeNotifier {
   final SyncConfigStore _configStore = const SyncConfigStore();
   final SyncLocalStore _localStore = SyncLocalStore();
   final SyncSnapshotService _snapshotService = SyncSnapshotService();
+  final SyncMessageCard _messageCard = SyncMessageCard();
   final StreamController<SyncFailure> _failureController =
       StreamController<SyncFailure>.broadcast(sync: true);
 
@@ -251,6 +253,7 @@ class SyncService extends ChangeNotifier {
     } finally {
       _isSyncing = false;
       _finishedTask(task);
+      await _messageCard.stop();
       notifyListeners();
     }
   }
@@ -273,6 +276,7 @@ class SyncService extends ChangeNotifier {
     } finally {
       _isSyncing = false;
       _finishedTask(task);
+      await _messageCard.stop();
       notifyListeners();
     }
   }
@@ -293,6 +297,7 @@ class SyncService extends ChangeNotifier {
     } finally {
       _isSyncing = false;
       _finishedTask(task);
+      await _messageCard.stop();
       notifyListeners();
     }
   }
@@ -374,6 +379,7 @@ class SyncService extends ChangeNotifier {
     SyncTask task,
     String trigger,
   ) async {
+    await _messageCard.start();
     _updateTask(
       task.id,
       action: SyncTaskAction.download,
@@ -438,6 +444,7 @@ class SyncService extends ChangeNotifier {
       platform: platform,
     );
     final epoch = _changeEpoch;
+    await _messageCard.start();
     _updateTask(
       task.id,
       action: SyncTaskAction.upload,
