@@ -77,7 +77,10 @@ class SyncState {
   }
 }
 
-/// 单次同步/检查/恢复的日志。只保存在本机。
+/// 单次同步过程按状态记录的日志。只保存在本机。
+///
+/// 日志不保存 WebDAV 地址、账号、密码、同步密码、Cookie 或账号列表；
+/// 失败只记录 [SyncFailureKind] 名称，避免服务端原始响应泄露敏感内容。
 class SyncLogEntry {
   const SyncLogEntry({
     required this.time,
@@ -85,12 +88,19 @@ class SyncLogEntry {
     required this.trigger,
     required this.direction,
     required this.success,
+    this.state = 'result',
     this.fileName,
     this.version,
     this.platform,
     this.bytes,
     this.durationMs,
-    this.error,
+    this.remoteCount,
+    this.itemCount,
+    this.localVersion,
+    this.remoteVersion,
+    this.mode,
+    this.category,
+    this.errorKind,
   });
 
   final DateTime time;
@@ -98,12 +108,23 @@ class SyncLogEntry {
   final String trigger;
   final String direction;
   final bool success;
+
+  /// 这条日志捕捉到的同步状态，例如 checking/downloading/uploaded。
+  final String state;
   final String? fileName;
   final int? version;
   final String? platform;
   final int? bytes;
   final int? durationMs;
-  final String? error;
+  final int? remoteCount;
+  final int? itemCount;
+  final int? localVersion;
+  final int? remoteVersion;
+  final String? mode;
+  final String? category;
+
+  /// SyncFailureKind.name；不会保存原始错误文本。
+  final String? errorKind;
 
   Map<String, dynamic> toJson() => <String, dynamic>{
         'time': time.toUtc().toIso8601String(),
@@ -111,15 +132,23 @@ class SyncLogEntry {
         'trigger': trigger,
         'direction': direction,
         'success': success,
+        'state': state,
         'fileName': fileName,
         'version': version,
         'platform': platform,
         'bytes': bytes,
         'durationMs': durationMs,
-        'error': error,
+        'remoteCount': remoteCount,
+        'itemCount': itemCount,
+        'localVersion': localVersion,
+        'remoteVersion': remoteVersion,
+        'mode': mode,
+        'category': category,
+        'errorKind': errorKind,
       };
 
   factory SyncLogEntry.fromJson(Map<String, dynamic> json) {
+    final legacyError = _asString(json['error']);
     return SyncLogEntry(
       time: DateTime.tryParse('${json['time'] ?? ''}')?.toUtc() ??
           DateTime.fromMillisecondsSinceEpoch(0, isUtc: true),
@@ -127,12 +156,21 @@ class SyncLogEntry {
       trigger: '${json['trigger'] ?? 'unknown'}',
       direction: '${json['direction'] ?? 'unknown'}',
       success: json['success'] == true,
+      state: _asString(json['state']) ?? 'result',
       fileName: _asString(json['fileName']),
       version: _asInt(json['version']),
       platform: _asString(json['platform']),
       bytes: _asInt(json['bytes']),
       durationMs: _asInt(json['durationMs']),
-      error: _asString(json['error']),
+      remoteCount: _asInt(json['remoteCount']),
+      itemCount: _asInt(json['itemCount']),
+      localVersion: _asInt(json['localVersion']),
+      remoteVersion: _asInt(json['remoteVersion']),
+      mode: _asString(json['mode']),
+      category: _asString(json['category']),
+      // 旧版本可能把原始错误文本写进 error；加载时丢弃，只保留未知错误类别。
+      errorKind: _asString(json['errorKind']) ??
+          (legacyError == null ? null : 'unknown'),
     );
   }
 }
@@ -140,7 +178,7 @@ class SyncLogEntry {
 class SyncLocalStore {
   SyncLocalStore({Directory? directory}) : _directory = directory;
 
-  static const int maxLogEntries = 100;
+  static const int maxLogEntries = 500;
   static const String _stateFileName = 'webdav_sync_state.json';
   static const String _logsFileName = 'webdav_sync_logs.json';
 
@@ -198,10 +236,22 @@ class SyncLocalStore {
       if (decoded is! List) {
         return const <SyncLogEntry>[];
       }
-      return decoded
+      final maps = decoded
           .whereType<Map>()
-          .map((item) => SyncLogEntry.fromJson(Map<String, dynamic>.from(item)))
+          .map((item) => Map<String, dynamic>.from(item))
           .toList();
+      final hasLegacyError = maps.any((item) => item['error'] != null);
+      final logs = maps.map(SyncLogEntry.fromJson).toList();
+      if (hasLegacyError) {
+        try {
+          await file.writeAsString(
+            jsonEncode(logs.map((item) => item.toJson()).toList()),
+          );
+        } catch (_) {
+          // 迁移失败时仍把已脱敏的内存结果交给界面，原始错误不再展示。
+        }
+      }
+      return logs;
     } catch (_) {
       return const <SyncLogEntry>[];
     }

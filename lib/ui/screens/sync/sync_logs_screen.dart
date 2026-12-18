@@ -90,13 +90,50 @@ class _SyncLogsScreenState extends State<SyncLogsScreen> {
           }
           final logs = snapshot.data ?? const <SyncLogEntry>[];
           if (logs.isEmpty) {
-            return Center(child: Text(localizations.syncLogEmpty));
+            return Column(
+              children: [
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 20),
+                  child: _privacyNote(context),
+                ),
+                Expanded(
+                  child: Center(child: Text(localizations.syncLogEmpty)),
+                ),
+              ],
+            );
           }
           return ListView(
             padding: const EdgeInsets.all(20),
-            children: [for (final log in logs) _logCard(context, log)],
+            children: [
+              _privacyNote(context),
+              for (final log in logs) _logCard(context, log),
+            ],
           );
         },
+      ),
+    );
+  }
+
+  Widget _privacyNote(BuildContext context) {
+    final localizations = context.localizations();
+    return Padding(
+      padding: const EdgeInsets.only(top: 16, bottom: 4),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(
+            Icons.lock_outline_rounded,
+            size: 16,
+            color: Theme.of(context).colorScheme.onSurfaceVariant,
+          ),
+          const SizedBox(width: 6),
+          Expanded(
+            child: Text(
+              localizations.syncLogPrivacyNote,
+              style: Theme.of(context).textTheme.bodySmall,
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -105,6 +142,34 @@ class _SyncLogsScreenState extends State<SyncLogsScreen> {
     final localizations = context.localizations();
     final error = Theme.of(context).colorScheme.error;
     final color = log.success ? Theme.of(context).colorScheme.primary : error;
+    final finishedStates = <String>{
+      'completed',
+      'noop',
+      'uploaded',
+      'downloaded',
+      'applied',
+      'tested',
+      'configured',
+      'recovered',
+      'pruned',
+      'latestUploaded',
+    };
+    final IconData icon;
+    if (!log.success) {
+      icon = Icons.error_outline_rounded;
+    } else if (finishedStates.contains(log.state)) {
+      icon = Icons.check_circle_outline_rounded;
+    } else {
+      icon = Icons.sync_rounded;
+    }
+    final tags = <String>[
+      if (log.mode != null)
+        '${localizations.webDavMode}: '
+            '${syncModeLabel(localizations, log.mode)}',
+      if (log.category != null)
+        '${localizations.webDavScope}: '
+            '${syncCategoryLabelByName(localizations, log.category)}',
+    ];
     return Card(
       child: Padding(
         padding: const EdgeInsets.all(16),
@@ -113,17 +178,11 @@ class _SyncLogsScreenState extends State<SyncLogsScreen> {
           children: [
             Row(
               children: [
-                Icon(
-                  log.success
-                      ? Icons.check_circle_outline_rounded
-                      : Icons.error_outline_rounded,
-                  color: color,
-                ),
+                Icon(icon, color: color),
                 const SizedBox(width: 10),
                 Expanded(
                   child: Text(
-                    '${syncLogActionLabel(localizations, log.action)} · '
-                    '${syncTaskTriggerLabel(localizations, log.trigger)}',
+                    syncLogStateLabel(localizations, log.state),
                     style: Theme.of(context).textTheme.titleMedium,
                   ),
                 ),
@@ -137,10 +196,33 @@ class _SyncLogsScreenState extends State<SyncLogsScreen> {
             ),
             const SizedBox(height: 6),
             Text(
+              '${syncLogActionLabel(localizations, log.action)} · '
+              '${syncTaskTriggerLabel(localizations, log.trigger)} · '
               '${syncLogDirectionLabel(localizations, log.direction)} · '
               '${log.time.toLocal().toString().substring(0, 16)}',
               style: Theme.of(context).textTheme.bodySmall,
             ),
+            if (tags.isNotEmpty) ...[
+              const SizedBox(height: 4),
+              Text(tags.join(' · ')),
+            ],
+            if (log.remoteCount != null) ...[
+              const SizedBox(height: 4),
+              Text(localizations.syncLogRemoteCount(log.remoteCount!)),
+            ],
+            if (log.itemCount != null) ...[
+              const SizedBox(height: 4),
+              Text(localizations.syncLogCount(log.itemCount!)),
+            ],
+            if (log.localVersion != null || log.remoteVersion != null) ...[
+              const SizedBox(height: 4),
+              Text(
+                localizations.syncLogVersionPair(
+                  '${log.localVersion ?? '-'}',
+                  '${log.remoteVersion ?? '-'}',
+                ),
+              ),
+            ],
             if (log.fileName != null) ...[
               const SizedBox(height: 4),
               Text('${localizations.syncLogFile}: ${log.fileName}'),
@@ -153,9 +235,16 @@ class _SyncLogsScreenState extends State<SyncLogsScreen> {
                     '${localizations.syncLogVersion}: ${log.version}',
                   if (log.platform != null)
                     '${localizations.syncLogPlatform}: '
-                        '${syncPlatformLabel(localizations, SyncPlatformInfo.fromWireName(log.platform))}',
+                        '${syncPlatformLabel(
+                          localizations,
+                          SyncPlatformInfo.fromWireName(log.platform),
+                        )}',
                 ].join(' · '),
               ),
+            ],
+            if (log.bytes != null) ...[
+              const SizedBox(height: 4),
+              Text('${localizations.syncLogBytes}: ${log.bytes}'),
             ],
             if (log.durationMs != null) ...[
               const SizedBox(height: 4),
@@ -163,10 +252,11 @@ class _SyncLogsScreenState extends State<SyncLogsScreen> {
                 '${localizations.syncLogDuration}: ${log.durationMs} ms',
               ),
             ],
-            if (log.error != null) ...[
+            if (log.errorKind != null) ...[
               const SizedBox(height: 4),
               Text(
-                '${localizations.syncLogError}: ${log.error}',
+                '${localizations.syncLogError}: '
+                '${syncFailureKindLabel(localizations, log.errorKind)}',
                 style: TextStyle(color: error),
               ),
             ],

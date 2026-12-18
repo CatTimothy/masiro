@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -228,6 +229,73 @@ void main() {
         expect(logs.length, SyncLocalStore.maxLogEntries);
         await store.clearLogs();
         expect(await store.loadLogs(), isEmpty);
+      } finally {
+        await directory.delete(recursive: true);
+      }
+    });
+
+    test('同步日志字段可保存，旧版原始错误文本不会被保留', () {
+      final legacy = SyncLogEntry.fromJson(<String, dynamic>{
+        'time': '2026-12-18T00:00:00.000Z',
+        'action': 'sync',
+        'trigger': 'manual',
+        'direction': 'upload',
+        'success': false,
+        'error': 'Authorization: Basic user:password',
+        'state': 'failed',
+      });
+      expect(legacy.errorKind, 'unknown');
+      expect(jsonEncode(legacy.toJson()), isNot(contains('password')));
+
+      final entry = SyncLogEntry(
+        time: DateTime.utc(2026, 12, 18),
+        state: 'uploaded',
+        action: 'sync',
+        trigger: 'manual',
+        direction: 'upload',
+        success: true,
+        remoteCount: 2,
+        itemCount: 3,
+        localVersion: 4,
+        remoteVersion: 5,
+        mode: 'realtime',
+        category: 'progress',
+        errorKind: 'auth',
+      );
+      final json = entry.toJson();
+      expect(json['state'], 'uploaded');
+      expect(json['remoteCount'], 2);
+      expect(json['itemCount'], 3);
+      expect(json['localVersion'], 4);
+      expect(json['remoteVersion'], 5);
+      expect(json['mode'], 'realtime');
+      expect(json['category'], 'progress');
+      expect(json['errorKind'], 'auth');
+      expect(json.containsKey('error'), isFalse);
+    });
+
+    test('加载旧日志文件时会清理原始错误文本', () async {
+      final directory = await Directory.systemTemp.createTemp('masiro-logs');
+      try {
+        final file = File('${directory.path}/webdav_sync_logs.json');
+        await file.writeAsString(
+          jsonEncode(<Map<String, Object>>[
+            <String, Object>{
+              'time': '2026-12-18T00:00:00.000Z',
+              'action': 'sync',
+              'trigger': 'manual',
+              'direction': 'upload',
+              'success': false,
+              'error': 'Authorization: Basic user:password',
+            },
+          ]),
+        );
+        final store = SyncLocalStore(directory: directory);
+        final logs = await store.loadLogs();
+        expect(logs.single.errorKind, 'unknown');
+        final rewritten = await file.readAsString();
+        expect(rewritten, isNot(contains('password')));
+        expect(rewritten, isNot(contains('Authorization')));
       } finally {
         await directory.delete(recursive: true);
       }

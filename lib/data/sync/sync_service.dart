@@ -51,6 +51,7 @@ class SyncService extends ChangeNotifier {
   Timer? _dataSaverTimer;
   StreamSubscription<SyncCategory>? _eventsSubscription;
   Future<void> _stateWrite = Future<void>.value();
+  Future<void> _logWrite = Future<void>.value();
   final List<SyncTask> _tasks = <SyncTask>[];
 
   SyncConfig get config => _config;
@@ -105,6 +106,11 @@ class SyncService extends ChangeNotifier {
       _state = _state.copyWith(deviceId: _newDeviceId());
       await _persistState();
     }
+    if (_state.lastError != null &&
+        syncFailureKindFromName(_state.lastError) == null) {
+      _state = _state.copyWith(lastError: SyncFailureKind.unknown.name);
+      await _persistState();
+    }
     _eventsSubscription ??= SyncEvents.instance.changes.listen(_onDataChanged);
     _initialized = true;
     notifyListeners();
@@ -151,9 +157,26 @@ class SyncService extends ChangeNotifier {
         password: config.password,
       );
       await client.testConnection();
+      await _log(
+        state: 'tested',
+        action: 'config',
+        trigger: 'config',
+        direction: 'check',
+        mode: config.mode,
+      );
       return null;
     } catch (error) {
-      return _mapFailure(error);
+      final failure = _mapFailure(error);
+      await _log(
+        state: 'tested',
+        action: 'config',
+        trigger: 'config',
+        direction: 'check',
+        success: false,
+        mode: config.mode,
+        errorKind: failure.kind,
+      );
+      return failure;
     }
   }
 
@@ -171,6 +194,15 @@ class SyncService extends ChangeNotifier {
         previous.syncPassword != next.syncPassword) {
       _state = _state.copyWith(lastError: null);
       await _persistState();
+    }
+    if (next.isConfigured) {
+      await _log(
+        state: 'configured',
+        action: 'config',
+        trigger: 'config',
+        direction: 'check',
+        mode: next.mode,
+      );
     }
     notifyListeners();
   }
@@ -211,11 +243,77 @@ class SyncService extends ChangeNotifier {
     return files;
   }
 
-  Future<List<SyncLogEntry>> loadLogs() => _localStore.loadLogs();
+  Future<List<SyncLogEntry>> loadLogs() async {
+    await _logWrite;
+    return _localStore.loadLogs();
+  }
 
   Future<void> clearLogs() async {
-    await _localStore.clearLogs();
+    final next = _logWrite.then((_) async {
+      try {
+        await _localStore.clearLogs();
+      } catch (_) {
+        _warn('clear sync logs failed');
+      }
+    });
+    _logWrite = next;
+    await next;
     notifyListeners();
+  }
+
+  Future<void> _appendLog(SyncLogEntry entry) {
+    final next = _logWrite.then((_) async {
+      try {
+        await _localStore.addLog(entry);
+      } catch (_) {
+        _warn('save sync log failed');
+      }
+    });
+    _logWrite = next;
+    return next;
+  }
+
+  Future<void> _log({
+    required String state,
+    required String action,
+    required String trigger,
+    required String direction,
+    bool success = true,
+    String? fileName,
+    int? version,
+    String? platform,
+    int? bytes,
+    int? durationMs,
+    int? remoteCount,
+    int? itemCount,
+    int? localVersion,
+    int? remoteVersion,
+    WebDavSyncMode? mode,
+    SyncCategory? category,
+    SyncFailureKind? errorKind,
+  }) {
+    return _appendLog(
+      SyncLogEntry(
+        time: DateTime.now(),
+        state: state,
+        action: action,
+        trigger: trigger,
+        direction: direction,
+        success: success,
+        fileName: fileName,
+        version: version,
+        platform: platform,
+        bytes: bytes,
+        durationMs: durationMs,
+        remoteCount: remoteCount,
+        itemCount: itemCount,
+        localVersion: localVersion,
+        remoteVersion: remoteVersion,
+        mode: mode?.name,
+        category: category?.name,
+        errorKind: errorKind?.name,
+      ),
+    );
   }
 
   Future<void> syncNow({String trigger = 'manual'}) async {
@@ -226,12 +324,33 @@ class SyncService extends ChangeNotifier {
     _isSyncing = true;
     final task = _startTask(SyncTaskAction.sync, trigger);
     final started = DateTime.now();
+    await _log(
+      state: 'started',
+      action: SyncTaskAction.sync.wireName,
+      trigger: trigger,
+      direction: 'check',
+      localVersion: _state.version,
+      mode: _config.mode,
+    );
     await _messageCard.start();
     try {
       final client = _client();
+      _updateTask(task.id, phase: 'checking');
+      await _log(
+        state: 'checking',
+        action: SyncTaskAction.sync.wireName,
+        trigger: trigger,
+        direction: 'check',
+        localVersion: _state.version,
+        mode: _config.mode,
+      );
       final remoteFiles = await _listRemote(client);
       _lastRemoteCheckAt = DateTime.now();
-      _updateTask(task.id, phase: 'checking');
+      await _logRemoteList(
+        files: remoteFiles,
+        action: SyncTaskAction.sync.wireName,
+        trigger: trigger,
+      );
       await _adoptPendingPublish(remoteFiles);
       final remoteMax = SyncFileNames.maxVersion(remoteFiles);
       if (remoteFiles.isNotEmpty && remoteMax > _state.version) {
@@ -247,7 +366,7 @@ class SyncService extends ChangeNotifier {
           trigger,
         );
       } else {
-        await _recordNoop(task, trigger, started);
+        await _recordNoop(task, trigger, started, remoteFiles);
       }
     } catch (error) {
       await _recordFailure(error, task, trigger, started);
@@ -267,11 +386,32 @@ class SyncService extends ChangeNotifier {
     _isSyncing = true;
     final task = _startTask(SyncTaskAction.forceUpload, trigger);
     final started = DateTime.now();
+    await _log(
+      state: 'started',
+      action: SyncTaskAction.forceUpload.wireName,
+      trigger: trigger,
+      direction: 'upload',
+      localVersion: _state.version,
+      mode: _config.mode,
+    );
     await _messageCard.start();
     try {
       final client = _client();
+      _updateTask(task.id, phase: 'checking');
+      await _log(
+        state: 'checking',
+        action: SyncTaskAction.forceUpload.wireName,
+        trigger: trigger,
+        direction: 'upload',
+        localVersion: _state.version,
+        mode: _config.mode,
+      );
       final remoteFiles = await _listRemote(client);
-      _updateTask(task.id, phase: 'checking', action: SyncTaskAction.upload);
+      await _logRemoteList(
+        files: remoteFiles,
+        action: SyncTaskAction.forceUpload.wireName,
+        trigger: trigger,
+      );
       await _upload(client, remoteFiles, task, trigger);
     } catch (error) {
       await _recordFailure(error, task, trigger, started);
@@ -283,7 +423,10 @@ class SyncService extends ChangeNotifier {
     }
   }
 
-  Future<void> restoreRemote(RemoteSyncFile file, {String trigger = 'restore'}) async {
+  Future<void> restoreRemote(
+    RemoteSyncFile file, {
+    String trigger = 'restore',
+  }) async {
     await initialize();
     if (!_config.isConfigured || _isSyncing) {
       return;
@@ -291,6 +434,18 @@ class SyncService extends ChangeNotifier {
     _isSyncing = true;
     final task = _startTask(SyncTaskAction.restore, trigger);
     final started = DateTime.now();
+    await _log(
+      state: 'started',
+      action: SyncTaskAction.restore.wireName,
+      trigger: trigger,
+      direction: 'download',
+      fileName: file.fileName,
+      version: file.version,
+      platform: file.platform.wireName,
+      localVersion: _state.version,
+      remoteVersion: file.version,
+      mode: _config.mode,
+    );
     await _messageCard.start();
     try {
       final client = _client();
@@ -325,6 +480,24 @@ class SyncService extends ChangeNotifier {
     return files;
   }
 
+  Future<void> _logRemoteList({
+    required List<RemoteSyncFile> files,
+    required String action,
+    required String trigger,
+  }) async {
+    final remoteMax = SyncFileNames.maxVersion(files);
+    await _log(
+      state: files.isEmpty ? 'remoteEmpty' : 'remoteListed',
+      action: action,
+      trigger: trigger,
+      direction: 'check',
+      remoteCount: files.length,
+      remoteVersion: remoteMax == 0 ? null : remoteMax,
+      localVersion: _state.version,
+      mode: _config.mode,
+    );
+  }
+
   Future<bool> _adoptPendingPublish(List<RemoteSyncFile> files) async {
     final pendingName = _state.pendingPublishFileName;
     if (pendingName == null) {
@@ -350,17 +523,17 @@ class SyncService extends ChangeNotifier {
       lastError: null,
     );
     await _persistState();
-    await _localStore.addLog(
-      SyncLogEntry(
-        time: now,
-        action: 'sync',
-        trigger: 'recovery',
-        direction: 'upload',
-        success: true,
-        fileName: pendingName,
-        version: pendingFile.version,
-        platform: pendingFile.platform.wireName,
-      ),
+    await _log(
+      state: 'recovered',
+      action: 'sync',
+      trigger: 'recovery',
+      direction: 'upload',
+      fileName: pendingName,
+      version: pendingFile.version,
+      platform: pendingFile.platform.wireName,
+      localVersion: pendingFile.version,
+      remoteVersion: pendingFile.version,
+      mode: _config.mode,
     );
     notifyListeners();
     return true;
@@ -382,16 +555,61 @@ class SyncService extends ChangeNotifier {
     SyncTask task,
     String trigger,
   ) async {
+    final restore = task.action == SyncTaskAction.restore;
+    final taskAction =
+        restore ? SyncTaskAction.restore : SyncTaskAction.download;
+    final logAction = taskAction.wireName;
+    final started = DateTime.now();
     await _messageCard.start();
     _updateTask(
       task.id,
-      action: SyncTaskAction.download,
+      action: taskAction,
       phase: 'downloading',
       fileName: file.fileName,
       bytes: file.size,
     );
+    await _log(
+      state: 'downloading',
+      action: logAction,
+      trigger: trigger,
+      direction: 'download',
+      fileName: file.fileName,
+      version: file.version,
+      platform: file.platform.wireName,
+      bytes: file.size,
+      localVersion: _state.version,
+      remoteVersion: file.version,
+      mode: _config.mode,
+    );
     final bytes = await client.download(file.fileName);
+    await _log(
+      state: 'downloaded',
+      action: logAction,
+      trigger: trigger,
+      direction: 'download',
+      fileName: file.fileName,
+      version: file.version,
+      platform: file.platform.wireName,
+      bytes: bytes.length,
+      durationMs: DateTime.now().difference(started).inMilliseconds,
+      localVersion: _state.version,
+      remoteVersion: file.version,
+      mode: _config.mode,
+    );
     _updateTask(task.id, phase: 'applying', progress: 0.6);
+    await _log(
+      state: 'applying',
+      action: logAction,
+      trigger: trigger,
+      direction: 'download',
+      fileName: file.fileName,
+      version: file.version,
+      platform: file.platform.wireName,
+      bytes: bytes.length,
+      localVersion: _state.version,
+      remoteVersion: file.version,
+      mode: _config.mode,
+    );
     final payload = utf8.decode(bytes);
     final snapshot = SyncSnapshotCodec.decode(payload, _config.syncPassword);
     _isApplyingRemote = true;
@@ -404,6 +622,19 @@ class SyncService extends ChangeNotifier {
       _isApplyingRemote = false;
     }
     SyncEvents.instance.appDataApplied();
+    await _log(
+      state: 'applied',
+      action: logAction,
+      trigger: trigger,
+      direction: 'download',
+      fileName: file.fileName,
+      version: file.version,
+      platform: file.platform.wireName,
+      bytes: bytes.length,
+      localVersion: file.version,
+      remoteVersion: file.version,
+      mode: _config.mode,
+    );
     final now = DateTime.now();
     _state = _state.copyWith(
       version: file.version,
@@ -415,18 +646,19 @@ class SyncService extends ChangeNotifier {
     );
     await _persistState();
     _updateTask(task.id, phase: 'completed', progress: 1);
-    await _localStore.addLog(
-      SyncLogEntry(
-        time: now,
-        action: 'sync',
-        trigger: trigger,
-        direction: 'download',
-        success: true,
-        fileName: file.fileName,
-        version: file.version,
-        platform: file.platform.wireName,
-        bytes: bytes.length,
-      ),
+    await _log(
+      state: 'completed',
+      action: logAction,
+      trigger: trigger,
+      direction: 'download',
+      fileName: file.fileName,
+      version: file.version,
+      platform: file.platform.wireName,
+      bytes: bytes.length,
+      durationMs: now.difference(started).inMilliseconds,
+      localVersion: file.version,
+      remoteVersion: file.version,
+      mode: _config.mode,
     );
     notifyListeners();
   }
@@ -447,13 +679,30 @@ class SyncService extends ChangeNotifier {
       version: version,
       platform: platform,
     );
+    final force = task.action == SyncTaskAction.forceUpload;
+    final taskAction =
+        force ? SyncTaskAction.forceUpload : SyncTaskAction.upload;
+    final logAction = taskAction.wireName;
     final epoch = _changeEpoch;
+    final started = DateTime.now();
     await _messageCard.start();
     _updateTask(
       task.id,
-      action: SyncTaskAction.upload,
+      action: taskAction,
       phase: 'building',
       progress: 0.2,
+    );
+    await _log(
+      state: 'building',
+      action: logAction,
+      trigger: trigger,
+      direction: 'upload',
+      fileName: fileName,
+      version: version,
+      platform: platform.wireName,
+      localVersion: _state.version,
+      remoteVersion: remoteMax == 0 ? null : remoteMax,
+      mode: _config.mode,
     );
     final snapshot = await _snapshotService.build(
       config: _config,
@@ -463,6 +712,19 @@ class SyncService extends ChangeNotifier {
     );
     final payload = SyncSnapshotCodec.encode(snapshot, _config.syncPassword);
     final bytes = Uint8List.fromList(utf8.encode(payload));
+    await _log(
+      state: 'snapshotBuilt',
+      action: logAction,
+      trigger: trigger,
+      direction: 'upload',
+      fileName: fileName,
+      version: version,
+      platform: platform.wireName,
+      bytes: bytes.length,
+      localVersion: _state.version,
+      remoteVersion: remoteMax == 0 ? null : remoteMax,
+      mode: _config.mode,
+    );
     _updateTask(
       task.id,
       phase: 'uploading',
@@ -475,11 +737,80 @@ class SyncService extends ChangeNotifier {
       pendingPublishVersion: version,
     );
     await _persistState();
+    await _log(
+      state: 'uploading',
+      action: logAction,
+      trigger: trigger,
+      direction: 'upload',
+      fileName: fileName,
+      version: version,
+      platform: platform.wireName,
+      bytes: bytes.length,
+      localVersion: _state.version,
+      remoteVersion: remoteMax == 0 ? null : remoteMax,
+      mode: _config.mode,
+    );
     await client.upload(fileName, bytes);
+    await _log(
+      state: 'uploaded',
+      action: logAction,
+      trigger: trigger,
+      direction: 'upload',
+      fileName: fileName,
+      version: version,
+      platform: platform.wireName,
+      bytes: bytes.length,
+      durationMs: DateTime.now().difference(started).inMilliseconds,
+      localVersion: version,
+      remoteVersion: version,
+      mode: _config.mode,
+    );
+    await _log(
+      state: 'latestUploading',
+      action: logAction,
+      trigger: trigger,
+      direction: 'upload',
+      fileName: SyncFileNames.latestFileName,
+      version: version,
+      platform: platform.wireName,
+      bytes: bytes.length,
+      localVersion: version,
+      remoteVersion: version,
+      mode: _config.mode,
+    );
     try {
       await client.upload(SyncFileNames.latestFileName, bytes);
+      await _log(
+        state: 'latestUploaded',
+        action: logAction,
+        trigger: trigger,
+        direction: 'upload',
+        fileName: SyncFileNames.latestFileName,
+        version: version,
+        platform: platform.wireName,
+        bytes: bytes.length,
+        localVersion: version,
+        remoteVersion: version,
+        mode: _config.mode,
+      );
     } catch (error) {
-      _warn('upload latest.masiro failed: $error');
+      final failure = _mapFailure(error);
+      await _log(
+        state: 'latestUploadFailed',
+        action: logAction,
+        trigger: trigger,
+        direction: 'upload',
+        success: false,
+        fileName: SyncFileNames.latestFileName,
+        version: version,
+        platform: platform.wireName,
+        bytes: bytes.length,
+        localVersion: version,
+        remoteVersion: version,
+        mode: _config.mode,
+        errorKind: failure.kind,
+      );
+      _warn('upload latest.masiro failed: ${failure.kind.name}');
     }
     final changedDuring = _changeEpoch != epoch;
     final now = DateTime.now();
@@ -495,18 +826,19 @@ class SyncService extends ChangeNotifier {
     _updateTask(task.id, phase: 'pruning', progress: 0.9);
     await _prune(client, files, fileName, trigger);
     _updateTask(task.id, phase: 'completed', progress: 1);
-    await _localStore.addLog(
-      SyncLogEntry(
-        time: now,
-        action: _currentTask(task.id).action.wireName,
-        trigger: trigger,
-        direction: 'upload',
-        success: true,
-        fileName: fileName,
-        version: version,
-        platform: platform.wireName,
-        bytes: bytes.length,
-      ),
+    await _log(
+      state: 'completed',
+      action: logAction,
+      trigger: trigger,
+      direction: 'upload',
+      fileName: fileName,
+      version: version,
+      platform: platform.wireName,
+      bytes: bytes.length,
+      durationMs: DateTime.now().difference(started).inMilliseconds,
+      localVersion: version,
+      remoteVersion: version,
+      mode: _config.mode,
     );
     if (changedDuring) {
       _schedulePendingUpload();
@@ -522,7 +854,6 @@ class SyncService extends ChangeNotifier {
     String newFileName,
     String trigger,
   ) async {
-    final now = DateTime.now();
     final newFile = SyncFileNames.parse(newFileName);
     final version = newFile?.version ?? 0;
     final platform = newFile?.platform ?? currentSyncPlatform();
@@ -536,53 +867,91 @@ class SyncService extends ChangeNotifier {
       allPlatformsCount: _config.retentionAll,
       perPlatformCount: _config.retentionFor,
     );
-    if (toDelete.isEmpty) {
-      return;
-    }
+    await _log(
+      state: 'pruning',
+      action: 'prune',
+      trigger: trigger,
+      direction: 'delete',
+      itemCount: toDelete.length,
+      version: version,
+      platform: platform.wireName,
+      localVersion: _state.version,
+      remoteVersion: version,
+      mode: _config.mode,
+    );
     final deleted = <String>[];
     for (final file in toDelete) {
       try {
         await client.delete(file.fileName);
         deleted.add(file.fileName);
       } catch (error) {
-        _warn('prune ${file.fileName} failed: $error');
-      }
-    }
-    if (deleted.isNotEmpty) {
-      await _localStore.addLog(
-        SyncLogEntry(
-          time: now,
+        final failure = _mapFailure(error);
+        await _log(
+          state: 'pruneFailed',
           action: 'prune',
           trigger: trigger,
           direction: 'delete',
-          success: true,
-          fileName: deleted.join(', '),
-          version: version,
-          platform: platform.wireName,
-        ),
-      );
-      notifyListeners();
+          success: false,
+          fileName: file.fileName,
+          version: file.version,
+          platform: file.platform.wireName,
+          localVersion: _state.version,
+          remoteVersion: version,
+          mode: _config.mode,
+          errorKind: failure.kind,
+        );
+        _warn('prune ${file.fileName} failed: ${failure.kind.name}');
+      }
     }
+    await _log(
+      state: 'pruned',
+      action: 'prune',
+      trigger: trigger,
+      direction: 'delete',
+      itemCount: deleted.length,
+      fileName: deleted.isEmpty ? null : deleted.join(', '),
+      version: version,
+      platform: platform.wireName,
+      localVersion: _state.version,
+      remoteVersion: version,
+      mode: _config.mode,
+    );
+    notifyListeners();
   }
 
   Future<void> _recordNoop(
     SyncTask task,
     String trigger,
     DateTime started,
+    List<RemoteSyncFile> remoteFiles,
   ) async {
     final now = DateTime.now();
+    final duration = now.difference(started).inMilliseconds;
+    final remoteMax = SyncFileNames.maxVersion(remoteFiles);
     _state = _state.copyWith(lastError: null, lastSyncAt: now);
     await _persistState();
     _updateTask(task.id, phase: 'upToDate', progress: 1);
-    await _localStore.addLog(
-      SyncLogEntry(
-        time: now,
-        action: 'sync',
-        trigger: trigger,
-        direction: 'check',
-        success: true,
-        durationMs: now.difference(started).inMilliseconds,
-      ),
+    await _log(
+      state: 'noop',
+      action: SyncTaskAction.sync.wireName,
+      trigger: trigger,
+      direction: 'check',
+      durationMs: duration,
+      remoteCount: remoteFiles.length,
+      localVersion: _state.version,
+      remoteVersion: remoteMax == 0 ? null : remoteMax,
+      mode: _config.mode,
+    );
+    await _log(
+      state: 'completed',
+      action: SyncTaskAction.sync.wireName,
+      trigger: trigger,
+      direction: 'check',
+      durationMs: duration,
+      remoteCount: remoteFiles.length,
+      localVersion: _state.version,
+      remoteVersion: remoteMax == 0 ? null : remoteMax,
+      mode: _config.mode,
     );
   }
 
@@ -595,28 +964,32 @@ class SyncService extends ChangeNotifier {
     final now = DateTime.now();
     final failure = _mapFailure(error);
     _lastRemoteCheckAt = null;
-    _state = _state.copyWith(lastError: failure.message);
+    _state = _state.copyWith(lastError: failure.kind.name);
     await _persistState();
     _failureController.add(failure);
     _updateTask(
       task.id,
       phase: 'failed',
-      error: failure.message,
+      error: failure.kind.name,
     );
     final current = _currentTask(task.id);
-    await _localStore.addLog(
-      SyncLogEntry(
-        time: now,
-        action: current.action.wireName,
-        trigger: trigger,
-        direction: _directionForTask(current),
-        success: false,
-        fileName: current.fileName,
-        platform: currentSyncPlatform().wireName,
-        bytes: current.bytes,
-        durationMs: now.difference(started).inMilliseconds,
-        error: failure.message,
-      ),
+    final parsed = current.fileName == null
+        ? null
+        : SyncFileNames.parse(current.fileName!);
+    await _log(
+      state: 'failed',
+      action: current.action.wireName,
+      trigger: trigger,
+      direction: _directionForTask(current),
+      success: false,
+      fileName: current.fileName,
+      version: parsed?.version,
+      platform: (parsed?.platform ?? currentSyncPlatform()).wireName,
+      bytes: current.bytes,
+      durationMs: now.difference(started).inMilliseconds,
+      localVersion: _state.version,
+      mode: _config.mode,
+      errorKind: failure.kind,
     );
     notifyListeners();
   }
@@ -722,21 +1095,47 @@ class SyncService extends ChangeNotifier {
     _state = _state.copyWith(pendingChanges: true);
     if (!wasPending) {
       unawaited(_persistState());
+      unawaited(
+        _log(
+          state: 'pending',
+          action: 'sync',
+          trigger: 'change',
+          direction: 'upload',
+          mode: _config.mode,
+          category: category,
+        ),
+      );
     }
     _schedulePendingUpload();
     notifyListeners();
   }
 
-  void _markPending() {
+  void _markPending({
+    String trigger = 'import',
+    SyncCategory? category,
+  }) {
     _changeEpoch++;
     _state = _state.copyWith(pendingChanges: true);
     unawaited(_persistState());
+    unawaited(
+      _log(
+        state: 'pending',
+        action: 'sync',
+        trigger: trigger,
+        direction: 'upload',
+        mode: _config.mode,
+        category: category,
+      ),
+    );
   }
 
   void _schedulePendingUpload() {
     if (!_config.autoSyncEnabled) {
       return;
     }
+    final hadActiveTimer = _debounceTimer != null ||
+        _maxPendingTimer != null ||
+        _dataSaverTimer != null;
     switch (_config.mode) {
       case WebDavSyncMode.realtime:
         _debounceTimer?.cancel();
@@ -757,6 +1156,17 @@ class SyncService extends ChangeNotifier {
         });
       case WebDavSyncMode.manual:
         break;
+    }
+    if (!hadActiveTimer) {
+      unawaited(
+        _log(
+          state: 'scheduled',
+          action: 'sync',
+          trigger: 'change',
+          direction: 'upload',
+          mode: _config.mode,
+        ),
+      );
     }
   }
 
@@ -781,8 +1191,8 @@ class SyncService extends ChangeNotifier {
     _stateWrite = _stateWrite.then((_) async {
       try {
         await _localStore.saveState(snapshot);
-      } catch (error) {
-        _warn('save sync state failed: $error');
+      } catch (_) {
+        _warn('save sync state failed');
       }
     });
     return _stateWrite;

@@ -17,6 +17,15 @@ String syncCategoryLabel(AppLocalizations l10n, SyncCategory category) {
   };
 }
 
+String syncCategoryLabelByName(AppLocalizations l10n, String? name) {
+  for (final category in SyncCategory.values) {
+    if (category.wireName == name) {
+      return syncCategoryLabel(l10n, category);
+    }
+  }
+  return name ?? '';
+}
+
 String syncIndicatorLabel(AppLocalizations l10n, SyncIndicator indicator) {
   return switch (indicator) {
     SyncIndicator.unconfigured => l10n.webDavNotConfigured,
@@ -43,6 +52,55 @@ String syncFailureMessage(AppLocalizations l10n, SyncFailureKind kind) {
     SyncFailureKind.password => l10n.syncErrorPassword,
     SyncFailureKind.format => l10n.syncErrorFormat,
     SyncFailureKind.unknown => l10n.syncErrorUnknown,
+  };
+}
+
+String syncFailureKindLabel(AppLocalizations l10n, String? name) {
+  return syncFailureMessage(
+    l10n,
+    syncFailureKindFromName(name) ?? SyncFailureKind.unknown,
+  );
+}
+
+String syncModeLabel(AppLocalizations l10n, String? mode) {
+  return switch (mode) {
+    'realtime' => l10n.webDavModeRealtime,
+    'dataSaver' => l10n.webDavModeDataSaver,
+    'manual' => l10n.webDavModeManual,
+    _ => mode ?? '',
+  };
+}
+
+String syncLogStateLabel(AppLocalizations l10n, String state) {
+  return switch (state) {
+    'started' => l10n.syncLogStateStarted,
+    'scheduled' => l10n.syncLogStateScheduled,
+    'pending' => l10n.webDavPending,
+    'checking' => l10n.syncPhaseChecking,
+    'recovered' => l10n.syncLogStateRecovered,
+    'remoteListed' => l10n.syncLogStateRemoteListed,
+    'remoteEmpty' => l10n.syncLogStateRemoteEmpty,
+    'downloading' => l10n.syncPhaseDownloading,
+    'downloaded' => l10n.syncLogStateDownloaded,
+    'applying' => l10n.syncPhaseApplying,
+    'applied' => l10n.syncLogStateApplied,
+    'building' => l10n.syncPhaseBuilding,
+    'snapshotBuilt' => l10n.syncLogStateSnapshotBuilt,
+    'uploading' => l10n.syncPhaseUploading,
+    'uploaded' => l10n.syncLogStateUploaded,
+    'latestUploading' => l10n.syncLogStateLatestUploading,
+    'latestUploaded' => l10n.syncLogStateLatestUploaded,
+    'latestUploadFailed' => l10n.syncLogStateLatestUploadFailed,
+    'pruning' => l10n.syncPhasePruning,
+    'pruned' => l10n.syncLogStatePruned,
+    'pruneFailed' => l10n.syncLogStatePruneFailed,
+    'noop' => l10n.syncPhaseUpToDate,
+    'completed' => l10n.syncPhaseCompleted,
+    'failed' => l10n.syncPhaseFailed,
+    'tested' => l10n.syncLogStateTested,
+    'configured' => l10n.webDavConfigSaved,
+    'result' => l10n.syncLogStateResult,
+    _ => state,
   };
 }
 
@@ -92,6 +150,7 @@ String syncTaskTriggerLabel(AppLocalizations l10n, String trigger) {
     'force' => l10n.syncTaskTriggerForce,
     'restore' => l10n.syncTaskTriggerRestore,
     'recovery' => l10n.syncTaskTriggerRecovery,
+    'config' => l10n.syncTaskTriggerConfig,
     _ => trigger,
   };
 }
@@ -104,6 +163,7 @@ String syncLogActionLabel(AppLocalizations l10n, String action) {
     'force_upload' => l10n.syncTaskActionForceUpload,
     'restore' => l10n.syncTaskActionRestore,
     'prune' => l10n.syncLogActionPrune,
+    'config' => l10n.syncLogActionConfig,
     _ => action,
   };
 }
