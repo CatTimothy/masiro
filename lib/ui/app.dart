@@ -10,6 +10,7 @@ import 'package:go_router/go_router.dart';
 import 'package:logger/logger.dart';
 import 'package:masiro/bloc/global/app_locale_cubit.dart';
 import 'package:masiro/bloc/global/app_theme_cubit.dart';
+import 'package:masiro/bloc/global/sync_cubit.dart';
 import 'package:masiro/bloc/global/user/user_bloc.dart';
 import 'package:masiro/bloc/global/user/user_event.dart';
 import 'package:masiro/di/get_it.dart';
@@ -132,6 +133,9 @@ class _AppState extends State<App> with WindowListener, TrayListener {
   Widget build(BuildContext context) {
     return MultiBlocProvider(
       providers: [
+        BlocProvider<SyncCubit>(
+          create: (context) => SyncCubit(),
+        ),
         BlocProvider<AppThemeCubit>(
           create: (context) => AppThemeCubit(),
         ),
