@@ -1,0 +1,223 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:masiro/data/sync/sync_config.dart';
+import 'package:masiro/data/sync/sync_crypto.dart';
+import 'package:masiro/data/sync/sync_file.dart';
+import 'package:masiro/data/sync/sync_snapshot.dart';
+import 'package:masiro/data/sync/sync_types.dart';
+import 'package:masiro/data/sync/webdav_client.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
+  group('sync config', () {
+    setUp(() async {
+      SharedPreferences.setMockInitialValues(<String, Object>{});
+    });
+
+    test('默认配置启用基础分类并关闭敏感/大文件分类', () async {
+      final config = await const SyncConfigStore().load();
+      expect(config.mode, WebDavSyncMode.realtime);
+      expect(config.retentionMode, WebDavRetentionMode.allPlatforms);
+      expect(config.retentionAll, SyncConfig.defaultRetention);
+      expect(config.isCategoryEnabled(SyncCategory.appSettings), isTrue);
+      expect(config.isCategoryEnabled(SyncCategory.progress), isTrue);
+      expect(config.isCategoryEnabled(SyncCategory.accounts), isFalse);
+      expect(config.isCategoryEnabled(SyncCategory.fonts), isFalse);
+      expect(config.isCategoryEnabled(SyncCategory.paper), isFalse);
+    });
+
+    test('保存后重新读取配置与范围', () async {
+      final store = const SyncConfigStore();
+      final next = const SyncConfig().copyWith(
+        url: 'https://example.com/dav/',
+        username: 'user',
+        password: 'pass',
+        syncPassword: 'sync-secret',
+        mode: WebDavSyncMode.dataSaver,
+        retentionMode: WebDavRetentionMode.perPlatform,
+        retentionAll: 12,
+        retentionPerPlatform: const <SyncPlatform, int>{
+          SyncPlatform.android: 4,
+          SyncPlatform.windows: 6,
+        },
+        enabledCategories: const <SyncCategory>{
+          SyncCategory.appSettings,
+          SyncCategory.accounts,
+        },
+      );
+      await store.save(next);
+      final loaded = await store.load();
+      expect(loaded.url, 'https://example.com/dav/');
+      expect(loaded.syncPassword, 'sync-secret');
+      expect(loaded.mode, WebDavSyncMode.dataSaver);
+      expect(loaded.retentionMode, WebDavRetentionMode.perPlatform);
+      expect(loaded.retentionFor(SyncPlatform.android), 4);
+      expect(loaded.retentionFor(SyncPlatform.windows), 6);
+      expect(loaded.retentionFor(SyncPlatform.linux), 12);
+      expect(loaded.enabledCategories, contains(SyncCategory.accounts));
+      expect(loaded.enabledCategories, isNot(contains(SyncCategory.fonts)));
+    });
+  });
+
+  group('sync category mapping', () {
+    test('WebDAV 配置和设备状态不参与同步', () {
+      expect(syncCategoryForPreferenceKey('webdav_url'), isNull);
+      expect(syncCategoryForPreferenceKey('webdav_sync_password'), isNull);
+      expect(syncCategoryForPreferenceKey('last_update_check'), isNull);
+      expect(syncCategoryForPreferenceKey('version'), isNull);
+    });
+
+    test('阅读历史、搜索历史和进度分类', () {
+      expect(
+        syncCategoryForPreferenceKey('reading_history'),
+        SyncCategory.readingHistory,
+      );
+      expect(
+        syncCategoryForPreferenceKey('search_history'),
+        SyncCategory.searchHistory,
+      );
+      expect(
+        syncCategoryForPreferenceKey('last_read_chapter_1_2'),
+        SyncCategory.progress,
+      );
+      expect(
+        syncCategoryForPreferenceKey('reader_liked_12'),
+        SyncCategory.progress,
+      );
+    });
+
+    test('字体与纸张分类', () {
+      expect(
+        syncCategoryForPreferenceKey('reader_font_file'),
+        SyncCategory.fonts,
+      );
+      expect(
+        syncCategoryForPreferenceKey('reader_paper_mode'),
+        SyncCategory.paper,
+      );
+      expect(
+        syncCategoryForPreferenceKey('reader_page_turn'),
+        SyncCategory.readerSettings,
+      );
+    });
+  });
+
+  group('sync file names and retention', () {
+    test('文件名带日期、版本和平台', () {
+      final name = SyncFileNames.build(
+        version: 7,
+        platform: SyncPlatform.android,
+        now: DateTime.utc(2026, 12, 18),
+      );
+      expect(name.endsWith('-7.android.masiro'), isTrue);
+      final parsed = SyncFileNames.parse(name);
+      expect(parsed, isNotNull);
+      expect(parsed!.version, 7);
+      expect(parsed.platform, SyncPlatform.android);
+    });
+
+    test('版本号递增基于远端最大值', () {
+      expect(
+        SyncFileNames.nextVersion(localVersion: 3, remoteMaxVersion: 9),
+        10,
+      );
+      expect(
+        SyncFileNames.nextVersion(localVersion: 12, remoteMaxVersion: 9),
+        13,
+      );
+    });
+
+    test('按平台保留，latest 不参与解析', () {
+      final files = <RemoteSyncFile>[
+        for (var i = 1; i <= 4; i++)
+          RemoteSyncFile(
+            fileName: '1-$i.android.masiro',
+            version: i,
+            platform: SyncPlatform.android,
+            day: 1,
+          ),
+        for (var i = 1; i <= 2; i++)
+          RemoteSyncFile(
+            fileName: '1-$i.win.masiro',
+            version: i + 10,
+            platform: SyncPlatform.windows,
+            day: 1,
+          ),
+      ];
+      final deleted = SyncFileNames.filesToDelete(
+        files,
+        mode: WebDavRetentionMode.allPlatforms,
+        allPlatformsCount: 2,
+        perPlatformCount: (_) => 2,
+      );
+      expect(deleted.length, 2);
+      expect(
+        deleted.every((file) => file.platform == SyncPlatform.android),
+        isTrue,
+      );
+      expect(SyncFileNames.parse('latest.masiro'), isNull);
+    });
+  });
+
+  group('encryption and snapshot codec', () {
+    test('快照加密后能用同一同步密码还原', () {
+      final snapshot = <String, dynamic>{
+        'app': 'masiro',
+        'format': SyncSnapshotCodec.formatName,
+        'schema': SyncSnapshotCodec.schemaVersion,
+        'version': 3,
+      };
+      final encrypted = SyncSnapshotCodec.encode(snapshot, 'secret');
+      expect(SyncCrypto.looksEncrypted(encrypted), isTrue);
+      final decoded = SyncSnapshotCodec.decode(encrypted, 'secret');
+      expect(decoded['version'], 3);
+    });
+
+    test('错误同步密码不能解密', () {
+      final encrypted = SyncSnapshotCodec.encode(
+        <String, dynamic>{
+          'app': 'masiro',
+          'format': SyncSnapshotCodec.formatName,
+          'schema': SyncSnapshotCodec.schemaVersion,
+        },
+        'secret',
+      );
+      expect(
+        () => SyncSnapshotCodec.decode(encrypted, 'wrong'),
+        throwsA(isA<SyncSnapshotFormatException>()),
+      );
+    });
+  });
+
+  group('WebDAV XML parsing', () {
+    test('解析文件列表并跳过目录', () {
+      const xml = '''
+<?xml version="1.0" encoding="utf-8"?>
+<d:multistatus xmlns:d="DAV:">
+  <d:response>
+    <d:href>/dav/</d:href>
+    <d:propstat>
+      <d:prop><d:resourcetype><d:collection/></d:resourcetype></d:prop>
+      <d:status>HTTP/1.1 200 OK</d:status>
+    </d:propstat>
+  </d:response>
+  <d:response>
+    <d:href>/dav/1-2.android.masiro</d:href>
+    <d:propstat>
+      <d:prop>
+        <d:resourcetype/>
+        <d:getcontentlength>1234</d:getcontentlength>
+      </d:prop>
+      <d:status>HTTP/1.1 200 OK</d:status>
+    </d:propstat>
+  </d:response>
+</d:multistatus>
+''';
+      final files = WebDavClient.parseMultistatus(xml);
+      expect(files.length, 1);
+      expect(files.first.name, '1-2.android.masiro');
+      expect(files.first.size, 1234);
+    });
+  });
+}

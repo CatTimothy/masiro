@@ -1,0 +1,170 @@
+import 'dart:io';
+
+import 'package:masiro/misc/platform.dart';
+
+/// 同步模式。与 VeneraX 的 WebdavSyncMode 对齐。
+enum WebDavSyncMode {
+  /// 修改后 15 秒防抖上传，最长 30 秒结算。
+  realtime,
+
+  /// 修改先记账，最多 30 分钟合并上传一次。
+  dataSaver,
+
+  /// 只有用户点击同步才执行。
+  manual,
+}
+
+/// 备份保留策略。
+enum WebDavRetentionMode {
+  /// 所有平台都使用同一个数量；每个平台各自保留该数量。
+  allPlatforms,
+
+  /// 每个平台分别设置数量。
+  perPlatform,
+}
+
+/// 同步数据的分类。默认关闭的只有 accounts / fonts / paper。
+enum SyncCategory {
+  appSettings,
+  readerSettings,
+  progress,
+  readingHistory,
+  searchHistory,
+  accounts,
+  fonts,
+  paper,
+}
+
+extension SyncCategoryInfo on SyncCategory {
+  String get wireName => name;
+
+  bool get defaultEnabled => switch (this) {
+        SyncCategory.accounts ||
+        SyncCategory.fonts ||
+        SyncCategory.paper =>
+          false,
+        _ => true,
+      };
+}
+
+/// 按文件内容、文件名识别平台。平台名沿用 VeneraX 的短标签。
+enum SyncPlatform {
+  android,
+  ios,
+  windows,
+  macos,
+  linux,
+  ohos,
+  unknown,
+}
+
+extension SyncPlatformInfo on SyncPlatform {
+  String get wireName => switch (this) {
+        SyncPlatform.android => 'android',
+        SyncPlatform.ios => 'ios',
+        SyncPlatform.windows => 'win',
+        SyncPlatform.macos => 'macos',
+        SyncPlatform.linux => 'linux',
+        SyncPlatform.ohos => 'ohos',
+        SyncPlatform.unknown => 'unknown',
+      };
+
+  String get label => switch (this) {
+        SyncPlatform.android => 'Android',
+        SyncPlatform.ios => 'iOS',
+        SyncPlatform.windows => 'Windows',
+        SyncPlatform.macos => 'macOS',
+        SyncPlatform.linux => 'Linux',
+        SyncPlatform.ohos => 'HarmonyOS',
+        SyncPlatform.unknown => '未知平台',
+      };
+
+  static SyncPlatform fromWireName(String? value) {
+    for (final platform in SyncPlatform.values) {
+      if (platform.wireName == value) {
+        return platform;
+      }
+    }
+    return SyncPlatform.unknown;
+  }
+}
+
+/// 当前设备平台。应用只在 Android / iOS / 桌面 / 鸿蒙运行。
+SyncPlatform currentSyncPlatform() {
+  if (isOhos) {
+    return SyncPlatform.ohos;
+  }
+  if (Platform.isAndroid) {
+    return SyncPlatform.android;
+  }
+  if (Platform.isIOS) {
+    return SyncPlatform.ios;
+  }
+  if (Platform.isWindows) {
+    return SyncPlatform.windows;
+  }
+  if (Platform.isMacOS) {
+    return SyncPlatform.macos;
+  }
+  if (Platform.isLinux) {
+    return SyncPlatform.linux;
+  }
+  return SyncPlatform.unknown;
+}
+
+/// 设置里由本机自行维护、不应通过 WebDAV 同步的键。
+const Set<String> deviceLocalPreferenceKeys = <String>{
+  'version',
+  'last_update_check',
+  'last_auto_sign_in',
+  'home_tab_index',
+  'reader_font_scale_v1_migrated',
+};
+
+/// WebDAV 配置和同步密码头都不进入同步快照。
+const String webDavPreferencePrefix = 'webdav_';
+
+bool isDeviceLocalPreferenceKey(String key) {
+  return key.startsWith(webDavPreferencePrefix) ||
+      deviceLocalPreferenceKeys.contains(key);
+}
+
+/// 把一个 SharedPreferences key 划分到同步分类。
+///
+/// 返回 null 表示设备本地数据，不能进 WebDAV 快照。
+SyncCategory? syncCategoryForPreferenceKey(String key) {
+  if (isDeviceLocalPreferenceKey(key)) {
+    return null;
+  }
+  if (key == 'reading_history') {
+    return SyncCategory.readingHistory;
+  }
+  if (key == 'search_history') {
+    return SyncCategory.searchHistory;
+  }
+  if (key.startsWith('last_read_chapter_') ||
+      key.startsWith('reader_liked_')) {
+    return SyncCategory.progress;
+  }
+  if (key == 'reader_font_file' ||
+      key == 'reader_font_family' ||
+      key == 'ui_font_file' ||
+      key == 'ui_font_family') {
+    return SyncCategory.fonts;
+  }
+  if (key.startsWith('reader_paper_') || key.startsWith('reader_text_')) {
+    return SyncCategory.paper;
+  }
+  if (key.startsWith('reader_') ||
+      key == 'auto_next_chapter' ||
+      key.startsWith('volume_keys')) {
+    return SyncCategory.readerSettings;
+  }
+  // 未列出的普通偏好归入应用设置；以后新增设置时默认参与同步。
+  return SyncCategory.appSettings;
+}
+
+/// 运行环境会改写、但由同步服务自己维护的偏好前缀。
+const List<String> webDavLocalStatePreferencePrefixes = <String>[
+  'webdav_',
+];
