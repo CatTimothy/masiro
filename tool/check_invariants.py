@@ -71,7 +71,8 @@ for p in [
     "lib/ui/screens/settings/auto_sign_in_card.dart",
     "lib/ui/screens/settings/back_exit_card.dart",
     "lib/ui/screens/settings/update_card.dart",
-    "android/app/src/main/res/xml/shortcuts.xml",
+    "android/app/src/shortcutsRelease/res/xml/shortcuts.xml",
+    "android/app/src/shortcutsDebug/res/xml/shortcuts.xml",
     "android/app/src/main/res/values/strings_shortcuts.xml",
     "android/app/src/main/res/drawable/ic_shortcut_history.xml",
     "android/app/src/main/res/drawable/ic_shortcut_favorites.xml",
@@ -82,36 +83,49 @@ for p in [
     check_file_exists(p, p)
 
 print("== 2. 快捷方式配置 ==")
-try:
-    tree = ElementTree.parse(os.path.join(ROOT, "android/app/src/main/res/xml/shortcuts.xml"))
-    shortcuts = tree.getroot().findall("shortcut")
-    ids = [s.get("{http://schemas.android.com/apk/res/android}shortcutId") for s in shortcuts]
-    if ids == ["history", "favorites", "signin"]:
-        ok("快捷方式顺序为 历史/收藏/签到")
-    else:
-        bad("快捷方式顺序", f"实际为 {ids}")
+shortcut_files = [
+    ("android/app/src/shortcutsRelease/res/xml/shortcuts.xml", "com.qingnovel.masiro"),
+    ("android/app/src/shortcutsDebug/res/xml/shortcuts.xml", "com.qingnovel.masiro.debug"),
+]
+for path, expected_pkg in shortcut_files:
+    try:
+        tree = ElementTree.parse(os.path.join(ROOT, path))
+        shortcuts = tree.getroot().findall("shortcut")
+        ids = [s.get("{http://schemas.android.com/apk/res/android}shortcutId") for s in shortcuts]
+        if ids == ["history", "favorites", "signin"]:
+            ok(f"{path} 快捷方式顺序为 历史/收藏/签到")
+        else:
+            bad(f"{path} 快捷方式顺序", f"实际为 {ids}")
 
-    icons = [
-        s.get("{http://schemas.android.com/apk/res/android}icon") or ""
-        for s in shortcuts
-    ]
-    if all(i.startswith("@drawable/") for i in icons):
-        ok("三个快捷方式都有自定义图标")
-    else:
-        bad("快捷方式图标", f"实际为 {icons}")
+        icons = [
+            s.get("{http://schemas.android.com/apk/res/android}icon") or ""
+            for s in shortcuts
+        ]
+        if all(i.startswith("@drawable/") for i in icons):
+            ok(f"{path} 三个快捷方式都有自定义图标")
+        else:
+            bad(f"{path} 快捷方式图标", f"实际为 {icons}")
 
-    datas = [
-        i.get("{http://schemas.android.com/apk/res/android}data")
-        for s in shortcuts
-        for i in s.findall("intent")
-    ]
-    expected = ["masiro://history", "masiro://favorites", "masiro://signin"]
-    if datas == expected:
-        ok("快捷方式深链地址正确")
-    else:
-        bad("快捷方式深链", f"实际为 {datas}")
-except Exception as e:  # noqa: BLE001
-    bad("解析 shortcuts.xml", str(e))
+        intents = [i for s in shortcuts for i in s.findall("intent")]
+        datas = [i.get("{http://schemas.android.com/apk/res/android}data") for i in intents]
+        expected = ["masiro://history", "masiro://favorites", "masiro://signin"]
+        if datas == expected:
+            ok(f"{path} 快捷方式深链地址正确")
+        else:
+            bad(f"{path} 快捷方式深链", f"实际为 {datas}")
+
+        packages = [i.get("{http://schemas.android.com/apk/res/android}targetPackage") for i in intents]
+        classes = [i.get("{http://schemas.android.com/apk/res/android}targetClass") for i in intents]
+        if packages and all(p == expected_pkg for p in packages):
+            ok(f"{path} targetPackage={expected_pkg}")
+        else:
+            bad(f"{path} targetPackage", f"实际为 {packages}")
+        if classes and all(c == "com.qingnovel.masiro.MainActivity" for c in classes):
+            ok(f"{path} targetClass 指向真实 MainActivity")
+        else:
+            bad(f"{path} targetClass", f"实际为 {classes}")
+    except Exception as e:  # noqa: BLE001
+        bad(f"解析 {path}", str(e))
 
 check_contains(
     "android/app/src/main/AndroidManifest.xml",
