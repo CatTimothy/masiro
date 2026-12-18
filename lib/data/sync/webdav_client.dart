@@ -64,12 +64,12 @@ class WebDavClient {
     Duration timeout = const Duration(seconds: 120),
   })  : _root = _parseRoot(url),
         _dio = dio ?? Dio() {
-    _dio.options
-      ..validateStatus = (status) => true
-      ..followRedirects = false
-      ..connectTimeout = const Duration(seconds: 30)
-      ..sendTimeout = timeout
-      ..receiveTimeout = timeout;
+    final options = _dio.options;
+    options.validateStatus = (status) => true;
+    options.followRedirects = false;
+    options.connectTimeout = const Duration(seconds: 30);
+    options.sendTimeout = timeout;
+    options.receiveTimeout = timeout;
     if (username.isNotEmpty || password.isNotEmpty) {
       final token = base64Encode(utf8.encode('$username:$password'));
       _dio.options.headers['Authorization'] = 'Basic $token';
@@ -105,7 +105,7 @@ class WebDavClient {
     _ensureStatus(response, const <int>{200, 207});
     final body = response.data;
     if (body is! String) {
-      throw WebDavException(
+      throw const WebDavException(
         operation: 'list',
         kind: WebDavFailureKind.protocol,
         message: 'PROPFIND response is not XML text',
@@ -114,7 +114,7 @@ class WebDavClient {
     try {
       return parseMultistatus(body);
     } on FormatException catch (error) {
-      throw WebDavException(
+      throw const WebDavException(
         operation: 'list',
         kind: WebDavFailureKind.protocol,
         message: 'PROPFIND returned invalid XML',
@@ -140,7 +140,7 @@ class WebDavClient {
     if (data is String) {
       return Uint8List.fromList(utf8.encode(data));
     }
-    throw WebDavException(
+    throw const WebDavException(
       operation: 'download',
       kind: WebDavFailureKind.protocol,
       message: 'GET response has no bytes',
@@ -225,7 +225,7 @@ class WebDavClient {
       throw WebDavException(
         operation: method.toLowerCase(),
         kind: kind,
-        message: '${error.message ?? error.type.name}',
+        message: error.message ?? error.type.name,
         cause: error,
       );
     }

@@ -57,7 +57,9 @@ class SyncSnapshotCodec {
       if (map['format'] != formatName) {
         throw const SyncSnapshotFormatException('不是 Masiro 同步快照');
       }
-      final schema = _asInt(map['schema']);
+      final schemaValue = map['schema'];
+      final schema =
+          schemaValue is int ? schemaValue : int.tryParse('$schemaValue');
       if (schema == null || schema < 1 || schema > schemaVersion) {
         throw const SyncSnapshotFormatException('不支持的快照版本');
       }
