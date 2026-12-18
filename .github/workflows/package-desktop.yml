@@ -1,9 +1,15 @@
 name: Package · Desktop installers
 
-# 手动构建 Linux .deb 和 macOS .dmg 安装包用于验证，不创建 Release、
-# 不推 tag。Windows 安装器由 Debug · Windows 工作流验证。
+# 手动构建 Windows / macOS / Linux 安装包，不创建 Release、不推 tag。
+# 主要用于验证安装程序，也可为已有 Release 补打桌面安装包。
 on:
   workflow_dispatch:
+    inputs:
+      version:
+        description: '文件名使用的发布版本（例如 2.0.1）'
+        required: true
+        default: '2.0.1'
+        type: string
 
 env:
   FLUTTER_VERSION: '3.29.0'
@@ -34,7 +40,7 @@ jobs:
           version="$(sed -n 's/^version: *\([^+]*\).*/\1/p' pubspec.yaml | head -1)"
           mkdir -p out
           bash linux/packaging/build_deb.sh \
-            "$version" "out/masiro-${GITHUB_REF_NAME}-linux-amd64.deb"
+            "$version" "out/masiro-v${{ inputs.version }}-linux-amd64.deb"
       - uses: actions/upload-artifact@v4
         with:
           name: masiro-linux-deb
@@ -58,9 +64,36 @@ jobs:
           set -euo pipefail
           mkdir -p out
           bash macos/packaging/build_dmg.sh \
-            "out/masiro-${GITHUB_REF_NAME}-macos-unsigned.dmg"
+            "out/masiro-v${{ inputs.version }}-macos-unsigned.dmg"
       - uses: actions/upload-artifact@v4
         with:
           name: masiro-macos-dmg
           path: out/*.dmg
+          retention-days: 14
+
+  windows:
+    runs-on: windows-2022
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+      - run: flutter create --platforms=windows --project-name masiro .
+      - run: flutter pub get
+      - run: flutter gen-l10n
+      - run: flutter build windows --release
+      - name: Install Inno Setup
+        run: choco install innosetup -y --no-progress
+      - name: Build installer
+        shell: pwsh
+        run: |
+          $version = (Select-String -Path pubspec.yaml -Pattern '^version:\s*([^+\s]+)').Matches[0].Groups[1].Value
+          $name = "masiro-v${{ inputs.version }}-windows-x64-setup"
+          pwsh -NoProfile -File windows/installer/build.ps1 -AppVersion $version -OutputName $name
+      - uses: actions/upload-artifact@v4
+        with:
+          name: masiro-windows-setup
+          path: out/*.exe
           retention-days: 14
