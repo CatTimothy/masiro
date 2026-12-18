@@ -340,10 +340,20 @@ check_contains(
     "windows/installer/build.ps1",
     "发布工作流构建 Windows 安装器",
 )
-check_not_contains(
+check_contains(
     ".github/workflows/release.yaml",
     "Compress-Archive",
-    "发布工作流桌面端不再打 zip 压缩包",
+    "发布工作流保留 Windows zip 压缩包",
+)
+check_contains(
+    ".github/workflows/release.yaml",
+    "linux-x64.zip",
+    "发布工作流保留 Linux zip 压缩包",
+)
+check_contains(
+    ".github/workflows/release.yaml",
+    "macos-unsigned.zip",
+    "发布工作流保留 macOS zip 压缩包",
 )
 
 print("== 3.2 鸿蒙适配 ==")
