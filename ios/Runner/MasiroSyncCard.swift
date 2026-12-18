@@ -58,7 +58,7 @@ final class MasiroSyncCardBridge: NSObject, UNUserNotificationCenterDelegate {
                     if #available(iOS 16.2, *) {
                         await activity.end(nil, dismissalPolicy: .immediate)
                     } else {
-                        await activity.end(nil)
+                        await activity.end(using: nil, dismissalPolicy: .immediate)
                     }
                 }
                 self.endBackgroundTask()

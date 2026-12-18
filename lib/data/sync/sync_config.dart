@@ -13,7 +13,7 @@ class SyncConfig {
     this.retentionMode = WebDavRetentionMode.allPlatforms,
     this.retentionAll = defaultRetention,
     this.retentionPerPlatform = const <SyncPlatform, int>{},
-    this.enabledCategories = const <SyncCategory>{},
+    this.enabledCategories = defaultCategories,
   });
 
   static const int defaultRetention = 10;
