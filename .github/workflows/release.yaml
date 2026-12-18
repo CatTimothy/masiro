@@ -124,10 +124,18 @@ jobs:
           mkdir -p out
           bash linux/packaging/build_deb.sh \
             "$version" "out/masiro-${GITHUB_REF_NAME}-linux-amd64.deb"
+      - name: Package Linux zip
+        run: |
+          set -euo pipefail
+          cd build/linux/x64/release
+          zip -r "masiro-${GITHUB_REF_NAME}-linux-x64.zip" bundle
+          mv "masiro-${GITHUB_REF_NAME}-linux-x64.zip" "${GITHUB_WORKSPACE}/out/"
       - uses: actions/upload-artifact@v4
         with:
           name: masiro-linux
-          path: out/*.deb
+          path: |
+            out/*.deb
+            out/*.zip
           retention-days: 14
 
   windows:
@@ -155,10 +163,17 @@ jobs:
           $version = (Select-String -Path pubspec.yaml -Pattern '^version:\s*([^+\s]+)').Matches[0].Groups[1].Value
           $name = "masiro-$env:GITHUB_REF_NAME-windows-x64-setup"
           pwsh -NoProfile -File windows/installer/build.ps1 -AppVersion $version -OutputName $name
+      - name: Package Windows zip
+        shell: pwsh
+        run: |
+          Compress-Archive -Path build/windows/x64/runner/Release/* `
+            -DestinationPath "out/masiro-$env:GITHUB_REF_NAME-windows-x64.zip"
       - uses: actions/upload-artifact@v4
         with:
           name: masiro-windows
-          path: out/*.exe
+          path: |
+            out/*.exe
+            out/*.zip
           retention-days: 14
 
   macos:
@@ -182,10 +197,18 @@ jobs:
           mkdir -p out
           bash macos/packaging/build_dmg.sh \
             "out/masiro-${GITHUB_REF_NAME}-macos-unsigned.dmg"
+      - name: Package macOS zip
+        run: |
+          set -euo pipefail
+          cd build/macos/Build/Products/Release
+          zip -r "masiro-${GITHUB_REF_NAME}-macos-unsigned.zip" *.app
+          mv "masiro-${GITHUB_REF_NAME}-macos-unsigned.zip" "${GITHUB_WORKSPACE}/out/"
       - uses: actions/upload-artifact@v4
         with:
           name: masiro-macos-unsigned
-          path: out/*.dmg
+          path: |
+            out/*.dmg
+            out/*.zip
           retention-days: 14
 
   ios:

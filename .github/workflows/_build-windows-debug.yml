@@ -36,8 +36,12 @@ jobs:
           $version = (Select-String -Path pubspec.yaml -Pattern '^version:\s*([^+\s]+)').Matches[0].Groups[1].Value
           $name = "masiro-debug-windows-x64-setup"
           pwsh -NoProfile -File windows/installer/build.ps1 -AppVersion $version -OutputName $name
+          Compress-Archive -Path build/windows/x64/runner/Release/* `
+            -DestinationPath "$env:RUNNER_TEMP/masiro-debug-windows.zip"
       - uses: actions/upload-artifact@v4
         with:
           name: ${{ inputs.artifact_name }}
-          path: out/*.exe
+          path: |
+            out/*.exe
+            ${{ runner.temp }}/masiro-debug-windows.zip
           retention-days: 14
