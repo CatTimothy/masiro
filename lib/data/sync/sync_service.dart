@@ -594,6 +594,7 @@ class SyncService extends ChangeNotifier {
   ) async {
     final now = DateTime.now();
     final failure = _mapFailure(error);
+    _lastRemoteCheckAt = null;
     _state = _state.copyWith(lastError: failure.message);
     await _persistState();
     _failureController.add(failure);
