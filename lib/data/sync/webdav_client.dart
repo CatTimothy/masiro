@@ -114,7 +114,7 @@ class WebDavClient {
     try {
       return parseMultistatus(body);
     } on FormatException catch (error) {
-      throw const WebDavException(
+      throw WebDavException(
         operation: 'list',
         kind: WebDavFailureKind.protocol,
         message: 'PROPFIND returned invalid XML',
