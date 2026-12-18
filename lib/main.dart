@@ -1,0 +1,233 @@
+import 'dart:async';
+import 'dart:io';
+import 'dart:ui' show PlatformDispatcher;
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:logger/logger.dart';
+import 'package:masiro/data/database/migration/migration.dart';
+import 'package:masiro/data/repository/preferences_repository.dart';
+import 'package:masiro/di/get_it.dart';
+import 'package:masiro/misc/back_exit_handler.dart';
+import 'package:masiro/misc/constant.dart';
+import 'package:masiro/misc/cookie.dart';
+import 'package:masiro/misc/deep_link_handler.dart';
+import 'package:masiro/misc/offline_download.dart';
+import 'package:masiro/misc/platform.dart';
+import 'package:masiro/misc/reader_font.dart';
+import 'package:masiro/misc/router.dart';
+import 'package:masiro/misc/zh_conversion.dart';
+import 'package:masiro/ui/app.dart';
+import 'package:window_manager/window_manager.dart';
+
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+
+  if (isDesktop) {
+    await windowManager.ensureInitialized();
+    const windowOptions = WindowOptions(title: appName, center: true);
+    await windowManager.waitUntilReadyToShow(windowOptions, () async {
+      await windowManager.show();
+      await windowManager.focus();
+    });
+  }
+
+  await SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
+  // 鸿蒙/Android 15 强制 edge-to-edge：手动把系统栏设为全透明，
+  // 否则手势条区域会盖一层灰色遮罩。
+  SystemChrome.setSystemUIOverlayStyle(
+    const SystemUiOverlayStyle(
+      statusBarColor: Colors.transparent,
+      systemNavigationBarColor: Colors.transparent,
+      systemNavigationBarDividerColor: Colors.transparent,
+      systemStatusBarContrastEnforced: false,
+      systemNavigationBarContrastEnforced: false,
+    ),
+  );
+
+  // 只在鸿蒙上先渲染启动占位页（鸿蒙引擎首帧前是白屏）。
+  // Android 上第二次 runApp 会重建 root widget，Android 10 等老系统里
+  // 会把 WebView 平台视图的重绘通道打乱，表现为登录页卡住不动。
+  if (isOhos) {
+    runApp(const BootstrapLoadingApp());
+  }
+
+  final startupWatch = Stopwatch()..start();
+  try {
+    await setupGetIt();
+  } catch (error, stackTrace) {
+    // 启动失败时不要留白屏：直接显示错误，方便在真机上定位（尤其是鸿蒙）。
+    runApp(BootstrapErrorApp(error: '$error', stackTrace: '$stackTrace'));
+    return;
+  }
+  final getItMs = startupWatch.elapsedMilliseconds;
+
+  _setupErrorHandling(getIt<Logger>());
+
+  try {
+    await performMigrationIfNeeded();
+  } catch (error, stackTrace) {
+    getIt<Logger>().e('迁移失败', error: error, stackTrace: stackTrace);
+  }
+  final migrationMs = startupWatch.elapsedMilliseconds - getItMs;
+
+  await PreferencesRepository.init();
+  // 非手机旧字号归一化：只做一次，手机不改写。
+  try {
+    await migrateReaderFontSizeIfNeeded();
+  } catch (error, stackTrace) {
+    getIt<Logger>().e('阅读字号归一化失败', error: error, stackTrace: stackTrace);
+  }
+  // 字体：加载导入的阅读字体 / 界面字体，并恢复选择
+  final prefs0 = PreferencesRepository();
+  readerFontFamilyNotifier.value = prefs0.readerFontFamily;
+  uiFontFamilyNotifier.value = prefs0.uiFontFamily;
+  await loadCustomReaderFont(prefs0);
+  await loadCustomUiFont(prefs0);
+  // 简繁转换设置（默认不转换）
+  ZhConversion.apply(PreferencesRepository().zhVariant);
+  // 离线下载任务（不自动继续，上次没下完的会以暂停状态出现在下载页）
+  await OfflineDownloadManager.instance.ensureLoaded();
+  // 未登录（没有 cookie）时直接进登录页，避免首页/收藏以游客身份请求报错。
+  final cookies = await getCookies();
+  final initialLocation = cookies.isEmpty
+      ? RoutePath.login
+      : PreferencesRepository().initialRoute;
+
+  getIt<Logger>().i(
+    '$appName started. getIt=${getItMs}ms migration=${migrationMs}ms '
+    'total=${startupWatch.elapsedMilliseconds}ms '
+    'os=${Platform.operatingSystem} ohos=$isOhos mobile=$isMobilePhone',
+  );
+
+  // 首帧后再设置一次：部分平台（Android/鸿蒙）在首帧后会重置系统栏样式，
+  // 导致底部手势条区域又变回纯色块。
+  WidgetsBinding.instance.addPostFrameCallback((_) {
+    SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
+    SystemChrome.setSystemUIOverlayStyle(
+      const SystemUiOverlayStyle(
+        statusBarColor: Colors.transparent,
+        systemNavigationBarColor: Colors.transparent,
+        systemNavigationBarDividerColor: Colors.transparent,
+        systemStatusBarContrastEnforced: false,
+        systemNavigationBarContrastEnforced: false,
+      ),
+    );
+  });
+
+  final router = buildRouter(initialLocation: initialLocation);
+  appRouter = router;
+  deepLinkRouter = router;
+  runApp(App(router: router));
+
+}
+
+/// Routes uncaught errors to the logger so that they end up in the log file.
+void _setupErrorHandling(Logger logger) {
+  FlutterError.onError = (FlutterErrorDetails details) {
+    FlutterError.presentError(details);
+    logger.e(
+      'Unhandled FlutterError',
+      error: details.exception,
+      stackTrace: details.stack,
+    );
+  };
+
+  PlatformDispatcher.instance.onError = (Object error, StackTrace stack) {
+    logger.e('Uncaught error', error: error, stackTrace: stack);
+    return true;
+  };
+}
+
+
+/// 启动失败时显示的兜底页面（避免真机白屏）。
+class BootstrapErrorApp extends StatelessWidget {
+  const BootstrapErrorApp({
+    super.key,
+    required this.error,
+    required this.stackTrace,
+  });
+
+  final String error;
+  final String stackTrace;
+
+  @override
+  Widget build(BuildContext context) {
+    return MaterialApp(
+      debugShowCheckedModeBanner: false,
+      home: Scaffold(
+        body: SafeArea(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text(
+                  '启动失败 / Startup failed',
+                  style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                ),
+                const SizedBox(height: 12),
+                SelectableText(error),
+                const SizedBox(height: 12),
+                SelectableText(
+                  stackTrace,
+                  style: const TextStyle(fontSize: 11),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+
+/// 启动过程中的占位页，避免真机出现纯白屏。
+class BootstrapLoadingApp extends StatelessWidget {
+  const BootstrapLoadingApp({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return MaterialApp(
+      debugShowCheckedModeBanner: false,
+      home: Builder(
+        builder: (context) {
+          // 启动占位页也要跟随系统深浅色：
+          // 之前写死浅色底，夜间模式下会在开屏之后闪一下白/浅紫。
+          final isDark =
+              MediaQuery.platformBrightnessOf(context) == Brightness.dark;
+          return Scaffold(
+            backgroundColor:
+                isDark ? const Color(0xFF121212) : const Color(0xFFF8F6FC),
+            body: Center(
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(24),
+                    child: Image.asset(
+                      'assets/icon/icon.png',
+                      width: 104,
+                      height: 104,
+                      fit: BoxFit.cover,
+                    ),
+                  ),
+                  const SizedBox(height: 22),
+                  SizedBox(
+                    width: 26,
+                    height: 26,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2.6,
+                      color: isDark ? Colors.white54 : const Color(0xFF547DD1),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          );
+        },
+      ),
+    );
+  }
+}
+

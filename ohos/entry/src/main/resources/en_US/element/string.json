@@ -1,0 +1,24 @@
+{
+  "string": [
+    {
+      "name": "EntryAbility_label",
+      "value": "masiro"
+    },
+    {
+      "name": "module_desc",
+      "value": "masiro client"
+    },
+    {
+      "name": "shortcut_history",
+      "value": "History"
+    },
+    {
+      "name": "shortcut_favorites",
+      "value": "Favorites"
+    },
+    {
+      "name": "shortcut_signin",
+      "value": "Check in"
+    }
+  ]
+}

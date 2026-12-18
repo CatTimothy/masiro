@@ -1,0 +1,28 @@
+name: Debug · 全部平台
+
+# 打全部平台的调试包（带日志页调试菜单），不发布 Release。
+on:
+  workflow_dispatch:
+
+jobs:
+  android:
+    uses: ./.github/workflows/_build-android-debug.yml
+  windows:
+    uses: ./.github/workflows/_build-windows-debug.yml
+  harmonyos:
+    uses: ./.github/workflows/_build-harmonyos-debug.yml
+  linux:
+    uses: ./.github/workflows/_build-desktop-debug.yml
+    with:
+      target: linux
+      artifact_name: masiro-debug-linux
+  macos:
+    uses: ./.github/workflows/_build-desktop-debug.yml
+    with:
+      target: macos
+      artifact_name: masiro-debug-macos
+  ios:
+    uses: ./.github/workflows/_build-desktop-debug.yml
+    with:
+      target: ios
+      artifact_name: masiro-debug-ios

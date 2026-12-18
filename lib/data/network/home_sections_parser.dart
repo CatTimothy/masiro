@@ -1,0 +1,106 @@
+import 'package:masiro/misc/html_text.dart';
+
+/// 首页「公告」条目。
+class Announcement {
+  const Announcement({required this.title, required this.url});
+
+  final String title;
+  final String url;
+}
+
+/// 首页「小说推荐 / 论坛推荐」条目。
+class RecommendedItem {
+  const RecommendedItem({
+    required this.title,
+    required this.brief,
+    required this.url,
+  });
+
+  final String title;
+  final String brief;
+  final String url;
+}
+
+/// `/admin` 首页里除「最近更新」外的几个板块。
+class HomeSections {
+  const HomeSections({
+    this.announcements = const [],
+    this.recommendations = const [],
+    this.forums = const [],
+  });
+
+  static const empty = HomeSections();
+
+  final List<Announcement> announcements;
+  final List<RecommendedItem> recommendations;
+  final List<RecommendedItem> forums;
+
+  bool get isEmpty =>
+      announcements.isEmpty && recommendations.isEmpty && forums.isEmpty;
+}
+
+/// 从 `/admin` 页 HTML 解析公告 / 小说推荐 / 论坛推荐。
+HomeSections parseHomeSections(String html) {
+  final announcements = <Announcement>[
+    for (final m in RegExp(
+      r'<a href="(/admin/announcementPage\?ann_id=\d+)"><span>([^<]*)</span>',
+    ).allMatches(html))
+      Announcement(
+        url: m.group(1)!,
+        title: _clean(m.group(2)!),
+      ),
+  ];
+
+  // 论坛推荐：<a href="/admin/forum?forum_id=25"><div class="rec-title">..</div>
+  //           <div class="rec-brief">..</div></a>
+  final forums = <RecommendedItem>[
+    for (final m in RegExp(
+      r'<a href="(/admin/forum\?forum_id=\d+)">\s*<div class="rec-title">([^<]*)</div>\s*<div class="rec-brief">([\s\S]*?)</div>',
+    ).allMatches(html))
+      RecommendedItem(
+        url: m.group(1)!,
+        title: _clean(m.group(2)!),
+        brief: stripHtmlText(m.group(3)!),
+      ),
+  ];
+
+  List<RecommendedItem> parseBlock(String blockId) {
+    final window = _blockWindow(html, blockId);
+    if (window.isEmpty) {
+      return const [];
+    }
+    return [
+      for (final m in RegExp(
+        r'<a href="(/admin/(?:novelView\?novel_id|forum)[^"]*)"><div><span class="rec-title">([^<]*)</span>\s*<div class="rec-brief">([\s\S]*?)</div>',
+      ).allMatches(window))
+        RecommendedItem(
+          url: m.group(1)!,
+          title: _clean(m.group(2)!),
+          brief: stripHtmlText(m.group(3)!),
+        ),
+    ];
+  }
+
+  return HomeSections(
+    announcements: announcements,
+    recommendations: parseBlock('recommends'),
+    forums: forums,
+  );
+}
+
+/// 截取 `<div id='xxx'>` 到下一个板块（下一个 `card-head`）之前的内容。
+///
+/// 板块内部有嵌套 div，不能简单截到第一个 `</div>`。
+String _blockWindow(String html, String id) {
+  final start = html.indexOf("id='$id'");
+  if (start < 0) {
+    return '';
+  }
+  final next = html.indexOf('card-head', start);
+  final end = next < 0 ? html.length : next;
+  return html.substring(start, end);
+}
+
+String _clean(String raw) {
+  return stripHtmlText(raw.replaceAll('&nbsp;', ' '));
+}

@@ -1,0 +1,689 @@
+import 'package:easy_refresh/easy_refresh.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:go_router/go_router.dart';
+import 'package:masiro/bloc/global/user/user_bloc.dart';
+import 'package:masiro/bloc/global/user/user_event.dart';
+import 'package:masiro/bloc/screen/home/home_screen_bloc.dart';
+import 'package:masiro/bloc/screen/home/home_screen_event.dart';
+import 'package:masiro/bloc/screen/home/home_screen_state.dart';
+import 'package:masiro/data/network/home_sections_parser.dart';
+import 'package:masiro/data/network/response/recent_updates_response.dart';
+import 'package:masiro/data/network/update_checker.dart';
+import 'package:masiro/data/repository/model/novel_filter.dart';
+import 'package:masiro/data/repository/model/search_request.dart';
+import 'package:masiro/data/repository/preferences_repository.dart';
+import 'package:masiro/data/repository/profile_repository.dart';
+import 'package:masiro/data/repository/user_repository.dart';
+import 'package:masiro/di/get_it.dart';
+import 'package:masiro/l10n/app_localizations.dart';
+import 'package:masiro/misc/back_exit_handler.dart';
+import 'package:masiro/misc/context.dart';
+import 'package:masiro/misc/easy_refresh.dart';
+import 'package:masiro/misc/home_revisit_notifier.dart';
+import 'package:masiro/misc/home_tab_notifier.dart';
+import 'package:masiro/misc/responsive.dart';
+import 'package:masiro/misc/router.dart';
+import 'package:masiro/misc/scroll_reset_notifier.dart';
+import 'package:masiro/misc/sign_in_notifier.dart';
+import 'package:masiro/misc/time_ago.dart';
+import 'package:masiro/misc/toast.dart';
+import 'package:masiro/misc/url.dart';
+import 'package:masiro/misc/zh_conversion.dart';
+import 'package:masiro/ui/widgets/cached_image.dart';
+import 'package:masiro/ui/widgets/error_message.dart';
+import 'package:url_launcher/url_launcher.dart';
+
+/// 首页：最近更新（翻译/原创）+ 公告 + 小说推荐 + 论坛推荐，横向可滑。
+class HomeScreen extends StatefulWidget {
+  const HomeScreen({super.key});
+
+  @override
+  State<HomeScreen> createState() => _HomeScreenState();
+}
+
+class _HomeScreenState extends State<HomeScreen>
+    with SingleTickerProviderStateMixin {
+  /// 本次运行是否已经检查过签到（避免每次回首页都触发）。
+  static bool _signInChecked = false;
+
+  /// 全局共享：切换底部 tab 不重建 bloc，避免重复 loading。
+  static final _sharedBloc = HomeScreenBloc()..add(HomeScreenRequested());
+
+  TabController? _tabController;
+
+  /// 本次运行中的首页分页下标（切到其它页面再回来时用它恢复）。
+  static int? _sessionTabIndex;
+  int _tabIndex = 0;
+  final _refreshControllers = <int, EasyRefreshController>{};
+
+  EasyRefreshController _controllerFor(int index) =>
+      _refreshControllers.putIfAbsent(index, EasyRefreshController.new);
+  final _updateController = ScrollController();
+  final _randomController = ScrollController();
+
+  @override
+  void initState() {
+    super.initState();
+    ScrollResetNotifier.instance.register('home', _onDoubleTap);
+    homeRevisit.addListener(_onHomeRevisited);
+    // 先让首页把内容拉出来，再在后台跑签到 / 检查更新，避免首屏卡白。
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      await Future<void>.delayed(const Duration(seconds: 6));
+      if (!mounted) {
+        return;
+      }
+      await _autoSignIn();
+      if (mounted) {
+        await _autoCheckUpdate();
+      }
+    });
+    homeReady = false;
+    final prefs = PreferencesRepository();
+    // 1) 本次运行内：切到收藏/更多再回来，保持离开时的分页。
+    if (prefs.rememberHomeTab && _sessionTabIndex != null) {
+      _tabIndex = _sessionTabIndex!;
+    } else if (prefs.restoreHomeTabOnLaunch) {
+      // 2) 冷启动：由独立开关决定是否恢复上次关闭前的分页。
+      _tabIndex = prefs.homeTabIndex;
+    }
+  }
+
+  /// 切回首页：刷新频率设为「立刻刷新」时主动拉一次。
+  void _onHomeRevisited() {
+    if (PreferencesRepository().homeRefreshMinutes == 0) {
+      _controllerFor(0).callRefresh();
+    }
+  }
+
+  @override
+  void dispose() {
+    _tabController?.dispose();
+    homeRevisit.removeListener(_onHomeRevisited);
+    ScrollResetNotifier.instance.unregister('home');
+    _updateController.dispose();
+    _randomController.dispose();
+    super.dispose();
+  }
+
+  /// 每天首次打开 App：对所有已登录账号自动签到，并提示结果。
+  Future<void> _autoSignIn() async {
+    if (_signInChecked) {
+      return;
+    }
+    _signInChecked = true;
+    final localizations = context.localizations();
+    final prefs = PreferencesRepository();
+    if (!prefs.autoSignIn) {
+      return;
+    }
+    // 一天只尝试一次：即使某个账号失败，当天也不再重复请求/提示。
+    final today = DateTime.now().toIso8601String().substring(0, 10);
+    if (prefs.lastAutoSignInDate == today) {
+      return;
+    }
+    // 以「每个账号今天是否已签到」为准，而不是只看日期标记，
+    // 否则标记写过一次就再也不会真正签到了。
+    if (!await getIt<UserRepository>().needSignInToday()) {
+      await prefs.setLastAutoSignInDate(today);
+      localizations.alreadySignedIn.toast();
+      return;
+    }
+    await prefs.setLastAutoSignInDate(today);
+    try {
+      final count = await getIt<UserRepository>().signInAllAccounts();
+      if (!mounted) {
+        return;
+      }
+      // 先给用户反馈，再做状态同步；避免后续步骤出错时提示被吞掉。
+      count > 0
+          ? localizations.autoSignInDone(count).toast()
+          : localizations.signInNothingToDo.toast();
+      getIt<ProfileRepository>().setNeedsRefresh(true);
+      final userBloc = context.read<UserBloc>();
+      // 先从库里重读一遍，再补一次签名事件：即使重读拿不到当前用户，
+      // 内存里的 currentUser 也会被标记为今天已签到，按钮状态不会错。
+      userBloc.add(UserInitialized());
+      await Future<void>.delayed(const Duration(milliseconds: 200));
+      if (count > 0) {
+        userBloc.add(UserSignedIn());
+      }
+      notifySignInFinished();
+    } catch (_) {
+      // 失败静默，不打扰使用
+    }
+  }
+
+  /// 每天首次打开时静默检查一次版本更新。
+  Future<void> _autoCheckUpdate() async {
+    final prefs = PreferencesRepository();
+    if (!prefs.autoCheckUpdate) {
+      return;
+    }
+    final today = DateTime.now().toIso8601String().substring(0, 10);
+    if (prefs.lastUpdateCheckDate == today) {
+      return;
+    }
+    await prefs.setLastUpdateCheckDate(today);
+    try {
+      final update = await UpdateChecker.check();
+      if (update != null && mounted) {
+        _showUpdateDialog(update);
+      }
+    } catch (_) {
+      // 静默失败
+    }
+  }
+
+  void _showUpdateDialog(AppUpdate update) {
+    final localizations = context.localizations();
+    showDialog<void>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(localizations.updateAvailable),
+        content: Text('${localizations.newVersion}: ${update.version}'),
+        actions: [
+          TextButton(
+            onPressed: () => context.pop(),
+            child: Text(localizations.cancel),
+          ),
+          TextButton(
+            onPressed: () {
+              context.pop();
+              launchUrl(
+                Uri.parse(update.downloadUrl),
+                mode: LaunchMode.externalApplication,
+              );
+            },
+            child: Text(localizations.download),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// 双击首页 tab：不在顶部回顶部，已在顶部刷新。
+  void _onDoubleTap() {
+    final controller = _updateController;
+    if (controller.hasClients && controller.offset > 0) {
+      controller.animateTo(
+        0,
+        duration: const Duration(milliseconds: 250),
+        curve: Curves.easeOut,
+      );
+      return;
+    }
+    _controllerFor(_tabIndex).callRefresh();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      child: SafeArea(
+        child: BlocProvider<HomeScreenBloc>.value(
+          value: _sharedBloc,
+          child: BlocBuilder<HomeScreenBloc, HomeScreenState>(
+            builder: (context, state) => _buildBody(context, state),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildBody(BuildContext context, HomeScreenState state) {
+    // 只要有内容渲染出来，就认为首页可用，允许退出。
+    if (state is! HomeScreenInitialState) {
+      homeReady = true;
+    }
+    final localizations = context.localizations();
+    final bloc = context.read<HomeScreenBloc>();
+
+    if (state is HomeScreenInitialState) {
+      // 首屏加载时保留标题与搜索入口，和收藏页保持一致。
+      return Column(
+        children: [
+          _buildHeader(context, localizations),
+          const Expanded(child: Center(child: CircularProgressIndicator())),
+        ],
+      );
+    }
+    if (state is HomeScreenErrorState) {
+      return EasyRefresh(
+        header: classicHeader(context),
+        onRefresh: () async => bloc.add(HomeScreenRefreshed()),
+        child: ListView(
+          children: [
+            SizedBox(
+              height: MediaQuery.of(context).size.height * 0.6,
+              child: ErrorMessage(failure: state.failure),
+            ),
+          ],
+        ),
+      );
+    }
+
+    final loaded = state as HomeScreenLoadedState;
+    final sections = loaded.sections;
+
+    final tabs = <String>[
+      localizations.translatedWork,
+      localizations.originalBook,
+      if (sections.announcements.isNotEmpty) localizations.announcement,
+      if (sections.recommendations.isNotEmpty) localizations.novelRecommendation,
+      if (sections.forums.isNotEmpty) localizations.forumRecommendation,
+      if (loaded.randomItems.isNotEmpty) localizations.randomRecommendation,
+    ];
+
+    final initialIndex = _tabIndex.clamp(0, tabs.length - 1);
+
+    // 自己管理 TabController：这样滑动切换也能被监听并记忆，
+    // 而不是只有点 TabBar 才保存。
+    if (_tabController == null || _tabController!.length != tabs.length) {
+      _tabController?.dispose();
+      final controller = TabController(
+        length: tabs.length,
+        initialIndex: initialIndex,
+        vsync: this,
+      );
+      controller.addListener(() {
+        if (controller.indexIsChanging) {
+          return;
+        }
+        final index = controller.index;
+        if (index == _tabIndex) {
+          return;
+        }
+        setState(() => _tabIndex = index);
+        _sessionTabIndex = index;
+        currentHomeTabIndex = index;
+        PreferencesRepository().setHomeTabIndex(index);
+      });
+      _tabController = controller;
+    }
+
+    currentHomeTabIndex = _tabIndex;
+    final tabController = _tabController!;
+    return Column(
+      children: [
+        _buildHeader(context, localizations),
+        TabBar(
+          controller: tabController,
+          isScrollable: true,
+          tabAlignment: TabAlignment.start,
+          dividerColor: Colors.transparent,
+          tabs: [for (final title in tabs) Tab(text: title)],
+        ),
+        Expanded(
+          child: TabBarView(
+            controller: tabController,
+            children: [
+                _UpdateGrid(
+                  items: loaded.groups.isEmpty ? const [] : loaded.groups[0],
+                  original: false,
+                  controller: _updateController,
+                  headerRefreshController: _controllerFor(0),
+                  showTitle: true,
+                ),
+                _UpdateGrid(
+                  items: loaded.groups.length > 1 ? loaded.groups[1] : const [],
+                  original: true,
+                  controller: _updateController,
+                  headerRefreshController: _controllerFor(1),
+                  showTitle: true,
+                ),
+                if (sections.announcements.isNotEmpty)
+                  _SectionList(
+                    children: [
+                      for (final item in sections.announcements)
+                        _LinkRow(
+                          title: ZhConversion.convert(item.title),
+                          onTap: () => context.push(
+                            RoutePath.webView,
+                            extra: {
+                              'url': 'https://masiro.me${item.url}',
+                              'title': localizations.announcement,
+                            },
+                          ),
+                        ),
+                      _SeeMoreButton(
+                        url: 'https://masiro.me/admin/announcementListShow',
+                        title: localizations.announcement,
+                      ),
+                    ],
+                  ),
+                if (sections.recommendations.isNotEmpty)
+                  _SectionList(
+                    children: [
+                      for (final item in sections.recommendations)
+                        _RecommendRow(item: item),
+                      _SeeMoreButton(
+                        url: 'https://masiro.me/admin/novels',
+                        title: localizations.novelRecommendation,
+                      ),
+                    ],
+                  ),
+                if (sections.forums.isNotEmpty)
+                  _SectionList(
+                    children: [
+                      for (final item in sections.forums) _RecommendRow(item: item),
+                      _SeeMoreButton(
+                        url: 'https://masiro.me/admin/forumList?type=2',
+                        title: localizations.forumRecommendation,
+                      ),
+                    ],
+                  ),
+                if (loaded.randomItems.isNotEmpty)
+                  _UpdateGrid(
+                    items: loaded.randomItems,
+                    original: false,
+                    showSeeMore: false,
+                    showRefresh: true,
+                    showTitle: true,
+                    controller: _randomController,
+                    headerRefreshController:
+                        _controllerFor(tabs.length - 1),
+                  ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildHeader(BuildContext context, AppLocalizations localizations) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 8, 8, 0),
+      child: SizedBox(
+        height: 48,
+        child: Row(
+          children: [
+            Expanded(
+              child: Text(
+                localizations.lastUpdated,
+                style: Theme.of(context).textTheme.titleLarge,
+              ),
+            ),
+            IconButton(
+              tooltip: localizations.history,
+              onPressed: () => context.push(RoutePath.history),
+              icon: const Icon(Icons.history_rounded),
+            ),
+            IconButton(
+              tooltip: localizations.searchHint,
+              onPressed: () => _openSearch(context),
+              icon: const Icon(Icons.search_rounded),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Future<void> _openSearch(BuildContext context) async {
+    final request = await context.push<SearchRequest>(RoutePath.searchInput);
+    if (request == null || !context.mounted) {
+      return;
+    }
+    await context.push(
+      RoutePath.search,
+      extra: {'keyword': request.keyword, 'filter': request.filter},
+    );
+  }
+}
+
+/// 3 列更新网格。
+class _UpdateGrid extends StatelessWidget {
+  const _UpdateGrid({
+    required this.items,
+    required this.original,
+    this.headerRefreshController,
+    this.showSeeMore = true,
+    this.showRefresh = false,
+    this.showTitle = false,
+    this.controller,
+  });
+
+  final ScrollController? controller;
+  final EasyRefreshController? headerRefreshController;
+
+  final bool showSeeMore;
+  final bool showRefresh;
+  final bool showTitle;
+
+  final List<RecentUpdateItem> items;
+
+  /// 该页对应「原创」还是「翻译」，用于「查看更多」的筛选。
+  final bool original;
+
+  @override
+  Widget build(BuildContext context) {
+    final bloc = context.read<HomeScreenBloc>();
+    return EasyRefresh(
+      controller: headerRefreshController,
+      header: classicHeader(context),
+      onRefresh: () async => bloc.add(HomeScreenRefreshed()),
+      child: items.isEmpty
+          ? ListView(
+              children: [
+                SizedBox(
+                  height: 300,
+                  child: Center(
+                    child: Text(context.localizations().noContentMessage),
+                  ),
+                ),
+              ],
+            )
+          : LayoutBuilder(
+              builder: (context, constraints) => CustomScrollView(
+              controller: controller,
+              slivers: [
+                SliverPadding(
+                  padding: const EdgeInsets.all(12),
+                  sliver: SliverGrid(
+                    gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                      crossAxisCount: homeGridColumns(constraints.maxWidth),
+                      crossAxisSpacing: 8,
+                      mainAxisSpacing: 8,
+                      childAspectRatio: 0.62,
+                    ),
+                    delegate: SliverChildBuilderDelegate(
+                      (context, index) => _UpdateTile(
+                        item: items[index],
+                        showTitle: showTitle,
+                      ),
+                      childCount: items.length,
+                    ),
+                  ),
+                ),
+                if (showRefresh)
+                  SliverToBoxAdapter(
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(12, 4, 12, 24),
+                      child: OutlinedButton.icon(
+                        onPressed: () =>
+                            context.read<HomeScreenBloc>().add(
+                              HomeScreenRefreshed(),
+                            ),
+                        icon: const Icon(Icons.refresh),
+                        label: Text(context.localizations().refresh),
+                      ),
+                    ),
+                  ),
+                if (showSeeMore)
+                  SliverToBoxAdapter(
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(12, 4, 12, 24),
+                    child: OutlinedButton(
+                      onPressed: () => context.push(
+                        RoutePath.search,
+                        extra: {
+                          'keyword': '',
+                          'filter': NovelFilter(original: original),
+                        },
+                      ),
+                      child: Text(context.localizations().seeMore),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+    );
+  }
+}
+
+class _UpdateTile extends StatelessWidget {
+  const _UpdateTile({required this.item, this.showTitle = false});
+
+  final RecentUpdateItem item;
+
+  /// 为 true 时第一行显示书名，第二行显示最新章节（随机推荐用）。
+  final bool showTitle;
+
+  @override
+  Widget build(BuildContext context) {
+    final textTheme = Theme.of(context).textTheme;
+
+    return InkWell(
+      borderRadius: BorderRadius.circular(8),
+      onTap: () => context.push(
+        RoutePath.novel,
+        extra: {'novelId': item.novelId},
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Expanded(
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(8),
+              child: SizedBox.expand(
+                child: CachedImage(
+                  url: item.coverImage.toUrl(),
+                  width: double.infinity,
+                  height: double.infinity,
+                  fit: BoxFit.cover,
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(height: 6),
+          if (showTitle) ...[
+            Text(
+              ZhConversion.convert(item.title),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: textTheme.bodyMedium,
+            ),
+            const SizedBox(height: 2),
+            Text(
+              ZhConversion.convert(item.chapterContent),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: textTheme.bodySmall,
+            ),
+            const SizedBox(height: 2),
+            Text(timeAgo(item.updatedAt), style: textTheme.labelSmall),
+          ] else ...[
+            Text(
+              ZhConversion.convert(item.chapterContent),
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: textTheme.bodySmall,
+            ),
+            const SizedBox(height: 2),
+            Text(timeAgo(item.updatedAt), style: textTheme.labelSmall),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+class _SectionList extends StatelessWidget {
+  const _SectionList({required this.children});
+
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) {
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+      children: children,
+    );
+  }
+}
+
+class _LinkRow extends StatelessWidget {
+  const _LinkRow({required this.title, required this.onTap});
+
+  final String title;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return InkWell(
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 8),
+        child: Text(title, style: Theme.of(context).textTheme.bodyMedium),
+      ),
+    );
+  }
+}
+
+class _RecommendRow extends StatelessWidget {
+  const _RecommendRow({required this.item});
+
+  final RecommendedItem item;
+
+  @override
+  Widget build(BuildContext context) {
+    final textTheme = Theme.of(context).textTheme;
+    return InkWell(
+      onTap: () => context.push(
+        RoutePath.webView,
+        extra: {'url': 'https://masiro.me${item.url}', 'title': item.title},
+      ),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 8),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(item.title, style: textTheme.titleSmall),
+            if (item.brief.isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.only(top: 2),
+                child: Text(
+                  item.brief,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: textTheme.bodySmall,
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _SeeMoreButton extends StatelessWidget {
+  const _SeeMoreButton({required this.url, required this.title});
+
+  final String url;
+  final String title;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(top: 12),
+      child: OutlinedButton(
+        onPressed: () => context.push(
+          RoutePath.webView,
+          extra: {'url': url, 'title': title},
+        ),
+        child: Text(context.localizations().seeMore),
+      ),
+    );
+  }
+}

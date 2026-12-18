@@ -1,0 +1,46 @@
+allprojects {
+    repositories {
+        // Maven Central 偶发 429（Too Many Requests）会让 3.27 构建直接失败，
+        // 这里优先走阿里云镜像，失败再回落官方源。
+        maven { url 'https://maven.aliyun.com/repository/public' }
+        maven { url 'https://maven.aliyun.com/repository/central' }
+        maven { url 'https://maven.aliyun.com/repository/google' }
+        google()
+        mavenCentral()
+    }
+}
+
+rootProject.buildDir = "../build"
+subprojects {
+    project.buildDir = "${rootProject.buildDir}/${project.name}"
+}
+subprojects {
+    //  fix for verifyReleaseResources, see: https://github.com/isar/isar/issues/1654
+    // ============
+    afterEvaluate { project ->
+        // `isar_flutter_libs` ships resources that reference `android:attr/lStar`,
+        // which requires a recent compileSdk. Bump it only for isar so we don't
+        // override the compileSdk of unrelated plugins.
+        // See https://github.com/isar/isar/issues/1654
+        if (project.name.startsWith("isar") && project.hasProperty("android")) {
+            project.android {
+                compileSdkVersion 35
+                buildToolsVersion "35.0.0"
+            }
+        }
+        if (project.hasProperty("android")) {
+            project.android {
+                if (namespace == null) {
+                    namespace project.group
+                }
+            }
+        }
+    }
+    // ============
+
+    project.evaluationDependsOn(":app")
+}
+
+tasks.register("clean", Delete) {
+    delete rootProject.buildDir
+}

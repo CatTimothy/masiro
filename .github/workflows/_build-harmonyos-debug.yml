@@ -1,0 +1,137 @@
+name: _build-harmonyos-debug
+
+# 可被其它工作流复用的鸿蒙调试构建。
+# 需要 DevEco 命令行工具：优先用 Secret，缺失时用内置兜底地址。
+on:
+  workflow_call:
+    inputs:
+      artifact_name:
+        required: false
+        type: string
+        default: masiro-debug-harmonyos
+      enable_debug_tools:
+        required: false
+        type: boolean
+        default: true
+
+env:
+  FLUTTER_OHOS_TAG: '3.44.9+ohos-1.0.0-beta'
+  FLUTTER_OHOS_COMMIT: '744cbb4f08e577787774c04033cc19a9d318d0d2'
+  DEBUG_DEFINE: '--dart-define=MASIRO_DEBUG_TOOLS=true'
+  DEVECO_FALLBACK_URL: 'https://contentcenter-vali-drcn.dbankcdn.cn/pvt_2/DeveloperAlliance_package_901_9/89/v3/sAdl3pZRRbSxQN9YUI3cyA/commandline-tools-linux-x64-26.0.0.865.zip?HW-CC-KV=V1&HW-CC-Date=20261204T074846Z&HW-CC-Expire=315360000&HW-CC-Sign=4BEFE9FC8FE6E8C3D80B1252122D488B267D92B52C44B95CB88130E674E44A10'
+
+jobs:
+  build:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+      - name: 安装基础依赖
+        run: |
+          sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc
+          sudo apt-get update -qq
+          sudo apt-get install -y libgl1-mesa-dev ninja-build unzip
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: 下载华为命令行工具
+        env:
+          DEVECO_URL: ${{ secrets.DEVECO_COMMAND_LINE_TOOLS_URL }}
+        run: |
+          set -euo pipefail
+          url=$(printf '%s' "${DEVECO_URL:-}" | tr -d '\r\n')
+          if [ -z "$url" ]; then url="$DEVECO_FALLBACK_URL"; fi
+          echo "::add-mask::$url"
+          curl -fL --retry 3 -o "$RUNNER_TEMP/cli.zip" "$url"
+          unzip -q "$RUNNER_TEMP/cli.zip" -d "$RUNNER_TEMP/deveco"
+          cli=$(find "$RUNNER_TEMP/deveco" -maxdepth 2 -name 'command-line-tools' -type d | head -1)
+          echo "DEVECO_STUDIO=$cli" >> "$GITHUB_ENV"
+          echo "DEVECO_SDK_HOME=$cli/sdk" >> "$GITHUB_ENV"
+          echo "$cli/bin" >> "$GITHUB_PATH"
+      - name: 获取 Flutter OH SDK
+        run: |
+          set -euo pipefail
+          sdk="$RUNNER_TEMP/flutter-ohos"
+          git init "$sdk"
+          git -C "$sdk" remote add origin https://gitcode.com/CPF-Flutter/flutter_flutter.git
+          git -C "$sdk" fetch --depth 1 origin tag "$FLUTTER_OHOS_TAG"
+          git -C "$sdk" checkout --detach "$FLUTTER_OHOS_COMMIT"
+          echo "FLUTTER_OHOS_SDK=$sdk" >> "$GITHUB_ENV"
+          echo "$sdk/bin" >> "$GITHUB_PATH"
+      - name: 调试包改名（bundleName 追加 .debug）
+        if: inputs.enable_debug_tools != false
+        run: |
+          # 应用包名 + 桌面快捷方式（快捷方式里的 wants.bundleName 写死了正式包名，
+          # 不改的话长按图标的快捷方式会指向不存在的包，点了没反应）。
+          files=(
+            ohos/AppScope/app.json5
+            ohos/entry/src/main/resources/base/profile/shortcuts_config.json
+          )
+          for file in "${files[@]}"; do
+            sed -i 's#com.qingnovel.masiro.harmony#com.qingnovel.masiro.harmony.debug#g' "$file"
+          done
+          grep -n bundleName ohos/AppScope/app.json5 \
+            ohos/entry/src/main/resources/base/profile/shortcuts_config.json
+          # 调试包名称：真白萌测试 / 真白萌測試 / masiro test
+          sed -i 's#"value": "真白萌"#"value": "真白萌测试"#' \
+            ohos/AppScope/resources/base/element/string.json \
+            ohos/AppScope/resources/zh_CN/element/string.json
+          sed -i 's#"value": "真白萌"#"value": "真白萌測試"#' \
+            ohos/AppScope/resources/zh_TW/element/string.json
+          sed -i 's#"value": "masiro"#"value": "masiro test"#' \
+            ohos/AppScope/resources/en_US/element/string.json
+          sed -i 's#"value": "真白萌"#"value": "真白萌测试"#' \
+            ohos/entry/src/main/resources/base/element/string.json \
+            ohos/entry/src/main/resources/zh_CN/element/string.json
+          sed -i 's#"value": "真白萌"#"value": "真白萌測試"#' \
+            ohos/entry/src/main/resources/zh_TW/element/string.json
+          sed -i 's#"value": "masiro"#"value": "masiro test"#' \
+            ohos/entry/src/main/resources/en_US/element/string.json
+          # 调试包换图标（绿色主题）
+          # app_icon 是「应用图标」，icon_default 才是桌面图标：
+          # 桌面图标要把透明边角填成绿色（否则会被当成留白，看起来比正式版小）。
+          cp assets/icon/debug_icon.png ohos/AppScope/resources/base/media/app_icon.png
+          # 关于页读的是 Flutter 资源里的 icon.png，也要换掉（会打进 flutter_assets）
+          cp assets/icon/debug_icon.png assets/icon/icon.png
+          # 安装包里还有两处图标/启动占位图，也要换成测试图标
+          cp assets/icon/debug_icon_default.png \
+            ohos/AppScope/resources/base/media/icon.png
+          cp assets/icon/debug_icon_default.png \
+            ohos/entry/src/main/resources/base/media/icon.png
+          # 启动占位图：336×336 透明圆角（与正式版同尺寸，不填色）
+          cp assets/icon/debug_icon_round_336.png \
+            ohos/entry/src/main/resources/base/media/startup_placeholder.png
+          cp assets/icon/debug_icon_default.png \
+            ohos/AppScope/resources/base/media/icon_default.png
+          cp assets/icon/debug_icon_default.png \
+            ohos/entry/src/main/resources/base/media/icon_default.png
+          grep -h -A1 "app_name\|EntryAbility_label" \
+            ohos/AppScope/resources/*/element/string.json \
+            ohos/entry/src/main/resources/*/element/string.json | head -30
+
+      - name: 构建 HAP
+        run: |
+          set -euo pipefail
+          flutter pub get
+          cp pubspec.yaml /tmp/pubspec.keep
+          python3 tool/add_ohos_deps.py --without-webview
+          flutter pub get || cp /tmp/pubspec.keep pubspec.yaml
+          cp pubspec.yaml /tmp/pubspec.keep2
+          python3 tool/add_ohos_deps.py
+          flutter pub get || cp /tmp/pubspec.keep2 pubspec.yaml
+          flutter pub get
+          if [ ! -d ohos ]; then
+            flutter create --platforms ohos --org com.qingnovel .
+          fi
+          flutter build hap --release ${{ env.DEBUG_DEFINE }} --target-platform ohos-arm64 --no-codesign
+          mkdir -p out
+          cp build/ohos/hap/*.hap "out/masiro-debug-harmonyos-unsigned.hap"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ inputs.artifact_name }}
+          path: out/*.hap
+          retention-days: 14

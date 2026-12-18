@@ -1,0 +1,348 @@
+name: Release · 正式发版（全平台）
+
+# 打 tag 或手动触发时，构建五个平台的产物。
+# macOS / iOS 为**未签名**版本：macOS 可本地运行但会被 Gatekeeper 提示；
+# iOS 的 .app 无法直接装真机，需要 Apple 开发者证书再做签名。
+on:
+  workflow_dispatch:
+  push:
+    tags: ['v*']
+
+env:
+  FLUTTER_VERSION: '3.29.0'
+
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - run: flutter gen-l10n
+      - name: Prepare signing
+        env:
+          SIGNING_KEY: ${{ secrets.SIGNING_KEY }}
+          KEY_STORE_PASSWORD: ${{ secrets.KEY_STORE_PASSWORD }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ALIAS }}
+        run: |
+          if [ -z "$SIGNING_KEY" ]; then
+            echo "::warning::未配置 SIGNING_KEY，使用 debug 签名"
+            exit 0
+          fi
+          echo "$SIGNING_KEY" | base64 -d > android/app/key.jks
+          {
+            echo "storePassword=$KEY_STORE_PASSWORD"
+            echo "keyPassword=$KEY_PASSWORD"
+            echo "keyAlias=$KEY_ALIAS"
+            echo "storeFile=key.jks"
+          } > android/key.properties
+      # 注意：不要用 `--split-per-abi`。Flutter 会给分 ABI 包额外加
+      # 1000/2000/4000 的内部版本号，导致正式版 arm64 变成 4200、无法和
+      # debug/通用包统一。这里按 target-platform 分别构建，每个包都保持
+      # pubspec +build 的基础版本号。
+      - name: Build Android APKs
+        run: |
+          set -euo pipefail
+          mkdir -p out
+          flutter build apk --release --no-tree-shake-icons
+          cp build/app/outputs/flutter-apk/app-release.apk \
+            "out/masiro-${GITHUB_REF_NAME}-android-universal.apk"
+          flutter build apk --release --target-platform android-arm64 \
+            --no-tree-shake-icons
+          cp build/app/outputs/flutter-apk/app-release.apk \
+            "out/masiro-${GITHUB_REF_NAME}-android-arm64-v8a.apk"
+          flutter build apk --release --target-platform android-arm \
+            --no-tree-shake-icons
+          cp build/app/outputs/flutter-apk/app-release.apk \
+            "out/masiro-${GITHUB_REF_NAME}-android-armeabi-v7a.apk"
+          flutter build apk --release --target-platform android-x64 \
+            --no-tree-shake-icons
+          cp build/app/outputs/flutter-apk/app-release.apk \
+            "out/masiro-${GITHUB_REF_NAME}-android-x86_64.apk"
+      # 32 位 x86 引擎在 Flutter release 中不可用，单独尝试，失败不影响整体。
+      - name: Try x86 (best effort)
+        continue-on-error: true
+        run: |
+          flutter build apk --release --target-platform android-x86 \
+            --no-tree-shake-icons || echo "x86 release 不可用，跳过"
+
+      # 额外产出 Flutter 3.27 版本：老设备（如 Android 10）上 3.29 的 WebView
+      # 可能过不了 Cloudflare 验证，这份包作为备用，文件名带 -flutter327 后缀。
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.27.4'
+          channel: stable
+          cache: true
+      - name: Build legacy APK (Flutter 3.27)
+        run: |
+          flutter pub get
+          flutter gen-l10n
+          flutter build apk --release --no-tree-shake-icons
+          cp build/app/outputs/flutter-apk/app-release.apk \
+            "out/masiro-${GITHUB_REF_NAME}-android-universal-flutter327.apk"
+          ls -lh out
+      - uses: actions/upload-artifact@v4
+        with:
+          name: masiro-android
+          path: out/*.apk
+          retention-days: 14
+
+  linux:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          sudo apt-get update
+          sudo apt-get install -y curl unzip zip xz-utils libglu1-mesa clang cmake \
+            ninja-build pkg-config libayatana-appindicator3-dev libgtk-3-dev \
+            liblzma-dev libstdc++-12-dev
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - run: flutter gen-l10n
+      - run: flutter build linux --release
+        env:
+          # tray_manager 的 Linux 插件用了已弃用的 app_indicator_new，
+          # 上游把告警当错误（-Werror），这里只降级这一条。
+          CXXFLAGS: '-Wno-error=deprecated-declarations'
+      - run: |
+          cd build/linux/x64/release
+          zip -r "masiro-${GITHUB_REF_NAME}-linux-x64.zip" bundle
+          mkdir -p "${GITHUB_WORKSPACE}/out"
+          mv "masiro-${GITHUB_REF_NAME}-linux-x64.zip" "${GITHUB_WORKSPACE}/out/"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: masiro-linux
+          path: out/*.zip
+          retention-days: 14
+
+  windows:
+    # 必须用 windows-2022：windows-latest 已切到 2025 镜像，
+    # Flutter 3.29 在那上面会探测到不存在的 VS2019 生成器。
+    runs-on: windows-2022
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+      # 参考 masiro-icon：先让 flutter 重新生成 windows 平台文件，避免旧工程与工具链不匹配
+      - run: flutter create --platforms=windows --project-name masiro .
+      - run: flutter pub get
+      - run: flutter gen-l10n
+      - run: flutter build windows --release
+      - name: Package
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path out | Out-Null
+          Compress-Archive -Path build/windows/x64/runner/Release/* `
+            -DestinationPath "out/masiro-$env:GITHUB_REF_NAME-windows-x64.zip"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: masiro-windows
+          path: out/*.zip
+          retention-days: 14
+
+  macos:
+    # 公共仓库 macOS arm64 runner 长期排队；用 macos-15-intel。
+    runs-on: macos-15-intel
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - run: flutter gen-l10n
+      # 未签名构建：产物可直接运行，但首次打开会被 Gatekeeper 拦，
+      # 需要用户在「系统设置 → 隐私与安全性」里手动放行。
+      - run: flutter build macos --release
+      - run: |
+          mkdir -p out
+          cd build/macos/Build/Products/Release
+          # PRODUCT_NAME 是「真白萌」，所以 .app 不叫 masiro.app
+          zip -r "masiro-${GITHUB_REF_NAME}-macos-unsigned.zip" *.app
+          mv "masiro-${GITHUB_REF_NAME}-macos-unsigned.zip" "${GITHUB_WORKSPACE}/out/"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: masiro-macos-unsigned
+          path: out/*.zip
+          retention-days: 14
+
+  ios:
+    runs-on: macos-15-intel
+    # 无签名证书，产物不可直接安装；不阻塞其他平台发布
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - run: flutter gen-l10n
+      # 无证书签名：只能产出未签名的 Runner.app，装不进真机。
+      # 有 Apple 开发者证书后可改为 `flutter build ipa` 并注入签名。
+      # iOS 工程已提交在仓库 ios/，不要再跑 flutter create 覆盖原生代码。
+      - run: flutter build ios --release --no-codesign
+      - run: |
+          mkdir -p out
+          cd build/ios/iphoneos
+          zip -r "masiro-${GITHUB_REF_NAME}-ios-unsigned.zip" Runner.app
+          mv "masiro-${GITHUB_REF_NAME}-ios-unsigned.zip" "${GITHUB_WORKSPACE}/out/"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: masiro-ios-unsigned
+          path: out/*.zip
+          retention-days: 14
+
+  # 鸿蒙 NEXT：用 OHOS 版 Flutter 构建 unsigned HAP，与其它平台一起发布。
+  harmonyos:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: 检查工具链链接
+        id: check
+        env:
+          DEVECO_URL: ${{ secrets.DEVECO_COMMAND_LINE_TOOLS_URL }}
+          # 兜底：未配置 Secret 时使用公开的命令行工具下载地址（华为 CDN 签名链接）。
+          DEVECO_FALLBACK_URL: 'https://contentcenter-vali-drcn.dbankcdn.cn/pvt_2/DeveloperAlliance_package_901_9/89/v3/sAdl3pZRRbSxQN9YUI3cyA/commandline-tools-linux-x64-26.0.0.865.zip?HW-CC-KV=V1&HW-CC-Date=20261204T074846Z&HW-CC-Expire=315360000&HW-CC-Sign=4BEFE9FC8FE6E8C3D80B1252122D488B267D92B52C44B95CB88130E674E44A10'
+        run: |
+          if [ -z "${DEVECO_URL:-}" ]; then
+            DEVECO_URL="$DEVECO_FALLBACK_URL"
+            echo "::notice::未配置 DEVECO_COMMAND_LINE_TOOLS_URL，使用内置兜底地址"
+          fi
+          if [ -z "${DEVECO_URL:-}" ]; then
+            echo "::warning::未配置 DEVECO_COMMAND_LINE_TOOLS_URL，跳过鸿蒙构建"
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: 安装基础依赖
+        if: steps.check.outputs.enabled == 'true'
+        run: |
+          sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc
+          sudo apt-get update -qq
+          sudo apt-get install -y libgl1-mesa-dev ninja-build unzip
+
+      - uses: actions/setup-java@v4
+        if: steps.check.outputs.enabled == 'true'
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - uses: actions/setup-node@v4
+        if: steps.check.outputs.enabled == 'true'
+        with:
+          node-version: '22'
+
+      - name: 下载华为命令行工具
+        if: steps.check.outputs.enabled == 'true'
+        env:
+          DEVECO_URL: ${{ secrets.DEVECO_COMMAND_LINE_TOOLS_URL }}
+          DEVECO_FALLBACK_URL: 'https://contentcenter-vali-drcn.dbankcdn.cn/pvt_2/DeveloperAlliance_package_901_9/89/v3/sAdl3pZRRbSxQN9YUI3cyA/commandline-tools-linux-x64-26.0.0.865.zip?HW-CC-KV=V1&HW-CC-Date=20261204T074846Z&HW-CC-Expire=315360000&HW-CC-Sign=4BEFE9FC8FE6E8C3D80B1252122D488B267D92B52C44B95CB88130E674E44A10'
+        run: |
+          if [ -z "${DEVECO_URL:-}" ]; then DEVECO_URL="$DEVECO_FALLBACK_URL"; fi
+          set -euo pipefail
+          url=$(printf '%s' "$DEVECO_URL" | tr -d '\r\n')
+          echo "::add-mask::$url"
+          curl -fL --retry 3 -o "$RUNNER_TEMP/cli.zip" "$url"
+          unzip -q "$RUNNER_TEMP/cli.zip" -d "$RUNNER_TEMP/deveco"
+          echo "DEVECO_STUDIO=$(find "$RUNNER_TEMP/deveco" -maxdepth 2 -name 'command-line-tools' -type d | head -1)" >> "$GITHUB_ENV"
+          echo "DEVECO_SDK_HOME=$(find "$RUNNER_TEMP/deveco" -maxdepth 3 -name 'sdk' -type d | head -1)" >> "$GITHUB_ENV"
+          echo "$(find "$RUNNER_TEMP/deveco" -maxdepth 3 -name 'command-line-tools' -type d | head -1)/bin" >> "$GITHUB_PATH"
+
+      - name: 获取 Flutter OH SDK
+        if: steps.check.outputs.enabled == 'true'
+        run: |
+          set -euo pipefail
+          sdk="$RUNNER_TEMP/flutter-ohos"
+          git init "$sdk"
+          git -C "$sdk" remote add origin https://gitcode.com/CPF-Flutter/flutter_flutter.git
+          git -C "$sdk" fetch --depth 1 origin tag 3.44.9+ohos-1.0.0-beta
+          git -C "$sdk" checkout --detach 744cbb4f08e577787774c04033cc19a9d318d0d2
+          echo "FLUTTER_OHOS_SDK=$sdk" >> "$GITHUB_ENV"
+          echo "$sdk/bin" >> "$GITHUB_PATH"
+
+      - name: 构建 HAP
+        if: steps.check.outputs.enabled == 'true'
+        run: |
+          set -euo pipefail
+          flutter pub get
+          # 用脚本补 OHOS 依赖：pub add 无法处理本仓库 pubspec 里的 YAML 锚点。
+          cp pubspec.yaml /tmp/pubspec.keep
+          python3 tool/add_ohos_deps.py --without-webview
+          flutter pub get || cp /tmp/pubspec.keep pubspec.yaml
+          cp pubspec.yaml /tmp/pubspec.keep2
+          python3 tool/add_ohos_deps.py
+          flutter pub get || cp /tmp/pubspec.keep2 pubspec.yaml
+          flutter pub get
+          if [ ! -d ohos ]; then
+            flutter create --platforms ohos --org com.qingnovel .
+          fi
+          flutter build hap --release --target-platform ohos-arm64 --no-codesign
+          mkdir -p out
+          cp build/ohos/hap/*.hap "out/masiro-${GITHUB_REF_NAME}-harmonyos-unsigned.hap"
+
+      - uses: actions/upload-artifact@v4
+        if: steps.check.outputs.enabled == 'true'
+        with:
+          name: masiro-harmonyos
+          path: out/*.hap
+          retention-days: 14
+
+  # 把六个平台的产物汇总成一个 GitHub Release。
+  # 之前只上传了 Actions artifacts，发布页永远是空的。
+  publish:
+    runs-on: ubuntu-latest
+    needs: [android, linux, windows, macos, ios, harmonyos]
+    # 1.0.0 之前只跑构建、不发布正式 Release
+    if: startsWith(github.ref, 'refs/tags/v')
+    permissions:
+      contents: write
+    steps:
+      # 需要仓库里的发布说明文件，所以先 checkout。
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+      - run: ls -lh dist
+      - uses: softprops/action-gh-release@v2
+        with:
+          name: ${{ github.ref_name }}
+          draft: false
+          prerelease: false
+          generate_release_notes: false
+          files: dist/*
+      # 发布说明单独用 gh 写入：比 action 的 body_path 更可靠（实测 body_path 会留空）。
+      - name: Apply release notes
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          # 优先用与标签同名的说明文件，找不到则回退到 1.0.0 的。
+          NOTES_FILE="docs/release-notes-${GITHUB_REF_NAME#v}.md"
+          if [ ! -f "$NOTES_FILE" ]; then
+            NOTES_FILE="docs/release-notes-1.0.0.md"
+          fi
+          echo "使用 $NOTES_FILE"
+          gh release edit "$GITHUB_REF_NAME" --notes-file "$NOTES_FILE"

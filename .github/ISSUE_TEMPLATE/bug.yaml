@@ -1,0 +1,108 @@
+name: 故障反馈 / Bug report
+description: 已有功能出错、闪退或卡顿，用这个入口。 / Something is broken, crashing or slow.
+title: "[Bug]: "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **哪里出错了？** 标题写清「操作 + 异常」，例如「切回竖屏后，阅读图片短暂拉伸」。一条反馈只描述一个问题。
+        **What went wrong?** Name the action and symptom in the title, and keep each report to one problem.
+
+        先[搜索已有反馈](https://github.com/Qing-Novel/masiro/issues?q=is%3Aissue)，再用本项目 [Releases](https://github.com/Qing-Novel/masiro/releases) 里最新的适用版本确认。
+
+        > **Android 老设备登录提示**：如果登录页一直停在「正在进行安全验证」，请先改用 Release 里带 `-flutter327` 后缀的兼容包再判断是否为 Bug。
+
+        <details>
+        <summary>提交范围与隐私 / Scope and privacy</summary>
+
+        这里只处理本仓库发布的真白萌客户端本体问题，不受理真白萌网站本身、第三方构建或修改版的问题。
+
+        Issue 与附件公开。请移除账号密码、Cookie、Token 等敏感信息；截图里如含个人信息请打码。
+
+        </details>
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: 实际发生了什么？ / What happened?
+      description: 用一两句话描述现象；有错误提示时请保留原文。
+      placeholder: "例如：阅读页点开图片后全屏查看，返回时正文位置跳回顶部。"
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: 怎样触发？ / How can we reproduce it?
+      description: 从哪个页面开始、做了什么、多久发生一次；偶发问题写最近一次经过即可。
+      placeholder: |
+        1. 打开收藏页
+        2. 进入任意作品详情
+        3. 出现频率：每次都能复现
+    validations:
+      required: true
+  - type: input
+    id: expected
+    attributes:
+      label: 你期望的结果 / Expected result
+      description: 说明正常情况下应该怎样，一句话即可。
+      placeholder: "例如：返回后仍停留在原来的阅读位置。"
+    validations:
+      required: true
+  - type: dropdown
+    id: bugType
+    attributes:
+      label: 问题分类 / Category
+      description: 闪退或无法启动选 Crash；其他问题选最接近的一项。
+      options:
+        - Crash
+        - 登录与账号 / Login and accounts
+        - 阅读与翻页 / Reader
+        - 卡顿、耗电或内存占用 / Performance
+        - 界面与操作 / UI
+        - 搜索、收藏与历史 / Search, favorites and history
+        - 下载、导出与分享 / Download and sharing
+        - 鸿蒙适配 / HarmonyOS
+        - 桌面端 / Desktop
+        - 其他 / Other
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: 应用版本 / App version
+      description: 在「更多 → 关于」查看；注明正式版还是调试版，不要只写「最新版」。
+      placeholder: "例如：1.1.1 正式版 / 1.1.1 stable"
+    validations:
+      required: true
+  - type: dropdown
+    id: platform
+    attributes:
+      label: 应用平台 / App platform
+      description: 可多选。APK 选 Android，原生 HAP 选 HarmonyOS。
+      multiple: true
+      options:
+        - Android
+        - iOS
+        - HarmonyOS
+        - Windows
+        - macOS
+        - Linux
+        - other
+    validations:
+      required: true
+  - type: textarea
+    id: environment
+    attributes:
+      label: 设备与系统版本 / Device and OS version
+      description: 填写型号和完整系统版本；多台设备分别写，便于对照。
+      placeholder: |
+        例如：设备 A：HUAWEI Mate 40 Pro，HarmonyOS NEXT，HAP
+        设备 B：平板型号，Android 10，APK
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: 日志、截图或录屏（选填） / Logs, screenshots or video (optional)
+      description: |
+        日志入口：「更多 → 日志」；桌面端与鸿蒙可用右上角导出，Android 会弹出系统分享。
+        闪退或明显报错建议附日志，界面异常建议附录屏。上传前请检查是否有敏感信息。

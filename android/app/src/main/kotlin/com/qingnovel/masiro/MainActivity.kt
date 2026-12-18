@@ -1,0 +1,365 @@
+package com.qingnovel.masiro
+
+import android.app.Activity
+import android.Manifest
+import android.content.Context
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.net.Uri
+import android.os.Build
+import android.os.PowerManager
+import android.provider.Settings
+import android.util.Log
+import android.view.KeyEvent
+import io.flutter.embedding.android.FlutterActivity
+import io.flutter.embedding.engine.FlutterEngine
+import io.flutter.plugin.common.EventChannel
+import io.flutter.plugin.common.MethodChannel
+
+class MainActivity : FlutterActivity() {
+    private val channelName = "com.qingnovel.masiro/files"
+    private val backChannelName = "com.qingnovel.masiro/back"
+    private var backChannel: MethodChannel? = null
+    private val deepLinkChannelName = "com.qingnovel.masiro/deeplink"
+    private var deepLinkChannel: MethodChannel? = null
+    private val volumeChannelName = "com.qingnovel.masiro/volume"
+    private var volumeChannel: EventChannel? = null
+    /** Dart 侧订阅时置 true，退订置 false（与 VeneraX 的做法一致）。 */
+    private var volumeListening = false
+
+    private var volumeSink: EventChannel.EventSink? = null
+    private var pendingDeepLink: String? = null
+
+    private var pendingResult: MethodChannel.Result? = null
+    private var pendingBytes: ByteArray? = null
+    private var pendingBatteryOptimizationPrompt = false
+
+    override fun onCreate(savedInstanceState: android.os.Bundle?) {
+        super.onCreate(savedInstanceState)
+    }
+
+    override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
+        super.configureFlutterEngine(flutterEngine)
+        // 返回键交给 Dart 决定：是否要「连按两次」才退出。
+        backChannel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, backChannelName)
+        deepLinkChannel =
+            MethodChannel(flutterEngine.dartExecutor.binaryMessenger, deepLinkChannelName)
+        // 冷启动进来的快捷方式
+        pendingDeepLink = intent?.data?.toString()
+        deepLinkChannel?.setMethodCallHandler { call, result ->
+            if (call.method == "getInitialLink") {
+                result.success(pendingDeepLink)
+                pendingDeepLink = null
+                // 消费掉启动 intent，避免下次冷启动复用旧链接。
+                intent = Intent()
+            } else {
+                result.notImplemented()
+            }
+        }
+        EventChannel(flutterEngine.dartExecutor.binaryMessenger, volumeChannelName)
+            .setStreamHandler(object : EventChannel.StreamHandler {
+                override fun onListen(arguments: Any?, events: EventChannel.EventSink) {
+                    volumeListening = true
+                    volumeSink = events
+                    Log.i("MasiroVolume", "listening=true")
+                }
+
+                override fun onCancel(arguments: Any?) {
+                    volumeListening = false
+                    volumeSink = null
+                    Log.i("MasiroVolume", "listening=false")
+                }
+            })
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, channelName)
+            .setMethodCallHandler { call, result ->
+                when (call.method) {
+                    "saveWithPicker" -> {
+                        val name = call.argument<String>("name")
+                        val bytes = call.argument<ByteArray>("bytes")
+                        val mimeType = call.argument<String>("mimeType")
+                        if (name == null || bytes == null) {
+                            result.error("BAD_ARGS", "name and bytes are required", null)
+                            return@setMethodCallHandler
+                        }
+                        saveWithPicker(name, bytes, mimeType, result)
+                    }
+                    "sideInsets" -> {
+                        // 两侧安全区（刘海/挖孔/手势区），单位 px
+                        result.success(sideInsetsPx())
+                    }
+                    "bottomInset" -> {
+                        // 沉浸式下 Flutter 的 padding/viewPadding 都是 0，
+                        // 这里直接问系统要导航栏/手势区高度（单位：px）。
+                        result.success(bottomInsetPx())
+                    }
+                    "startBackgroundDownload" -> {
+                        try {
+                            startDownloadForegroundService(
+                                call.argument<String>("text") ?: "正在后台下载小说",
+                            )
+                            result.success(true)
+                        } catch (error: Exception) {
+                            result.error("BACKGROUND_START_FAILED", error.message, null)
+                        }
+                    }
+                    "stopBackgroundDownload" -> {
+                        stopService(Intent(this, DownloadForegroundService::class.java))
+                        result.success(true)
+                    }
+                    else -> result.notImplemented()
+                }
+            }
+    }
+
+    private fun startDownloadForegroundService(text: String) {
+        val intent = Intent(this, DownloadForegroundService::class.java).putExtra(
+            DownloadForegroundService.EXTRA_TEXT,
+            text,
+        )
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            startForegroundService(intent)
+        } else {
+            startService(intent)
+        }
+
+        // Android 13+ 的普通通知需要运行时权限；前台服务即使没授权也能跑，
+        // 但用户看不到进度通知，所以在真正触发下载时顺手申请。
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) !=
+            PackageManager.PERMISSION_GRANTED
+        ) {
+            // 等这个权限结果回来再弹电池优化，避免两个系统弹窗互相打断。
+            pendingBatteryOptimizationPrompt = true
+            requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 4301)
+        } else {
+            maybeRequestIgnoreBatteryOptimization()
+        }
+    }
+
+    override fun onRequestPermissionsResult(
+        requestCode: Int,
+        permissions: Array<out String>,
+        grantResults: IntArray,
+    ) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode == 4301 && pendingBatteryOptimizationPrompt) {
+            pendingBatteryOptimizationPrompt = false
+            maybeRequestIgnoreBatteryOptimization()
+        }
+    }
+
+    /** 第一次后台下载时，引导用户允许 App 忽略电池优化。 */
+    private fun maybeRequestIgnoreBatteryOptimization() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.M) {
+            return
+        }
+        val powerManager = getSystemService(PowerManager::class.java) ?: return
+        if (powerManager.isIgnoringBatteryOptimizations(packageName)) {
+            return
+        }
+        val prefs = getSharedPreferences("masiro_background", Context.MODE_PRIVATE)
+        if (prefs.getBoolean("battery_optimization_asked", false)) {
+            return
+        }
+        prefs.edit().putBoolean("battery_optimization_asked", true).apply()
+        try {
+            startActivity(
+                Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS).apply {
+                    data = Uri.parse("package:$packageName")
+                },
+            )
+        } catch (_: Exception) {
+            try {
+                startActivity(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS))
+            } catch (_: Exception) {
+                // 厂商系统没有对应设置页时忽略；不影响前台服务本身。
+            }
+        }
+    }
+
+    /** 两侧安全区宽度（挖孔 + 系统手势区取较大者），单位 px。 */
+    private fun sideInsetsPx(): Map<String, Int> {
+        var left = 0
+        var right = 0
+        if (android.os.Build.VERSION.SDK_INT >= 29) {
+            val insets = window?.decorView?.rootWindowInsets
+            if (insets != null) {
+                val cutout = insets.getInsets(android.view.WindowInsets.Type.displayCutout())
+                val gesture = insets.getInsets(android.view.WindowInsets.Type.systemGestures())
+                left = maxOf(cutout.left, gesture.left)
+                right = maxOf(cutout.right, gesture.right)
+            }
+        }
+        return mapOf("left" to left, "right" to right)
+    }
+
+    /** 底部系统安全区高度（导航栏 + 手势区取较大者），单位 px。 */
+    private fun bottomInsetPx(): Int {
+        var navBar = 0
+        val id = resources.getIdentifier("navigation_bar_height", "dimen", "android")
+        if (id > 0) {
+            navBar = resources.getDimensionPixelSize(id)
+        }
+        var gesture = 0
+        if (android.os.Build.VERSION.SDK_INT >= 29) {
+            val insets = window?.decorView?.rootWindowInsets
+            if (insets != null) {
+                gesture = insets.getInsets(android.view.WindowInsets.Type.systemGestures()).bottom
+                val tappable =
+                    insets.getInsets(android.view.WindowInsets.Type.tappableElement()).bottom
+                if (tappable > gesture) gesture = tappable
+            }
+        }
+        return if (navBar > gesture) navBar else gesture
+    }
+
+    /**
+     * 弹出系统文件选择器（SAF，ACTION_CREATE_DOCUMENT），由用户决定保存位置，
+     * 选中后再把内容写进去。用户取消时返回 null。
+     */
+    private fun saveWithPicker(
+        name: String,
+        bytes: ByteArray,
+        mimeType: String?,
+        result: MethodChannel.Result,
+    ) {
+        if (pendingResult != null) {
+            result.error("BUSY", "another save is in progress", null)
+            return
+        }
+        pendingResult = result
+        pendingBytes = bytes
+
+        val intent = Intent(Intent.ACTION_CREATE_DOCUMENT).apply {
+            addCategory(Intent.CATEGORY_OPENABLE)
+            // 按调用方给的 MIME 决定类型；未提供时按文本处理（兼容日志导出）。
+            type = mimeType ?: "text/plain"
+            putExtra(Intent.EXTRA_TITLE, name)
+        }
+        try {
+            @Suppress("DEPRECATION")
+            startActivityForResult(intent, REQUEST_SAVE)
+        } catch (e: Exception) {
+            pendingResult = null
+            pendingBytes = null
+            result.error("NO_PICKER", e.message, null)
+        }
+    }
+
+    @Deprecated("Deprecated in Java")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        @Suppress("DEPRECATION")
+        super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode != REQUEST_SAVE) {
+            return
+        }
+        val result = pendingResult ?: return
+        val bytes = pendingBytes ?: ByteArray(0)
+        pendingResult = null
+        pendingBytes = null
+
+        if (resultCode != Activity.RESULT_OK || data?.data == null) {
+            // 用户取消了选择
+            result.success(null)
+            return
+        }
+        val uri = data.data!!
+        try {
+            contentResolver.openOutputStream(uri)?.use { it.write(bytes) }
+                ?: throw IllegalStateException("Cannot open output stream for $uri")
+            result.success(uri.toString())
+        } catch (e: Exception) {
+            result.error("WRITE_FAILED", e.message, null)
+        }
+    }
+
+    private companion object {
+        const val REQUEST_SAVE = 4711
+    }
+
+    /**
+     * 询问 Dart 层是否允许退出；Dart 返回 false 时保持在前台。
+     * 用独立的 channel，避免与文件保存逻辑耦合。
+     */
+    @Deprecated("Deprecated in Java")
+    override fun onBackPressed() {
+        // 先让 Flutter（go_router）处理返回；它能返回上一页时由它处理。
+        // 完全交给 Dart 决定：内部页面返回上一页，根页面则按设置决定是否退出。
+        handleBack()
+    }
+
+    private fun handleBack() {
+        val channel = backChannel
+        if (channel == null) {
+            finish()
+            return
+        }
+        channel.invokeMethod("onBack", null, object : MethodChannel.Result {
+            override fun success(result: Any?) {
+                if (result == true) {
+                    // Dart 侧已经关闭数据库（释放文件锁），这里正常退出即可。
+                    finishAndRemoveTask()
+                }
+            }
+
+            override fun error(errorCode: String, errorMessage: String?, errorDetails: Any?) {
+                finish()
+            }
+
+            override fun notImplemented() {
+                finish()
+            }
+        })
+    }
+
+    override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+        // FlutterView 有时会把音量键吞掉，导致 onKeyDown 收不到；
+        // 这里在分发阶段就拦截，保证两种路径都能翻页。
+        if (volumeListening &&
+            (event.keyCode == KeyEvent.KEYCODE_VOLUME_UP ||
+                event.keyCode == KeyEvent.KEYCODE_VOLUME_DOWN)
+        ) {
+            if (event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0) {
+                Log.i("MasiroVolume", "dispatch key=${event.keyCode}")
+                volumeSink?.success(
+                    if (event.keyCode == KeyEvent.KEYCODE_VOLUME_UP) 1 else 2,
+                )
+            }
+            return true
+        }
+        return super.dispatchKeyEvent(event)
+    }
+
+    override fun onKeyDown(keyCode: Int, event: KeyEvent?): Boolean {
+        if (volumeListening) {
+            Log.i("MasiroVolume", "key=$keyCode")
+            when (keyCode) {
+                KeyEvent.KEYCODE_VOLUME_UP -> {
+                    volumeSink?.success(1)
+                    return true
+                }
+                KeyEvent.KEYCODE_VOLUME_DOWN -> {
+                    volumeSink?.success(2)
+                    return true
+                }
+            }
+        }
+        return super.onKeyDown(keyCode, event)
+    }
+
+    override fun onKeyUp(keyCode: Int, event: KeyEvent?): Boolean {
+        if (volumeListening &&
+            (keyCode == KeyEvent.KEYCODE_VOLUME_UP || keyCode == KeyEvent.KEYCODE_VOLUME_DOWN)
+        ) {
+            return true
+        }
+        return super.onKeyUp(keyCode, event)
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        val link = intent.data?.toString() ?: return
+        // 热启动：直接推给 Flutter 处理
+        deepLinkChannel?.invokeMethod("onDeepLink", link)
+    }
+}

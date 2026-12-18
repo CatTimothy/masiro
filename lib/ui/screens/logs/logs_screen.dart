@@ -1,0 +1,620 @@
+import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:go_router/go_router.dart';
+import 'package:masiro/data/network/failure_mapper.dart';
+import 'package:masiro/data/repository/masiro_repository.dart';
+import 'package:masiro/di/get_it.dart';
+import 'package:masiro/misc/comment_probe.dart';
+import 'package:masiro/misc/context.dart';
+import 'package:masiro/misc/debug_tools.dart';
+import 'package:masiro/misc/desktop_save.dart';
+import 'package:masiro/misc/failure_message.dart';
+import 'package:masiro/misc/log.dart';
+import 'package:masiro/misc/platform.dart';
+import 'package:masiro/misc/router.dart';
+import 'package:masiro/misc/toast.dart';
+import 'package:path/path.dart' as p;
+import 'package:path_provider/path_provider.dart';
+import 'package:share_plus/share_plus.dart';
+
+/// Shows the application logs so users can copy, share or export them.
+///
+/// Two tabs: the current run (kept in memory, survives a crash) and the
+/// per-day history stored on disk.
+/// 与 Android 侧沟通「保存到下载目录」的通道。
+const _filesChannel = MethodChannel('com.qingnovel.masiro/files');
+
+class LogsScreen extends StatefulWidget {
+  const LogsScreen({super.key});
+
+  @override
+  State<LogsScreen> createState() => _LogsScreenState();
+}
+
+class _LogsScreenState extends State<LogsScreen>
+    with SingleTickerProviderStateMixin {
+  late final LogStore _logStore;
+  late final TabController _tabController;
+
+  List<LogDay> _days = const [];
+  final Set<String> _selectedIds = <String>{};
+  DateTime? _previewDate;
+
+  /// 每秒轮询一次，让日志随应用运行实时出现。
+  Timer? _refreshTimer;
+  int _lastSessionCount = 0;
+  int _previewSize = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    _logStore = getIt<LogStore>();
+    _tabController = TabController(length: 2, vsync: this)
+      ..addListener(_onTabChanged);
+    _lastSessionCount = _logStore.sessionLineCount;
+    _reload();
+    _refreshTimer = Timer.periodic(
+      const Duration(seconds: 1),
+      (_) => _autoRefresh(),
+    );
+  }
+
+  @override
+  void dispose() {
+    _refreshTimer?.cancel();
+    _tabController
+      ..removeListener(_onTabChanged)
+      ..dispose();
+    super.dispose();
+  }
+
+  /// 内容有变化时才重建：避免每秒整段重排大文本。
+  void _autoRefresh() {
+    if (!mounted || _selectedIds.isNotEmpty) {
+      return;
+    }
+    if (_tabController.index == 0) {
+      final count = _logStore.sessionLineCount;
+      if (count != _lastSessionCount) {
+        setState(() => _lastSessionCount = count);
+      }
+      return;
+    }
+    final previewDate = _previewDate;
+    if (previewDate != null) {
+      final size = _logStore.daySizeInBytes(previewDate);
+      if (size != _previewSize) {
+        setState(() => _previewSize = size);
+      }
+      return;
+    }
+    final days = _logStore.days();
+    final changed = days.length != _days.length ||
+        (days.isNotEmpty &&
+            _days.isNotEmpty &&
+            days.first.sizeInBytes != _days.first.sizeInBytes);
+    if (changed) {
+      setState(() => _days = days);
+    }
+  }
+
+  void _onTabChanged() {
+    if (_tabController.indexIsChanging) {
+      return;
+    }
+    setState(() {
+      _previewDate = null;
+      _selectedIds.clear();
+    });
+  }
+
+  void _reload() {
+    setState(() {
+      _days = _logStore.days();
+    });
+  }
+
+  /// Text the toolbar actions operate on, or an empty string.
+  String get _currentText {
+    if (_tabController.index == 0) {
+      return _logStore.sessionLog;
+    }
+    final previewDate = _previewDate;
+    return previewDate == null ? '' : _logStore.readDay(previewDate);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final localizations = context.localizations();
+    final isSelecting = _selectedIds.isNotEmpty;
+
+    return Scaffold(
+      appBar: AppBar(
+        leading: IconButton(
+          onPressed: _onBackPressed,
+          icon: const Icon(Icons.arrow_back_rounded),
+        ),
+        title: Text(
+          isSelecting
+              ? localizations.logsSelectedCount(_selectedIds.length)
+              : localizations.logs,
+        ),
+        actions: _buildActions(context),
+        bottom: TabBar(
+          controller: _tabController,
+          tabs: [
+            Tab(text: localizations.logsCurrentRun),
+            Tab(text: localizations.logsHistory),
+          ],
+        ),
+      ),
+      body: SafeArea(
+        child: TabBarView(
+          controller: _tabController,
+          children: [
+            _buildSessionTab(context),
+            _buildHistoryTab(context),
+          ],
+        ),
+      ),
+    );
+  }
+
+  List<Widget> _buildActions(BuildContext context) {
+    final localizations = context.localizations();
+    if (_selectedIds.isNotEmpty) {
+      return [
+        IconButton(
+          tooltip: localizations.selectAllLogs,
+          onPressed: _selectedIds.length == _days.length ? null : _selectAll,
+          icon: const Icon(Icons.select_all_rounded),
+        ),
+        IconButton(
+          tooltip: localizations.deleteLogs,
+          onPressed: _deleteSelected,
+          icon: const Icon(Icons.delete_outline_rounded),
+        ),
+        IconButton(
+          tooltip: localizations.cancel,
+          onPressed: _clearSelection,
+          icon: const Icon(Icons.close_rounded),
+        ),
+      ];
+    }
+
+    // 避免每次 build 都把整段日志拼成字符串
+    final hasText = _tabController.index == 0
+        ? _logStore.sessionLineCount > 0
+        : _currentText.isNotEmpty;
+    return [
+      if (hasText) ...[
+        IconButton(
+          tooltip: localizations.copyLogs,
+          onPressed: _copy,
+          icon: const Icon(Icons.copy_rounded),
+        ),
+        IconButton(
+          tooltip: localizations.shareLogs,
+          onPressed: _share,
+          icon: const Icon(Icons.ios_share_rounded),
+        ),
+        IconButton(
+          tooltip: localizations.exportLogs,
+          onPressed: _export,
+          icon: const Icon(Icons.save_alt_rounded),
+        ),
+      ],
+      PopupMenuButton<String>(
+        onSelected: (value) {
+          if (value == 'clearAll') {
+            _confirmClearAll();
+          } else if (value == 'dumpFilter') {
+            _dump('filter');
+          } else if (value == 'dumpRecent') {
+            _dump('recent');
+          } else if (value == 'dumpHome') {
+            _dump('home');
+          } else if (value == 'dumpProbe') {
+            _dump('probe');
+          } else if (value == 'dumpCollectForm') {
+            _dump('collectForm');
+          } else if (value == 'probeCommentEditor') {
+            _probeCommentEditor();
+          }
+        },
+        itemBuilder: (context) => [
+          PopupMenuItem(
+            value: 'clearAll',
+            child: Text(localizations.clearAllLogs),
+          ),
+          if (showDebugTools) ...[
+            PopupMenuItem(
+              value: 'dumpFilter',
+              child: Text(localizations.dumpFilterForm),
+            ),
+            PopupMenuItem(
+              value: 'dumpRecent',
+              child: Text(localizations.dumpRecentUpdates),
+            ),
+            PopupMenuItem(
+              value: 'dumpHome',
+              child: Text(localizations.dumpHomeSections),
+            ),
+            PopupMenuItem(
+              value: 'dumpProbe',
+              child: Text(localizations.dumpProbe),
+            ),
+            PopupMenuItem(
+              value: 'dumpCollectForm',
+              child: Text(localizations.dumpCollectForm),
+            ),
+            PopupMenuItem(
+              value: 'probeCommentEditor',
+              child: Text(localizations.probeCommentEditor),
+            ),
+          ],
+        ],
+      ),
+    ];
+  }
+
+  Widget _buildSessionTab(BuildContext context) {
+    final localizations = context.localizations();
+    final text = _logStore.sessionLog;
+    if (text.isEmpty) {
+      return Center(child: Text(localizations.noLogs));
+    }
+    return _LogContent(text: text);
+  }
+
+  Widget _buildHistoryTab(BuildContext context) {
+    final localizations = context.localizations();
+
+    final previewDate = _previewDate;
+    if (previewDate != null) {
+      final text = _logStore.readDay(previewDate);
+      if (text.isEmpty) {
+        return Center(child: Text(localizations.noLogs));
+      }
+      return _LogContent(text: text);
+    }
+
+    if (_days.isEmpty) {
+      return Center(child: Text(localizations.noHistoryLogs));
+    }
+
+    return ListView.builder(
+      itemCount: _days.length,
+      itemBuilder: (context, index) {
+        final day = _days[index];
+        final isSelecting = _selectedIds.isNotEmpty;
+        final isSelected = _selectedIds.contains(day.id);
+        return ListTile(
+          leading: isSelecting
+              ? Checkbox(
+                  value: isSelected,
+                  onChanged: (value) => _toggleSelection(day.id),
+                )
+              : const Icon(Icons.description_outlined),
+          title: Text(day.id),
+          subtitle: Text(_formatSize(day.sizeInBytes)),
+          selected: isSelected,
+          onTap: () {
+            if (isSelecting) {
+              _toggleSelection(day.id);
+            } else {
+              setState(() {
+                _previewDate = day.date;
+                _previewSize = day.sizeInBytes;
+              });
+            }
+          },
+          onLongPress: () => _toggleSelection(day.id),
+        );
+      },
+    );
+  }
+
+  void _onBackPressed() {
+    if (_previewDate != null) {
+      setState(() => _previewDate = null);
+      return;
+    }
+    context.pop();
+  }
+
+  void _toggleSelection(String id) {
+    setState(() {
+      if (!_selectedIds.remove(id)) {
+        _selectedIds.add(id);
+      }
+    });
+  }
+
+  void _selectAll() {
+    setState(() {
+      _selectedIds
+        ..clear()
+        ..addAll(_days.map((day) => day.id));
+    });
+  }
+
+  void _clearSelection() {
+    setState(_selectedIds.clear);
+  }
+
+  Future<void> _copy() async {
+    final text = _currentText;
+    if (text.isEmpty) {
+      return;
+    }
+    await Clipboard.setData(ClipboardData(text: text));
+    if (!mounted) {
+      return;
+    }
+    context.localizations().copied.toast();
+  }
+
+  Future<void> _share() async {
+    final text = _currentText;
+    if (text.isEmpty) {
+      return;
+    }
+    // 鸿蒙走 EntryAbility 的系统分享面板。
+    // 日志动辄几百 KB，超过 systemShare.SharedData 的 IPC 约 200KB 上限，
+    // 不能把整段文本塞进 shareText；改成把日志写到缓存文件后分享文件 URI。
+    if (isOhos) {
+      try {
+        final dir = await getTemporaryDirectory();
+        final file = File(p.join(dir.path, 'masiro-log-share.log'));
+        await file.writeAsString(text);
+        final shared = await _filesChannel.invokeMethod<bool>(
+          'shareFile',
+          {'path': file.path},
+        );
+        if (shared ?? false) {
+          return;
+        }
+      } catch (_) {
+        // 分享不可用时退回保存。
+      }
+      await _export();
+      return;
+    }
+    try {
+      // 安卓的 Intent 有 ~1MB 事务上限，日志一大就分享失败（表现为“点了没反应”）。
+      // 超过 80KB 改成分享文件。
+      if (text.length > 80000) {
+        final dir = await getTemporaryDirectory();
+        final file = File(p.join(dir.path, 'masiro-log-share.log'));
+        await file.writeAsString(text);
+        await SharePlus.instance.share(
+          ShareParams(files: [XFile(file.path, mimeType: 'text/plain')]),
+        );
+        return;
+      }
+      await SharePlus.instance.share(ShareParams(text: text));
+    } catch (_) {
+      // 桌面等没有分享面板的平台退回剪贴板，保证功能可用。
+      await Clipboard.setData(ClipboardData(text: text));
+      if (!mounted) {
+        return;
+      }
+      context.localizations().copied.toast();
+    }
+  }
+
+  Future<void> _export() async {
+    final localizations = context.localizations();
+    final text = _currentText;
+    if (text.isEmpty) {
+      return;
+    }
+    final stamp = DateTime.now()
+        .toIso8601String()
+        .replaceAll(RegExp(r'[:.]'), '-')
+        .substring(0, 19);
+    final name = 'masiro-logs-$stamp.log';
+
+    // 桌面端：系统另存为对话框。
+    if (isDesktop) {
+      try {
+        final path = await saveBytesWithPicker(
+          suggestedName: name,
+          bytes: Uint8List.fromList(utf8.encode(text)),
+          mimeType: 'text/plain',
+          extension: 'log',
+        );
+        if (!mounted) {
+          return;
+        }
+        if (path == null) {
+          return;
+        }
+        localizations.logSaved.toast();
+        return;
+      } catch (_) {
+        // 保存失败时继续走分享兜底。
+      }
+    }
+
+    // Android：SAF 选择器；鸿蒙：原生 EntryAbility 里的 DocumentViewPicker；
+    // iOS：AppDelegate 里的 UIDocumentPickerViewController 导出到「文件」。
+    if (Platform.isAndroid || isOhos || Platform.isIOS) {
+      try {
+        final savedPath = await _filesChannel.invokeMethod<String>(
+          'saveWithPicker',
+          {
+            'name': name,
+            'bytes': Uint8List.fromList(utf8.encode(text)),
+          },
+        );
+        if (!mounted) {
+          return;
+        }
+        if (savedPath == null) {
+          // 用户在选择器里取消了，不提示。
+          return;
+        }
+        localizations.logSaved.toast();
+        return;
+      } catch (_) {
+        // 选择器不可用时回落到系统分享。
+      }
+    }
+
+    try {
+      final directory = await getTemporaryDirectory();
+      final file = File(p.join(directory.path, name));
+      await file.writeAsString(text);
+      await SharePlus.instance.share(
+        ShareParams(
+          files: [XFile(file.path, mimeType: 'text/plain')],
+          subject: localizations.logFileSubject,
+        ),
+      );
+    } catch (_) {
+      await Clipboard.setData(ClipboardData(text: text));
+      if (!mounted) {
+        return;
+      }
+      localizations.copied.toast();
+    }
+  }
+
+  Future<void> _deleteSelected() async {
+    final localizations = context.localizations();
+    final count = _selectedIds.length;
+    final confirmed = await _confirm(
+      title: localizations.deleteLogs,
+      message: localizations.deleteLogsConfirm(count),
+    );
+    if (confirmed != true) {
+      return;
+    }
+    final dates = _days
+        .where((day) => _selectedIds.contains(day.id))
+        .map((day) => day.date)
+        .toList();
+    await _logStore.deleteDays(dates);
+    if (!mounted) {
+      return;
+    }
+    setState(_selectedIds.clear);
+    _reload();
+    localizations.logsDeleted.toast();
+  }
+
+  /// 调试入口：把站点原始数据写进日志。
+  /// 打开站点原生的评论框，抓表情 / @ / 图片上传的请求与图片地址。
+  Future<void> _probeCommentEditor() async {
+    await context.push(
+      RoutePath.webView,
+      extra: {
+        'url': 'https://masiro.me/admin/novelView?novel_id=70',
+        'title': context.localizations().probeCommentEditor,
+        'script': commentProbeScript,
+        'channel': 'MasiroDiag',
+      },
+    );
+  }
+
+  Future<void> _dump(String kind) async {
+    final localizations = context.localizations();
+    final repository = getIt<MasiroRepository>();
+    try {
+      final count = switch (kind) {
+        'filter' => await repository.dumpFilterForm(),
+        'home' => await repository.dumpHomeSections(),
+        'probe' => await repository.dumpProbe(),
+        'collectForm' => await repository.dumpCollectForm(),
+        _ => await repository.dumpRecentUpdates(),
+      };
+      if (!mounted) {
+        return;
+      }
+      localizations.dumpFilterFormDone(count).toast();
+    } catch (e) {
+      if (!mounted) {
+        return;
+      }
+      toFailure(e).localizedMessage(localizations).toast();
+    }
+  }
+
+  Future<void> _confirmClearAll() async {
+    final localizations = context.localizations();
+    final confirmed = await _confirm(
+      title: localizations.clearAllLogs,
+      message: localizations.clearAllLogsConfirm,
+    );
+    if (confirmed != true) {
+      return;
+    }
+    await _logStore.clearAll();
+    if (!mounted) {
+      return;
+    }
+    setState(() {
+      _previewDate = null;
+      _selectedIds.clear();
+    });
+    _reload();
+    localizations.logsCleared.toast();
+  }
+
+  Future<bool?> _confirm({required String title, required String message}) {
+    return showDialog<bool>(
+      context: context,
+      builder: (context) {
+        final localizations = context.localizations();
+        return AlertDialog(
+          title: Text(title),
+          content: Text(message),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(false),
+              child: Text(localizations.cancel),
+            ),
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(true),
+              child: Text(localizations.confirm),
+            ),
+          ],
+        );
+      },
+    );
+  }
+
+  String _formatSize(int bytes) {
+    if (bytes < 1024) {
+      return '$bytes B';
+    }
+    final kb = bytes / 1024;
+    if (kb < 1024) {
+      return '${kb.toStringAsFixed(1)} KB';
+    }
+    return '${(kb / 1024).toStringAsFixed(1)} MB';
+  }
+}
+
+class _LogContent extends StatelessWidget {
+  final String text;
+
+  const _LogContent({required this.text});
+
+  @override
+  Widget build(BuildContext context) {
+    return SingleChildScrollView(
+      padding: const EdgeInsets.all(12),
+      child: SelectableText(
+        text,
+        style: const TextStyle(fontFamily: 'monospace', fontSize: 12),
+      ),
+    );
+  }
+}

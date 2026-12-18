@@ -1,0 +1,186 @@
+import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
+import 'package:masiro/data/repository/model/novel_filter.dart';
+import 'package:masiro/data/repository/preferences_repository.dart';
+import 'package:masiro/misc/context.dart';
+import 'package:masiro/misc/router.dart';
+import 'package:masiro/ui/screens/search/search_filter_sheet.dart';
+
+/// 全屏搜索输入页。
+///
+/// 没有沿用 Material 的 `SearchAnchor` 视图：它在横屏（宽屏）下会把视图停靠
+/// 成半屏侧栏，内部 AppBar 的分隔线也不遵守安全区。自建页面可以完全控制
+/// 布局与边距，输入框也能做成和首页一致的胶囊样式。
+class SearchInputScreen extends StatefulWidget {
+  const SearchInputScreen({super.key, this.popWithResult = false});
+
+  /// true 时把 `SearchRequest` 回传调用方，false 时直接跳到搜索结果页。
+  final bool popWithResult;
+
+  @override
+  State<SearchInputScreen> createState() => _SearchInputScreenState();
+}
+
+class _SearchInputScreenState extends State<SearchInputScreen> {
+  late final TextEditingController _controller;
+  NovelFilter _filter = NovelFilter.none;
+  final _preferences = PreferencesRepository();
+  late List<String> _history = _preferences.searchHistory;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = TextEditingController();
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  void _submit() {
+    final keyword = _controller.text.trim();
+    _preferences.addSearchHistory(keyword).then((_) {
+      if (mounted) {
+        setState(() => _history = _preferences.searchHistory);
+      }
+    });
+    if (keyword.isEmpty && _filter.isEmpty) {
+      context.pop();
+      return;
+    }
+    if (widget.popWithResult) {
+      context.pushReplacement(
+        RoutePath.favoritesSearch,
+        extra: {'keyword': keyword, 'filter': _filter},
+      );
+      return;
+    }
+    context.pushReplacement(
+      RoutePath.search,
+      extra: {'keyword': keyword, 'filter': _filter},
+    );
+  }
+
+  Future<void> _openFilter() async {
+    final selected = await SearchFilterSheet.show(context, _filter);
+    if (selected == null || !mounted) {
+      return;
+    }
+    setState(() => _filter = selected);
+    // 选完筛选直接出结果，不用再点一次搜索
+    if (!selected.isEmpty) {
+      _submit();
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final localizations = context.localizations();
+    final colorScheme = context.colorScheme();
+
+    return Scaffold(
+      appBar: AppBar(
+        leading: IconButton(
+          onPressed: () => context.pop(),
+          icon: const Icon(Icons.arrow_back_rounded),
+        ),
+        titleSpacing: 0,
+        title: Padding(
+          padding: const EdgeInsets.fromLTRB(4, 8, 12, 8),
+          child: Material(
+            color: colorScheme.surfaceContainerHigh,
+            borderRadius: BorderRadius.circular(28),
+            clipBehavior: Clip.antiAlias,
+            child: SizedBox(
+              height: 48,
+              child: Row(
+                children: [
+                  const SizedBox(width: 16),
+                  const Icon(Icons.search),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: TextField(
+                      controller: _controller,
+                      autofocus: true,
+                      textInputAction: TextInputAction.search,
+                      decoration: InputDecoration(
+                        hintText: localizations.searchHint,
+                        border: InputBorder.none,
+                        isDense: true,
+                      ),
+                      onSubmitted: (_) => _submit(),
+                    ),
+                  ),
+                  IconButton(
+                    tooltip: localizations.filterOptions,
+                    onPressed: _openFilter,
+                    icon: Icon(
+                      _filter.isEmpty
+                          ? Icons.filter_list_rounded
+                          : Icons.filter_list_off_rounded,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+      body: SafeArea(
+        child: _history.isEmpty
+          ? const SizedBox.shrink()
+          : Column(
+              children: [
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 8, 8, 4),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          localizations.searchHistory,
+                          style: Theme.of(context).textTheme.titleSmall,
+                        ),
+                      ),
+                      TextButton(
+                        onPressed: () async {
+                          await _preferences.clearSearchHistory();
+                          setState(() => _history = const []);
+                        },
+                        child: Text(localizations.clearAll),
+                      ),
+                    ],
+                  ),
+                ),
+                Expanded(
+                  child: ListView(
+                    children: [
+                      for (final keyword in _history)
+                        ListTile(
+                          dense: true,
+                          leading: const Icon(Icons.history),
+                          title: Text(keyword),
+                          onTap: () {
+                            _controller.text = keyword;
+                            _submit();
+                          },
+                          trailing: IconButton(
+                            icon: const Icon(Icons.close),
+                            onPressed: () async {
+                              await _preferences.removeSearchHistory(keyword);
+                              setState(() {
+                                _history = _preferences.searchHistory;
+                              });
+                            },
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+    );
+  }
+}

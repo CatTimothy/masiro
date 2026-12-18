@@ -1,0 +1,116 @@
+name: CI · 检查
+
+on:
+  push:
+    branches: [main, 'test-*']
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  analyze-and-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup JDK
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          # 与本地验证过的版本保持一致（见 HANDOVER.md 第 5 节）。
+          # 若该版本号在 channel 中不可用，先临时改成 channel: stable。
+          flutter-version: 3.41.4
+          channel: stable
+          cache: true
+
+      - run: flutter --version
+      - run: flutter pub get
+
+      # 仓库提交了生成代码（l10n / isar / injectable）。改动 ARB 后必须重新生成，
+      # 而手机/轻量环境跑不了生成器，因此统一在 CI 里生成，保证分析与构建一致。
+      - name: Generate l10n
+        run: flutter gen-l10n
+
+      # 基线已清零：任何 info/warning 都会让 CI 失败，防止问题回流。
+      - name: Analyze
+        run: flutter analyze
+
+      - name: Test
+        run: flutter test
+
+      # 本地护栏脚本：检查快捷方式配置、关键约束、版本一致性等。
+      # 改动前请先跑：python3 tool/check_invariants.py
+      - name: Invariants
+        run: python3 tool/check_invariants.py
+
+      # CI 生成的 l10n 与仓库里的不一致时，把差异打出来（不阻断），
+      # 便于把重新生成的结果提交回仓库。
+      - name: Show generated code diff
+        if: always()
+        run: |
+          git status --porcelain lib/l10n
+          git --no-pager diff --stat lib/l10n
+
+      # 把生成结果打包上传：无法运行 flutter gen-l10n 的环境（如手机）
+      # 可以下载它把 lib/l10n 同步回仓库，避免生成物与源码长期不一致。
+      - name: Upload regenerated l10n
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: l10n-generated
+          # 同时带上 pubspec.lock：新增依赖后需要 CI 解析出锁文件再同步回仓库
+          path: |
+            lib/l10n
+            pubspec.lock
+          retention-days: 7
+
+  # 模拟器冒烟测试：真机自动化在本地做不到，放到 CI 的 Android 模拟器里跑。
+  # 只验证「能启动到首屏」，不依赖账号与网络内容。
+  emulator-smoke:
+    # 模拟器只在 main 与 tag 上跑（功能分支只跑 analyze/单测），
+    # 避免每次功能提交都占用 6~7 分钟的模拟器时间。
+    if: github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/')
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup JDK
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.29.0'
+          channel: stable
+          cache: true
+
+      - run: flutter pub get
+      - run: flutter gen-l10n
+
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' \
+            | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Run smoke test on emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 29
+          target: default
+          arch: x86_64
+          profile: pixel_2
+          disable-animations: true
+          script: flutter test integration_test/smoke_test.dart -d emulator-5554

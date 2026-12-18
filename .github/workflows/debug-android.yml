@@ -1,0 +1,25 @@
+name: Debug · Android
+
+# 单独打 Android 调试包：一次产出 Flutter 3.29 与 3.27 两个版本
+# （3.27 供老设备登录使用），均带日志页调试菜单，不发布 Release。
+on:
+  workflow_dispatch:
+    inputs:
+      enable_debug_tools:
+        description: '是否带调试菜单（false = 与正式版一致）'
+        required: false
+        type: boolean
+        default: true
+      extra_define:
+        description: '额外的 --dart-define（可选，例如 UA 覆盖）'
+        required: false
+        type: string
+        default: ''
+
+jobs:
+  build:
+    uses: ./.github/workflows/_build-android-debug.yml
+    with:
+      enable_debug_tools: ${{ inputs.enable_debug_tools }}
+      extra_define: ${{ inputs.extra_define }}
+    secrets: inherit

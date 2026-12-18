@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="shortcut_history_short">历史记录</string>
+    <string name="shortcut_history_long">历史记录</string>
+    <string name="shortcut_favorites_short">收藏</string>
+    <string name="shortcut_favorites_long">收藏</string>
+    <string name="shortcut_signin_short">签到</string>
+    <string name="shortcut_signin_long">签到</string>
+</resources>
