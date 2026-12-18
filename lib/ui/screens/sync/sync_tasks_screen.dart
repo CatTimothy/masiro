@@ -116,7 +116,8 @@ class SyncTasksScreen extends StatelessWidget {
             if (task.error != null) ...[
               const SizedBox(height: 4),
               Text(
-                task.error!,
+                '${localizations.syncLogError}: '
+                '${syncFailureKindLabel(localizations, task.error)}',
                 style: TextStyle(color: Theme.of(context).colorScheme.error),
               ),
             ],

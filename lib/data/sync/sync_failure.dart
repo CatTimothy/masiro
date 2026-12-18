@@ -17,6 +17,18 @@ enum SyncFailureKind {
   unknown,
 }
 
+SyncFailureKind? syncFailureKindFromName(String? name) {
+  if (name == null) {
+    return null;
+  }
+  for (final kind in SyncFailureKind.values) {
+    if (kind.name == name) {
+      return kind;
+    }
+  }
+  return null;
+}
+
 class SyncFailure {
   const SyncFailure({
     required this.kind,
