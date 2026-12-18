@@ -226,6 +226,7 @@ class SyncService extends ChangeNotifier {
     _isSyncing = true;
     final task = _startTask(SyncTaskAction.sync, trigger);
     final started = DateTime.now();
+    await _messageCard.start();
     try {
       final client = _client();
       final remoteFiles = await _listRemote(client);
@@ -266,6 +267,7 @@ class SyncService extends ChangeNotifier {
     _isSyncing = true;
     final task = _startTask(SyncTaskAction.forceUpload, trigger);
     final started = DateTime.now();
+    await _messageCard.start();
     try {
       final client = _client();
       final remoteFiles = await _listRemote(client);
@@ -289,6 +291,7 @@ class SyncService extends ChangeNotifier {
     _isSyncing = true;
     final task = _startTask(SyncTaskAction.restore, trigger);
     final started = DateTime.now();
+    await _messageCard.start();
     try {
       final client = _client();
       await _downloadFile(client, file, task, trigger);
@@ -400,6 +403,7 @@ class SyncService extends ChangeNotifier {
     } finally {
       _isApplyingRemote = false;
     }
+    SyncEvents.instance.appDataApplied();
     final now = DateTime.now();
     _state = _state.copyWith(
       version: file.version,

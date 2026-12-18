@@ -1,7 +1,10 @@
+import 'dart:io';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:masiro/data/sync/sync_config.dart';
 import 'package:masiro/data/sync/sync_crypto.dart';
 import 'package:masiro/data/sync/sync_file.dart';
+import 'package:masiro/data/sync/sync_local_store.dart';
 import 'package:masiro/data/sync/sync_snapshot.dart';
 import 'package:masiro/data/sync/sync_types.dart';
 import 'package:masiro/data/sync/webdav_client.dart';
@@ -187,6 +190,47 @@ void main() {
         () => SyncSnapshotCodec.decode(encrypted, 'wrong'),
         throwsA(isA<SyncSnapshotFormatException>()),
       );
+    });
+  });
+
+  group('local sync store', () {
+    test('状态和日志可保存、读取并限制日志数量', () async {
+      final directory = await Directory.systemTemp.createTemp('masiro-sync');
+      try {
+        final store = SyncLocalStore(directory: directory);
+        await store.saveState(
+          const SyncState(
+            version: 5,
+            pendingChanges: true,
+            deviceId: 'device-1',
+            pendingPublishFileName: '1-6.android.masiro',
+          ),
+        );
+        final loaded = await store.loadState();
+        expect(loaded.version, 5);
+        expect(loaded.pendingChanges, isTrue);
+        expect(loaded.deviceId, 'device-1');
+        expect(loaded.pendingPublishFileName, '1-6.android.masiro');
+
+        for (var i = 0; i < SyncLocalStore.maxLogEntries + 5; i++) {
+          await store.addLog(
+            SyncLogEntry(
+              time: DateTime.utc(2026, 12, 18),
+              action: 'sync',
+              trigger: 'manual',
+              direction: 'check',
+              success: true,
+              durationMs: i,
+            ),
+          );
+        }
+        final logs = await store.loadLogs();
+        expect(logs.length, SyncLocalStore.maxLogEntries);
+        await store.clearLogs();
+        expect(await store.loadLogs(), isEmpty);
+      } finally {
+        await directory.delete(recursive: true);
+      }
     });
   });
 

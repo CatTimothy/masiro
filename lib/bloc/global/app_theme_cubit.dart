@@ -1,15 +1,28 @@
+import 'dart:async';
+
 import 'package:equatable/equatable.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:masiro/data/repository/app_configuration_repository.dart';
+import 'package:masiro/data/sync/sync_events.dart';
 import 'package:masiro/di/get_it.dart';
 import 'package:masiro/misc/constant.dart';
 
 class AppThemeCubit extends Cubit<AppThemeData> {
   final _appConfigurationRepository = getIt<AppConfigurationRepository>();
+  StreamSubscription<int>? _appliedSubscription;
 
   AppThemeCubit() : super(const AppThemeData()) {
     _initialize();
+    _appliedSubscription = SyncEvents.instance.applied.listen((_) {
+      unawaited(_initialize());
+    });
+  }
+
+  @override
+  Future<void> close() async {
+    await _appliedSubscription?.cancel();
+    return super.close();
   }
 
   Future<void> _initialize() async {
