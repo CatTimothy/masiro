@@ -65,6 +65,22 @@ String syncTaskStatusLabel(AppLocalizations l10n, SyncTaskStatus status) {
   };
 }
 
+String syncTaskPhaseLabel(AppLocalizations l10n, String phase) {
+  return switch (phase) {
+    'preparing' => l10n.syncPhasePreparing,
+    'checking' => l10n.syncPhaseChecking,
+    'building' => l10n.syncPhaseBuilding,
+    'uploading' => l10n.syncPhaseUploading,
+    'pruning' => l10n.syncPhasePruning,
+    'completed' => l10n.syncPhaseCompleted,
+    'upToDate' => l10n.syncPhaseUpToDate,
+    'downloading' => l10n.syncPhaseDownloading,
+    'applying' => l10n.syncPhaseApplying,
+    'failed' => l10n.syncPhaseFailed,
+    _ => phase,
+  };
+}
+
 String syncTaskTriggerLabel(AppLocalizations l10n, String trigger) {
   return switch (trigger) {
     'manual' => l10n.syncTaskTriggerManual,

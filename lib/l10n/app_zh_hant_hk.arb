@@ -231,7 +231,7 @@
   "backupSaveFile": "保存為文件",
   "backupPickFile": "選擇備份文件",
   "backupSaved": "備份已保存",
-  "backupNotice": "備份檔案是壓縮包，內含帳號 cookie、閱讀進度與自訂背景圖，請妥善保管；匯入後建議重啟 App 讓帳號生效。",
+  "backupNotice": "備份檔案是壓縮包，內含帳號 cookie、閱讀進度、自訂背景圖和 WebDAV 設定，請妥善保管；匯入後建議重啟 App 讓帳號生效。",
   "probeCommentEditor": "抓取評論編輯器（表情/@/圖片）",
   "comment": "評論",
   "commentBold": "加粗",
@@ -399,5 +399,15 @@
   "syncErrorPassword": "同步密碼錯誤或雲端快照無法解密",
   "syncErrorFormat": "雲端快照格式不受支援或已損壞",
   "syncErrorUnknown": "發生未知錯誤",
-  "syncLogActionPrune": "清理舊備份"
+  "syncLogActionPrune": "清理舊備份",
+  "syncPhasePreparing": "準備中",
+  "syncPhaseChecking": "檢查遠端",
+  "syncPhaseBuilding": "產生快照",
+  "syncPhaseUploading": "上傳快照",
+  "syncPhasePruning": "清理舊備份",
+  "syncPhaseCompleted": "已完成",
+  "syncPhaseUpToDate": "已是最新",
+  "syncPhaseDownloading": "下載快照",
+  "syncPhaseApplying": "套用快照",
+  "syncPhaseFailed": "失敗"
 }
