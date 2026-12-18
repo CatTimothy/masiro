@@ -1,0 +1,564 @@
+import 'dart:convert';
+import 'dart:io';
+import 'dart:typed_data';
+
+import 'package:flutter/material.dart';
+import 'package:logger/logger.dart';
+import 'package:masiro/data/database/dao/app_configuration_dao.dart';
+import 'package:masiro/data/database/dao/chapter_record_dao.dart';
+import 'package:masiro/data/database/dao/user_dao.dart';
+import 'package:masiro/data/database/entity/chapter_record_entity.dart';
+import 'package:masiro/data/database/entity/current_cookie_entity.dart';
+import 'package:masiro/data/database/entity/user_entity.dart';
+import 'package:masiro/data/repository/preferences_repository.dart';
+import 'package:masiro/data/repository/user_repository.dart';
+import 'package:masiro/data/sync/sync_config.dart';
+import 'package:masiro/data/sync/sync_crypto.dart';
+import 'package:masiro/data/sync/sync_types.dart';
+import 'package:masiro/di/get_it.dart';
+import 'package:masiro/misc/app_version.dart';
+import 'package:masiro/misc/reader_font.dart';
+import 'package:masiro/misc/reader_paper.dart';
+import 'package:path/path.dart' as p;
+import 'package:path_provider/path_provider.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+class SyncSnapshotFormatException implements Exception {
+  const SyncSnapshotFormatException(this.message);
+
+  final String message;
+
+  @override
+  String toString() => 'SyncSnapshotFormatException: $message';
+}
+
+/// 同步快照的加密编解码。
+class SyncSnapshotCodec {
+  const SyncSnapshotCodec._();
+
+  static const String formatName = 'masiro-sync';
+  static const int schemaVersion = 1;
+
+  static String encode(Map<String, dynamic> snapshot, String password) {
+    return SyncCrypto.encrypt(jsonEncode(snapshot), password);
+  }
+
+  static Map<String, dynamic> decode(String payload, String password) {
+    final plain = SyncCrypto.decrypt(payload, password);
+    if (plain == null) {
+      throw const SyncSnapshotFormatException('同步密码错误或快照损坏');
+    }
+    try {
+      final decoded = jsonDecode(plain);
+      if (decoded is! Map) {
+        throw const SyncSnapshotFormatException('快照根节点不是对象');
+      }
+      final map = Map<String, dynamic>.from(decoded);
+      if (map['format'] != formatName) {
+        throw const SyncSnapshotFormatException('不是 Masiro 同步快照');
+      }
+      final schema = _asInt(map['schema']);
+      if (schema == null || schema < 1 || schema > schemaVersion) {
+        throw const SyncSnapshotFormatException('不支持的快照版本');
+      }
+      return map;
+    } on SyncSnapshotFormatException {
+      rethrow;
+    } catch (error) {
+      throw SyncSnapshotFormatException('快照内容无法解析: $error');
+    }
+  }
+}
+
+/// 从本地数据生成同步快照，或把远端快照应用到本地。
+///
+/// 这里只处理数据；版本比较、上传/下载、触发时机由 SyncService 负责。
+class SyncSnapshotService {
+  SyncSnapshotService({
+    UserDao? userDao,
+    ChapterRecordDao? chapterRecordDao,
+    AppConfigurationDao? appConfigurationDao,
+  })  : _userDao = userDao,
+        _chapterRecordDao = chapterRecordDao,
+        _appConfigurationDao = appConfigurationDao;
+
+  static const List<String> _filePathPreferenceKeys = <String>[
+    'reader_font_file',
+    'ui_font_file',
+    'reader_paper_image',
+  ];
+
+  final UserDao? _userDao;
+  final ChapterRecordDao? _chapterRecordDao;
+  final AppConfigurationDao? _appConfigurationDao;
+
+  UserDao get userDao => _userDao ?? getIt<UserDao>();
+
+  ChapterRecordDao get chapterRecordDao =>
+      _chapterRecordDao ?? getIt<ChapterRecordDao>();
+
+  AppConfigurationDao get appConfigurationDao =>
+      _appConfigurationDao ?? getIt<AppConfigurationDao>();
+
+  Future<Map<String, dynamic>> build({
+    required SyncConfig config,
+    required int version,
+    required String deviceId,
+    required SyncPlatform platform,
+  }) async {
+    final prefs = await SharedPreferences.getInstance();
+    final snapshot = <String, dynamic>{
+      'app': 'masiro',
+      'format': SyncSnapshotCodec.formatName,
+      'schema': SyncSnapshotCodec.schemaVersion,
+      'appVersion': appVersion,
+      'version': version,
+      'platform': platform.wireName,
+      'deviceId': deviceId,
+      'createdAt': DateTime.now().toUtc().toIso8601String(),
+    };
+
+    final settings = <String, dynamic>{};
+    for (final key in prefs.getKeys()) {
+      final category = syncCategoryForPreferenceKey(key);
+      if (category == null ||
+          !config.isCategoryEnabled(category) ||
+          _filePathPreferenceKeys.contains(key)) {
+        continue;
+      }
+      final value = prefs.get(key);
+      if (value == null) {
+        continue;
+      }
+      settings[key] = _encodePref(value);
+    }
+    if (settings.isNotEmpty) {
+      snapshot['settings'] = settings;
+    }
+
+    final configData = await _buildAppConfig(config);
+    if (configData.isNotEmpty) {
+      snapshot['config'] = configData;
+    }
+
+    if (config.isCategoryEnabled(SyncCategory.accounts)) {
+      final users = await userDao.getUserList();
+      final current = await userDao.getCurrentCookie();
+      snapshot['accounts'] = <String, dynamic>{
+        'users': <Map<String, dynamic>>[
+          for (final user in users)
+            <String, dynamic>{
+              'id': user.userId,
+              'name': user.userName,
+              'lastSignInTime': user.lastSignInTime,
+              'cookies': <Map<String, String>>[
+                for (final cookie in user.cookieList)
+                  <String, String>{'k': cookie.key, 'v': cookie.value},
+              ],
+            },
+        ],
+        if (current != null)
+          'current': <String, dynamic>{
+            'userId': current.userId,
+            'cookies': <Map<String, String>>[
+              for (final cookie in current.cookieList)
+                <String, String>{'k': cookie.key, 'v': cookie.value},
+            ],
+          }
+        else
+          'current': null,
+      };
+    }
+
+    if (config.isCategoryEnabled(SyncCategory.progress)) {
+      final records = await chapterRecordDao.getAllChapterRecords();
+      snapshot['records'] = <Map<String, dynamic>>[
+        for (final record in records)
+          <String, dynamic>{
+            'chapterId': record.chapterId,
+            'novelId': record.novelId,
+            'mode': record.readingMode.name,
+            'position': record.positionJson,
+            'userId': record.userId,
+          },
+      ];
+    }
+
+    final files = await _buildFiles(config);
+    if (files.isNotEmpty) {
+      snapshot['files'] = files;
+    }
+    return snapshot;
+  }
+
+  Future<Map<String, dynamic>> _buildAppConfig(SyncConfig config) async {
+    final appSettings = config.isCategoryEnabled(SyncCategory.appSettings);
+    final reader = config.isCategoryEnabled(SyncCategory.readerSettings);
+    if (!appSettings && !reader) {
+      return <String, dynamic>{};
+    }
+    final entity = await appConfigurationDao.getAppConfiguration();
+    if (entity == null) {
+      return <String, dynamic>{};
+    }
+    return <String, dynamic>{
+      if (appSettings) 'themeMode': entity.themeMode.name,
+      if (appSettings) 'themeColor': entity.themeColor,
+      if (reader) 'fontSize': entity.fontSize,
+    };
+  }
+
+  Future<List<Map<String, dynamic>>> _buildFiles(SyncConfig config) async {
+    final prefs = await SharedPreferences.getInstance();
+    final files = <Map<String, dynamic>>[];
+    final entries = <({String key, String directory})>[
+      (key: 'reader_font_file', directory: 'reader_fonts'),
+      (key: 'ui_font_file', directory: 'app_fonts'),
+      (key: 'reader_paper_image', directory: 'reader_paper'),
+    ];
+    for (final entry in entries) {
+      final category = syncCategoryForPreferenceKey(entry.key);
+      if (category == null || !config.isCategoryEnabled(category)) {
+        continue;
+      }
+      final path = prefs.getString(entry.key);
+      if (path == null || path.isEmpty) {
+        continue;
+      }
+      final file = File(path);
+      if (!await file.exists()) {
+        continue;
+      }
+      final bytes = await file.readAsBytes();
+      files.add(<String, dynamic>{
+        'key': entry.key,
+        'directory': entry.directory,
+        'name': p.basename(path),
+        'bytes': base64Encode(bytes),
+      });
+    }
+    return files;
+  }
+
+  /// 应用远端快照。只应用本机当前勾选的分类；远端缺少某个分类时保留本机。
+  Future<void> apply(
+    Map<String, dynamic> snapshot, {
+    required Set<SyncCategory> enabledCategories,
+  }) async {
+    final settings = snapshot['settings'];
+    if (settings is Map) {
+      final prefs = await SharedPreferences.getInstance();
+      for (final entry in settings.entries) {
+        final key = '${entry.key}';
+        final category = syncCategoryForPreferenceKey(key);
+        if (category == null ||
+            !enabledCategories.contains(category) ||
+            _filePathPreferenceKeys.contains(key)) {
+          continue;
+        }
+        final value = entry.value;
+        if (value is Map) {
+          await _restorePref(prefs, key, Map<String, dynamic>.from(value));
+        }
+      }
+    }
+
+    final config = snapshot['config'];
+    if (config is Map) {
+      await _applyAppConfig(
+        Map<String, dynamic>.from(config),
+        enabledCategories: enabledCategories,
+      );
+    }
+
+    final accounts = snapshot['accounts'];
+    if (accounts is Map && enabledCategories.contains(SyncCategory.accounts)) {
+      await _applyAccounts(Map<String, dynamic>.from(accounts));
+    }
+
+    if (enabledCategories.contains(SyncCategory.progress)) {
+      final records = snapshot['records'];
+      if (records is List) {
+        await _applyRecords(records);
+      }
+    }
+
+    final files = snapshot['files'];
+    if (files is List) {
+      await _applyFiles(files, enabledCategories);
+    }
+  }
+
+  Future<void> _applyAppConfig(
+    Map<String, dynamic> config, {
+    required Set<SyncCategory> enabledCategories,
+  }) async {
+    final entity = await appConfigurationDao.getAppConfiguration();
+    if (entity == null) {
+      return;
+    }
+    final appSettings = enabledCategories.contains(SyncCategory.appSettings);
+    final reader = enabledCategories.contains(SyncCategory.readerSettings);
+    var next = entity;
+    if (appSettings) {
+      final modeName = '${config['themeMode'] ?? ''}';
+      final themeMode = ThemeMode.values.where((mode) => mode.name == modeName);
+      if (themeMode.isNotEmpty) {
+        next = next.copyWith(themeMode: themeMode.first);
+      }
+      final themeColor = _asInt(config['themeColor']);
+      if (themeColor != null) {
+        next = next.copyWith(themeColor: themeColor);
+      }
+    }
+    if (reader) {
+      final fontSize = _asInt(config['fontSize']);
+      if (fontSize != null) {
+        next = next.copyWith(fontSize: fontSize);
+      }
+    }
+    if (next != entity) {
+      await appConfigurationDao.putAppConfiguration(next);
+    }
+  }
+
+  Future<void> _applyAccounts(Map<String, dynamic> accounts) async {
+    final users = accounts['users'];
+    final remoteUsers = <UserEntity>[];
+    if (users is List) {
+      for (final item in users) {
+        if (item is! Map) {
+          continue;
+        }
+        final entity = _userFromJson(Map<String, dynamic>.from(item));
+        if (entity != null) {
+          remoteUsers.add(entity);
+        }
+      }
+    }
+    final remoteIds = remoteUsers.map((user) => user.userId).toSet();
+    final localUsers = await userDao.getUserList();
+    for (final local in localUsers) {
+      if (!remoteIds.contains(local.userId)) {
+        await userDao.deleteUser(local.userId);
+      }
+    }
+    for (final user in remoteUsers) {
+      await userDao.putUser(user);
+    }
+
+    final current = accounts['current'];
+    await userDao.clearCurrentCookie();
+    if (current is Map) {
+      final userId = _asInt(current['userId']);
+      if (userId != null) {
+        await userDao.putCurrentCookie(
+          CurrentCookieEntity(
+            userId: userId,
+            cookieList: _cookiesFromJson(current['cookies']),
+          ),
+        );
+      }
+    }
+    try {
+      await getIt<UserRepository>().activateImportedAccount();
+    } catch (error) {
+      _log('apply accounts: $error');
+    }
+  }
+
+  Future<void> _applyRecords(List<dynamic> records) async {
+    final restored = <ChapterRecordEntity>[];
+    for (final item in records) {
+      if (item is! Map) {
+        continue;
+      }
+      final chapterId = _asInt(item['chapterId']);
+      final novelId = _asInt(item['novelId']);
+      final userId = _asInt(item['userId']);
+      if (chapterId == null || novelId == null || userId == null) {
+        continue;
+      }
+      restored.add(
+        ChapterRecordEntity(
+          chapterId: chapterId,
+          novelId: novelId,
+          progress: 0,
+          readingMode: ChapterReadingMode.values.firstWhere(
+            (mode) => mode.name == '${item['mode']}',
+            orElse: () => ChapterReadingMode.page,
+          ),
+          positionJson: item['position'] is String
+              ? item['position'] as String
+              : null,
+          userId: userId,
+        ),
+      );
+    }
+    await chapterRecordDao.clearChapterRecords();
+    if (restored.isNotEmpty) {
+      await chapterRecordDao.putAllChapterRecords(restored);
+    }
+  }
+
+  Future<void> _applyFiles(
+    List<dynamic> files,
+    Set<SyncCategory> enabledCategories,
+  ) async {
+    final support = await getApplicationSupportDirectory();
+    final prefs = PreferencesRepository();
+    var restoredPaper = false;
+    for (final item in files) {
+      if (item is! Map) {
+        continue;
+      }
+      final key = '${item['key'] ?? ''}';
+      final category = syncCategoryForPreferenceKey(key);
+      if (category == null || !enabledCategories.contains(category)) {
+        continue;
+      }
+      final directoryName = '${item['directory'] ?? ''}';
+      final name = p.basename('${item['name'] ?? ''}');
+      final encoded = item['bytes'];
+      if (name.isEmpty || encoded is! String) {
+        continue;
+      }
+      Uint8List bytes;
+      try {
+        bytes = base64Decode(encoded);
+      } catch (error) {
+        _log('decode file $key: $error');
+        continue;
+      }
+      if (directoryName == 'reader_fonts') {
+        final path = await importReaderFontFile(bytes, name);
+        if (path != null) {
+          await prefs.setReaderFontFilePath(path);
+        }
+      } else if (directoryName == 'app_fonts') {
+        final path = await importUiFontFile(bytes, name);
+        if (path != null) {
+          await prefs.setUiFontFilePath(path);
+        }
+      } else if (directoryName == 'reader_paper') {
+        final dir = Directory(p.join(support.path, 'reader_paper'));
+        await dir.create(recursive: true);
+        final target = File(p.join(dir.path, name));
+        await target.writeAsBytes(bytes, flush: true);
+        await prefs.setReaderPaperImage(target.path);
+        restoredPaper = true;
+      }
+    }
+    if (enabledCategories.contains(SyncCategory.fonts)) {
+      readerFontFamilyNotifier.value = prefs.readerFontFamily;
+      uiFontFamilyNotifier.value = prefs.uiFontFamily;
+      await loadCustomReaderFont(prefs);
+      await loadCustomUiFont(prefs);
+    }
+    if (restoredPaper) {
+      final path = prefs.readerPaperImage;
+      if (path != null) {
+        final stats = await paperImageStats(path);
+        final paper = ReaderPaper.load(prefs);
+        await paper
+            .copyWith(
+              imageIsDark: stats.luminance < 0.45,
+              imageColor: stats.color,
+            )
+            .save(prefs);
+        readerPaperRevision.value++;
+      }
+    }
+  }
+
+  static UserEntity? _userFromJson(Map<String, dynamic> json) {
+    final id = _asInt(json['id']);
+    if (id == null) {
+      return null;
+    }
+    return UserEntity(
+      userId: id,
+      userName: '${json['name'] ?? ''}',
+      lastSignInTime: _asInt(json['lastSignInTime']) ?? 0,
+      cookieList: _cookiesFromJson(json['cookies']),
+    );
+  }
+
+  static List<KeyValuePair> _cookiesFromJson(dynamic value) {
+    final list = <KeyValuePair>[];
+    if (value is! List) {
+      return list;
+    }
+    for (final item in value) {
+      if (item is Map) {
+        list.add(keyValuePair('${item['k']}', '${item['v']}'));
+      }
+    }
+    return list;
+  }
+
+  static Map<String, dynamic> _encodePref(Object value) {
+    if (value is bool) {
+      return <String, dynamic>{'t': 'b', 'v': value};
+    }
+    if (value is int) {
+      return <String, dynamic>{'t': 'i', 'v': value};
+    }
+    if (value is double) {
+      return <String, dynamic>{'t': 'd', 'v': value};
+    }
+    if (value is List) {
+      return <String, dynamic>{
+        't': 'l',
+        'v': <String>[for (final item in value) '$item'],
+      };
+    }
+    return <String, dynamic>{'t': 's', 'v': '$value'};
+  }
+
+  static Future<void> _restorePref(
+    SharedPreferences prefs,
+    String key,
+    Map<String, dynamic> value,
+  ) async {
+    final type = '${value['t'] ?? 's'}';
+    final raw = value['v'];
+    switch (type) {
+      case 'b':
+        if (raw is bool) {
+          await prefs.setBool(key, raw);
+        }
+      case 'i':
+        final number = _asInt(raw);
+        if (number != null) {
+          await prefs.setInt(key, number);
+        }
+      case 'd':
+        if (raw is num) {
+          await prefs.setDouble(key, raw.toDouble());
+        }
+      case 'l':
+        if (raw is List) {
+          await prefs.setStringList(key, <String>[for (final item in raw) '$item']);
+        }
+      default:
+        await prefs.setString(key, '$raw');
+    }
+  }
+
+  static int? _asInt(dynamic value) {
+    if (value is int) {
+      return value;
+    }
+    if (value is num) {
+      return value.toInt();
+    }
+    return int.tryParse('$value');
+  }
+
+  static void _log(String message) {
+    if (getIt.isRegistered<Logger>()) {
+      getIt<Logger>().w(message);
+    }
+  }
+}
