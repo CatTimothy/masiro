@@ -151,7 +151,8 @@ jobs:
           retention-days: 14
 
   macos:
-    runs-on: macos-latest
+    # 公共仓库 macOS arm64 runner 长期排队；用 Intel runner 出 x64 包。
+    runs-on: macos-13
     steps:
       - uses: actions/checkout@v4
       - uses: subosito/flutter-action@v2
