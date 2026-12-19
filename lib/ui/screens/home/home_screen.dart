@@ -7,6 +7,7 @@ import 'package:go_router/go_router.dart';
 import 'package:masiro/bloc/global/user/user_bloc.dart';
 import 'package:masiro/bloc/global/user/user_event.dart';
 import 'package:masiro/bloc/screen/home/home_screen_bloc.dart';
+import 'package:masiro/bloc/screen/home/home_screen_event.dart';
 import 'package:masiro/bloc/screen/home/home_screen_state.dart';
 import 'package:masiro/data/network/home_sections_parser.dart';
 import 'package:masiro/data/network/response/recent_updates_response.dart';
