@@ -12,6 +12,7 @@ import 'package:masiro/data/database/entity/current_cookie_entity.dart';
 import 'package:masiro/data/database/entity/user_entity.dart';
 import 'package:masiro/data/repository/model/reader_direction.dart';
 import 'package:masiro/data/repository/preferences_repository.dart';
+import 'package:masiro/data/repository/profile_repository.dart';
 import 'package:masiro/data/repository/user_repository.dart';
 import 'package:masiro/data/sync/sync_config.dart';
 import 'package:masiro/data/sync/sync_crypto.dart';
@@ -19,6 +20,7 @@ import 'package:masiro/data/sync/sync_types.dart';
 import 'package:masiro/di/get_it.dart';
 import 'package:masiro/misc/app_version.dart';
 import 'package:masiro/misc/reader_font.dart';
+import 'package:masiro/misc/cookie.dart';
 import 'package:masiro/misc/reader_paper.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
@@ -327,6 +329,8 @@ class SyncSnapshotService {
   }
 
   Future<void> _applyAccounts(Map<String, dynamic> accounts) async {
+    final previousUsers = await userDao.getUserList();
+    final previousCurrent = await userDao.getCurrentCookie();
     final users = accounts['users'];
     final remoteUsers = <UserEntity>[];
     if (users is List) {
@@ -352,6 +356,7 @@ class SyncSnapshotService {
     }
 
     final current = accounts['current'];
+    final hasRemoteCurrent = current is Map;
     await userDao.clearCurrentCookie();
     if (current is Map) {
       final userId = _asInt(current['userId']);
@@ -364,11 +369,38 @@ class SyncSnapshotService {
         );
       }
     }
+
+    var restored = false;
     try {
-      await getIt<UserRepository>().activateImportedAccount();
-    } catch (_) {
-      _log('apply accounts failed');
+      restored = await getIt<UserRepository>().activateImportedAccount();
+    } catch (error) {
+      _log('apply accounts activation failed: $error');
     }
+    // 远端当前账号是一段实际的新账号数据，却恢复不出 Cookie（例如旧版本
+    // 导入 bug 会把它清空），不能覆盖本机仍有效的登录状态。
+    if (hasRemoteCurrent && !restored) {
+      await _restoreAccounts(previousUsers, previousCurrent);
+      _log('apply accounts failed; restored previous account');
+    }
+  }
+
+  Future<void> _restoreAccounts(
+    List<UserEntity> users,
+    CurrentCookieEntity? current,
+  ) async {
+    final appliedUsers = await userDao.getUserList();
+    for (final user in appliedUsers) {
+      await userDao.deleteUser(user.userId);
+    }
+    for (final user in users) {
+      await userDao.putUser(user);
+    }
+    await userDao.clearCurrentCookie();
+    if (current != null) {
+      await userDao.putCurrentCookie(current);
+    }
+    await resetCookieManager();
+    getIt<ProfileRepository>().clearCache();
   }
 
   Future<void> _applyRecords(List<dynamic> records) async {

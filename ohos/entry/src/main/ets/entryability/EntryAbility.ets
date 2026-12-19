@@ -22,6 +22,7 @@ import {
 } from '@kit.AbilityKit';
 import { backgroundTaskManager } from '@kit.BackgroundTasksKit';
 import { notificationManager } from '@kit.NotificationKit';
+import { BusinessError } from '@ohos.base';
 import { fileIo, picker, fileUri } from '@kit.CoreFileKit';
 import { window } from '@kit.ArkUI';
 import systemShare from '@hms.collaboration.systemShare';
@@ -35,14 +36,30 @@ import { GeneratedPluginRegistrant } from '../plugins/GeneratedPluginRegistrant'
 export default class EntryAbility extends FlutterAbility {
   private initialRoute: string = '';
   private mainWindowStage?: window.WindowStage;
-  private backgroundDownloadRunning: boolean = false;
+  // 鸿蒙一个 UIAbility 同一时刻只维护一个 dataTransfer 长时任务/一张卡。
+  // 下载与同步共用同一个任务，下载优先；两者都结束时才停止长时任务。
+  private backgroundTransferRunning: boolean = false;
+  private backgroundTransferNotificationId: number = 0;
+  private backgroundTransferTaskId: number = 0;
+  private backgroundDownloadActive: boolean = false;
   private backgroundDownloadText: string = '正在后台下载小说';
-  private backgroundNotificationId: number = 0;
-  private backgroundProgress: number = 1;
-  private backgroundProgressTimer: number = -1;
-  private backgroundSyncRunning: boolean = false;
-  private backgroundSyncNotificationId: number = 0;
+  private backgroundDownloadProgress: number = 0;
+  private backgroundSyncActive: boolean = false;
   private backgroundSyncDirection: string = '';
+  private backgroundProgressTimer: number = -1;
+  private transferQueue: Promise<void> = Promise.resolve();
+  private transferCancellation = (
+    info: backgroundTaskManager.ContinuousTaskCancelInfo,
+  ): void => {
+    if (!this.backgroundTransferRunning ||
+      info.id !== this.backgroundTransferTaskId) {
+      return;
+    }
+    this.backgroundTransferRunning = false;
+    this.backgroundTransferNotificationId = 0;
+    this.backgroundTransferTaskId = 0;
+    this.stopBackgroundProgressTimer();
+  };
 
   /** 当前系统是否深色模式。 */
   private isDarkMode(): boolean {
@@ -79,64 +96,75 @@ export default class EntryAbility extends FlutterAbility {
 
   private shortcutChannel: MethodChannel | null = null;
 
-  /** 用系统长时任务（dataTransfer）让 Flutter 引擎离开前台后仍能跑下载队列。 */
-  private async startBackgroundDownload(text: string, progress: number = 0): Promise<void> {
-    if (this.backgroundDownloadRunning) {
-      this.updateBackgroundDownload(text, progress);
-      return;
+  private enqueueTransfer(work: () => Promise<void>): Promise<void> {
+    const next = this.transferQueue.then(work);
+    this.transferQueue = next.catch(() => {});
+    return next;
+  }
+
+  private hasActiveTransfer(): boolean {
+    return this.backgroundDownloadActive || this.backgroundSyncActive;
+  }
+
+  private currentTransferRoute(): string {
+    return this.backgroundDownloadActive ? 'downloads' : 'sync-tasks';
+  }
+
+  private currentTransferText(): string {
+    if (this.backgroundDownloadActive) {
+      return `${this.backgroundDownloadText} ` +
+        `${Math.round(this.backgroundDownloadProgress)}%`;
     }
-    if (text.length > 0) {
-      this.backgroundDownloadText = text;
+    if (this.backgroundSyncDirection === 'upload') {
+      return 'WebDAV 同步中：上传';
     }
-    this.backgroundProgress = Math.max(0, Math.min(100, progress));
-    // 长时任务通知依附通知授权；用户拒绝时仍尝试申请，让上层拿到错误。
-    try {
-      await notificationManager.requestEnableNotification(this.context);
-    } catch (_) {
-      // 没有通知权限时 startBackgroundRunning 可能会直接失败，由它报错。
+    if (this.backgroundSyncDirection === 'download') {
+      return 'WebDAV 同步中：下载';
     }
+    return 'WebDAV 同步中';
+  }
+
+  private currentTransferProgress(): number {
+    return this.backgroundDownloadActive
+      ? Math.max(0, Math.min(100, this.backgroundDownloadProgress))
+      : 1;
+  }
+
+  private errorText(error: Object): string {
+    const e = error as BusinessError;
+    return e.code !== undefined ? `${e.code}: ${e.message}` : `${error}`;
+  }
+
+  private async createTransferAgent(route: string): Promise<WantAgent> {
     const info: wantAgent.WantAgentInfo = {
       wants: [
         {
           bundleName: this.context.abilityInfo.bundleName,
           abilityName: this.context.abilityInfo.name,
           parameters: {
-            masiroRoute: 'downloads',
+            masiroRoute: route,
           },
         },
       ],
       actionType: wantAgent.OperationType.START_ABILITY,
-      requestCode: 0,
+      // 不同目标使用不同 requestCode，避免 UPDATE_PRESENT_FLAG 相互覆盖。
+      requestCode: route === 'downloads' ? 0 : 1,
       actionFlags: [wantAgent.WantAgentFlags.UPDATE_PRESENT_FLAG],
     };
-    const agent: WantAgent = await wantAgent.getWantAgent(info);
-    const backgroundModes: string[] = ['dataTransfer'];
-    const notification = await backgroundTaskManager.startBackgroundRunning(
-      this.context,
-      backgroundModes,
-      agent,
-    );
-    this.backgroundNotificationId = notification.notificationId;
-    this.backgroundDownloadRunning = true;
-    this.startBackgroundProgressTimer();
-  }
-
-  /** Dart 报告真实下载进度；只重发卡片，不重建长时任务。 */
-  private updateBackgroundDownload(text: string, progress: number): void {
-    if (text.length > 0) {
-      this.backgroundDownloadText = text;
-    }
-    this.backgroundProgress = Math.max(0, Math.min(100, progress));
-    if (this.backgroundDownloadRunning) {
-      this.publishBackgroundProgress();
-    }
+    return wantAgent.getWantAgent(info);
   }
 
   private startBackgroundProgressTimer(): void {
-    this.stopBackgroundProgressTimer();
-    this.publishBackgroundProgress();
+    if (this.backgroundProgressTimer !== -1) {
+      return;
+    }
     this.backgroundProgressTimer = setInterval(() => {
-      this.publishBackgroundProgress();
+      if (this.backgroundTransferRunning) {
+        this.publishTransferCard().catch((error: Error) => {
+          console.error('publish transfer card failed:',
+            this.errorText(error));
+        });
+      }
     }, 60000);
   }
 
@@ -147,153 +175,159 @@ export default class EntryAbility extends FlutterAbility {
     }
   }
 
-  /**
-   * dataTransfer 长时任务要求持续更新进度通知（超过 10 分钟不更新会被系统取消）。
-   * 下载进度由 Dart 侧驱动，这里用实际数据传输仍在进行的心跳更新，避免任务被回收。
-   */
-  private publishBackgroundProgress(): void {
-    if (!this.backgroundDownloadRunning || this.backgroundNotificationId === 0) {
+  private async startTransferTask(): Promise<void> {
+    try {
+      await notificationManager.requestEnableNotification(this.context);
+    } catch (_) {
+      // 没有通知权限时 startBackgroundRunning 可能会直接失败，由它报错。
+    }
+    const route = this.currentTransferRoute();
+    const agent = await this.createTransferAgent(route);
+    const notification = await backgroundTaskManager.startBackgroundRunning(
+      this.context,
+      ['dataTransfer'],
+      agent,
+    );
+    this.backgroundTransferNotificationId = notification.notificationId;
+    this.backgroundTransferTaskId = notification.continuousTaskId ?? 0;
+    this.backgroundTransferRunning = true;
+    this.startBackgroundProgressTimer();
+  }
+
+  private async stopTransferTask(): Promise<void> {
+    this.stopBackgroundProgressTimer();
+    const notificationId = this.backgroundTransferNotificationId;
+    const wasRunning = this.backgroundTransferRunning;
+    this.backgroundTransferRunning = false;
+    this.backgroundTransferNotificationId = 0;
+    this.backgroundTransferTaskId = 0;
+    if (notificationId !== 0) {
+      notificationManager.cancel(notificationId).catch(() => {
+        // 长时任务结束时系统可能已经移除通知。
+      });
+    }
+    if (wasRunning) {
+      try {
+        await backgroundTaskManager.stopBackgroundRunning(this.context);
+      } catch (error) {
+        console.error('stop transfer task failed:', this.errorText(error));
+      }
+    }
+  }
+
+  private async reconcileTransfer(): Promise<void> {
+    if (!this.hasActiveTransfer()) {
+      await this.stopTransferTask();
       return;
     }
-    const percent = Math.max(0, Math.min(100, this.backgroundProgress));
+    if (!this.backgroundTransferRunning) {
+      await this.startTransferTask();
+    }
+    await this.publishTransferCard();
+  }
+
+  private async publishTransferCard(): Promise<void> {
+    if (!this.backgroundTransferRunning ||
+      this.backgroundTransferNotificationId === 0 ||
+      !this.hasActiveTransfer()) {
+      return;
+    }
+    const route = this.currentTransferRoute();
+    const text = this.currentTransferText();
+    const progress = this.currentTransferProgress();
+    const agent = await this.createTransferAgent(route);
+    if (!this.backgroundTransferRunning) {
+      return;
+    }
     const template: notificationManager.NotificationTemplate = {
       name: 'downloadTemplate',
       data: {
         title: '真白萌',
-        fileName: 'offline-download',
-        progressValue: percent,
+        fileName: text,
+        progressValue: progress,
       },
     };
     const request: notificationManager.NotificationRequest = {
+      id: this.backgroundTransferNotificationId,
+      wantAgent: agent,
+      tapDismissed: false,
+      isAlertOnce: true,
       content: {
-        notificationContentType: notificationManager.ContentType.NOTIFICATION_CONTENT_SYSTEM_LIVE_VIEW,
+        notificationContentType:
+          notificationManager.ContentType.NOTIFICATION_CONTENT_SYSTEM_LIVE_VIEW,
         systemLiveView: {
           typeCode: 8,
           title: '真白萌',
-          text: `${this.backgroundDownloadText} ${Math.round(percent)}%`,
+          text: text,
         },
       },
-      id: this.backgroundNotificationId,
       notificationSlotType: notificationManager.SlotType.LIVE_VIEW,
       template: template,
     };
-    notificationManager.publish(request).catch(() => {
-      // 更新失败不影响下载；下一次心跳再试。
-    });
-  }
-
-  /** WebDAV 同步期间的长时任务 + 系统卡片。 */
-  private async startSyncCard(): Promise<void> {
-    if (this.backgroundSyncRunning) {
-      return;
-    }
     try {
-      await notificationManager.requestEnableNotification(this.context);
-    } catch (_) {
-      // 没有通知权限时继续尝试启动长时任务，失败由系统报出。
+      await notificationManager.publish(request);
+    } catch (error) {
+      // 当前模板不支持 syncTemplate；只允许 downloadTemplate，失败时保留
+      // 系统默认长时任务通知，因此必须把具体错误码记下来。
+      console.error('publish transfer card failed:',
+        this.errorText(error));
     }
-    const info: wantAgent.WantAgentInfo = {
-      wants: [
-        {
-          bundleName: this.context.abilityInfo.bundleName,
-          abilityName: this.context.abilityInfo.name,
-          parameters: {
-            masiroRoute: 'sync-tasks',
-          },
-        },
-      ],
-      actionType: wantAgent.OperationType.START_ABILITY,
-      requestCode: 1,
-      actionFlags: [wantAgent.WantAgentFlags.UPDATE_PRESENT_FLAG],
-    };
-    const agent: WantAgent = await wantAgent.getWantAgent(info);
-    const backgroundModes: string[] = ['dataTransfer'];
-    const notification = await backgroundTaskManager.startBackgroundRunning(
-      this.context,
-      backgroundModes,
-      agent,
-    );
-    this.backgroundSyncNotificationId = notification.notificationId;
-    this.backgroundSyncRunning = true;
-    this.backgroundSyncDirection = '';
-    this.publishSyncNotification();
   }
 
-  /** 同步方向确定后更新系统卡片上的文案，不重建长时任务。 */
-  private updateSyncCard(direction: string): void {
-    if (!this.backgroundSyncRunning || direction.length === 0) {
-      return;
-    }
-    this.backgroundSyncDirection = direction;
-    this.publishSyncNotification();
-  }
-
-  private publishSyncNotification(): void {
-    if (!this.backgroundSyncRunning || this.backgroundSyncNotificationId === 0) {
-      return;
-    }
-    const template: notificationManager.NotificationTemplate = {
-      name: 'syncTemplate',
-      data: {
-        title: '真白萌',
-        fileName: 'webdav-sync',
-        progressValue: 1,
-      },
-    };
-    const request: notificationManager.NotificationRequest = {
-      content: {
-        notificationContentType: notificationManager.ContentType.NOTIFICATION_CONTENT_SYSTEM_LIVE_VIEW,
-        systemLiveView: {
-          typeCode: 8,
-          title: '真白萌',
-          text: this.backgroundSyncDirection === 'upload'
-            ? 'WebDAV 同步中：上传'
-            : this.backgroundSyncDirection === 'download'
-              ? 'WebDAV 同步中：下载'
-              : 'WebDAV 同步中',
-        },
-      },
-      id: this.backgroundSyncNotificationId,
-      notificationSlotType: notificationManager.SlotType.LIVE_VIEW,
-      template: template,
-    };
-    notificationManager.publish(request).catch(() => {
-      // 通知更新失败不影响同步；系统回收长时任务前会再次尝试。
+  /** Dart 报告下载进度；只更新卡片，不重建长时任务。 */
+  private startBackgroundDownload(
+    text: string,
+    progress: number = 0,
+  ): Promise<void> {
+    return this.enqueueTransfer(async (): Promise<void> => {
+      this.backgroundDownloadActive = true;
+      if (text.length > 0) {
+        this.backgroundDownloadText = text;
+      }
+      this.backgroundDownloadProgress =
+        Math.max(0, Math.min(100, progress));
+      await this.reconcileTransfer();
     });
   }
 
-  private async stopSyncCard(): Promise<void> {
-    if (!this.backgroundSyncRunning) {
-      return;
-    }
-    const notificationId = this.backgroundSyncNotificationId;
-    this.backgroundSyncRunning = false;
-    this.backgroundSyncNotificationId = 0;
-    // 如果离线下载正在使用同一个长时任务，不能把它的保活一起停掉。
-    if (!this.backgroundDownloadRunning) {
-      await backgroundTaskManager.stopBackgroundRunning(this.context);
-    }
-    if (notificationId !== 0) {
-      notificationManager.cancel(notificationId).catch(() => {
-        // 长时任务结束时系统可能已经移除通知。
-      });
-    }
+  private updateBackgroundDownload(
+    text: string,
+    progress: number,
+  ): Promise<void> {
+    return this.startBackgroundDownload(text, progress);
   }
 
-  private async stopBackgroundDownload(): Promise<void> {
-    if (!this.backgroundDownloadRunning) {
-      return;
-    }
-    this.stopBackgroundProgressTimer();
-    this.backgroundDownloadRunning = false;
-    const notificationId = this.backgroundNotificationId;
-    this.backgroundNotificationId = 0;
-    await backgroundTaskManager.stopBackgroundRunning(this.context);
-    if (notificationId !== 0) {
-      notificationManager.cancel(notificationId).catch(() => {
-        // 长时任务结束时系统可能已经移除通知。
-      });
-    }
+  private stopBackgroundDownload(): Promise<void> {
+    return this.enqueueTransfer(async (): Promise<void> => {
+      this.backgroundDownloadActive = false;
+      await this.reconcileTransfer();
+    });
+  }
+
+  /** WebDAV 同步期间复用同一个 dataTransfer 长时任务/卡片。 */
+  private startSyncCard(): Promise<void> {
+    return this.enqueueTransfer(async (): Promise<void> => {
+      this.backgroundSyncActive = true;
+      this.backgroundSyncDirection = '';
+      await this.reconcileTransfer();
+    });
+  }
+
+  private updateSyncCard(direction: string): Promise<void> {
+    return this.enqueueTransfer(async (): Promise<void> => {
+      if (!this.backgroundSyncActive || direction.length === 0) {
+        return;
+      }
+      this.backgroundSyncDirection = direction;
+      await this.reconcileTransfer();
+    });
+  }
+
+  private stopSyncCard(): Promise<void> {
+    return this.enqueueTransfer(async (): Promise<void> => {
+      this.backgroundSyncActive = false;
+      await this.reconcileTransfer();
+    });
   }
 
   onCreate(want: Want, launchParam: AbilityConstant.LaunchParam): void {
@@ -302,23 +336,28 @@ export default class EntryAbility extends FlutterAbility {
     if (typeof route === 'string') {
       this.initialRoute = route;
     }
+    try {
+      backgroundTaskManager.on('continuousTaskCancel', this.transferCancellation);
+    } catch (_) {
+      // 注册失败时仍保留原有卡片逻辑。
+    }
     super.onCreate(want, launchParam);
   }
 
   onDestroy(): void {
-    if (this.backgroundDownloadRunning) {
-      this.stopBackgroundProgressTimer();
-      this.backgroundDownloadRunning = false;
+    this.stopBackgroundProgressTimer();
+    if (this.backgroundTransferRunning) {
+      this.backgroundTransferRunning = false;
+      this.backgroundTransferNotificationId = 0;
+      this.backgroundTransferTaskId = 0;
       backgroundTaskManager.stopBackgroundRunning(this.context).catch(() => {
         // Ability 已销毁时系统可能已经回收长时任务，忽略关闭失败。
       });
     }
-    if (this.backgroundSyncRunning) {
-      this.backgroundSyncRunning = false;
-      this.backgroundSyncNotificationId = 0;
-      backgroundTaskManager.stopBackgroundRunning(this.context).catch(() => {
-        // Ability 已销毁时系统可能已经回收长时任务，忽略关闭失败。
-      });
+    try {
+      backgroundTaskManager.off('continuousTaskCancel', this.transferCancellation);
+    } catch (_) {
+      // Ability 销毁时忽略监听移除失败。
     }
     super.onDestroy();
   }
@@ -383,20 +422,26 @@ export default class EntryAbility extends FlutterAbility {
           this.startSyncCard()
             .then(() => result.success(true))
             .catch((error: Error) => {
-              result.error('SYNC_CARD_START_FAILED', `${error}`, null);
+              result.error('SYNC_CARD_START_FAILED',
+                this.errorText(error), null);
             });
           return;
         }
         if (call.method === 'updateSyncCard') {
-          this.updateSyncCard((call.argument('direction') as string) ?? '');
-          result.success(true);
+          this.updateSyncCard((call.argument('direction') as string) ?? '')
+            .then(() => result.success(true))
+            .catch((error: Error) => {
+              result.error('SYNC_CARD_UPDATE_FAILED',
+                this.errorText(error), null);
+            });
           return;
         }
         if (call.method === 'stopSyncCard') {
           this.stopSyncCard()
             .then(() => result.success(true))
             .catch((error: Error) => {
-              result.error('SYNC_CARD_STOP_FAILED', `${error}`, null);
+              result.error('SYNC_CARD_STOP_FAILED',
+                this.errorText(error), null);
             });
           return;
         }
@@ -417,7 +462,8 @@ export default class EntryAbility extends FlutterAbility {
           )
             .then(() => result.success(true))
             .catch((error: Error) => {
-              result.error('BACKGROUND_START_FAILED', `${error}`, null);
+              result.error('BACKGROUND_START_FAILED',
+                this.errorText(error), null);
             });
           return;
         }
@@ -426,8 +472,12 @@ export default class EntryAbility extends FlutterAbility {
           this.updateBackgroundDownload(
             (call.argument('text') as string) ?? '',
             (call.argument('progress') as number) ?? 0,
-          );
-          result.success(true);
+          )
+            .then(() => result.success(true))
+            .catch((error: Error) => {
+              result.error('BACKGROUND_UPDATE_FAILED',
+                this.errorText(error), null);
+            });
           return;
         }
 
@@ -435,7 +485,8 @@ export default class EntryAbility extends FlutterAbility {
           this.stopBackgroundDownload()
             .then(() => result.success(true))
             .catch((error: Error) => {
-              result.error('BACKGROUND_STOP_FAILED', `${error}`, null);
+              result.error('BACKGROUND_STOP_FAILED',
+                this.errorText(error), null);
             });
           return;
         }

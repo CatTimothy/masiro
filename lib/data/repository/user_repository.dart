@@ -131,50 +131,88 @@ class UserRepository {
     getIt<ProfileRepository>().clearCache();
   }
 
-  /// 导入备份后调用：把数据库里「当前账号」的 cookie 重新灌进 dio，
-  /// 这样不用再走一次网页登录也能直接使用。
+  /// 备份/WebDAV 快照恢复账号后，重新灌入 CookieJar。
+  ///
+  /// 注意：`CurrentCookieEntity.cookieList` 存的是 `PersistCookieJar` 的
+  /// 底层存储项（`.index`、主机名、`.domains`），不是单个 Cookie 的
+  /// name/value。把它们当 `Cookie` 解析会全部失败，并在失败后把当前账号
+  /// 清空。这里只重置 CookieJar，让它按存储项自行加载。
   Future<bool> activateImportedAccount() async {
-    final currentCookie = await _userDao.getCurrentCookie();
-    if (currentCookie == null || currentCookie.cookieList.isEmpty) {
+    var currentCookie = await _userDao.getCurrentCookie();
+    if (currentCookie == null) {
       return false;
     }
+    if (currentCookie.cookieList.isEmpty) {
+      // 旧版 bug 可能把 current cookie 清空，但 users 列表里仍保留着账号
+      // 的完整 CookieJar 存储项；这种情况从同 userId 的账号恢复。
+      final owner = await _userDao.getUser(currentCookie.userId);
+      if (owner == null || owner.cookieList.isEmpty) {
+        return false;
+      }
+      currentCookie = currentCookie.copyWith(cookieList: owner.cookieList);
+      await _userDao.putCurrentCookie(currentCookie);
+    }
+    final storageKeys = currentCookie.cookieList.map((pair) => pair.key).toList();
+    final looksLikeCookieStorage = currentCookie.cookieList.any((pair) {
+      if (pair.key == '.index' ||
+          pair.key == '.domains' ||
+          pair.key == Uri.parse(MasiroUrl.baseUrl).host) {
+        return true;
+      }
+      final value = pair.value.trimLeft();
+      return value.startsWith('{') || value.startsWith('[');
+    });
+    if (looksLikeCookieStorage) {
+      try {
+        await resetCookieManager();
+        final cookies = await getCookies();
+        if (cookies.isEmpty) {
+          _logger.w(
+            'activateImportedAccount: storage entries=${storageKeys.join(',')} '
+            'loaded no cookies',
+          );
+          return false;
+        }
+        getIt<ProfileRepository>().clearCache();
+        _logger.i(
+          'activateImportedAccount: restored cookie jar '
+          'entries=${storageKeys.length} cookies=${cookies.length}',
+        );
+        return true;
+      } catch (error) {
+        _logger.w('activateImportedAccount: cookie jar restore failed: $error');
+        return false;
+      }
+    }
+
+    // 兼容旧备份中直接存 name/value Cookie 的格式。
     final cookies = <Cookie>[];
-    final validPairs = <KeyValuePair>[];
-    var invalidCount = 0;
     for (final pair in currentCookie.cookieList) {
       try {
         cookies.add(Cookie(pair.key, pair.value));
-        validPairs.add(pair);
       } catch (_) {
-        invalidCount++;
+        _logger.w(
+          'activateImportedAccount: skip malformed legacy cookie '
+          'key=${pair.key}',
+        );
       }
     }
-    if (invalidCount > 0) {
-      _logger.w(
-        'activateImportedAccount: skipped invalid cookies count=$invalidCount',
-      );
-    }
-    // 先清掉上一账号的 cookie，再只灌入格式合法的项。非法值来自旧备份/
-    // 其他平台快照，不能让整次账号恢复直接抛异常。
-    await resetCookieManager();
     if (cookies.isEmpty) {
-      await _userDao.putCurrentCookie(
-        currentCookie.copyWith(cookieList: const <KeyValuePair>[]),
-      );
-      getIt<ProfileRepository>().clearCache();
       return false;
     }
-    final cookieJar = await getCookieJar();
-    await cookieJar.saveFromResponse(
-      Uri.parse(MasiroUrl.baseUrl),
-      cookies,
-    );
-    // saveFromResponse 会写一条 userId=-1 的当前账号，这里把导入的 id 写回去
-    await _userDao.putCurrentCookie(
-      currentCookie.copyWith(cookieList: validPairs),
-    );
-    getIt<ProfileRepository>().clearCache();
-    return true;
+    try {
+      await resetCookieManager();
+      final cookieJar = await getCookieJar();
+      await cookieJar.saveFromResponse(
+        Uri.parse(MasiroUrl.baseUrl),
+        cookies,
+      );
+      getIt<ProfileRepository>().clearCache();
+      return true;
+    } catch (error) {
+      _logger.w('activateImportedAccount: legacy cookie restore failed: $error');
+      return false;
+    }
   }
 
   /// Sets the [cookies] as the current cookies to be used by `dio` requests.
