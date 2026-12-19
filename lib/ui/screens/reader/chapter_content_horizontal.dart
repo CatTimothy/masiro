@@ -42,6 +42,10 @@ class ChapterContentHorizontal extends StatefulWidget {
   /// 是否显示原文段落之间的空行（阅读设置，默认隐藏）。
   final bool showOriginalBlank;
 
+  /// 文内搜索高亮区间：elementIndex -> 元素内绝对字符区间。
+  final Map<int, List<TextSearchRange>>? searchHighlights;
+  final Color? searchHighlightColor;
+
   /// 传入的 position 是否来自上下模式（视口中间那一行）：
   /// 为 true 时以它为中心排这一页，保证“中间那句话”落在页面中间。
   final bool centerOnPosition;
@@ -83,6 +87,8 @@ class ChapterContentHorizontal extends StatefulWidget {
     this.restoreToken = 0,
     this.showOriginalBlank = false,
     this.centerOnPosition = false,
+    this.searchHighlights,
+    this.searchHighlightColor,
   });
 
   @override
@@ -290,6 +296,10 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal>
   @override
   void didUpdateWidget(covariant ChapterContentHorizontal oldWidget) {
     super.didUpdateWidget(oldWidget);
+    if (oldWidget.searchHighlights != widget.searchHighlights ||
+        oldWidget.searchHighlightColor != widget.searchHighlightColor) {
+      _pageBodyCache.clear();
+    }
     // GlobalKey 会让 State 在章节切换时被复用：内容变了必须丢弃旧分页，
     // 否则会拿上一章的页片段去截取新章节的文本（RangeError / 灰块）。
     if (!identical(oldWidget.content, widget.content) ||
@@ -1162,6 +1172,8 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal>
       style: style,
       start: fragment.start,
       end: fragment.end,
+      searchRanges: widget.searchHighlights?[fragment.elementIndex],
+      searchHighlightColor: widget.searchHighlightColor,
     );
   }
 }
