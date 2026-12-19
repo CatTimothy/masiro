@@ -41,8 +41,15 @@ void main() {
         ),
       ),
     );
-    await tester.pumpAndSettle();
-    await tester.pump(const Duration(milliseconds: 300));
+    await tester.pump();
+    final imageContext = tester.element(
+      find.byType(ChapterContentHorizontal),
+    );
+    await tester.runAsync(
+      () => precacheImage(FileImage(imageFile), imageContext),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 200));
 
     final box = tester.getRect(find.byType(ChapterContentHorizontal));
     // 图片是 2:1，在这个 800x600 的测试视口里实际绘制在中间约
