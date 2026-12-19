@@ -83,6 +83,15 @@ class MainActivity : FlutterActivity() {
                         result.error("SYNC_CARD_START_FAILED", error.message, null)
                     }
                 }
+                "updateSyncCard" -> {
+                    val direction = call.argument<String>("direction") ?: ""
+                    try {
+                        updateSyncForegroundService(direction)
+                        result.success(true)
+                    } catch (error: Exception) {
+                        result.error("SYNC_CARD_UPDATE_FAILED", error.message, null)
+                    }
+                }
                 "stopSyncCard" -> {
                     stopService(Intent(this, SyncForegroundService::class.java))
                     result.success(true)
@@ -116,10 +125,22 @@ class MainActivity : FlutterActivity() {
                         try {
                             startDownloadForegroundService(
                                 call.argument<String>("text") ?: "正在后台下载小说",
+                                call.argument<Int>("progress") ?: -1,
                             )
                             result.success(true)
                         } catch (error: Exception) {
                             result.error("BACKGROUND_START_FAILED", error.message, null)
+                        }
+                    }
+                    "updateBackgroundDownload" -> {
+                        try {
+                            startDownloadForegroundService(
+                                call.argument<String>("text") ?: "正在后台下载小说",
+                                call.argument<Int>("progress") ?: -1,
+                            )
+                            result.success(true)
+                        } catch (error: Exception) {
+                            result.error("BACKGROUND_UPDATE_FAILED", error.message, null)
                         }
                     }
                     "stopBackgroundDownload" -> {
@@ -132,7 +153,14 @@ class MainActivity : FlutterActivity() {
     }
 
     private fun startSyncForegroundService() {
+        startSyncForegroundService(null)
+    }
+
+    private fun startSyncForegroundService(direction: String?) {
         val intent = Intent(this, SyncForegroundService::class.java)
+        if (!direction.isNullOrBlank()) {
+            intent.putExtra(SyncForegroundService.EXTRA_DIRECTION, direction)
+        }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             startForegroundService(intent)
         } else {
@@ -146,11 +174,15 @@ class MainActivity : FlutterActivity() {
         }
     }
 
-    private fun startDownloadForegroundService(text: String) {
+    private fun updateSyncForegroundService(direction: String) {
+        startSyncForegroundService(direction)
+    }
+
+    private fun startDownloadForegroundService(text: String, progress: Int = -1) {
         val intent = Intent(this, DownloadForegroundService::class.java).putExtra(
             DownloadForegroundService.EXTRA_TEXT,
             text,
-        )
+        ).putExtra(DownloadForegroundService.EXTRA_PROGRESS, progress)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             startForegroundService(intent)
         } else {

@@ -303,6 +303,14 @@ class _ReaderScreenState extends State<ReaderScreen>
     return scheme.primary.withValues(alpha: 0.28);
   }
 
+  /// 清除文内搜索高亮。正文/分页缓存 key 已包含高亮状态，清理后重建即可。
+  void _clearSearchHighlight() {
+    if (_searchHighlight == null) {
+      return;
+    }
+    setState(() => _searchHighlight = null);
+  }
+
   /// 每章一个 key：AnimatedSwitcher 过渡期间新旧两章会同时在树上，
   /// 共用一个 GlobalKey 会触发「Multiple widgets used the same GlobalKey」，
   /// 表现就是页数/内容串到上一章。
@@ -1434,6 +1442,8 @@ Color _actionsItemForegroundColorFor(BuildContext context, ReaderPaper paper) {
         showOriginalBlank: state.readerSettings.showOriginalBlank,
         searchHighlights: searchHighlights,
         searchHighlightColor: searchHighlightColor,
+        searchHighlightActive: _searchHighlight != null,
+        onSearchHighlightTap: _clearSearchHighlight,
         pageTurn: state.readerSettings.pageTurn,
         // 顶栏/底栏属于页面本身，翻页时随页面移动
         pageTopBar: _pageTopBarWidget(context, state),
@@ -1543,6 +1553,10 @@ Color _actionsItemForegroundColorFor(BuildContext context, ReaderPaper paper) {
         onTap: state.readerSettings.direction.isHorizontal
             ? () {}
             : () {
+                if (_searchHighlight != null) {
+                  _clearSearchHighlight();
+                  return;
+                }
                 if (showDebugTools) {
                   getIt<Logger>().i(
                     'reader-gesture: hud tap dir=vertical via selection',
@@ -1554,8 +1568,16 @@ Color _actionsItemForegroundColorFor(BuildContext context, ReaderPaper paper) {
           if (showDebugTools) {
             getIt<Logger>().i('reader-gesture: selection=$has');
           }
+          if (has) {
+            _clearSearchHighlight();
+          }
           if (has != _hasTextSelection) {
             setState(() => _hasTextSelection = has);
+          }
+        },
+        onSelectionTap: (position) {
+          if (state.readerSettings.direction.isHorizontal) {
+            _keyForChapter(chapterId).currentState?.tapAfterDismiss(position);
           }
         },
         onSearchSelection: (text) =>
@@ -1575,12 +1597,22 @@ Color _actionsItemForegroundColorFor(BuildContext context, ReaderPaper paper) {
         : isDesktop
             ? Listener(
                 behavior: HitTestBehavior.opaque,
-                onPointerDown: (event) => _toggleHud(context),
+                onPointerDown: (event) {
+                  if (_searchHighlight != null) {
+                    _clearSearchHighlight();
+                    return;
+                  }
+                  _toggleHud(context);
+                },
                 child: contentWidget,
               )
             : GestureDetector(
                 behavior: HitTestBehavior.opaque,
                 onTap: () {
+                  if (_searchHighlight != null) {
+                    _clearSearchHighlight();
+                    return;
+                  }
                   if (showDebugTools) {
                     getIt<Logger>().i(
                       'reader-gesture: hud tap dir='
@@ -2491,6 +2523,7 @@ class TapAwareSelection extends StatefulWidget {
 
   /// 选中文字后点「文内搜索」：带选中文字进入文内搜索。
   final ValueChanged<String>? onSearchSelection;
+  final ValueChanged<Offset>? onSelectionTap;
 
   /// 选中文字后点「网络搜索」：用系统浏览器搜索选中文字。
   final ValueChanged<String>? onWebSearch;
@@ -2503,6 +2536,7 @@ class TapAwareSelection extends StatefulWidget {
     required this.child,
     required this.onTap,
     this.onSearchSelection,
+    this.onSelectionTap,
     this.onWebSearch,
     this.onSelectionChanged,
   });
@@ -2635,7 +2669,10 @@ class TapAwareSelectionState extends State<TapAwareSelection> {
             Positioned.fill(
               child: GestureDetector(
                 behavior: HitTestBehavior.opaque,
-                onTap: clearSelection,
+                onTapUp: (details) {
+                  clearSelection();
+                  widget.onSelectionTap?.call(details.localPosition);
+                },
               ),
             ),
         ],

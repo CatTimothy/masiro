@@ -7,14 +7,27 @@ struct MasiroSyncLiveActivity: Widget {
         ActivityConfiguration(for: MasiroSyncAttributes.self) { context in
             VStack(alignment: .leading, spacing: 8) {
                 HStack(spacing: 8) {
-                    Image(systemName: "arrow.triangle.2.circlepath")
-                    Text("WebDAV 同步")
-                        .font(.headline)
+                    Image(
+                        systemName: context.attributes.kind == "download"
+                            ? "arrow.down.circle"
+                            : "arrow.triangle.2.circlepath"
+                    )
+                    Text(
+                        context.attributes.kind == "download"
+                            ? "下载小说"
+                            : "WebDAV 同步"
+                    )
+                    .font(.headline)
                 }
                 Text(context.state.message)
                     .font(.subheadline)
-                ProgressView()
-                    .progressViewStyle(.linear)
+                if context.attributes.kind == "download" {
+                    ProgressView(value: context.state.progress ?? 0)
+                        .progressViewStyle(.linear)
+                } else {
+                    ProgressView()
+                        .progressViewStyle(.linear)
+                }
             }
             .padding()
             .activityBackgroundTint(Color.black.opacity(0.35))
@@ -22,21 +35,43 @@ struct MasiroSyncLiveActivity: Widget {
         } dynamicIsland: { context in
             DynamicIsland {
                 DynamicIslandExpandedRegion(.leading) {
-                    Label("WebDAV", systemImage: "arrow.triangle.2.circlepath")
+                    Label(
+                        context.attributes.kind == "download" ? "下载" : "WebDAV",
+                        systemImage: context.attributes.kind == "download"
+                            ? "arrow.down.circle"
+                            : "arrow.triangle.2.circlepath"
+                    )
                 }
                 DynamicIslandExpandedRegion(.trailing) {
-                    ProgressView()
+                    if context.attributes.kind == "download" {
+                        ProgressView(value: context.state.progress ?? 0)
+                    } else {
+                        ProgressView()
+                    }
                 }
                 DynamicIslandExpandedRegion(.center) {
                     Text(context.state.message)
                 }
             } compactLeading: {
-                Image(systemName: "arrow.triangle.2.circlepath")
+                Image(
+                    systemName: context.attributes.kind == "download"
+                        ? "arrow.down.circle"
+                        : "arrow.triangle.2.circlepath"
+                )
             } compactTrailing: {
-                ProgressView()
-                    .controlSize(.mini)
+                if context.attributes.kind == "download" {
+                    ProgressView(value: context.state.progress ?? 0)
+                        .controlSize(.mini)
+                } else {
+                    ProgressView()
+                        .controlSize(.mini)
+                }
             } minimal: {
-                Image(systemName: "arrow.triangle.2.circlepath")
+                Image(
+                    systemName: context.attributes.kind == "download"
+                        ? "arrow.down.circle"
+                        : "arrow.triangle.2.circlepath"
+                )
             }
         }
     }

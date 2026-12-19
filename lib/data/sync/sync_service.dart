@@ -137,10 +137,10 @@ class SyncService extends ChangeNotifier {
     if (!_config.autoSyncEnabled) {
       return;
     }
-    // 回到前台只继续本机待上传修改；不检查/下载远端，避免用另一端的快照
-    // 覆盖本机。远端检查只在启动、手动同步和显式云端恢复时发生。
+    // 回到前台只在本机有 pending 时结算；结算上传时若发现本机落后远端，
+    // 按 VeneraX 的落后保护转为下载远端新版本，避免旧快照覆盖云端。
     if (_state.pendingChanges) {
-      unawaited(syncNow(trigger: 'resume', allowRemotePull: false));
+      unawaited(syncNow(trigger: 'resume'));
     }
   }
 
@@ -150,7 +150,7 @@ class SyncService extends ChangeNotifier {
       return;
     }
     _cancelUploadTimers();
-    unawaited(syncNow(trigger: 'pause', allowRemotePull: false));
+    unawaited(syncNow(trigger: 'pause'));
   }
 
   Future<SyncFailure?> testConnection(SyncConfig config) async {
@@ -362,13 +362,9 @@ class SyncService extends ChangeNotifier {
 
   Future<void> syncNow({
     String trigger = 'manual',
-    bool allowRemotePull = true,
   }) async {
     await initialize();
     if (!_config.isConfigured || _isSyncing) {
-      return;
-    }
-    if (!allowRemotePull && !_state.pendingChanges) {
       return;
     }
     _isSyncing = true;
@@ -403,7 +399,6 @@ class SyncService extends ChangeNotifier {
       await _adoptPendingPublish(remoteFiles);
       final remoteMax = SyncFileNames.maxVersion(remoteFiles);
       switch (decideSyncDirection(
-        allowRemotePull: allowRemotePull,
         pendingChanges: _state.pendingChanges,
         remoteEmpty: remoteFiles.isEmpty,
         localVersion: _state.version,
@@ -564,7 +559,20 @@ class SyncService extends ChangeNotifier {
         break;
       }
     }
-    if (pendingFile == null) {
+    final pendingSize = _state.pendingPublishSize;
+    final sizeMatches = pendingFile != null &&
+        (pendingSize == null ||
+            pendingFile.size == null ||
+            pendingSize == pendingFile.size);
+    if (pendingFile == null || !sizeMatches) {
+      // 同名文件不存在，或大小对不上（例如上传被截断）：不能把它当成
+      // 本机已经成功发布，清掉过期的发布会话，按正常方向继续。
+      _state = _state.copyWith(
+        pendingPublishFileName: null,
+        pendingPublishVersion: null,
+        pendingPublishSize: null,
+      );
+      await _persistState();
       return false;
     }
     final now = DateTime.now();
@@ -573,6 +581,7 @@ class SyncService extends ChangeNotifier {
       pendingChanges: false,
       pendingPublishFileName: null,
       pendingPublishVersion: null,
+      pendingPublishSize: null,
       lastSyncAt: now,
       lastError: null,
     );
@@ -615,6 +624,7 @@ class SyncService extends ChangeNotifier {
     final logAction = taskAction.wireName;
     final started = DateTime.now();
     await _messageCard.start();
+    await _messageCard.updateDirection('download');
     _updateTask(
       task.id,
       action: taskAction,
@@ -702,6 +712,7 @@ class SyncService extends ChangeNotifier {
       pendingChanges: false,
       pendingPublishFileName: null,
       pendingPublishVersion: null,
+      pendingPublishSize: null,
       lastSyncAt: now,
       lastError: null,
     );
@@ -730,7 +741,39 @@ class SyncService extends ChangeNotifier {
     SyncTask task,
     String trigger,
   ) async {
-    final remoteMax = SyncFileNames.maxVersion(files);
+    final force = task.action == SyncTaskAction.forceUpload;
+    final taskAction =
+        force ? SyncTaskAction.forceUpload : SyncTaskAction.upload;
+    final logAction = taskAction.wireName;
+
+    // VeneraX 的自动上传保护：上传统一前重新读一次远端。落地方向检查和
+    // 实际上传之间如果其他设备上传了更高版本，这里必须转为下载，不能用旧
+    // 数据盖成 remoteMax + 1。显式强制上传不走这个保护。
+    var uploadFiles = files;
+    if (!force) {
+      final freshFiles = await _listRemote(client);
+      final freshMax = SyncFileNames.maxVersion(freshFiles);
+      if (shouldSkipStaleUpload(
+        force: false,
+        localVersion: _state.version,
+        remoteMaxVersion: freshMax,
+      )) {
+        await _log(
+          state: 'staleUpload',
+          action: logAction,
+          trigger: trigger,
+          direction: 'download',
+          localVersion: _state.version,
+          remoteVersion: freshMax,
+          mode: _config.mode,
+        );
+        await _downloadLatest(client, freshFiles, task, trigger);
+        return;
+      }
+      uploadFiles = freshFiles;
+    }
+
+    final remoteMax = SyncFileNames.maxVersion(uploadFiles);
     final version = SyncFileNames.nextVersion(
       localVersion: _state.version,
       remoteMaxVersion: remoteMax,
@@ -740,13 +783,10 @@ class SyncService extends ChangeNotifier {
       version: version,
       platform: platform,
     );
-    final force = task.action == SyncTaskAction.forceUpload;
-    final taskAction =
-        force ? SyncTaskAction.forceUpload : SyncTaskAction.upload;
-    final logAction = taskAction.wireName;
     final epoch = _changeEpoch;
     final started = DateTime.now();
     await _messageCard.start();
+    await _messageCard.updateDirection('upload');
     _updateTask(
       task.id,
       action: taskAction,
@@ -801,6 +841,7 @@ class SyncService extends ChangeNotifier {
     _state = _state.copyWith(
       pendingPublishFileName: fileName,
       pendingPublishVersion: version,
+      pendingPublishSize: bytes.length,
     );
     await _persistState();
     await _log(
@@ -885,6 +926,7 @@ class SyncService extends ChangeNotifier {
       pendingChanges: changedDuring,
       pendingPublishFileName: null,
       pendingPublishVersion: null,
+      pendingPublishSize: null,
       lastSyncAt: now,
       lastError: null,
     );

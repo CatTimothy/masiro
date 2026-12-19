@@ -28,7 +28,8 @@ class DownloadForegroundService : Service() {
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         val text = intent?.getStringExtra(EXTRA_TEXT)?.takeIf { it.isNotBlank() }
             ?: getString(R.string.background_download_running)
-        val notification = buildNotification(text)
+        val progress = intent?.getIntExtra(EXTRA_PROGRESS, -1) ?: -1
+        val notification = buildNotification(text, progress)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             startForeground(
                 NOTIFICATION_ID,
@@ -77,7 +78,9 @@ class DownloadForegroundService : Service() {
         manager.createNotificationChannel(channel)
     }
 
-    private fun buildNotification(text: String): Notification {
+    private fun buildNotification(text: String, progress: Int): Notification {
+        val safeProgress = progress.coerceIn(0, 100)
+        val displayText = if (progress in 0..100) "$text $safeProgress%" else text
         val launchIntent = Intent(this, MainActivity::class.java).apply {
             flags = Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP
         }
@@ -101,12 +104,13 @@ class DownloadForegroundService : Service() {
         }
         builder
             .setContentTitle(getString(R.string.app_name))
-            .setContentText(text)
+            .setContentText(displayText)
             .setSmallIcon(R.drawable.ic_stat_download)
             .setOngoing(true)
             .setOnlyAlertOnce(true)
             .setCategory(Notification.CATEGORY_SERVICE)
             .setContentIntent(pendingIntent)
+            .setProgress(100, safeProgress, progress !in 0..100)
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) {
             @Suppress("DEPRECATION")
             builder.setPriority(Notification.PRIORITY_LOW)
@@ -132,6 +136,7 @@ class DownloadForegroundService : Service() {
         const val ACTION_START = "com.qingnovel.masiro.action.START_DOWNLOAD"
         const val ACTION_STOP = "com.qingnovel.masiro.action.STOP_DOWNLOAD"
         const val EXTRA_TEXT = "text"
+        const val EXTRA_PROGRESS = "progress"
         private const val CHANNEL_ID = "masiro_offline_download"
         private const val NOTIFICATION_ID = 4301
     }

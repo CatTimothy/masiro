@@ -11,12 +11,14 @@ import UserNotifications
   private var exportDelegate: DocumentExportDelegate?
   private lazy var backgroundTransfer = BackgroundOfflineTransfer()
   private let syncCard = MasiroSyncCardBridge()
+  private let downloadCard = MasiroDownloadCardBridge()
 
   override func application(
     _ application: UIApplication,
     didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?
   ) -> Bool {
     GeneratedPluginRegistrant.register(with: self)
+    backgroundTransfer.downloadCard = downloadCard
 
     if let controller = window?.rootViewController as? FlutterViewController {
       let channel = FlutterMethodChannel(
@@ -41,6 +43,9 @@ import UserNotifications
         switch call.method {
         case "startSyncCard":
           self.syncCard.start(result: result)
+        case "updateSyncCard":
+          let direction = (call.arguments as? [String: Any])?["direction"] as? String ?? ""
+          self.syncCard.update(direction: direction, result: result)
         case "stopSyncCard":
           self.syncCard.stop(result: result)
         default:
@@ -120,6 +125,22 @@ import UserNotifications
       }
       saveImageToGallery(image, result: result)
 
+    case "startBackgroundDownload":
+      let text = args["text"] as? String ?? ""
+      let progress = args["progress"] as? Int ?? 0
+      downloadCard.start(text: text, progressPercent: progress)
+      result(true)
+
+    case "updateBackgroundDownload":
+      let text = args["text"] as? String ?? ""
+      let progress = args["progress"] as? Int ?? 0
+      downloadCard.update(text: text, progressPercent: progress)
+      result(true)
+
+    case "stopBackgroundDownload":
+      downloadCard.stop()
+      result(true)
+
     case "startIosBackgroundDownload":
       guard let root = args["root"] as? String,
             let chapters = args["chapters"] as? [[String: Any]] else {
@@ -127,7 +148,17 @@ import UserNotifications
         return
       }
       let cookie = args["cookie"] as? String ?? ""
-      backgroundTransfer.start(root: root, cookie: cookie, chapters: chapters)
+      let cardText = args["cardText"] as? String ?? ""
+      let cardCompleted = args["cardCompleted"] as? Int ?? 0
+      let cardTotal = args["cardTotal"] as? Int ?? 0
+      backgroundTransfer.start(
+        root: root,
+        cookie: cookie,
+        chapters: chapters,
+        cardText: cardText,
+        cardCompleted: cardCompleted,
+        cardTotal: cardTotal
+      )
       result(true)
 
     case "stopIosBackgroundDownload":
@@ -313,6 +344,10 @@ final class BackgroundOfflineTransfer: NSObject, URLSessionDownloadDelegate {
   private var session: URLSession?
   private var eventsCompletionHandler: (() -> Void)?
   private var stopping = false
+  var downloadCard: MasiroDownloadCardBridge?
+  private var cardText = "正在下载小说"
+  private var cardCompleted = 0
+  private var cardTotal = 0
 
   override init() {
     super.init()
@@ -347,9 +382,20 @@ final class BackgroundOfflineTransfer: NSObject, URLSessionDownloadDelegate {
     eventsCompletionHandler = completionHandler
   }
 
-  func start(root: String, cookie: String, chapters: [[String: Any]]) {
+  func start(
+    root: String,
+    cookie: String,
+    chapters: [[String: Any]],
+    cardText: String,
+    cardCompleted: Int,
+    cardTotal: Int
+  ) {
     configureSession()
     stopping = false
+    self.cardText = cardText.isEmpty ? "正在下载小说" : cardText
+    self.cardCompleted = max(0, cardCompleted)
+    self.cardTotal = max(0, cardTotal)
+    publishCardProgress()
     guard let session else {
       return
     }
@@ -399,6 +445,7 @@ final class BackgroundOfflineTransfer: NSObject, URLSessionDownloadDelegate {
   func stop(completion: @escaping () -> Void) {
     configureSession()
     stopping = true
+    downloadCard?.stop()
     guard let session else {
       DispatchQueue.main.async { completion() }
       return
@@ -450,6 +497,16 @@ final class BackgroundOfflineTransfer: NSObject, URLSessionDownloadDelegate {
     }
   }
 
+  private func publishCardProgress() {
+    guard cardTotal > 0 else {
+      return
+    }
+    let percent = Int(
+      (Double(max(0, min(cardTotal, cardCompleted))) / Double(cardTotal) * 100).rounded()
+    )
+    downloadCard?.update(text: cardText, progressPercent: percent)
+  }
+
   private func handleChapter(
     _ description: TaskDescription,
     location: URL,
@@ -471,6 +528,10 @@ final class BackgroundOfflineTransfer: NSObject, URLSessionDownloadDelegate {
       try fileManager.moveItem(at: location, to: rawURL)
     } catch {
       return
+    }
+    if cardTotal > 0 {
+      cardCompleted = min(cardTotal, cardCompleted + 1)
+      publishCardProgress()
     }
     guard description.includeImages else {
       return

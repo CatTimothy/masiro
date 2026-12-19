@@ -259,37 +259,39 @@ class _WebDavSyncScreenState extends State<WebDavSyncScreen> {
     final localizations = context.localizations();
     return Scaffold(
       appBar: AppBar(title: Text(localizations.webDavSyncTitle)),
-      body: BlocConsumer<SyncCubit, SyncViewState>(
-        listener: (context, state) {
+      body: SafeArea(
+        child: BlocConsumer<SyncCubit, SyncViewState>(
+          listener: (context, state) {
           if (!_seeded && state.initialized) {
             _seedFrom(state.config);
             setState(() => _seeded = true);
           }
         },
-        builder: (context, state) {
-          if (!_seeded) {
-            return const Center(child: CircularProgressIndicator());
-          }
-          return ListView(
-            padding: const EdgeInsets.all(20),
-            children: [
-              _buildStatusCard(context, state),
-              const SizedBox(height: 16),
-              _sectionTitle(localizations.webDavConnection),
-              _buildConnectionCard(context, localizations, state),
-              const SizedBox(height: 16),
-              _sectionTitle(localizations.webDavAdvancedSection),
-              _buildModeCard(context, localizations),
-              const SizedBox(height: 12),
-              _buildRetentionCard(context, localizations),
-              const SizedBox(height: 12),
-              _buildScopeCard(context, localizations),
-              const SizedBox(height: 12),
-              _buildActionsCard(context, localizations, state),
-              const SizedBox(height: 24),
-            ],
-          );
-        },
+          builder: (context, state) {
+            if (!_seeded) {
+              return const Center(child: CircularProgressIndicator());
+            }
+            return ListView(
+              padding: const EdgeInsets.all(20),
+              children: [
+                _buildStatusCard(context, state),
+                const SizedBox(height: 16),
+                _sectionTitle(localizations.webDavConnection),
+                _buildConnectionCard(context, localizations, state),
+                const SizedBox(height: 16),
+                _sectionTitle(localizations.webDavAdvancedSection),
+                _buildModeCard(context, localizations),
+                const SizedBox(height: 12),
+                _buildRetentionCard(context, localizations),
+                const SizedBox(height: 12),
+                _buildScopeCard(context, localizations),
+                const SizedBox(height: 12),
+                _buildActionsCard(context, localizations, state),
+                const SizedBox(height: 24),
+              ],
+            );
+          },
+        ),
       ),
     );
   }

@@ -46,6 +46,11 @@ class ChapterContentHorizontal extends StatefulWidget {
   final Map<int, List<TextSearchRange>>? searchHighlights;
   final Color? searchHighlightColor;
 
+  /// 当前是否有文内搜索高亮。有高亮时点击正文先清除高亮；左右区域仍翻页，
+  /// 中间区域只清除，不呼出 HUD。
+  final bool searchHighlightActive;
+  final VoidCallback? onSearchHighlightTap;
+
   /// 传入的 position 是否来自上下模式（视口中间那一行）：
   /// 为 true 时以它为中心排这一页，保证“中间那句话”落在页面中间。
   final bool centerOnPosition;
@@ -89,6 +94,8 @@ class ChapterContentHorizontal extends StatefulWidget {
     this.centerOnPosition = false,
     this.searchHighlights,
     this.searchHighlightColor,
+    this.searchHighlightActive = false,
+    this.onSearchHighlightTap,
   });
 
   @override
@@ -668,6 +675,12 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal>
       return;
     }
     final ratio = localPosition.dx / width;
+    final hasSearchHighlight = widget.searchHighlightActive;
+    if (hasSearchHighlight) {
+      // 搜索高亮：点击正文先清高亮。左右翻页区继续翻页；中间/非翻页区
+      // 只清除，不呼出 HUD。拖拽翻页不经过这里，不当作点击。
+      widget.onSearchHighlightTap?.call();
+    }
     final controller = _controller;
     if (controller == null) {
       return;
@@ -680,7 +693,23 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal>
       turnPage(true, edge: true);
       return;
     }
-    widget.onCenterTap?.call();
+    if (!hasSearchHighlight) {
+      widget.onCenterTap?.call();
+    }
+  }
+
+  /// 点击取消当前文字选区后，如果落点在左右翻页区则继续翻页。
+  void tapAfterDismiss(Offset localPosition) {
+    _suppressStableAnchor = false;
+    if (_switching || _lastWidth <= 0) {
+      return;
+    }
+    final ratio = localPosition.dx / _lastWidth;
+    if (ratio < 0.3) {
+      turnPage(false, edge: true);
+    } else if (ratio > 0.7) {
+      turnPage(true, edge: true);
+    }
   }
 
   ReaderPageTurn? _loggedPageTurn;

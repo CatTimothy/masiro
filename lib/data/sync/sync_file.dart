@@ -22,23 +22,37 @@ class RemoteSyncFile {
 /// 一次同步应该执行的方向。
 enum SyncDirection { upload, download, noop }
 
-/// 本地优先的同步方向决策。
+/// 自动上传是否应当放弃，因为本机已经落后于远端。
 ///
-/// 自动上传/回前台上传路径把 [allowRemotePull] 设为 false；只要本机有未上传
-/// 修改，任何路径都只上传本机，不下载覆盖。只有本机干净且允许拉取时，
-/// 远端版本更高才会下载。
+/// 与 VeneraX 的自动上传保护对齐：快照是整库 last-writer-wins，若落后设备
+/// 把自己的旧数据盖成 `remoteMax + 1`，其他设备会把旧数据当成新版本拉回。
+/// 自动上传遇到这种情况必须先下载远端最新版本；只有手动强制上传、本地备份
+/// 导入等显式发布动作才允许绕过。
+bool shouldSkipStaleUpload({
+  required bool force,
+  required int localVersion,
+  required int remoteMaxVersion,
+}) =>
+    !force && remoteMaxVersion > localVersion;
+
+/// VeneraX 风格的同步方向决策。
+///
+/// 远端版本更高时，自动路径一律先下载（[shouldSkipStaleUpload]），即使本机
+/// 还有 pending 修改；本机版本不落后且存在 pending 或本地版本更高时才上传。
+/// 显式强制上传不经过该函数，直接走上传路径。
 SyncDirection decideSyncDirection({
-  required bool allowRemotePull,
   required bool pendingChanges,
   required bool remoteEmpty,
   required int localVersion,
   required int remoteMaxVersion,
+  bool force = false,
 }) {
-  final canDownload = allowRemotePull &&
-      !pendingChanges &&
-      !remoteEmpty &&
-      remoteMaxVersion > localVersion;
-  if (canDownload) {
+  if (!remoteEmpty &&
+      shouldSkipStaleUpload(
+        force: force,
+        localVersion: localVersion,
+        remoteMaxVersion: remoteMaxVersion,
+      )) {
     return SyncDirection.download;
   }
   if (pendingChanges || remoteEmpty || localVersion > remoteMaxVersion) {

@@ -15,6 +15,7 @@ class SyncState {
     this.deviceId = '',
     this.pendingPublishFileName,
     this.pendingPublishVersion,
+    this.pendingPublishSize,
     this.lastSyncAt,
     this.lastLocalChangeAt,
     this.lastError,
@@ -27,6 +28,9 @@ class SyncState {
   /// 上传前先写入的发布会话。若 PUT 响应丢失，下次同步可识别“其实已经上传”。
   final String? pendingPublishFileName;
   final int? pendingPublishVersion;
+
+  /// 发布前记录的本地快照字节数，用于识别服务器上同名但被截断的文件。
+  final int? pendingPublishSize;
   final DateTime? lastSyncAt;
 
   /// 本机最后一次产生可同步数据修改的时间；远端快照应用不会更新它。
@@ -39,6 +43,7 @@ class SyncState {
     String? deviceId,
     Object? pendingPublishFileName = _unset,
     Object? pendingPublishVersion = _unset,
+    Object? pendingPublishSize = _unset,
     Object? lastSyncAt = _unset,
     Object? lastLocalChangeAt = _unset,
     Object? lastError = _unset,
@@ -53,6 +58,9 @@ class SyncState {
       pendingPublishVersion: pendingPublishVersion == _unset
           ? this.pendingPublishVersion
           : pendingPublishVersion as int?,
+      pendingPublishSize: pendingPublishSize == _unset
+          ? this.pendingPublishSize
+          : pendingPublishSize as int?,
       lastSyncAt:
           lastSyncAt == _unset ? this.lastSyncAt : lastSyncAt as DateTime?,
       lastLocalChangeAt: lastLocalChangeAt == _unset
@@ -68,6 +76,7 @@ class SyncState {
         'deviceId': deviceId,
         'pendingPublishFileName': pendingPublishFileName,
         'pendingPublishVersion': pendingPublishVersion,
+        'pendingPublishSize': pendingPublishSize,
         'lastSyncAt': lastSyncAt?.toUtc().toIso8601String(),
         'lastLocalChangeAt': lastLocalChangeAt?.toUtc().toIso8601String(),
         'lastError': lastError,
@@ -80,6 +89,7 @@ class SyncState {
       deviceId: '${json['deviceId'] ?? ''}',
       pendingPublishFileName: _asString(json['pendingPublishFileName']),
       pendingPublishVersion: _asInt(json['pendingPublishVersion']),
+      pendingPublishSize: _asInt(json['pendingPublishSize']),
       lastSyncAt: DateTime.tryParse('${json['lastSyncAt'] ?? ''}')?.toUtc(),
       lastLocalChangeAt:
           DateTime.tryParse('${json['lastLocalChangeAt'] ?? ''}')?.toUtc(),

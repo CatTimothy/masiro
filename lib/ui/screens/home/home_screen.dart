@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:easy_refresh/easy_refresh.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -5,7 +7,6 @@ import 'package:go_router/go_router.dart';
 import 'package:masiro/bloc/global/user/user_bloc.dart';
 import 'package:masiro/bloc/global/user/user_event.dart';
 import 'package:masiro/bloc/screen/home/home_screen_bloc.dart';
-import 'package:masiro/bloc/screen/home/home_screen_event.dart';
 import 'package:masiro/bloc/screen/home/home_screen_state.dart';
 import 'package:masiro/data/network/home_sections_parser.dart';
 import 'package:masiro/data/network/response/recent_updates_response.dart';
@@ -57,11 +58,13 @@ class _HomeScreenState extends State<HomeScreen>
   static int? _sessionTabIndex;
   int _tabIndex = 0;
   final _refreshControllers = <int, EasyRefreshController>{};
+  final _scrollControllers = <int, ScrollController>{};
+  int _refreshInFlight = 0;
 
   EasyRefreshController _controllerFor(int index) =>
       _refreshControllers.putIfAbsent(index, EasyRefreshController.new);
-  final _updateController = ScrollController();
-  final _randomController = ScrollController();
+  ScrollController _scrollFor(int index) =>
+      _scrollControllers.putIfAbsent(index, ScrollController.new);
 
   @override
   void initState() {
@@ -93,7 +96,27 @@ class _HomeScreenState extends State<HomeScreen>
   /// 切回首页：刷新频率设为「立刻刷新」时主动拉一次。
   void _onHomeRevisited() {
     if (PreferencesRepository().homeRefreshMinutes == 0) {
-      _controllerFor(0).callRefresh();
+      unawaited(_refreshHome());
+    }
+  }
+
+  /// 统一的首页刷新入口。任何状态（首次加载、错误、空内容、任意 tab）都
+  /// 走这里，不依赖某个 EasyRefreshController 是否已挂载。
+  Future<void> _refreshHome() async {
+    if (!mounted) {
+      return;
+    }
+    setState(() => _refreshInFlight++);
+    try {
+      await _sharedBloc.refresh();
+    } finally {
+      if (mounted) {
+        setState(() {
+          if (_refreshInFlight > 0) {
+            _refreshInFlight--;
+          }
+        });
+      }
     }
   }
 
@@ -102,8 +125,12 @@ class _HomeScreenState extends State<HomeScreen>
     _tabController?.dispose();
     homeRevisit.removeListener(_onHomeRevisited);
     ScrollResetNotifier.instance.unregister('home');
-    _updateController.dispose();
-    _randomController.dispose();
+    for (final controller in _refreshControllers.values) {
+      controller.dispose();
+    }
+    for (final controller in _scrollControllers.values) {
+      controller.dispose();
+    }
     super.dispose();
   }
 
@@ -203,9 +230,11 @@ class _HomeScreenState extends State<HomeScreen>
     );
   }
 
-  /// 双击首页 tab：不在顶部回顶部，已在顶部刷新。
+  /// 双击首页 tab：当前 tab 不在顶部先回顶部，否则直接刷新。
+  /// 首次加载/错误页没有滚动控制器时也直接刷新，不依赖控制器挂载。
   void _onDoubleTap() {
-    final controller = _updateController;
+    final tabIndex = _tabController?.index ?? _tabIndex;
+    final controller = _scrollFor(tabIndex);
     if (controller.hasClients && controller.offset > 0) {
       controller.animateTo(
         0,
@@ -214,7 +243,7 @@ class _HomeScreenState extends State<HomeScreen>
       );
       return;
     }
-    _controllerFor(_tabIndex).callRefresh();
+    unawaited(_refreshHome());
   }
 
   @override
@@ -237,29 +266,50 @@ class _HomeScreenState extends State<HomeScreen>
       homeReady = true;
     }
     final localizations = context.localizations();
-    final bloc = context.read<HomeScreenBloc>();
 
     if (state is HomeScreenInitialState) {
       // 首屏加载时保留标题与搜索入口，和收藏页保持一致。
       return Column(
         children: [
           _buildHeader(context, localizations),
-          const Expanded(child: Center(child: CircularProgressIndicator())),
+          Expanded(
+            child: EasyRefresh(
+              header: classicHeader(context),
+              onRefresh: _refreshHome,
+              child: ListView(
+                physics: const AlwaysScrollableScrollPhysics(),
+                children: [
+                  SizedBox(
+                    height: MediaQuery.of(context).size.height * 0.6,
+                    child: const Center(child: CircularProgressIndicator()),
+                  ),
+                ],
+              ),
+            ),
+          ),
         ],
       );
     }
     if (state is HomeScreenErrorState) {
-      return EasyRefresh(
-        header: classicHeader(context),
-        onRefresh: () async => bloc.add(HomeScreenRefreshed()),
-        child: ListView(
-          children: [
-            SizedBox(
-              height: MediaQuery.of(context).size.height * 0.6,
-              child: ErrorMessage(failure: state.failure),
+      return Column(
+        children: [
+          _buildHeader(context, localizations),
+          Expanded(
+            child: EasyRefresh(
+              header: classicHeader(context),
+              onRefresh: _refreshHome,
+              child: ListView(
+                physics: const AlwaysScrollableScrollPhysics(),
+                children: [
+                  SizedBox(
+                    height: MediaQuery.of(context).size.height * 0.6,
+                    child: ErrorMessage(failure: state.failure),
+                  ),
+                ],
+              ),
             ),
-          ],
-        ),
+          ),
+        ],
       );
     }
 
@@ -276,6 +326,7 @@ class _HomeScreenState extends State<HomeScreen>
     ];
 
     final initialIndex = _tabIndex.clamp(0, tabs.length - 1);
+    _tabIndex = initialIndex;
 
     // 自己管理 TabController：这样滑动切换也能被监听并记忆，
     // 而不是只有点 TabBar 才保存。
@@ -304,6 +355,101 @@ class _HomeScreenState extends State<HomeScreen>
 
     currentHomeTabIndex = _tabIndex;
     final tabController = _tabController!;
+    final children = <Widget>[];
+    var childIndex = 0;
+    children.add(
+      _UpdateGrid(
+        items: loaded.groups.isEmpty ? const [] : loaded.groups[0],
+        original: false,
+        controller: _scrollFor(childIndex),
+        headerRefreshController: _controllerFor(childIndex),
+        showTitle: true,
+      ),
+    );
+    childIndex++;
+    children.add(
+      _UpdateGrid(
+        items: loaded.groups.length > 1 ? loaded.groups[1] : const [],
+        original: true,
+        controller: _scrollFor(childIndex),
+        headerRefreshController: _controllerFor(childIndex),
+        showTitle: true,
+      ),
+    );
+    childIndex++;
+    if (sections.announcements.isNotEmpty) {
+      final index = childIndex++;
+      children.add(
+        _SectionList(
+          controller: _scrollFor(index),
+          headerRefreshController: _controllerFor(index),
+          children: [
+            for (final item in sections.announcements)
+              _LinkRow(
+                title: ZhConversion.convert(item.title),
+                onTap: () => context.push(
+                  RoutePath.webView,
+                  extra: {
+                    'url': 'https://masiro.me${item.url}',
+                    'title': localizations.announcement,
+                  },
+                ),
+              ),
+            _SeeMoreButton(
+              url: 'https://masiro.me/admin/announcementListShow',
+              title: localizations.announcement,
+            ),
+          ],
+        ),
+      );
+    }
+    if (sections.recommendations.isNotEmpty) {
+      final index = childIndex++;
+      children.add(
+        _SectionList(
+          controller: _scrollFor(index),
+          headerRefreshController: _controllerFor(index),
+          children: [
+            for (final item in sections.recommendations)
+              _RecommendRow(item: item),
+            _SeeMoreButton(
+              url: 'https://masiro.me/admin/novels',
+              title: localizations.novelRecommendation,
+            ),
+          ],
+        ),
+      );
+    }
+    if (sections.forums.isNotEmpty) {
+      final index = childIndex++;
+      children.add(
+        _SectionList(
+          controller: _scrollFor(index),
+          headerRefreshController: _controllerFor(index),
+          children: [
+            for (final item in sections.forums) _RecommendRow(item: item),
+            _SeeMoreButton(
+              url: 'https://masiro.me/admin/forumList?type=2',
+              title: localizations.forumRecommendation,
+            ),
+          ],
+        ),
+      );
+    }
+    if (loaded.randomItems.isNotEmpty) {
+      final index = childIndex++;
+      children.add(
+        _UpdateGrid(
+          items: loaded.randomItems,
+          original: false,
+          showSeeMore: false,
+          showRefresh: true,
+          showTitle: true,
+          controller: _scrollFor(index),
+          headerRefreshController: _controllerFor(index),
+        ),
+      );
+    }
     return Column(
       children: [
         _buildHeader(context, localizations),
@@ -317,74 +463,7 @@ class _HomeScreenState extends State<HomeScreen>
         Expanded(
           child: TabBarView(
             controller: tabController,
-            children: [
-                _UpdateGrid(
-                  items: loaded.groups.isEmpty ? const [] : loaded.groups[0],
-                  original: false,
-                  controller: _updateController,
-                  headerRefreshController: _controllerFor(0),
-                  showTitle: true,
-                ),
-                _UpdateGrid(
-                  items: loaded.groups.length > 1 ? loaded.groups[1] : const [],
-                  original: true,
-                  controller: _updateController,
-                  headerRefreshController: _controllerFor(1),
-                  showTitle: true,
-                ),
-                if (sections.announcements.isNotEmpty)
-                  _SectionList(
-                    children: [
-                      for (final item in sections.announcements)
-                        _LinkRow(
-                          title: ZhConversion.convert(item.title),
-                          onTap: () => context.push(
-                            RoutePath.webView,
-                            extra: {
-                              'url': 'https://masiro.me${item.url}',
-                              'title': localizations.announcement,
-                            },
-                          ),
-                        ),
-                      _SeeMoreButton(
-                        url: 'https://masiro.me/admin/announcementListShow',
-                        title: localizations.announcement,
-                      ),
-                    ],
-                  ),
-                if (sections.recommendations.isNotEmpty)
-                  _SectionList(
-                    children: [
-                      for (final item in sections.recommendations)
-                        _RecommendRow(item: item),
-                      _SeeMoreButton(
-                        url: 'https://masiro.me/admin/novels',
-                        title: localizations.novelRecommendation,
-                      ),
-                    ],
-                  ),
-                if (sections.forums.isNotEmpty)
-                  _SectionList(
-                    children: [
-                      for (final item in sections.forums) _RecommendRow(item: item),
-                      _SeeMoreButton(
-                        url: 'https://masiro.me/admin/forumList?type=2',
-                        title: localizations.forumRecommendation,
-                      ),
-                    ],
-                  ),
-                if (loaded.randomItems.isNotEmpty)
-                  _UpdateGrid(
-                    items: loaded.randomItems,
-                    original: false,
-                    showSeeMore: false,
-                    showRefresh: true,
-                    showTitle: true,
-                    controller: _randomController,
-                    headerRefreshController:
-                        _controllerFor(tabs.length - 1),
-                  ),
-            ],
+            children: children,
           ),
         ),
       ],
@@ -392,32 +471,39 @@ class _HomeScreenState extends State<HomeScreen>
   }
 
   Widget _buildHeader(BuildContext context, AppLocalizations localizations) {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 8, 8, 0),
-      child: SizedBox(
-        height: 48,
-        child: Row(
-          children: [
-            Expanded(
-              child: Text(
-                localizations.lastUpdated,
-                style: Theme.of(context).textTheme.titleLarge,
-              ),
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(20, 8, 8, 0),
+          child: SizedBox(
+            height: 48,
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    localizations.lastUpdated,
+                    style: Theme.of(context).textTheme.titleLarge,
+                  ),
+                ),
+                const SyncStatusIcon(),
+                IconButton(
+                  tooltip: localizations.history,
+                  onPressed: () => context.push(RoutePath.history),
+                  icon: const Icon(Icons.history_rounded),
+                ),
+                IconButton(
+                  tooltip: localizations.searchHint,
+                  onPressed: () => _openSearch(context),
+                  icon: const Icon(Icons.search_rounded),
+                ),
+              ],
             ),
-            const SyncStatusIcon(),
-            IconButton(
-              tooltip: localizations.history,
-              onPressed: () => context.push(RoutePath.history),
-              icon: const Icon(Icons.history_rounded),
-            ),
-            IconButton(
-              tooltip: localizations.searchHint,
-              onPressed: () => _openSearch(context),
-              icon: const Icon(Icons.search_rounded),
-            ),
-          ],
+          ),
         ),
-      ),
+        if (_refreshInFlight > 0)
+          const LinearProgressIndicator(minHeight: 2),
+      ],
     );
   }
 
@@ -459,13 +545,13 @@ class _UpdateGrid extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final bloc = context.read<HomeScreenBloc>();
     return EasyRefresh(
       controller: headerRefreshController,
       header: classicHeader(context),
-      onRefresh: () async => bloc.add(HomeScreenRefreshed()),
+      onRefresh: () => context.read<HomeScreenBloc>().refresh(),
       child: items.isEmpty
           ? ListView(
+              physics: const AlwaysScrollableScrollPhysics(),
               children: [
                 SizedBox(
                   height: 300,
@@ -502,10 +588,9 @@ class _UpdateGrid extends StatelessWidget {
                     child: Padding(
                       padding: const EdgeInsets.fromLTRB(12, 4, 12, 24),
                       child: OutlinedButton.icon(
-                        onPressed: () =>
-                            context.read<HomeScreenBloc>().add(
-                              HomeScreenRefreshed(),
-                            ),
+                        onPressed: () => unawaited(
+                          context.read<HomeScreenBloc>().refresh(),
+                        ),
                         icon: const Icon(Icons.refresh),
                         label: Text(context.localizations().refresh),
                       ),
@@ -602,15 +687,28 @@ class _UpdateTile extends StatelessWidget {
 }
 
 class _SectionList extends StatelessWidget {
-  const _SectionList({required this.children});
+  const _SectionList({
+    required this.children,
+    this.controller,
+    this.headerRefreshController,
+  });
 
   final List<Widget> children;
+  final ScrollController? controller;
+  final EasyRefreshController? headerRefreshController;
 
   @override
   Widget build(BuildContext context) {
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
-      children: children,
+    return EasyRefresh(
+      controller: headerRefreshController,
+      header: classicHeader(context),
+      onRefresh: () => context.read<HomeScreenBloc>().refresh(),
+      child: ListView(
+        controller: controller,
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+        children: children,
+      ),
     );
   }
 }

@@ -79,9 +79,10 @@ class _SyncLogsScreenState extends State<SyncLogsScreen> {
           ),
         ],
       ),
-      body: FutureBuilder<List<SyncLogEntry>>(
-        future: _future,
-        builder: (context, snapshot) {
+      body: SafeArea(
+        child: FutureBuilder<List<SyncLogEntry>>(
+          future: _future,
+          builder: (context, snapshot) {
           if (snapshot.connectionState != ConnectionState.done) {
             return const Center(child: CircularProgressIndicator());
           }
@@ -110,6 +111,7 @@ class _SyncLogsScreenState extends State<SyncLogsScreen> {
             ],
           );
         },
+        ),
       ),
     );
   }

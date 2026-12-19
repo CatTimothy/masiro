@@ -239,6 +239,8 @@ class OfflineDownloadManager extends ChangeNotifier
   /// 安卓前台服务 / 鸿蒙长时任务当前是否由 Dart 拉起。
   bool _nativeBackgroundActive = false;
   bool _nativeBackgroundScheduled = false;
+  int _nativeBackgroundPercent = -1;
+  String _nativeBackgroundText = '';
   bool _iosSyncRunning = false;
 
   Directory? _rootDir;
@@ -404,8 +406,8 @@ class OfflineDownloadManager extends ChangeNotifier
       }
     }
     notifyListeners();
-    if (Platform.isAndroid || isOhos) {
-      // 新的引擎/进程启动时先清掉可能残留的后台服务；任务已按暂停处理。
+    if (Platform.isAndroid || isOhos || Platform.isIOS) {
+      // 新的引擎/进程启动时先清掉可能残留的后台服务/卡片；任务已按暂停处理。
       await _syncNativeBackground(forceStop: true);
     }
   }
@@ -505,6 +507,10 @@ class OfflineDownloadManager extends ChangeNotifier
     };
     _iosAutoPausedTasks.clear();
     await _stopIosBackgroundDownloads();
+    // 原生后台卡片在 stop 时移除；回前台后由 Dart 按真实任务进度重建。
+    _nativeBackgroundActive = false;
+    _nativeBackgroundPercent = -1;
+    _nativeBackgroundText = '';
     // 给被取消的 background task 一点时间收尾，再解析已经落盘的文件。
     await Future<void>.delayed(const Duration(milliseconds: 250));
     await _syncIosBackgroundFiles();
@@ -569,12 +575,16 @@ class OfflineDownloadManager extends ChangeNotifier
       final cookies = await getCookies();
       final cookie = cookies.map((c) => '${c.name}=${c.value}').join('; ');
       final root = await _root();
+      final counts = _downloadCardCounts(active);
       await const MethodChannel('com.qingnovel.masiro/files').invokeMethod<void>(
         'startIosBackgroundDownload',
         {
           'root': root.path,
           'cookie': cookie,
           'chapters': chapters,
+          'cardText': _downloadNativeText(active),
+          'cardCompleted': counts.completed,
+          'cardTotal': counts.total,
         },
       );
       _logger?.i('iOS background handoff: ${chapters.length} chapters');
@@ -741,7 +751,7 @@ class OfflineDownloadManager extends ChangeNotifier
   @override
   void notifyListeners() {
     super.notifyListeners();
-    if (Platform.isAndroid || isOhos) {
+    if (Platform.isAndroid || isOhos || Platform.isIOS) {
       _scheduleNativeBackgroundSync();
     }
   }
@@ -757,12 +767,46 @@ class OfflineDownloadManager extends ChangeNotifier
     });
   }
 
-  /// 让安卓前台服务/鸿蒙长时任务跟下载状态保持一致。
+  String _downloadNativeText(List<OfflineDownloadTask> active) {
+    if (active.isEmpty) {
+      return '';
+    }
+    return active.length == 1
+        ? '正在下载《${active.first.title}》'
+        : '正在下载 ${active.length} 本小说';
+  }
+
+  ({int completed, int total}) _downloadCardCounts(
+    List<OfflineDownloadTask> active,
+  ) {
+    var completed = 0;
+    var total = 0;
+    for (final task in active) {
+      completed += task.completedChapters;
+      total += task.totalChapters;
+    }
+    return (completed: completed, total: total);
+  }
+
+  int _downloadCardPercent(List<OfflineDownloadTask> active) {
+    final counts = _downloadCardCounts(active);
+    if (counts.total == 0) {
+      return 0;
+    }
+    return ((counts.completed * 100) / counts.total).round().clamp(0, 100).toInt();
+  }
+
+  /// 让 Android 前台服务 / 鸿蒙长时任务 / iOS 下载卡片跟任务进度一致。
   ///
-  /// forceStop 用于新进程启动时清掉可能残留的原生服务；正常状态变化只在
-  /// 有/没有 downloading 任务之间切换，避免反复 startForeground。
+  /// forceStop 用于新进程启动时清掉可能残留的原生服务；正常状态变化时
+  /// 只在进度/文案变化时更新，避免反复 startForeground 与通知刷新。
   Future<void> _syncNativeBackground({bool forceStop = false}) async {
     if (!_loaded) {
+      return;
+    }
+    // iOS 后台由原生 background URLSession 独立驱动下载卡片，Dart 此时可能
+    // 已被挂起；不要拿 Dart 的旧进度把原生卡片停掉或改小。
+    if (!forceStop && Platform.isIOS && _iosAutoPausedTasks.isNotEmpty) {
       return;
     }
     final active = _tasks
@@ -773,25 +817,38 @@ class OfflineDownloadManager extends ChangeNotifier
         )
         .toList(growable: false);
     final shouldStart = active.isNotEmpty && !forceStop;
+    final text = shouldStart ? _downloadNativeText(active) : '';
+    final progress = shouldStart ? _downloadCardPercent(active) : -1;
+
     if (!forceStop && shouldStart == _nativeBackgroundActive) {
-      return;
+      if (!shouldStart) {
+        return;
+      }
+      if (text == _nativeBackgroundText &&
+          progress == _nativeBackgroundPercent) {
+        return;
+      }
     }
-    _nativeBackgroundActive = shouldStart;
+
     try {
       const channel = MethodChannel('com.qingnovel.masiro/files');
       if (shouldStart) {
-        final text = active.length == 1
-            ? '正在下载《${active.first.title}》'
-            : '正在下载 ${active.length} 本小说';
+        final method =
+            _nativeBackgroundActive ? 'updateBackgroundDownload' : 'startBackgroundDownload';
         await channel.invokeMethod<void>(
-          'startBackgroundDownload',
-          {'text': text},
+          method,
+          <String, Object>{'text': text, 'progress': progress},
         );
+        _nativeBackgroundActive = true;
+        _nativeBackgroundText = text;
+        _nativeBackgroundPercent = progress;
       } else {
         await channel.invokeMethod<void>('stopBackgroundDownload');
+        _nativeBackgroundActive = false;
+        _nativeBackgroundText = '';
+        _nativeBackgroundPercent = -1;
       }
     } catch (error) {
-      _nativeBackgroundActive = !shouldStart;
       _logger?.w('native background download sync failed: $error');
     }
   }
