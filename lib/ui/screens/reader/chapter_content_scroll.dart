@@ -31,6 +31,10 @@ class ChapterContentScroll extends StatefulWidget {
   /// 是否显示原文段落之间的空行（阅读设置，默认隐藏）。
   final bool showOriginalBlank;
 
+  /// 文内搜索高亮区间：elementIndex -> 元素内绝对字符区间。
+  final Map<int, List<TextSearchRange>>? searchHighlights;
+  final Color? searchHighlightColor;
+
   /// 边界拉动用的滚动物理（由阅读页传入）。
   final ScrollPhysics? physics;
 
@@ -44,6 +48,8 @@ class ChapterContentScroll extends StatefulWidget {
     required this.fontSize,
     this.restoreToken = 0,
     this.showOriginalBlank = false,
+    this.searchHighlights,
+    this.searchHighlightColor,
     this.physics,
   });
 
@@ -124,6 +130,8 @@ class ChapterContentScrollState extends State<ChapterContentScroll> {
             child: LinkedRubyText(
               element: element,
               style: style,
+              searchRanges: widget.searchHighlights?[index],
+              searchHighlightColor: widget.searchHighlightColor,
             ),
           ),
         // 图片铺满宽度：上下模式不再受左右留白影响。
