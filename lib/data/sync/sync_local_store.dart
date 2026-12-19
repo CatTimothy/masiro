@@ -16,6 +16,7 @@ class SyncState {
     this.pendingPublishFileName,
     this.pendingPublishVersion,
     this.lastSyncAt,
+    this.lastLocalChangeAt,
     this.lastError,
   });
 
@@ -27,6 +28,9 @@ class SyncState {
   final String? pendingPublishFileName;
   final int? pendingPublishVersion;
   final DateTime? lastSyncAt;
+
+  /// 本机最后一次产生可同步数据修改的时间；远端快照应用不会更新它。
+  final DateTime? lastLocalChangeAt;
   final String? lastError;
 
   SyncState copyWith({
@@ -36,6 +40,7 @@ class SyncState {
     Object? pendingPublishFileName = _unset,
     Object? pendingPublishVersion = _unset,
     Object? lastSyncAt = _unset,
+    Object? lastLocalChangeAt = _unset,
     Object? lastError = _unset,
   }) {
     return SyncState(
@@ -50,6 +55,9 @@ class SyncState {
           : pendingPublishVersion as int?,
       lastSyncAt:
           lastSyncAt == _unset ? this.lastSyncAt : lastSyncAt as DateTime?,
+      lastLocalChangeAt: lastLocalChangeAt == _unset
+          ? this.lastLocalChangeAt
+          : lastLocalChangeAt as DateTime?,
       lastError: lastError == _unset ? this.lastError : lastError as String?,
     );
   }
@@ -61,6 +69,7 @@ class SyncState {
         'pendingPublishFileName': pendingPublishFileName,
         'pendingPublishVersion': pendingPublishVersion,
         'lastSyncAt': lastSyncAt?.toUtc().toIso8601String(),
+        'lastLocalChangeAt': lastLocalChangeAt?.toUtc().toIso8601String(),
         'lastError': lastError,
       };
 
@@ -72,6 +81,8 @@ class SyncState {
       pendingPublishFileName: _asString(json['pendingPublishFileName']),
       pendingPublishVersion: _asInt(json['pendingPublishVersion']),
       lastSyncAt: DateTime.tryParse('${json['lastSyncAt'] ?? ''}')?.toUtc(),
+      lastLocalChangeAt:
+          DateTime.tryParse('${json['lastLocalChangeAt'] ?? ''}')?.toUtc(),
       lastError: _asString(json['lastError']),
     );
   }

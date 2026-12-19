@@ -138,17 +138,41 @@ class UserRepository {
     if (currentCookie == null || currentCookie.cookieList.isEmpty) {
       return false;
     }
+    final cookies = <Cookie>[];
+    final validPairs = <KeyValuePair>[];
+    var invalidCount = 0;
+    for (final pair in currentCookie.cookieList) {
+      try {
+        cookies.add(Cookie(pair.key, pair.value));
+        validPairs.add(pair);
+      } catch (_) {
+        invalidCount++;
+      }
+    }
+    if (invalidCount > 0) {
+      _logger.w(
+        'activateImportedAccount: skipped invalid cookies count=$invalidCount',
+      );
+    }
+    // 先清掉上一账号的 cookie，再只灌入格式合法的项。非法值来自旧备份/
+    // 其他平台快照，不能让整次账号恢复直接抛异常。
     await resetCookieManager();
+    if (cookies.isEmpty) {
+      await _userDao.putCurrentCookie(
+        currentCookie.copyWith(cookieList: const <KeyValuePair>[]),
+      );
+      getIt<ProfileRepository>().clearCache();
+      return false;
+    }
     final cookieJar = await getCookieJar();
     await cookieJar.saveFromResponse(
       Uri.parse(MasiroUrl.baseUrl),
-      [
-        for (final pair in currentCookie.cookieList)
-          Cookie(pair.key, pair.value),
-      ],
+      cookies,
     );
     // saveFromResponse 会写一条 userId=-1 的当前账号，这里把导入的 id 写回去
-    await _userDao.putCurrentCookie(currentCookie);
+    await _userDao.putCurrentCookie(
+      currentCookie.copyWith(cookieList: validPairs),
+    );
     getIt<ProfileRepository>().clearCache();
     return true;
   }

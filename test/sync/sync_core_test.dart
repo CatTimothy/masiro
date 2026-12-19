@@ -199,12 +199,14 @@ void main() {
       final directory = await Directory.systemTemp.createTemp('masiro-sync');
       try {
         final store = SyncLocalStore(directory: directory);
+        final localChangeAt = DateTime.utc(2026, 12, 18, 9, 30);
         await store.saveState(
-          const SyncState(
+          SyncState(
             version: 5,
             pendingChanges: true,
             deviceId: 'device-1',
             pendingPublishFileName: '1-6.android.masiro',
+            lastLocalChangeAt: localChangeAt,
           ),
         );
         final loaded = await store.loadState();
@@ -212,6 +214,7 @@ void main() {
         expect(loaded.pendingChanges, isTrue);
         expect(loaded.deviceId, 'device-1');
         expect(loaded.pendingPublishFileName, '1-6.android.masiro');
+        expect(loaded.lastLocalChangeAt, localChangeAt);
 
         for (var i = 0; i < SyncLocalStore.maxLogEntries + 5; i++) {
           await store.addLog(
@@ -299,6 +302,73 @@ void main() {
       } finally {
         await directory.delete(recursive: true);
       }
+    });
+  });
+
+  group('同步方向策略', () {
+    test('本机有待上传修改时，即使远端版本更高也只上传本机', () {
+      expect(
+        decideSyncDirection(
+          allowRemotePull: true,
+          pendingChanges: true,
+          remoteEmpty: false,
+          localVersion: 5,
+          remoteMaxVersion: 7,
+        ),
+        SyncDirection.upload,
+      );
+    });
+
+    test('回前台等禁止拉取的节点只上传本机待同步修改', () {
+      expect(
+        decideSyncDirection(
+          allowRemotePull: false,
+          pendingChanges: true,
+          remoteEmpty: false,
+          localVersion: 5,
+          remoteMaxVersion: 7,
+        ),
+        SyncDirection.upload,
+      );
+    });
+
+    test('本机干净且允许拉取时，远端更高才下载', () {
+      expect(
+        decideSyncDirection(
+          allowRemotePull: true,
+          pendingChanges: false,
+          remoteEmpty: false,
+          localVersion: 5,
+          remoteMaxVersion: 7,
+        ),
+        SyncDirection.download,
+      );
+    });
+
+    test('本机干净且版本相同不需要同步', () {
+      expect(
+        decideSyncDirection(
+          allowRemotePull: true,
+          pendingChanges: false,
+          remoteEmpty: false,
+          localVersion: 7,
+          remoteMaxVersion: 7,
+        ),
+        SyncDirection.noop,
+      );
+    });
+
+    test('云端为空时上传本机', () {
+      expect(
+        decideSyncDirection(
+          allowRemotePull: true,
+          pendingChanges: false,
+          remoteEmpty: true,
+          localVersion: 7,
+          remoteMaxVersion: 0,
+        ),
+        SyncDirection.upload,
+      );
     });
   });
 

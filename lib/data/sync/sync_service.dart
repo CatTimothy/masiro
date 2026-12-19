@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:isolate';
 import 'dart:math';
 
 import 'package:flutter/foundation.dart';
@@ -28,7 +29,6 @@ class SyncService extends ChangeNotifier {
   static const Duration realtimeDebounce = Duration(seconds: 15);
   static const Duration realtimeMaxPending = Duration(seconds: 30);
   static const Duration dataSaverMaxPending = Duration(minutes: 30);
-  static const Duration remoteCheckInterval = Duration(minutes: 10);
 
   final SyncConfigStore _configStore = const SyncConfigStore();
   final SyncLocalStore _localStore = SyncLocalStore();
@@ -45,7 +45,6 @@ class SyncService extends ChangeNotifier {
   bool _isApplyingRemote = false;
   int _changeEpoch = 0;
   int _nextTaskId = 0;
-  DateTime? _lastRemoteCheckAt;
   Timer? _debounceTimer;
   Timer? _maxPendingTimer;
   Timer? _dataSaverTimer;
@@ -106,6 +105,14 @@ class SyncService extends ChangeNotifier {
       _state = _state.copyWith(deviceId: _newDeviceId());
       await _persistState();
     }
+    final lastLocalChangeAt = _state.lastLocalChangeAt;
+    final lastSyncAt = _state.lastSyncAt;
+    if (!_state.pendingChanges &&
+        lastLocalChangeAt != null &&
+        (lastSyncAt == null || lastLocalChangeAt.isAfter(lastSyncAt))) {
+      _state = _state.copyWith(pendingChanges: true);
+      await _persistState();
+    }
     if (_state.lastError != null &&
         syncFailureKindFromName(_state.lastError) == null) {
       _state = _state.copyWith(lastError: SyncFailureKind.unknown.name);
@@ -122,7 +129,6 @@ class SyncService extends ChangeNotifier {
     if (!_config.autoSyncEnabled) {
       return;
     }
-    _lastRemoteCheckAt = DateTime.now();
     await syncNow(trigger: 'startup');
   }
 
@@ -131,12 +137,10 @@ class SyncService extends ChangeNotifier {
     if (!_config.autoSyncEnabled) {
       return;
     }
-    final now = DateTime.now();
-    final due = _lastRemoteCheckAt == null ||
-        now.difference(_lastRemoteCheckAt!) > remoteCheckInterval;
-    if (_state.pendingChanges || due) {
-      _lastRemoteCheckAt = now;
-      unawaited(syncNow(trigger: 'resume'));
+    // 回到前台只继续本机待上传修改；不检查/下载远端，避免用另一端的快照
+    // 覆盖本机。远端检查只在启动、手动同步和显式云端恢复时发生。
+    if (_state.pendingChanges) {
+      unawaited(syncNow(trigger: 'resume', allowRemotePull: false));
     }
   }
 
@@ -146,7 +150,7 @@ class SyncService extends ChangeNotifier {
       return;
     }
     _cancelUploadTimers();
-    unawaited(syncNow(trigger: 'pause'));
+    unawaited(syncNow(trigger: 'pause', allowRemotePull: false));
   }
 
   Future<SyncFailure?> testConnection(SyncConfig config) async {
@@ -292,33 +296,79 @@ class SyncService extends ChangeNotifier {
     SyncCategory? category,
     SyncFailureKind? errorKind,
   }) {
-    return _appendLog(
-      SyncLogEntry(
-        time: DateTime.now(),
-        state: state,
-        action: action,
-        trigger: trigger,
-        direction: direction,
-        success: success,
-        fileName: fileName,
-        version: version,
-        platform: platform,
-        bytes: bytes,
-        durationMs: durationMs,
-        remoteCount: remoteCount,
-        itemCount: itemCount,
-        localVersion: localVersion,
-        remoteVersion: remoteVersion,
-        mode: mode?.name,
-        category: category?.name,
-        errorKind: errorKind?.name,
-      ),
+    final entry = SyncLogEntry(
+      time: DateTime.now(),
+      state: state,
+      action: action,
+      trigger: trigger,
+      direction: direction,
+      success: success,
+      fileName: fileName,
+      version: version,
+      platform: platform,
+      bytes: bytes,
+      durationMs: durationMs,
+      remoteCount: remoteCount,
+      itemCount: itemCount,
+      localVersion: localVersion,
+      remoteVersion: remoteVersion,
+      mode: mode?.name,
+      category: category?.name,
+      errorKind: errorKind?.name,
     );
+    _writeAppLog(entry);
+    return _appendLog(entry);
   }
 
-  Future<void> syncNow({String trigger = 'manual'}) async {
+  /// 同时写入可导出的普通应用日志（设置 → 日志）。
+  ///
+  /// 同步日志页只作为用户基础检查；排查和问题反馈依赖普通日志。这里只写
+  /// 结构化的安全字段，不写地址、用户名、密码、同步密码、Cookie 或账号列表。
+  void _writeAppLog(SyncLogEntry entry) {
+    if (!getIt.isRegistered<Logger>()) {
+      return;
+    }
+    try {
+      final parts = <String>[
+        'state=${entry.state}',
+        'action=${entry.action}',
+        'trigger=${entry.trigger}',
+        'direction=${entry.direction}',
+        'success=${entry.success}',
+        if (entry.mode != null) 'mode=${entry.mode}',
+        if (entry.category != null) 'category=${entry.category}',
+        if (entry.remoteCount != null) 'remoteCount=${entry.remoteCount}',
+        if (entry.itemCount != null) 'itemCount=${entry.itemCount}',
+        if (entry.localVersion != null) 'localVersion=${entry.localVersion}',
+        if (entry.remoteVersion != null) 'remoteVersion=${entry.remoteVersion}',
+        if (entry.fileName != null) 'file=${entry.fileName}',
+        if (entry.version != null) 'fileVersion=${entry.version}',
+        if (entry.platform != null) 'platform=${entry.platform}',
+        if (entry.bytes != null) 'bytes=${entry.bytes}',
+        if (entry.durationMs != null) 'durationMs=${entry.durationMs}',
+        if (entry.errorKind != null) 'errorKind=${entry.errorKind}',
+      ];
+      final message = '[WebDAV] ${parts.join(' ')}';
+      final logger = getIt<Logger>();
+      if (entry.success) {
+        logger.i(message);
+      } else {
+        logger.w(message);
+      }
+    } catch (_) {
+      // 普通日志写入失败不能中断同步。
+    }
+  }
+
+  Future<void> syncNow({
+    String trigger = 'manual',
+    bool allowRemotePull = true,
+  }) async {
     await initialize();
     if (!_config.isConfigured || _isSyncing) {
+      return;
+    }
+    if (!allowRemotePull && !_state.pendingChanges) {
       return;
     }
     _isSyncing = true;
@@ -345,7 +395,6 @@ class SyncService extends ChangeNotifier {
         mode: _config.mode,
       );
       final remoteFiles = await _listRemote(client);
-      _lastRemoteCheckAt = DateTime.now();
       await _logRemoteList(
         files: remoteFiles,
         action: SyncTaskAction.sync.wireName,
@@ -353,20 +402,28 @@ class SyncService extends ChangeNotifier {
       );
       await _adoptPendingPublish(remoteFiles);
       final remoteMax = SyncFileNames.maxVersion(remoteFiles);
-      if (remoteFiles.isNotEmpty && remoteMax > _state.version) {
-        await _downloadLatest(client, remoteFiles, task, trigger);
-      } else if (_state.pendingChanges ||
-          remoteFiles.isEmpty ||
-          _state.version > remoteMax) {
-        _updateTask(task.id, action: SyncTaskAction.upload);
-        await _upload(
-          client,
-          remoteFiles,
-          task,
-          trigger,
-        );
-      } else {
-        await _recordNoop(task, trigger, started, remoteFiles);
+      switch (decideSyncDirection(
+        allowRemotePull: allowRemotePull,
+        pendingChanges: _state.pendingChanges,
+        remoteEmpty: remoteFiles.isEmpty,
+        localVersion: _state.version,
+        remoteMaxVersion: remoteMax,
+      )) {
+        case SyncDirection.download:
+          await _downloadLatest(client, remoteFiles, task, trigger);
+          break;
+        case SyncDirection.upload:
+          _updateTask(task.id, action: SyncTaskAction.upload);
+          await _upload(
+            client,
+            remoteFiles,
+            task,
+            trigger,
+          );
+          break;
+        case SyncDirection.noop:
+          await _recordNoop(task, trigger, started, remoteFiles);
+          break;
       }
     } catch (error) {
       await _recordFailure(error, task, trigger, started);
@@ -597,6 +654,12 @@ class SyncService extends ChangeNotifier {
       mode: _config.mode,
     );
     _updateTask(task.id, phase: 'applying', progress: 0.6);
+    final decodeStarted = DateTime.now();
+    final syncPassword = _config.syncPassword;
+    final snapshot = await Isolate.run(() {
+      final payload = utf8.decode(bytes);
+      return SyncSnapshotCodec.decode(payload, syncPassword);
+    });
     await _log(
       state: 'applying',
       action: logAction,
@@ -606,12 +669,12 @@ class SyncService extends ChangeNotifier {
       version: file.version,
       platform: file.platform.wireName,
       bytes: bytes.length,
+      durationMs: DateTime.now().difference(decodeStarted).inMilliseconds,
       localVersion: _state.version,
       remoteVersion: file.version,
       mode: _config.mode,
     );
-    final payload = utf8.decode(bytes);
-    final snapshot = SyncSnapshotCodec.decode(payload, _config.syncPassword);
+    final applyStarted = DateTime.now();
     _isApplyingRemote = true;
     try {
       await _snapshotService.apply(
@@ -631,6 +694,7 @@ class SyncService extends ChangeNotifier {
       version: file.version,
       platform: file.platform.wireName,
       bytes: bytes.length,
+      durationMs: DateTime.now().difference(applyStarted).inMilliseconds,
       localVersion: file.version,
       remoteVersion: file.version,
       mode: _config.mode,
@@ -704,14 +768,18 @@ class SyncService extends ChangeNotifier {
       remoteVersion: remoteMax == 0 ? null : remoteMax,
       mode: _config.mode,
     );
+    final buildStarted = DateTime.now();
     final snapshot = await _snapshotService.build(
       config: _config,
       version: version,
       deviceId: _state.deviceId,
       platform: platform,
     );
-    final payload = SyncSnapshotCodec.encode(snapshot, _config.syncPassword);
-    final bytes = Uint8List.fromList(utf8.encode(payload));
+    final syncPassword = _config.syncPassword;
+    final bytes = await Isolate.run(() {
+      final payload = SyncSnapshotCodec.encode(snapshot, syncPassword);
+      return Uint8List.fromList(utf8.encode(payload));
+    });
     await _log(
       state: 'snapshotBuilt',
       action: logAction,
@@ -721,6 +789,7 @@ class SyncService extends ChangeNotifier {
       version: version,
       platform: platform.wireName,
       bytes: bytes.length,
+      durationMs: DateTime.now().difference(buildStarted).inMilliseconds,
       localVersion: _state.version,
       remoteVersion: remoteMax == 0 ? null : remoteMax,
       mode: _config.mode,
@@ -963,7 +1032,6 @@ class SyncService extends ChangeNotifier {
   ) async {
     final now = DateTime.now();
     final failure = _mapFailure(error);
-    _lastRemoteCheckAt = null;
     _state = _state.copyWith(lastError: failure.kind.name);
     await _persistState();
     _failureController.add(failure);
@@ -1092,7 +1160,10 @@ class SyncService extends ChangeNotifier {
     }
     _changeEpoch++;
     final wasPending = _state.pendingChanges;
-    _state = _state.copyWith(pendingChanges: true);
+    _state = _state.copyWith(
+      pendingChanges: true,
+      lastLocalChangeAt: DateTime.now(),
+    );
     if (!wasPending) {
       unawaited(_persistState());
       unawaited(
@@ -1115,7 +1186,10 @@ class SyncService extends ChangeNotifier {
     SyncCategory? category,
   }) {
     _changeEpoch++;
-    _state = _state.copyWith(pendingChanges: true);
+    _state = _state.copyWith(
+      pendingChanges: true,
+      lastLocalChangeAt: DateTime.now(),
+    );
     unawaited(_persistState());
     unawaited(
       _log(
