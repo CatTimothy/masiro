@@ -267,7 +267,7 @@ class MasiroRepository {
     final filtered = _filterRecentR17(response);
     _recentUpdatesCache = filtered;
     _recentUpdatesAt = DateTime.now();
-    return response;
+    return filtered;
   }
 
   HomeSections? _homeSectionsCache;

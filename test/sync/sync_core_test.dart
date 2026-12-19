@@ -206,6 +206,7 @@ void main() {
             pendingChanges: true,
             deviceId: 'device-1',
             pendingPublishFileName: '1-6.android.masiro',
+            pendingPublishSize: 12345,
             lastLocalChangeAt: localChangeAt,
           ),
         );
@@ -214,6 +215,7 @@ void main() {
         expect(loaded.pendingChanges, isTrue);
         expect(loaded.deviceId, 'device-1');
         expect(loaded.pendingPublishFileName, '1-6.android.masiro');
+        expect(loaded.pendingPublishSize, 12345);
         expect(loaded.lastLocalChangeAt, localChangeAt);
 
         for (var i = 0; i < SyncLocalStore.maxLogEntries + 5; i++) {
@@ -305,37 +307,36 @@ void main() {
     });
   });
 
-  group('同步方向策略', () {
-    test('本机有待上传修改时，即使远端版本更高也只上传本机', () {
+  group('同步方向策略（VeneraX）', () {
+    test('本机有 pending 但落后远端时，自动路径先下载远端', () {
       expect(
         decideSyncDirection(
-          allowRemotePull: true,
           pendingChanges: true,
           remoteEmpty: false,
           localVersion: 5,
           remoteMaxVersion: 7,
         ),
-        SyncDirection.upload,
+        SyncDirection.download,
       );
     });
 
-    test('回前台等禁止拉取的节点只上传本机待同步修改', () {
-      expect(
-        decideSyncDirection(
-          allowRemotePull: false,
-          pendingChanges: true,
-          remoteEmpty: false,
-          localVersion: 5,
-          remoteMaxVersion: 7,
-        ),
-        SyncDirection.upload,
-      );
+    test('本机不落后且 pending 时上传', () {
+      for (final local in <int>[7, 8]) {
+        expect(
+          decideSyncDirection(
+            pendingChanges: true,
+            remoteEmpty: false,
+            localVersion: local,
+            remoteMaxVersion: 7,
+          ),
+          SyncDirection.upload,
+        );
+      }
     });
 
-    test('本机干净且允许拉取时，远端更高才下载', () {
+    test('本机干净且远端更高才下载', () {
       expect(
         decideSyncDirection(
-          allowRemotePull: true,
           pendingChanges: false,
           remoteEmpty: false,
           localVersion: 5,
@@ -348,7 +349,6 @@ void main() {
     test('本机干净且版本相同不需要同步', () {
       expect(
         decideSyncDirection(
-          allowRemotePull: true,
           pendingChanges: false,
           remoteEmpty: false,
           localVersion: 7,
@@ -361,13 +361,31 @@ void main() {
     test('云端为空时上传本机', () {
       expect(
         decideSyncDirection(
-          allowRemotePull: true,
           pendingChanges: false,
           remoteEmpty: true,
           localVersion: 7,
           remoteMaxVersion: 0,
         ),
         SyncDirection.upload,
+      );
+    });
+
+    test('强制上传绕过落后保护，由显式发布动作直接处理', () {
+      expect(
+        shouldSkipStaleUpload(
+          force: true,
+          localVersion: 5,
+          remoteMaxVersion: 7,
+        ),
+        isFalse,
+      );
+      expect(
+        shouldSkipStaleUpload(
+          force: false,
+          localVersion: 5,
+          remoteMaxVersion: 7,
+        ),
+        isTrue,
       );
     });
   });

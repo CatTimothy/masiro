@@ -42,6 +42,7 @@ export default class EntryAbility extends FlutterAbility {
   private backgroundProgressTimer: number = -1;
   private backgroundSyncRunning: boolean = false;
   private backgroundSyncNotificationId: number = 0;
+  private backgroundSyncDirection: string = '';
 
   /** 当前系统是否深色模式。 */
   private isDarkMode(): boolean {
@@ -79,13 +80,15 @@ export default class EntryAbility extends FlutterAbility {
   private shortcutChannel: MethodChannel | null = null;
 
   /** 用系统长时任务（dataTransfer）让 Flutter 引擎离开前台后仍能跑下载队列。 */
-  private async startBackgroundDownload(text: string): Promise<void> {
+  private async startBackgroundDownload(text: string, progress: number = 0): Promise<void> {
     if (this.backgroundDownloadRunning) {
+      this.updateBackgroundDownload(text, progress);
       return;
     }
     if (text.length > 0) {
       this.backgroundDownloadText = text;
     }
+    this.backgroundProgress = Math.max(0, Math.min(100, progress));
     // 长时任务通知依附通知授权；用户拒绝时仍尝试申请，让上层拿到错误。
     try {
       await notificationManager.requestEnableNotification(this.context);
@@ -112,8 +115,18 @@ export default class EntryAbility extends FlutterAbility {
     );
     this.backgroundNotificationId = notification.notificationId;
     this.backgroundDownloadRunning = true;
-    this.backgroundProgress = 1;
     this.startBackgroundProgressTimer();
+  }
+
+  /** Dart 报告真实下载进度；只重发卡片，不重建长时任务。 */
+  private updateBackgroundDownload(text: string, progress: number): void {
+    if (text.length > 0) {
+      this.backgroundDownloadText = text;
+    }
+    this.backgroundProgress = Math.max(0, Math.min(100, progress));
+    if (this.backgroundDownloadRunning) {
+      this.publishBackgroundProgress();
+    }
   }
 
   private startBackgroundProgressTimer(): void {
@@ -139,13 +152,13 @@ export default class EntryAbility extends FlutterAbility {
     if (!this.backgroundDownloadRunning || this.backgroundNotificationId === 0) {
       return;
     }
-    this.backgroundProgress = this.backgroundProgress >= 100 ? 1 : this.backgroundProgress + 1;
+    const percent = Math.max(0, Math.min(100, this.backgroundProgress));
     const template: notificationManager.NotificationTemplate = {
       name: 'downloadTemplate',
       data: {
         title: '真白萌',
         fileName: 'offline-download',
-        progressValue: this.backgroundProgress,
+        progressValue: percent,
       },
     };
     const request: notificationManager.NotificationRequest = {
@@ -154,7 +167,7 @@ export default class EntryAbility extends FlutterAbility {
         systemLiveView: {
           typeCode: 8,
           title: '真白萌',
-          text: this.backgroundDownloadText,
+          text: `${this.backgroundDownloadText} ${Math.round(percent)}%`,
         },
       },
       id: this.backgroundNotificationId,
@@ -196,6 +209,16 @@ export default class EntryAbility extends FlutterAbility {
     );
     this.backgroundSyncNotificationId = notification.notificationId;
     this.backgroundSyncRunning = true;
+    this.backgroundSyncDirection = '';
+    this.publishSyncNotification();
+  }
+
+  /** 同步方向确定后更新系统卡片上的文案，不重建长时任务。 */
+  private updateSyncCard(direction: string): void {
+    if (!this.backgroundSyncRunning || direction.length === 0) {
+      return;
+    }
+    this.backgroundSyncDirection = direction;
     this.publishSyncNotification();
   }
 
@@ -217,7 +240,11 @@ export default class EntryAbility extends FlutterAbility {
         systemLiveView: {
           typeCode: 8,
           title: '真白萌',
-          text: 'WebDAV 同步中',
+          text: this.backgroundSyncDirection === 'upload'
+            ? 'WebDAV 同步中：上传'
+            : this.backgroundSyncDirection === 'download'
+              ? 'WebDAV 同步中：下载'
+              : 'WebDAV 同步中',
         },
       },
       id: this.backgroundSyncNotificationId,
@@ -354,6 +381,11 @@ export default class EntryAbility extends FlutterAbility {
             });
           return;
         }
+        if (call.method === 'updateSyncCard') {
+          this.updateSyncCard((call.argument('direction') as string) ?? '');
+          result.success(true);
+          return;
+        }
         if (call.method === 'stopSyncCard') {
           this.stopSyncCard()
             .then(() => result.success(true))
@@ -373,11 +405,23 @@ export default class EntryAbility extends FlutterAbility {
     files.setMethodCallHandler({
       onMethodCall: (call: MethodCall, result: MethodResult) => {
         if (call.method === 'startBackgroundDownload') {
-          this.startBackgroundDownload((call.argument('text') as string) ?? '')
+          this.startBackgroundDownload(
+            (call.argument('text') as string) ?? '',
+            (call.argument('progress') as number) ?? 0,
+          )
             .then(() => result.success(true))
             .catch((error: Error) => {
               result.error('BACKGROUND_START_FAILED', `${error}`, null);
             });
+          return;
+        }
+
+        if (call.method === 'updateBackgroundDownload') {
+          this.updateBackgroundDownload(
+            (call.argument('text') as string) ?? '',
+            (call.argument('progress') as number) ?? 0,
+          );
+          result.success(true);
           return;
         }
 

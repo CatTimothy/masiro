@@ -14,6 +14,7 @@ class SyncMessageCard {
   );
 
   bool _started = false;
+  String? _direction;
 
   bool get _supported =>
       isOhos || Platform.isAndroid || Platform.isIOS;
@@ -25,8 +26,32 @@ class SyncMessageCard {
     try {
       await _channel.invokeMethod<void>('startSyncCard');
       _started = true;
+      _direction = null;
     } catch (error) {
       _warn('start sync card failed: $error');
+    }
+  }
+
+  /// 更新卡片上的方向文案。只接受 `upload` / `download`；检查阶段保持
+  /// 原文案，不提前误报方向。
+  Future<void> updateDirection(String direction) async {
+    if (!_supported || !_started) {
+      return;
+    }
+    if (direction != 'upload' && direction != 'download') {
+      return;
+    }
+    if (_direction == direction) {
+      return;
+    }
+    try {
+      await _channel.invokeMethod<void>(
+        'updateSyncCard',
+        <String, Object>{'direction': direction},
+      );
+      _direction = direction;
+    } catch (error) {
+      _warn('update sync card failed: $error');
     }
   }
 
@@ -40,6 +65,7 @@ class SyncMessageCard {
       _warn('stop sync card failed: $error');
     } finally {
       _started = false;
+      _direction = null;
     }
   }
 

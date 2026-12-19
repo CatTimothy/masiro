@@ -8,4 +8,6 @@
     <string name="background_sync_channel">WebDAV 同步</string>
     <string name="background_sync_channel_desc">WebDAV 数据同步时显示</string>
     <string name="background_sync_running">WebDAV 同步中</string>
+    <string name="background_sync_uploading">WebDAV 同步中：上传</string>
+    <string name="background_sync_downloading">WebDAV 同步中：下载</string>
 </resources>

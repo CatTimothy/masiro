@@ -27,9 +27,8 @@ class SyncForegroundService : Service() {
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        val text = intent?.getStringExtra(EXTRA_TEXT)?.takeIf { it.isNotBlank() }
-            ?: getString(R.string.background_sync_running)
-        val notification = buildNotification(text)
+        val direction = intent?.getStringExtra(EXTRA_DIRECTION).orEmpty()
+        val notification = buildNotification(direction)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             startForeground(
                 NOTIFICATION_ID,
@@ -78,7 +77,12 @@ class SyncForegroundService : Service() {
         manager.createNotificationChannel(channel)
     }
 
-    private fun buildNotification(text: String): Notification {
+    private fun buildNotification(direction: String): Notification {
+        val text = when (direction) {
+            "upload" -> getString(R.string.background_sync_uploading)
+            "download" -> getString(R.string.background_sync_downloading)
+            else -> getString(R.string.background_sync_running)
+        }
         val launchIntent = Intent(this, MainActivity::class.java).apply {
             flags = Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP
         }
@@ -131,6 +135,7 @@ class SyncForegroundService : Service() {
 
     companion object {
         const val EXTRA_TEXT = "text"
+        const val EXTRA_DIRECTION = "direction"
         private const val CHANNEL_ID = "masiro_webdav_sync"
         private const val NOTIFICATION_ID = 4302
     }

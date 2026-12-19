@@ -24,8 +24,9 @@ class SyncTasksScreen extends StatelessWidget {
           ),
         ],
       ),
-      body: BlocBuilder<SyncCubit, SyncViewState>(
-        builder: (context, state) {
+      body: SafeArea(
+        child: BlocBuilder<SyncCubit, SyncViewState>(
+          builder: (context, state) {
           if (state.tasks.isEmpty) {
             return Center(
               child: Text(localizations.syncTaskEmpty),
@@ -48,6 +49,7 @@ class SyncTasksScreen extends StatelessWidget {
             ],
           );
         },
+        ),
       ),
     );
   }
