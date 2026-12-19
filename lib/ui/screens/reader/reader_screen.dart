@@ -1473,6 +1473,10 @@ Color _actionsItemForegroundColorFor(BuildContext context, ReaderPaper paper) {
         },
         // 中间区域永远切换顶/底栏；左右两侧由翻页组件自己处理
         onCenterTap: () => _toggleHud(context),
+        onImageTap: (url) => context.push(
+          RoutePath.imageViewer,
+          extra: {'url': url},
+        ),
         canSwitchChapter: (next) {
           if (!PreferencesRepository().autoNextChapter) {
             return false;
