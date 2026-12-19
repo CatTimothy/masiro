@@ -366,8 +366,8 @@ class SyncSnapshotService {
     }
     try {
       await getIt<UserRepository>().activateImportedAccount();
-    } catch (error) {
-      _log('apply accounts: $error');
+    } catch (_) {
+      _log('apply accounts failed');
     }
   }
 
@@ -551,8 +551,8 @@ class SyncSnapshotService {
   static Uint8List? _tryBase64Decode(String encoded) {
     try {
       return base64Decode(encoded);
-    } catch (error) {
-      _log('decode base64: $error');
+    } catch (_) {
+      _log('decode base64 failed');
       return null;
     }
   }

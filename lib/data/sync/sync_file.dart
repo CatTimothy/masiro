@@ -19,6 +19,34 @@ class RemoteSyncFile {
   final int? size;
 }
 
+/// 一次同步应该执行的方向。
+enum SyncDirection { upload, download, noop }
+
+/// 本地优先的同步方向决策。
+///
+/// 自动上传/回前台上传路径把 [allowRemotePull] 设为 false；只要本机有未上传
+/// 修改，任何路径都只上传本机，不下载覆盖。只有本机干净且允许拉取时，
+/// 远端版本更高才会下载。
+SyncDirection decideSyncDirection({
+  required bool allowRemotePull,
+  required bool pendingChanges,
+  required bool remoteEmpty,
+  required int localVersion,
+  required int remoteMaxVersion,
+}) {
+  final canDownload = allowRemotePull &&
+      !pendingChanges &&
+      !remoteEmpty &&
+      remoteMaxVersion > localVersion;
+  if (canDownload) {
+    return SyncDirection.download;
+  }
+  if (pendingChanges || remoteEmpty || localVersion > remoteMaxVersion) {
+    return SyncDirection.upload;
+  }
+  return SyncDirection.noop;
+}
+
 /// VeneraX 风格的同步文件名：
 /// `{daysSinceEpoch}-{version}.{platform}.masiro`。
 class SyncFileNames {
