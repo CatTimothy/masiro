@@ -216,13 +216,12 @@ final class MasiroDownloadCardBridge {
         let percent = max(0, min(100, progressPercent))
         let base = text.isEmpty ? "正在下载小说" : text
         let message = "\(base) \(percent)%"
-        let progress = Double(percent) / 100.0
-        let state = MasiroSyncAttributes.ContentState(
-            message: message,
-            updatedAt: Date(),
-            progress: progress
-        )
         if #available(iOS 16.1, *), ActivityAuthorizationInfo().areActivitiesEnabled {
+            let state = MasiroSyncAttributes.ContentState(
+                message: message,
+                updatedAt: Date(),
+                progress: Double(percent) / 100.0
+            )
             let activities = Activity<MasiroSyncAttributes>.activities.filter {
                 $0.attributes.kind == "download"
             }
