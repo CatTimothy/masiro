@@ -81,7 +81,7 @@ Future<PersistCookieJar> getCookieJar({bool forceNewInstance = false}) async {
 /// resurrect an explicitly logged-out account.
 Future<List<Cookie>> getCookies() async {
   var cookieJar = await getCookieJar();
-  var cookies = await cookieJar.loadForRequest(Uri.parse(MasiroUrl.baseUrl));
+  final cookies = await cookieJar.loadForRequest(Uri.parse(MasiroUrl.baseUrl));
   if (cookies.isNotEmpty) {
     return cookies;
   }
