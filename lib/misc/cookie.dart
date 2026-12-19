@@ -73,9 +73,31 @@ Future<PersistCookieJar> getCookieJar({bool forceNewInstance = false}) async {
   return _cookieJar!;
 }
 
-/// Returns local persisted cookies
+/// Returns local persisted cookies.
+///
+/// If the current account entry lost its CookieJar storage items (old import
+/// bug), recover them from the matching account in the user list. A normal
+/// logout deletes both the current entry and the user, so this does not
+/// resurrect an explicitly logged-out account.
 Future<List<Cookie>> getCookies() async {
-  final cookieJar = await getCookieJar();
+  var cookieJar = await getCookieJar();
+  var cookies = await cookieJar.loadForRequest(Uri.parse(MasiroUrl.baseUrl));
+  if (cookies.isNotEmpty) {
+    return cookies;
+  }
+  final current = await getIt<UserDao>().getCurrentCookie();
+  if (current == null || current.cookieList.isNotEmpty) {
+    return cookies;
+  }
+  final owner = await getIt<UserDao>().getUser(current.userId);
+  if (owner == null || owner.cookieList.isEmpty) {
+    return cookies;
+  }
+  await getIt<UserDao>().putCurrentCookie(
+    current.copyWith(cookieList: owner.cookieList),
+  );
+  await resetCookieManager();
+  cookieJar = await getCookieJar();
   return cookieJar.loadForRequest(Uri.parse(MasiroUrl.baseUrl));
 }
 
