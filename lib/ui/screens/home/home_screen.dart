@@ -60,7 +60,7 @@ class _HomeScreenState extends State<HomeScreen>
   int _tabIndex = 0;
   final _refreshControllers = <int, EasyRefreshController>{};
   final _scrollControllers = <int, ScrollController>{};
-  int _refreshInFlight = 0;
+  final _stateRefreshController = EasyRefreshController();
 
   EasyRefreshController _controllerFor(int index) =>
       _refreshControllers.putIfAbsent(index, EasyRefreshController.new);
@@ -97,28 +97,27 @@ class _HomeScreenState extends State<HomeScreen>
   /// 切回首页：刷新频率设为「立刻刷新」时主动拉一次。
   void _onHomeRevisited() {
     if (PreferencesRepository().homeRefreshMinutes == 0) {
-      unawaited(_refreshHome());
+      _triggerRefresh();
     }
   }
 
-  /// 统一的首页刷新入口。任何状态（首次加载、错误、空内容、任意 tab）都
-  /// 走这里，不依赖某个 EasyRefreshController 是否已挂载。
+  /// 统一的刷新入口：已加载时触发当前 tab 的 EasyRefresh，首次加载/错误页
+  /// 触发状态页的 EasyRefresh。这样双击底栏和下拉刷新使用同一套顶部样式。
+  void _triggerRefresh() {
+    final loaded = _sharedBloc.state is HomeScreenLoadedState;
+    final tabController = _tabController;
+    if (loaded && tabController != null) {
+      unawaited(_controllerFor(tabController.index).callRefresh());
+      return;
+    }
+    unawaited(_stateRefreshController.callRefresh());
+  }
+
   Future<void> _refreshHome() async {
     if (!mounted) {
       return;
     }
-    setState(() => _refreshInFlight++);
-    try {
-      await _sharedBloc.refresh();
-    } finally {
-      if (mounted) {
-        setState(() {
-          if (_refreshInFlight > 0) {
-            _refreshInFlight--;
-          }
-        });
-      }
-    }
+    await _sharedBloc.refresh();
   }
 
   @override
@@ -132,6 +131,7 @@ class _HomeScreenState extends State<HomeScreen>
     for (final controller in _scrollControllers.values) {
       controller.dispose();
     }
+    _stateRefreshController.dispose();
     super.dispose();
   }
 
@@ -244,7 +244,7 @@ class _HomeScreenState extends State<HomeScreen>
       );
       return;
     }
-    unawaited(_refreshHome());
+    _triggerRefresh();
   }
 
   @override
@@ -275,6 +275,7 @@ class _HomeScreenState extends State<HomeScreen>
           _buildHeader(context, localizations),
           Expanded(
             child: EasyRefresh(
+              controller: _stateRefreshController,
               header: classicHeader(context),
               onRefresh: _refreshHome,
               child: ListView(
@@ -297,6 +298,7 @@ class _HomeScreenState extends State<HomeScreen>
           _buildHeader(context, localizations),
           Expanded(
             child: EasyRefresh(
+              controller: _stateRefreshController,
               header: classicHeader(context),
               onRefresh: _refreshHome,
               child: ListView(
@@ -472,39 +474,32 @@ class _HomeScreenState extends State<HomeScreen>
   }
 
   Widget _buildHeader(BuildContext context, AppLocalizations localizations) {
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(20, 8, 8, 0),
-          child: SizedBox(
-            height: 48,
-            child: Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    localizations.lastUpdated,
-                    style: Theme.of(context).textTheme.titleLarge,
-                  ),
-                ),
-                const SyncStatusIcon(),
-                IconButton(
-                  tooltip: localizations.history,
-                  onPressed: () => context.push(RoutePath.history),
-                  icon: const Icon(Icons.history_rounded),
-                ),
-                IconButton(
-                  tooltip: localizations.searchHint,
-                  onPressed: () => _openSearch(context),
-                  icon: const Icon(Icons.search_rounded),
-                ),
-              ],
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 8, 8, 0),
+      child: SizedBox(
+        height: 48,
+        child: Row(
+          children: [
+            Expanded(
+              child: Text(
+                localizations.lastUpdated,
+                style: Theme.of(context).textTheme.titleLarge,
+              ),
             ),
-          ),
+            const SyncStatusIcon(),
+            IconButton(
+              tooltip: localizations.history,
+              onPressed: () => context.push(RoutePath.history),
+              icon: const Icon(Icons.history_rounded),
+            ),
+            IconButton(
+              tooltip: localizations.searchHint,
+              onPressed: () => _openSearch(context),
+              icon: const Icon(Icons.search_rounded),
+            ),
+          ],
         ),
-        if (_refreshInFlight > 0)
-          const LinearProgressIndicator(minHeight: 2),
-      ],
+      ),
     );
   }
 
