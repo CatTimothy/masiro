@@ -4,7 +4,6 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
-import 'package:go_router/go_router.dart';
 
 import 'package:logger/logger.dart';
 import 'package:masiro/data/repository/model/chapter_detail.dart';
@@ -15,7 +14,6 @@ import 'package:masiro/misc/debug_tools.dart';
 import 'package:masiro/misc/reader_font.dart';
 import 'package:masiro/misc/reader_paper.dart';
 import 'package:masiro/misc/render.dart';
-import 'package:masiro/misc/router.dart';
 import 'package:masiro/ui/screens/reader/boundary_pull.dart';
 import 'package:masiro/ui/screens/reader/chapter_paginator.dart';
 import 'package:masiro/ui/screens/reader/corner_peel.dart';
@@ -59,6 +57,9 @@ class ChapterContentHorizontal extends StatefulWidget {
   final int restoreToken;
   final VoidCallback? onCenterTap;
 
+  /// 点击图片时回调；宿主决定打开哪种查看器。
+  final ValueChanged<String>? onImageTap;
+
   /// 翻页动画：默认 / 覆盖 / 景深 / 仿真 / 平移。
   final ReaderPageTurn pageTurn;
 
@@ -84,6 +85,7 @@ class ChapterContentHorizontal extends StatefulWidget {
     this.onPageChanged,
     this.canSwitchChapter,
     this.onCenterTap,
+    this.onImageTap,
     this.pageTurn = ReaderPageTurn.none,
     this.pageTopBar,
     this.pageBottomBarBuilder,
@@ -1151,16 +1153,22 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal>
               .elementIndex];
           if (element is ImageContent) {
             // 与上下模式一致：点图片进全屏查看器。
-            return GestureDetector(
-              onTap: () => context.push(
-                RoutePath.imageViewer,
-                extra: {'url': element.src},
-              ),
-              child: CachedImage(
-                url: element.src,
-                width: constraints.maxWidth,
-                height: constraints.maxHeight,
+            // 手势必须只包住实际绘制出来的图片，不能包整页（页面的留白
+            // 也要留给外层 _handleTap 切换 HUD/翻页）。FittedBox 负责缩放，
+            // 里层 GestureDetector 的命中区域就跟着图片大小走。
+            return SizedBox.expand(
+              child: FittedBox(
                 fit: BoxFit.contain,
+                child: GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTap: widget.onImageTap == null
+                      ? null
+                      : () => widget.onImageTap!(element.src),
+                  child: CachedImage(
+                    url: element.src,
+                    fit: BoxFit.contain,
+                  ),
+                ),
               ),
             );
           }
