@@ -411,7 +411,6 @@ class SyncService extends ChangeNotifier {
       )) {
         case SyncDirection.download:
           await _downloadLatest(client, remoteFiles, task, trigger);
-          break;
         case SyncDirection.upload:
           _updateTask(task.id, action: SyncTaskAction.upload);
           await _upload(
@@ -420,10 +419,8 @@ class SyncService extends ChangeNotifier {
             task,
             trigger,
           );
-          break;
         case SyncDirection.noop:
           await _recordNoop(task, trigger, started, remoteFiles);
-          break;
       }
     } catch (error) {
       await _recordFailure(error, task, trigger, started);

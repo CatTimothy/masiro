@@ -1594,7 +1594,7 @@ Color _actionsItemForegroundColorFor(BuildContext context, ReaderPaper paper) {
 
     // 只有真正影响阅读的输入变化时才重建正文，否则复用上次的 widget，
     // 避免安卓键盘动画期间每帧重建（收起键盘卡顿的主因）。
-    final bodyKey = Object.hash(
+    final bodyKey = Object.hashAll(<Object?>[
       chapterId,
       state.readerSettings.direction,
       state.readerSettings.allowTextSelection,
@@ -1618,7 +1618,7 @@ Color _actionsItemForegroundColorFor(BuildContext context, ReaderPaper paper) {
       _paper.letterboxColor,
       _paper.blurSigma,
       _paper.grayscale,
-    );
+    ]);
     if (_bodyCacheKey != bodyKey || _bodyCache == null) {
       _bodyCacheKey = bodyKey;
       _bodyCache = body;
