@@ -1,0 +1,223 @@
+import 'dart:async';
+import 'dart:io';
+
+import 'package:flutter/foundation.dart';
+import 'package:flutter_desktop_notifications/flutter_desktop_notifications.dart';
+import 'package:masiro/misc/app_target.dart';
+import 'package:masiro/misc/platform.dart';
+import 'package:window_manager/window_manager.dart';
+
+/// 桌面原生通知：WebDAV 同步、离线下载。
+///
+/// 只在 Windows/macOS/Linux 上生效。点击通知后先恢复窗口，再交由路由模块
+/// 跳转；Linux/macOS 的任务本身只会在应用进程存活时运行。
+class DesktopNotificationService {
+  DesktopNotificationService._();
+
+  static final DesktopNotificationService instance =
+      DesktopNotificationService._();
+
+  static const _groupId = 'masiro';
+  static const _syncId = 'masiro_sync';
+  static const _downloadId = 'masiro_download';
+
+  DesktopNotifier? _notifier;
+  Future<void>? _initFuture;
+
+  Timer? _syncTimer;
+  bool _syncActive = false;
+  bool _syncShown = false;
+  String _syncBody = 'WebDAV 同步中';
+
+  String? _lastDownloadText;
+  int? _lastDownloadPercent;
+
+  /// 由 deep_link_handler 在应用启动后接入，避免桌面通知服务反向依赖路由。
+  Future<void> Function(String? target)? onOpenTarget;
+
+  String get _appId {
+    const base = 'com.qingnovel.masiro';
+    return kDebugMode ? '$base.debug' : base;
+  }
+
+  Future<void> _ensureInitialized() {
+    if (!isDesktop || isOhos) {
+      return Future<void>.value();
+    }
+    _initFuture ??= _initialize();
+    return _initFuture!;
+  }
+
+  Future<void> _initialize() async {
+    try {
+      if (Platform.isWindows) {
+        await WindowsNotification.registerAumid(
+          aumid: _appId,
+          displayName: '真白萌',
+        );
+      }
+      final notifier = DesktopNotifier(
+        appName: '真白萌',
+        appId: _appId,
+      );
+      final granted = await notifier.requestPermission();
+      if (!granted) {
+        return;
+      }
+      await notifier.setCallback((details) {
+        if (details.event == NotificationEvent.activated) {
+          final target = details.arguments ?? details.message.launch;
+          unawaited(_onActivated(target));
+        }
+      });
+      _notifier = notifier;
+    } catch (error) {
+      debugPrint('desktop notification init failed: $error');
+    }
+  }
+
+  /// 同步开始时只设置 2 秒延迟；短任务不会弹出系统通知，避免实时同步刷屏。
+  Future<void> startSync() async {
+    if (!isDesktop || isOhos) {
+      return;
+    }
+    _syncActive = true;
+    _syncShown = false;
+    _syncBody = 'WebDAV 同步中';
+    _syncTimer?.cancel();
+    _syncTimer = Timer(const Duration(seconds: 2), () {
+      if (_syncActive) {
+        unawaited(_showSyncNow());
+      }
+    });
+  }
+
+  Future<void> updateSyncDirection(String direction) async {
+    if (!isDesktop || isOhos) {
+      return;
+    }
+    _syncBody = switch (direction) {
+      'upload' => 'WebDAV 同步中：上传',
+      'download' => 'WebDAV 同步中：下载',
+      _ => 'WebDAV 同步中',
+    };
+    if (_syncShown) {
+      await _showSyncNow();
+    }
+  }
+
+  Future<void> stopSync() async {
+    _syncActive = false;
+    _syncTimer?.cancel();
+    _syncTimer = null;
+    _syncShown = false;
+    _syncBody = 'WebDAV 同步中';
+    if (isDesktop && !isOhos) {
+      await _cancel(_syncId);
+    }
+  }
+
+  Future<void> _showSyncNow() async {
+    if (!_syncActive) {
+      return;
+    }
+    await _ensureInitialized();
+    final notifier = _notifier;
+    if (notifier == null || !_syncActive) {
+      return;
+    }
+    try {
+      await notifier.show(
+        NotificationMessage.fromPluginTemplate(
+          _syncId,
+          'WebDAV 同步',
+          _syncBody,
+          launch: AppTarget.syncTasks,
+          group: _groupId,
+          audio: const NotificationAudio.silent(),
+        ),
+      );
+      _syncShown = true;
+    } catch (error) {
+      debugPrint('desktop sync notification failed: $error');
+    }
+  }
+
+  Future<void> showDownload(String text, int percent) async {
+    if (!isDesktop || isOhos) {
+      return;
+    }
+    final safePercent = percent.clamp(0, 100).toInt();
+    if (_lastDownloadText == text && _lastDownloadPercent == safePercent) {
+      return;
+    }
+    await _ensureInitialized();
+    final notifier = _notifier;
+    if (notifier == null) {
+      return;
+    }
+    try {
+      await notifier.show(
+        NotificationMessage.fromPluginTemplate(
+          _downloadId,
+          '离线下载',
+          text,
+          launch: AppTarget.downloads,
+          group: _groupId,
+          audio: const NotificationAudio.silent(),
+          progress: NotificationProgress(
+            value: safePercent / 100.0,
+            status: text,
+          ),
+        ),
+      );
+      _lastDownloadText = text;
+      _lastDownloadPercent = safePercent;
+    } catch (error) {
+      debugPrint('desktop download notification failed: $error');
+    }
+  }
+
+  Future<void> hideDownload() async {
+    _lastDownloadText = null;
+    _lastDownloadPercent = null;
+    if (isDesktop && !isOhos) {
+      await _cancel(_downloadId);
+    }
+  }
+
+  Future<void> _cancel(String id) async {
+    final notifier = _notifier;
+    if (notifier == null) {
+      return;
+    }
+    try {
+      await notifier.cancel(id, group: _groupId);
+    } catch (error) {
+      debugPrint('desktop notification cancel failed: $error');
+    }
+  }
+
+  Future<void> _onActivated(String? target) async {
+    if (!isDesktop || isOhos) {
+      return;
+    }
+    if (Platform.isWindows) {
+      try {
+        await WindowsNotification.bringAppToForeground();
+      } catch (_) {
+        // 窗口恢复失败不影响后续路由；windowManager 再兜底一次。
+      }
+    }
+    try {
+      await windowManager.show();
+      await windowManager.focus();
+    } catch (_) {
+      // 某些桌面环境不允许自动聚焦时忽略。
+    }
+    final handler = onOpenTarget;
+    if (handler != null) {
+      await handler(target);
+    }
+  }
+}

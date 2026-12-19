@@ -8,6 +8,9 @@ import UserNotifications
 @objc class AppDelegate: FlutterAppDelegate {
   private var filesChannel: FlutterMethodChannel?
   private var syncChannel: FlutterMethodChannel?
+  private var deepLinkChannel: FlutterMethodChannel?
+  private var pendingDeepLink: String?
+  private var deepLinkReady = false
   private var exportDelegate: DocumentExportDelegate?
   private lazy var backgroundTransfer = BackgroundOfflineTransfer()
   private let syncCard = MasiroSyncCardBridge()
@@ -19,6 +22,9 @@ import UserNotifications
   ) -> Bool {
     GeneratedPluginRegistrant.register(with: self)
     backgroundTransfer.downloadCard = downloadCard
+    syncCard.onOpenTarget = { [weak self] target in
+      self?.handleDeepLink("masiro://\(target)")
+    }
 
     if let controller = window?.rootViewController as? FlutterViewController {
       let channel = FlutterMethodChannel(
@@ -52,6 +58,22 @@ import UserNotifications
           result(FlutterMethodNotImplemented)
         }
       }
+
+      let deepLinkChannel = FlutterMethodChannel(
+        name: "com.qingnovel.masiro/deeplink",
+        binaryMessenger: controller.binaryMessenger
+      )
+      self.deepLinkChannel = deepLinkChannel
+      deepLinkChannel.setMethodCallHandler { [weak self] call, result in
+        if call.method == "getInitialLink" {
+          self?.deepLinkReady = true
+          let link = self?.pendingDeepLink
+          self?.pendingDeepLink = nil
+          result(link)
+        } else {
+          result(FlutterMethodNotImplemented)
+        }
+      }
     }
 
     let launched = super.application(
@@ -61,6 +83,25 @@ import UserNotifications
     // 旧 iOS 的本地通知回退需要前台展示；放在 super 之后避免被 FlutterAppDelegate 覆盖。
     UNUserNotificationCenter.current().delegate = syncCard
     return launched
+  }
+
+  override func application(
+    _ app: UIApplication,
+    open url: URL,
+    options: [UIApplication.OpenURLOptionsKey: Any] = [:]
+  ) -> Bool {
+    handleDeepLink(url.absoluteString)
+    _ = super.application(app, open: url, options: options)
+    return true
+  }
+
+  private func handleDeepLink(_ link: String) {
+    guard !link.isEmpty else { return }
+    if deepLinkReady, let channel = deepLinkChannel {
+      channel.invokeMethod("onDeepLink", arguments: link)
+    } else {
+      pendingDeepLink = link
+    }
   }
 
   override func application(

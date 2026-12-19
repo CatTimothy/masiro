@@ -13,6 +13,9 @@ final class MasiroSyncCardBridge: NSObject, UNUserNotificationCenterDelegate {
     private var active = false
     private var currentMessage = "WebDAV 同步中"
 
+    /// 通知点击后交给 AppDelegate 再转发给 Flutter 路由。
+    var onOpenTarget: ((String) -> Void)?
+
     override init() {
         super.init()
         UNUserNotificationCenter.current().delegate = self
@@ -147,6 +150,7 @@ final class MasiroSyncCardBridge: NSObject, UNUserNotificationCenterDelegate {
             let content = UNMutableNotificationContent()
             content.title = "WebDAV 同步"
             content.body = message
+            content.userInfo = ["masiroTarget": "sync-tasks"]
             let request = UNNotificationRequest(
                 identifier: self.notificationIdentifier,
                 content: content,
@@ -160,6 +164,17 @@ final class MasiroSyncCardBridge: NSObject, UNUserNotificationCenterDelegate {
         let center = UNUserNotificationCenter.current()
         center.removePendingNotificationRequests(withIdentifiers: [notificationIdentifier])
         center.removeDeliveredNotifications(withIdentifiers: [notificationIdentifier])
+    }
+
+    func userNotificationCenter(
+        _ center: UNUserNotificationCenter,
+        didReceive response: UNNotificationResponse,
+        withCompletionHandler completionHandler: @escaping () -> Void
+    ) {
+        if let target = response.notification.request.content.userInfo["masiroTarget"] as? String {
+            onOpenTarget?(target)
+        }
+        completionHandler()
     }
 
     func userNotificationCenter(
@@ -270,6 +285,7 @@ final class MasiroDownloadCardBridge {
             let content = UNMutableNotificationContent()
             content.title = "离线下载"
             content.body = message
+            content.userInfo = ["masiroTarget": "downloads"]
             let request = UNNotificationRequest(
                 identifier: self.notificationIdentifier,
                 content: content,

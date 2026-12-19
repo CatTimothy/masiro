@@ -32,6 +32,13 @@ struct MasiroSyncLiveActivity: Widget {
             .padding()
             .activityBackgroundTint(Color.black.opacity(0.35))
             .activitySystemActionForegroundColor(.white)
+            .widgetURL(
+                URL(
+                    string: context.attributes.kind == "download"
+                        ? "masiro://downloads"
+                        : "masiro://sync-tasks"
+                )
+            )
         } dynamicIsland: { context in
             DynamicIsland {
                 DynamicIslandExpandedRegion(.leading) {
@@ -73,6 +80,13 @@ struct MasiroSyncLiveActivity: Widget {
                         : "arrow.triangle.2.circlepath"
                 )
             }
+            .widgetURL(
+                URL(
+                    string: context.attributes.kind == "download"
+                        ? "masiro://downloads"
+                        : "masiro://sync-tasks"
+                )
+            )
         }
     }
 }
