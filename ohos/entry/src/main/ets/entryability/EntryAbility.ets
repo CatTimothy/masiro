@@ -100,6 +100,9 @@ export default class EntryAbility extends FlutterAbility {
         {
           bundleName: this.context.abilityInfo.bundleName,
           abilityName: this.context.abilityInfo.name,
+          parameters: {
+            masiroRoute: 'downloads',
+          },
         },
       ],
       actionType: wantAgent.OperationType.START_ABILITY,
@@ -194,6 +197,9 @@ export default class EntryAbility extends FlutterAbility {
         {
           bundleName: this.context.abilityInfo.bundleName,
           abilityName: this.context.abilityInfo.name,
+          parameters: {
+            masiroRoute: 'sync-tasks',
+          },
         },
       ],
       actionType: wantAgent.OperationType.START_ABILITY,
@@ -292,7 +298,7 @@ export default class EntryAbility extends FlutterAbility {
 
   onCreate(want: Want, launchParam: AbilityConstant.LaunchParam): void {
     // 桌面长按快捷方式：把目标页面记下来，交给 Flutter 启动后跳转。
-    const route = want?.parameters?.['masiroRoute'];
+    const route = want?.parameters?.['masiroRoute'] ?? want?.uri;
     if (typeof route === 'string') {
       this.initialRoute = route;
     }
@@ -318,7 +324,7 @@ export default class EntryAbility extends FlutterAbility {
   }
 
   onNewWant(want: Want, launchParam: AbilityConstant.LaunchParam): void {
-    const route = want?.parameters?.['masiroRoute'];
+    const route = want?.parameters?.['masiroRoute'] ?? want?.uri;
     if (typeof route === 'string') {
       // 应用已在运行时，直接把目标页面推给 Flutter，避免只把应用切到前台。
       this.shortcutChannel?.invokeMethod('onShortcut', route);

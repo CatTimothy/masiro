@@ -18,6 +18,7 @@ import 'package:masiro/data/repository/user_repository.dart';
 import 'package:masiro/di/get_it.dart';
 import 'package:masiro/misc/constant.dart';
 import 'package:masiro/misc/cookie.dart';
+import 'package:masiro/misc/desktop_notification_service.dart';
 import 'package:masiro/misc/platform.dart';
 import 'package:masiro/misc/url.dart';
 import 'package:path/path.dart' as p;
@@ -796,7 +797,8 @@ class OfflineDownloadManager extends ChangeNotifier
     return ((counts.completed * 100) / counts.total).round().clamp(0, 100).toInt();
   }
 
-  /// 让 Android 前台服务 / 鸿蒙长时任务 / iOS 下载卡片跟任务进度一致。
+  /// 让 Android 前台服务 / 鸿蒙长时任务 / iOS 下载卡片 / 桌面系统通知
+  /// 跟任务进度一致。
   ///
   /// forceStop 用于新进程启动时清掉可能残留的原生服务；正常状态变化时
   /// 只在进度/文案变化时更新，避免反复 startForeground 与通知刷新。
@@ -819,6 +821,18 @@ class OfflineDownloadManager extends ChangeNotifier
     final shouldStart = active.isNotEmpty && !forceStop;
     final text = shouldStart ? _downloadNativeText(active) : '';
     final progress = shouldStart ? _downloadCardPercent(active) : -1;
+
+    if (isDesktop) {
+      if (shouldStart) {
+        await DesktopNotificationService.instance.showDownload(text, progress);
+      } else {
+        await DesktopNotificationService.instance.hideDownload();
+      }
+      _nativeBackgroundActive = shouldStart;
+      _nativeBackgroundText = shouldStart ? text : '';
+      _nativeBackgroundPercent = shouldStart ? progress : -1;
+      return;
+    }
 
     if (!forceStop && shouldStart == _nativeBackgroundActive) {
       if (!shouldStart) {

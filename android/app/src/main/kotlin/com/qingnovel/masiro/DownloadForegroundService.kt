@@ -6,6 +6,7 @@ import android.app.NotificationManager
 import android.app.PendingIntent
 import android.app.Service
 import android.content.Intent
+import android.net.Uri
 import android.content.pm.ServiceInfo
 import android.os.Build
 import android.os.IBinder
@@ -82,6 +83,8 @@ class DownloadForegroundService : Service() {
         val safeProgress = progress.coerceIn(0, 100)
         val displayText = if (progress in 0..100) "$text $safeProgress%" else text
         val launchIntent = Intent(this, MainActivity::class.java).apply {
+            action = Intent.ACTION_VIEW
+            data = Uri.parse("masiro://downloads")
             flags = Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP
         }
         val pendingFlags = PendingIntent.FLAG_UPDATE_CURRENT or
@@ -92,7 +95,7 @@ class DownloadForegroundService : Service() {
             }
         val pendingIntent = PendingIntent.getActivity(
             this,
-            0,
+            NOTIFICATION_ID,
             launchIntent,
             pendingFlags,
         )

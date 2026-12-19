@@ -3,9 +3,11 @@ import 'dart:io';
 import 'package:flutter/services.dart';
 import 'package:logger/logger.dart';
 import 'package:masiro/di/get_it.dart';
+import 'package:masiro/misc/desktop_notification_service.dart';
 import 'package:masiro/misc/platform.dart';
 
-/// 同步期间的原生状态卡片。Android/Harmony/iOS 各自实现，桌面端为空操作。
+/// 同步期间的状态卡片。移动端走原生前台服务/长时任务/Live Activity，
+/// Windows/macOS/Linux 走桌面系统通知。
 class SyncMessageCard {
   SyncMessageCard();
 
@@ -17,10 +19,16 @@ class SyncMessageCard {
   String? _direction;
 
   bool get _supported =>
-      isOhos || Platform.isAndroid || Platform.isIOS;
+      isOhos || Platform.isAndroid || Platform.isIOS || isDesktop;
 
   Future<void> start() async {
     if (!_supported || _started) {
+      return;
+    }
+    if (isDesktop) {
+      await DesktopNotificationService.instance.startSync();
+      _started = true;
+      _direction = null;
       return;
     }
     try {
@@ -44,6 +52,11 @@ class SyncMessageCard {
     if (_direction == direction) {
       return;
     }
+    if (isDesktop) {
+      await DesktopNotificationService.instance.updateSyncDirection(direction);
+      _direction = direction;
+      return;
+    }
     try {
       await _channel.invokeMethod<void>(
         'updateSyncCard',
@@ -57,6 +70,12 @@ class SyncMessageCard {
 
   Future<void> stop() async {
     if (!_supported || !_started) {
+      return;
+    }
+    if (isDesktop) {
+      await DesktopNotificationService.instance.stopSync();
+      _started = false;
+      _direction = null;
       return;
     }
     try {

@@ -37,6 +37,7 @@ dependencies:
   get_it: ^7.7.0
   injectable: ^2.4.4
   easy_refresh: ^3.4.0
+  flutter_desktop_notifications: ^1.1.2
   cached_network_image: ^3.4.1
   flutter_cache_manager: ^3.4.1
   equatable: ^2.0.5
@@ -90,3 +91,7 @@ flutter:
 dependency_overrides:
   flex_color_picker:
     path: third_party/flex_color_picker
+  # flutter_desktop_notifications 1.1.2 的 Linux 依赖仍声明 <3.0.0；
+  # 源码本身是 null-safe 的，放宽 SDK 上限后可在 Dart 3 下解析。
+  desktop_notifications:
+    path: third_party/desktop_notifications

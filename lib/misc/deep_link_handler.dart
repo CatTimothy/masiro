@@ -3,8 +3,10 @@ import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:masiro/data/repository/user_repository.dart';
 import 'package:masiro/di/get_it.dart';
+import 'package:masiro/misc/app_target.dart';
 import 'package:masiro/misc/back_exit_handler.dart';
 import 'package:masiro/misc/context.dart';
+import 'package:masiro/misc/desktop_notification_service.dart';
 import 'package:masiro/misc/platform.dart';
 import 'package:masiro/misc/router.dart';
 import 'package:masiro/misc/sign_in_notifier.dart';
@@ -16,15 +18,17 @@ const _shortcutChannel = MethodChannel('com.qingnovel.masiro/shortcut');
 /// 由 main 在创建路由器后填入。
 GoRouter? deepLinkRouter;
 
-/// 处理桌面长按快捷方式（masiro://history 等）。
+/// 处理桌面长按快捷方式（masiro://history 等）以及 iOS 通知点击。
 Future<void> registerDeepLinkHandler() async {
-  // 桌面快捷方式只有 Android 侧实现了原生通道；鸿蒙等平台直接跳过，
-  // 否则 invokeMethod 会抛 MissingPluginException（日志里会显示为未捕获错误）。
+  if (isDesktop) {
+    DesktopNotificationService.instance.onOpenTarget = openAppTarget;
+  }
+  // 鸿蒙桌面快捷方式和卡片点击走单独的 shortcut 通道。
   if (isOhos) {
     await _applyOhosShortcut();
     return;
   }
-  if (!isAndroid) {
+  if (!isAndroid && !isIOS) {
     return;
   }
   _channel.setMethodCallHandler((call) async {
@@ -51,6 +55,14 @@ Future<void> _handle(String? link) async {
   if (uri == null || router == null) {
     return;
   }
+
+  // 同步/下载卡片点击：先打开对应父页面，再进入目标页；这样返回键
+  // 会回到首页/收藏，而不是退出或回到别的页面。
+  if (uri.host == AppTarget.syncTasks || uri.host == AppTarget.downloads) {
+    await _openTarget(router, uri.host);
+    return;
+  }
+
   // 统一先把首页建起来，等待 shell 挂载后再切到目标页，避免白屏。
   router.go(RoutePath.home);
   await Future<void>.delayed(const Duration(milliseconds: 800));
@@ -73,8 +85,54 @@ Future<void> _handle(String? link) async {
   }
 }
 
+/// 桌面原生通知点击时调用。
+Future<void> openAppTarget(String? target) async {
+  final router = deepLinkRouter;
+  if (router == null || target == null || target.isEmpty) {
+    return;
+  }
+  final normalized = _normalizeTarget(target);
+  if (normalized == AppTarget.syncTasks ||
+      normalized == AppTarget.downloads) {
+    await _openTarget(router, normalized);
+  }
+}
 
-/// 鸿蒙桌面快捷方式：EntryAbility 把目标页面放在 want.parameters 里，
+Future<void> _openTarget(GoRouter router, String target) async {
+  final currentPath = router.routerDelegate.currentConfiguration.uri.path;
+  switch (target) {
+    case AppTarget.syncTasks:
+      if (currentPath == RoutePath.syncTasks) {
+        return;
+      }
+      router.go(RoutePath.home);
+      await Future<void>.delayed(const Duration(milliseconds: 600));
+      unawaited(router.push(RoutePath.syncTasks));
+    case AppTarget.downloads:
+      if (currentPath == RoutePath.downloads) {
+        return;
+      }
+      router.go(RoutePath.favorites);
+      await Future<void>.delayed(const Duration(milliseconds: 600));
+      unawaited(router.push(RoutePath.downloads));
+  }
+}
+
+String _normalizeTarget(String raw) {
+  final value = raw.trim();
+  if (value.startsWith('masiro://')) {
+    return Uri.tryParse(value)?.host ?? value;
+  }
+  if (value == RoutePath.syncTasks) {
+    return AppTarget.syncTasks;
+  }
+  if (value == RoutePath.downloads) {
+    return AppTarget.downloads;
+  }
+  return value;
+}
+
+/// 鸿蒙桌面快捷方式/卡片：EntryAbility 把目标页面放在 want.parameters 里，
 /// 启动后通过通道取回并跳转。
 Future<void> _applyOhosShortcut() async {
   _shortcutChannel.setMethodCallHandler((call) async {
@@ -97,7 +155,12 @@ Future<void> _handleShortcut(String? route) async {
   if (route == null || route.isEmpty || router == null) {
     return;
   }
-  switch (route) {
+  final target = _normalizeTarget(route);
+  if (target == AppTarget.syncTasks || target == AppTarget.downloads) {
+    await _openTarget(router, target);
+    return;
+  }
+  switch (target) {
     case 'history':
       unawaited(router.push(RoutePath.history));
     case 'favorites':
