@@ -311,6 +311,8 @@ class _NativeLoginScreenState extends State<NativeLoginScreen> {
       return;
     }
     if (mounted) {
+      // 登录真正成功后才提交自动填充上下文，让系统密码保险箱弹出保存提示。
+      TextInput.finishAutofillContext();
       context.go(RoutePath.favorites);
     }
   }
@@ -498,7 +500,11 @@ class _NativeLoginScreenState extends State<NativeLoginScreen> {
                     autofillHints: const [AutofillHints.username],
                     textInputAction: TextInputAction.next,
                     decoration: InputDecoration(
-                      labelText: localizations.webDavUsername,
+                      labelText: _localized(
+                        context,
+                        zh: '用户名',
+                        en: 'Username',
+                      ),
                       prefixIcon: const Icon(Icons.person_outline_rounded),
                       border: const OutlineInputBorder(),
                     ),
@@ -512,7 +518,11 @@ class _NativeLoginScreenState extends State<NativeLoginScreen> {
                     textInputAction: TextInputAction.next,
                     onSubmitted: (_) => _onLoginPressed(),
                     decoration: InputDecoration(
-                      labelText: localizations.webDavPassword,
+                      labelText: _localized(
+                        context,
+                        zh: '密码',
+                        en: 'Password',
+                      ),
                       prefixIcon: const Icon(Icons.lock_outline_rounded),
                       suffixIcon: IconButton(
                         tooltip: _obscurePassword
@@ -773,67 +783,73 @@ class _NativeLoginScreenState extends State<NativeLoginScreen> {
   Widget build(BuildContext context) {
     final localizations = context.localizations();
     final browser = _browser;
-    return Scaffold(
-      appBar: AppBar(
-        leading: IconButton(
-          onPressed: () {
-            if (context.canPop()) {
-              context.pop();
-            } else {
-              context.go(RoutePath.home);
-            }
-          },
-          icon: const Icon(Icons.close_rounded),
-        ),
-        title: Text(
-          _challengeVisible
-              ? _localized(
+    return AutofillGroup(
+      child: Scaffold(
+        appBar: AppBar(
+          leading: IconButton(
+            onPressed: () {
+              if (context.canPop()) {
+                context.pop();
+              } else {
+                context.go(RoutePath.home);
+              }
+            },
+            icon: const Icon(Icons.close_rounded),
+          ),
+          title: Text(
+            _challengeVisible
+                ? _localized(
+                    context,
+                    zh: 'Cloudflare 安全验证',
+                    en: 'Cloudflare verification',
+                  )
+                : localizations.login,
+          ),
+          actions: [
+            if (_challengeVisible)
+              IconButton(
+                tooltip: _localized(
                   context,
-                  zh: 'Cloudflare 安全验证',
-                  en: 'Cloudflare verification',
-                )
-              : localizations.login,
-        ),
-        actions: [
-          if (_challengeVisible)
+                  zh: '刷新验证',
+                  en: 'Reload verification',
+                ),
+                icon: const Icon(Icons.refresh_rounded),
+                onPressed: _reloadChallenge,
+              ),
+            if (showDebugTools)
+              IconButton(
+                tooltip: '登录诊断日志',
+                icon: const Icon(Icons.bug_report_outlined),
+                onPressed: _exportDebugLog,
+              ),
             IconButton(
               tooltip: _localized(
                 context,
-                zh: '刷新验证',
-                en: 'Reload verification',
+                zh: '纯 WebView 登录',
+                en: 'WebView login',
               ),
-              icon: const Icon(Icons.refresh_rounded),
-              onPressed: _reloadChallenge,
+              icon: const Icon(Icons.web_asset),
+              onPressed: _openWebViewLogin,
             ),
-          if (showDebugTools)
+            const WebDavLoginButton(),
             IconButton(
-              tooltip: '登录诊断日志',
-              icon: const Icon(Icons.bug_report_outlined),
-              onPressed: _exportDebugLog,
+              tooltip: localizations.backupImport,
+              icon: const Icon(Icons.settings_backup_restore_rounded),
+              onPressed: () => importBackupOnLogin(context),
             ),
-          IconButton(
-            tooltip: _localized(
-              context,
-              zh: '纯 WebView 登录',
-              en: 'WebView login',
+          ],
+        ),
+        body: Stack(
+          fit: StackFit.expand,
+          children: [
+            if (browser != null) browser.buildView(context),
+            Visibility(
+              visible: !_challengeVisible,
+              maintainState: true,
+              child: _buildForm(context),
             ),
-            icon: const Icon(Icons.web_asset),
-            onPressed: _openWebViewLogin,
-          ),
-          const WebDavLoginButton(),
-          IconButton(
-            tooltip: localizations.backupImport,
-            icon: const Icon(Icons.settings_backup_restore_rounded),
-            onPressed: () => importBackupOnLogin(context),
-          ),
-        ],
-      ),
-      body: Stack(
-        fit: StackFit.expand,
-        children: [
-          if (browser != null) browser.buildView(context),
-          if (!_challengeVisible) _buildForm(context),
-        ],
+          ],
+        ),
       ),
     );
   }
