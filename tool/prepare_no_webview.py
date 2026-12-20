@@ -46,10 +46,16 @@ def main() -> None:
     for name in ('webview_flutter', 'webview_cef', 'webview_flutter_android'):
         text = re.sub(rf'(?m)^  {re.escape(name)}:\s*.*\n', '', text)
     text = re.sub(
-        r'(?ms)^  # 固定在具体 commit：.*?^  webview_cookie_manager:\n(?:^    .*\n)+',
+        r'(?ms)^  # 固定在具体 commit：.*?^  webview_cookie_manager:\n(?:^    [^\n]*\n)+',
         '',
         text,
     )
+    for name in ('webview_flutter', 'webview_cef', 'webview_flutter_android',
+                 'webview_cookie_manager'):
+        if f'\n  {name}:' in text:
+            raise RuntimeError(f'no-webview pubspec still contains {name}')
+    if 'generate: true' not in text or '\nflutter:\n' not in text:
+        raise RuntimeError('no-webview pubspec lost flutter: generate section')
     if '\n  puppeteer:' not in text:
         text = text.replace(
             'dependencies:\n',
