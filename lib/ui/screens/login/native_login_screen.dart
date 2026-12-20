@@ -42,6 +42,7 @@ class _NativeLoginScreenState extends State<NativeLoginScreen> {
 
   bool _remember = true;
   bool _obscurePassword = true;
+  bool _showActivation = false;
   bool _busy = false;
   bool _challengeVisible = false;
   bool _browserOpened = false;
@@ -302,6 +303,7 @@ class _NativeLoginScreenState extends State<NativeLoginScreen> {
       return;
     }
     _lastError = message;
+    unawaited(_clearBrowserPassword());
     setState(() {
       _busy = false;
       _submitted = false;
@@ -505,17 +507,34 @@ class _NativeLoginScreenState extends State<NativeLoginScreen> {
                     ),
                   ),
                   const SizedBox(height: 14),
-                  TextField(
-                    controller: _activationCodeController,
-                    enabled: !_busy,
-                    textInputAction: TextInputAction.done,
-                    onSubmitted: (_) => _onLoginPressed(),
-                    decoration: InputDecoration(
-                      labelText: activationLabel,
-                      prefixIcon: const Icon(Icons.vpn_key_outlined),
-                      border: const OutlineInputBorder(),
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: TextButton.icon(
+                      onPressed: _busy
+                          ? null
+                          : () => setState(
+                                () => _showActivation = !_showActivation,
+                              ),
+                      icon: Icon(
+                        _showActivation
+                            ? Icons.expand_less_rounded
+                            : Icons.expand_more_rounded,
+                      ),
+                      label: Text(activationLabel),
                     ),
                   ),
+                  if (_showActivation)
+                    TextField(
+                      controller: _activationCodeController,
+                      enabled: !_busy,
+                      textInputAction: TextInputAction.done,
+                      onSubmitted: (_) => _onLoginPressed(),
+                      decoration: InputDecoration(
+                        labelText: activationLabel,
+                        prefixIcon: const Icon(Icons.vpn_key_outlined),
+                        border: const OutlineInputBorder(),
+                      ),
+                    ),
                   CheckboxListTile(
                     value: _remember,
                     onChanged: _busy
@@ -554,6 +573,23 @@ class _NativeLoginScreenState extends State<NativeLoginScreen> {
         ),
       ),
     );
+  }
+
+  Future<void> _clearBrowserPassword() async {
+    final browser = _browser;
+    if (browser == null) {
+      return;
+    }
+    try {
+      await browser.evaluate(r"""(() => {
+        document.querySelectorAll('input[type="password"]').forEach(
+          (el) => { el.value = ''; }
+        );
+        return 'ok';
+      })()""");
+    } catch (_) {
+      // 清理浏览器内密码失败不影响用户重试。
+    }
   }
 
   Future<void> _exportDebugLog() async {

@@ -175,7 +175,10 @@ class _DesktopLoginBrowser implements LoginBrowser {
       return;
     }
     for (final domainEntry in raw.entries) {
-      final domain = '${domainEntry.key}';
+      var domain = '${domainEntry.key}';
+      if (domain.startsWith('.')) {
+        domain = domain.substring(1);
+      }
       final values = domainEntry.value;
       if (values is! Map) {
         continue;
