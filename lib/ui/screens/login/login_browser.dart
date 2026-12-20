@@ -198,7 +198,7 @@ class _DesktopLoginBrowser implements LoginBrowser {
       }
       for (final entry in values.keys) {
         try {
-          await manager.deleteCookie(domain, '${entry}');
+          await manager.deleteCookie(domain, '$entry');
         } catch (_) {
           // 清孤立 Cookie 失败不阻断登录。
         }

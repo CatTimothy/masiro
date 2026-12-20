@@ -6,8 +6,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
-import 'package:path/path.dart' as p;
-import 'package:path_provider/path_provider.dart';
 import 'package:masiro/bloc/global/user/user_bloc.dart';
 import 'package:masiro/misc/context.dart';
 import 'package:masiro/misc/debug_tools.dart';
@@ -17,6 +15,8 @@ import 'package:masiro/misc/router.dart';
 import 'package:masiro/ui/screens/login/login_browser.dart';
 import 'package:masiro/ui/screens/login/login_import.dart';
 import 'package:masiro/ui/screens/login/webdav_login_button.dart';
+import 'package:path/path.dart' as p;
+import 'package:path_provider/path_provider.dart';
 
 bool _isChinese(BuildContext context) =>
     Localizations.localeOf(context).languageCode.startsWith('zh');
@@ -126,6 +126,9 @@ class _NativeLoginScreenState extends State<NativeLoginScreen> {
         _autoSubmit = true;
       } else if (_formPresent && !_needReload) {
         final submitted = await _submitCredentials(browser);
+        if (!mounted || attempt != _attempt) {
+          return;
+        }
         if (!submitted) {
           await _failLogin(
             _localized(
@@ -182,6 +185,9 @@ class _NativeLoginScreenState extends State<NativeLoginScreen> {
           if (probe.form && !probe.challenge) {
             if (_autoSubmit) {
               final submitted = await _submitCredentials(browser);
+              if (!mounted || attempt != _attempt) {
+                return;
+              }
               if (!submitted) {
                 await _failLogin(
                   _localized(
@@ -219,6 +225,9 @@ class _NativeLoginScreenState extends State<NativeLoginScreen> {
       }
 
       if (DateTime.now().difference(startedAt) > const Duration(minutes: 2)) {
+        if (!mounted || attempt != _attempt) {
+          return;
+        }
         await _failLogin(
           _localized(
             context,
