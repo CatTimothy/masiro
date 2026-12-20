@@ -50,6 +50,11 @@ def main() -> None:
         '',
         text,
     )
+    text = re.sub(
+        r'(?ms)^  # 用本地 fork 给 webview_cef.*?^  webview_cef:\n(?:^    [^\n]*\n)+',
+        '',
+        text,
+    )
     for name in ('webview_flutter', 'webview_cef', 'webview_flutter_android',
                  'webview_cookie_manager'):
         if f'\n  {name}:' in text:

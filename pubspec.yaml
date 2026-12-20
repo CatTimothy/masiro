@@ -89,6 +89,9 @@ flutter:
 # 鸿蒙（OHOS Flutter）兼容：官方 3.x 的 TargetPlatform switch 缺 default 分支，
 # 编译到 HarmonyOS 会因 TargetPlatform.ohos 报 exhaustiveness 错误。
 dependency_overrides:
+  # 用本地 fork 给 webview_cef 增加 CEF locale / Accept-Language 设置。
+  webview_cef:
+    path: third_party/webview_cef
   flex_color_picker:
     path: third_party/flex_color_picker
   # flutter_desktop_notifications 1.1.2 的 Linux 依赖仍声明 <3.0.0；
