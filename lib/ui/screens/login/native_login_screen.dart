@@ -16,6 +16,7 @@ import 'package:masiro/misc/webview_cookies.dart';
 import 'package:masiro/ui/screens/login/login_browser.dart';
 import 'package:masiro/ui/screens/login/login_import.dart';
 import 'package:masiro/ui/screens/login/webdav_login_button.dart';
+import 'package:masiro/ui/screens/login/webview_login_screen.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 
@@ -606,6 +607,39 @@ class _NativeLoginScreenState extends State<NativeLoginScreen> {
     );
   }
 
+
+  Future<void> _openWebViewLogin() async {
+    final browser = _browser;
+    _attempt++;
+    _browser = null;
+    _browserOpened = false;
+    if (browser != null) {
+      await browser.dispose();
+    }
+    if (!mounted) {
+      return;
+    }
+    setState(() {
+      _busy = false;
+      _error = null;
+      _challengeVisible = false;
+      _submitted = false;
+      _formPresent = false;
+      _needReload = false;
+      _autoSubmit = false;
+      _loginAttempted = false;
+      _submittedAt = null;
+    });
+    final saved = await Navigator.of(context).push<bool>(
+      MaterialPageRoute<bool>(
+        builder: (_) => const WebViewLoginScreen(),
+      ),
+    );
+    if (saved == true && mounted) {
+      context.go(RoutePath.favorites);
+    }
+  }
+
   Future<void> _reloadChallenge() async {
     final browser = _browser;
     if (browser == null) {
@@ -777,6 +811,15 @@ class _NativeLoginScreenState extends State<NativeLoginScreen> {
               icon: const Icon(Icons.bug_report_outlined),
               onPressed: _exportDebugLog,
             ),
+          IconButton(
+            tooltip: _localized(
+              context,
+              zh: '纯 WebView 登录',
+              en: 'WebView login',
+            ),
+            icon: const Icon(Icons.web_asset),
+            onPressed: _openWebViewLogin,
+          ),
           const WebDavLoginButton(),
           IconButton(
             tooltip: localizations.backupImport,
