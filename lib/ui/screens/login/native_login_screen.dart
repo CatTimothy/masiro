@@ -635,7 +635,7 @@ class _NativeLoginScreenState extends State<NativeLoginScreen> {
         builder: (_) => const WebViewLoginScreen(),
       ),
     );
-    if (saved == true && mounted) {
+    if ((saved ?? false) && mounted) {
       context.go(RoutePath.favorites);
     }
   }
