@@ -398,6 +398,50 @@ export default class EntryAbility extends FlutterAbility {
           }
           return;
         }
+        if (call.method === 'setLoginCookies') {
+          const targetUrl = (call.argument('url') as string) ?? 'https://masiro.me';
+          const cookies = (call.argument('cookies') as Array<string>) ?? [];
+          (async () => {
+            for (const cookie of cookies) {
+              await webview.WebCookieManager.configCookie(targetUrl, cookie);
+            }
+            result.success(true);
+          })().catch((error: BusinessError) => {
+            result.error('cookie_set_error', `${error.code} ${error.message}`, null);
+          });
+          return;
+        }
+        if (call.method === 'clearLoginCookies') {
+          const targetUrl = (call.argument('url') as string) ?? 'https://masiro.me';
+          webview.WebCookieManager.fetchCookie(targetUrl)
+            .then(async (raw: string) => {
+              const entries = (raw ?? '').split(';');
+              for (const entry of entries) {
+                const eq = entry.indexOf('=');
+                if (eq <= 0) {
+                  continue;
+                }
+                const name = entry.substring(0, eq).trim();
+                const lower = name.toLowerCase();
+                if (!name ||
+                    lower === 'cf_clearance' ||
+                    lower.startsWith('cf_') ||
+                    lower.startsWith('__cf') ||
+                    lower.startsWith('_cf')) {
+                  continue;
+                }
+                await webview.WebCookieManager.configCookie(
+                  targetUrl,
+                  `${name}=; Path=/; Max-Age=0`,
+                );
+              }
+              result.success(true);
+            })
+            .catch((error: Error) => {
+              result.error('cookie_clear_error', `${error}`, null);
+            });
+          return;
+        }
         if (call.method === 'clearCookies') {
           webview.WebCookieManager.clearAllCookies()
             .then(() => result.success(true))

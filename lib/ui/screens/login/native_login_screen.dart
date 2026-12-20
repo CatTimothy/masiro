@@ -12,6 +12,7 @@ import 'package:masiro/misc/debug_tools.dart';
 import 'package:masiro/misc/failure_message.dart';
 import 'package:masiro/misc/platform.dart';
 import 'package:masiro/misc/router.dart';
+import 'package:masiro/misc/webview_cookies.dart';
 import 'package:masiro/ui/screens/login/login_browser.dart';
 import 'package:masiro/ui/screens/login/login_import.dart';
 import 'package:masiro/ui/screens/login/webdav_login_button.dart';
@@ -240,7 +241,7 @@ class _NativeLoginScreenState extends State<NativeLoginScreen> {
           } else {
             final elapsed = DateTime.now().difference(startedAt);
             if (!_challengeVisible &&
-                (probe.challenge || elapsed > const Duration(seconds: 2))) {
+                elapsed > const Duration(seconds: 2)) {
               if (mounted) {
                 setState(() => _challengeVisible = true);
               }
@@ -435,42 +436,6 @@ class _NativeLoginScreenState extends State<NativeLoginScreen> {
         !uri.path.startsWith('/admin/auth/login');
   }
 
-  Widget _challengeBanner(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    return Positioned(
-      left: 12,
-      right: 12,
-      bottom: 12,
-      child: Material(
-        elevation: 4,
-        borderRadius: BorderRadius.circular(12),
-        color: scheme.surfaceContainerHigh,
-        child: Padding(
-          padding: const EdgeInsets.all(14),
-          child: Row(
-            children: [
-              const SizedBox(
-                width: 20,
-                height: 20,
-                child: CircularProgressIndicator(strokeWidth: 2.5),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Text(
-                  _localized(
-                    context,
-                    zh: '完成 Cloudflare 安全验证后会自动继续登录',
-                    en: 'Complete Cloudflare verification to continue signing in',
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
   Widget _buildForm(BuildContext context) {
     final localizations = context.localizations();
     final scheme = Theme.of(context).colorScheme;
@@ -619,6 +584,45 @@ class _NativeLoginScreenState extends State<NativeLoginScreen> {
     );
   }
 
+  Future<void> _reloadChallenge() async {
+    final browser = _browser;
+    if (browser == null) {
+      return;
+    }
+    final attempt = ++_attempt;
+    setState(() {
+      _busy = true;
+      _error = null;
+      _challengeVisible = true;
+      _submitted = false;
+      _autoSubmit = true;
+      _formPresent = false;
+      _loginAttempted = false;
+      _submittedAt = null;
+    });
+    try {
+      // 重新加载登录页，但不清 Cookie：Cloudflare 的验证状态需要跨页面保留。
+      await browser.reloadLogin();
+    } catch (_) {
+      if (!mounted || attempt != _attempt) {
+        return;
+      }
+      await _failLogin(
+        _localized(
+          context,
+          zh: '刷新验证页失败，请重试',
+          en: 'Could not reload verification. Please try again.',
+        ),
+        formPresent: false,
+      );
+      return;
+    }
+    if (!mounted || attempt != _attempt) {
+      return;
+    }
+    unawaited(_poll(attempt));
+  }
+
   Future<void> _clearBrowserPassword() async {
     final browser = _browser;
     if (browser == null) {
@@ -647,7 +651,24 @@ class _NativeLoginScreenState extends State<NativeLoginScreen> {
       ..writeln('pageChallenge: ${_lastPageChallenge ?? '-'}')
       ..writeln('lastError: ${_lastError ?? '-'}')
       ..writeln('busy: $_busy submitted: $_submitted challenge: $_challengeVisible')
-      ..writeln('pageBody: ${_lastPageBody ?? '-'}')
+      ..writeln('pageBody: ${_lastPageBody ?? '-'}');
+    try {
+      final cookies = await _browser?.readCookies();
+      if (cookies != null) {
+        final cfNames = cookies
+            .where((cookie) => isCloudflareCookieName(cookie.name))
+            .map((cookie) => cookie.name)
+            .toSet()
+            .toList()
+          ..sort();
+        buffer.writeln(
+          'cfCookieNames: ${cfNames.isEmpty ? '-' : cfNames.join(',')}',
+        );
+      }
+    } catch (_) {
+      buffer.writeln('cfCookieNames: (read failed)');
+    }
+    buffer
       ..writeln('--- page console ---');
     for (final line in _pageLogs) {
       buffer.writeln(line);
@@ -724,6 +745,16 @@ class _NativeLoginScreenState extends State<NativeLoginScreen> {
               : localizations.login,
         ),
         actions: [
+          if (_challengeVisible)
+            IconButton(
+              tooltip: _localized(
+                context,
+                zh: '刷新验证',
+                en: 'Reload verification',
+              ),
+              icon: const Icon(Icons.refresh_rounded),
+              onPressed: _reloadChallenge,
+            ),
           if (showDebugTools)
             IconButton(
               tooltip: '登录诊断日志',
@@ -743,7 +774,6 @@ class _NativeLoginScreenState extends State<NativeLoginScreen> {
         children: [
           if (browser != null) browser.buildView(context),
           if (!_challengeVisible) _buildForm(context),
-          if (_challengeVisible) _challengeBanner(context),
         ],
       ),
     );
