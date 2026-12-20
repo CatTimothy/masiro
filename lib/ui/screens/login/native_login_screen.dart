@@ -60,7 +60,6 @@ class _NativeLoginScreenState extends State<NativeLoginScreen> {
   bool? _lastPageHasForm;
   bool? _lastPageChallenge;
   String? _lastError;
-  final List<String> _pageLogs = [];
   int _attempt = 0;
   LoginBrowser? _browser;
 
@@ -78,25 +77,11 @@ class _NativeLoginScreenState extends State<NativeLoginScreen> {
     super.dispose();
   }
 
-  void _recordPageLog(String message) {
-    var line = message;
-    final password = _passwordController.text;
-    if (password.isNotEmpty && line.contains(password)) {
-      line = line.replaceAll(password, '<redacted>');
-    }
-    _pageLogs.add('${DateTime.now().toIso8601String()} $line');
-    if (_pageLogs.length > 20) {
-      _pageLogs.removeAt(0);
-    }
-  }
-
   Future<void> _ensureBrowser() async {
     if (_browser != null) {
       return;
     }
-    final browser = await createLoginBrowser(
-      onConsoleMessage: _recordPageLog,
-    );
+    final browser = await createLoginBrowser();
     if (!mounted) {
       await browser.dispose();
       return;
@@ -241,7 +226,7 @@ class _NativeLoginScreenState extends State<NativeLoginScreen> {
           } else {
             final elapsed = DateTime.now().difference(startedAt);
             if (!_challengeVisible &&
-                elapsed > const Duration(seconds: 2)) {
+                (probe.challenge || elapsed > const Duration(seconds: 2))) {
               if (mounted) {
                 setState(() => _challengeVisible = true);
               }
@@ -668,10 +653,6 @@ class _NativeLoginScreenState extends State<NativeLoginScreen> {
     } catch (_) {
       buffer.writeln('cfCookieNames: (read failed)');
     }
-    buffer.writeln('--- page console ---');
-    for (final line in _pageLogs) {
-      buffer.writeln(line);
-    }
     try {
       final support = await getApplicationSupportDirectory();
       final logDir = Directory(p.join(support.path, 'logs'));
@@ -809,21 +790,16 @@ const _probeScript = r'''
   const form = findLoginForm();
   const body = document.body ? (document.body.innerText || '') : '';
   const title = document.title || '';
-  const cfElements = !!document.querySelector(
-    '#challenge-form, #challenge-stage, #challenge-running, ' +
+  const cfIframe = !!document.querySelector(
     'iframe[src*="challenges.cloudflare.com"]'
   );
   const challenge =
     title.includes('Just a moment') ||
     title.includes('Attention Required') ||
-    title.includes('正在进行安全验证') ||
-    cfElements ||
+    cfIframe ||
     body.includes('Verify you are human') ||
     body.includes('Checking your browser') ||
-    body.includes('Enable JavaScript and cookies') ||
-    body.includes('正在进行安全验证') ||
-    body.includes('本网站使用安全服务防护') ||
-    body.includes('验证您不是自动程序');
+    body.includes('Enable JavaScript and cookies');
   return JSON.stringify({
     form: !!form,
     challenge: challenge,
@@ -889,7 +865,12 @@ String _buildLoginScript({
     rememberInput.checked = $r;
     rememberInput.dispatchEvent(new Event('change', {bubbles: true}));
   }
-  if (form.requestSubmit) {
+  const submitButton = form.querySelector(
+    'button[type="submit"], input[type="submit"]'
+  );
+  if (submitButton) {
+    submitButton.click();
+  } else if (form.requestSubmit) {
     form.requestSubmit();
   } else {
     form.submit();
