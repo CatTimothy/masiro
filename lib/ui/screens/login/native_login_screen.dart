@@ -668,8 +668,7 @@ class _NativeLoginScreenState extends State<NativeLoginScreen> {
     } catch (_) {
       buffer.writeln('cfCookieNames: (read failed)');
     }
-    buffer
-      ..writeln('--- page console ---');
+    buffer.writeln('--- page console ---');
     for (final line in _pageLogs) {
       buffer.writeln(line);
     }
