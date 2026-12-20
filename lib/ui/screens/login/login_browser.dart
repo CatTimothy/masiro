@@ -219,7 +219,7 @@ class _DesktopLoginBrowser implements LoginBrowser {
   @override
   Future<String?> evaluate(String script) async {
     final raw = await _controller.evaluateJavascript(script).timeout(
-          const Duration(seconds: 5),
+          const Duration(seconds: 20),
         );
     return _decodeJsResult(raw);
   }
