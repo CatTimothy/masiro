@@ -1,0 +1,120 @@
+import 'dart:io';
+
+Future<String?> findChrome() async {
+  if (Platform.isWindows) {
+    return findChromeOnWindows();
+  } else if (Platform.isMacOS) {
+    return findChromeOnMacOS();
+  } else if (Platform.isLinux) {
+    return findChromeOnLinux();
+  }
+  return null;
+}
+
+Future<String?> findChromeOnWindows() async {
+  try {
+    final result = await Process.run(
+      'powershell',
+      [
+        '-NoProfile',
+        '-Command',
+        r"(Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\App Paths\chrome.exe' -ErrorAction SilentlyContinue).'(default)'",
+      ],
+      runInShell: true,
+    );
+    final path = result.stdout.toString().trim();
+    if (result.exitCode == 0 && path.isNotEmpty && File(path).existsSync()) {
+      return path;
+    }
+  } catch (_) {
+    // 注册表查询失败时继续尝试常见安装位置。
+  }
+
+  final env = Platform.environment;
+  final candidates = <String>[
+    r'C:\Program Files\Google\Chrome\Application\chrome.exe',
+    r'C:\Program Files (x86)\Google\Chrome\Application\chrome.exe',
+    if (env['LOCALAPPDATA'] != null)
+      '${env['LOCALAPPDATA']}\\Google\\Chrome\\Application\\chrome.exe',
+    r'C:\Program Files\Microsoft\Edge\Application\msedge.exe',
+    r'C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe',
+    if (env['LOCALAPPDATA'] != null)
+      '${env['LOCALAPPDATA']}\\Microsoft\\Edge\\Application\\msedge.exe',
+  ];
+  for (final path in candidates) {
+    if (File(path).existsSync()) {
+      return path;
+    }
+  }
+  return null;
+}
+
+Future<String?> findChromeOnMacOS() async {
+  final bundles = <String>[
+    'com.google.Chrome',
+    'com.microsoft.edgemac',
+    'org.chromium.Chromium',
+    'com.brave.Browser',
+  ];
+  for (final id in bundles) {
+    try {
+      final result = await Process.run('mdfind', ['kMDItemCFBundleIdentifier=="$id"']);
+      if (result.exitCode == 0) {
+        final lines = result.stdout
+            .toString()
+            .split('\n')
+            .map((line) => line.trim())
+            .where((line) => line.isNotEmpty)
+            .toList();
+        if (lines.isNotEmpty) {
+          return '${lines.first}/Contents/MacOS/${_macBundleName(id)}';
+        }
+      }
+    } catch (_) {
+      // 继续尝试其他浏览器。
+    }
+  }
+  return null;
+}
+
+String _macBundleName(String bundleId) {
+  return switch (bundleId) {
+    'com.google.Chrome' => 'Google Chrome',
+    'com.microsoft.edgemac' => 'Microsoft Edge',
+    'org.chromium.Chromium' => 'Chromium',
+    'com.brave.Browser' => 'Brave Browser',
+    _ => 'Google Chrome',
+  };
+}
+
+Future<String?> findChromeOnLinux() async {
+  for (final name in <String>[
+    'google-chrome',
+    'google-chrome-stable',
+    'chromium',
+    'chromium-browser',
+    'microsoft-edge',
+    'brave-browser',
+  ]) {
+    final path = await findExecutablePath(name);
+    if (path != null) {
+      return path;
+    }
+  }
+  return null;
+}
+
+Future<String?> findExecutablePath(String executableName) async {
+  try {
+    final result = await Process.run('which', [executableName]);
+    if (result.exitCode == 0) {
+      final path = result.stdout.toString().trim();
+      if (path.isNotEmpty) {
+        return path;
+      }
+    }
+  } catch (_) {
+    // which 不可用时忽略。
+  }
+  return null;
+}

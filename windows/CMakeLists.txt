@@ -32,6 +32,11 @@ set(CMAKE_CXX_FLAGS_PROFILE "${CMAKE_CXX_FLAGS_RELEASE}")
 # Use Unicode for all projects.
 add_definitions(-DUNICODE -D_UNICODE)
 
+# 无 WebView 构建由 CI 设置 MASIRO_NO_WEBVIEW=1，跳过 CEF 子进程初始化。
+if(DEFINED ENV{MASIRO_NO_WEBVIEW} AND "$ENV{MASIRO_NO_WEBVIEW}" STREQUAL "1")
+  add_definitions(-DMASIRO_NO_WEBVIEW=1)
+endif()
+
 # Compilation settings that should be applied to most targets.
 #
 # Be cautious about adding new options here, as plugins use this function by

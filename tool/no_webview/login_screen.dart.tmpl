@@ -1,0 +1,288 @@
+import 'dart:async';
+import 'dart:io';
+
+import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:go_router/go_router.dart';
+import 'package:masiro/bloc/global/user/user_bloc.dart';
+import 'package:masiro/misc/chrome.dart';
+import 'package:masiro/misc/context.dart';
+import 'package:masiro/misc/cookie.dart';
+import 'package:masiro/misc/failure_message.dart';
+import 'package:masiro/misc/router.dart';
+import 'package:masiro/misc/url.dart';
+import 'package:masiro/ui/screens/login/login_import.dart';
+import 'package:masiro/ui/screens/login/webdav_login_button.dart';
+import 'package:puppeteer/puppeteer.dart';
+
+bool _isChinese(BuildContext context) =>
+    Localizations.localeOf(context).languageCode.startsWith('zh');
+
+String _localized(
+  BuildContext context, {
+  required String zh,
+  required String en,
+}) =>
+    _isChinese(context) ? zh : en;
+
+/// 无 WebView 桌面版登录：使用系统 Chrome/Chromium/Edge 打开站点。
+/// 用户在真实浏览器里完成 Cloudflare 验证和登录，App 等待登录成功后通过
+/// DevTools 读取 masiro.me 域的 Cookie，再交给 UserBloc 保存。
+class LoginScreen extends StatefulWidget {
+  const LoginScreen({super.key});
+
+  @override
+  State<LoginScreen> createState() => _LoginScreenState();
+}
+
+class _LoginScreenState extends State<LoginScreen> {
+  String? _chromePath;
+  bool _checking = true;
+  bool _busy = false;
+  String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    unawaited(_findBrowser());
+  }
+
+  Future<void> _findBrowser() async {
+    final path = await findChrome();
+    if (mounted) {
+      setState(() {
+        _chromePath = path;
+        _checking = false;
+      });
+    }
+  }
+
+  Future<void> _login() async {
+    final chromePath = _chromePath;
+    if (_busy || chromePath == null) {
+      return;
+    }
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    Browser? browser;
+    try {
+      final launched = await puppeteer.launch(
+        headless: false,
+        executablePath: chromePath,
+      );
+      browser = launched;
+      final page = await launched.newPage();
+      await page.goto(MasiroUrl.loginUrl, wait: Until.domContentLoaded);
+
+      var success = false;
+      var consecutiveErrors = 0;
+      final deadline = DateTime.now().add(const Duration(minutes: 5));
+      while (mounted && DateTime.now().isBefore(deadline)) {
+        try {
+          final text = (await page.evaluate<String>(
+                '() => document.body ? (document.body.innerText || "") : ""',
+              )) ??
+              '';
+          final url = page.url ?? '';
+          if (url.contains('/admin') ||
+              text.contains('登录成功') ||
+              text.contains(r'\u767b\u5f55\u6210\u529f') ||
+              text.contains('"code":1')) {
+            success = true;
+            break;
+          }
+          consecutiveErrors = 0;
+        } catch (_) {
+          consecutiveErrors++;
+          if (consecutiveErrors > 20) {
+            break;
+          }
+        }
+        await Future<void>.delayed(const Duration(seconds: 1));
+      }
+
+      if (!mounted) {
+        return;
+      }
+      if (!success) {
+        setState(() {
+          _error = _localized(
+            context,
+            zh: '等待登录超时，请重试',
+            en: 'Timed out waiting for sign-in. Please try again.',
+          );
+        });
+        return;
+      }
+
+      await Future<void>.delayed(const Duration(milliseconds: 500));
+      final result = await page.devTools.client.send('Storage.getCookies', {});
+      final rawCookies = (result['cookies'] as List<dynamic>? ?? const []);
+      final cookies = <Cookie>[];
+      for (final item in rawCookies) {
+        if (item is! Map) {
+          continue;
+        }
+        final domain = '${item['domain'] ?? ''}';
+        if (!domain.endsWith('masiro.me')) {
+          continue;
+        }
+        cookies.add(fromCookieObject(item.cast<String, dynamic>()));
+      }
+      if (cookies.isEmpty) {
+        if (mounted) {
+          setState(() {
+            _error = _localized(
+              context,
+              zh: '没有读取到登录 Cookie，请先完成登录',
+              en: 'No login cookies were found. Please finish signing in first.',
+            );
+          });
+        }
+        return;
+      }
+      if (!mounted) {
+        return;
+      }
+      final failure = await context
+          .read<UserBloc>()
+          .saveCurrentCookieAndUser(cookies);
+      if (!mounted) {
+        return;
+      }
+      if (failure != null) {
+        setState(() {
+          _error = failure.localizedMessage(context.localizations());
+        });
+        return;
+      }
+      context.go(RoutePath.favorites);
+    } catch (_) {
+      if (mounted) {
+        setState(() {
+          _error = _localized(
+            context,
+            zh: '系统浏览器登录失败，请确认已安装 Chrome/Chromium/Edge',
+            en: 'Browser sign-in failed. Make sure Chrome/Chromium/Edge is installed.',
+          );
+        });
+      }
+    } finally {
+      try {
+        if (browser != null) {
+          await browser.close();
+        }
+      } catch (_) {
+        // 浏览器已关闭时忽略。
+      }
+      if (mounted) {
+        setState(() => _busy = false);
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final localizations = context.localizations();
+    return Scaffold(
+      appBar: AppBar(
+        leading: IconButton(
+          onPressed: () {
+            if (context.canPop()) {
+              context.pop();
+            } else {
+              context.go(RoutePath.home);
+            }
+          },
+          icon: const Icon(Icons.close_rounded),
+        ),
+        title: Text(localizations.login),
+        actions: [
+          const WebDavLoginButton(),
+          IconButton(
+            tooltip: localizations.backupImport,
+            icon: const Icon(Icons.settings_backup_restore_rounded),
+            onPressed: () => importBackupOnLogin(context),
+          ),
+        ],
+      ),
+      body: Center(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              const Icon(Icons.web_asset_off, size: 56),
+              const SizedBox(height: 16),
+              Text(
+                _localized(
+                  context,
+                  zh: '无 WebView 版',
+                  en: 'No-WebView build',
+                ),
+                style: Theme.of(context).textTheme.titleLarge,
+              ),
+              const SizedBox(height: 8),
+              Text(
+                _localized(
+                  context,
+                  zh: '此版本不内置 WebView，登录会打开系统 Chrome/Chromium/Edge。\n请在浏览器里完成登录，App 会自动读取会话。',
+                  en: 'This build has no embedded WebView. Sign-in opens your system Chrome/Chromium/Edge.\nFinish signing in there; the app will read the session automatically.',
+                ),
+                textAlign: TextAlign.center,
+              ),
+              const SizedBox(height: 24),
+              if (_checking)
+                const CircularProgressIndicator()
+              else if (_chromePath == null) ...[
+                Text(
+                  _localized(
+                    context,
+                    zh: '未找到 Chrome/Chromium/Edge，请先安装后再试。',
+                    en: 'Chrome/Chromium/Edge was not found. Install one and try again.',
+                  ),
+                  textAlign: TextAlign.center,
+                  style: TextStyle(color: Theme.of(context).colorScheme.error),
+                ),
+              ] else ...[
+                SelectableText(
+                  _chromePath!,
+                  textAlign: TextAlign.center,
+                  style: Theme.of(context).textTheme.bodySmall,
+                ),
+                const SizedBox(height: 16),
+                FilledButton.icon(
+                  onPressed: _busy ? null : _login,
+                  icon: _busy
+                      ? const SizedBox(
+                          width: 18,
+                          height: 18,
+                          child: CircularProgressIndicator(strokeWidth: 2.5),
+                        )
+                      : const Icon(Icons.open_in_new),
+                  label: Text(
+                    _localized(
+                      context,
+                      zh: '打开系统浏览器登录',
+                      en: 'Open system browser',
+                    ),
+                  ),
+                ),
+              ],
+              if (_error != null) ...[
+                const SizedBox(height: 16),
+                Text(
+                  _error!,
+                  textAlign: TextAlign.center,
+                  style: TextStyle(color: Theme.of(context).colorScheme.error),
+                ),
+              ],
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
