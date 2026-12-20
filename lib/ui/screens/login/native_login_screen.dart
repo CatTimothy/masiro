@@ -50,10 +50,16 @@ class _NativeLoginScreenState extends State<NativeLoginScreen> {
   bool _formPresent = false;
   bool _needReload = false;
   bool _autoSubmit = false;
+  bool _loginAttempted = false;
+  DateTime? _submittedAt;
   String? _error;
   String? _lastPageUrl;
   String? _lastPageTitle;
+  String? _lastPageBody;
+  bool? _lastPageHasForm;
+  bool? _lastPageChallenge;
   String? _lastError;
+  final List<String> _pageLogs = [];
   int _attempt = 0;
   LoginBrowser? _browser;
 
@@ -71,11 +77,25 @@ class _NativeLoginScreenState extends State<NativeLoginScreen> {
     super.dispose();
   }
 
+  void _recordPageLog(String message) {
+    var line = message;
+    final password = _passwordController.text;
+    if (password.isNotEmpty && line.contains(password)) {
+      line = line.replaceAll(password, '<redacted>');
+    }
+    _pageLogs.add('${DateTime.now().toIso8601String()} $line');
+    if (_pageLogs.length > 20) {
+      _pageLogs.removeAt(0);
+    }
+  }
+
   Future<void> _ensureBrowser() async {
     if (_browser != null) {
       return;
     }
-    final browser = await createLoginBrowser();
+    final browser = await createLoginBrowser(
+      onConsoleMessage: _recordPageLog,
+    );
     if (!mounted) {
       await browser.dispose();
       return;
@@ -181,6 +201,22 @@ class _NativeLoginScreenState extends State<NativeLoginScreen> {
         probe = null;
       }
       if (probe != null) {
+        // 只要已经提交过，即使 CF 挑战通过后没有回到表单（直接进入后台或
+        // 成功页），也继续识别成功/失败，不能依赖 _submitted 仍为 true。
+        if (_loginAttempted) {
+          final success = probe.body.contains('登录成功') ||
+              _redirectedToAdmin(probe.url);
+          final failure = _extractSiteError(probe.body);
+          if (success) {
+            await _completeLogin(attempt, browser);
+            return;
+          }
+          if (failure != null) {
+            await _failLogin(failure, formPresent: probe.form);
+            return;
+          }
+        }
+
         if (!_submitted) {
           _formPresent = probe.form;
           if (probe.form && !probe.challenge) {
@@ -211,23 +247,19 @@ class _NativeLoginScreenState extends State<NativeLoginScreen> {
             }
           }
         } else {
-          final success = probe.body.contains('登录成功') ||
-              _redirectedToAdmin(probe.url);
-          final failure = _extractSiteError(probe.body);
-          if (success) {
-            await _completeLogin(attempt, browser);
-            return;
-          }
-          if (failure != null) {
-            await _failLogin(failure, formPresent: probe.form);
-            return;
-          }
-          if (probe.challenge) {
-            // 登录 POST 之后 CF 可能重新挑战；此时必须把 WebView 亮出来，
-            // 并允许挑战通过后重新提交表单。
+          final submittedAt = _submittedAt;
+          final sinceSubmit = submittedAt == null
+              ? Duration.zero
+              : DateTime.now().difference(submittedAt);
+          final interstitial = probe.challenge ||
+              (!probe.form && sinceSubmit > const Duration(seconds: 2));
+          if (interstitial) {
+            // 提交后出现的 CF 中文挑战页 / 空白过渡页 / 二次验证页
+            // 之前会被当作“等待结果”而一直隐藏 WebView，导致一直转圈。
+            // 这里必须把浏览器亮出来，并允许挑战通过后重新提交表单。
             _submitted = false;
             _autoSubmit = true;
-            _formPresent = false;
+            _formPresent = probe.form;
             if (!_challengeVisible && mounted) {
               setState(() => _challengeVisible = true);
             }
@@ -310,7 +342,11 @@ class _NativeLoginScreenState extends State<NativeLoginScreen> {
       _autoSubmit = false;
       _challengeVisible = false;
       _formPresent = formPresent;
-      _needReload = !formPresent;
+      // 失败页面可能残留旧错误文本；下次重试先重新加载登录页，避免一提交
+      // 就再次读到上一次的错误。
+      _needReload = true;
+      _loginAttempted = false;
+      _submittedAt = null;
       _error = message;
     });
   }
@@ -326,12 +362,18 @@ class _NativeLoginScreenState extends State<NativeLoginScreen> {
     }
     final url = '${decoded['url'] ?? ''}';
     final title = '${decoded['title'] ?? ''}';
+    final body = '${decoded['body'] ?? ''}';
+    final form = decoded['form'] == true;
+    final challenge = decoded['challenge'] == true;
     _lastPageUrl = url;
     _lastPageTitle = title;
+    _lastPageBody = body.length > 600 ? body.substring(0, 600) : body;
+    _lastPageHasForm = form;
+    _lastPageChallenge = challenge;
     return _LoginPageProbe(
-      form: decoded['form'] == true,
-      challenge: decoded['challenge'] == true,
-      body: '${decoded['body'] ?? ''}',
+      form: form,
+      challenge: challenge,
+      body: body,
       url: url,
     );
   }
@@ -358,6 +400,8 @@ class _NativeLoginScreenState extends State<NativeLoginScreen> {
     if (mounted) {
       setState(() {
         _submitted = true;
+        _submittedAt = DateTime.now();
+        _loginAttempted = true;
         _challengeVisible = false;
         _formPresent = true;
       });
@@ -599,8 +643,15 @@ class _NativeLoginScreenState extends State<NativeLoginScreen> {
       ..writeln('browser: ${isDesktop ? 'webview_cef' : 'webview_flutter'}')
       ..writeln('pageUrl: ${_lastPageUrl ?? '-'}')
       ..writeln('pageTitle: ${_lastPageTitle ?? '-'}')
+      ..writeln('pageHasForm: ${_lastPageHasForm ?? '-'}')
+      ..writeln('pageChallenge: ${_lastPageChallenge ?? '-'}')
       ..writeln('lastError: ${_lastError ?? '-'}')
-      ..writeln('busy: $_busy submitted: $_submitted challenge: $_challengeVisible');
+      ..writeln('busy: $_busy submitted: $_submitted challenge: $_challengeVisible')
+      ..writeln('pageBody: ${_lastPageBody ?? '-'}')
+      ..writeln('--- page console ---');
+    for (final line in _pageLogs) {
+      buffer.writeln(line);
+    }
     try {
       final support = await getApplicationSupportDirectory();
       final logDir = Directory(p.join(support.path, 'logs'));
@@ -729,16 +780,21 @@ const _probeScript = r'''
   const form = findLoginForm();
   const body = document.body ? (document.body.innerText || '') : '';
   const title = document.title || '';
-  const cfIframe = !!document.querySelector(
+  const cfElements = !!document.querySelector(
+    '#challenge-form, #challenge-stage, #challenge-running, ' +
     'iframe[src*="challenges.cloudflare.com"]'
   );
   const challenge =
     title.includes('Just a moment') ||
     title.includes('Attention Required') ||
-    cfIframe ||
+    title.includes('正在进行安全验证') ||
+    cfElements ||
     body.includes('Verify you are human') ||
     body.includes('Checking your browser') ||
-    body.includes('Enable JavaScript and cookies');
+    body.includes('Enable JavaScript and cookies') ||
+    body.includes('正在进行安全验证') ||
+    body.includes('本网站使用安全服务防护') ||
+    body.includes('验证您不是自动程序');
   return JSON.stringify({
     form: !!form,
     challenge: challenge,

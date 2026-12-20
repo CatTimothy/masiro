@@ -27,11 +27,13 @@ abstract class LoginBrowser {
   Widget buildView(BuildContext context);
 }
 
-Future<LoginBrowser> createLoginBrowser() async {
+Future<LoginBrowser> createLoginBrowser({
+  void Function(String message)? onConsoleMessage,
+}) async {
   if (isDesktop) {
-    return _DesktopLoginBrowser.create();
+    return _DesktopLoginBrowser.create(onConsoleMessage: onConsoleMessage);
   }
-  return _MobileLoginBrowser();
+  return _MobileLoginBrowser(onConsoleMessage: onConsoleMessage);
 }
 
 String? _decodeJsResult(Object? raw) {
@@ -59,8 +61,16 @@ const _ohosLoginUserAgent =
     '(KHTML, like Gecko) Chrome/126.0.0.0 Mobile Safari/537.36';
 
 class _MobileLoginBrowser implements LoginBrowser {
-  final wf.WebViewController _controller = wf.WebViewController()
-    ..setJavaScriptMode(wf.JavaScriptMode.unrestricted);
+  _MobileLoginBrowser({this.onConsoleMessage}) {
+    _controller
+      ..setJavaScriptMode(wf.JavaScriptMode.unrestricted)
+      ..setOnConsoleMessage((message) {
+        onConsoleMessage?.call('${message.level.name}: ${message.message}');
+      });
+  }
+
+  final void Function(String message)? onConsoleMessage;
+  final wf.WebViewController _controller = wf.WebViewController();
 
   @override
   Future<void> open() async {
@@ -117,10 +127,19 @@ class _DesktopLoginBrowser implements LoginBrowser {
 
   final cef.WebViewController _controller;
 
-  static Future<_DesktopLoginBrowser> create() async {
+  static Future<_DesktopLoginBrowser> create({
+    void Function(String message)? onConsoleMessage,
+  }) async {
     await _ensureCefInitialized();
     final controller = cef.WebviewManager().createWebView(
       loading: const Center(child: CircularProgressIndicator()),
+    );
+    controller.setWebviewListener(
+      cef.WebviewEventsListener(
+        onConsoleMessage: (level, message, source, line) {
+          onConsoleMessage?.call('console[$level]: $message ($source:$line)');
+        },
+      ),
     );
     return _DesktopLoginBrowser(controller);
   }
