@@ -59,7 +59,7 @@ def main() -> None:
     if '\n  puppeteer:' not in text:
         text = text.replace(
             'dependencies:\n',
-            'dependencies:\n  puppeteer: ^3.12.0\n',
+            'dependencies:\n  puppeteer: 3.12.0\n',
             1,
         )
     pubspec.write_text(text, encoding='utf-8')

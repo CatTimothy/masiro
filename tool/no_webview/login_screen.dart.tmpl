@@ -44,6 +44,8 @@ class _LoginScreenState extends State<LoginScreen> {
   bool _checking = true;
   bool _busy = false;
   String? _error;
+  String? _lastPageUrl;
+  String? _lastPageTitle;
 
   @override
   void initState() {
@@ -90,10 +92,22 @@ class _LoginScreenState extends State<LoginScreen> {
               )) ??
               '';
           final url = page.url ?? '';
-          if (url.contains('/admin') ||
+          if (mounted) {
+            setState(() => _lastPageUrl = url);
+          }
+          try {
+            final title = await page.title();
+            if (mounted) {
+              setState(() => _lastPageTitle = title);
+            }
+          } catch (_) {
+            // 页面切换时取标题可能失败，不影响登录等待。
+          }
+          if (_isAdminHome(url) ||
               text.contains('登录成功') ||
               text.contains(r'\u767b\u5f55\u6210\u529f') ||
-              text.contains('"code":1')) {
+              text.contains('"code":1') ||
+              text.contains('"code": 1')) {
             success = true;
             break;
           }
@@ -187,6 +201,15 @@ class _LoginScreenState extends State<LoginScreen> {
     }
   }
 
+  bool _isAdminHome(String url) {
+    final uri = Uri.tryParse(url);
+    if (uri == null || !uri.host.endsWith('masiro.me')) {
+      return false;
+    }
+    return uri.path == '/admin' ||
+        (uri.path.startsWith('/admin/') && !uri.path.startsWith('/admin/auth/'));
+  }
+
   Future<void> _exportDebugLog() async {
     final buffer = StringBuffer()
       ..writeln('time: ${DateTime.now().toIso8601String()}')
@@ -194,6 +217,8 @@ class _LoginScreenState extends State<LoginScreen> {
       ..writeln('browser: system browser (no webview)')
       ..writeln('chromePath: ${_chromePath ?? '-'}')
       ..writeln('checking: $_checking busy: $_busy')
+      ..writeln('pageUrl: ${_lastPageUrl ?? '-'}')
+      ..writeln('pageTitle: ${_lastPageTitle ?? '-'}')
       ..writeln('error: ${_error ?? '-'}');
     try {
       final support = await getApplicationSupportDirectory().timeout(

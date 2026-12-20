@@ -109,7 +109,9 @@ Future<void> _ensureCefInitialized() {
 }
 
 Future<void> _initializeCef() async {
-  await cef.WebviewManager().initialize();
+  await cef.WebviewManager().initialize().timeout(
+        const Duration(seconds: 20),
+      );
 }
 
 class _DesktopLoginBrowser implements LoginBrowser {
@@ -127,8 +129,16 @@ class _DesktopLoginBrowser implements LoginBrowser {
 
   @override
   Future<void> open() async {
+    // 先创建 CEF 浏览器，再清 Cookie。webview_cef 的全局 CookieManager
+    // 在还没有创建任何浏览器实例时可能拿不到；此前在 initialize 前清
+    // Cookie，会卡在 visitAllCookies，导致登录一直转圈。
+    await _controller.initialize('about:blank').timeout(
+      const Duration(seconds: 15),
+    );
     await _clearCefCookies();
-    await _controller.initialize(MasiroUrl.loginUrl);
+    await _controller.loadUrl(MasiroUrl.loginUrl).timeout(
+      const Duration(seconds: 15),
+    );
   }
 
   @override
@@ -142,13 +152,17 @@ class _DesktopLoginBrowser implements LoginBrowser {
 
   @override
   Future<String?> evaluate(String script) async {
-    final raw = await _controller.evaluateJavascript(script);
+    final raw = await _controller.evaluateJavascript(script).timeout(
+          const Duration(seconds: 5),
+        );
     return _decodeJsResult(raw);
   }
 
   @override
   Future<List<Cookie>> readCookies() async {
-    final raw = await cef.WebviewManager().visitUrlCookies('masiro.me', true);
+    final raw = await cef.WebviewManager()
+        .visitUrlCookies('masiro.me', true)
+        .timeout(const Duration(seconds: 5));
     final cookies = <Cookie>[];
     if (raw is Map) {
       for (final domainEntry in raw.entries) {
@@ -169,27 +183,35 @@ class _DesktopLoginBrowser implements LoginBrowser {
   }
 
   Future<void> _clearCefCookies() async {
-    final manager = cef.WebviewManager();
-    final raw = await manager.visitAllCookies();
-    if (raw is! Map) {
-      return;
-    }
-    for (final domainEntry in raw.entries) {
-      var domain = '${domainEntry.key}';
-      if (domain.startsWith('.')) {
-        domain = domain.substring(1);
+    try {
+      final manager = cef.WebviewManager();
+      final raw = await manager
+          .visitAllCookies()
+          .timeout(const Duration(seconds: 2));
+      if (raw is! Map) {
+        return;
       }
-      final values = domainEntry.value;
-      if (values is! Map) {
-        continue;
-      }
-      for (final entry in values.keys) {
-        try {
-          await manager.deleteCookie(domain, '$entry');
-        } catch (_) {
-          // 清孤立 Cookie 失败不阻断登录。
+      for (final domainEntry in raw.entries) {
+        var domain = '${domainEntry.key}';
+        if (domain.startsWith('.')) {
+          domain = domain.substring(1);
+        }
+        final values = domainEntry.value;
+        if (values is! Map) {
+          continue;
+        }
+        for (final entry in values.keys) {
+          try {
+            await manager
+                .deleteCookie(domain, '$entry')
+                .timeout(const Duration(seconds: 1));
+          } catch (_) {
+            // 清孤立 Cookie 失败不阻断登录。
+          }
         }
       }
+    } catch (_) {
+      // 读取 CEF Cookie 失败/超时不阻塞登录页加载。
     }
   }
 

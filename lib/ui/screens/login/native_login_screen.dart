@@ -280,7 +280,9 @@ class _NativeLoginScreenState extends State<NativeLoginScreen> {
     }
     List<Cookie> cookies;
     try {
-      cookies = await browser.readCookies();
+      cookies = await browser.readCookies().timeout(
+            const Duration(seconds: 6),
+          );
     } catch (_) {
       cookies = const <Cookie>[];
     }
