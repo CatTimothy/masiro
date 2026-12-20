@@ -95,7 +95,3 @@ dependency_overrides:
   # 源码本身是 null-safe 的，放宽 SDK 上限后可在 Dart 3 下解析。
   desktop_notifications:
     path: third_party/desktop_notifications
-  # 官方 3.16.7 未暴露 setAcceptThirdPartyCookies；CF 挑战 iframe 需要
-  # 第三方 Cookie。仅添加该公开方法，其余保持官方实现。
-  webview_flutter_android:
-    path: third_party/webview_flutter_android

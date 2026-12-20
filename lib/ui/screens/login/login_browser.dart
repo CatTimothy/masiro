@@ -2,14 +2,11 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
-import 'package:masiro/misc/cookie.dart' as app_cookie;
 import 'package:masiro/misc/platform.dart';
 import 'package:masiro/misc/url.dart';
 import 'package:masiro/misc/webview_cookies.dart';
 import 'package:webview_cef/webview_cef.dart' as cef;
-import 'package:webview_cookie_manager/webview_cookie_manager.dart';
 import 'package:webview_flutter/webview_flutter.dart' as wf;
-import 'package:webview_flutter_android/webview_flutter_android.dart';
 
 /// 登录页使用的浏览器内核。
 ///
@@ -30,13 +27,11 @@ abstract class LoginBrowser {
   Widget buildView(BuildContext context);
 }
 
-Future<LoginBrowser> createLoginBrowser({
-  void Function(String message)? onConsoleMessage,
-}) async {
+Future<LoginBrowser> createLoginBrowser() async {
   if (isDesktop) {
-    return _DesktopLoginBrowser.create(onConsoleMessage: onConsoleMessage);
+    return _DesktopLoginBrowser.create();
   }
-  return _MobileLoginBrowser(onConsoleMessage: onConsoleMessage);
+  return _MobileLoginBrowser();
 }
 
 String? _decodeJsResult(Object? raw) {
@@ -63,65 +58,13 @@ const _ohosLoginUserAgent =
     'Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 '
     '(KHTML, like Gecko) Chrome/126.0.0.0 Mobile Safari/537.36';
 
-Future<void> _seedSavedCloudflareCookies() async {
-  try {
-    final saved = await app_cookie.getCookies();
-    final now = DateTime.now();
-    final cfCookies = saved.where((cookie) {
-      final isCf = cookie.name == 'cf_clearance' ||
-          cookie.name.startsWith('__cf') ||
-          cookie.name.startsWith('_cf');
-      final notExpired = cookie.expires == null || cookie.expires!.isAfter(now);
-      return isCf && notExpired;
-    }).toList();
-    if (cfCookies.isEmpty) {
-      return;
-    }
-    if (isOhos) {
-      await seedCloudflareCookiesForLogin(cfCookies);
-      return;
-    }
-    final manager = WebviewCookieManager();
-    const url = MasiroUrl.baseUrlWithoutSlash;
-    final current = await manager.getCookies(url);
-    if (current.any((cookie) => cookie.name == 'cf_clearance')) {
-      return;
-    }
-    await manager.setCookies(cfCookies, origin: url);
-  } catch (_) {
-    // 账号 Cookie 无法读取/写入时继续走正常 CF 验证。
-  }
-}
-
 class _MobileLoginBrowser implements LoginBrowser {
-  _MobileLoginBrowser({this.onConsoleMessage}) {
-    _controller
-      ..setJavaScriptMode(wf.JavaScriptMode.unrestricted)
-      ..setOnConsoleMessage((message) {
-        onConsoleMessage?.call('${message.level.name}: ${message.message}');
-      });
-  }
-
-  final void Function(String message)? onConsoleMessage;
-  final wf.WebViewController _controller = wf.WebViewController();
+  final wf.WebViewController _controller = wf.WebViewController()
+    ..setJavaScriptMode(wf.JavaScriptMode.unrestricted);
 
   @override
   Future<void> open() async {
-    if (Platform.isAndroid) {
-      final platform = _controller.platform;
-      if (platform is AndroidWebViewController) {
-        // Android WebView 默认禁用第三方 Cookie；Cloudflare 挑战在
-        // challenges.cloudflare.com iframe 中运行，需要打开该开关。
-        await platform.setAcceptThirdPartyCookies(true);
-      }
-    }
-    if (isOhos) {
-      await enableThirdPartyCookiesForLogin();
-    }
     await clearWebViewCookiesForLogin();
-    // 账号 Cookie 可以清，但 Cloudflare 的 cf_clearance/__cf_bm 必须保留。
-    // 应用里已保存过 CF Cookie 时优先复用（同设备、同 UA、同 WebView）。
-    await _seedSavedCloudflareCookies();
     final ua = _uaOverride.isNotEmpty
         ? _uaOverride
         : (isOhos ? _ohosLoginUserAgent : null);
@@ -174,19 +117,10 @@ class _DesktopLoginBrowser implements LoginBrowser {
 
   final cef.WebViewController _controller;
 
-  static Future<_DesktopLoginBrowser> create({
-    void Function(String message)? onConsoleMessage,
-  }) async {
+  static Future<_DesktopLoginBrowser> create() async {
     await _ensureCefInitialized();
     final controller = cef.WebviewManager().createWebView(
       loading: const Center(child: CircularProgressIndicator()),
-    );
-    controller.setWebviewListener(
-      cef.WebviewEventsListener(
-        onConsoleMessage: (level, message, source, line) {
-          onConsoleMessage?.call('console[$level]: $message ($source:$line)');
-        },
-      ),
     );
     return _DesktopLoginBrowser(controller);
   }
@@ -250,10 +184,6 @@ class _DesktopLoginBrowser implements LoginBrowser {
         continue;
       }
       for (final entry in values.keys) {
-        final name = '$entry';
-        if (isCloudflareCookieName(name)) {
-          continue;
-        }
         try {
           await manager.deleteCookie(domain, '$entry');
         } catch (_) {
