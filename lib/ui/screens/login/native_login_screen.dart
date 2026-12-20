@@ -191,6 +191,7 @@ class _NativeLoginScreenState extends State<NativeLoginScreen> {
         // 成功页），也继续识别成功/失败，不能依赖 _submitted 仍为 true。
         if (_loginAttempted) {
           final success = probe.body.contains('登录成功') ||
+              _isJsonLoginSuccess(probe.body) ||
               _redirectedToAdmin(probe.url);
           final failure = _extractSiteError(probe.body);
           if (success) {
@@ -395,6 +396,28 @@ class _NativeLoginScreenState extends State<NativeLoginScreen> {
     return true;
   }
 
+  bool _isJsonLoginSuccess(String body) {
+    final text = body.trim();
+    if (!text.startsWith('{')) {
+      return false;
+    }
+    try {
+      final decoded = jsonDecode(text);
+      if (decoded is! Map) {
+        return false;
+      }
+      final code = '${decoded['code'] ?? ''}';
+      final msg = '${decoded['msg'] ?? ''}';
+      final url = '${decoded['url'] ?? ''}';
+      return (code == '1' || code == '200') &&
+          (msg.contains('登录成功') || url.contains('masiro.me'));
+    } catch (_) {
+      // 截断的 JSON 仍尝试识别原始转义文本。
+      return text.contains('登录成功') ||
+          text.contains(r'\u767b\u5f55\u6210\u529f');
+    }
+  }
+
   String? _extractSiteError(String body) {
     const messages = <String>[
       '用户名或密码错误',
@@ -407,6 +430,20 @@ class _NativeLoginScreenState extends State<NativeLoginScreen> {
     for (final message in messages) {
       if (body.contains(message)) {
         return message;
+      }
+    }
+    final text = body.trim();
+    if (text.startsWith('{')) {
+      try {
+        final decoded = jsonDecode(text);
+        if (decoded is Map && '${decoded['code'] ?? ''}' != '1') {
+          final msg = '${decoded['msg'] ?? ''}';
+          if (msg.isNotEmpty) {
+            return msg;
+          }
+        }
+      } catch (_) {
+        // 非 JSON 错误页走普通文本处理。
       }
     }
     return null;
@@ -582,7 +619,6 @@ class _NativeLoginScreenState extends State<NativeLoginScreen> {
       _submitted = false;
       _autoSubmit = true;
       _formPresent = false;
-      _loginAttempted = false;
       _submittedAt = null;
     });
     try {
