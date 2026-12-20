@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:io';
+import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 import 'package:masiro/misc/platform.dart';
@@ -108,8 +109,73 @@ Future<void> _ensureCefInitialized() {
   return _cefInitialization ??= _initializeCef();
 }
 
+String _normalizeSystemLocale(String raw) {
+  var value = raw.trim();
+  if (value.isEmpty || value == 'C' || value == 'POSIX') {
+    return 'en-US';
+  }
+  value = value.split('.').first.split('@').first.replaceAll('_', '-');
+  final parts = value.split('-').where((part) => part.isNotEmpty).toList();
+  if (parts.isEmpty) {
+    return 'en-US';
+  }
+  final language = parts.first.toLowerCase();
+  if (parts.length == 1) {
+    return language == 'zh' ? 'zh-CN' : language;
+  }
+  if (language == 'zh') {
+    final lower = parts.map((part) => part.toLowerCase()).toList();
+    if (lower.contains('hant') || lower.contains('tw')) {
+      return lower.contains('hk') ? 'zh-HK' : 'zh-TW';
+    }
+    if (lower.contains('mo')) {
+      return 'zh-MO';
+    }
+    if (lower.contains('hk')) {
+      return 'zh-HK';
+    }
+    if (lower.contains('hans') || lower.contains('cn')) {
+      return 'zh-CN';
+    }
+  }
+  final rest = parts.skip(1).map((part) {
+    if (part.length == 2) {
+      return part.toUpperCase();
+    }
+    if (part.length == 4) {
+      return '${part[0].toUpperCase()}${part.substring(1).toLowerCase()}';
+    }
+    return part;
+  }).join('-');
+  return '$language-$rest';
+}
+
+String _systemAcceptLanguage(String locale) {
+  final language = locale.split('-').first;
+  final entries = <String>[locale];
+  if (language != locale) {
+    entries.add('$language;q=0.9');
+  }
+  if (language != 'en') {
+    entries.add('en;q=0.8');
+  }
+  return entries.join(',');
+}
+
+String _preferredSystemLocale() {
+  final preferred = ui.PlatformDispatcher.instance.locale;
+  if (preferred.languageCode.isNotEmpty) {
+    return preferred.toLanguageTag();
+  }
+  return Platform.localeName;
+}
+
 Future<void> _initializeCef() async {
-  await cef.WebviewManager().initialize().timeout(
+  final locale = _normalizeSystemLocale(_preferredSystemLocale());
+  await cef.WebviewManager().initialize(
+    locale: locale,
+    acceptLanguage: _systemAcceptLanguage(locale),
+  ).timeout(
         const Duration(seconds: 20),
       );
 }
