@@ -388,6 +388,16 @@ export default class EntryAbility extends FlutterAbility {
             .catch((error: Error) => result.error('cookie_error', `${error}`, null));
           return;
         }
+        if (call.method === 'enableThirdPartyCookies') {
+          try {
+            webview.WebCookieManager.putAcceptThirdPartyCookieEnabled(true);
+            result.success(true);
+          } catch (error) {
+            const e = error as BusinessError;
+            result.error('cookie_third_party_error', `${e.code} ${e.message}`, null);
+          }
+          return;
+        }
         if (call.method === 'clearCookies') {
           webview.WebCookieManager.clearAllCookies()
             .then(() => result.success(true))
