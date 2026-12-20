@@ -843,11 +843,8 @@ class _NativeLoginScreenState extends State<NativeLoginScreen> {
           fit: StackFit.expand,
           children: [
             if (browser != null) browser.buildView(context),
-            Visibility(
-              visible: !_challengeVisible,
-              maintainState: true,
-              child: _buildForm(context),
-            ),
+            // CF 验证期间必须让 WebView 独占页面，不能保留隐藏的原生表单。
+            if (!_challengeVisible) _buildForm(context),
           ],
         ),
       ),
