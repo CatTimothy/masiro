@@ -7,8 +7,8 @@ import 'package:masiro/misc/platform.dart';
 import 'package:masiro/misc/url.dart';
 import 'package:masiro/misc/webview_cookies.dart';
 import 'package:webview_cef/webview_cef.dart' as cef;
-import 'package:webview_flutter/webview_flutter.dart' as wf;
 import 'package:webview_cookie_manager/webview_cookie_manager.dart';
+import 'package:webview_flutter/webview_flutter.dart' as wf;
 import 'package:webview_flutter_android/webview_flutter_android.dart';
 
 /// 登录页使用的浏览器内核。
@@ -67,13 +67,13 @@ Future<void> _seedSavedCloudflareCookies() async {
   try {
     final saved = await app_cookie.getCookies();
     final now = DateTime.now();
-    final cfCookies = saved
-        .where((cookie) =>
-            (cookie.name == 'cf_clearance' ||
-                cookie.name.startsWith('__cf') ||
-                cookie.name.startsWith('_cf')) &&
-            (cookie.expires == null || cookie.expires!.isAfter(now)))
-        .toList();
+    final cfCookies = saved.where((cookie) {
+      final isCf = cookie.name == 'cf_clearance' ||
+          cookie.name.startsWith('__cf') ||
+          cookie.name.startsWith('_cf');
+      final notExpired = cookie.expires == null || cookie.expires!.isAfter(now);
+      return isCf && notExpired;
+    }).toList();
     if (cfCookies.isEmpty) {
       return;
     }
@@ -82,7 +82,7 @@ Future<void> _seedSavedCloudflareCookies() async {
       return;
     }
     final manager = WebviewCookieManager();
-    final url = MasiroUrl.baseUrlWithoutSlash;
+    const url = MasiroUrl.baseUrlWithoutSlash;
     final current = await manager.getCookies(url);
     if (current.any((cookie) => cookie.name == 'cf_clearance')) {
       return;

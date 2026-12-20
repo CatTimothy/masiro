@@ -86,7 +86,7 @@ Future<void> clearWebViewCookiesForLogin() async {
 
   try {
     final manager = WebviewCookieManager();
-    final url = MasiroUrl.baseUrlWithoutSlash;
+    const url = MasiroUrl.baseUrlWithoutSlash;
     final cookies = await manager.getCookies(url);
     final stale = cookies
         .where((cookie) => !isCloudflareCookieName(cookie.name))
