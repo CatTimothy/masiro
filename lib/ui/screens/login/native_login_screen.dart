@@ -717,8 +717,13 @@ class _NativeLoginScreenState extends State<NativeLoginScreen> {
       ..writeln('lastError: ${_lastError ?? '-'}')
       ..writeln('busy: $_busy submitted: $_submitted challenge: $_challengeVisible')
       ..writeln('pageBody: ${_lastPageBody ?? '-'}');
+    final activeBrowser = _browser;
     try {
-      final cookies = await _browser?.readCookies();
+      final cookies = activeBrowser == null
+          ? null
+          : await activeBrowser.readCookies().timeout(
+                const Duration(seconds: 2),
+              );
       if (cookies != null) {
         final cfNames = cookies
             .where((cookie) => isCloudflareCookieName(cookie.name))
@@ -734,13 +739,17 @@ class _NativeLoginScreenState extends State<NativeLoginScreen> {
       buffer.writeln('cfCookieNames: (read failed)');
     }
     try {
-      final support = await getApplicationSupportDirectory();
+      final support = await getApplicationSupportDirectory().timeout(
+        const Duration(seconds: 2),
+      );
       final logDir = Directory(p.join(support.path, 'logs'));
       if (logDir.existsSync()) {
         final files = logDir.listSync().whereType<File>().toList()
           ..sort((a, b) => b.path.compareTo(a.path));
         if (files.isNotEmpty) {
-          final lines = await files.first.readAsLines();
+          final lines = await files.first.readAsLines().timeout(
+            const Duration(seconds: 2),
+          );
           buffer
             ..writeln('--- app log (${p.basename(files.first.path)}) ---')
             ..writeln(
@@ -752,16 +761,18 @@ class _NativeLoginScreenState extends State<NativeLoginScreen> {
       // 读不到应用日志不影响诊断导出。
     }
     final text = buffer.toString();
-    await Clipboard.setData(ClipboardData(text: text));
     if (!mounted) {
       return;
     }
+    // 不要先等剪贴板：Windows 上剪贴板被占用时会抛错/卡住，导致后面的
+    // 诊断弹窗根本出不来。先展示内容，复制改成弹窗里的显式操作。
     await showDialog<void>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: const Text('登录诊断日志（已复制）'),
+        title: const Text('登录诊断日志'),
         content: SizedBox(
           width: double.maxFinite,
+          height: 360,
           child: SingleChildScrollView(
             child: SelectableText(
               text,
@@ -770,6 +781,21 @@ class _NativeLoginScreenState extends State<NativeLoginScreen> {
           ),
         ),
         actions: [
+          TextButton(
+            onPressed: () async {
+              try {
+                await Clipboard.setData(ClipboardData(text: text)).timeout(
+                  const Duration(seconds: 2),
+                );
+              } catch (_) {
+                // 复制失败不影响查看诊断内容。
+              }
+              if (dialogContext.mounted) {
+                Navigator.of(dialogContext).pop();
+              }
+            },
+            child: const Text('复制并关闭'),
+          ),
           TextButton(
             onPressed: () => Navigator.of(dialogContext).pop(),
             child: const Text('关闭'),
