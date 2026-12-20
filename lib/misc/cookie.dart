@@ -112,7 +112,8 @@ Future<void> resetCookieManager() async {
   dio.interceptors.add(cookieManager);
 }
 
-/// Deletes all webview cookies (Harmony uses its native ArkWeb channel).
+/// Deletes account-related webview cookies, preserving Cloudflare challenge
+/// state (Harmony uses its native ArkWeb channel).
 Future<void> clearWebviewCookies() {
   return clearWebViewCookiesForLogin();
 }
