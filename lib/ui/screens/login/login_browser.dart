@@ -7,6 +7,7 @@ import 'package:masiro/misc/url.dart';
 import 'package:masiro/misc/webview_cookies.dart';
 import 'package:webview_cef/webview_cef.dart' as cef;
 import 'package:webview_flutter/webview_flutter.dart' as wf;
+import 'package:webview_flutter_android/webview_flutter_android.dart';
 
 /// 登录页使用的浏览器内核。
 ///
@@ -74,6 +75,17 @@ class _MobileLoginBrowser implements LoginBrowser {
 
   @override
   Future<void> open() async {
+    if (Platform.isAndroid) {
+      final platform = _controller.platform;
+      if (platform is AndroidWebViewController) {
+        // Android WebView 默认禁用第三方 Cookie；Cloudflare 挑战在
+        // challenges.cloudflare.com iframe 中运行，需要打开该开关。
+        await platform.setAcceptThirdPartyCookies(true);
+      }
+    }
+    if (isOhos) {
+      await enableThirdPartyCookiesForLogin();
+    }
     await clearWebViewCookiesForLogin();
     final ua = _uaOverride.isNotEmpty
         ? _uaOverride

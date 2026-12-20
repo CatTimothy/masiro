@@ -9,6 +9,22 @@ const _ohosCookieChannel = MethodChannel('com.qingnovel.masiro/cookies');
 
 /// 清除登录 WebView 自己的 Cookie，避免「添加账号」时读到上一个账号的
 /// 会话和 cf_clearance。只清 WebView；应用账号 Cookie 在 UserDao 中，不受影响。
+/// 登录 WebView 需要允许第三方 Cookie：CF Managed Challenge 运行在
+/// challenges.cloudflare.com iframe 中。Android 在插件控制器上设置；
+/// Harmony 通过 EntryAbility 的 ArkWeb 原生通道设置。
+Future<void> enableThirdPartyCookiesForLogin() async {
+  if (!isOhos) {
+    return;
+  }
+  try {
+    await _ohosCookieChannel.invokeMethod<void>('enableThirdPartyCookies');
+  } on MissingPluginException {
+    // 旧原生端没有该通道方法时忽略。
+  } on PlatformException {
+    // 设置失败不阻断登录；用户可在验证页手动完成。
+  }
+}
+
 Future<void> clearWebViewCookiesForLogin() async {
   if (isOhos) {
     try {
