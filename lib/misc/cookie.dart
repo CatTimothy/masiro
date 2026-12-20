@@ -7,7 +7,7 @@ import 'package:masiro/data/database/dao/user_dao.dart';
 import 'package:masiro/di/get_it.dart';
 import 'package:masiro/misc/cookie_storage.dart';
 import 'package:masiro/misc/url.dart';
-import 'package:webview_cookie_manager/webview_cookie_manager.dart';
+import 'package:masiro/misc/webview_cookies.dart';
 
 /// Creates a `Cookie` from the [cookieObject]
 Cookie fromCookieObject(Map<String, dynamic> cookieObject) {
@@ -112,8 +112,7 @@ Future<void> resetCookieManager() async {
   dio.interceptors.add(cookieManager);
 }
 
-/// Deletes all webview cookies
-Future<void> clearWebviewCookies() async {
-  final cookieManager = WebviewCookieManager();
-  return cookieManager.clearCookies();
+/// Deletes all webview cookies (Harmony uses its native ArkWeb channel).
+Future<void> clearWebviewCookies() {
+  return clearWebViewCookiesForLogin();
 }
