@@ -108,24 +108,8 @@ Future<void> _ensureCefInitialized() {
   return _cefInitialization ??= _initializeCef();
 }
 
-String get _desktopLoginUserAgent {
-  if (Platform.isWindows) {
-    return 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) '
-        'AppleWebKit/537.36 (KHTML, like Gecko) '
-        'Chrome/126.0.0.0 Safari/537.36';
-  }
-  if (Platform.isMacOS) {
-    return 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) '
-        'AppleWebKit/537.36 (KHTML, like Gecko) '
-        'Chrome/126.0.0.0 Safari/537.36';
-  }
-  return 'Mozilla/5.0 (X11; Linux x86_64) '
-      'AppleWebKit/537.36 (KHTML, like Gecko) '
-      'Chrome/126.0.0.0 Safari/537.36';
-}
-
 Future<void> _initializeCef() async {
-  await cef.WebviewManager().initialize(userAgent: _desktopLoginUserAgent);
+  await cef.WebviewManager().initialize();
 }
 
 class _DesktopLoginBrowser implements LoginBrowser {

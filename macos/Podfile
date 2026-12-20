@@ -44,4 +44,17 @@ post_install do |installer|
   require File.expand_path(
     'Flutter/ephemeral/.symlinks/plugins/webview_cef/macos/embed_cef_helpers.rb', __dir__)
   WebviewCEF.install_helper_phase(installer)
+
+  # CocoaPods splits "Chromium Embedded Framework" in OTHER_LDFLAGS into
+  # -framework "Chromium" + two stray input files. Fix the generated xcconfig
+  # after integration; this is the documented workaround for CocoaPods #7185.
+  Dir.glob(File.join(installer.sandbox.root,
+                     'Target Support Files', 'Pods-Runner',
+                     'Pods-Runner.*.xcconfig')).each do |path|
+    text = File.read(path)
+    fixed = text
+      .gsub(' Embedded Framework', '')
+      .gsub('-framework "Chromium"', '-framework "Chromium Embedded Framework"')
+    File.write(path, fixed) if fixed != text
+  end
 end

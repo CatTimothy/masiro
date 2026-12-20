@@ -221,6 +221,16 @@ class _NativeLoginScreenState extends State<NativeLoginScreen> {
             await _failLogin(failure, formPresent: probe.form);
             return;
           }
+          if (probe.challenge) {
+            // 登录 POST 之后 CF 可能重新挑战；此时必须把 WebView 亮出来，
+            // 并允许挑战通过后重新提交表单。
+            _submitted = false;
+            _autoSubmit = true;
+            _formPresent = false;
+            if (!_challengeVisible && mounted) {
+              setState(() => _challengeVisible = true);
+            }
+          }
         }
       }
 
@@ -669,7 +679,18 @@ class _LoginPageProbe {
 
 const _probeScript = r'''
 (() => {
-  const form = document.querySelector('#loginForm');
+  const findLoginForm = () => {
+    const byId = document.querySelector('#loginForm');
+    if (byId) {
+      return byId;
+    }
+    return Array.from(document.querySelectorAll('form')).find(
+      (f) =>
+        f.querySelector('[name="username"]') &&
+        f.querySelector('[name="password"]')
+    ) || null;
+  };
+  const form = findLoginForm();
   const body = document.body ? (document.body.innerText || '') : '';
   const title = document.title || '';
   const cfIframe = !!document.querySelector(
@@ -704,7 +725,18 @@ String _buildLoginScript({
   final r = remember ? 'true' : 'false';
   return '''
 (() => {
-  const form = document.querySelector('#loginForm');
+  const findLoginForm = () => {
+    const byId = document.querySelector('#loginForm');
+    if (byId) {
+      return byId;
+    }
+    return Array.from(document.querySelectorAll('form')).find(
+      (f) =>
+        f.querySelector('[name="username"]') &&
+        f.querySelector('[name="password"]')
+    ) || null;
+  };
+  const form = findLoginForm();
   if (!form) {
     return JSON.stringify({ok: false, error: 'no-form'});
   }
