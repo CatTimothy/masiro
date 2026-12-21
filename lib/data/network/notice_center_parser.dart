@@ -258,21 +258,21 @@ String parseNoticeMiddleSourceUrl(String html) {
     candidates.add((
       index: match.start,
       url: '/admin/novelReading?cid=${match.group(1)}',
-    ));
+    ),);
   }
   for (final match
       in RegExp(r'novelView\?novel_id=(\d+)').allMatches(normalized)) {
     candidates.add((
       index: match.start,
       url: '/admin/novelView?novel_id=${match.group(1)}',
-    ));
+    ),);
   }
   for (final match
       in RegExp(r'post\?post_id=(\d+)').allMatches(normalized)) {
     candidates.add((
       index: match.start,
       url: '/admin/post?post_id=${match.group(1)}',
-    ));
+    ),);
   }
   if (candidates.isEmpty) {
     return '';
