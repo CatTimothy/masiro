@@ -15,6 +15,7 @@ class NoticeItem {
   final String contextText;
   final int novelId;
   final String novelTitle;
+  final bool isRead;
 
   const NoticeItem({
     required this.id,
@@ -29,11 +30,13 @@ class NoticeItem {
     required this.contextText,
     this.novelId = 0,
     this.novelTitle = '',
+    this.isRead = false,
   });
 
   NoticeItem copyWith({
     String? content,
     String? novelTitle,
+    bool? isRead,
   }) {
     return NoticeItem(
       id: id,
@@ -48,6 +51,7 @@ class NoticeItem {
       contextText: contextText,
       novelId: novelId,
       novelTitle: novelTitle ?? this.novelTitle,
+      isRead: isRead ?? this.isRead,
     );
   }
 }
@@ -67,4 +71,28 @@ class NoticePage {
   });
 
   bool get hasMore => page < pages;
+}
+
+
+/// 回复中间页解析出来的来源信息：来源地址、来源类型和目标评论。
+class NoticeMiddleInfo {
+  final String url;
+  final int type;
+  final int novelId;
+  final int chapterId;
+  final int postId;
+  final int? commentId;
+  final int? topCommentId;
+
+  const NoticeMiddleInfo({
+    required this.url,
+    required this.type,
+    required this.novelId,
+    required this.chapterId,
+    required this.postId,
+    this.commentId,
+    this.topCommentId,
+  });
+
+  bool get isPostSource => type == 3;
 }

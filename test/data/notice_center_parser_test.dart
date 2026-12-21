@@ -56,6 +56,18 @@ void main() {
     expect(items.single.content, contains('《香格里拉》'));
   });
 
+  test('novel collections keep id even when title is missing', () {
+    final collections = parseNovelCollections({
+      'collections': [
+        {'id': 1, 'title': '甲'},
+        {'id': 2, 'name': ''},
+      ],
+    });
+    expect(collections[1], '甲');
+    expect(collections[2], '');
+    expect(collections.keys, containsAll(<int>[1, 2]));
+  });
+
   test('system message page parses title, content and link', () {
     final page = parseSystemNoticePage({
       'code': 1,
@@ -141,6 +153,23 @@ void main() {
       ),
       '/admin/novelReading?cid=100235',
     );
+  });
+
+  test('middle page exposes roll_to target and parent comment', () {
+    const html = '''
+<div class="from-nav"><span class="from_area" data-nid="70" data-cid="65033" data-pid="0" data-type="2"></span></div>
+<div class="notice_content" data-id="910142" data-top="0"></div>
+<input type="hidden" name="roll_to" id="roll_to" value="945214">
+<input type="hidden" name="type" id="type" value="2">
+<div class="notice_content" data-id="945214" data-top="910142"></div>
+''';
+    final info = parseNoticeMiddleInfo(html);
+    expect(info.url, '/admin/novelReading?cid=65033');
+    expect(info.type, 2);
+    expect(info.novelId, 70);
+    expect(info.chapterId, 65033);
+    expect(info.commentId, 945214);
+    expect(info.topCommentId, 910142);
   });
 
   test('middle page source link is extracted for native comments', () {

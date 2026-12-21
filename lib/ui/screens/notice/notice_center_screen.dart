@@ -1,14 +1,15 @@
 import 'dart:async';
 
+import 'package:easy_refresh/easy_refresh.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:masiro/data/network/failure_mapper.dart';
 import 'package:masiro/data/repository/masiro_repository.dart';
 import 'package:masiro/data/repository/model/notice_center.dart';
-import 'package:masiro/data/repository/preferences_repository.dart';
 import 'package:masiro/data/repository/user_repository.dart';
 import 'package:masiro/di/get_it.dart';
 import 'package:masiro/misc/context.dart';
+import 'package:masiro/misc/easy_refresh.dart';
 import 'package:masiro/misc/failure_message.dart';
 import 'package:masiro/misc/router.dart';
 import 'package:masiro/misc/time_ago.dart';
@@ -48,6 +49,7 @@ class _NoticeCenterScreenState extends State<NoticeCenterScreen>
   };
   String? _csrfToken;
   Future<String>? _csrfFuture;
+  final Map<NoticeTab, EasyRefreshController> _refreshControllers = {};
 
   @override
   void initState() {
@@ -57,15 +59,24 @@ class _NoticeCenterScreenState extends State<NoticeCenterScreen>
     unawaited(_loadTab(NoticeTab.novelUpdate));
   }
 
+  EasyRefreshController _controllerFor(NoticeTab tab) =>
+      _refreshControllers.putIfAbsent(tab, EasyRefreshController.new);
+
   @override
   void dispose() {
     _tabController
       ..removeListener(_onTabChanged)
       ..dispose();
+    for (final controller in _refreshControllers.values) {
+      controller.dispose();
+    }
     super.dispose();
   }
 
   void _onTabChanged() {
+    if (mounted) {
+      setState(() {});
+    }
     final tab = _tabs[_tabController.index];
     final data = _data[tab]!;
     if (!data.loaded && !data.loading) {
@@ -103,7 +114,14 @@ class _NoticeCenterScreenState extends State<NoticeCenterScreen>
     });
     try {
       if (tab == NoticeTab.novelUpdate) {
-        final items = await getIt<MasiroRepository>().getNovelNotices();
+        final currentUser = await getIt<UserRepository>().getCurrentUser();
+        if (currentUser == null) {
+          throw StateError('当前未登录');
+        }
+        final items = await getIt<MasiroRepository>().getNovelNotices(
+          userId: currentUser.userId,
+          backfillHistory: true,
+        );
         if (!mounted) {
           return;
         }
@@ -117,7 +135,6 @@ class _NoticeCenterScreenState extends State<NoticeCenterScreen>
           data.loading = false;
           data.error = null;
         });
-        await _markNovelUpdatesSeen();
       } else {
         final token = await _ensureCsrfToken();
         final page = tab == NoticeTab.system
@@ -155,32 +172,6 @@ class _NoticeCenterScreenState extends State<NoticeCenterScreen>
       if (data.items.isNotEmpty) {
         message.toast();
       }
-    }
-  }
-
-  Future<void> _markNovelUpdatesSeen() async {
-    final items = _data[NoticeTab.novelUpdate]!.items;
-    if (items.isEmpty) {
-      return;
-    }
-    DateTime? latest;
-    for (final item in items) {
-      final time = item.createdAt;
-      if (time != null && (latest == null || time.isAfter(latest))) {
-        latest = time;
-      }
-    }
-    if (latest == null) {
-      return;
-    }
-    final currentUser = await getIt<UserRepository>().getCurrentUser();
-    if (currentUser == null) {
-      return;
-    }
-    final prefs = PreferencesRepository();
-    final seen = prefs.novelNoticeSeenAtForUser(currentUser.userId);
-    if (seen == null || latest.isAfter(seen)) {
-      await prefs.setNovelNoticeSeenAtForUser(currentUser.userId, latest);
     }
   }
 
@@ -226,6 +217,24 @@ class _NoticeCenterScreenState extends State<NoticeCenterScreen>
   }
 
   Future<void> _openNotice(NoticeItem item) async {
+    if (item.tab == NoticeTab.novelUpdate && !item.isRead) {
+      final currentUser = await getIt<UserRepository>().getCurrentUser();
+      if (currentUser != null) {
+        await getIt<MasiroRepository>().markNovelNoticeRead(
+          userId: currentUser.userId,
+          id: item.id,
+        );
+        if (mounted) {
+          final data = _data[NoticeTab.novelUpdate]!;
+          final index = data.items.indexWhere((entry) => entry.id == item.id);
+          if (index >= 0) {
+            setState(() {
+              data.items[index] = data.items[index].copyWith(isRead: true);
+            });
+          }
+        }
+      }
+    }
     if (item.tab == NoticeTab.reply &&
         await _openReplyNotice(item)) {
       return;
@@ -281,11 +290,11 @@ class _NoticeCenterScreenState extends State<NoticeCenterScreen>
   }
 
   Future<bool> _openReplyNotice(NoticeItem item) async {
-    final source = await _replySourceUrl(item);
-    if (source.isEmpty) {
+    final info = await _replyMiddleInfo(item);
+    if (info == null || info.url.isEmpty) {
       return false;
     }
-    final uri = _absoluteUri(source);
+    final uri = _absoluteUri(info.url);
     if (uri == null || !uri.host.endsWith('masiro.me')) {
       return false;
     }
@@ -297,7 +306,11 @@ class _NoticeCenterScreenState extends State<NoticeCenterScreen>
         }
         await context.push(
           RoutePath.comments,
-          extra: {'novelId': novelId},
+          extra: {
+            'novelId': novelId,
+            'targetCommentId': info.commentId,
+            'topCommentId': info.topCommentId,
+          },
         );
         return true;
       }
@@ -310,7 +323,11 @@ class _NoticeCenterScreenState extends State<NoticeCenterScreen>
         }
         await context.push(
           RoutePath.comments,
-          extra: {'chapterId': chapterId},
+          extra: {
+            'chapterId': chapterId,
+            'targetCommentId': info.commentId,
+            'topCommentId': info.topCommentId,
+          },
         );
         return true;
       }
@@ -318,37 +335,67 @@ class _NoticeCenterScreenState extends State<NoticeCenterScreen>
     return false;
   }
 
-  Future<String> _replySourceUrl(NoticeItem item) async {
-    final target = item.targetUrl.trim();
-    final targetUri = _absoluteUri(target);
+  Future<NoticeMiddleInfo?> _replyMiddleInfo(NoticeItem item) async {
+    final targetUri = _absoluteUri(item.targetUrl);
     if (targetUri != null && targetUri.host.endsWith('masiro.me')) {
-      if (targetUri.path == '/admin/novelView' ||
-          targetUri.path == '/admin/novelReading') {
-        return targetUri.toString();
+      if (targetUri.path == '/admin/novelView') {
+        final novelId = int.tryParse(targetUri.queryParameters['novel_id'] ?? '');
+        if (novelId != null && novelId > 0) {
+          return NoticeMiddleInfo(
+            url: targetUri.toString(),
+            type: 1,
+            novelId: novelId,
+            chapterId: 0,
+            postId: 0,
+          );
+        }
+      }
+      if (targetUri.path == '/admin/novelReading') {
+        final chapterId = int.tryParse(targetUri.queryParameters['cid'] ?? '');
+        if (chapterId != null && chapterId > 0) {
+          return NoticeMiddleInfo(
+            url: targetUri.toString(),
+            type: 2,
+            novelId: 0,
+            chapterId: chapterId,
+            postId: 0,
+          );
+        }
+      }
+      if (targetUri.path == '/admin/post') {
+        final postId = int.tryParse(targetUri.queryParameters['post_id'] ?? '');
+        if (postId != null && postId > 0) {
+          return NoticeMiddleInfo(
+            url: targetUri.toString(),
+            type: 3,
+            novelId: 0,
+            chapterId: 0,
+            postId: postId,
+          );
+        }
       }
       if (targetUri.path == '/admin/noticeMiddlePage') {
         final id = item.id.isNotEmpty
             ? item.id
             : targetUri.queryParameters['notice_id'] ?? '';
-        return _fetchNoticeMiddleSource(id);
+        return _fetchNoticeMiddleInfo(id);
       }
     }
     if (item.id.isNotEmpty) {
-      return _fetchNoticeMiddleSource(item.id);
+      return _fetchNoticeMiddleInfo(item.id);
     }
-    return '';
+    return null;
   }
 
-  Future<String> _fetchNoticeMiddleSource(String id) async {
+  Future<NoticeMiddleInfo?> _fetchNoticeMiddleInfo(String id) async {
     final noticeId = int.tryParse(id);
     if (noticeId == null || noticeId <= 0) {
-      return '';
+      return null;
     }
     try {
-      return await getIt<MasiroRepository>().getNoticeMiddleSource(noticeId) ??
-          '';
+      return await getIt<MasiroRepository>().getNoticeMiddleInfo(noticeId);
     } catch (_) {
-      return '';
+      return null;
     }
   }
 
@@ -423,19 +470,51 @@ class _NoticeCenterScreenState extends State<NoticeCenterScreen>
         '${two(time.hour)}:${two(time.minute)}:${two(time.second)}';
   }
 
+  Future<void> _refreshTab(NoticeTab tab) => _loadTab(tab, reset: true);
+
   Widget _buildTab(NoticeTab tab) {
     final data = _data[tab]!;
     if (data.loading && data.items.isEmpty) {
-      return const Center(child: CircularProgressIndicator());
-    }
-    if (data.error != null && data.items.isEmpty) {
-      return _buildError(
-        data.error!,
-        () => _loadTab(tab, reset: true),
+      return EasyRefresh(
+        controller: _controllerFor(tab),
+        header: classicHeader(context),
+        onRefresh: () => _refreshTab(tab),
+        child: ListView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          children: [
+            const SizedBox(
+              height: 280,
+              child: Center(child: CircularProgressIndicator()),
+            ),
+          ],
+        ),
       );
     }
-    return RefreshIndicator(
-      onRefresh: () => _loadTab(tab, reset: true),
+    if (data.error != null && data.items.isEmpty) {
+      return EasyRefresh(
+        controller: _controllerFor(tab),
+        header: classicHeader(context),
+        onRefresh: () => _refreshTab(tab),
+        child: LayoutBuilder(
+          builder: (context, constraints) => ListView(
+            physics: const AlwaysScrollableScrollPhysics(),
+            children: [
+              SizedBox(
+                height: constraints.maxHeight,
+                child: _buildError(
+                  data.error!,
+                  () => _loadTab(tab, reset: true),
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+    return EasyRefresh(
+      controller: _controllerFor(tab),
+      header: classicHeader(context),
+      onRefresh: () => _refreshTab(tab),
       child: NotificationListener<ScrollNotification>(
         onNotification: (notification) {
           if (notification.metrics.pixels >=
@@ -529,6 +608,19 @@ class _NoticeCenterScreenState extends State<NoticeCenterScreen>
         Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
+            if (item.tab == NoticeTab.novelUpdate && !item.isRead) ...[
+              Padding(
+                padding: const EdgeInsets.only(top: 7, right: 7),
+                child: Container(
+                  width: 8,
+                  height: 8,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: scheme.error,
+                  ),
+                ),
+              ),
+            ],
             Expanded(
               child: Text(
                 item.title,
@@ -626,6 +718,29 @@ class _NoticeCenterScreenState extends State<NoticeCenterScreen>
     );
   }
 
+  bool get _hasUnreadNovelUpdates =>
+      _data[NoticeTab.novelUpdate]!.items.any((item) => !item.isRead);
+
+  Future<void> _markAllNovelRead() async {
+    final currentUser = await getIt<UserRepository>().getCurrentUser();
+    if (currentUser == null) {
+      return;
+    }
+    await getIt<MasiroRepository>().markAllNovelNoticesRead(
+      userId: currentUser.userId,
+    );
+    if (!mounted) {
+      return;
+    }
+    setState(() {
+      final data = _data[NoticeTab.novelUpdate]!;
+      for (var index = 0; index < data.items.length; index++) {
+        data.items[index] = data.items[index].copyWith(isRead: true);
+      }
+    });
+    _localized(context, zh: '已全部标为已读', en: 'Marked all as read').toast();
+  }
+
   Widget _buildError(String message, VoidCallback onRetry) {
     return Center(
       child: Padding(
@@ -654,6 +769,14 @@ class _NoticeCenterScreenState extends State<NoticeCenterScreen>
           icon: const Icon(Icons.arrow_back_rounded),
         ),
         title: Text(_localized(context, zh: '消息', en: 'Messages')),
+        actions: [
+          if (_tabController.index == 0 && _hasUnreadNovelUpdates)
+            IconButton(
+              tooltip: _localized(context, zh: '全部已读', en: 'Mark all read'),
+              onPressed: _markAllNovelRead,
+              icon: const Icon(Icons.done_all_rounded),
+            ),
+        ],
       ),
       body: Column(
         children: [
