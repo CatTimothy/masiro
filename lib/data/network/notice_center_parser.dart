@@ -89,8 +89,13 @@ List<NoticeItem> parseNovelUpdateList(Map<String, dynamic> json) {
       continue;
     }
     final novelId = _asInt(raw[1]) ?? 0;
-    final novelTitle = titleById[novelId] ?? '';
-    final displayTitle = novelTitle.isEmpty ? '小说 $novelId' : novelTitle;
+    final novelTitle = titleById[novelId];
+    // 站点接口会把全站更新一起返回，主站 JS 也只保留 collections 里的
+    // 关注小说。之前不过滤就会冒出大量“小说 1304”。
+    if (novelTitle == null || novelTitle.isEmpty) {
+      continue;
+    }
+    final displayTitle = novelTitle;
     final chapterTitle = _plainHtmlText(raw[2]?.toString() ?? '');
     final chapterDesc = _plainHtmlText(raw[3]?.toString() ?? '');
     final latest = [chapterTitle, chapterDesc]
@@ -222,20 +227,80 @@ String parseNoticeMiddleSourceUrl(String html) {
     return '';
   }
   final document = html_parser.parse(html);
-  final selectors = [
-    'a[href*="/admin/novelReading?cid="]',
-    'a[href*="/admin/novelView?novel_id="]',
-    'a[href*="/admin/post?post_id="]',
-  ];
-  for (final selector in selectors) {
-    for (final anchor in document.querySelectorAll(selector)) {
-      final href = anchor.attributes['href']?.trim() ?? '';
-      if (href.isNotEmpty && !href.startsWith('javascript:')) {
-        return href;
-      }
+  for (final anchor in document.querySelectorAll('a[href]')) {
+    final href = anchor.attributes['href']?.trim() ?? '';
+    if (href.isEmpty || href.startsWith('javascript:')) {
+      continue;
+    }
+    final uri = Uri.tryParse(href);
+    if (uri == null) {
+      continue;
+    }
+    if ((uri.path == '/admin/novelReading' &&
+            (uri.queryParameters['cid']?.isNotEmpty ?? false)) ||
+        (uri.path == '/admin/novelView' &&
+            (uri.queryParameters['novel_id']?.isNotEmpty ?? false)) ||
+        (uri.path == '/admin/post' &&
+            (uri.queryParameters['post_id']?.isNotEmpty ?? false))) {
+      return href;
     }
   }
-  return '';
+
+  // 有些页面把来源地址放在 onclick / data-* / JS 字符串里，不再是标准
+  // 锚点；直接从原始 HTML 里兜底找 URL 片段。
+  final normalized = html
+      .replaceAll(r'\/', '/')
+      .replaceAll(r'\u002F', '/')
+      .replaceAll(r'\u002f', '/');
+  final candidates = <({int index, String url})>[];
+  for (final match
+      in RegExp(r'novelReading\?cid=(\d+)').allMatches(normalized)) {
+    candidates.add((
+      index: match.start,
+      url: '/admin/novelReading?cid=${match.group(1)}',
+    ));
+  }
+  for (final match
+      in RegExp(r'novelView\?novel_id=(\d+)').allMatches(normalized)) {
+    candidates.add((
+      index: match.start,
+      url: '/admin/novelView?novel_id=${match.group(1)}',
+    ));
+  }
+  for (final match
+      in RegExp(r'post\?post_id=(\d+)').allMatches(normalized)) {
+    candidates.add((
+      index: match.start,
+      url: '/admin/post?post_id=${match.group(1)}',
+    ));
+  }
+  if (candidates.isEmpty) {
+    return '';
+  }
+  candidates.sort((a, b) => a.index.compareTo(b.index));
+  return candidates.first.url;
+}
+
+/// 仅在解析不到来源时写日志，便于定位页面上真正的来源入口。
+String parseNoticeMiddleDebug(String html) {
+  final document = html_parser.parse(html);
+  final anchors = document
+      .querySelectorAll('a[href]')
+      .take(20)
+      .map((anchor) {
+        final text = anchor.text.replaceAll(RegExp(r'\s+'), ' ').trim();
+        final href = anchor.attributes['href']?.trim() ?? '';
+        return '${text.length > 40 ? text.substring(0, 40) : text}->$href';
+      })
+      .join(' | ');
+  final marker = html.indexOf('来自小说');
+  final snippet = marker < 0
+      ? ''
+      : html.substring(
+          marker - 300 < 0 ? 0 : marker - 300,
+          marker + 300 > html.length ? html.length : marker + 300,
+        ).replaceAll(RegExp(r'\s+'), ' ');
+  return 'anchors=$anchors snippet=$snippet';
 }
 
 List<NoticeItem> _parseSystemItems(String html, int page) {
