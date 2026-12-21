@@ -237,7 +237,6 @@ class _UserCenterScreenState extends State<UserCenterScreen>
         }
         return;
     }
-    return;
   }
 
   Future<void> _loadPosts({bool reset = false}) async {
@@ -561,11 +560,13 @@ class _UserCenterScreenState extends State<UserCenterScreen>
                     final raw = controller.text.trim();
                     final value = int.tryParse(raw);
                     if (value == null || value <= 0) {
-                      setDialogState(() => error = _localized(
-                            context,
-                            zh: '请输入正整数金额',
-                            en: 'Enter a positive integer.',
-                          ));
+                      setDialogState(() {
+                        error = _localized(
+                          context,
+                          zh: '请输入正整数金额',
+                          en: 'Enter a positive integer.',
+                        );
+                      });
                       return;
                     }
                     Navigator.of(dialogContext).pop(value);
