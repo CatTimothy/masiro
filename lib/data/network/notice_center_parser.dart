@@ -346,13 +346,10 @@ NoticeMiddleInfo parseNoticeMiddleInfo(String html) {
     switch (parsedUrl.path) {
       case '/admin/novelView':
         type = 1;
-        break;
       case '/admin/novelReading':
         type = 2;
-        break;
       case '/admin/post':
         type = 3;
-        break;
     }
   }
   if (parsedUrl != null) {

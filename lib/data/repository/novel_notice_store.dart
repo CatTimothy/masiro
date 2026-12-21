@@ -5,7 +5,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 /// 小说更新消息在本机的历史缓存。
 ///
-/// 站点把关注小说的更新历史放在浏览器的 localStorage 里，而 [novelUpdateList]
+/// 站点把关注小说的更新历史放在浏览器的 localStorage 里，而 `novelUpdateList`
 /// 每次只返回最近一批全站更新。这里按账号保存同样的历史，避免每次进消息页都
 /// 只剩服务端当前这一小段。缓存是设备本地的，不参与 WebDAV 同步。
 class NovelNoticeStore {
