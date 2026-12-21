@@ -15,8 +15,8 @@ import 'package:masiro/misc/debug_tools.dart';
 import 'package:masiro/misc/desktop_save.dart';
 import 'package:masiro/misc/failure_message.dart';
 import 'package:masiro/misc/log.dart';
-import 'package:masiro/misc/profile_probe.dart';
 import 'package:masiro/misc/platform.dart';
+import 'package:masiro/misc/profile_probe.dart';
 import 'package:masiro/misc/router.dart';
 import 'package:masiro/misc/toast.dart';
 import 'package:masiro/misc/url.dart';
@@ -264,13 +264,13 @@ class _LogsScreenState extends State<LogsScreen>
               value: 'probeCommentEditor',
               child: Text(localizations.probeCommentEditor),
             ),
-            PopupMenuItem(
+            const PopupMenuItem(
               value: 'probeProfile',
-              child: const Text('抓取个人主页'),
+              child: Text('抓取个人主页'),
             ),
-            PopupMenuItem(
+            const PopupMenuItem(
               value: 'probeProfileSettings',
-              child: const Text('抓取个人设置'),
+              child: Text('抓取个人设置'),
             ),
           ],
         ],
