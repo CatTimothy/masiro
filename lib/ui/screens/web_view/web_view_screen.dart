@@ -18,6 +18,7 @@ class WebViewScreen extends StatefulWidget {
     this.scriptAfterLoad,
     this.popAfterScript = false,
     this.javascriptChannelName,
+    this.interceptNavigation,
   });
 
   final String url;
@@ -31,6 +32,9 @@ class WebViewScreen extends StatefulWidget {
 
   /// 网页里可以通过这个 channel 把调试信息/结果回传给 App（会写进日志）。
   final String? javascriptChannelName;
+
+  /// 返回 true 时阻止 WebView 自己跳转，由调用方改开原生页面。
+  final bool Function(String url)? interceptNavigation;
 
   @override
   State<WebViewScreen> createState() => _WebViewScreenState();
@@ -87,6 +91,12 @@ class _WebViewScreenState extends State<WebViewScreen> {
     _controller
       ..setNavigationDelegate(
         NavigationDelegate(
+          onNavigationRequest: (request) {
+            if (widget.interceptNavigation?.call(request.url) == true) {
+              return NavigationDecision.prevent;
+            }
+            return NavigationDecision.navigate;
+          },
           onPageFinished: (_) async {
             final script = widget.scriptAfterLoad;
             if (script == null || script.isEmpty) {

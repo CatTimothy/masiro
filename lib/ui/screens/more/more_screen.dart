@@ -40,6 +40,7 @@ class _MoreScreenState extends State<MoreScreen> {
       _bloc?.add(SettingsScreenProfileRefreshed());
     });
     signInVersion.addListener(_onSignInFinished);
+    profileVersion.addListener(_onSignInFinished);
   }
 
   void _onSignInFinished() {
@@ -49,6 +50,7 @@ class _MoreScreenState extends State<MoreScreen> {
   @override
   void dispose() {
     signInVersion.removeListener(_onSignInFinished);
+    profileVersion.removeListener(_onSignInFinished);
     ScrollResetNotifier.instance.unregister('more');
     _refreshController.dispose();
     _scrollController.dispose();
@@ -118,7 +120,11 @@ class _MoreScreenState extends State<MoreScreen> {
                         child: Column(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            ProfileCard(profile: state.profile),
+                            ProfileCard(
+                              profile: state.profile,
+                              onAvatarTap: () =>
+                                  context.push(RoutePath.userCenter),
+                            ),
                             const SizedBox(height: spacing),
                             const SignInCard(),
                             const AccountsCard(),
@@ -151,7 +157,11 @@ class _MoreScreenState extends State<MoreScreen> {
                             children: [
                               Expanded(
                                 flex: 4,
-                                child: ProfileCard(profile: state.profile),
+                                child: ProfileCard(
+                                  profile: state.profile,
+                                  onAvatarTap: () =>
+                                      context.push(RoutePath.userCenter),
+                                ),
                               ),
                               const SizedBox(width: 20),
                               const Expanded(
@@ -198,7 +208,10 @@ class _MoreScreenState extends State<MoreScreen> {
               controller: _scrollController,
               padding: const EdgeInsets.all(20),
               children: [
-                ProfileCard(profile: state.profile),
+                ProfileCard(
+                  profile: state.profile,
+                  onAvatarTap: () => context.push(RoutePath.userCenter),
+                ),
                 const SizedBox(height: spacing),
                 const SignInCard(),
                 const AccountsCard(),

@@ -37,6 +37,8 @@ import 'package:masiro/ui/screens/settings/theme_screen.dart';
 import 'package:masiro/ui/screens/settings/webdav_sync_screen.dart';
 import 'package:masiro/ui/screens/sync/sync_logs_screen.dart';
 import 'package:masiro/ui/screens/sync/sync_tasks_screen.dart';
+import 'package:masiro/ui/screens/user/user_center_screen.dart';
+import 'package:masiro/ui/screens/user/user_settings_screen.dart';
 import 'package:masiro/ui/screens/web_view/web_view_screen.dart';
 import 'package:masiro/ui/widgets/router_outlet_with_nav_bar.dart';
 import 'package:masiro/ui/widgets/sync_failure_host.dart';
@@ -52,6 +54,8 @@ class RoutePath {
   static const String imageViewer = '/image-viewer';
   static const String history = '/history';
   static const String settings = '/settings';
+  static const String userCenter = '/user';
+  static const String userSettings = '/user/settings';
   static const String login = '/login';
   static const String novel = '/novel';
   static const String reader = '/reader';
@@ -200,6 +204,19 @@ GoRouter buildRouter({required String initialLocation}) => GoRouter(
       },
     ),
     GoRoute(
+      path: RoutePath.userCenter,
+      builder: (context, state) {
+        final userId = int.tryParse(
+          state.uri.queryParameters['user_id'] ?? '',
+        );
+        return UserCenterScreen(userId: userId);
+      },
+    ),
+    GoRoute(
+      path: RoutePath.userSettings,
+      builder: (context, state) => const UserSettingsScreen(),
+    ),
+    GoRoute(
       path: RoutePath.webDavSync,
       builder: (context, state) => const WebDavSyncScreen(),
     ),
@@ -253,6 +270,8 @@ GoRouter buildRouter({required String initialLocation}) => GoRouter(
           scriptAfterLoad: params['script'] as String?,
           popAfterScript: params['popAfterScript'] as bool? ?? false,
           javascriptChannelName: params['channel'] as String?,
+          interceptNavigation:
+              params['interceptNavigation'] as bool Function(String)?,
         );
       },
     ),
