@@ -90,25 +90,28 @@ class _NavBarState extends State<NavBar> {
     final localizations = context.localizations();
     // 所有大屏（桌面 / 平板横屏）统一：让第一个图标与右侧标题下沿对齐，
     // 不再对桌面单独做垂直居中，否则 Windows 上会顶到最上面。
-    return Column(
-      mainAxisSize: MainAxisSize.max,
-      children: [
-        SizedBox(
-          height: 56,
-          child: Center(
-            child: BlocBuilder<UserBloc, UserState>(
-              builder: (context, state) {
-                final userId = state.currentUser?.userId;
-                return _NavProfileAvatar(
-                  key: ValueKey<int?>(userId),
-                  userId: userId,
-                );
-              },
+    return SafeArea(
+      bottom: false,
+      right: false,
+      child: Column(
+        mainAxisSize: MainAxisSize.max,
+        children: [
+          SizedBox(
+            height: 64,
+            child: Center(
+              child: BlocBuilder<UserBloc, UserState>(
+                builder: (context, state) {
+                  final userId = state.currentUser?.userId;
+                  return _NavProfileAvatar(
+                    key: ValueKey<int?>(userId),
+                    userId: userId,
+                  );
+                },
+              ),
             ),
           ),
-        ),
-        Expanded(
-          child: NavigationRail(
+          Expanded(
+            child: NavigationRail(
             destinations: [
               NavigationRailDestination(
                 icon: const Icon(Icons.receipt_long_outlined),
@@ -127,11 +130,12 @@ class _NavBarState extends State<NavBar> {
               ),
             ],
             labelType: NavigationRailLabelType.all,
-            selectedIndex: _calculateSelectedIndex(context),
-            onDestinationSelected: _onDestinationSelected,
+              selectedIndex: _calculateSelectedIndex(context),
+              onDestinationSelected: _onDestinationSelected,
+            ),
           ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 
