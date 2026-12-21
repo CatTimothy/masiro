@@ -20,10 +20,10 @@ import 'package:masiro/misc/profile_probe.dart';
 import 'package:masiro/misc/router.dart';
 import 'package:masiro/misc/toast.dart';
 import 'package:masiro/misc/url.dart';
+import 'package:masiro/misc/webview_cookies.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
-import 'package:webview_cookie_manager/webview_cookie_manager.dart';
 
 /// Shows the application logs so users can copy, share or export them.
 ///
@@ -547,7 +547,7 @@ class _LogsScreenState extends State<LogsScreen>
       if (cookies.isEmpty) {
         return;
       }
-      await WebviewCookieManager().setCookies(
+      await setWebViewCookies(
         cookies,
         origin: MasiroUrl.baseUrlWithoutSlash,
       );
