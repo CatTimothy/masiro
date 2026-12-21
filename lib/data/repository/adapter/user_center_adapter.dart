@@ -15,6 +15,11 @@ UserCenterProfile userCenterResponseToProfile(UserCenterResponse r) {
     postCount: r.postCount,
     days: r.days,
     csrfToken: r.csrfToken,
+    isFollowing: r.isFollowing,
+    badges: r.badges
+        .map((badge) => UserCenterBadge(id: badge.id, hidden: badge.hidden))
+        .toList(),
+    badgeScriptUrl: r.badgeScriptUrl,
   );
 }
 

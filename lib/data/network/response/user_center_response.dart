@@ -4,6 +4,13 @@ import 'package:html/dom.dart' as dom;
 import 'package:html/parser.dart' as html_parser;
 
 /// 个人主页 HTML 里的资料头和 CSRF token。
+class UserCenterBadgeResponse {
+  final int id;
+  final bool hidden;
+
+  const UserCenterBadgeResponse({required this.id, required this.hidden});
+}
+
 class UserCenterResponse {
   final int id;
   final int myId;
@@ -16,6 +23,9 @@ class UserCenterResponse {
   final int postCount;
   final int days;
   final String csrfToken;
+  final bool isFollowing;
+  final List<UserCenterBadgeResponse> badges;
+  final String badgeScriptUrl;
 
   const UserCenterResponse({
     required this.id,
@@ -29,6 +39,9 @@ class UserCenterResponse {
     required this.postCount,
     required this.days,
     required this.csrfToken,
+    required this.isFollowing,
+    required this.badges,
+    required this.badgeScriptUrl,
   });
 
   factory UserCenterResponse.fromHtml(String html) {
@@ -54,6 +67,16 @@ class UserCenterResponse {
     final expText = _expText(body?.querySelector('.exp')?.text.trim() ?? '-');
     final csrfToken =
         document.querySelector('input#csrf')?.attributes['value'] ?? '';
+    final isFollowing =
+        body?.querySelector('.footer-area .unfollow-user') != null;
+    final badges = _parseBadges(
+      document.querySelector('#badge-json')?.text ?? '',
+    );
+    final badgeScriptUrl = document
+            .querySelector('script[src*="user-badge.js"]')
+            ?.attributes['src']
+            ?.trim() ??
+        '';
 
     return UserCenterResponse(
       id: id,
@@ -67,7 +90,42 @@ class UserCenterResponse {
       postCount: _firstInt(middleText, r'帖子\s*[:：]\s*(\d+)') ?? 0,
       days: _firstInt(middleText, r'资历\s*[:：]\s*(\d+)\s*天') ?? 0,
       csrfToken: csrfToken,
+      isFollowing: isFollowing,
+      badges: badges,
+      badgeScriptUrl: badgeScriptUrl,
     );
+  }
+
+  static List<UserCenterBadgeResponse> _parseBadges(String raw) {
+    final result = <UserCenterBadgeResponse>[];
+    if (raw.trim().isEmpty) {
+      return result;
+    }
+    try {
+      final decoded = jsonDecode(raw);
+      if (decoded is! List) {
+        return result;
+      }
+      for (final item in decoded) {
+        if (item is! Map) {
+          continue;
+        }
+        final id = _asInt(item['badge_id'] ?? item['id']) ?? 0;
+        if (id <= 0) {
+          continue;
+        }
+        final hiddenValue = item['hide'];
+        final hidden = hiddenValue is bool
+            ? hiddenValue
+            : hiddenValue is num
+                ? hiddenValue != 0
+                : hiddenValue?.toString() == '1';
+        result.add(UserCenterBadgeResponse(id: id, hidden: hidden));
+      }
+    } catch (_) {
+      // 徽章 JSON 损坏时忽略，不影响主页其他内容。
+    }
+    return result;
   }
 
   static int? _inputInt(dom.Document document, String selector) {
@@ -117,6 +175,19 @@ class UserCenterResponse {
     }
     final match = RegExp(pattern).firstMatch(text);
     return match == null ? null : int.tryParse(match.group(1) ?? '');
+  }
+
+  static int? _asInt(dynamic value) {
+    if (value is int) {
+      return value;
+    }
+    if (value is num) {
+      return value.toInt();
+    }
+    if (value is String) {
+      return int.tryParse(value.trim());
+    }
+    return null;
   }
 }
 

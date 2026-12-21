@@ -28,6 +28,9 @@ import 'package:masiro/misc/zh_conversion.dart';
 
 @lazySingleton
 class MasiroRepository {
+  Map<int, UserCenterBadgeDefinition> _badgeDefinitions = const {};
+  String? _badgeScriptUrl;
+
   Future<List<Novel>> getFavorites({String? keyword}) async {
     final firstPage = await MasiroApi.getPagedNovelCollection(
       page: 1,
@@ -663,6 +666,96 @@ class MasiroRepository {
       }
     }
     return result;
+  }
+
+  Future<({bool ok, String? msg})> setUserFollow({
+    required int userId,
+    required bool follow,
+  }) {
+    return MasiroApi.setUserFollow(userId: userId, follow: follow);
+  }
+
+  Future<({bool ok, String? msg})> payUser({
+    required int userId,
+    required int cost,
+    required String csrfToken,
+  }) {
+    return MasiroApi.payUser(
+      userId: userId,
+      cost: cost,
+      csrfToken: csrfToken,
+    );
+  }
+
+  /// 解析站点 user-badge.js，只取当前主页用到的徽章定义。
+  Future<Map<int, UserCenterBadgeDefinition>> getBadgeDefinitions({
+    required String scriptUrl,
+    required Iterable<int> ids,
+  }) async {
+    final requested = ids.where((id) => id > 0).toSet();
+    if (requested.isEmpty) {
+      return const {};
+    }
+    var url = scriptUrl.trim();
+    if (url.isEmpty) {
+      url = 'https://masiro.me/js/user-badge.js?timestamp=1755505188';
+    } else if (!url.startsWith('http')) {
+      url = 'https://masiro.me/${url.replaceFirst(RegExp(r'^/+'), '')}';
+    }
+    if (_badgeScriptUrl != url) {
+      final script = await MasiroApi.fetchBadgeScript(url);
+      _badgeDefinitions = _parseBadgeDefinitions(script);
+      _badgeScriptUrl = url;
+    }
+    return {
+      for (final id in requested)
+        if (_badgeDefinitions[id] != null) id: _badgeDefinitions[id]!,
+    };
+  }
+
+  Map<int, UserCenterBadgeDefinition> _parseBadgeDefinitions(String script) {
+    final result = <int, UserCenterBadgeDefinition>{};
+    final entries = RegExp(r'(?m)^\s*(\d+):\s*\{').allMatches(script).toList();
+    for (var index = 0; index < entries.length; index++) {
+      final entry = entries[index];
+      final id = int.tryParse(entry.group(1) ?? '');
+      if (id == null) {
+        continue;
+      }
+      final start = entry.end;
+      final end = index + 1 < entries.length
+          ? entries[index + 1].start
+          : script.length;
+      final block = script.substring(start, end);
+      final name = _jsField(block, 'name');
+      final texture = _jsField(block, 'texture');
+      final baseColor = _jsField(block, 'baseColor');
+      if (name == null || texture == null) {
+        continue;
+      }
+      result[id] = UserCenterBadgeDefinition(
+        id: id,
+        name: name,
+        texture: texture,
+        baseColor: baseColor ?? '',
+      );
+    }
+    return result;
+  }
+
+  String? _jsField(String block, String field) {
+    final match = RegExp(
+      "$field\\s*:\\s*([\"'])(.*?)\\1",
+      dotAll: true,
+    ).firstMatch(block);
+    final value = match?.group(2);
+    if (value == null) {
+      return null;
+    }
+    return value
+        .replaceAll(r'\"', '"')
+        .replaceAll(r"\'", "'")
+        .replaceAll(r'\\', '\\');
   }
 
   /// 从章节页面里的目录 JSON 反查章节所属小说，供站内章节链接打开原生阅读页。

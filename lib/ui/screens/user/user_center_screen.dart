@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:masiro/data/network/failure_mapper.dart';
 import 'package:masiro/data/repository/masiro_repository.dart';
@@ -29,6 +30,8 @@ String _localized(
 /// - 关注 GET /admin/userCenterFollows
 /// - 粉丝 GET /admin/userCenterFans
 /// - 资历 GET /admin/userCenterBooks
+enum _UserCenterTab { badges, posts, follows, fans, books }
+
 class UserCenterScreen extends StatefulWidget {
   const UserCenterScreen({super.key, this.userId});
 
@@ -39,8 +42,8 @@ class UserCenterScreen extends StatefulWidget {
 }
 
 class _UserCenterScreenState extends State<UserCenterScreen>
-    with SingleTickerProviderStateMixin {
-  late final TabController _tabController;
+    with TickerProviderStateMixin {
+  late TabController _tabController;
 
   UserCenterProfile? _profile;
   bool _loading = true;
@@ -70,6 +73,12 @@ class _UserCenterScreenState extends State<UserCenterScreen>
   bool _booksLoading = false;
   String? _booksError;
 
+  Map<int, UserCenterBadgeDefinition> _badgeDefinitions = {};
+  bool _badgesLoaded = false;
+  bool _badgesLoading = false;
+  String? _badgesError;
+  bool _followBusy = false;
+
   @override
   void initState() {
     super.initState();
@@ -86,11 +95,34 @@ class _UserCenterScreenState extends State<UserCenterScreen>
     super.dispose();
   }
 
+  List<_UserCenterTab> get _tabs {
+    final hasBadges = _profile?.badges.isNotEmpty ?? false;
+    return [
+      if (hasBadges) _UserCenterTab.badges,
+      _UserCenterTab.posts,
+      _UserCenterTab.follows,
+      _UserCenterTab.fans,
+      _UserCenterTab.books,
+    ];
+  }
+
   void _onTabChanged() {
     if (_profile == null) {
       return;
     }
     unawaited(_ensureTabLoaded(_tabController.index));
+  }
+
+  void _syncTabController(UserCenterProfile profile) {
+    final expected = profile.badges.isEmpty ? 4 : 5;
+    if (_tabController.length == expected) {
+      return;
+    }
+    final old = _tabController;
+    old.removeListener(_onTabChanged);
+    _tabController = TabController(length: expected, vsync: this)
+      ..addListener(_onTabChanged);
+    WidgetsBinding.instance.addPostFrameCallback((_) => old.dispose());
   }
 
   Future<void> _loadProfile() async {
@@ -108,10 +140,15 @@ class _UserCenterScreenState extends State<UserCenterScreen>
       if (!mounted || generation != _generation) {
         return;
       }
+      _syncTabController(profile);
       setState(() {
         _profile = profile;
         _loading = false;
         _error = null;
+        _badgeDefinitions = {};
+        _badgesLoaded = false;
+        _badgesLoading = false;
+        _badgesError = null;
       });
       await _ensureTabLoaded(_tabController.index);
     } catch (error) {
@@ -157,6 +194,10 @@ class _UserCenterScreenState extends State<UserCenterScreen>
       _booksLoaded = false;
       _booksLoading = false;
       _booksError = null;
+      _badgeDefinitions = {};
+      _badgesLoaded = false;
+      _badgesLoading = false;
+      _badgesError = null;
     });
     await _loadProfile();
     if (mounted) {
@@ -165,23 +206,32 @@ class _UserCenterScreenState extends State<UserCenterScreen>
   }
 
   Future<void> _ensureTabLoaded(int index) async {
-    switch (index) {
-      case 0:
+    final tabs = _tabs;
+    if (index < 0 || index >= tabs.length) {
+      return;
+    }
+    switch (tabs[index]) {
+      case _UserCenterTab.badges:
+        if (!_badgesLoaded) {
+          await _loadBadges();
+        }
+        return;
+      case _UserCenterTab.posts:
         if (!_postsLoaded) {
           await _loadPosts(reset: true);
         }
         return;
-      case 1:
+      case _UserCenterTab.follows:
         if (!_followsLoaded) {
           await _loadUsers(fans: false);
         }
         return;
-      case 2:
+      case _UserCenterTab.fans:
         if (!_fansLoaded) {
           await _loadUsers(fans: true);
         }
         return;
-      case 3:
+      case _UserCenterTab.books:
         if (!_booksLoaded) {
           await _loadBooks();
         }
@@ -332,6 +382,322 @@ class _UserCenterScreenState extends State<UserCenterScreen>
             toFailure(error).localizedMessage(context.localizations());
       });
     }
+  }
+
+  Future<void> _loadBadges() async {
+    final profile = _profile;
+    if (profile == null || _badgesLoading) {
+      return;
+    }
+    final generation = _generation;
+    setState(() {
+      _badgesLoading = true;
+      _badgesError = null;
+    });
+    try {
+      final definitions =
+          await getIt<MasiroRepository>().getBadgeDefinitions(
+        scriptUrl: profile.badgeScriptUrl,
+        ids: profile.badges.map((badge) => badge.id),
+      );
+      if (!mounted || generation != _generation) {
+        return;
+      }
+      setState(() {
+        _badgeDefinitions = definitions;
+        _badgesLoaded = true;
+        _badgesLoading = false;
+        _badgesError = null;
+      });
+    } catch (error) {
+      if (!mounted || generation != _generation) {
+        return;
+      }
+      setState(() {
+        _badgesLoading = false;
+        _badgesError =
+            toFailure(error).localizedMessage(context.localizations());
+      });
+    }
+  }
+
+  void _showMessage(String message) {
+    if (!mounted || message.isEmpty) {
+      return;
+    }
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(message)),
+    );
+  }
+
+  Future<void> _toggleFollow(UserCenterProfile profile) async {
+    if (_followBusy || profile.isSelf) {
+      return;
+    }
+    setState(() => _followBusy = true);
+    final next = !profile.isFollowing;
+    final result = await getIt<MasiroRepository>().setUserFollow(
+      userId: profile.id,
+      follow: next,
+    );
+    if (!mounted) {
+      return;
+    }
+    setState(() {
+      _followBusy = false;
+      if (result.ok) {
+        _profile = profile.copyWith(
+          isFollowing: next,
+          fanCount: profile.fanCount + (next ? 1 : -1),
+        );
+      }
+    });
+    final message = result.msg ??
+        (result.ok
+            ? (next
+                ? _localized(context, zh: '关注成功！', en: 'Followed.')
+                : _localized(context, zh: '取消关注成功!', en: 'Unfollowed.'))
+            : _localized(context, zh: '操作失败，请重试', en: 'Action failed.'));
+    _showMessage(message);
+  }
+
+  Future<void> _tipUser(UserCenterProfile profile) async {
+    if (profile.isSelf) {
+      return;
+    }
+    final cost = await _askTipAmount();
+    if (cost == null || !mounted) {
+      return;
+    }
+    final result = await getIt<MasiroRepository>().payUser(
+      userId: profile.id,
+      cost: cost,
+      csrfToken: profile.csrfToken,
+    );
+    if (!mounted) {
+      return;
+    }
+    _showMessage(
+      result.msg ??
+          (result.ok
+              ? _localized(context, zh: '打赏成功！', en: 'Tip sent.')
+              : _localized(context, zh: '打赏失败，请重试', en: 'Tip failed.')),
+    );
+  }
+
+  Future<int?> _askTipAmount() async {
+    final controller = TextEditingController();
+    final result = await showDialog<int>(
+      context: context,
+      builder: (dialogContext) {
+        var error = '';
+        return StatefulBuilder(
+          builder: (context, setDialogState) {
+            final cost = int.tryParse(controller.text.trim());
+            final tax = cost == null
+                ? null
+                : cost <= 100
+                    ? 1.0
+                    : 1 + cost * 0.01;
+            final taxText = tax == null
+                ? ''
+                : tax == tax.roundToDouble()
+                    ? tax.toStringAsFixed(0)
+                    : tax.toStringAsFixed(2);
+            return AlertDialog(
+              title: Text(_localized(context, zh: '打赏', en: 'Tip')),
+              content: SingleChildScrollView(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      _localized(
+                        context,
+                        zh: '本金 ≤ 100G 时税 1G；大于 100G 时税为 1G + 本金的 1%。',
+                        en:
+                            'Tax is 1G for up to 100G, then 1G plus 1% of the principal.',
+                      ),
+                    ),
+                    if (taxText.isNotEmpty) ...[
+                      const SizedBox(height: 8),
+                      Text(
+                        _localized(
+                          context,
+                          zh: '预计税金：$taxText G',
+                          en: 'Estimated tax: $taxText G',
+                        ),
+                      ),
+                    ],
+                    const SizedBox(height: 12),
+                    TextField(
+                      controller: controller,
+                      autofocus: true,
+                      keyboardType: TextInputType.number,
+                      inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                      maxLength: 10,
+                      onChanged: (_) => setDialogState(() {
+                        error = '';
+                      }),
+                      decoration: InputDecoration(
+                        labelText: _localized(
+                          context,
+                          zh: '金额',
+                          en: 'Amount',
+                        ),
+                        errorText: error.isEmpty ? null : error,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.of(dialogContext).pop(),
+                  child: Text(_localized(context, zh: '取消', en: 'Cancel')),
+                ),
+                FilledButton(
+                  onPressed: () {
+                    final raw = controller.text.trim();
+                    final value = int.tryParse(raw);
+                    if (value == null || value <= 0) {
+                      setDialogState(() => error = _localized(
+                            context,
+                            zh: '请输入正整数金额',
+                            en: 'Enter a positive integer.',
+                          ));
+                      return;
+                    }
+                    Navigator.of(dialogContext).pop(value);
+                  },
+                  child: Text(_localized(context, zh: '确定', en: 'Confirm')),
+                ),
+              ],
+            );
+          },
+        );
+      },
+    );
+    controller.dispose();
+    return result;
+  }
+
+  String _tabTitle(_UserCenterTab tab) {
+    return switch (tab) {
+      _UserCenterTab.badges =>
+        _localized(context, zh: '徽章', en: 'Badges'),
+      _UserCenterTab.posts => _localized(context, zh: '帖子', en: 'Posts'),
+      _UserCenterTab.follows =>
+        _localized(context, zh: '关注', en: 'Following'),
+      _UserCenterTab.fans => _localized(context, zh: '粉丝', en: 'Fans'),
+      _UserCenterTab.books => _localized(context, zh: '资历', en: 'Books'),
+    };
+  }
+
+  Color? _badgeColor(String value) {
+    final hex = value.trim().replaceFirst('#', '');
+    if (hex.length != 6 && hex.length != 8) {
+      return null;
+    }
+    final parsed = int.tryParse(hex, radix: 16);
+    if (parsed == null) {
+      return null;
+    }
+    if (hex.length == 6) {
+      return Color.fromARGB(
+        255,
+        (parsed >> 16) & 0xff,
+        (parsed >> 8) & 0xff,
+        parsed & 0xff,
+      );
+    }
+    return Color.fromARGB(
+      (parsed >> 24) & 0xff,
+      (parsed >> 16) & 0xff,
+      (parsed >> 8) & 0xff,
+      parsed & 0xff,
+    );
+  }
+
+  Widget _buildBadgesTab() {
+    final profile = _profile;
+    if (profile == null) {
+      return const SizedBox.shrink();
+    }
+    if (_badgesLoading && _badgeDefinitions.isEmpty) {
+      return const Center(child: CircularProgressIndicator());
+    }
+    if (_badgesError != null && _badgeDefinitions.isEmpty) {
+      return _buildError(_badgesError!, _loadBadges);
+    }
+    final badges = profile.badges.where((badge) => !badge.hidden).toList();
+    if (badges.isEmpty) {
+      return _buildEmpty(_localized(context, zh: '无', en: 'No badges'));
+    }
+    final scheme = Theme.of(context).colorScheme;
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
+      children: [
+        Wrap(
+          spacing: 18,
+          runSpacing: 18,
+          children: [
+            for (final badge in badges)
+              SizedBox(
+                width: 96,
+                child: Column(
+                  children: [
+                    Builder(
+                      builder: (context) {
+                        final definition = _badgeDefinitions[badge.id];
+                        final texture = definition?.texture ?? '';
+                        return Container(
+                          width: 80,
+                          height: 80,
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            color: _badgeColor(definition?.baseColor ?? '') ??
+                                scheme.primaryContainer,
+                            border: Border.all(
+                              color: scheme.outlineVariant,
+                              width: 2,
+                            ),
+                          ),
+                          clipBehavior: Clip.antiAlias,
+                          child: texture.isNotEmpty
+                              ? Padding(
+                                  padding: const EdgeInsets.all(4),
+                                  child: CachedImage(
+                                    width: 72,
+                                    height: 72,
+                                    url:
+                                        'https://masiro.me/masiroImg/badge/$texture.webp',
+                                    fit: BoxFit.contain,
+                                  ),
+                                )
+                              : Icon(
+                                  Icons.military_tech_outlined,
+                                  size: 38,
+                                  color: scheme.onPrimaryContainer,
+                                ),
+                        );
+                      },
+                    ),
+                    const SizedBox(height: 6),
+                    Text(
+                      _badgeDefinitions[badge.id]?.name ?? '${badge.id}',
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      textAlign: TextAlign.center,
+                      style: Theme.of(context).textTheme.labelSmall,
+                    ),
+                  ],
+                ),
+              ),
+          ],
+        ),
+      ],
+    );
   }
 
   Future<void> _openSettings() async {
@@ -560,6 +926,38 @@ class _UserCenterScreenState extends State<UserCenterScreen>
                   ),
                 ],
               ),
+              if (!profile.isSelf) ...[
+                const SizedBox(height: 16),
+                Wrap(
+                  spacing: 12,
+                  runSpacing: 8,
+                  alignment: WrapAlignment.center,
+                  children: [
+                    OutlinedButton.icon(
+                      onPressed: () => _tipUser(profile),
+                      icon: const Icon(Icons.paid_outlined),
+                      label: Text(
+                        _localized(context, zh: '打钱', en: 'Tip'),
+                      ),
+                    ),
+                    OutlinedButton.icon(
+                      onPressed: _followBusy
+                          ? null
+                          : () => _toggleFollow(profile),
+                      icon: Icon(
+                        profile.isFollowing
+                            ? Icons.person_remove_alt_1_outlined
+                            : Icons.person_add_alt_1_outlined,
+                      ),
+                      label: Text(
+                        profile.isFollowing
+                            ? _localized(context, zh: '取消关注', en: 'Unfollow')
+                            : _localized(context, zh: '+关注', en: 'Follow'),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
             ],
           ),
         ),
@@ -885,14 +1283,19 @@ class _UserCenterScreenState extends State<UserCenterScreen>
       error: _fansError,
       onRetry: () => _loadUsers(fans: true),
     );
+    final children = <Widget>[
+      for (final tab in _tabs)
+        switch (tab) {
+          _UserCenterTab.badges => _buildBadgesTab(),
+          _UserCenterTab.posts => _buildPostsTab(),
+          _UserCenterTab.follows => follows,
+          _UserCenterTab.fans => fans,
+          _UserCenterTab.books => _buildBooksTab(),
+        },
+    ];
     return TabBarView(
       controller: _tabController,
-      children: [
-        _buildPostsTab(),
-        follows,
-        fans,
-        _buildBooksTab(),
-      ],
+      children: children,
     );
   }
 
@@ -950,35 +1353,13 @@ class _UserCenterScreenState extends State<UserCenterScreen>
                             color: scheme.surface,
                             child: TabBar(
                               controller: _tabController,
+                              isScrollable: _tabs.length > 4,
+                              tabAlignment: _tabs.length > 4
+                                  ? TabAlignment.start
+                                  : TabAlignment.fill,
                               tabs: [
-                                Tab(
-                                  text: _localized(
-                                    context,
-                                    zh: '帖子',
-                                    en: 'Posts',
-                                  ),
-                                ),
-                                Tab(
-                                  text: _localized(
-                                    context,
-                                    zh: '关注',
-                                    en: 'Following',
-                                  ),
-                                ),
-                                Tab(
-                                  text: _localized(
-                                    context,
-                                    zh: '粉丝',
-                                    en: 'Fans',
-                                  ),
-                                ),
-                                Tab(
-                                  text: _localized(
-                                    context,
-                                    zh: '资历',
-                                    en: 'Books',
-                                  ),
-                                ),
+                                for (final tab in _tabs)
+                                  Tab(text: _tabTitle(tab)),
                               ],
                             ),
                           ),
