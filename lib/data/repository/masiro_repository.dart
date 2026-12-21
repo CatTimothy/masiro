@@ -777,43 +777,13 @@ class MasiroRepository {
     } catch (_) {
       // 接口失败时使用页面兜底
     }
-    var items = parseNovelUpdateList(json);
+    final items = parseNovelUpdateList(json);
+    getIt<Logger>().i(
+      'novelUpdateList items=${items.length} '
+      'updates=${json['novelUpdateList'] is List ? (json['novelUpdateList'] as List).length : '-'} '
+      'collections=${json['collections'] is List ? (json['collections'] as List).length : '-'}',
+    );
     if (items.isNotEmpty) {
-      final missingIds = items
-          .where((item) => item.novelId > 0 && item.novelTitle.isEmpty)
-          .map((item) => item.novelId)
-          .toSet();
-      if (missingIds.isNotEmpty) {
-        final titles = await _loadNovelTitlesFromCollections(missingIds);
-        if (titles.isNotEmpty) {
-          items = [
-            for (final item in items)
-              if (item.novelId > 0 && item.novelTitle.isEmpty)
-                item.copyWith(
-                  novelTitle: titles[item.novelId] ?? item.novelTitle,
-                  content: titles[item.novelId] == null
-                      ? item.content
-                      : item.content.replaceFirst(
-                          '《小说 ${item.novelId}》',
-                          '《${titles[item.novelId]}》',
-                        ),
-                )
-              else
-                item,
-          ];
-        }
-        final unresolved = items
-            .where((item) => item.novelId > 0 && item.novelTitle.isEmpty)
-            .map((item) => item.novelId)
-            .toList();
-        if (unresolved.isNotEmpty) {
-          getIt<Logger>().i(
-            'notice novel titles unresolved=$unresolved '
-            'keys=${json.keys.toList()} '
-            'collectionsType=${json['collections']?.runtimeType}',
-          );
-        }
-      }
       return items;
     }
     final html = await MasiroApi.fetchNoticeCenterHtml(isSys: 2);
@@ -821,34 +791,6 @@ class MasiroRepository {
       throw StateError('无法读取消息中心，可能登录已失效');
     }
     return parseNoticePageNovelUpdates(html);
-  }
-
-  Future<Map<int, String>> _loadNovelTitlesFromCollections(
-    Set<int> missingIds,
-  ) async {
-    final result = <int, String>{};
-    try {
-      var page = 1;
-      var pages = 1;
-      while (page <= pages &&
-          result.length < missingIds.length &&
-          page <= 10) {
-        final response = await MasiroApi.getPagedNovelCollection(
-          page: page,
-          collection: 1,
-        );
-        for (final novel in response.novels) {
-          if (missingIds.contains(novel.id)) {
-            result[novel.id] = novel.title;
-          }
-        }
-        pages = response.pages;
-        page++;
-      }
-    } catch (_) {
-      // 没拿到收藏列表时保留页面兜底标题。
-    }
-    return result;
   }
 
   Future<NoticePage> loadSystemNotices({
@@ -933,6 +875,12 @@ class MasiroRepository {
     getIt<Logger>().i(
       'noticeMiddlePage source notice=$noticeId source=$source',
     );
+    if (source.isEmpty) {
+      getIt<Logger>().i(
+        'noticeMiddlePage no-source len=${html.length} '
+        '${parseNoticeMiddleDebug(html)}',
+      );
+    }
     return source.isEmpty ? null : source;
   }
 

@@ -30,6 +30,20 @@ void main() {
     expect(item.targetUrl, '/admin/novelReading?cid=100235');
   });
 
+  test('novel updates not in collections are filtered out', () {
+    final items = parseNovelUpdateList({
+      'collections': [
+        {'id': 1304, 'title': '香格里拉'},
+      ],
+      'novelUpdateList': [
+        [100235, 1304, '标题', '', '2026-12-21 20:00:00'],
+        [100236, 9999, '别的小说', '', '2026-12-21 20:00:00'],
+      ],
+    });
+    expect(items, hasLength(1));
+    expect(items.single.novelId, 1304);
+  });
+
   test('novel title map also accepts numeric-key maps', () {
     final items = parseNovelUpdateList({
       'collections': {'1304': '香格里拉'},
@@ -90,6 +104,21 @@ void main() {
     expect(item.content, '回复内容 +');
     expect(item.contextText, contains('原评论'));
     expect(item.targetUrl, '/admin/novelReading?cid=100235');
+  });
+
+  test('middle source handles reordered query and script URLs', () {
+    expect(
+      parseNoticeMiddleSourceUrl(
+        '<a href="/admin/novelReading?page=2&cid=100235">来自</a>',
+      ),
+      '/admin/novelReading?page=2&cid=100235',
+    );
+    expect(
+      parseNoticeMiddleSourceUrl(
+        "<div onclick=\"location.href='/admin/novelReading?cid=100235'\">来自</div>",
+      ),
+      '/admin/novelReading?cid=100235',
+    );
   });
 
   test('middle page source link is extracted for native comments', () {
