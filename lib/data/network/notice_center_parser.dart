@@ -227,6 +227,24 @@ String parseNoticeMiddleSourceUrl(String html) {
     return '';
   }
   final document = html_parser.parse(html);
+  // 中间页顶部的来源条不是 <a>，而是带 data-nid/data-cid/data-pid/
+  // data-type 的 span；type 1=小说、2=章节、3=帖子（见 notice-middle-page.js）。
+  final fromArea = document.querySelector('.from_area');
+  if (fromArea != null) {
+    final type = _asInt(fromArea.attributes['data-type']);
+    final novelId = _asInt(fromArea.attributes['data-nid']);
+    final chapterId = _asInt(fromArea.attributes['data-cid']);
+    final postId = _asInt(fromArea.attributes['data-pid']);
+    if (type == 1 && novelId != null && novelId > 0) {
+      return '/admin/novelView?novel_id=$novelId';
+    }
+    if (type == 2 && chapterId != null && chapterId > 0) {
+      return '/admin/novelReading?cid=$chapterId';
+    }
+    if (type == 3 && postId != null && postId > 0) {
+      return '/admin/post?post_id=$postId';
+    }
+  }
   for (final anchor in document.querySelectorAll('a[href]')) {
     final href = anchor.attributes['href']?.trim() ?? '';
     if (href.isEmpty || href.startsWith('javascript:')) {
