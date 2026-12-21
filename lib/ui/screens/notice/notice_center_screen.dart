@@ -481,8 +481,8 @@ class _NoticeCenterScreenState extends State<NoticeCenterScreen>
         onRefresh: () => _refreshTab(tab),
         child: ListView(
           physics: const AlwaysScrollableScrollPhysics(),
-          children: [
-            const SizedBox(
+          children: const [
+            SizedBox(
               height: 280,
               child: Center(child: CircularProgressIndicator()),
             ),
