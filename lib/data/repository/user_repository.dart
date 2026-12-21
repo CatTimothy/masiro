@@ -3,7 +3,6 @@ import 'package:dio/dio.dart';
 import 'package:injectable/injectable.dart';
 import 'package:logger/logger.dart';
 import 'package:masiro/data/database/dao/user_dao.dart';
-import 'package:masiro/data/database/entity/current_cookie_entity.dart';
 import 'package:masiro/data/database/entity/user_entity.dart';
 import 'package:masiro/data/repository/adapter/user_entity_adapter.dart';
 import 'package:masiro/data/repository/model/user.dart';
@@ -113,19 +112,12 @@ class UserRepository {
   }
 
   Future<void> switchCurrentUser(int userId) async {
-    final targetUser = await _userDao.getUser(userId);
-    if (targetUser == null) {
-      _logger.w('''The target user $userId doesn't exist.''');
+    _logger.i('switchCurrentUser user=$userId');
+    final switched = await _userDao.switchCurrentCookie(userId);
+    if (!switched) {
+      _logger.w('The target user $userId does not exist.');
       return;
     }
-
-    await _userDao.clearCurrentCookie();
-    await _userDao.putCurrentCookie(
-      CurrentCookieEntity(
-        userId: userId,
-        cookieList: targetUser.cookieList,
-      ),
-    );
     await resetCookieManager();
     // 资料缓存跟着账号变，否则更多页仍显示上一个账号。
     getIt<ProfileRepository>().clearCache();
@@ -246,5 +238,8 @@ class UserRepository {
       ),
     );
     await _userDao.putCurrentCookie(currentCookie.copyWith(userId: userId));
+    // 登录完成时 userId 才确定；重新绑定 jar，避免旧匿名 jar 的延迟响应
+    // 在切换账号时写错账号。
+    await resetCookieManager();
   }
 }
