@@ -26,7 +26,7 @@ String _localized(
 }) =>
     _isChinese(context) ? zh : en;
 
-/// 原生头像裁剪：支持拖动/缩放和按站点相同的角度旋转，确认后输出 WebP。
+/// 原生头像裁剪：支持拖动/缩放和按站点相同的角度旋转。
 class AvatarCropScreen extends StatefulWidget {
   const AvatarCropScreen({super.key, required this.imageBytes});
 
@@ -110,55 +110,35 @@ class _AvatarCropScreenState extends State<AvatarCropScreen> {
     _cropController.crop();
   }
 
-  void _onCropped(CropResult result) {
-    switch (result) {
-      case CropSuccess(:final croppedImage):
-        try {
-          final decoded = img.decodeImage(croppedImage);
-          if (decoded == null) {
-            throw StateError('crop result is not an image');
-          }
-          final webp = img.encodeWebP(
-            decoded,
-            lossless: false,
-            quality: 92,
-            method: 4,
-          );
-          if (!mounted) {
-            return;
-          }
-          Navigator.of(context).pop(
-            CroppedAvatarImage(
-              bytes: webp,
-              width: decoded.width,
-              height: decoded.height,
-            ),
-          );
-        } catch (_) {
-          if (!mounted) {
-            return;
-          }
-          setState(() {
-            _cropping = false;
-            _error = _localized(
-              context,
-              zh: '裁剪失败，请重试',
-              en: 'Cropping failed. Please try again.',
-            );
-          });
-        }
-      case CropFailure():
-        if (!mounted) {
-          return;
-        }
-        setState(() {
-          _cropping = false;
-          _error = _localized(
-            context,
-            zh: '裁剪失败，请重试',
-            en: 'Cropping failed. Please try again.',
-          );
-        });
+  void _onCropped(Uint8List croppedImage) {
+    try {
+      final decoded = img.decodeImage(croppedImage);
+      if (decoded == null) {
+        throw StateError('crop result is not an image');
+      }
+      final png = img.encodePng(decoded);
+      if (!mounted) {
+        return;
+      }
+      Navigator.of(context).pop(
+        CroppedAvatarImage(
+          bytes: png,
+          width: decoded.width,
+          height: decoded.height,
+        ),
+      );
+    } catch (_) {
+      if (!mounted) {
+        return;
+      }
+      setState(() {
+        _cropping = false;
+        _error = _localized(
+          context,
+          zh: '裁剪失败，请重试',
+          en: 'Cropping failed. Please try again.',
+        );
+      });
     }
   }
 
