@@ -8,8 +8,9 @@ const _placeholder = '-';
 
 class ProfileCard extends StatelessWidget {
   final Profile? profile;
+  final VoidCallback? onAvatarTap;
 
-  const ProfileCard({super.key, this.profile});
+  const ProfileCard({super.key, this.profile, this.onAvatarTap});
 
   @override
   Widget build(BuildContext context) {
@@ -31,12 +32,23 @@ class ProfileCard extends StatelessWidget {
         padding: const EdgeInsets.symmetric(vertical: 20),
         child: Column(
           children: [
-            ClipOval(
-              child: CachedImage(
-                width: avatarSize,
-                height: avatarSize,
-                url: avatar.toUrl(),
-                fit: BoxFit.cover,
+            Tooltip(
+              message: Localizations.localeOf(context)
+                      .languageCode
+                      .startsWith('zh')
+                  ? '个人主页'
+                  : 'Profile',
+              child: InkWell(
+                customBorder: const CircleBorder(),
+                onTap: onAvatarTap,
+                child: ClipOval(
+                  child: CachedImage(
+                    width: avatarSize,
+                    height: avatarSize,
+                    url: avatar.toUrl(),
+                    fit: BoxFit.cover,
+                  ),
+                ),
               ),
             ),
             const SizedBox(height: 10),

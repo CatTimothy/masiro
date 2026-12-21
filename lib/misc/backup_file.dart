@@ -252,8 +252,7 @@ class BackupFile {
         }
       }
     }
-    final zipped = ZipEncoder().encode(archive);
-    return Uint8List.fromList(zipped ?? const <int>[]);
+    return ZipEncoder().encodeBytes(archive);
   }
 
   static String _stamp() {

@@ -9,6 +9,7 @@ import 'package:masiro/data/network/response/novel_detail_response.dart';
 import 'package:masiro/data/network/response/paged_comment_response.dart';
 import 'package:masiro/data/network/response/paged_novel_response.dart';
 import 'package:masiro/data/network/response/profile_response.dart';
+import 'package:masiro/data/network/response/user_center_response.dart';
 import 'package:masiro/data/network/response/recent_updates_response.dart';
 import 'package:masiro/di/get_it.dart';
 import 'package:masiro/misc/url.dart';
@@ -771,6 +772,277 @@ class MasiroApi {
       return (ok: status >= 200 && status < 300, msg: null);
     } catch (error) {
       getIt<Logger>().i('comment-delete failed: $error');
+      return (ok: false, msg: null);
+    }
+  }
+
+  /// 个人主页资料头（当前账号或指定 user_id）。
+  static Future<UserCenterResponse> getUserCenter({int? userId}) async {
+    final response = await _dio.get<dynamic>(
+      'admin/userCenterShow',
+      queryParameters: userId == null ? null : {'user_id': '$userId'},
+      options: Options(
+        headers: {
+          'Referer': MasiroUrl.adminUrl,
+          'Cache-Control': 'no-cache',
+          'Pragma': 'no-cache',
+        },
+        responseType: ResponseType.plain,
+        validateStatus: (status) => status != null,
+      ),
+    );
+    final html = response.data?.toString() ?? '';
+    final parsed = UserCenterResponse.fromHtml(html);
+    if (parsed.id <= 0) {
+      throw StateError('无法读取个人主页，可能登录已失效');
+    }
+    return parsed;
+  }
+
+  /// 个人主页「帖子」分页，站点用 JSON 请求。
+  static Future<UserPostPageResponse> loadMoreUserPosts({
+    required int userId,
+    required int page,
+    required String csrfToken,
+  }) async {
+    final response = await _dio
+        .post<dynamic>(
+          'admin/loadMoreUserPost',
+          data: {
+            'page': page,
+            'type': 1,
+            'user_id': userId,
+            '_token': csrfToken,
+          },
+          options: Options(
+            headers: {
+              'Referer':
+                  'https://masiro.me/admin/userCenterShow?user_id=$userId',
+              'X-CSRF-TOKEN': csrfToken,
+              'X-Requested-With': 'XMLHttpRequest',
+              'Accept': 'application/json, text/javascript, */*; q=0.01',
+            },
+            responseType: ResponseType.plain,
+            validateStatus: (status) => status != null,
+          ),
+        )
+        .timeout(const Duration(seconds: 20));
+    final raw = response.data?.toString() ?? '';
+    final decoded = _tryDecodeJson(raw) ?? <String, dynamic>{};
+    return UserPostPageResponse.fromJson(decoded);
+  }
+
+  static Future<List<UserCenterUserResponse>> getUserCenterFollows(
+    int userId,
+  ) {
+    return _getUserCenterUsers('admin/userCenterFollows', userId);
+  }
+
+  static Future<List<UserCenterUserResponse>> getUserCenterFans(int userId) {
+    return _getUserCenterUsers('admin/userCenterFans', userId);
+  }
+
+  static Future<List<UserCenterUserResponse>> _getUserCenterUsers(
+    String path,
+    int userId,
+  ) async {
+    final response = await _dio
+        .get<dynamic>(
+          path,
+          queryParameters: {'user_id': '$userId'},
+          options: Options(
+            headers: {
+              'Referer': 'https://masiro.me/admin/userCenterShow?user_id=$userId',
+              'X-Requested-With': 'XMLHttpRequest',
+              'Accept': 'application/json, text/javascript, */*; q=0.01',
+            },
+            responseType: ResponseType.plain,
+            validateStatus: (status) => status != null,
+          ),
+        )
+        .timeout(const Duration(seconds: 20));
+    final decoded = _tryDecodeJson(response.data?.toString() ?? '');
+    if (decoded == null || decoded['code']?.toString() != '1') {
+      throw StateError(decoded?['msg']?.toString() ?? '加载用户列表失败');
+    }
+    final res = decoded['res'];
+    final items = res is List
+        ? res
+        : res is Map
+            ? res.values.toList()
+            : const <dynamic>[];
+    return items
+        .whereType<Map>()
+        .map(
+          (item) => UserCenterUserResponse.fromJson(
+            Map<String, dynamic>.from(item),
+          ),
+        )
+        .where((user) => user.id > 0)
+        .toList();
+  }
+
+  static Future<UserCenterBooksResponse> getUserCenterBooks(int userId) async {
+    final response = await _dio
+        .get<dynamic>(
+          'admin/userCenterBooks',
+          queryParameters: {'user_id': '$userId'},
+          options: Options(
+            headers: {
+              'Referer': 'https://masiro.me/admin/userCenterShow?user_id=$userId',
+              'X-Requested-With': 'XMLHttpRequest',
+              'Accept': 'application/json, text/javascript, */*; q=0.01',
+            },
+            responseType: ResponseType.plain,
+            validateStatus: (status) => status != null,
+          ),
+        )
+        .timeout(const Duration(seconds: 20));
+    final decoded = _tryDecodeJson(response.data?.toString() ?? '');
+    if (decoded == null || decoded['code']?.toString() != '1') {
+      throw StateError(decoded?['msg']?.toString() ?? '加载资历失败');
+    }
+    return UserCenterBooksResponse.fromJson(decoded);
+  }
+
+  /// 用户设置页（用户名/名称只读，头像可改）。
+  static Future<UserSettingsResponse> getUserSettings() async {
+    final response = await _dio.get<dynamic>(
+      'admin/auth/setting',
+      options: Options(
+        headers: {
+          'Referer': MasiroUrl.adminUrl,
+          'Cache-Control': 'no-cache',
+          'Pragma': 'no-cache',
+        },
+        responseType: ResponseType.plain,
+        validateStatus: (status) => status != null,
+      ),
+    );
+    return UserSettingsResponse.fromHtml(response.data?.toString() ?? '');
+  }
+
+  /// 上传已裁剪的头像（站点接口 /img/croper）。
+  ///
+  /// 站点原生流程是用 Cropper.js 得到 cropper_data，再把压缩后的图片发给
+  /// 服务端裁剪。这里已经在本地完成旋转/裁剪，所以发送裁剪后的图片，并把
+  /// cropper_data 设为整张图（x=0,y=0,rotate=0），服务端处理结果等同于原流程。
+  static Future<({bool ok, String? url, String? msg})> uploadUserAvatar({
+    required List<int> bytes,
+    required int width,
+    required int height,
+    required String csrfToken,
+    String sourceUrl = '',
+    String previousUrl = '',
+  }) async {
+    try {
+      final form = FormData()
+        ..fields.add(MapEntry('_token', csrfToken))
+        ..fields.add(MapEntry('type', 'headpic'))
+        ..fields.add(MapEntry('cropper_src', sourceUrl))
+        ..fields.add(
+          MapEntry(
+            'cropper_data',
+            jsonEncode({
+              'x': 0,
+              'y': 0,
+              'width': width,
+              'height': height,
+              'rotate': 0,
+            }),
+          ),
+        )
+        ..files.add(
+          MapEntry(
+            'cropper_file',
+            MultipartFile.fromBytes(bytes, filename: 'up.webp'),
+          ),
+        );
+      final response = await _dio
+          .post<dynamic>(
+            'img/croper',
+            data: form,
+            options: Options(
+              headers: {
+                'Referer': 'https://masiro.me/admin/auth/setting',
+                'X-CSRF-TOKEN': csrfToken,
+                'X-Requested-With': 'XMLHttpRequest',
+                'Accept': 'application/json, text/javascript, */*; q=0.01',
+              },
+              validateStatus: (status) => status != null,
+              responseType: ResponseType.plain,
+            ),
+          )
+          .timeout(const Duration(seconds: 60));
+      final raw = response.data?.toString() ?? '';
+      getIt<Logger>().i(
+        'user-avatar-upload status=${response.statusCode} body=${raw.length > 400 ? raw.substring(0, 400) : raw}',
+      );
+      final decoded = _tryDecodeJson(raw);
+      final state = decoded?['state'];
+      final result = decoded?['result']?.toString();
+      if (state?.toString() == '200' && result != null && result.isNotEmpty) {
+        return (ok: true, url: result, msg: null);
+      }
+      return (
+        ok: false,
+        url: null,
+        msg: decoded?['message']?.toString() ?? decoded?['msg']?.toString(),
+      );
+    } catch (error) {
+      getIt<Logger>().i('user-avatar-upload failed: $error');
+      return (ok: false, url: null, msg: null);
+    }
+  }
+
+  /// 提交头像修改。站点 form 用 POST + `_method=PUT` 提交到 /admin/auth/setting。
+  static Future<({bool ok, String? msg})> updateUserAvatar({
+    required String avatar,
+    required String csrfToken,
+    required String previousUrl,
+  }) async {
+    try {
+      final form = FormData()
+        ..fields.add(MapEntry('_method', 'PUT'))
+        ..fields.add(MapEntry('_token', csrfToken))
+        ..fields.add(MapEntry('avatar', avatar));
+      if (previousUrl.isNotEmpty) {
+        form.fields.add(MapEntry('_previous_', previousUrl));
+      }
+      final response = await _dio
+          .post<dynamic>(
+            'admin/auth/setting',
+            data: form,
+            options: Options(
+              headers: {
+                'Referer': 'https://masiro.me/admin/auth/setting',
+                'X-CSRF-TOKEN': csrfToken,
+                'X-Requested-With': 'XMLHttpRequest',
+              },
+              validateStatus: (status) => status != null,
+              responseType: ResponseType.plain,
+            ),
+          )
+          .timeout(const Duration(seconds: 30));
+      final status = response.statusCode ?? 0;
+      final raw = response.data?.toString() ?? '';
+      getIt<Logger>().i(
+        'user-avatar-update status=$status body=${raw.length > 300 ? raw.substring(0, 300) : raw}',
+      );
+      final decoded = _tryDecodeJson(raw);
+      final code = decoded?['code'];
+      if (status >= 200 && status < 400) {
+        return (ok: true, msg: decoded?['msg']?.toString());
+      }
+      if (code == 1 || code == '1') {
+        return (ok: true, msg: decoded?['msg']?.toString());
+      }
+      return (
+        ok: false,
+        msg: decoded?['msg']?.toString() ?? decoded?['message']?.toString(),
+      );
+    } catch (error) {
+      getIt<Logger>().i('user-avatar-update failed: $error');
       return (ok: false, msg: null);
     }
   }

@@ -11,6 +11,7 @@ import 'package:masiro/data/repository/adapter/comment_response_adapter.dart';
 import 'package:masiro/data/repository/adapter/novel_detail_response_adapter.dart';
 import 'package:masiro/data/repository/adapter/novel_response_adapter.dart';
 import 'package:masiro/data/repository/adapter/profile_response_adapter.dart';
+import 'package:masiro/data/repository/adapter/user_center_adapter.dart';
 import 'package:masiro/data/repository/model/chapter_detail.dart';
 import 'package:masiro/data/repository/model/comment.dart';
 import 'package:masiro/data/repository/model/novel.dart';
@@ -18,6 +19,7 @@ import 'package:masiro/data/repository/model/novel_detail.dart';
 import 'package:masiro/data/repository/model/novel_filter.dart';
 import 'package:masiro/data/repository/model/paged_data.dart';
 import 'package:masiro/data/repository/model/profile.dart';
+import 'package:masiro/data/repository/model/user_center.dart';
 import 'package:masiro/data/repository/preferences_repository.dart';
 import 'package:masiro/di/get_it.dart';
 import 'package:masiro/misc/filter_form_dump.dart';
@@ -659,6 +661,98 @@ class MasiroRepository {
           atUserIds: atUserIds,
         );
       }
+    }
+    return result;
+  }
+
+  /// 从章节页面里的目录 JSON 反查章节所属小说，供站内章节链接打开原生阅读页。
+  Future<int?> resolveNovelIdForChapter(int chapterId) async {
+    final response = await MasiroApi.getChapterDetail(0, chapterId);
+    for (final chapter in response.chapters) {
+      if (chapter.id == chapterId) {
+        return chapter.novelId;
+      }
+    }
+    return null;
+  }
+
+  Future<UserCenterProfile> getUserCenter({int? userId}) async {
+    final response = await MasiroApi.getUserCenter(userId: userId);
+    return userCenterResponseToProfile(response);
+  }
+
+  Future<UserCenterPostsPage> loadUserPosts({
+    required int userId,
+    required int page,
+    required String csrfToken,
+  }) async {
+    final response = await MasiroApi.loadMoreUserPosts(
+      userId: userId,
+      page: page,
+      csrfToken: csrfToken,
+    );
+    return userPostPageResponseToModel(response);
+  }
+
+  Future<List<UserCenterUser>> getUserCenterFollows(int userId) async {
+    final response = await MasiroApi.getUserCenterFollows(userId);
+    return userCenterUsersResponseToList(response);
+  }
+
+  Future<List<UserCenterUser>> getUserCenterFans(int userId) async {
+    final response = await MasiroApi.getUserCenterFans(userId);
+    return userCenterUsersResponseToList(response);
+  }
+
+  Future<UserCenterBooks> getUserCenterBooks(int userId) async {
+    final response = await MasiroApi.getUserCenterBooks(userId);
+    return userCenterBooksResponseToModel(response);
+  }
+
+  Future<UserSettings> getUserSettings() async {
+    final response = await MasiroApi.getUserSettings();
+    return userSettingsResponseToSettings(response);
+  }
+
+  Future<({bool ok, String? url, String? msg})> uploadUserAvatar({
+    required List<int> bytes,
+    required int width,
+    required int height,
+    required String csrfToken,
+    String sourceUrl = '',
+    String previousUrl = '',
+  }) {
+    return MasiroApi.uploadUserAvatar(
+      bytes: bytes,
+      width: width,
+      height: height,
+      csrfToken: csrfToken,
+      sourceUrl: sourceUrl,
+      previousUrl: previousUrl,
+    );
+  }
+
+  /// 提交头像，并在成功后重新读一次设置页确认服务端确实保存了。
+  Future<({bool ok, String? msg})> updateUserAvatar({
+    required String avatar,
+    required String csrfToken,
+    required String previousUrl,
+  }) async {
+    final result = await MasiroApi.updateUserAvatar(
+      avatar: avatar,
+      csrfToken: csrfToken,
+      previousUrl: previousUrl,
+    );
+    if (!result.ok) {
+      return result;
+    }
+    try {
+      final settings = await MasiroApi.getUserSettings();
+      if (settings.avatar != avatar) {
+        return (ok: false, msg: '头像未保存，请重试');
+      }
+    } catch (_) {
+      return (ok: false, msg: '头像保存结果确认失败，请重试');
     }
     return result;
   }
