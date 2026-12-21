@@ -69,7 +69,6 @@ void main() {
       'pages': '1',
       'total': '1',
       'html': '''
-<a href="/admin/noticeMiddlePage?notice_id=88">
   <div class="notice" data-id="88">
     <div class="imgdiv avatar-box" data-uid="52331">
       <img class="avatar" src="/images/avatar.webp?quality=10" />
@@ -81,7 +80,6 @@ void main() {
       <div class="from-area"><a href="/admin/novelReading?cid=100235">来自小说</a></div>
     </div>
   </div>
-</a>
 ''',
     });
 
