@@ -250,10 +250,12 @@ class UserCenterBooksResponse {
     }
     return value
         .whereType<Map>()
-        .map((item) => UserCenterBookResponse.fromJson(
-              Map<String, dynamic>.from(item),
-              original: original,
-            ))
+        .map(
+          (item) => UserCenterBookResponse.fromJson(
+            Map<String, dynamic>.from(item),
+            original: original,
+          ),
+        )
         .where((book) => book.id > 0)
         .toList();
   }

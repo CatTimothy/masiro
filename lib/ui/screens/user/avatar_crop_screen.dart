@@ -3,7 +3,6 @@ import 'dart:typed_data';
 import 'package:crop_your_image/crop_your_image.dart';
 import 'package:flutter/material.dart';
 import 'package:image/image.dart' as img;
-import 'package:masiro/misc/context.dart';
 
 class CroppedAvatarImage {
   final Uint8List bytes;
@@ -17,7 +16,7 @@ class CroppedAvatarImage {
   });
 }
 
-String _isChinese(BuildContext context) =>
+bool _isChinese(BuildContext context) =>
     Localizations.localeOf(context).languageCode.startsWith('zh');
 
 String _localized(

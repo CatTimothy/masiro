@@ -9,8 +9,8 @@ import 'package:masiro/data/network/response/novel_detail_response.dart';
 import 'package:masiro/data/network/response/paged_comment_response.dart';
 import 'package:masiro/data/network/response/paged_novel_response.dart';
 import 'package:masiro/data/network/response/profile_response.dart';
-import 'package:masiro/data/network/response/user_center_response.dart';
 import 'package:masiro/data/network/response/recent_updates_response.dart';
+import 'package:masiro/data/network/response/user_center_response.dart';
 import 'package:masiro/di/get_it.dart';
 import 'package:masiro/misc/url.dart';
 
@@ -938,7 +938,7 @@ class MasiroApi {
     try {
       final form = FormData()
         ..fields.add(MapEntry('_token', csrfToken))
-        ..fields.add(MapEntry('type', 'headpic'))
+        ..fields.add(const MapEntry('type', 'headpic'))
         ..fields.add(MapEntry('cropper_src', sourceUrl))
         ..fields.add(
           MapEntry(
@@ -1003,7 +1003,7 @@ class MasiroApi {
   }) async {
     try {
       final form = FormData()
-        ..fields.add(MapEntry('_method', 'PUT'))
+        ..fields.add(const MapEntry('_method', 'PUT'))
         ..fields.add(MapEntry('_token', csrfToken))
         ..fields.add(MapEntry('avatar', avatar));
       if (previousUrl.isNotEmpty) {

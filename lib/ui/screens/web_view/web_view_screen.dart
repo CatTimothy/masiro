@@ -92,7 +92,7 @@ class _WebViewScreenState extends State<WebViewScreen> {
       ..setNavigationDelegate(
         NavigationDelegate(
           onNavigationRequest: (request) {
-            if (widget.interceptNavigation?.call(request.url) == true) {
+            if (widget.interceptNavigation?.call(request.url) ?? false) {
               return NavigationDecision.prevent;
             }
             return NavigationDecision.navigate;
