@@ -50,24 +50,23 @@ PersistCookieJar? _cookieJar;
 /// Returns the default cooke jar.
 /// This function should be called after `get_it` has been initialized.
 Future<PersistCookieJar> getCookieJar({bool forceNewInstance = false}) async {
-  if (forceNewInstance) {
-    _cookieJar = PersistCookieJar(
-      storage: CookieStorage(
-        cookieWriter: getIt<UserDao>().putCurrentUserCookie,
-        cookieReader: getIt<UserDao>().getCurrentUserCookie,
-      ),
-    );
+  if (_cookieJar != null && !forceNewInstance) {
     return _cookieJar!;
   }
-
-  if (_cookieJar != null) {
-    return _cookieJar!;
-  }
-
+  // 创建时就固定这个 jar 的归属账号。切账号后再到达的旧请求响应，
+  // 仍然写回旧账号，不能污染当前账号。
+  final ownerUserId = (await getIt<UserDao>().getCurrentCookie())?.userId;
   _cookieJar = PersistCookieJar(
     storage: CookieStorage(
-      cookieWriter: getIt<UserDao>().putCurrentUserCookie,
-      cookieReader: getIt<UserDao>().getCurrentUserCookie,
+      cookieWriter: (key, value) => getIt<UserDao>().putAccountCookie(
+        ownerUserId,
+        key,
+        value,
+      ),
+      cookieReader: (key) => getIt<UserDao>().getAccountCookie(
+        ownerUserId,
+        key,
+      ),
     ),
   );
   return _cookieJar!;
