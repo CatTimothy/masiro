@@ -336,7 +336,7 @@ class _UserCenterScreenState extends State<UserCenterScreen>
 
   Future<void> _openSettings() async {
     final changed = await context.push<bool>(RoutePath.userSettings);
-    if (changed == true && mounted) {
+    if ((changed ?? false) && mounted) {
       await _refresh();
     }
   }
@@ -920,7 +920,7 @@ class _UserCenterScreenState extends State<UserCenterScreen>
                     )
                   : const Icon(Icons.refresh_rounded),
             ),
-          if (profile?.isSelf == true)
+          if (profile?.isSelf ?? false)
             IconButton(
               tooltip: _localized(context, zh: '个人设置', en: 'Profile settings'),
               onPressed: _openSettings,

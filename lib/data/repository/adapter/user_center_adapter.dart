@@ -48,18 +48,22 @@ UserCenterBooks userCenterBooksResponseToModel(
 ) {
   return UserCenterBooks(
     translated: response.translated
-        .map((book) => UserCenterBook(
-              id: book.id,
-              title: book.title,
-              original: book.original,
-            ))
+        .map(
+          (book) => UserCenterBook(
+            id: book.id,
+            title: book.title,
+            original: book.original,
+          ),
+        )
         .toList(),
     original: response.original
-        .map((book) => UserCenterBook(
-              id: book.id,
-              title: book.title,
-              original: book.original,
-            ))
+        .map(
+          (book) => UserCenterBook(
+            id: book.id,
+            title: book.title,
+            original: book.original,
+          ),
+        )
         .toList(),
   );
 }
@@ -67,22 +71,24 @@ UserCenterBooks userCenterBooksResponseToModel(
 UserCenterPostsPage userPostPageResponseToModel(UserPostPageResponse r) {
   return UserCenterPostsPage(
     posts: r.posts
-        .map((post) => UserCenterPost(
-              id: post.id,
-              userId: post.userId,
-              userName: post.userName,
-              avatar: post.avatar,
-              level: post.level,
-              type: post.type,
-              title: post.title,
-              content: post.content,
-              plainText: _plainText(post.content),
-              postTime: post.postTime,
-              cost: post.cost,
-              replyCount: post.replyCount,
-              viewCount: post.viewCount,
-              refinement: post.refinement,
-            ))
+        .map(
+          (post) => UserCenterPost(
+            id: post.id,
+            userId: post.userId,
+            userName: post.userName,
+            avatar: post.avatar,
+            level: post.level,
+            type: post.type,
+            title: post.title,
+            content: post.content,
+            plainText: _plainText(post.content),
+            postTime: post.postTime,
+            cost: post.cost,
+            replyCount: post.replyCount,
+            viewCount: post.viewCount,
+            refinement: post.refinement,
+          ),
+        )
         .toList(),
     page: r.page,
     noMore: r.noMore,
