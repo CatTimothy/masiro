@@ -1,7 +1,6 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:masiro/data/network/failure_mapper.dart';
 import 'package:masiro/data/repository/masiro_repository.dart';
@@ -10,7 +9,9 @@ import 'package:masiro/di/get_it.dart';
 import 'package:masiro/misc/context.dart';
 import 'package:masiro/misc/failure_message.dart';
 import 'package:masiro/misc/router.dart';
+import 'package:masiro/misc/toast.dart';
 import 'package:masiro/misc/url.dart';
+import 'package:masiro/ui/screens/reader/reward_dialog.dart';
 import 'package:masiro/ui/widgets/cached_image.dart';
 
 bool _isChinese(BuildContext context) =>
@@ -424,9 +425,7 @@ class _UserCenterScreenState extends State<UserCenterScreen>
     if (!mounted || message.isEmpty) {
       return;
     }
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(message)),
-    );
+    message.toast();
   }
 
   Future<void> _toggleFollow(UserCenterProfile profile) async {
@@ -464,7 +463,12 @@ class _UserCenterScreenState extends State<UserCenterScreen>
     if (profile.isSelf) {
       return;
     }
-    final cost = await _askTipAmount();
+    final dialogContext =
+        Navigator.of(context, rootNavigator: true).overlay?.context ?? context;
+    final cost = await showDialog<int>(
+      context: dialogContext,
+      builder: (_) => const RewardDialog(),
+    );
     if (cost == null || !mounted) {
       return;
     }
@@ -482,105 +486,6 @@ class _UserCenterScreenState extends State<UserCenterScreen>
               ? _localized(context, zh: '打赏成功！', en: 'Tip sent.')
               : _localized(context, zh: '打赏失败，请重试', en: 'Tip failed.')),
     );
-  }
-
-  Future<int?> _askTipAmount() async {
-    final controller = TextEditingController();
-    final result = await showDialog<int>(
-      context: context,
-      builder: (dialogContext) {
-        var error = '';
-        return StatefulBuilder(
-          builder: (context, setDialogState) {
-            final cost = int.tryParse(controller.text.trim());
-            final tax = cost == null
-                ? null
-                : cost <= 100
-                    ? 1.0
-                    : 1 + cost * 0.01;
-            final taxText = tax == null
-                ? ''
-                : tax == tax.roundToDouble()
-                    ? tax.toStringAsFixed(0)
-                    : tax.toStringAsFixed(2);
-            return AlertDialog(
-              title: Text(_localized(context, zh: '打赏', en: 'Tip')),
-              content: SingleChildScrollView(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      _localized(
-                        context,
-                        zh: '本金 ≤ 100G 时税 1G；大于 100G 时税为 1G + 本金的 1%。',
-                        en:
-                            'Tax is 1G for up to 100G, then 1G plus 1% of the principal.',
-                      ),
-                    ),
-                    if (taxText.isNotEmpty) ...[
-                      const SizedBox(height: 8),
-                      Text(
-                        _localized(
-                          context,
-                          zh: '预计税金：$taxText G',
-                          en: 'Estimated tax: $taxText G',
-                        ),
-                      ),
-                    ],
-                    const SizedBox(height: 12),
-                    TextField(
-                      controller: controller,
-                      autofocus: true,
-                      keyboardType: TextInputType.number,
-                      inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-                      maxLength: 10,
-                      onChanged: (_) => setDialogState(() {
-                        error = '';
-                      }),
-                      decoration: InputDecoration(
-                        labelText: _localized(
-                          context,
-                          zh: '金额',
-                          en: 'Amount',
-                        ),
-                        errorText: error.isEmpty ? null : error,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              actions: [
-                TextButton(
-                  onPressed: () => Navigator.of(dialogContext).pop(),
-                  child: Text(_localized(context, zh: '取消', en: 'Cancel')),
-                ),
-                FilledButton(
-                  onPressed: () {
-                    final raw = controller.text.trim();
-                    final value = int.tryParse(raw);
-                    if (value == null || value <= 0) {
-                      setDialogState(() {
-                        error = _localized(
-                          context,
-                          zh: '请输入正整数金额',
-                          en: 'Enter a positive integer.',
-                        );
-                      });
-                      return;
-                    }
-                    Navigator.of(dialogContext).pop(value);
-                  },
-                  child: Text(_localized(context, zh: '确定', en: 'Confirm')),
-                ),
-              ],
-            );
-          },
-        );
-      },
-    );
-    controller.dispose();
-    return result;
   }
 
   String _tabTitle(_UserCenterTab tab) {
