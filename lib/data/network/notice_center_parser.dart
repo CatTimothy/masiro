@@ -339,11 +339,8 @@ String _plainHtmlText(String input) {
     RegExp(r'<br\s*/?>', caseSensitive: false),
     ' ',
   );
-  return html_parser
-      .parseFragment(withLineBreaks)
-      .text
-      .replaceAll(RegExp(r'\s+'), ' ')
-      .trim();
+  final text = html_parser.parseFragment(withLineBreaks).text ?? '';
+  return text.replaceAll(RegExp(r'\s+'), ' ').trim();
 }
 
 Element? _closestAnchor(Element element) {
