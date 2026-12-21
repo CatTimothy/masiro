@@ -924,9 +924,9 @@ class MasiroApi {
 
   /// 上传已裁剪的头像（站点接口 /img/croper）。
   ///
-  /// 站点原生流程是用 Cropper.js 得到 cropper_data，再把压缩后的图片发给
-  /// 服务端裁剪。这里已经在本地完成旋转/裁剪，所以发送裁剪后的图片，并把
-  /// cropper_data 设为整张图（x=0,y=0,rotate=0），服务端处理结果等同于原流程。
+  /// 站点原生流程是用 Cropper.js 得到 cropper_data，再把图片发给服务端裁剪。
+  /// 这里已经在本地完成旋转/裁剪，所以发送裁剪后的 PNG，并把 cropper_data
+  /// 设为整张图（x=0,y=0,rotate=0），服务端处理结果等同于原流程。
   static Future<({bool ok, String? url, String? msg})> uploadUserAvatar({
     required List<int> bytes,
     required int width,
@@ -955,7 +955,7 @@ class MasiroApi {
         ..files.add(
           MapEntry(
             'cropper_file',
-            MultipartFile.fromBytes(bytes, filename: 'up.webp'),
+            MultipartFile.fromBytes(bytes, filename: 'up.png'),
           ),
         );
       final response = await _dio
