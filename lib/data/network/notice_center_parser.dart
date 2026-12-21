@@ -1,0 +1,319 @@
+import 'package:html/dom.dart';
+import 'package:html/parser.dart' as html_parser;
+import 'package:masiro/data/repository/model/notice_center.dart';
+import 'package:masiro/misc/html_text.dart';
+
+/// 读取消息中心页面里的 CSRF token。
+String parseNoticeCsrfToken(String html) {
+  final document = html_parser.parse(html);
+  return document.querySelector('input.csrf')?.attributes['value']?.trim() ?? '';
+}
+
+/// 关注小说更新接口（/admin/novelUpdateList）返回的列表。
+List<NoticeItem> parseNovelUpdateList(Map<String, dynamic> json) {
+  final titleById = <int, String>{};
+  final collections = json['collections'];
+  if (collections is List) {
+    for (final raw in collections) {
+      if (raw is! Map) {
+        continue;
+      }
+      final id = _asInt(raw['id']);
+      final title = raw['title']?.toString().trim() ?? '';
+      if (id != null && id > 0 && title.isNotEmpty) {
+        titleById[id] = title;
+      }
+    }
+  }
+
+  final updates = json['novelUpdateList'];
+  if (updates is! List) {
+    return const [];
+  }
+  final result = <NoticeItem>[];
+  final seen = <String>{};
+  for (final raw in updates) {
+    if (raw is! List || raw.length < 5) {
+      continue;
+    }
+    final chapterId = _asInt(raw[0]);
+    if (chapterId == null || chapterId <= 0) {
+      continue;
+    }
+    final id = '$chapterId';
+    if (!seen.add(id)) {
+      continue;
+    }
+    final novelId = _asInt(raw[1]) ?? 0;
+    final novelTitle = titleById[novelId] ?? '小说 $novelId';
+    final chapterTitle = stripHtmlText(raw[2]?.toString() ?? '');
+    final chapterDesc = stripHtmlText(raw[3]?.toString() ?? '');
+    final latest = [chapterTitle, chapterDesc]
+        .where((part) => part.isNotEmpty)
+        .join(' ');
+    final content = latest.isEmpty
+        ? '您关注的小说《$novelTitle》已更新。'
+        : '您关注的小说《$novelTitle》已更新，最新话：$latest';
+    result.add(
+      NoticeItem(
+        id: id,
+        tab: NoticeTab.novelUpdate,
+        title: '您关注的小说已更新',
+        content: content,
+        createdAt: _parseTime(raw[4]),
+        avatar: '',
+        userName: '',
+        userId: 0,
+        targetUrl: '/admin/novelReading?cid=$chapterId',
+        contextText: '',
+      ),
+    );
+  }
+  return result;
+}
+
+/// 小说更新页服务端渲染的列表，作为接口没有数据时的兜底。
+List<NoticeItem> parseNoticePageNovelUpdates(String html) {
+  final document = html_parser.parse(html);
+  final elements = document.querySelectorAll('.myNovel-box .sys-notice');
+  final result = <NoticeItem>[];
+  final seen = <String>{};
+  for (var index = 0; index < elements.length; index++) {
+    final element = elements[index];
+    final href = _findTargetUrl(element);
+    final content = _plainText(element.querySelector('.sys_notice_content'));
+    if (content.isEmpty) {
+      continue;
+    }
+    final title = element.querySelector('.notice_name')?.text.trim() ?? '';
+    final chapterId = _chapterIdFromUrl(href);
+    final id = chapterId != null ? '$chapterId' : 'novel-page-$index';
+    if (!seen.add(id)) {
+      continue;
+    }
+    result.add(
+      NoticeItem(
+        id: id,
+        tab: NoticeTab.novelUpdate,
+        title: title.isEmpty ? '您关注的小说已更新' : title,
+        content: content,
+        createdAt: _nodeTime(element.querySelector('.time')),
+        avatar: '',
+        userName: '',
+        userId: 0,
+        targetUrl: href,
+        contextText: '',
+      ),
+    );
+  }
+  return result;
+}
+
+/// 系统消息列表接口返回的 HTML。
+NoticePage parseSystemNoticePage(Map<String, dynamic> json) {
+  final page = _asInt(json['page']) ?? 1;
+  final pages = _asInt(json['pages']) ?? 0;
+  final total = _asInt(json['total']) ?? 0;
+  final html = json['html']?.toString() ?? '';
+  return NoticePage(
+    items: _parseSystemItems(html, page),
+    page: page,
+    pages: pages,
+    total: total,
+  );
+}
+
+/// 回复消息列表接口返回的 HTML。
+NoticePage parseReplyNoticePage(Map<String, dynamic> json) {
+  final page = _asInt(json['page']) ?? 1;
+  final pages = _asInt(json['pages']) ?? 0;
+  final total = _asInt(json['total']) ?? 0;
+  final html = json['html']?.toString() ?? '';
+  return NoticePage(
+    items: _parseReplyItems(html, page),
+    page: page,
+    pages: pages,
+    total: total,
+  );
+}
+
+/// /admin/myNotice 返回的未读总数（系统消息 + 回复）。
+int parseUnreadNoticeCount(Map<String, dynamic> json) {
+  final system = _asInt(json['sys_unread_num']) ?? 0;
+  final reply = _asInt(json['notice_unread_num']) ?? 0;
+  return system + reply;
+}
+
+List<NoticeItem> _parseSystemItems(String html, int page) {
+  if (html.trim().isEmpty) {
+    return const [];
+  }
+  final document = html_parser.parse(html);
+  final elements = document.querySelectorAll('.sys-notice');
+  final result = <NoticeItem>[];
+  for (var index = 0; index < elements.length; index++) {
+    final element = elements[index];
+    final content = _plainText(element.querySelector('.sys_notice_content'));
+    if (content.isEmpty) {
+      continue;
+    }
+    final title = element.querySelector('.notice_name')?.text.trim() ?? '';
+    result.add(
+      NoticeItem(
+        id: 'system-$page-$index',
+        tab: NoticeTab.system,
+        title: title.isEmpty ? '系统消息' : title,
+        content: content,
+        createdAt: _nodeTime(element.querySelector('.time')),
+        avatar: '',
+        userName: '',
+        userId: 0,
+        targetUrl: _findTargetUrl(element),
+        contextText: '',
+      ),
+    );
+  }
+  return result;
+}
+
+List<NoticeItem> _parseReplyItems(String html, int page) {
+  if (html.trim().isEmpty) {
+    return const [];
+  }
+  final document = html_parser.parse(html);
+  final elements = document.querySelectorAll('.notice');
+  final result = <NoticeItem>[];
+  for (var index = 0; index < elements.length; index++) {
+    final element = elements[index];
+    final content = _plainText(element.querySelector('.notice_content'));
+    if (content.isEmpty) {
+      continue;
+    }
+    final elementId = element.attributes['data-id']?.trim() ?? '';
+    final primaryUrl = _findTargetUrl(element);
+    final id = elementId.isNotEmpty
+        ? elementId
+        : _noticeIdFromUrl(primaryUrl) ?? 'reply-$page-$index';
+    final avatarNode = element.querySelector('img.avatar');
+    final userNode = element.querySelector('[data-uid]');
+    final name = element.querySelector('.notice_name')?.text.trim() ?? '';
+    final myComment = _plainText(element.querySelector('.reply-object'));
+    final fromArea = _plainText(element.querySelector('.from-area'));
+    final fromAnchor = element
+        .querySelector('.from-area a[href]')
+        ?.attributes['href']
+        ?.trim();
+    final middleUrl = primaryUrl.isNotEmpty
+        ? primaryUrl
+        : elementId.isNotEmpty
+            ? '/admin/noticeMiddlePage?notice_id=$elementId'
+            : '';
+    final targetUrl =
+        (fromAnchor != null && fromAnchor.isNotEmpty) ? fromAnchor : middleUrl;
+    result.add(
+      NoticeItem(
+        id: id,
+        tab: NoticeTab.reply,
+        title: name,
+        content: content,
+        createdAt: _nodeTime(element.querySelector('.time')),
+        avatar: avatarNode?.attributes['src']?.trim() ?? '',
+        userName: name,
+        userId: _asInt(userNode?.attributes['data-uid']) ?? 0,
+        targetUrl: targetUrl,
+        contextText: [myComment, fromArea]
+            .where((part) => part.isNotEmpty)
+            .join('\n'),
+      ),
+    );
+  }
+  return result;
+}
+
+String _plainText(Element? element) {
+  if (element == null) {
+    return '';
+  }
+  return stripHtmlText(element.innerHtml);
+}
+
+Element? _closestAnchor(Element element) {
+  Element? cursor = element;
+  while (cursor != null) {
+    if (cursor.localName == 'a') {
+      return cursor;
+    }
+    final parent = cursor.parent;
+    cursor = parent is Element ? parent : null;
+  }
+  return null;
+}
+
+String _findTargetUrl(Element element) {
+  final candidates = <String?>[
+    _closestAnchor(element)?.attributes['href'],
+    element.querySelector('a[href]')?.attributes['href'],
+    element.querySelector('.sys_notice_content a[href]')?.attributes['href'],
+  ];
+  for (final candidate in candidates) {
+    final value = candidate?.trim() ?? '';
+    if (value.isNotEmpty && !value.startsWith('javascript:')) {
+      return value;
+    }
+  }
+  return '';
+}
+
+int? _chapterIdFromUrl(String url) {
+  if (url.isEmpty) {
+    return null;
+  }
+  final uri = Uri.tryParse(url);
+  if (uri == null) {
+    return null;
+  }
+  return _asInt(uri.queryParameters['cid']);
+}
+
+String? _noticeIdFromUrl(String url) {
+  if (url.isEmpty) {
+    return null;
+  }
+  final uri = Uri.tryParse(url);
+  return uri?.queryParameters['notice_id'];
+}
+
+DateTime? _nodeTime(Element? element) {
+  if (element == null) {
+    return null;
+  }
+  return _parseTime(element.attributes['data-time'] ?? element.text);
+}
+
+DateTime? _parseTime(dynamic raw) {
+  if (raw == null) {
+    return null;
+  }
+  final text = raw.toString().trim();
+  if (text.isEmpty) {
+    return null;
+  }
+  final seconds = int.tryParse(text);
+  if (seconds != null) {
+    return DateTime.fromMillisecondsSinceEpoch(seconds * 1000);
+  }
+  return DateTime.tryParse(text.replaceFirst(' ', 'T'));
+}
+
+int? _asInt(dynamic value) {
+  if (value is int) {
+    return value;
+  }
+  if (value is num) {
+    return value.toInt();
+  }
+  if (value is String) {
+    return int.tryParse(value.trim());
+  }
+  return null;
+}

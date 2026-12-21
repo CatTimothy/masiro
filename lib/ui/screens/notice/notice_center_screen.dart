@@ -1,0 +1,569 @@
+import 'dart:async';
+
+import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
+import 'package:masiro/data/network/failure_mapper.dart';
+import 'package:masiro/data/repository/masiro_repository.dart';
+import 'package:masiro/data/repository/model/notice_center.dart';
+import 'package:masiro/di/get_it.dart';
+import 'package:masiro/misc/context.dart';
+import 'package:masiro/misc/failure_message.dart';
+import 'package:masiro/misc/router.dart';
+import 'package:masiro/misc/time_ago.dart';
+import 'package:masiro/misc/toast.dart';
+import 'package:masiro/misc/url.dart';
+import 'package:masiro/ui/widgets/cached_image.dart';
+
+bool _isChinese(BuildContext context) =>
+    Localizations.localeOf(context).languageCode.startsWith('zh');
+
+String _localized(
+  BuildContext context, {
+  required String zh,
+  required String en,
+}) =>
+    _isChinese(context) ? zh : en;
+
+/// 消息中心：小说更新 / 系统消息 / 回复。
+class NoticeCenterScreen extends StatefulWidget {
+  const NoticeCenterScreen({super.key});
+
+  @override
+  State<NoticeCenterScreen> createState() => _NoticeCenterScreenState();
+}
+
+class _NoticeCenterScreenState extends State<NoticeCenterScreen>
+    with SingleTickerProviderStateMixin {
+  static const _tabs = [
+    NoticeTab.novelUpdate,
+    NoticeTab.system,
+    NoticeTab.reply,
+  ];
+
+  late final TabController _tabController;
+  final Map<NoticeTab, _NoticeTabData> _data = {
+    for (final tab in NoticeTab.values) tab: _NoticeTabData(),
+  };
+  String? _csrfToken;
+  Future<String>? _csrfFuture;
+
+  @override
+  void initState() {
+    super.initState();
+    _tabController = TabController(length: _tabs.length, vsync: this)
+      ..addListener(_onTabChanged);
+    unawaited(_loadTab(NoticeTab.novelUpdate));
+  }
+
+  @override
+  void dispose() {
+    _tabController
+      ..removeListener(_onTabChanged)
+      ..dispose();
+    super.dispose();
+  }
+
+  void _onTabChanged() {
+    final tab = _tabs[_tabController.index];
+    final data = _data[tab]!;
+    if (!data.loaded && !data.loading) {
+      unawaited(_loadTab(tab));
+    }
+  }
+
+  Future<String> _ensureCsrfToken() async {
+    final existing = _csrfToken;
+    if (existing != null && existing.isNotEmpty) {
+      return existing;
+    }
+    final future =
+        _csrfFuture ??= getIt<MasiroRepository>().getNoticeCsrfToken();
+    try {
+      final token = await future;
+      _csrfToken = token;
+      return token;
+    } finally {
+      _csrfFuture = null;
+    }
+  }
+
+  Future<void> _loadTab(NoticeTab tab, {bool reset = false}) async {
+    final data = _data[tab]!;
+    if (data.loading || data.loadingMore) {
+      return;
+    }
+    if (data.loaded && !reset) {
+      return;
+    }
+    setState(() {
+      data.loading = true;
+      data.error = null;
+    });
+    try {
+      if (tab == NoticeTab.novelUpdate) {
+        final items = await getIt<MasiroRepository>().getNovelNotices();
+        if (!mounted) {
+          return;
+        }
+        setState(() {
+          data.items
+            ..clear()
+            ..addAll(items);
+          data.page = 1;
+          data.hasMore = false;
+          data.loaded = true;
+          data.loading = false;
+          data.error = null;
+        });
+      } else {
+        final token = await _ensureCsrfToken();
+        final page = tab == NoticeTab.system
+            ? await getIt<MasiroRepository>().loadSystemNotices(
+                page: 1,
+                csrfToken: token,
+              )
+            : await getIt<MasiroRepository>().loadReplyNotices(
+                page: 1,
+                csrfToken: token,
+              );
+        if (!mounted) {
+          return;
+        }
+        setState(() {
+          data.items
+            ..clear()
+            ..addAll(page.items);
+          data.page = page.page;
+          data.hasMore = page.hasMore;
+          data.loaded = true;
+          data.loading = false;
+          data.error = null;
+        });
+      }
+    } catch (error) {
+      if (!mounted) {
+        return;
+      }
+      final message = toFailure(error).localizedMessage(context.localizations());
+      setState(() {
+        data.loading = false;
+        data.error = message;
+      });
+      if (data.items.isNotEmpty) {
+        message.toast();
+      }
+    }
+  }
+
+  Future<void> _loadMore(NoticeTab tab) async {
+    final data = _data[tab]!;
+    if (tab == NoticeTab.novelUpdate ||
+        !data.loaded ||
+        !data.hasMore ||
+        data.loading ||
+        data.loadingMore) {
+      return;
+    }
+    setState(() => data.loadingMore = true);
+    try {
+      final token = await _ensureCsrfToken();
+      final page = tab == NoticeTab.system
+          ? await getIt<MasiroRepository>().loadSystemNotices(
+              page: data.page + 1,
+              csrfToken: token,
+            )
+          : await getIt<MasiroRepository>().loadReplyNotices(
+              page: data.page + 1,
+              csrfToken: token,
+            );
+      if (!mounted) {
+        return;
+      }
+      setState(() {
+        data.items.addAll(page.items);
+        data.page = page.page;
+        data.hasMore = page.hasMore;
+        data.loadingMore = false;
+      });
+    } catch (error) {
+      if (!mounted) {
+        return;
+      }
+      setState(() => data.loadingMore = false);
+      toFailure(error)
+          .localizedMessage(context.localizations())
+          .toast();
+    }
+  }
+
+  Future<void> _openNotice(NoticeItem item) async {
+    final target = item.targetUrl.trim();
+    if (target.isEmpty) {
+      return;
+    }
+    final url = target.startsWith('http')
+        ? target
+        : 'https://masiro.me/${target.replaceFirst(RegExp(r'^/+'), '')}';
+    final uri = Uri.tryParse(url);
+    if (uri == null) {
+      return;
+    }
+    if (uri.host.endsWith('masiro.me')) {
+      switch (uri.path) {
+        case '/admin/novelReading':
+          final chapterId = int.tryParse(uri.queryParameters['cid'] ?? '');
+          if (chapterId != null && chapterId > 0) {
+            await _openChapter(uri, chapterId);
+            return;
+          }
+        case '/admin/novelView':
+          final novelId = int.tryParse(uri.queryParameters['novel_id'] ?? '');
+          if (novelId != null && novelId > 0) {
+            if (!mounted) {
+              return;
+            }
+            await context.push(RoutePath.novel, extra: {'novelId': novelId});
+            return;
+          }
+        case '/admin/userCenterShow':
+          final userId = int.tryParse(uri.queryParameters['user_id'] ?? '');
+          if (userId != null && userId > 0) {
+            _openUser(userId);
+            return;
+          }
+      }
+    }
+    if (!mounted) {
+      return;
+    }
+    await context.push(
+      RoutePath.webView,
+      extra: {
+        'url': uri.toString(),
+        'title': item.title.isNotEmpty
+            ? item.title
+            : _localized(context, zh: '消息', en: 'Message'),
+      },
+    );
+  }
+
+  Future<void> _openChapter(Uri uri, int chapterId) async {
+    int? novelId = int.tryParse(uri.queryParameters['novel_id'] ?? '');
+    if (novelId == null || novelId <= 0) {
+      try {
+        novelId =
+            await getIt<MasiroRepository>().resolveNovelIdForChapter(chapterId);
+      } catch (_) {
+        novelId = null;
+      }
+    }
+    if (!mounted) {
+      return;
+    }
+    if (novelId == null || novelId <= 0) {
+      await context.push(
+        RoutePath.webView,
+        extra: {
+          'url': uri.toString(),
+          'title': _localized(context, zh: '消息', en: 'Message'),
+        },
+      );
+      return;
+    }
+    await context.push(
+      RoutePath.reader,
+      extra: {'novelId': novelId, 'chapterId': chapterId},
+    );
+  }
+
+  void _openUser(int userId) {
+    if (userId <= 0) {
+      return;
+    }
+    context.push('${RoutePath.userCenter}?user_id=$userId');
+  }
+
+  String _tabLabel(NoticeTab tab) {
+    return switch (tab) {
+      NoticeTab.novelUpdate =>
+        _localized(context, zh: '小说更新', en: 'Novel updates'),
+      NoticeTab.system =>
+        _localized(context, zh: '系统消息', en: 'System notices'),
+      NoticeTab.reply => _localized(context, zh: '回复', en: 'Replies'),
+    };
+  }
+
+  String _timeText(DateTime? time) {
+    if (time == null) {
+      return '';
+    }
+    final now = DateTime.now();
+    final diff = now.difference(time);
+    if (!diff.isNegative && diff.inDays < 30) {
+      return timeAgo(time.toIso8601String());
+    }
+    String two(int value) => value.toString().padLeft(2, '0');
+    return '${time.year}-${two(time.month)}-${two(time.day)} '
+        '${two(time.hour)}:${two(time.minute)}:${two(time.second)}';
+  }
+
+  Widget _buildTab(NoticeTab tab) {
+    final data = _data[tab]!;
+    if (data.loading && data.items.isEmpty) {
+      return const Center(child: CircularProgressIndicator());
+    }
+    if (data.error != null && data.items.isEmpty) {
+      return _buildError(
+        data.error!,
+        () => _loadTab(tab, reset: true),
+      );
+    }
+    return RefreshIndicator(
+      onRefresh: () => _loadTab(tab, reset: true),
+      child: NotificationListener<ScrollNotification>(
+        onNotification: (notification) {
+          if (notification.metrics.pixels >=
+              notification.metrics.maxScrollExtent - 240) {
+            unawaited(_loadMore(tab));
+          }
+          return false;
+        },
+        child: ListView.builder(
+          physics: const AlwaysScrollableScrollPhysics(),
+          padding: const EdgeInsets.symmetric(vertical: 8),
+          itemCount: data.items.isEmpty
+              ? 1
+              : data.items.length + (data.loaded ? 1 : 0),
+          itemBuilder: (context, index) {
+            if (data.items.isEmpty) {
+              return SizedBox(
+                height: 280,
+                child: Center(
+                  child: Text(
+                    _localized(context, zh: '没有更多了', en: 'No more messages'),
+                  ),
+                ),
+              );
+            }
+            if (index >= data.items.length) {
+              if (data.loadingMore) {
+                return const Padding(
+                  padding: EdgeInsets.all(18),
+                  child: Center(
+                    child: SizedBox(
+                      width: 22,
+                      height: 22,
+                      child: CircularProgressIndicator(strokeWidth: 2.5),
+                    ),
+                  ),
+                );
+              }
+              if (!data.hasMore) {
+                return Padding(
+                  padding: const EdgeInsets.all(18),
+                  child: Center(
+                    child: Text(
+                      _localized(
+                        context,
+                        zh: '没有更多了',
+                        en: 'No more messages',
+                      ),
+                    ),
+                  ),
+                );
+              }
+              return const SizedBox(height: 48);
+            }
+            return _buildNoticeCard(data.items[index]);
+          },
+        ),
+      ),
+    );
+  }
+
+  Widget _buildNoticeCard(NoticeItem item) {
+    final scheme = Theme.of(context).colorScheme;
+    final isReply = item.tab == NoticeTab.reply;
+    final time = _timeText(item.createdAt);
+    return Card(
+      margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+      elevation: 0,
+      color: scheme.surfaceContainerLow,
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: item.targetUrl.isEmpty ? null : () => _openNotice(item),
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: isReply
+              ? _buildReplyBody(item, time, scheme)
+              : _buildNoticeBody(item, time, scheme),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildNoticeBody(
+    NoticeItem item,
+    String time,
+    ColorScheme scheme,
+  ) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Expanded(
+              child: Text(
+                item.title,
+                style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                      color: scheme.primary,
+                      fontWeight: FontWeight.w600,
+                    ),
+              ),
+            ),
+            if (time.isNotEmpty) ...[
+              const SizedBox(width: 8),
+              Text(time, style: Theme.of(context).textTheme.labelSmall),
+            ],
+          ],
+        ),
+        const SizedBox(height: 10),
+        Text(item.content, style: Theme.of(context).textTheme.bodyMedium),
+        if (item.contextText.isNotEmpty) ...[
+          const SizedBox(height: 8),
+          Text(
+            item.contextText,
+            style: Theme.of(context).textTheme.labelSmall,
+          ),
+        ],
+      ],
+    );
+  }
+
+  Widget _buildReplyBody(
+    NoticeItem item,
+    String time,
+    ColorScheme scheme,
+  ) {
+    final avatar = (item.avatar.isEmpty
+            ? MasiroUrl.defaultAvatar
+            : item.avatar)
+        .toUrl();
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        InkWell(
+          customBorder: const CircleBorder(),
+          onTap: item.userId > 0 ? () => _openUser(item.userId) : null,
+          child: ClipOval(
+            child: CachedImage(
+              width: 44,
+              height: 44,
+              url: avatar,
+              fit: BoxFit.cover,
+            ),
+          ),
+        ),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Expanded(
+                    child: GestureDetector(
+                      onTap: item.userId > 0
+                          ? () => _openUser(item.userId)
+                          : null,
+                      child: Text(
+                        item.userName.isEmpty ? '-' : item.userName,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                              color: scheme.primary,
+                              fontWeight: FontWeight.w600,
+                            ),
+                      ),
+                    ),
+                  ),
+                  if (time.isNotEmpty) ...[
+                    const SizedBox(width: 8),
+                    Text(time, style: Theme.of(context).textTheme.labelSmall),
+                  ],
+                ],
+              ),
+              const SizedBox(height: 6),
+              Text(item.content, style: Theme.of(context).textTheme.bodyMedium),
+              if (item.contextText.isNotEmpty) ...[
+                const SizedBox(height: 8),
+                Text(
+                  item.contextText,
+                  style: Theme.of(context).textTheme.labelSmall,
+                ),
+              ],
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildError(String message, VoidCallback onRetry) {
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(24),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Text(message, textAlign: TextAlign.center),
+            const SizedBox(height: 16),
+            FilledButton(
+              onPressed: onRetry,
+              child: Text(_localized(context, zh: '重试', en: 'Retry')),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        leading: IconButton(
+          onPressed: () => context.pop(),
+          icon: const Icon(Icons.arrow_back_rounded),
+        ),
+        title: Text(_localized(context, zh: '消息', en: 'Messages')),
+      ),
+      body: Column(
+        children: [
+          TabBar(
+            controller: _tabController,
+            tabs: [for (final tab in _tabs) Tab(text: _tabLabel(tab))],
+          ),
+          Expanded(
+            child: TabBarView(
+              controller: _tabController,
+              children: [for (final tab in _tabs) _buildTab(tab)],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _NoticeTabData {
+  final List<NoticeItem> items = [];
+  bool loaded = false;
+  bool loading = false;
+  bool loadingMore = false;
+  bool hasMore = false;
+  String? error;
+  int page = 0;
+
+}
