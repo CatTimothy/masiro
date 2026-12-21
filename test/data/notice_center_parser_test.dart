@@ -106,6 +106,28 @@ void main() {
     expect(item.targetUrl, '/admin/novelReading?cid=100235');
   });
 
+  test('middle source reads from_area data attributes', () {
+    expect(
+      parseNoticeMiddleSourceUrl(
+        '<span class="from_area" data-nid="70" data-cid="65033" '
+        'data-pid="0" data-type="2">来自小说</span>',
+      ),
+      '/admin/novelReading?cid=65033',
+    );
+    expect(
+      parseNoticeMiddleSourceUrl(
+        '<span class="from_area" data-nid="70" data-type="1">来自小说</span>',
+      ),
+      '/admin/novelView?novel_id=70',
+    );
+    expect(
+      parseNoticeMiddleSourceUrl(
+        '<span class="from_area" data-pid="88" data-type="3">来自帖子</span>',
+      ),
+      '/admin/post?post_id=88',
+    );
+  });
+
   test('middle source handles reordered query and script URLs', () {
     expect(
       parseNoticeMiddleSourceUrl(
