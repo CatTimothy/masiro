@@ -59,7 +59,9 @@ class _HomeScreenState extends State<HomeScreen>
   /// 本次运行中的首页分页下标（切到其它页面再回来时用它恢复）。
   static int? _sessionTabIndex;
   int _tabIndex = 0;
-  int _unreadNotices = 0;
+  bool _hasUnreadNotices = false;
+  bool _loadingUnreadNotices = false;
+  bool _reloadUnreadAfterCurrent = false;
   final _refreshControllers = <int, EasyRefreshController>{};
   final _scrollControllers = <int, ScrollController>{};
   final _stateRefreshController = EasyRefreshController();
@@ -98,14 +100,32 @@ class _HomeScreenState extends State<HomeScreen>
   }
 
   Future<void> _loadUnreadNotices() async {
+    if (_loadingUnreadNotices) {
+      _reloadUnreadAfterCurrent = true;
+      return;
+    }
+    _loadingUnreadNotices = true;
     try {
-      final count = await getIt<MasiroRepository>().getUnreadNoticeCount();
+      final current = await getIt<UserRepository>().getCurrentUser();
+      final userId = current?.userId ?? 0;
+      final unread =
+          await getIt<MasiroRepository>().hasUnreadNotices(userId: userId);
       if (!mounted) {
         return;
       }
-      setState(() => _unreadNotices = count);
+      final after = await getIt<UserRepository>().getCurrentUser();
+      if (after?.userId != current?.userId) {
+        return;
+      }
+      setState(() => _hasUnreadNotices = unread);
     } catch (_) {
       // 未读数量失败不影响首页。
+    } finally {
+      _loadingUnreadNotices = false;
+      if (_reloadUnreadAfterCurrent) {
+        _reloadUnreadAfterCurrent = false;
+        unawaited(_loadUnreadNotices());
+      }
     }
   }
 
@@ -509,11 +529,13 @@ class _HomeScreenState extends State<HomeScreen>
                   ? '消息'
                   : 'Messages',
               onPressed: _openNotices,
-              icon: Badge(
-                isLabelVisible: _unreadNotices > 0,
-                label: Text(_unreadNotices > 99 ? '99+' : '$_unreadNotices'),
-                child: const Icon(Icons.notifications_none_rounded),
-              ),
+              icon: _hasUnreadNotices
+                  ? Badge(
+                      smallSize: 8,
+                      backgroundColor: Theme.of(context).colorScheme.error,
+                      child: const Icon(Icons.notifications_none_rounded),
+                    )
+                  : const Icon(Icons.notifications_none_rounded),
             ),
             const SyncStatusIcon(),
             IconButton(

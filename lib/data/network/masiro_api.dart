@@ -1017,6 +1017,21 @@ class MasiroApi {
     return response.data ?? '';
   }
 
+  /// 回复通知的中间页（站点点回复通知时打开的页面）。
+  static Future<String> fetchNoticeMiddlePage(int noticeId) async {
+    final response = await _dio.get<String>(
+      'admin/noticeMiddlePage',
+      queryParameters: {'notice_id': '$noticeId'},
+      options: Options(
+        headers: {
+          'Referer': 'https://masiro.me/admin/noticeCenter',
+        },
+        responseType: ResponseType.plain,
+      ),
+    );
+    return response.data ?? '';
+  }
+
   /// 关注小说更新列表。表格：[chapter_id, novel_id, chapter_title, chapter_desc, created_at]。
   static Future<Map<String, dynamic>> getNovelUpdateList({
     int collect = 1,

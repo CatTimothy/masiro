@@ -13,6 +13,8 @@ class NoticeItem {
   final int userId;
   final String targetUrl;
   final String contextText;
+  final int novelId;
+  final String novelTitle;
 
   const NoticeItem({
     required this.id,
@@ -25,7 +27,29 @@ class NoticeItem {
     required this.userId,
     required this.targetUrl,
     required this.contextText,
+    this.novelId = 0,
+    this.novelTitle = '',
   });
+
+  NoticeItem copyWith({
+    String? content,
+    String? novelTitle,
+  }) {
+    return NoticeItem(
+      id: id,
+      tab: tab,
+      title: title,
+      content: content ?? this.content,
+      createdAt: createdAt,
+      avatar: avatar,
+      userName: userName,
+      userId: userId,
+      targetUrl: targetUrl,
+      contextText: contextText,
+      novelId: novelId,
+      novelTitle: novelTitle ?? this.novelTitle,
+    );
+  }
 }
 
 /// 一页消息列表。
