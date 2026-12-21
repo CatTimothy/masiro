@@ -11,6 +11,8 @@ class CommentCardReplyList extends StatefulWidget {
   final List<Comment> replies;
   final VoidCallback? onPosted;
   final int page;
+  final int? targetCommentId;
+  final GlobalKey? targetCommentKey;
 
   const CommentCardReplyList({
     super.key,
@@ -18,6 +20,8 @@ class CommentCardReplyList extends StatefulWidget {
     required this.replies,
     this.onPosted,
     this.page = 1,
+    this.targetCommentId,
+    this.targetCommentKey,
   });
 
   @override
@@ -30,7 +34,8 @@ class _CommentCardReplyListState extends State<CommentCardReplyList> {
   @override
   void initState() {
     super.initState();
-    isExpanded = widget.replies.length <= _defaultSize;
+    isExpanded = widget.replies.length <= _defaultSize ||
+        widget.replies.any((reply) => reply.id == widget.targetCommentId);
   }
 
   @override
@@ -52,7 +57,9 @@ class _CommentCardReplyListState extends State<CommentCardReplyList> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             ...indexedMap(truncatedList, (index, reply) {
+              final isTarget = reply.id == widget.targetCommentId;
               return CommentCard(
+                key: isTarget ? widget.targetCommentKey : null,
                 comment: reply,
                 parentComment: comment,
                 replyIndex: index,

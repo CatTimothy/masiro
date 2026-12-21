@@ -20,11 +20,15 @@ import 'package:masiro/ui/widgets/message.dart';
 class CommentsScreen extends StatefulWidget {
   final int? novelId;
   final int? chapterId;
+  final int? targetCommentId;
+  final int? topCommentId;
 
   const CommentsScreen({
     super.key,
     this.novelId,
     this.chapterId,
+    this.targetCommentId,
+    this.topCommentId,
   });
 
   @override
@@ -36,6 +40,8 @@ class _CommentsScreenState extends State<CommentsScreen> {
   late final EasyRefreshController _easyRefreshController;
 
   int? _targetPage;
+  final GlobalKey _targetCommentKey = GlobalKey();
+  bool _targetScrollDone = false;
 
   /// Bloc 引用：楼层跳转直接调它，不再依赖「刷新回调」间接传参。
   CommentsScreenBloc? _bloc;
@@ -77,6 +83,8 @@ class _CommentsScreenState extends State<CommentsScreen> {
       create: (_) => CommentsScreenBloc(
         novelId: novelId,
         chapterId: chapterId,
+        targetCommentId: widget.targetCommentId,
+        targetTopId: widget.topCommentId,
       ),
       child: BlocBuilder<CommentsScreenBloc, CommentsScreenState>(
         builder: (context, state) {
@@ -113,6 +121,7 @@ class _CommentsScreenState extends State<CommentsScreen> {
               'inner=${inner.elapsedMilliseconds}ms comments=${state.comments.length}',
             );
           }
+          _scheduleTargetScroll();
           return scaffold;
         },
       ),
@@ -150,17 +159,29 @@ class _CommentsScreenState extends State<CommentsScreen> {
           ? ListView.builder(
               controller: _scrollController,
               padding: const EdgeInsets.symmetric(horizontal: 20),
-              // 固定缓存范围：避免键盘动画时把整列评论都重新布局。
-              cacheExtent: 600,
+              // 定位消息评论时先让当前页的卡片都建出来，确保目标
+              // GlobalKey 有 context；正常浏览仍使用固定缓存范围。
+              cacheExtent: (!_targetScrollDone && widget.targetCommentId != null)
+                  ? 100000
+                  : 600,
               itemCount: comments.length,
               itemBuilder: (context, index) {
                 final comment = comments[index];
+                final targetId = widget.targetCommentId;
+                final isTargetTop =
+                    targetId != null && comment.id == targetId;
+                final containsTarget = targetId != null &&
+                    comment.replies.any((reply) => reply.id == targetId);
                 // 每条评论独立一层：单条重排不会带着整列一起重绘。
                 return RepaintBoundary(
                   child: CommentCard(
+                    key: isTargetTop ? _targetCommentKey : null,
                     comment: comment,
                     page: state.page,
                     onPosted: () => bloc.jumpToPage(state.page),
+                    targetCommentId: containsTarget ? targetId : null,
+                    targetCommentKey:
+                        containsTarget ? _targetCommentKey : null,
                   ),
                 );
               },
@@ -179,6 +200,30 @@ class _CommentsScreenState extends State<CommentsScreen> {
               ),
             ),
     );
+  }
+
+  void _scheduleTargetScroll() {
+    if (_targetScrollDone || widget.targetCommentId == null) {
+      return;
+    }
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || _targetScrollDone) {
+        return;
+      }
+      final targetContext = _targetCommentKey.currentContext;
+      if (targetContext == null) {
+        return;
+      }
+      _targetScrollDone = true;
+      unawaited(
+        Scrollable.ensureVisible(
+          targetContext,
+          duration: const Duration(milliseconds: 350),
+          curve: Curves.easeOutCubic,
+          alignment: 0.25,
+        ),
+      );
+    });
   }
 
   void _onScroll() {

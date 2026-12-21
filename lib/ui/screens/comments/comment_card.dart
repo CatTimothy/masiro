@@ -26,6 +26,10 @@ class CommentCard extends StatefulWidget {
   /// 当前展示的页码（删除评论时提交给站点）。
   final int page;
 
+  /// 从消息跳转时要定位的回复评论。
+  final int? targetCommentId;
+  final GlobalKey? targetCommentKey;
+
   const CommentCard({
     super.key,
     required this.comment,
@@ -33,6 +37,8 @@ class CommentCard extends StatefulWidget {
     this.replyIndex,
     this.onPosted,
     this.page = 1,
+    this.targetCommentId,
+    this.targetCommentKey,
   });
 
   @override
@@ -168,6 +174,8 @@ class _CommentCardState extends State<CommentCard> {
                       replies: replies,
                       onPosted: widget.onPosted,
                       page: widget.page,
+                      targetCommentId: widget.targetCommentId,
+                      targetCommentKey: widget.targetCommentKey,
                     ),
                 ],
               ),

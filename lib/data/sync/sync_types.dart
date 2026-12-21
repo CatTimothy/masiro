@@ -111,11 +111,18 @@ const Set<String> deviceLocalPreferenceKeys = <String>{
   'reader_font_scale_v1_migrated',
 };
 
+/// 消息历史是设备本地缓存，跟原站 localStorage 一样不随 WebDAV 跨设备同步。
+const List<String> deviceLocalPreferencePrefixes = <String>[
+  'novel_notice_cache_v1_',
+  'novel_notice_backfill_v1_',
+];
+
 /// WebDAV 配置和同步密码头都不进入同步快照。
 const String webDavPreferencePrefix = 'webdav_';
 
 bool isDeviceLocalPreferenceKey(String key) {
   return key.startsWith(webDavPreferencePrefix) ||
+      deviceLocalPreferencePrefixes.any(key.startsWith) ||
       deviceLocalPreferenceKeys.contains(key);
 }
 

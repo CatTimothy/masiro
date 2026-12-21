@@ -313,6 +313,8 @@ GoRouter buildRouter({required String initialLocation}) => GoRouter(
         final params = state.extra as Map;
         final chapterId = params['chapterId'];
         final novelId = params['novelId'];
+        final targetCommentId = params['targetCommentId'] as int?;
+        final topCommentId = params['topCommentId'] as int?;
         // 键盘 insets 只影响输入弹窗，不该让整页评论列表重建；
         // 但 MediaQuery 必须每次重算（旋转后安全区才正确）。
         return Builder(
@@ -321,7 +323,12 @@ GoRouter buildRouter({required String initialLocation}) => GoRouter(
             removeBottom: true,
             child: _PageHost(
               builder: (context) =>
-                  CommentsScreen(novelId: novelId, chapterId: chapterId),
+                  CommentsScreen(
+                    novelId: novelId,
+                    chapterId: chapterId,
+                    targetCommentId: targetCommentId,
+                    topCommentId: topCommentId,
+                  ),
             ),
           ),
         );

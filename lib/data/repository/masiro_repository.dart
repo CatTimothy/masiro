@@ -5,6 +5,7 @@ import 'package:masiro/data/network/home_sections_parser.dart';
 import 'package:masiro/data/network/masiro_api.dart';
 import 'package:masiro/data/network/notice_center_parser.dart';
 import 'package:masiro/data/network/novel_filter_parser.dart';
+import 'package:masiro/data/network/response/novel_detail_response.dart';
 import 'package:masiro/data/network/response/paged_novel_response.dart';
 import 'package:masiro/data/network/response/recent_updates_response.dart';
 import 'package:masiro/data/repository/adapter/chapter_detail_response_adapter.dart';
@@ -22,9 +23,11 @@ import 'package:masiro/data/repository/model/novel_filter.dart';
 import 'package:masiro/data/repository/model/paged_data.dart';
 import 'package:masiro/data/repository/model/profile.dart';
 import 'package:masiro/data/repository/model/user_center.dart';
+import 'package:masiro/data/repository/novel_notice_store.dart';
 import 'package:masiro/data/repository/preferences_repository.dart';
 import 'package:masiro/di/get_it.dart';
 import 'package:masiro/misc/filter_form_dump.dart';
+import 'package:masiro/misc/html_entities.dart';
 import 'package:masiro/misc/zh_conversion.dart';
 // TODO(qixiao): Create error handlers or interceptors to globally handle errors.
 
@@ -769,43 +772,296 @@ class MasiroRepository {
     return token;
   }
 
-  /// 关注小说更新。接口没有数据时回退到消息中心页面渲染的第一页。
-  Future<List<NoticeItem>> getNovelNotices() async {
+  /// 首页/消息页都会用到的关注小说列表。首轮打开消息页时按关注小说
+  /// 逐本补回章节历史，之后只同步新增。
+  Future<List<NoticeItem>> getNovelNotices({
+    required int userId,
+    bool backfillHistory = false,
+  }) async {
     Map<String, dynamic> json = const {};
+    var apiLoaded = false;
     try {
       json = await MasiroApi.getNovelUpdateList();
+      apiLoaded = true;
     } catch (_) {
-      // 接口失败时使用页面兜底
+      // 接口失败时使用页面/本地缓存兜底
     }
-    final items = parseNovelUpdateList(json);
-    getIt<Logger>().i(
-      'novelUpdateList items=${items.length} '
-      'updates=${json['novelUpdateList'] is List ? (json['novelUpdateList'] as List).length : '-'} '
-      'collections=${json['collections'] is List ? (json['collections'] as List).length : '-'}',
-    );
-    if (items.isNotEmpty) {
+    final collections = parseNovelCollections(json);
+    final rawCollections = json['collections'] is List
+        ? (json['collections'] as List).length
+        : 0;
+    var favoritesLoaded = false;
+    final needsFavorites = backfillHistory ||
+        (apiLoaded &&
+            (collections.length < rawCollections ||
+                collections.values.any((title) => title.isEmpty)));
+    if (needsFavorites) {
       try {
-        // 消息中心页面还会由服务端渲染最新一条关注更新，主站 JS 会把它
-        // 和接口返回的缓存列表拼在一起；只取接口会少掉最上面那条。
-        final html = await MasiroApi.fetchNoticeCenterHtml(isSys: 2);
-        final pageItems = parseNoticePageNovelUpdates(html);
-        if (pageItems.isEmpty) {
-          return items;
+        final favoriteTitles = await _loadFavoriteCollectionTitles();
+        _mergeCollectionTitles(collections, favoriteTitles);
+        favoritesLoaded = true;
+      } catch (_) {}
+    }
+    final liveItems = parseNovelUpdateList(
+      json,
+      collectionTitles: collections,
+    );
+    if (apiLoaded) {
+      getIt<Logger>().i(
+        'novelUpdateList items=${liveItems.length} '
+        'updates=${json['novelUpdateList'] is List ? (json['novelUpdateList'] as List).length : '-'} '
+        'collectionsJson=$rawCollections parsedCollections=${collections.length} '
+        'favoritesLoaded=$favoritesLoaded',
+      );
+    }
+
+    final store = NovelNoticeStore.instance;
+    final cache = await store.load(userId);
+    final byId = <String, NoticeItem>{for (final item in cache) item.id: item};
+    final backfilled = await store.loadBackfilledNovelIds(userId);
+    final seenAt = PreferencesRepository().novelNoticeSeenAtForUser(userId);
+    var cacheChanged = false;
+
+    var pageItems = const <NoticeItem>[];
+    String? pageHtml;
+    try {
+      pageHtml = await MasiroApi.fetchNoticeCenterHtml(isSys: 2);
+      pageItems = parseNoticePageNovelUpdates(pageHtml);
+    } catch (_) {
+      // 页面只负责补服务端渲染的首条，请求失败不影响接口/缓存。
+    }
+    if (!apiLoaded && pageItems.isEmpty && cache.isEmpty) {
+      if (pageHtml != null && parseNoticeCsrfToken(pageHtml).isEmpty) {
+        throw StateError('无法读取消息中心，可能登录已失效');
+      }
+      throw StateError('无法读取消息中心');
+    }
+
+    void addItem(NoticeItem item, {bool historical = false}) {
+      final existing = byId[item.id];
+      if (existing != null) {
+        final updated = existing.copyWith(
+          content: item.content,
+          novelTitle: item.novelTitle,
+        );
+        if (updated.content != existing.content ||
+            updated.novelTitle != existing.novelTitle) {
+          final index = cache.indexOf(existing);
+          if (index >= 0) {
+            cache[index] = updated;
+            byId[item.id] = updated;
+            cacheChanged = true;
+          }
         }
-        final pageIds = pageItems.map((item) => item.id).toSet();
-        return [
-          ...pageItems,
-          ...items.where((item) => !pageIds.contains(item.id)),
-        ];
-      } catch (_) {
-        return items;
+        return;
+      }
+      final bool read;
+      if (historical) {
+        read = seenAt == null ||
+            item.createdAt == null ||
+            !item.createdAt!.isAfter(seenAt);
+      } else {
+        read = seenAt != null &&
+            (item.createdAt == null || !item.createdAt!.isAfter(seenAt));
+      }
+      final added = item.copyWith(isRead: read);
+      cache.add(added);
+      byId[item.id] = added;
+      cacheChanged = true;
+    }
+
+    for (final item in liveItems) {
+      addItem(item);
+    }
+    for (final item in pageItems) {
+      addItem(item);
+    }
+
+    if (backfillHistory) {
+      var pending =
+          collections.keys.where((id) => !backfilled.contains(id)).toList();
+      if (pending.isNotEmpty && !favoritesLoaded) {
+        // 标题解析不完整时，用收藏列表兜底补齐；两者通常就是同一批关注小说。
+        try {
+          final favoriteTitles = await _loadFavoriteCollectionTitles();
+          _mergeCollectionTitles(collections, favoriteTitles);
+          pending =
+              collections.keys.where((id) => !backfilled.contains(id)).toList();
+        } catch (_) {}
+      }
+      if (pending.isNotEmpty) {
+        getIt<Logger>().i(
+          'novel notice backfill start pending=${pending.length} '
+          'collections=${collections.length}',
+        );
+        const batchSize = 4;
+        var markerChanged = false;
+        for (var start = 0; start < pending.length; start += batchSize) {
+          final end = start + batchSize > pending.length
+              ? pending.length
+              : start + batchSize;
+          final batch = pending.sublist(start, end);
+          final results = await Future.wait<
+              ({int novelId, NovelDetailResponse? response})>(
+            batch.map((novelId) async {
+              try {
+                return (
+                  novelId: novelId,
+                  response: await MasiroApi.getNovelDetail(novelId),
+                );
+              } catch (_) {
+                return (
+                  novelId: novelId,
+                  response: null,
+                );
+              }
+            }),
+          );
+          var batchChanged = false;
+          for (final result in results) {
+            final response = result.response;
+            if (response == null) {
+              continue;
+            }
+            final novelId = result.novelId;
+            var novelTitle = (collections[novelId] ?? '').trim();
+            if (novelTitle.isEmpty) {
+              novelTitle = response.header.title.trim();
+            }
+            if (novelTitle.isEmpty) {
+              novelTitle = '小说 $novelId';
+            }
+            for (final chapter in response.chapters) {
+              final id = '${chapter.id}';
+              if (byId.containsKey(id)) {
+                continue;
+              }
+              final createdAt = chapter.episodeUpdateTime;
+              final chapterTitle =
+                  decodeHtmlEntities(chapter.title).trim();
+              final content = chapterTitle.isEmpty
+                  ? '您关注的小说《$novelTitle》已更新。'
+                  : '您关注的小说《$novelTitle》已更新，最新话：$chapterTitle';
+              final item = NoticeItem(
+                id: id,
+                tab: NoticeTab.novelUpdate,
+                title: '您关注的小说已更新',
+                content: content,
+                createdAt: createdAt,
+                avatar: '',
+                userName: '',
+                userId: 0,
+                targetUrl: '/admin/novelReading?cid=${chapter.id}',
+                contextText: '',
+                novelId: novelId,
+                novelTitle: novelTitle,
+                isRead: seenAt == null || !createdAt.isAfter(seenAt),
+              );
+              cache.add(item);
+              byId[id] = item;
+              batchChanged = true;
+            }
+            backfilled.add(novelId);
+            markerChanged = true;
+            batchChanged = true;
+          }
+          if (batchChanged) {
+            await store.save(userId, cache);
+            await store.saveBackfilledNovelIds(userId, backfilled);
+            cacheChanged = true;
+          }
+        }
+        getIt<Logger>().i(
+          'novel notice backfill done backfilled=${backfilled.length} '
+          'markerChanged=$markerChanged',
+        );
       }
     }
-    final html = await MasiroApi.fetchNoticeCenterHtml(isSys: 2);
-    if (parseNoticeCsrfToken(html).isEmpty) {
-      throw StateError('无法读取消息中心，可能登录已失效');
+
+    if (cacheChanged) {
+      await store.save(userId, cache);
     }
-    return parseNoticePageNovelUpdates(html);
+
+    final ordered = List<NoticeItem>.from(cache);
+    NovelNoticeStore.sortItems(ordered);
+    final trimmed = ordered.take(NovelNoticeStore.maxItems).toList();
+    final result = <NoticeItem>[];
+    final usedIds = <String>{};
+    // 消息中心页服务端渲染的第一条固定放在最前面，和网页一致。
+    for (final pageItem in pageItems) {
+      final stored = byId[pageItem.id];
+      if (stored != null && usedIds.add(stored.id)) {
+        result.add(stored);
+      }
+    }
+    for (final item in trimmed) {
+      if (usedIds.add(item.id)) {
+        result.add(item);
+      }
+    }
+    if (result.length > NovelNoticeStore.maxItems) {
+      result.removeRange(NovelNoticeStore.maxItems, result.length);
+    }
+    getIt<Logger>().i(
+      'novel notice cache=${cache.length} unread='
+      '${cache.where((item) => !item.isRead).length} returned=${result.length}',
+    );
+    return result;
+  }
+
+  void _mergeCollectionTitles(
+    Map<int, String> target,
+    Map<int, String> source,
+  ) {
+    for (final entry in source.entries) {
+      if ((target[entry.key] ?? '').trim().isEmpty) {
+        target[entry.key] = entry.value;
+      }
+    }
+  }
+
+  Future<Map<int, String>> _loadFavoriteCollectionTitles() async {
+    final result = <int, String>{};
+    var page = 1;
+    var pages = 1;
+    while (page <= pages) {
+      final response = await MasiroApi.getPagedNovelCollection(
+        page: page,
+        collection: 1,
+      );
+      for (final novel in response.novels) {
+        result[novel.id] = decodeHtmlEntities(novel.title).trim();
+      }
+      pages = response.pages;
+      page++;
+    }
+    return result;
+  }
+
+  Future<void> markNovelNoticeRead({
+    required int userId,
+    required String id,
+  }) async {
+    final store = NovelNoticeStore.instance;
+    final items = List<NoticeItem>.from(await store.load(userId));
+    final index = items.indexWhere((item) => item.id == id);
+    if (index < 0 || items[index].isRead) {
+      return;
+    }
+    items[index] = items[index].copyWith(isRead: true);
+    await store.save(userId, items);
+  }
+
+  Future<void> markAllNovelNoticesRead({required int userId}) async {
+    final store = NovelNoticeStore.instance;
+    final items = await store.load(userId);
+    if (items.isEmpty) {
+      return;
+    }
+    await store.save(
+      userId,
+      [for (final item in items) item.copyWith(isRead: true)],
+    );
   }
 
   Future<NoticePage> loadSystemNotices({
@@ -862,25 +1118,34 @@ class MasiroRepository {
       return true;
     }
     try {
-      final json = await MasiroApi.getNovelUpdateList();
-      final items = parseNovelUpdateList(json);
-      if (items.isEmpty) {
-        return false;
-      }
-      final seen = PreferencesRepository().novelNoticeSeenAtForUser(userId);
-      final novelUnread = seen == null
-          ? true
-          : items.any(
-              (item) =>
-                  item.createdAt != null && item.createdAt!.isAfter(seen),
-            );
+      final items = await getNovelNotices(userId: userId);
+      final unread = items.where((item) => !item.isRead).length;
       getIt<Logger>().i(
-        'notice unread: novel=$novelUnread seen=$seen items=${items.length}',
+        'notice unread: novel=${unread > 0} unread=$unread '
+        'items=${items.length}',
       );
-      return novelUnread;
+      return unread > 0;
     } catch (_) {
       return false;
     }
+  }
+
+  /// 回复中间页的来源与目标评论（原生评论区定位用）。
+  Future<NoticeMiddleInfo?> getNoticeMiddleInfo(int noticeId) async {
+    final html = await MasiroApi.fetchNoticeMiddlePage(noticeId);
+    final info = parseNoticeMiddleInfo(html);
+    getIt<Logger>().i(
+      'noticeMiddleInfo notice=$noticeId type=${info.type} '
+      'url=${info.url} comment=${info.commentId} top=${info.topCommentId}',
+    );
+    if (info.url.isEmpty) {
+      getIt<Logger>().i(
+        'noticeMiddleInfo no-source len=${html.length} '
+        '${parseNoticeMiddleDebug(html)}',
+      );
+      return null;
+    }
+    return info;
   }
 
   /// 回复通知点击后的来源小说/章节地址。中间页里没有可识别来源时返回 null。

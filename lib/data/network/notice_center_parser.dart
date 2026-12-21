@@ -15,8 +15,12 @@ Map<int, String> _parseNovelTitleMap(Map<String, dynamic> json) {
       if (node.length >= 2) {
         final id = _asInt(node[0]);
         final title = _plainHtmlText(node[1]?.toString() ?? '');
-        if (id != null && id > 0 && title.isNotEmpty) {
-          result[id] = title;
+        if (id != null && id > 0) {
+          if (title.isNotEmpty) {
+            result[id] = title;
+          } else {
+            result.putIfAbsent(id, () => '');
+          }
         }
       }
       for (final child in node) {
@@ -37,14 +41,15 @@ Map<int, String> _parseNovelTitleMap(Map<String, dynamic> json) {
       result[id] = title;
       return;
     }
+    if (id != null && id > 0) {
+      result.putIfAbsent(id, () => '');
+    }
     for (final entry in node.entries) {
       final keyId = _asInt(entry.key);
       if (keyId != null && keyId > 0 && entry.value is String) {
         final title = _plainHtmlText(entry.value.toString());
-        if (title.isNotEmpty) {
-          result[keyId] = title;
-          continue;
-        }
+        result[keyId] = title;
+        continue;
       }
       if (entry.value is Map || entry.value is List) {
         visit(entry.value);
@@ -67,9 +72,17 @@ Map<int, String> _parseNovelTitleMap(Map<String, dynamic> json) {
   return result;
 }
 
+/// 接口里的关注小说（标题可能为空，仍需用于回补历史章节）。
+Map<int, String> parseNovelCollections(Map<String, dynamic> json) {
+  return _parseNovelTitleMap(json);
+}
+
 /// 关注小说更新接口（/admin/novelUpdateList）返回的列表。
-List<NoticeItem> parseNovelUpdateList(Map<String, dynamic> json) {
-  final titleById = _parseNovelTitleMap(json);
+List<NoticeItem> parseNovelUpdateList(
+  Map<String, dynamic> json, {
+  Map<int, String>? collectionTitles,
+}) {
+  final titleById = collectionTitles ?? _parseNovelTitleMap(json);
   final updates = json['novelUpdateList'];
   if (updates is! List) {
     return const [];
@@ -297,6 +310,95 @@ String parseNoticeMiddleSourceUrl(String html) {
   }
   candidates.sort((a, b) => a.index.compareTo(b.index));
   return candidates.first.url;
+}
+
+/// 解析中间页：来源地址 + 目标评论/顶层评论，供原生评论区定位。
+NoticeMiddleInfo parseNoticeMiddleInfo(String html) {
+  if (html.trim().isEmpty) {
+    return const NoticeMiddleInfo(
+      url: '',
+      type: 0,
+      novelId: 0,
+      chapterId: 0,
+      postId: 0,
+    );
+  }
+  final document = html_parser.parse(html);
+  final fromArea =
+      document.querySelector('.from_area') ?? document.querySelector('.from-area');
+  var url = parseNoticeMiddleSourceUrl(html);
+  var type = _asInt(document.getElementById('type')?.attributes['value']) ??
+      _asInt(fromArea?.attributes['data-type']) ??
+      0;
+  var novelId =
+      _asInt(document.getElementById('novel_id')?.attributes['value']) ??
+          _asInt(fromArea?.attributes['data-nid']) ??
+          0;
+  var chapterId =
+      _asInt(document.getElementById('chapter_id')?.attributes['value']) ??
+          _asInt(fromArea?.attributes['data-cid']) ??
+          0;
+  var postId = _asInt(document.getElementById('post_id')?.attributes['value']) ??
+      _asInt(fromArea?.attributes['data-pid']) ??
+      0;
+  final parsedUrl = Uri.tryParse(url);
+  if (type == 0 && parsedUrl != null) {
+    switch (parsedUrl.path) {
+      case '/admin/novelView':
+        type = 1;
+        break;
+      case '/admin/novelReading':
+        type = 2;
+        break;
+      case '/admin/post':
+        type = 3;
+        break;
+    }
+  }
+  if (parsedUrl != null) {
+    novelId = novelId > 0
+        ? novelId
+        : int.tryParse(parsedUrl.queryParameters['novel_id'] ?? '') ?? 0;
+    chapterId = chapterId > 0
+        ? chapterId
+        : int.tryParse(parsedUrl.queryParameters['cid'] ?? '') ?? 0;
+    postId = postId > 0
+        ? postId
+        : int.tryParse(parsedUrl.queryParameters['post_id'] ?? '') ?? 0;
+  }
+
+  if (url.isEmpty) {
+    if (type == 1 && novelId > 0) {
+      url = '/admin/novelView?novel_id=$novelId';
+    } else if (type == 2 && chapterId > 0) {
+      url = '/admin/novelReading?cid=$chapterId';
+    } else if (type == 3 && postId > 0) {
+      url = '/admin/post?post_id=$postId';
+    }
+  }
+
+  final rollTo = _asInt(
+    document.getElementById('roll_to')?.attributes['value'],
+  );
+  int? topCommentId;
+  if (rollTo != null && rollTo > 0) {
+    final target = document.querySelector(
+      '.notice_content[data-id="$rollTo"]',
+    );
+    topCommentId = _asInt(target?.attributes['data-top']);
+    if (topCommentId == null || topCommentId <= 0) {
+      topCommentId = rollTo;
+    }
+  }
+  return NoticeMiddleInfo(
+    url: url,
+    type: type,
+    novelId: novelId,
+    chapterId: chapterId,
+    postId: postId,
+    commentId: rollTo != null && rollTo > 0 ? rollTo : null,
+    topCommentId: topCommentId,
+  );
 }
 
 /// 仅在解析不到来源时写日志，便于定位页面上真正的来源入口。
