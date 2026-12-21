@@ -10,16 +10,20 @@ import 'package:masiro/data/repository/masiro_repository.dart';
 import 'package:masiro/di/get_it.dart';
 import 'package:masiro/misc/comment_probe.dart';
 import 'package:masiro/misc/context.dart';
+import 'package:masiro/misc/cookie.dart';
 import 'package:masiro/misc/debug_tools.dart';
 import 'package:masiro/misc/desktop_save.dart';
 import 'package:masiro/misc/failure_message.dart';
 import 'package:masiro/misc/log.dart';
+import 'package:masiro/misc/profile_probe.dart';
 import 'package:masiro/misc/platform.dart';
 import 'package:masiro/misc/router.dart';
 import 'package:masiro/misc/toast.dart';
+import 'package:masiro/misc/url.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
+import 'package:webview_cookie_manager/webview_cookie_manager.dart';
 
 /// Shows the application logs so users can copy, share or export them.
 ///
@@ -224,6 +228,10 @@ class _LogsScreenState extends State<LogsScreen>
             _dump('collectForm');
           } else if (value == 'probeCommentEditor') {
             _probeCommentEditor();
+          } else if (value == 'probeProfile') {
+            _probeProfile();
+          } else if (value == 'probeProfileSettings') {
+            _probeProfileSettings();
           }
         },
         itemBuilder: (context) => [
@@ -255,6 +263,14 @@ class _LogsScreenState extends State<LogsScreen>
             PopupMenuItem(
               value: 'probeCommentEditor',
               child: Text(localizations.probeCommentEditor),
+            ),
+            PopupMenuItem(
+              value: 'probeProfile',
+              child: const Text('抓取个人主页'),
+            ),
+            PopupMenuItem(
+              value: 'probeProfileSettings',
+              child: const Text('抓取个人设置'),
             ),
           ],
         ],
@@ -518,6 +534,58 @@ class _LogsScreenState extends State<LogsScreen>
         'url': 'https://masiro.me/admin/novelView?novel_id=70',
         'title': context.localizations().probeCommentEditor,
         'script': commentProbeScript,
+        'channel': 'MasiroDiag',
+      },
+    );
+  }
+
+  /// 调试抓取前把当前账号的 Cookie 同步到 WebView，避免抓到的其实是
+  /// 未登录页面或上一个账号的页面。
+  Future<void> _syncProbeAccountCookies() async {
+    try {
+      final cookies = await getCookies();
+      if (cookies.isEmpty) {
+        return;
+      }
+      await WebviewCookieManager().setCookies(
+        cookies,
+        origin: MasiroUrl.baseUrlWithoutSlash,
+      );
+    } catch (_) {
+      // 同步失败不阻断抓取；WebView 里原有的 Cookie 仍可能可用。
+    }
+  }
+
+  /// 抓取个人主页：页面 HTML、链接/表单、fetch/XHR 都会写进日志。
+  Future<void> _probeProfile() async {
+    await _syncProbeAccountCookies();
+    if (!mounted) {
+      return;
+    }
+    await context.push(
+      RoutePath.webView,
+      extra: {
+        'url': 'https://masiro.me/admin/userCenterShow',
+        'title': '抓取个人主页',
+        'script': profileProbeScript,
+        'channel': 'MasiroDiag',
+      },
+    );
+  }
+
+  /// 抓取个人设置：先打开站点首页，让用户从右上角菜单进入设置页；
+  /// 脚本会在页面加载和点击「抓取当前页」时导出 DOM/请求。
+  Future<void> _probeProfileSettings() async {
+    await _syncProbeAccountCookies();
+    if (!mounted) {
+      return;
+    }
+    await context.push(
+      RoutePath.webView,
+      extra: {
+        'url': 'https://masiro.me/admin',
+        'title': '抓取个人设置',
+        'script': profileProbeScript,
         'channel': 'MasiroDiag',
       },
     );
