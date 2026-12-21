@@ -6,12 +6,14 @@ class CommentCardHeader extends StatelessWidget {
   final Comment comment;
   final Comment? parentComment;
   final int? replyIndex;
+  final VoidCallback? onUserTap;
 
   const CommentCardHeader({
     super.key,
     required this.comment,
     this.parentComment,
     this.replyIndex,
+    this.onUserTap,
   });
 
   @override
@@ -43,10 +45,13 @@ class CommentCardHeader extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
-                comment.name,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
+              GestureDetector(
+                onTap: onUserTap,
+                child: Text(
+                  comment.name,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
               ),
               Text(
                 MaterialLocalizations.of(context).formatCompactDate(
