@@ -373,10 +373,12 @@ class _NativeLoginScreenState extends State<NativeLoginScreen> {
     String path,
     Map<String, String> fields,
   ) {
-    final body = Uri(queryParameters: {
-      ...fields,
-      '_token': _formToken,
-    }).query;
+    final body = Uri(
+      queryParameters: {
+        ...fields,
+        '_token': _formToken,
+      },
+    ).query;
     return '''
 (() => {
   const token = ${jsonEncode(_formToken)};
