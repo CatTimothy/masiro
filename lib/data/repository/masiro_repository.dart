@@ -715,7 +715,7 @@ class MasiroRepository {
 
   Map<int, UserCenterBadgeDefinition> _parseBadgeDefinitions(String script) {
     final result = <int, UserCenterBadgeDefinition>{};
-    final entries = RegExp(r'(?m)^\s*(\d+):\s*\{').allMatches(script).toList();
+    final entries = RegExp(r'^\s*(\d+):\s*\{', multiLine: true).allMatches(script).toList();
     for (var index = 0; index < entries.length; index++) {
       final entry = entries[index];
       final id = int.tryParse(entry.group(1) ?? '');
@@ -754,8 +754,7 @@ class MasiroRepository {
     }
     return value
         .replaceAll(r'\"', '"')
-        .replaceAll(r"\'", "'")
-        .replaceAll(r'\\', '\\');
+        .replaceAll(r"\'", "'");
   }
 
   /// 从章节页面里的目录 JSON 反查章节所属小说，供站内章节链接打开原生阅读页。
