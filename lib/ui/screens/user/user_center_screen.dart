@@ -940,27 +940,83 @@ class _UserCenterScreenState extends State<UserCenterScreen>
             : Center(
                 child: ConstrainedBox(
                   constraints: const BoxConstraints(maxWidth: 960),
-                  child: Column(
-                    children: [
-                      _buildHeader(profile),
-                      Material(
-                        color: scheme.surface,
-                        child: TabBar(
-                          controller: _tabController,
-                          tabs: [
-                            Tab(text: _localized(context, zh: '帖子', en: 'Posts')),
-                            Tab(text: _localized(context, zh: '关注', en: 'Following')),
-                            Tab(text: _localized(context, zh: '粉丝', en: 'Fans')),
-                            Tab(text: _localized(context, zh: '资历', en: 'Books')),
-                          ],
+                  child: NestedScrollView(
+                    headerSliverBuilder: (context, innerBoxIsScrolled) => [
+                      SliverToBoxAdapter(child: _buildHeader(profile)),
+                      SliverPersistentHeader(
+                        pinned: true,
+                        delegate: _UserCenterTabBarDelegate(
+                          tabBar: Material(
+                            color: scheme.surface,
+                            child: TabBar(
+                              controller: _tabController,
+                              tabs: [
+                                Tab(
+                                  text: _localized(
+                                    context,
+                                    zh: '帖子',
+                                    en: 'Posts',
+                                  ),
+                                ),
+                                Tab(
+                                  text: _localized(
+                                    context,
+                                    zh: '关注',
+                                    en: 'Following',
+                                  ),
+                                ),
+                                Tab(
+                                  text: _localized(
+                                    context,
+                                    zh: '粉丝',
+                                    en: 'Fans',
+                                  ),
+                                ),
+                                Tab(
+                                  text: _localized(
+                                    context,
+                                    zh: '资历',
+                                    en: 'Books',
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
                         ),
                       ),
-                      Expanded(child: _buildTabView()),
                     ],
+                    body: _buildTabView(),
                   ),
                 ),
               ),
       ),
     );
+  }
+}
+
+
+class _UserCenterTabBarDelegate extends SliverPersistentHeaderDelegate {
+  const _UserCenterTabBarDelegate({required this.tabBar});
+
+  final Widget tabBar;
+
+  @override
+  double get minExtent => 48;
+
+  @override
+  double get maxExtent => 48;
+
+  @override
+  Widget build(
+    BuildContext context,
+    double shrinkOffset,
+    bool overlapsContent,
+  ) {
+    return SizedBox.expand(child: tabBar);
+  }
+
+  @override
+  bool shouldRebuild(covariant _UserCenterTabBarDelegate oldDelegate) {
+    return oldDelegate.tabBar != tabBar;
   }
 }

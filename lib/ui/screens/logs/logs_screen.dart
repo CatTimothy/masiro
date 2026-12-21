@@ -232,6 +232,8 @@ class _LogsScreenState extends State<LogsScreen>
             _probeProfile();
           } else if (value == 'probeProfileSettings') {
             _probeProfileSettings();
+          } else if (value == 'probeUserCenterById') {
+            _probeUserCenterById();
           }
         },
         itemBuilder: (context) => [
@@ -271,6 +273,10 @@ class _LogsScreenState extends State<LogsScreen>
             const PopupMenuItem(
               value: 'probeProfileSettings',
               child: Text('抓取个人设置'),
+            ),
+            const PopupMenuItem(
+              value: 'probeUserCenterById',
+              child: Text('抓取指定用户主页'),
             ),
           ],
         ],
@@ -585,6 +591,61 @@ class _LogsScreenState extends State<LogsScreen>
       extra: {
         'url': 'https://masiro.me/admin',
         'title': '抓取个人设置',
+        'script': profileProbeScript,
+        'channel': 'MasiroDiag',
+      },
+    );
+  }
+
+  /// 抓取他人个人主页（关注/打钱/徽章等页面结构）。
+  Future<void> _probeUserCenterById() async {
+    final controller = TextEditingController();
+    final idText = await showDialog<String>(
+      context: context,
+      builder: (dialogContext) {
+        final localizations = dialogContext.localizations();
+        return AlertDialog(
+          title: const Text('抓取指定用户主页'),
+          content: TextField(
+            controller: controller,
+            keyboardType: TextInputType.number,
+            autofocus: true,
+            decoration: const InputDecoration(
+              labelText: '用户 ID',
+              hintText: '例如 52331',
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(),
+              child: Text(localizations.cancel),
+            ),
+            FilledButton(
+              onPressed: () =>
+                  Navigator.of(dialogContext).pop(controller.text.trim()),
+              child: const Text('确定'),
+            ),
+          ],
+        );
+      },
+    );
+    controller.dispose();
+    if (!mounted || idText == null || idText.isEmpty) {
+      return;
+    }
+    final userId = int.tryParse(idText);
+    if (userId == null || userId <= 0) {
+      return;
+    }
+    await _syncProbeAccountCookies();
+    if (!mounted) {
+      return;
+    }
+    await context.push(
+      RoutePath.webView,
+      extra: {
+        'url': 'https://masiro.me/admin/userCenterShow?user_id=$userId',
+        'title': '抓取用户 $userId 的主页',
         'script': profileProbeScript,
         'channel': 'MasiroDiag',
       },

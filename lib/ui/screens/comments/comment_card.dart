@@ -1,11 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_widget_from_html_core/flutter_widget_from_html_core.dart';
+import 'package:go_router/go_router.dart';
 import 'package:masiro/data/repository/masiro_repository.dart';
 import 'package:masiro/data/repository/model/comment.dart';
 import 'package:masiro/di/get_it.dart';
 import 'package:masiro/misc/color_compat.dart';
 import 'package:masiro/misc/context.dart';
+import 'package:masiro/misc/router.dart';
 import 'package:masiro/misc/toast.dart';
 import 'package:masiro/misc/url.dart';
 import 'package:masiro/ui/screens/comments/comment_card_header.dart';
@@ -49,11 +51,15 @@ class _CommentCardState extends State<CommentCard> {
 
     const spacing = SizedBox(height: 10);
 
-    final avatar = ClipOval(
-      child: CachedImage(
-        url: comment.avatar.toUrl(),
-        width: 40,
-        height: 40,
+    final avatar = InkWell(
+      customBorder: const CircleBorder(),
+      onTap: () => _openUser(context),
+      child: ClipOval(
+        child: CachedImage(
+          url: comment.avatar.toUrl(),
+          width: 40,
+          height: 40,
+        ),
       ),
     );
 
@@ -80,6 +86,7 @@ class _CommentCardState extends State<CommentCard> {
                           comment: comment,
                           parentComment: parentComment,
                           replyIndex: widget.replyIndex,
+                          onUserTap: () => _openUser(context),
                         ),
                       ),
                       PopupMenuButton<String>(
@@ -169,6 +176,14 @@ class _CommentCardState extends State<CommentCard> {
         ),
       ),
     );
+  }
+
+  void _openUser(BuildContext context) {
+    final userId = widget.comment.userId;
+    if (userId <= 0) {
+      return;
+    }
+    context.push('${RoutePath.userCenter}?user_id=$userId');
   }
 
   bool get _isMine {
