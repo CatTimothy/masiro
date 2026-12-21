@@ -1,5 +1,34 @@
 import 'package:equatable/equatable.dart';
 
+/// 个人主页里的徽章（id + 是否被隐藏）。
+class UserCenterBadge extends Equatable {
+  final int id;
+  final bool hidden;
+
+  const UserCenterBadge({required this.id, required this.hidden});
+
+  @override
+  List<Object?> get props => [id, hidden];
+}
+
+/// 徽章定义（来自站点静态 user-badge.js）。
+class UserCenterBadgeDefinition extends Equatable {
+  final int id;
+  final String name;
+  final String texture;
+  final String baseColor;
+
+  const UserCenterBadgeDefinition({
+    required this.id,
+    required this.name,
+    required this.texture,
+    required this.baseColor,
+  });
+
+  @override
+  List<Object?> get props => [id, name, texture, baseColor];
+}
+
 /// 个人主页头部信息。
 class UserCenterProfile extends Equatable {
   final int id;
@@ -13,6 +42,9 @@ class UserCenterProfile extends Equatable {
   final int postCount;
   final int days;
   final String csrfToken;
+  final bool isFollowing;
+  final List<UserCenterBadge> badges;
+  final String badgeScriptUrl;
 
   const UserCenterProfile({
     required this.id,
@@ -26,9 +58,34 @@ class UserCenterProfile extends Equatable {
     required this.postCount,
     required this.days,
     required this.csrfToken,
+    required this.isFollowing,
+    required this.badges,
+    required this.badgeScriptUrl,
   });
 
   bool get isSelf => myId != 0 && myId == id;
+
+  UserCenterProfile copyWith({
+    int? fanCount,
+    bool? isFollowing,
+  }) {
+    return UserCenterProfile(
+      id: id,
+      myId: myId,
+      name: name,
+      level: level,
+      avatar: avatar,
+      coinCount: coinCount,
+      expText: expText,
+      fanCount: fanCount ?? this.fanCount,
+      postCount: postCount,
+      days: days,
+      csrfToken: csrfToken,
+      isFollowing: isFollowing ?? this.isFollowing,
+      badges: badges,
+      badgeScriptUrl: badgeScriptUrl,
+    );
+  }
 
   @override
   List<Object?> get props => [
@@ -43,6 +100,9 @@ class UserCenterProfile extends Equatable {
         postCount,
         days,
         csrfToken,
+        isFollowing,
+        badges,
+        badgeScriptUrl,
       ];
 }
 

@@ -905,6 +905,94 @@ class MasiroApi {
     return UserCenterBooksResponse.fromJson(decoded);
   }
 
+  /// 关注 / 取消关注其他用户。站点用 GET，不需要 CSRF。
+  static Future<({bool ok, String? msg})> setUserFollow({
+    required int userId,
+    required bool follow,
+  }) async {
+    final path = follow ? 'admin/followUser' : 'admin/unfollowUser';
+    try {
+      final response = await _dio
+          .get<dynamic>(
+            path,
+            queryParameters: {'user_id': '$userId'},
+            options: Options(
+              headers: {
+                'Referer':
+                    'https://masiro.me/admin/userCenterShow?user_id=$userId',
+                'X-Requested-With': 'XMLHttpRequest',
+                'Accept': 'application/json, text/javascript, */*; q=0.01',
+              },
+              responseType: ResponseType.plain,
+              validateStatus: (status) => status != null,
+            ),
+          )
+          .timeout(const Duration(seconds: 15));
+      final decoded = _tryDecodeJson(response.data?.toString() ?? '');
+      final code = decoded?['code'];
+      return (
+        ok: code == 1 || code == '1',
+        msg: decoded?['msg']?.toString(),
+      );
+    } catch (error) {
+      getIt<Logger>().i('user-follow failed: $error');
+      return (ok: false, msg: null);
+    }
+  }
+
+  /// 给其他用户打钱：站点接口 POST /admin/pay，type=0，pay_user=<uid>。
+  static Future<({bool ok, String? msg})> payUser({
+    required int userId,
+    required int cost,
+    required String csrfToken,
+  }) async {
+    try {
+      final response = await _dio
+          .post<dynamic>(
+            'admin/pay',
+            data: {
+              'pay_user': '$userId',
+              'cost': '$cost',
+              'type': 0,
+            },
+            options: Options(
+              headers: {
+                'Referer':
+                    'https://masiro.me/admin/userCenterShow?user_id=$userId',
+                'X-CSRF-TOKEN': csrfToken,
+                'X-Requested-With': 'XMLHttpRequest',
+                'Accept': 'application/json, text/javascript, */*; q=0.01',
+              },
+              responseType: ResponseType.plain,
+              validateStatus: (status) => status != null,
+            ),
+          )
+          .timeout(const Duration(seconds: 20));
+      final decoded = _tryDecodeJson(response.data?.toString() ?? '');
+      final code = decoded?['code'];
+      return (
+        ok: code == 1 || code == '1',
+        msg: decoded?['msg']?.toString(),
+      );
+    } catch (error) {
+      getIt<Logger>().i('user-tip failed: $error');
+      return (ok: false, msg: null);
+    }
+  }
+
+  /// 取徽章定义（站点静态 user-badge.js）。
+  static Future<String> fetchBadgeScript(String url) async {
+    final response = await _dio.get<String>(
+      url,
+      options: Options(
+        headers: {'Referer': MasiroUrl.adminUrl},
+        responseType: ResponseType.plain,
+        validateStatus: (status) => status != null,
+      ),
+    );
+    return response.data ?? '';
+  }
+
   /// 用户设置页（用户名/名称只读，头像可改）。
   static Future<UserSettingsResponse> getUserSettings() async {
     final response = await _dio.get<dynamic>(
