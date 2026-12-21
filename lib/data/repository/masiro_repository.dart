@@ -784,7 +784,22 @@ class MasiroRepository {
       'collections=${json['collections'] is List ? (json['collections'] as List).length : '-'}',
     );
     if (items.isNotEmpty) {
-      return items;
+      try {
+        // 消息中心页面还会由服务端渲染最新一条关注更新，主站 JS 会把它
+        // 和接口返回的缓存列表拼在一起；只取接口会少掉最上面那条。
+        final html = await MasiroApi.fetchNoticeCenterHtml(isSys: 2);
+        final pageItems = parseNoticePageNovelUpdates(html);
+        if (pageItems.isEmpty) {
+          return items;
+        }
+        final pageIds = pageItems.map((item) => item.id).toSet();
+        return [
+          ...pageItems,
+          ...items.where((item) => !pageIds.contains(item.id)),
+        ];
+      } catch (_) {
+        return items;
+      }
     }
     final html = await MasiroApi.fetchNoticeCenterHtml(isSys: 2);
     if (parseNoticeCsrfToken(html).isEmpty) {
