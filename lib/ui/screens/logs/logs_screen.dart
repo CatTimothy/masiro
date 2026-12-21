@@ -234,6 +234,8 @@ class _LogsScreenState extends State<LogsScreen>
             _probeProfileSettings();
           } else if (value == 'probeUserCenterById') {
             _probeUserCenterById();
+          } else if (value == 'probeNoticeCenter') {
+            _probeNoticeCenter();
           }
         },
         itemBuilder: (context) => [
@@ -277,6 +279,10 @@ class _LogsScreenState extends State<LogsScreen>
             const PopupMenuItem(
               value: 'probeUserCenterById',
               child: Text('抓取指定用户主页'),
+            ),
+            const PopupMenuItem(
+              value: 'probeNoticeCenter',
+              child: Text('抓取消息中心'),
             ),
           ],
         ],
@@ -646,6 +652,23 @@ class _LogsScreenState extends State<LogsScreen>
       extra: {
         'url': 'https://masiro.me/admin/userCenterShow?user_id=$userId',
         'title': '抓取用户 $userId 的主页',
+        'script': profileProbeScript,
+        'channel': 'MasiroDiag',
+      },
+    );
+  }
+
+  /// 抓取消息中心：三个 Tab、分页请求、消息点击目标都会写进日志。
+  Future<void> _probeNoticeCenter() async {
+    await _syncProbeAccountCookies();
+    if (!mounted) {
+      return;
+    }
+    await context.push(
+      RoutePath.webView,
+      extra: {
+        'url': 'https://masiro.me/admin/noticeCenter?is_sys=2',
+        'title': '抓取消息中心',
         'script': profileProbeScript,
         'channel': 'MasiroDiag',
       },
