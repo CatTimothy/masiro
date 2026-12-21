@@ -1,0 +1,109 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:masiro/data/network/notice_center_parser.dart';
+import 'package:masiro/data/repository/model/notice_center.dart';
+
+void main() {
+  test('novel update decodes HTML entities and uses collection title', () {
+    final items = parseNovelUpdateList({
+      'collections': [
+        {'id': 1304, 'title': '香格里拉'},
+      ],
+      'novelUpdateList': [
+        [
+          100235,
+          1304,
+          'EX(20&#43;).渡过深渊的人们②',
+          '最新章节',
+          '2026-12-21 20:00:00',
+        ],
+      ],
+    });
+
+    expect(items, hasLength(1));
+    final item = items.single;
+    expect(item.tab, NoticeTab.novelUpdate);
+    expect(item.novelId, 1304);
+    expect(item.novelTitle, '香格里拉');
+    expect(item.content, contains('《香格里拉》'));
+    expect(item.content, contains('EX(20+).渡过深渊的人们②'));
+    expect(item.content, isNot(contains('&#43;')));
+    expect(item.targetUrl, '/admin/novelReading?cid=100235');
+  });
+
+  test('novel title map also accepts numeric-key maps', () {
+    final items = parseNovelUpdateList({
+      'collections': {'1304': '香格里拉'},
+      'novelUpdateList': [
+        [100235, 1304, '标题', '', '2026-12-21 20:00:00'],
+      ],
+    });
+
+    expect(items.single.novelTitle, '香格里拉');
+    expect(items.single.content, contains('《香格里拉》'));
+  });
+
+  test('system message page parses title, content and link', () {
+    final page = parseSystemNoticePage({
+      'code': 1,
+      'page': '1',
+      'pages': '1',
+      'total': '1',
+      'html':
+          '<a href="/admin/announcementListShow"><div class="sys-notice">'
+          '<div class="notice_details"><div><span class="notice_name">系统公告</span>'
+          '<span class="time" data-time="1700000000"></span></div>'
+          '<div class="sys_notice_content">内容 &amp; 说明</div></div></div></a>',
+    });
+
+    expect(page.items, hasLength(1));
+    expect(page.items.single.title, '系统公告');
+    expect(page.items.single.content, '内容 & 说明');
+    expect(page.items.single.targetUrl, '/admin/announcementListShow');
+    expect(page.items.single.createdAt, isNotNull);
+  });
+
+  test('reply message page parses user, content, context and source link', () {
+    final page = parseReplyNoticePage({
+      'code': 1,
+      'page': '1',
+      'pages': '1',
+      'total': '1',
+      'html': '''
+<a href="/admin/noticeMiddlePage?notice_id=88">
+  <div class="notice" data-id="88">
+    <div class="imgdiv avatar-box" data-uid="52331">
+      <img class="avatar" src="/images/avatar.webp?quality=10" />
+    </div>
+    <div class="notice_details">
+      <div><span class="notice_name">abec123</span><span class="time" data-time="1700000000"></span></div>
+      <div class="notice_content">回复内容 &#43;</div>
+      <div class="reply-object">原评论</div>
+      <div class="from-area"><a href="/admin/novelReading?cid=100235">来自小说</a></div>
+    </div>
+  </div>
+</a>
+''',
+    });
+
+    expect(page.items, hasLength(1));
+    final item = page.items.single;
+    expect(item.userId, 52331);
+    expect(item.userName, 'abec123');
+    expect(item.content, '回复内容 +');
+    expect(item.contextText, contains('原评论'));
+    expect(item.targetUrl, '/admin/novelReading?cid=100235');
+  });
+
+  test('middle page source link is extracted for native comments', () {
+    const html = '''
+    <div>
+      <a href="/admin/noticeCenter">消息列表</a>
+      <a href="/admin/novelReading?cid=100235">来自小说《香格里拉》</a>
+    </div>
+    ''';
+    expect(
+      parseNoticeMiddleSourceUrl(html),
+      '/admin/novelReading?cid=100235',
+    );
+  });
+}

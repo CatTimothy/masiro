@@ -1,7 +1,6 @@
 import 'package:html/dom.dart';
 import 'package:html/parser.dart' as html_parser;
 import 'package:masiro/data/repository/model/notice_center.dart';
-import 'package:masiro/misc/html_text.dart';
 
 /// 读取消息中心页面里的 CSRF token。
 String parseNoticeCsrfToken(String html) {
@@ -9,23 +8,68 @@ String parseNoticeCsrfToken(String html) {
   return document.querySelector('input.csrf')?.attributes['value']?.trim() ?? '';
 }
 
-/// 关注小说更新接口（/admin/novelUpdateList）返回的列表。
-List<NoticeItem> parseNovelUpdateList(Map<String, dynamic> json) {
-  final titleById = <int, String>{};
-  final collections = json['collections'];
-  if (collections is List) {
-    for (final raw in collections) {
-      if (raw is! Map) {
-        continue;
+Map<int, String> _parseNovelTitleMap(Map<String, dynamic> json) {
+  final result = <int, String>{};
+  void visit(dynamic node) {
+    if (node is List) {
+      if (node.length >= 2) {
+        final id = _asInt(node[0]);
+        final title = _plainHtmlText(node[1]?.toString() ?? '');
+        if (id != null && id > 0 && title.isNotEmpty) {
+          result[id] = title;
+        }
       }
-      final id = _asInt(raw['id']);
-      final title = raw['title']?.toString().trim() ?? '';
-      if (id != null && id > 0 && title.isNotEmpty) {
-        titleById[id] = title;
+      for (final child in node) {
+        visit(child);
+      }
+      return;
+    }
+    if (node is! Map) {
+      return;
+    }
+    final id = _asInt(node['id'] ?? node['novel_id'] ?? node['novelId']);
+    final rawTitle = node['title'] ??
+        node['name'] ??
+        node['novel_title'] ??
+        node['novelTitle'];
+    final title = _plainHtmlText(rawTitle?.toString() ?? '');
+    if (id != null && id > 0 && title.isNotEmpty) {
+      result[id] = title;
+      return;
+    }
+    for (final entry in node.entries) {
+      final keyId = _asInt(entry.key);
+      if (keyId != null && keyId > 0 && entry.value is String) {
+        final title = _plainHtmlText(entry.value.toString());
+        if (title.isNotEmpty) {
+          result[keyId] = title;
+          continue;
+        }
+      }
+      if (entry.value is Map || entry.value is List) {
+        visit(entry.value);
       }
     }
   }
 
+  for (final key in [
+    'collections',
+    'collection',
+    'novels',
+    'novelList',
+    'myNovels',
+  ]) {
+    final value = json[key];
+    if (value != null) {
+      visit(value);
+    }
+  }
+  return result;
+}
+
+/// 关注小说更新接口（/admin/novelUpdateList）返回的列表。
+List<NoticeItem> parseNovelUpdateList(Map<String, dynamic> json) {
+  final titleById = _parseNovelTitleMap(json);
   final updates = json['novelUpdateList'];
   if (updates is! List) {
     return const [];
@@ -45,15 +89,16 @@ List<NoticeItem> parseNovelUpdateList(Map<String, dynamic> json) {
       continue;
     }
     final novelId = _asInt(raw[1]) ?? 0;
-    final novelTitle = titleById[novelId] ?? '小说 $novelId';
-    final chapterTitle = stripHtmlText(raw[2]?.toString() ?? '');
-    final chapterDesc = stripHtmlText(raw[3]?.toString() ?? '');
+    final novelTitle = titleById[novelId] ?? '';
+    final displayTitle = novelTitle.isEmpty ? '小说 $novelId' : novelTitle;
+    final chapterTitle = _plainHtmlText(raw[2]?.toString() ?? '');
+    final chapterDesc = _plainHtmlText(raw[3]?.toString() ?? '');
     final latest = [chapterTitle, chapterDesc]
         .where((part) => part.isNotEmpty)
         .join(' ');
     final content = latest.isEmpty
-        ? '您关注的小说《$novelTitle》已更新。'
-        : '您关注的小说《$novelTitle》已更新，最新话：$latest';
+        ? '您关注的小说《$displayTitle》已更新。'
+        : '您关注的小说《$displayTitle》已更新，最新话：$latest';
     result.add(
       NoticeItem(
         id: id,
@@ -66,6 +111,8 @@ List<NoticeItem> parseNovelUpdateList(Map<String, dynamic> json) {
         userId: 0,
         targetUrl: '/admin/novelReading?cid=$chapterId',
         contextText: '',
+        novelId: novelId,
+        novelTitle: novelTitle,
       ),
     );
   }
@@ -141,7 +188,54 @@ NoticePage parseReplyNoticePage(Map<String, dynamic> json) {
 int parseUnreadNoticeCount(Map<String, dynamic> json) {
   final system = _asInt(json['sys_unread_num']) ?? 0;
   final reply = _asInt(json['notice_unread_num']) ?? 0;
-  return system + reply;
+  if (json.containsKey('sys_unread_num') ||
+      json.containsKey('notice_unread_num')) {
+    return system + reply;
+  }
+  // 服务端没有给出计数字段时，按消息自身的已读标志兜底。
+  return _unreadItems(json['sys']) + _unreadItems(json['notice']);
+}
+
+int _unreadItems(dynamic value) {
+  if (value is! List) {
+    return 0;
+  }
+  var count = 0;
+  for (final raw in value) {
+    if (raw is! Map) {
+      continue;
+    }
+    final read = raw['is_read'] ?? raw['readStatus'] ?? raw['read_status'];
+    if (read == false ||
+        read == 0 ||
+        read == '0' ||
+        read == 'false') {
+      count++;
+    }
+  }
+  return count;
+}
+
+/// 从回复通知的中间页找出来源小说/章节地址。
+String parseNoticeMiddleSourceUrl(String html) {
+  if (html.trim().isEmpty) {
+    return '';
+  }
+  final document = html_parser.parse(html);
+  final selectors = [
+    'a[href*="/admin/novelReading?cid="]',
+    'a[href*="/admin/novelView?novel_id="]',
+    'a[href*="/admin/post?post_id="]',
+  ];
+  for (final selector in selectors) {
+    for (final anchor in document.querySelectorAll(selector)) {
+      final href = anchor.attributes['href']?.trim() ?? '';
+      if (href.isNotEmpty && !href.startsWith('javascript:')) {
+        return href;
+      }
+    }
+  }
+  return '';
 }
 
 List<NoticeItem> _parseSystemItems(String html, int page) {
@@ -234,7 +328,22 @@ String _plainText(Element? element) {
   if (element == null) {
     return '';
   }
-  return stripHtmlText(element.innerHtml);
+  return _plainHtmlText(element.innerHtml);
+}
+
+String _plainHtmlText(String input) {
+  if (input.isEmpty) {
+    return '';
+  }
+  final withLineBreaks = input.replaceAll(
+    RegExp(r'<br\s*/?>', caseSensitive: false),
+    ' ',
+  );
+  return html_parser
+      .parseFragment(withLineBreaks)
+      .text
+      .replaceAll(RegExp(r'\s+'), ' ')
+      .trim();
 }
 
 Element? _closestAnchor(Element element) {

@@ -691,4 +691,27 @@ class PreferencesRepository {
       InitialRouteOptions.normalize(value),
     );
   }
+
+  // ---- 消息中心 ----
+  static const _novelNoticeSeenPrefix = 'novel_notice_seen_';
+
+  String _novelNoticeSeenKey(int userId) => '$_novelNoticeSeenPrefix$userId';
+
+  /// 每个账号最后一次看过“小说更新”消息的时间。
+  DateTime? novelNoticeSeenAtForUser(int userId) {
+    final ms = _prefs.getInt(_novelNoticeSeenKey(userId));
+    return ms == null ? null : DateTime.fromMillisecondsSinceEpoch(ms);
+  }
+
+  Future<void> setNovelNoticeSeenAtForUser(
+    int userId,
+    DateTime? time,
+  ) async {
+    final key = _novelNoticeSeenKey(userId);
+    if (time == null) {
+      await _remove(key);
+      return;
+    }
+    await _setInt(key, time.millisecondsSinceEpoch);
+  }
 }

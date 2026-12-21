@@ -777,8 +777,43 @@ class MasiroRepository {
     } catch (_) {
       // 接口失败时使用页面兜底
     }
-    final items = parseNovelUpdateList(json);
+    var items = parseNovelUpdateList(json);
     if (items.isNotEmpty) {
+      final missingIds = items
+          .where((item) => item.novelId > 0 && item.novelTitle.isEmpty)
+          .map((item) => item.novelId)
+          .toSet();
+      if (missingIds.isNotEmpty) {
+        final titles = await _loadNovelTitlesFromCollections(missingIds);
+        if (titles.isNotEmpty) {
+          items = [
+            for (final item in items)
+              if (item.novelId > 0 && item.novelTitle.isEmpty)
+                item.copyWith(
+                  novelTitle: titles[item.novelId] ?? item.novelTitle,
+                  content: titles[item.novelId] == null
+                      ? item.content
+                      : item.content.replaceFirst(
+                          '《小说 ${item.novelId}》',
+                          '《${titles[item.novelId]}》',
+                        ),
+                )
+              else
+                item,
+          ];
+        }
+        final unresolved = items
+            .where((item) => item.novelId > 0 && item.novelTitle.isEmpty)
+            .map((item) => item.novelId)
+            .toList();
+        if (unresolved.isNotEmpty) {
+          getIt<Logger>().i(
+            'notice novel titles unresolved=$unresolved '
+            'keys=${json.keys.toList()} '
+            'collectionsType=${json['collections']?.runtimeType}',
+          );
+        }
+      }
       return items;
     }
     final html = await MasiroApi.fetchNoticeCenterHtml(isSys: 2);
@@ -786,6 +821,34 @@ class MasiroRepository {
       throw StateError('无法读取消息中心，可能登录已失效');
     }
     return parseNoticePageNovelUpdates(html);
+  }
+
+  Future<Map<int, String>> _loadNovelTitlesFromCollections(
+    Set<int> missingIds,
+  ) async {
+    final result = <int, String>{};
+    try {
+      var page = 1;
+      var pages = 1;
+      while (page <= pages &&
+          result.length < missingIds.length &&
+          page <= 10) {
+        final response = await MasiroApi.getPagedNovelCollection(
+          page: page,
+          collection: 1,
+        );
+        for (final novel in response.novels) {
+          if (missingIds.contains(novel.id)) {
+            result[novel.id] = novel.title;
+          }
+        }
+        pages = response.pages;
+        page++;
+      }
+    } catch (_) {
+      // 没拿到收藏列表时保留页面兜底标题。
+    }
+    return result;
   }
 
   Future<NoticePage> loadSystemNotices({
@@ -818,6 +881,59 @@ class MasiroRepository {
       return 0;
     }
     return parseUnreadNoticeCount(json);
+  }
+
+  /// 首页消息入口是否有未读：系统/回复看服务端未读数，
+  /// 小说更新在站点端只存在浏览器本地缓存里，这里按账号本地记录。
+  Future<bool> hasUnreadNotices({required int userId}) async {
+    var serverUnread = 0;
+    try {
+      final json = await MasiroApi.getMyNotices();
+      if (_isNoticeSuccess(json)) {
+        serverUnread = parseUnreadNoticeCount(json);
+      }
+      getIt<Logger>().i(
+        'myNotice code=${json['code']} '
+        'sysUnread=${json['sys_unread_num']} '
+        'replyUnread=${json['notice_unread_num']} '
+        'sys=${json['sys'] is List ? (json['sys'] as List).length : '-'} '
+        'reply=${json['notice'] is List ? (json['notice'] as List).length : '-'}',
+      );
+    } catch (_) {}
+    getIt<Logger>().i('notice unread: server=$serverUnread userId=$userId');
+    if (serverUnread > 0) {
+      return true;
+    }
+    try {
+      final json = await MasiroApi.getNovelUpdateList();
+      final items = parseNovelUpdateList(json);
+      if (items.isEmpty) {
+        return false;
+      }
+      final seen = PreferencesRepository().novelNoticeSeenAtForUser(userId);
+      final novelUnread = seen == null
+          ? true
+          : items.any(
+              (item) =>
+                  item.createdAt != null && item.createdAt!.isAfter(seen),
+            );
+      getIt<Logger>().i(
+        'notice unread: novel=$novelUnread seen=$seen items=${items.length}',
+      );
+      return novelUnread;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  /// 回复通知点击后的来源小说/章节地址。中间页里没有可识别来源时返回 null。
+  Future<String?> getNoticeMiddleSource(int noticeId) async {
+    final html = await MasiroApi.fetchNoticeMiddlePage(noticeId);
+    final source = parseNoticeMiddleSourceUrl(html);
+    getIt<Logger>().i(
+      'noticeMiddlePage source notice=$noticeId source=$source',
+    );
+    return source.isEmpty ? null : source;
   }
 
   bool _isNoticeSuccess(Map<String, dynamic> json) {

@@ -5,6 +5,8 @@ import 'package:go_router/go_router.dart';
 import 'package:masiro/data/network/failure_mapper.dart';
 import 'package:masiro/data/repository/masiro_repository.dart';
 import 'package:masiro/data/repository/model/notice_center.dart';
+import 'package:masiro/data/repository/preferences_repository.dart';
+import 'package:masiro/data/repository/user_repository.dart';
 import 'package:masiro/di/get_it.dart';
 import 'package:masiro/misc/context.dart';
 import 'package:masiro/misc/failure_message.dart';
@@ -115,6 +117,7 @@ class _NoticeCenterScreenState extends State<NoticeCenterScreen>
           data.loading = false;
           data.error = null;
         });
+        await _markNovelUpdatesSeen();
       } else {
         final token = await _ensureCsrfToken();
         final page = tab == NoticeTab.system
@@ -152,6 +155,32 @@ class _NoticeCenterScreenState extends State<NoticeCenterScreen>
       if (data.items.isNotEmpty) {
         message.toast();
       }
+    }
+  }
+
+  Future<void> _markNovelUpdatesSeen() async {
+    final items = _data[NoticeTab.novelUpdate]!.items;
+    if (items.isEmpty) {
+      return;
+    }
+    DateTime? latest;
+    for (final item in items) {
+      final time = item.createdAt;
+      if (time != null && (latest == null || time.isAfter(latest))) {
+        latest = time;
+      }
+    }
+    if (latest == null) {
+      return;
+    }
+    final currentUser = await getIt<UserRepository>().getCurrentUser();
+    if (currentUser == null) {
+      return;
+    }
+    final prefs = PreferencesRepository();
+    final seen = prefs.novelNoticeSeenAtForUser(currentUser.userId);
+    if (seen == null || latest.isAfter(seen)) {
+      await prefs.setNovelNoticeSeenAtForUser(currentUser.userId, latest);
     }
   }
 
@@ -197,6 +226,10 @@ class _NoticeCenterScreenState extends State<NoticeCenterScreen>
   }
 
   Future<void> _openNotice(NoticeItem item) async {
+    if (item.tab == NoticeTab.reply &&
+        await _openReplyNotice(item)) {
+      return;
+    }
     final target = item.targetUrl.trim();
     if (target.isEmpty) {
       return;
@@ -245,6 +278,89 @@ class _NoticeCenterScreenState extends State<NoticeCenterScreen>
             : _localized(context, zh: '消息', en: 'Message'),
       },
     );
+  }
+
+  Future<bool> _openReplyNotice(NoticeItem item) async {
+    final source = await _replySourceUrl(item);
+    if (source.isEmpty) {
+      return false;
+    }
+    final uri = _absoluteUri(source);
+    if (uri == null || !uri.host.endsWith('masiro.me')) {
+      return false;
+    }
+    if (uri.path == '/admin/novelView') {
+      final novelId = int.tryParse(uri.queryParameters['novel_id'] ?? '');
+      if (novelId != null && novelId > 0) {
+        if (!mounted) {
+          return true;
+        }
+        await context.push(
+          RoutePath.comments,
+          extra: {'novelId': novelId},
+        );
+        return true;
+      }
+    }
+    if (uri.path == '/admin/novelReading') {
+      final chapterId = int.tryParse(uri.queryParameters['cid'] ?? '');
+      if (chapterId != null && chapterId > 0) {
+        if (!mounted) {
+          return true;
+        }
+        await context.push(
+          RoutePath.comments,
+          extra: {'chapterId': chapterId},
+        );
+        return true;
+      }
+    }
+    return false;
+  }
+
+  Future<String> _replySourceUrl(NoticeItem item) async {
+    final target = item.targetUrl.trim();
+    final targetUri = _absoluteUri(target);
+    if (targetUri != null && targetUri.host.endsWith('masiro.me')) {
+      if (targetUri.path == '/admin/novelView' ||
+          targetUri.path == '/admin/novelReading') {
+        return targetUri.toString();
+      }
+      if (targetUri.path == '/admin/noticeMiddlePage') {
+        final id = item.id.isNotEmpty
+            ? item.id
+            : targetUri.queryParameters['notice_id'] ?? '';
+        return _fetchNoticeMiddleSource(id);
+      }
+    }
+    if (item.id.isNotEmpty) {
+      return _fetchNoticeMiddleSource(item.id);
+    }
+    return '';
+  }
+
+  Future<String> _fetchNoticeMiddleSource(String id) async {
+    final noticeId = int.tryParse(id);
+    if (noticeId == null || noticeId <= 0) {
+      return '';
+    }
+    try {
+      return await getIt<MasiroRepository>().getNoticeMiddleSource(noticeId) ??
+          '';
+    } catch (_) {
+      return '';
+    }
+  }
+
+  Uri? _absoluteUri(String target) {
+    final trimmed = target.trim();
+    if (trimmed.isEmpty) {
+      return null;
+    }
+    final url = trimmed.startsWith('http')
+        ? trimmed
+        : 'https://masiro.me/${trimmed.replaceFirst(RegExp(r'^/+'), '')}';
+    return Uri.tryParse(url);
   }
 
   Future<void> _openChapter(Uri uri, int chapterId) async {
