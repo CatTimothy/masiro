@@ -12,6 +12,7 @@ import 'package:masiro/bloc/screen/home/home_screen_state.dart';
 import 'package:masiro/data/network/home_sections_parser.dart';
 import 'package:masiro/data/network/response/recent_updates_response.dart';
 import 'package:masiro/data/network/update_checker.dart';
+import 'package:masiro/data/repository/masiro_repository.dart';
 import 'package:masiro/data/repository/model/novel_filter.dart';
 import 'package:masiro/data/repository/model/search_request.dart';
 import 'package:masiro/data/repository/preferences_repository.dart';
@@ -58,6 +59,7 @@ class _HomeScreenState extends State<HomeScreen>
   /// 本次运行中的首页分页下标（切到其它页面再回来时用它恢复）。
   static int? _sessionTabIndex;
   int _tabIndex = 0;
+  int _unreadNotices = 0;
   final _refreshControllers = <int, EasyRefreshController>{};
   final _scrollControllers = <int, ScrollController>{};
   final _stateRefreshController = EasyRefreshController();
@@ -72,6 +74,7 @@ class _HomeScreenState extends State<HomeScreen>
     super.initState();
     ScrollResetNotifier.instance.register('home', _onDoubleTap);
     homeRevisit.addListener(_onHomeRevisited);
+    unawaited(_loadUnreadNotices());
     // 先让首页把内容拉出来，再在后台跑签到 / 检查更新，避免首屏卡白。
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       await Future<void>.delayed(const Duration(seconds: 6));
@@ -94,8 +97,21 @@ class _HomeScreenState extends State<HomeScreen>
     }
   }
 
+  Future<void> _loadUnreadNotices() async {
+    try {
+      final count = await getIt<MasiroRepository>().getUnreadNoticeCount();
+      if (!mounted) {
+        return;
+      }
+      setState(() => _unreadNotices = count);
+    } catch (_) {
+      // 未读数量失败不影响首页。
+    }
+  }
+
   /// 切回首页：刷新频率设为「立刻刷新」时主动拉一次。
   void _onHomeRevisited() {
+    unawaited(_loadUnreadNotices());
     if (PreferencesRepository().homeRefreshMinutes == 0) {
       _triggerRefresh();
     }
@@ -486,6 +502,19 @@ class _HomeScreenState extends State<HomeScreen>
                 style: Theme.of(context).textTheme.titleLarge,
               ),
             ),
+            IconButton(
+              tooltip: Localizations.localeOf(context)
+                      .languageCode
+                      .startsWith('zh')
+                  ? '消息'
+                  : 'Messages',
+              onPressed: _openNotices,
+              icon: Badge(
+                isLabelVisible: _unreadNotices > 0,
+                label: Text(_unreadNotices > 99 ? '99+' : '$_unreadNotices'),
+                child: const Icon(Icons.notifications_none_rounded),
+              ),
+            ),
             const SyncStatusIcon(),
             IconButton(
               tooltip: localizations.history,
@@ -501,6 +530,14 @@ class _HomeScreenState extends State<HomeScreen>
         ),
       ),
     );
+  }
+
+  Future<void> _openNotices() async {
+    await context.push(RoutePath.notices);
+    if (!mounted) {
+      return;
+    }
+    unawaited(_loadUnreadNotices());
   }
 
   Future<void> _openSearch(BuildContext context) async {

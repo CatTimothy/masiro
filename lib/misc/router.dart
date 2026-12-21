@@ -25,6 +25,7 @@ import 'package:masiro/ui/screens/login/login_screen.dart';
 import 'package:masiro/ui/screens/logs/logs_screen.dart';
 import 'package:masiro/ui/screens/more/more_screen.dart';
 import 'package:masiro/ui/screens/novel/image_viewer_screen.dart';
+import 'package:masiro/ui/screens/notice/notice_center_screen.dart';
 import 'package:masiro/ui/screens/novel/novel_screen.dart';
 import 'package:masiro/ui/screens/reader/reader_screen.dart';
 import 'package:masiro/ui/screens/search/search_input_screen.dart';
@@ -53,6 +54,7 @@ class RoutePath {
   static const String downloadedNovel = '/downloads/novel';
   static const String imageViewer = '/image-viewer';
   static const String history = '/history';
+  static const String notices = '/notices';
   static const String settings = '/settings';
   static const String userCenter = '/user';
   static const String userSettings = '/user/settings';
@@ -231,6 +233,10 @@ GoRouter buildRouter({required String initialLocation}) => GoRouter(
     GoRoute(
       path: RoutePath.history,
       builder: (context, state) => const HistoryScreen(),
+    ),
+    GoRoute(
+      path: RoutePath.notices,
+      builder: (context, state) => const NoticeCenterScreen(),
     ),
     GoRoute(
       path: RoutePath.downloads,

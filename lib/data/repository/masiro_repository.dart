@@ -3,6 +3,7 @@ import 'package:injectable/injectable.dart';
 import 'package:logger/logger.dart';
 import 'package:masiro/data/network/home_sections_parser.dart';
 import 'package:masiro/data/network/masiro_api.dart';
+import 'package:masiro/data/network/notice_center_parser.dart';
 import 'package:masiro/data/network/novel_filter_parser.dart';
 import 'package:masiro/data/network/response/paged_novel_response.dart';
 import 'package:masiro/data/network/response/recent_updates_response.dart';
@@ -14,6 +15,7 @@ import 'package:masiro/data/repository/adapter/profile_response_adapter.dart';
 import 'package:masiro/data/repository/adapter/user_center_adapter.dart';
 import 'package:masiro/data/repository/model/chapter_detail.dart';
 import 'package:masiro/data/repository/model/comment.dart';
+import 'package:masiro/data/repository/model/notice_center.dart';
 import 'package:masiro/data/repository/model/novel.dart';
 import 'package:masiro/data/repository/model/novel_detail.dart';
 import 'package:masiro/data/repository/model/novel_filter.dart';
@@ -755,6 +757,78 @@ class MasiroRepository {
     return value
         .replaceAll(r'\"', '"')
         .replaceAll(r"\'", "'");
+  }
+
+  /// 消息中心页面的 CSRF token（系统消息/回复分页要用）。
+  Future<String> getNoticeCsrfToken() async {
+    final html = await MasiroApi.fetchNoticeCenterHtml(isSys: 2);
+    final token = parseNoticeCsrfToken(html);
+    if (token.isEmpty) {
+      throw StateError('无法读取消息中心，可能登录已失效');
+    }
+    return token;
+  }
+
+  /// 关注小说更新。接口没有数据时回退到消息中心页面渲染的第一页。
+  Future<List<NoticeItem>> getNovelNotices() async {
+    Map<String, dynamic> json = const {};
+    try {
+      json = await MasiroApi.getNovelUpdateList();
+    } catch (_) {
+      // 接口失败时使用页面兜底
+    }
+    final items = parseNovelUpdateList(json);
+    if (items.isNotEmpty) {
+      return items;
+    }
+    final html = await MasiroApi.fetchNoticeCenterHtml(isSys: 2);
+    if (parseNoticeCsrfToken(html).isEmpty) {
+      throw StateError('无法读取消息中心，可能登录已失效');
+    }
+    return parseNoticePageNovelUpdates(html);
+  }
+
+  Future<NoticePage> loadSystemNotices({
+    required int page,
+    required String csrfToken,
+  }) async {
+    final json = await MasiroApi.loadMoreSystemNotices(
+      page: page,
+      csrfToken: csrfToken,
+    );
+    _ensureNoticeSuccess(json);
+    return parseSystemNoticePage(json);
+  }
+
+  Future<NoticePage> loadReplyNotices({
+    required int page,
+    required String csrfToken,
+  }) async {
+    final json = await MasiroApi.loadMoreUserNotices(
+      page: page,
+      csrfToken: csrfToken,
+    );
+    _ensureNoticeSuccess(json);
+    return parseReplyNoticePage(json);
+  }
+
+  Future<int> getUnreadNoticeCount() async {
+    final json = await MasiroApi.getMyNotices();
+    if (!_isNoticeSuccess(json)) {
+      return 0;
+    }
+    return parseUnreadNoticeCount(json);
+  }
+
+  bool _isNoticeSuccess(Map<String, dynamic> json) {
+    final code = json['code'];
+    return code == 1 || code == '1';
+  }
+
+  void _ensureNoticeSuccess(Map<String, dynamic> json) {
+    if (!_isNoticeSuccess(json)) {
+      throw StateError(json['msg']?.toString() ?? '加载消息失败');
+    }
   }
 
   /// 从章节页面里的目录 JSON 反查章节所属小说，供站内章节链接打开原生阅读页。

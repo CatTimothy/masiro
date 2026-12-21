@@ -625,6 +625,13 @@ class MasiroApi {
     return hasBlock ? body : '<p>$body</p>';
   }
 
+  static Map<String, dynamic>? _asJsonMap(dynamic data) {
+    if (data is Map) {
+      return Map<String, dynamic>.from(data);
+    }
+    return _tryDecodeJson(data?.toString() ?? '');
+  }
+
   static Map<String, dynamic>? _tryDecodeJson(String raw) {
     if (raw.isEmpty) {
       return null;
@@ -991,6 +998,98 @@ class MasiroApi {
       ),
     );
     return response.data ?? '';
+  }
+
+  /// 消息中心页面 HTML（用来取 CSRF，也用于小说更新兜底解析）。
+  static Future<String> fetchNoticeCenterHtml({int? isSys}) async {
+    final suffix = isSys == null ? '' : '?is_sys=$isSys';
+    final response = await _dio.get<String>(
+      'admin/noticeCenter$suffix',
+      options: Options(
+        headers: {
+          'Referer': 'https://masiro.me/admin/noticeCenter',
+          'Cache-Control': 'no-cache',
+          'Pragma': 'no-cache',
+        },
+        responseType: ResponseType.plain,
+      ),
+    );
+    return response.data ?? '';
+  }
+
+  /// 关注小说更新列表。表格：[chapter_id, novel_id, chapter_title, chapter_desc, created_at]。
+  static Future<Map<String, dynamic>> getNovelUpdateList({
+    int collect = 1,
+    int num = 0,
+  }) async {
+    final response = await _dio.get<dynamic>(
+      'admin/novelUpdateList',
+      queryParameters: {'collect': '$collect', 'num': '$num'},
+      options: Options(
+        headers: {
+          'Referer': 'https://masiro.me/admin/noticeCenter?is_sys=2',
+          'X-Requested-With': 'XMLHttpRequest',
+          'Accept': 'application/json, text/javascript, */*; q=0.01',
+        },
+      ),
+    );
+    return _asJsonMap(response.data) ?? const {};
+  }
+
+  /// 系统消息分页，返回 {code,msg,html,page,total,pages}。
+  static Future<Map<String, dynamic>> loadMoreSystemNotices({
+    required int page,
+    required String csrfToken,
+  }) async {
+    final response = await _dio.post<dynamic>(
+      'admin/loadMoreSystemNotice',
+      data: {'page': '$page', '_token': csrfToken},
+      options: Options(
+        headers: {
+          'Referer': 'https://masiro.me/admin/noticeCenter?is_sys=1',
+          'X-CSRF-TOKEN': csrfToken,
+          'X-Requested-With': 'XMLHttpRequest',
+          'Accept': 'application/json, text/javascript, */*; q=0.01',
+        },
+      ),
+    );
+    return _asJsonMap(response.data) ?? const {};
+  }
+
+  /// 回复消息分页。
+  static Future<Map<String, dynamic>> loadMoreUserNotices({
+    required int page,
+    required String csrfToken,
+  }) async {
+    final response = await _dio.post<dynamic>(
+      'admin/loadMoreUserNotice',
+      data: {'page': '$page', '_token': csrfToken},
+      options: Options(
+        headers: {
+          'Referer': 'https://masiro.me/admin/noticeCenter',
+          'X-CSRF-TOKEN': csrfToken,
+          'X-Requested-With': 'XMLHttpRequest',
+          'Accept': 'application/json, text/javascript, */*; q=0.01',
+        },
+      ),
+    );
+    return _asJsonMap(response.data) ?? const {};
+  }
+
+  /// 顶部未读数量（系统消息 + 回复）。
+  static Future<Map<String, dynamic>> getMyNotices() async {
+    final response = await _dio.get<dynamic>(
+      'admin/myNotice',
+      options: Options(
+        headers: {
+          'Referer': 'https://masiro.me/admin',
+          'X-Requested-With': 'XMLHttpRequest',
+          'Accept': 'application/json, text/javascript, */*; q=0.01',
+          'Cache-Control': 'no-cache',
+        },
+      ),
+    );
+    return _asJsonMap(response.data) ?? const {};
   }
 
   /// 用户设置页（用户名/名称只读，头像可改）。
