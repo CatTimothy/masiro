@@ -3,6 +3,12 @@ import 'dart:io';
 /// 无 WebView 版没有需要清理的 WebView Cookie。
 Future<void> clearWebViewCookiesForLogin() async {}
 
+/// 无 WebView 版没有可同步的 WebView Cookie。
+Future<void> setWebViewCookies(
+  List<Cookie> cookies, {
+  required String origin,
+}) async {}
+
 /// 无 WebView 版不使用该方法；保留签名，避免公共代码引用失败。
 Future<List<Cookie>> readWebViewCookies({
   required String url,

@@ -36,6 +36,14 @@ Future<void> clearWebViewCookiesForLogin() async {
   }
 }
 
+/// 把应用当前账号的 Cookie 同步进 WebView（调试抓取个人主页/设置前用）。
+Future<void> setWebViewCookies(List<Cookie> cookies, {required String origin}) async {
+  if (cookies.isEmpty) {
+    return;
+  }
+  await WebviewCookieManager().setCookies(cookies, origin: origin);
+}
+
 /// 读取 WebView 登录后的 cookie。
 ///
 /// 平台差异：
