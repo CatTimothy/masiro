@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 默认语言为简体中文，与 values/strings.xml 保持一致。 -->
+    <string name="home_widget_favorites_title">收藏</string>
+    <string name="home_widget_updates_title">最近更新</string>
+    <string name="home_widget_reading_title">最近阅读</string>
+    <string name="home_widget_empty">打开真白萌查看</string>
+    <string name="home_widget_continue">继续阅读</string>
+    <string name="home_widget_chapter_progress">本章已读 %1$d%%</string>
+    <string name="home_widget_description">查看收藏、最近更新与阅读进度，点击打开真白萌。</string>
+    <string name="home_widget_favorites_cover_name">收藏 · 封面</string>
+    <string name="home_widget_favorites_list_name">收藏 · 列表</string>
+    <string name="home_widget_updates_cover_name">更新 · 封面</string>
+    <string name="home_widget_updates_list_name">更新 · 列表</string>
+    <string name="home_widget_reading_cover_name">最近阅读 · 封面</string>
+    <string name="home_widget_reading_list_name">最近阅读 · 列表</string>
+    <string name="home_widget_preview_covers">封面</string>
+    <string name="home_widget_preview_list">列表</string>
+</resources>

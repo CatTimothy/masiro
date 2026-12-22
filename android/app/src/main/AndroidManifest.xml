@@ -50,6 +50,72 @@
                 <data android:scheme="masiro" />
             </intent-filter>
 </activity>
+        <receiver
+            android:name=".FavoritesCoverWidget"
+            android:exported="false"
+            android:label="@string/home_widget_favorites_cover_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/home_widget_cover" />
+        </receiver>
+        <receiver
+            android:name=".FavoritesListWidget"
+            android:exported="false"
+            android:label="@string/home_widget_favorites_list_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/home_widget_list" />
+        </receiver>
+        <receiver
+            android:name=".UpdatesCoverWidget"
+            android:exported="false"
+            android:label="@string/home_widget_updates_cover_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/home_widget_cover" />
+        </receiver>
+        <receiver
+            android:name=".UpdatesListWidget"
+            android:exported="false"
+            android:label="@string/home_widget_updates_list_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/home_widget_list" />
+        </receiver>
+        <receiver
+            android:name=".ReadingCoverWidget"
+            android:exported="false"
+            android:label="@string/home_widget_reading_cover_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/home_widget_cover" />
+        </receiver>
+        <receiver
+            android:name=".ReadingListWidget"
+            android:exported="false"
+            android:label="@string/home_widget_reading_list_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/home_widget_list" />
+        </receiver>
         <!-- Don't delete the meta-data below.
              This is used by the Flutter tool to generate GeneratedPluginRegistrant.java -->
         <service
