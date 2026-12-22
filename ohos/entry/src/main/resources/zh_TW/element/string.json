@@ -19,6 +19,34 @@
     {
       "name": "shortcut_signin",
       "value": "簽到"
+    },
+    {
+      "name": "reading_widget_favorites",
+      "value": "收藏"
+    },
+    {
+      "name": "reading_widget_updates",
+      "value": "最近更新"
+    },
+    {
+      "name": "reading_widget_reading",
+      "value": "最近閱讀"
+    },
+    {
+      "name": "reading_widget_description",
+      "value": "在桌面查看收藏、更新與閱讀進度。"
+    },
+    {
+      "name": "reading_widget_empty_favorites",
+      "value": "暫無收藏"
+    },
+    {
+      "name": "reading_widget_empty_updates",
+      "value": "暫無更新"
+    },
+    {
+      "name": "reading_widget_empty_reading",
+      "value": "暫無閱讀記錄"
     }
   ]
 }

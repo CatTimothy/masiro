@@ -19,6 +19,34 @@
     {
       "name": "shortcut_signin",
       "value": "Check in"
+    },
+    {
+      "name": "reading_widget_favorites",
+      "value": "Favorites"
+    },
+    {
+      "name": "reading_widget_updates",
+      "value": "Recent updates"
+    },
+    {
+      "name": "reading_widget_reading",
+      "value": "Recent reading"
+    },
+    {
+      "name": "reading_widget_description",
+      "value": "View favorites, updates, and reading progress on your home screen."
+    },
+    {
+      "name": "reading_widget_empty_favorites",
+      "value": "No favorites yet"
+    },
+    {
+      "name": "reading_widget_empty_updates",
+      "value": "No recent updates"
+    },
+    {
+      "name": "reading_widget_empty_reading",
+      "value": "No reading history yet"
     }
   ]
 }

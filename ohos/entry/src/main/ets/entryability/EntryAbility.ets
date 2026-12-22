@@ -27,6 +27,7 @@ import { fileIo, picker, fileUri } from '@kit.CoreFileKit';
 import { window } from '@kit.ArkUI';
 import systemShare from '@hms.collaboration.systemShare';
 import { GeneratedPluginRegistrant } from '../plugins/GeneratedPluginRegistrant';
+import { ReadingWidgetService } from '../widget/ReadingWidgetService';
 
 /**
  * 鸿蒙侧补充的两个通道：
@@ -691,6 +692,15 @@ export default class EntryAbility extends FlutterAbility {
         result.notImplemented();
       },
     });
+
+    // 桌面小组件：Flutter 负责生成三份快照，原生卡片负责展示与点击跳转。
+    const widgets = new MethodChannel(
+      flutterEngine.dartExecutor,
+      'com.qingnovel.masiro/widgets',
+    );
+    widgets.setMethodCallHandler(
+      new ReadingWidgetService(this.context.filesDir),
+    );
   }
 }
 
