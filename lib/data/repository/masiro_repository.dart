@@ -816,7 +816,7 @@ class MasiroRepository {
     }
 
     final store = NovelNoticeStore.instance;
-    final cache = await store.load(userId);
+    final cache = List<NoticeItem>.from(await store.load(userId));
     final byId = <String, NoticeItem>{for (final item in cache) item.id: item};
     final backfilled = await store.loadBackfilledNovelIds(userId);
     final seenAt = PreferencesRepository().novelNoticeSeenAtForUser(userId);

@@ -42,6 +42,8 @@ void main() {
     expect(loaded.first.isRead, isFalse);
     expect(loaded.last.isRead, isTrue);
     expect(await store.load(2), isEmpty);
+    final empty = await store.load(2);
+    expect(() => empty.add(_item(99, read: false, time: now)), returnsNormally);
   });
 
   test('小说更新缓存记录已回补的小说', () async {
