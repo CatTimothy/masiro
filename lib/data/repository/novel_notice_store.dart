@@ -26,12 +26,12 @@ class NovelNoticeStore {
     final prefs = await _prefs;
     final raw = prefs.getString(_cacheKey(userId));
     if (raw == null || raw.isEmpty) {
-      return const [];
+      return <NoticeItem>[];
     }
     try {
       final decoded = jsonDecode(raw);
       if (decoded is! List) {
-        return const [];
+        return <NoticeItem>[];
       }
       final items = <NoticeItem>[];
       for (final entry in decoded) {
@@ -46,7 +46,7 @@ class NovelNoticeStore {
       sortItems(items);
       return items.take(maxItems).toList();
     } catch (_) {
-      return const [];
+      return <NoticeItem>[];
     }
   }
 

@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:easy_refresh/easy_refresh.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:logger/logger.dart';
 import 'package:masiro/data/network/failure_mapper.dart';
 import 'package:masiro/data/repository/masiro_repository.dart';
 import 'package:masiro/data/repository/model/notice_center.dart';
@@ -160,7 +161,12 @@ class _NoticeCenterScreenState extends State<NoticeCenterScreen>
           data.error = null;
         });
       }
-    } catch (error) {
+    } catch (error, stackTrace) {
+      getIt<Logger>().e(
+        'notice center load failed tab=$tab',
+        error: error,
+        stackTrace: stackTrace,
+      );
       if (!mounted) {
         return;
       }
@@ -491,6 +497,7 @@ class _NoticeCenterScreenState extends State<NoticeCenterScreen>
       );
     }
     if (data.error != null && data.items.isEmpty) {
+      final error = data.error!;
       return EasyRefresh(
         controller: _controllerFor(tab),
         header: classicHeader(context),
@@ -502,7 +509,7 @@ class _NoticeCenterScreenState extends State<NoticeCenterScreen>
               SizedBox(
                 height: constraints.maxHeight,
                 child: _buildError(
-                  data.error!,
+                  error,
                   () => _loadTab(tab, reset: true),
                 ),
               ),
