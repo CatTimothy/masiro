@@ -5,6 +5,10 @@ import WidgetKit
 struct MasiroReadingWidget: Widget {
     let kind: MasiroWidgetKind
 
+    init() {
+        self.init(kind: .favorites)
+    }
+
     init(kind: MasiroWidgetKind) {
         self.kind = kind
     }
