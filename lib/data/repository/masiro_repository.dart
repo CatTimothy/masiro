@@ -294,6 +294,15 @@ class MasiroRepository {
     }
     final html = await MasiroApi.getAdminPageHtml();
     final sections = parseHomeSections(html);
+    if (getIt.isRegistered<Logger>()) {
+      getIt<Logger>().i(
+        'home sections: html=${html.length} '
+        'announcements=${sections.announcements.length} '
+        'recommendations=${sections.recommendations.length} '
+        'forums=${sections.forums.length} '
+        'titles=${sections.recommendations.map((e) => e.title).join("|")}',
+      );
+    }
     if (!sections.isEmpty) {
       _homeSectionsCache = sections;
       _homeSectionsAt = DateTime.now();
