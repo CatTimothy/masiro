@@ -2,8 +2,11 @@ import 'dart:async';
 
 import 'package:easy_refresh/easy_refresh.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:logger/logger.dart';
+import 'package:masiro/bloc/global/user/user_bloc.dart';
+import 'package:masiro/bloc/global/user/user_state.dart';
 import 'package:masiro/data/repository/history_repository.dart';
 import 'package:masiro/data/repository/user_repository.dart';
 import 'package:masiro/di/get_it.dart';
@@ -165,7 +168,13 @@ class _HistoryScreenState extends State<HistoryScreen>
     final hasCurrentItems = _tabController.index == 0
         ? _openEntries.isNotEmpty
         : _readingEntries.isNotEmpty;
-    return Scaffold(
+    return BlocListener<UserBloc, UserState>(
+      listenWhen: (previous, current) =>
+          previous.currentUser?.userId != current.currentUser?.userId,
+      listener: (context, _) {
+        unawaited(_load(showLoading: false));
+      },
+      child: Scaffold(
       appBar: AppBar(
         title: Text(localizations.history),
         actions: [
@@ -208,6 +217,7 @@ class _HistoryScreenState extends State<HistoryScreen>
                       ),
           ),
         ],
+      ),
       ),
     );
   }

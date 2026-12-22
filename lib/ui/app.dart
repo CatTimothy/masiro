@@ -117,6 +117,12 @@ class _AppState extends State<App>
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     _setForeground(state == AppLifecycleState.resumed);
+    if (state == AppLifecycleState.paused ||
+        state == AppLifecycleState.hidden) {
+      // 桌面小组件只在 App 不可见时被看到；在离开前立刻刷新一次，并把
+      // 封面逐张发布，避免鸿蒙在后台冻结后卡片停在无封面快照。
+      HomeWidgetService.instance.scheduleUpdate(delay: Duration.zero);
+    }
   }
 
   void _setForeground(bool value) {

@@ -29,6 +29,9 @@ class NoticeNotificationService {
   static const String _replyChannelId = 'masiro_notice_reply';
   static const String _testNotificationId = 'masiro_notice_test';
   static const int _testNotificationIntId = 4306;
+  static const MethodChannel _ohosChannel = MethodChannel(
+    'com.qingnovel.masiro/notifications',
+  );
 
   final FlutterLocalNotificationsPlugin _plugin =
       FlutterLocalNotificationsPlugin();
@@ -37,17 +40,18 @@ class NoticeNotificationService {
   Future<void> Function(Map<String, dynamic> payload)? _payloadHandler;
   Map<String, dynamic>? _pendingPayload;
 
-  bool get _localSupported =>
+  // FNI 只覆盖 Android/iOS；鸿蒙走原生通知通道。
+  bool get _fniSupported =>
       !isDesktop && !isOhos && (Platform.isAndroid || Platform.isIOS);
 
   AndroidFlutterLocalNotificationsPlugin? get _android =>
-      _localSupported
+      _fniSupported
           ? _plugin.resolvePlatformSpecificImplementation<
                 AndroidFlutterLocalNotificationsPlugin>()
           : null;
 
   IOSFlutterLocalNotificationsPlugin? get _ios =>
-      _localSupported
+      _fniSupported
           ? _plugin
               .resolvePlatformSpecificImplementation<
                   IOSFlutterLocalNotificationsPlugin
@@ -74,7 +78,7 @@ class NoticeNotificationService {
     if (_initialized) {
       return;
     }
-    if (!_localSupported) {
+    if (!_fniSupported) {
       _initialized = true;
       return;
     }
@@ -100,7 +104,7 @@ class NoticeNotificationService {
 
   /// 在主 Isolate 启动、并且路由器已经创建后调用，处理“点通知冷启动”。
   Future<void> bindLaunchPayload() async {
-    if (!_localSupported) {
+    if (!_fniSupported) {
       return;
     }
     await initialize();
@@ -199,7 +203,18 @@ class NoticeNotificationService {
     if (isDesktop) {
       return true;
     }
-    if (!_localSupported) {
+    if (isOhos) {
+      try {
+        return await _ohosChannel.invokeMethod<bool>(
+              'areNotificationsEnabled',
+            ) ??
+            false;
+      } catch (error) {
+        _log('query Harmony notification permission failed: $error');
+        return false;
+      }
+    }
+    if (!_fniSupported) {
       return false;
     }
     await initialize();
@@ -215,7 +230,18 @@ class NoticeNotificationService {
     if (isDesktop) {
       return true;
     }
-    if (!_localSupported) {
+    if (isOhos) {
+      try {
+        return await _ohosChannel.invokeMethod<bool>(
+              'requestNotificationPermission',
+            ) ??
+            false;
+      } catch (error) {
+        _log('request Harmony notification permission failed: $error');
+        return false;
+      }
+    }
+    if (!_fniSupported) {
       return false;
     }
     await initialize();
@@ -232,19 +258,6 @@ class NoticeNotificationService {
 
   Future<void> openSystemNotificationSettings() async {
     await openAppSettings();
-  }
-
-  Future<void> openAutoStartSettings() async {
-    if (!Platform.isAndroid) {
-      return;
-    }
-    try {
-      await const MethodChannel(
-        'com.qingnovel.masiro/sync',
-      ).invokeMethod<void>('openAutoStartSettings');
-    } catch (_) {
-      await openAppSettings();
-    }
   }
 
   Future<bool> isIgnoringBatteryOptimizations() async {
@@ -281,11 +294,34 @@ class NoticeNotificationService {
         return false;
       }
     }
-    if (!_localSupported) {
+    if (isOhos) {
+      if (!await notificationsEnabled() &&
+          !await requestNotificationPermission()) {
+        return false;
+      }
+      try {
+        final route = _targetFor(testPayload);
+        return await _ohosChannel.invokeMethod<bool>(
+              'showNotification',
+              <String, dynamic>{
+                'id': _testNotificationIntId,
+                'title': l10n.noticePushTestTitle,
+                'body': l10n.noticePushTestBody,
+                'route': route,
+              },
+            ) ??
+            false;
+      } catch (error) {
+        _log('Harmony test notification failed: $error');
+        return false;
+      }
+    }
+    if (!_fniSupported) {
       return false;
     }
     await initialize();
-    if (!await notificationsEnabled()) {
+    if (!await notificationsEnabled() &&
+        !await requestNotificationPermission()) {
       return false;
     }
     try {
@@ -334,7 +370,31 @@ class NoticeNotificationService {
       }
       return;
     }
-    if (!_localSupported) {
+    if (isOhos) {
+      final l10n = noticePushLocalizations();
+      for (final batch in batches) {
+        if (batch.events.isEmpty) {
+          continue;
+        }
+        final description = _buildNotificationText(batch, settings, l10n);
+        final payload = _payload(batch);
+        try {
+          await _ohosChannel.invokeMethod<bool>(
+            'showNotification',
+            <String, dynamic>{
+              'id': _notificationId(batch.accountId, batch.tab),
+              'title': description.title,
+              'body': description.body,
+              'route': _targetFor(payload),
+            },
+          );
+        } catch (error) {
+          _log('Harmony message notification failed: $error');
+        }
+      }
+      return;
+    }
+    if (!_fniSupported) {
       return;
     }
     await initialize();

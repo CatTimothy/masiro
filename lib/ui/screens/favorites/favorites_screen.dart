@@ -2,6 +2,8 @@ import 'package:easy_refresh/easy_refresh.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
+import 'package:masiro/bloc/global/user/user_bloc.dart';
+import 'package:masiro/bloc/global/user/user_state.dart';
 import 'package:masiro/bloc/screen/favorites/favorites_screen_bloc.dart';
 import 'package:masiro/bloc/screen/favorites/favorites_screen_event.dart';
 import 'package:masiro/bloc/screen/favorites/favorites_screen_state.dart';
@@ -67,14 +69,23 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
             final bloc = FavoritesScreenBloc()..add(FavoritesScreenRequested());
             return bloc;
           },
-          child: BlocBuilder<FavoritesScreenBloc, FavoritesScreenState>(
-            builder: (context, state) {
-              return switch (state) {
-                FavoritesScreenInitialState() => buildLoadingBody(context),
-                FavoritesScreenErrorState() => buildErrorBody(context, state),
-                FavoritesScreenLoadedState() => buildBody(context, state),
-              };
+          child: BlocListener<UserBloc, UserState>(
+            listenWhen: (previous, current) =>
+                previous.currentUser?.userId != current.currentUser?.userId,
+            listener: (context, _) {
+              context
+                  .read<FavoritesScreenBloc>()
+                  .add(FavoritesScreenRequested());
             },
+            child: BlocBuilder<FavoritesScreenBloc, FavoritesScreenState>(
+              builder: (context, state) {
+                return switch (state) {
+                  FavoritesScreenInitialState() => buildLoadingBody(context),
+                  FavoritesScreenErrorState() => buildErrorBody(context, state),
+                  FavoritesScreenLoadedState() => buildBody(context, state),
+                };
+              },
+            ),
           ),
         ),
       ),

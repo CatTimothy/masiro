@@ -69,7 +69,7 @@ class NoticePushRuntime {
           _stopTimer();
         }
       }
-    } else if (settings.enabled && !isOhos) {
+    } else if (settings.enabled) {
       _startTimer();
     } else {
       _stopTimer();
@@ -160,9 +160,15 @@ class NoticePushRuntime {
     }
     final interval = Duration(minutes: _settings.intervalMinutes);
     final now = DateTime.now();
-    if (_lastPoll != null && now.difference(_lastPoll!) < interval) {
+    final effectiveInterval = interval > const Duration(seconds: 1)
+        ? interval - const Duration(seconds: 1)
+        : interval;
+    if (_lastPoll != null &&
+        now.difference(_lastPoll!) < effectiveInterval) {
       return;
     }
+    // 以开始时间计算下一轮；否则轮询本身耗时会令 1 分钟间隔变成约 2 分钟。
+    _lastPoll = now;
     _polling = true;
     try {
       final result = await _engine.poll();
@@ -176,7 +182,6 @@ class NoticePushRuntime {
       _log('foreground notice poll failed: $error');
     } finally {
       _polling = false;
-      _lastPoll = DateTime.now();
     }
   }
 
@@ -231,10 +236,14 @@ Future<void> noticePushBackgroundEntryPoint(ServiceInstance service) async {
         return;
       }
       final now = DateTime.now();
-      if (now.difference(lastPoll) <
-          Duration(minutes: settings.intervalMinutes)) {
+      final interval = Duration(minutes: settings.intervalMinutes);
+      final effectiveInterval = interval > const Duration(seconds: 1)
+          ? interval - const Duration(seconds: 1)
+          : interval;
+      if (now.difference(lastPoll) < effectiveInterval) {
         return;
       }
+      lastPoll = now;
       polling = true;
       try {
         final result = await engine.poll();
@@ -246,7 +255,6 @@ Future<void> noticePushBackgroundEntryPoint(ServiceInstance service) async {
         }
       } finally {
         polling = false;
-        lastPoll = DateTime.now();
       }
     } catch (error) {
       if (getIt.isRegistered<Logger>()) {

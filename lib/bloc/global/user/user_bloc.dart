@@ -15,6 +15,7 @@ import 'package:masiro/data/repository/profile_repository.dart';
 import 'package:masiro/data/repository/user_repository.dart';
 import 'package:masiro/data/sync/sync_events.dart';
 import 'package:masiro/di/get_it.dart';
+import 'package:masiro/misc/account_session_notifier.dart';
 import 'package:masiro/misc/cookie.dart';
 import 'package:masiro/misc/platform.dart';
 
@@ -33,6 +34,7 @@ class UserBloc extends Bloc<UserEvent, UserState> {
     on<UserSwitched>(_onUserSwitched);
     _appliedSubscription = SyncEvents.instance.applied.listen((_) {
       add(UserInitialized());
+      HomeWidgetService.instance.scheduleUpdate();
     });
   }
 
@@ -46,6 +48,7 @@ class UserBloc extends Bloc<UserEvent, UserState> {
     UserInitialized event,
     Emitter<UserState> emit,
   ) async {
+    final previousUserId = state.currentUser?.userId;
     final userList = await _userRepository.getUserList();
     final currentUser = await _userRepository.getCurrentUser();
     emit(
@@ -54,6 +57,9 @@ class UserBloc extends Bloc<UserEvent, UserState> {
         currentUser: currentUser,
       ),
     );
+    if (previousUserId != currentUser?.userId) {
+      notifyAccountSessionChanged();
+    }
   }
 
   Future<void> _onUserSignedIn(

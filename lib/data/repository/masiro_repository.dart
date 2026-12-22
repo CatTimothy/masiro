@@ -39,10 +39,11 @@ class MasiroRepository {
   Map<int, UserCenterBadgeDefinition> _badgeDefinitions = const {};
   String? _badgeScriptUrl;
 
-  Future<List<Novel>> getFavorites({String? keyword}) async {
+  Future<List<Novel>> getFavorites({String? keyword, Dio? dio}) async {
     final firstPage = await MasiroApi.getPagedNovelCollection(
       page: 1,
       keyword: keyword,
+      dio: dio,
     );
     _logNovelKeysOnce();
     final total = firstPage.pages;
@@ -56,6 +57,7 @@ class MasiroRepository {
       final nextPage = await MasiroApi.getPagedNovelCollection(
         page: number,
         keyword: keyword,
+        dio: dio,
       );
       allNovels.addAll(nextPage.novels.map(novelResponseToNovel));
     }

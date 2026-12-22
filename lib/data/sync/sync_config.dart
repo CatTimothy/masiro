@@ -14,6 +14,7 @@ class SyncConfig {
     this.retentionAll = defaultRetention,
     this.retentionPerPlatform = const <SyncPlatform, int>{},
     this.enabledCategories = defaultCategories,
+    this.restoreLoginCookies = true,
   });
 
   static const int defaultRetention = 10;
@@ -37,6 +38,10 @@ class SyncConfig {
   final int retentionAll;
   final Map<SyncPlatform, int> retentionPerPlatform;
   final Set<SyncCategory> enabledCategories;
+
+  /// 备份始终包含账号登录 Cookie；还原时是否允许在“本机该账号没有可用
+  /// 登录”的情况下使用备份里的 Cookie。本机已有可用登录的账号始终保留。
+  final bool restoreLoginCookies;
 
   bool get isConfigured => url.trim().isNotEmpty && syncPassword.isNotEmpty;
 
@@ -62,6 +67,7 @@ class SyncConfig {
     int? retentionAll,
     Map<SyncPlatform, int>? retentionPerPlatform,
     Set<SyncCategory>? enabledCategories,
+    bool? restoreLoginCookies,
   }) {
     return SyncConfig(
       url: url ?? this.url,
@@ -74,6 +80,8 @@ class SyncConfig {
       retentionPerPlatform:
           retentionPerPlatform ?? this.retentionPerPlatform,
       enabledCategories: enabledCategories ?? this.enabledCategories,
+      restoreLoginCookies:
+          restoreLoginCookies ?? this.restoreLoginCookies,
     );
   }
 
@@ -105,6 +113,8 @@ class SyncConfigStore {
   static const _modeKey = '${webDavPreferencePrefix}mode';
   static const _retentionModeKey = '${webDavPreferencePrefix}retention_mode';
   static const _retentionAllKey = '${webDavPreferencePrefix}retention_all';
+  static const _restoreLoginCookiesKey =
+      '${webDavPreferencePrefix}restore_login_cookies';
 
   static String scopeKey(SyncCategory category) =>
       '${webDavPreferencePrefix}scope_${category.wireName}';
@@ -120,6 +130,7 @@ class SyncConfigStore {
         _modeKey,
         _retentionModeKey,
         _retentionAllKey,
+        _restoreLoginCookiesKey,
         for (final category in SyncCategory.values) scopeKey(category),
         for (final platform in SyncPlatform.values)
           if (platform != SyncPlatform.unknown)
@@ -159,6 +170,7 @@ class SyncConfigStore {
       retentionAll: retentionAll,
       retentionPerPlatform: retentionPerPlatform,
       enabledCategories: enabled,
+      restoreLoginCookies: prefs.getBool(_restoreLoginCookiesKey) ?? true,
     );
   }
 
@@ -175,6 +187,10 @@ class SyncConfigStore {
     await prefs.setString(_modeKey, config.mode.name);
     await prefs.setString(_retentionModeKey, config.retentionMode.name);
     await prefs.setInt(_retentionAllKey, _clampRetention(config.retentionAll));
+    await prefs.setBool(
+      _restoreLoginCookiesKey,
+      config.restoreLoginCookies,
+    );
     for (final category in SyncCategory.values) {
       await prefs.setBool(
         scopeKey(category),

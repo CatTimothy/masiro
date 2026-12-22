@@ -2,7 +2,6 @@ package com.qingnovel.masiro
 
 import android.app.Activity
 import android.Manifest
-import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -103,14 +102,6 @@ class MainActivity : FlutterActivity() {
                     stopService(Intent(this, SyncForegroundService::class.java))
                     result.success(true)
                 }
-                "openAutoStartSettings" -> {
-                    try {
-                        openAutoStartSettings()
-                        result.success(true)
-                    } catch (error: Exception) {
-                        result.error("AUTOSTART_SETTINGS_FAILED", error.message, null)
-                    }
-                }
                 else -> result.notImplemented()
             }
         }
@@ -165,50 +156,6 @@ class MainActivity : FlutterActivity() {
                     else -> result.notImplemented()
                 }
             }
-    }
-
-    /** 打开厂商的自启动/后台管理页；找不到时退回应用详情页。 */
-    private fun openAutoStartSettings() {
-        val candidates = listOf(
-            "com.huawei.systemmanager" to
-                "com.huawei.systemmanager.startupmgr.ui.StartupNormalAppListActivity",
-            "com.huawei.systemmanager" to
-                "com.huawei.systemmanager.appcontrol.activity.StartupAppControlActivity",
-            "com.miui.securitycenter" to
-                "com.miui.permcenter.autostart.AutoStartManagementActivity",
-            "com.coloros.safecenter" to
-                "com.coloros.safecenter.permission.startup.StartupAppListActivity",
-            "com.oppo.safe" to
-                "com.oppo.safe.permission.startup.StartupAppListActivity",
-            "com.vivo.permissionmanager" to
-                "com.vivo.permissionmanager.activity.BgStartUpManagerActivity",
-            "com.iqoo.secure" to
-                "com.iqoo.secure.ui.phoneoptimize.AddWhiteListActivity",
-            "com.oneplus.security" to
-                "com.oneplus.security.chainlaunch.view.ChainLaunchAppListActivity",
-        )
-        for ((packageName, className) in candidates) {
-            try {
-                startActivity(
-                    Intent().setComponent(ComponentName(packageName, className)).apply {
-                        addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                    },
-                )
-                return
-            } catch (_: Exception) {
-                continue
-            }
-        }
-        try {
-            startActivity(
-                Intent(
-                    Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
-                    Uri.parse("package:$packageName"),
-                ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
-            )
-        } catch (_: Exception) {
-            // 没有可用的系统设置页时忽略。
-        }
     }
 
     private fun startSyncForegroundService() {

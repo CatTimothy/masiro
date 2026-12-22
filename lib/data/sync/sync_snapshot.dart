@@ -14,6 +14,8 @@ import 'package:masiro/data/repository/model/reader_direction.dart';
 import 'package:masiro/data/repository/preferences_repository.dart';
 import 'package:masiro/data/repository/profile_repository.dart';
 import 'package:masiro/data/repository/user_repository.dart';
+import 'package:masiro/data/sync/login_cookie_restore.dart';
+import 'package:masiro/data/sync/login_session_validator.dart';
 import 'package:masiro/data/sync/sync_config.dart';
 import 'package:masiro/data/sync/sync_crypto.dart';
 import 'package:masiro/data/sync/sync_types.dart';
@@ -192,9 +194,12 @@ class SyncSnapshotService {
     UserDao? userDao,
     ChapterRecordDao? chapterRecordDao,
     AppConfigurationDao? appConfigurationDao,
+    LoginSessionValidator? loginSessionValidator,
   })  : _userDao = userDao,
         _chapterRecordDao = chapterRecordDao,
-        _appConfigurationDao = appConfigurationDao;
+        _appConfigurationDao = appConfigurationDao,
+        _loginSessionValidator =
+            loginSessionValidator ?? LoginSessionValidator();
 
   static const List<String> _filePathPreferenceKeys = <String>[
     'reader_font_file',
@@ -205,6 +210,7 @@ class SyncSnapshotService {
   final UserDao? _userDao;
   final ChapterRecordDao? _chapterRecordDao;
   final AppConfigurationDao? _appConfigurationDao;
+  final LoginSessionValidator _loginSessionValidator;
 
   UserDao get userDao => _userDao ?? getIt<UserDao>();
 
@@ -373,6 +379,7 @@ class SyncSnapshotService {
   Future<void> apply(
     Map<String, dynamic> snapshot, {
     required Set<SyncCategory> enabledCategories,
+    bool restoreLoginCookies = true,
   }) async {
     final settings = snapshot['settings'];
     if (settings is Map) {
@@ -402,7 +409,10 @@ class SyncSnapshotService {
 
     final accounts = snapshot['accounts'];
     if (accounts is Map && enabledCategories.contains(SyncCategory.accounts)) {
-      await _applyAccounts(Map<String, dynamic>.from(accounts));
+      await _applyAccounts(
+        Map<String, dynamic>.from(accounts),
+        restoreLoginCookies: restoreLoginCookies,
+      );
     }
 
     if (enabledCategories.contains(SyncCategory.progress)) {
@@ -452,9 +462,13 @@ class SyncSnapshotService {
     }
   }
 
-  Future<void> _applyAccounts(Map<String, dynamic> accounts) async {
+  Future<void> _applyAccounts(
+    Map<String, dynamic> accounts, {
+    required bool restoreLoginCookies,
+  }) async {
     final previousUsers = await userDao.getUserList();
     final previousCurrent = await userDao.getCurrentCookie();
+
     final users = accounts['users'];
     final remoteUsers = <UserEntity>[];
     if (users is List) {
@@ -468,30 +482,57 @@ class SyncSnapshotService {
         }
       }
     }
-    final remoteIds = remoteUsers.map((user) => user.userId).toSet();
-    final localUsers = await userDao.getUserList();
-    for (final local in localUsers) {
-      if (!remoteIds.contains(local.userId)) {
+
+    var usableLocalUserIds = const <int>{};
+    if (restoreLoginCookies &&
+        (previousUsers.isNotEmpty || previousCurrent != null)) {
+      try {
+        usableLocalUserIds = await _loginSessionValidator.usableUserIds(
+          users: previousUsers,
+          current: previousCurrent,
+        );
+      } catch (error) {
+        _log('validate local logins failed: $error');
+      }
+      _log(
+        'validate local logins: usable=${usableLocalUserIds.length} '
+        'of=${previousUsers.length}',
+      );
+    }
+
+    final currentJson = accounts['current'];
+    CurrentCookieEntity? remoteCurrent;
+    if (currentJson is Map) {
+      final userId = _asInt(currentJson['userId']);
+      if (userId != null) {
+        remoteCurrent = CurrentCookieEntity(
+          userId: userId,
+          cookieList: _cookiesFromJson(currentJson['cookies']),
+        );
+      }
+    }
+    final plan = planLoginRestore(
+      remoteUsers: remoteUsers,
+      remoteCurrent: remoteCurrent,
+      localUsers: previousUsers,
+      localCurrent: previousCurrent,
+      usableLocalUserIds: usableLocalUserIds,
+      restoreLoginCookies: restoreLoginCookies,
+    );
+    final plannedIds = plan.users.map((user) => user.userId).toSet();
+    final currentUsers = await userDao.getUserList();
+    for (final local in currentUsers) {
+      if (!plannedIds.contains(local.userId)) {
         await userDao.deleteUser(local.userId);
       }
     }
-    for (final user in remoteUsers) {
+    for (final user in plan.users) {
       await userDao.putUser(user);
     }
 
-    final current = accounts['current'];
-    final hasRemoteCurrent = current is Map;
     await userDao.clearCurrentCookie();
-    if (current is Map) {
-      final userId = _asInt(current['userId']);
-      if (userId != null) {
-        await userDao.putCurrentCookie(
-          CurrentCookieEntity(
-            userId: userId,
-            cookieList: _cookiesFromJson(current['cookies']),
-          ),
-        );
-      }
+    if (plan.current != null) {
+      await userDao.putCurrentCookie(plan.current!);
     }
 
     var restored = false;
@@ -501,8 +542,9 @@ class SyncSnapshotService {
       _log('apply accounts activation failed: $error');
     }
     // 远端当前账号是一段实际的新账号数据，却恢复不出 Cookie（例如旧版本
-    // 导入 bug 会把它清空），不能覆盖本机仍有效的登录状态。
-    if (hasRemoteCurrent && !restored) {
+    // 导入 bug 会把它清空），不能覆盖本机仍有效的登录状态。关闭登录 Cookie
+    // 还原时本来就不复制远端 Cookie，恢复失败不代表账号数据不能应用。
+    if (remoteCurrent != null && !restored && restoreLoginCookies) {
       await _restoreAccounts(previousUsers, previousCurrent);
       _log('apply accounts failed; restored previous account');
     }

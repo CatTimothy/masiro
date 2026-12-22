@@ -690,6 +690,7 @@ class SyncService extends ChangeNotifier {
       await _snapshotService.apply(
         snapshot,
         enabledCategories: _config.enabledCategories,
+        restoreLoginCookies: _config.restoreLoginCookies,
       );
     } finally {
       _isApplyingRemote = false;

@@ -24,6 +24,13 @@ void main() {
       expect(settings.anyTypeEnabled, isTrue);
     });
 
+    test('支持 1 分钟检查间隔', () async {
+      SharedPreferences.setMockInitialValues(<String, Object>{});
+      const store = NoticePushSettingsStore();
+      await store.save(const NoticePushSettings(intervalMinutes: 1));
+      expect((await store.load()).intervalMinutes, 1);
+    });
+
     test('保存后逐项还原，并归一化非法检查间隔', () async {
       SharedPreferences.setMockInitialValues(<String, Object>{
         'notice_push_interval_minutes': 45,
