@@ -8,9 +8,13 @@ import 'package:masiro/data/sync/webdav_client.dart';
 void main() {
   late HttpServer server;
   late Map<String, List<int>> files;
+  late Duration putDelay;
+  late bool copyUnsupported;
 
   setUp(() async {
     files = <String, List<int>>{};
+    putDelay = Duration.zero;
+    copyUnsupported = false;
     final expectedAuth = 'Basic ${base64Encode(utf8.encode('user:pass'))}';
     server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
     server.listen((request) async {
@@ -42,7 +46,26 @@ void main() {
               chunks.addAll(chunk);
             }
             files[request.uri.pathSegments.last] = chunks;
+            if (putDelay > Duration.zero) {
+              await Future<void>.delayed(putDelay);
+            }
             response.statusCode = 201;
+          case 'COPY':
+            if (copyUnsupported) {
+              response.statusCode = 405;
+            } else {
+              final destination = request.headers.value('destination');
+              final destinationName = destination == null
+                  ? null
+                  : Uri.tryParse(destination)?.pathSegments.last;
+              final source = files[request.uri.pathSegments.last];
+              if (destinationName == null || source == null) {
+                response.statusCode = 409;
+              } else {
+                files[destinationName] = List<int>.of(source);
+                response.statusCode = 201;
+              }
+            }
           case 'GET':
             final content = files[request.uri.pathSegments.last];
             if (content == null) {
@@ -59,7 +82,14 @@ void main() {
       } catch (_) {
         response.statusCode = 500;
       } finally {
-        await response.close();
+        try {
+          await response.close();
+        } catch (error) {
+          // 客户端超时后连接可能已关闭；非预期错误仍然抛出。
+          if (error is! StateError && error is! HttpException) {
+            rethrow;
+          }
+        }
       }
     });
   });
@@ -87,5 +117,50 @@ void main() {
 
     await client.delete('1-2.android.masiro');
     expect(await client.listFiles(), isEmpty);
+  });
+
+  test('服务端 COPY 生成 latest，避免重复上传整份快照', () async {
+    final client = WebDavClient(
+      url: 'http://127.0.0.1:${server.port}/dav/',
+      username: 'user',
+      password: 'pass',
+    );
+    final bytes = Uint8List.fromList(<int>[5, 6, 7, 8]);
+    await client.upload('1-2.android.masiro', bytes);
+
+    expect(await client.copy('1-2.android.masiro', 'latest.masiro'), isTrue);
+    final latest = await client.download('latest.masiro');
+    expect(latest, orderedEquals(<int>[5, 6, 7, 8]));
+  });
+
+  test('服务端不支持 COPY 时返回 false 由调用方回退', () async {
+    copyUnsupported = true;
+    final client = WebDavClient(
+      url: 'http://127.0.0.1:${server.port}/dav/',
+      username: 'user',
+      password: 'pass',
+    );
+    await client.upload('1-2.android.masiro', Uint8List(1));
+    expect(await client.copy('1-2.android.masiro', 'latest.masiro'), isFalse);
+  });
+
+  test('大文件上传使用独立的超时配置', () async {
+    putDelay = const Duration(milliseconds: 300);
+    final client = WebDavClient(
+      url: 'http://127.0.0.1:${server.port}/dav/',
+      username: 'user',
+      password: 'pass',
+      uploadTimeout: const Duration(milliseconds: 100),
+    );
+    await expectLater(
+      client.upload('slow.masiro', Uint8List.fromList(<int>[1, 2, 3, 4])),
+      throwsA(
+        isA<WebDavException>().having(
+          (error) => error.kind,
+          'kind',
+          WebDavFailureKind.timeout,
+        ),
+      ),
+    );
   });
 }

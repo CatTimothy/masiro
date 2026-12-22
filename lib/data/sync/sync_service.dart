@@ -886,7 +886,12 @@ class SyncService extends ChangeNotifier {
       mode: _config.mode,
     );
     try {
-      await client.upload(SyncFileNames.latestFileName, bytes);
+      // 版本文件已经上传了完整快照，latest 再整份 PUT 一次会把流量和
+      // 大文件超时风险翻倍。优先让服务端 COPY，只有服务端不支持时才回退上传。
+      final copied = await client.copy(fileName, SyncFileNames.latestFileName);
+      if (!copied) {
+        await client.upload(SyncFileNames.latestFileName, bytes);
+      }
       await _log(
         state: 'latestUploaded',
         action: logAction,
