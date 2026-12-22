@@ -1156,6 +1156,13 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal>
             // 手势必须只包住实际绘制出来的图片，不能包整页（页面的留白
             // 也要留给外层 _handleTap 切换 HUD/翻页）。FittedBox 负责缩放，
             // 里层 GestureDetector 的命中区域就跟着图片大小走。
+            final src = element.src;
+            if (src.startsWith('http://') || src.startsWith('https://')) {
+              return _ReaderImagePage(
+                src: src,
+                onImageTap: widget.onImageTap,
+              );
+            }
             return SizedBox.expand(
               child: FittedBox(
                 fit: BoxFit.contain,
@@ -1410,5 +1417,90 @@ class _PageBgClipper extends CustomClipper<Rect> {
         oldClipper.bottom != bottom ||
         oldClipper.left != left ||
         oldClipper.right != right;
+  }
+}
+
+
+/// 横向分页里的单图页。图片本身仍用 FittedBox 只让手势覆盖实际图片，
+/// 但加载圈放在 FittedBox 外面，避免 36px 的进度圈被放大成整页。
+class _ReaderImagePage extends StatefulWidget {
+  final String src;
+  final ValueChanged<String>? onImageTap;
+
+  const _ReaderImagePage({
+    required this.src,
+    this.onImageTap,
+  });
+
+  @override
+  State<_ReaderImagePage> createState() => _ReaderImagePageState();
+}
+
+class _ReaderImagePageState extends State<_ReaderImagePage> {
+  bool _finished = false;
+  bool _failed = false;
+
+  @override
+  void didUpdateWidget(covariant _ReaderImagePage oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.src != widget.src) {
+      _finished = false;
+      _failed = false;
+    }
+  }
+
+  void _onLoaded() {
+    if (!mounted || _finished) {
+      return;
+    }
+    setState(() => _finished = true);
+  }
+
+  void _onError() {
+    if (!mounted || _finished) {
+      return;
+    }
+    setState(() {
+      _finished = true;
+      _failed = true;
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        FittedBox(
+          fit: BoxFit.contain,
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: widget.onImageTap == null
+                ? null
+                : () => widget.onImageTap!(widget.src),
+            child: CachedImage(
+              url: widget.src,
+              fit: BoxFit.contain,
+              showProgressIndicator: false,
+              showErrorPlaceholder: false,
+              onLoaded: _onLoaded,
+              onError: _onError,
+            ),
+          ),
+        ),
+        if (!_finished)
+          const Center(
+            child: SizedBox(
+              width: 36,
+              height: 36,
+              child: CircularProgressIndicator(strokeWidth: 2.5),
+            ),
+          ),
+        if (_failed)
+          const Center(
+            child: Icon(Icons.broken_image_outlined, size: 48),
+          ),
+      ],
+    );
   }
 }

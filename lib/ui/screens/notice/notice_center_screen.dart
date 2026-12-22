@@ -725,8 +725,11 @@ class _NoticeCenterScreenState extends State<NoticeCenterScreen>
     );
   }
 
-  bool get _hasUnreadNovelUpdates =>
-      _data[NoticeTab.novelUpdate]!.items.any((item) => !item.isRead);
+  int get _novelUnreadCount => _data[NoticeTab.novelUpdate]!.items
+      .where((item) => !item.isRead)
+      .length;
+
+  bool get _hasUnreadNovelUpdates => _novelUnreadCount > 0;
 
   Future<void> _markAllNovelRead() async {
     final currentUser = await getIt<UserRepository>().getCurrentUser();
@@ -789,7 +792,29 @@ class _NoticeCenterScreenState extends State<NoticeCenterScreen>
         children: [
           TabBar(
             controller: _tabController,
-            tabs: [for (final tab in _tabs) Tab(text: _tabLabel(tab))],
+            tabs: [
+              for (final tab in _tabs)
+                Tab(
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(_tabLabel(tab)),
+                      if (tab == NoticeTab.novelUpdate &&
+                          _novelUnreadCount > 0) ...[
+                        const SizedBox(width: 6),
+                        Container(
+                          width: 9,
+                          height: 9,
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            color: Theme.of(context).colorScheme.error,
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+            ],
           ),
           Expanded(
             child: TabBarView(
