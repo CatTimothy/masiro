@@ -44,7 +44,7 @@ class SyncCrypto {
   }
 
   /// 大字体/纸张资源是二进制，不能放进 JSON 的 base64 字符串里反复膨胀。
-  /// 用同一套 PBKDF2 + AES-256-CBC 单独加密成字节流，再按块上传。
+  /// 用同一套 PBKDF2 + AES-256-CBC 加密成字节流，供单文件快照使用。
   static Uint8List encryptBytes(Uint8List plain, String password) {
     if (password.isEmpty) {
       throw ArgumentError.value(password, 'password', '同步密码不能为空');

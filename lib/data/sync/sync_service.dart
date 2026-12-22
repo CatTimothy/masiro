@@ -2,10 +2,13 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:isolate';
 import 'dart:math';
+import 'dart:typed_data';
 
+import 'package:crypto/crypto.dart';
 import 'package:flutter/foundation.dart';
 import 'package:logger/logger.dart';
 import 'package:masiro/data/sync/sync_config.dart';
+import 'package:masiro/data/sync/sync_crypto.dart';
 import 'package:masiro/data/sync/sync_events.dart';
 import 'package:masiro/data/sync/sync_failure.dart';
 import 'package:masiro/data/sync/sync_file.dart';
@@ -666,6 +669,7 @@ class SyncService extends ChangeNotifier {
     final snapshot = await Isolate.run(
       () => SyncSnapshotCodec.decodeBytes(bytes, syncPassword),
     );
+    await _hydrateLegacySyncAssets(client, snapshot);
     await _log(
       state: 'applying',
       action: logAction,
@@ -977,6 +981,101 @@ class SyncService extends ChangeNotifier {
     } catch (_) {
       _warn('list legacy sync assets failed');
     }
+  }
+
+  /// 兼容旧版「资源分块」快照：旧版本把字体/纸张拆成了 asset_*.partNNNN。
+  /// 这是只读兼容，新的上传始终是单文件内嵌资源，不会再产生这些文件。
+  Future<void> _hydrateLegacySyncAssets(
+    WebDavClient client,
+    Map<String, dynamic> snapshot,
+  ) async {
+    final files = snapshot['files'];
+    if (files is! List) {
+      return;
+    }
+    final password = _config.syncPassword;
+    for (final raw in files) {
+      if (raw is! Map) {
+        continue;
+      }
+      final item = Map<String, dynamic>.from(raw);
+      final hash = '${item['assetHash'] ?? ''}';
+      if (hash.isEmpty) {
+        continue;
+      }
+      final key = '${item['key'] ?? ''}';
+      final category = syncCategoryForPreferenceKey(key);
+      if (category == null || !_config.enabledCategories.contains(category)) {
+        continue;
+      }
+      final chunkCount = (item['assetChunks'] as num?)?.toInt() ?? 0;
+      if (chunkCount <= 0) {
+        continue;
+      }
+      final builder = BytesBuilder(copy: false);
+      var failed = false;
+      for (var i = 0; i < chunkCount; i++) {
+        try {
+          final part = await _downloadLegacyAssetChunkWithRetry(
+            client,
+            _legacyAssetChunkName(hash, i),
+          );
+          builder.add(part);
+        } catch (_) {
+          failed = true;
+          _warn('download legacy sync asset chunk failed: $key');
+          break;
+        }
+      }
+      if (failed) {
+        continue;
+      }
+      final encrypted = builder.takeBytes();
+      final result = await Isolate.run(() {
+        final decoded = SyncCrypto.decryptBytes(encrypted, password);
+        if (decoded == null) {
+          return null;
+        }
+        return <String, dynamic>{
+          'hash': sha256.convert(decoded).toString(),
+          'base64': base64Encode(decoded),
+        };
+      });
+      if (result == null || result['hash'] != hash) {
+        _warn('verify legacy sync asset failed: $key');
+        continue;
+      }
+      final field = item['assetGzip'] == true ? 'bytesGzip' : 'bytes';
+      raw[field] = result['base64'];
+      raw.remove('assetGzip');
+      if (field == 'bytesGzip') {
+        raw.remove('bytes');
+      } else {
+        raw.remove('bytesGzip');
+      }
+    }
+  }
+
+  Future<Uint8List> _downloadLegacyAssetChunkWithRetry(
+    WebDavClient client,
+    String name,
+  ) async {
+    Object? last;
+    for (var attempt = 0; attempt < 3; attempt++) {
+      try {
+        return await client.download(name);
+      } catch (error) {
+        last = error;
+        if (attempt < 2) {
+          await Future<void>.delayed(Duration(seconds: attempt + 1));
+        }
+      }
+    }
+    throw last ?? StateError('legacy asset download failed');
+  }
+
+  static String _legacyAssetChunkName(String hash, int index) {
+    return 'asset_$hash.part${index.toString().padLeft(4, '0')}';
   }
 
   Future<void> _prune(
