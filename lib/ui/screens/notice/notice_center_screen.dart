@@ -30,7 +30,12 @@ String _localized(
 
 /// 消息中心：小说更新 / 系统消息 / 回复。
 class NoticeCenterScreen extends StatefulWidget {
-  const NoticeCenterScreen({super.key});
+  const NoticeCenterScreen({
+    super.key,
+    this.initialTab = NoticeTab.novelUpdate,
+  });
+
+  final NoticeTab initialTab;
 
   @override
   State<NoticeCenterScreen> createState() => _NoticeCenterScreenState();
@@ -55,9 +60,12 @@ class _NoticeCenterScreenState extends State<NoticeCenterScreen>
   @override
   void initState() {
     super.initState();
-    _tabController = TabController(length: _tabs.length, vsync: this)
-      ..addListener(_onTabChanged);
-    unawaited(_loadTab(NoticeTab.novelUpdate));
+    _tabController = TabController(
+      length: _tabs.length,
+      vsync: this,
+      initialIndex: _tabs.indexOf(widget.initialTab),
+    )..addListener(_onTabChanged);
+    unawaited(_loadTab(widget.initialTab));
   }
 
   EasyRefreshController _controllerFor(NoticeTab tab) =>

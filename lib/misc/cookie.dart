@@ -47,6 +47,18 @@ Cookie fromCookieObject(Map<String, dynamic> cookieObject) {
 
 PersistCookieJar? _cookieJar;
 
+/// 一个账号自己的 CookieJar。后台按账号检查消息时使用，不切换当前账号，
+/// 也不会碰主界面正在使用的 Cookie。
+Future<PersistCookieJar> getCookieJarForAccount(int userId) async {
+  return PersistCookieJar(
+    storage: CookieStorage(
+      cookieWriter: (key, value) =>
+          getIt<UserDao>().putAccountCookie(userId, key, value),
+      cookieReader: (key) => getIt<UserDao>().getAccountCookie(userId, key),
+    ),
+  );
+}
+
 /// Returns the default cooke jar.
 /// This function should be called after `get_it` has been initialized.
 Future<PersistCookieJar> getCookieJar({bool forceNewInstance = false}) async {
