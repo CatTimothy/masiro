@@ -13,6 +13,7 @@ class SyncCrypto {
   const SyncCrypto._();
 
   static const String _magic = 'MASIROSYNC1';
+  static const String _assetMagic = 'MASIROASSET1';
   static const int _iterations = 20000;
 
   static String encrypt(String plain, String password) {
@@ -40,6 +41,70 @@ class SyncCrypto {
       base64Url.encode(iv),
       base64Url.encode(encrypted.bytes),
     ].join('.');
+  }
+
+  /// 大字体/纸张资源是二进制，不能放进 JSON 的 base64 字符串里反复膨胀。
+  /// 用同一套 PBKDF2 + AES-256-CBC 单独加密成字节流，再按块上传。
+  static Uint8List encryptBytes(Uint8List plain, String password) {
+    if (password.isEmpty) {
+      throw ArgumentError.value(password, 'password', '同步密码不能为空');
+    }
+    final random = Random.secure();
+    final salt = Uint8List.fromList(
+      List<int>.generate(16, (_) => random.nextInt(256)),
+    );
+    final iv = Uint8List.fromList(
+      List<int>.generate(16, (_) => random.nextInt(256)),
+    );
+    final keyBytes = _deriveKey(password, salt);
+    final encrypter = enc.Encrypter(
+      enc.AES(
+        enc.Key(Uint8List.fromList(keyBytes)),
+        mode: enc.AESMode.cbc,
+      ),
+    );
+    final encrypted = encrypter.encryptBytes(plain, iv: enc.IV(iv));
+    final builder = BytesBuilder(copy: false)
+      ..add(utf8.encode(_assetMagic))
+      ..add(salt)
+      ..add(iv)
+      ..add(encrypted.bytes);
+    return builder.toBytes();
+  }
+
+  static Uint8List? decryptBytes(Uint8List payload, String password) {
+    try {
+      final magic = utf8.encode(_assetMagic);
+      if (payload.length < magic.length + 32) {
+        return null;
+      }
+      for (var i = 0; i < magic.length; i++) {
+        if (payload[i] != magic[i]) {
+          return null;
+        }
+      }
+      final salt = Uint8List.fromList(
+        payload.sublist(magic.length, magic.length + 16),
+      );
+      final iv = Uint8List.fromList(
+        payload.sublist(magic.length + 16, magic.length + 32),
+      );
+      final data = Uint8List.fromList(payload.sublist(magic.length + 32));
+      final keyBytes = _deriveKey(password, salt);
+      final encrypter = enc.Encrypter(
+        enc.AES(
+          enc.Key(Uint8List.fromList(keyBytes)),
+          mode: enc.AESMode.cbc,
+        ),
+      );
+      final decrypted = encrypter.decryptBytes(
+        enc.Encrypted(data),
+        iv: enc.IV(iv),
+      );
+      return Uint8List.fromList(decrypted);
+    } catch (_) {
+      return null;
+    }
   }
 
   /// 解密失败返回 null：调用方需要把“密码错误/数据损坏”统一展示。
