@@ -62,8 +62,12 @@ class WebDavClient {
     required String password,
     Dio? dio,
     Duration timeout = const Duration(seconds: 120),
+    Duration uploadTimeout = const Duration(minutes: 10),
+    Duration downloadTimeout = const Duration(minutes: 10),
   })  : _root = _parseRoot(url),
-        _dio = dio ?? Dio() {
+        _dio = dio ?? Dio(),
+        _uploadTimeout = uploadTimeout,
+        _downloadTimeout = downloadTimeout {
     final options = _dio.options;
     options.validateStatus = (status) => true;
     options.followRedirects = false;
@@ -87,6 +91,8 @@ class WebDavClient {
 
   final Uri _root;
   final Dio _dio;
+  final Duration _uploadTimeout;
+  final Duration _downloadTimeout;
 
   Future<void> testConnection() async {
     await listFiles();
@@ -128,6 +134,7 @@ class WebDavClient {
       'GET',
       _fileUri(fileName),
       responseType: ResponseType.bytes,
+      receiveTimeout: _downloadTimeout,
     );
     _ensureStatus(response, const <int>{200});
     final data = response.data;
@@ -156,8 +163,32 @@ class WebDavClient {
       },
       data: bytes,
       responseType: ResponseType.plain,
+      sendTimeout: _uploadTimeout,
+      receiveTimeout: _uploadTimeout,
     );
     _ensureStatus(response, const <int>{200, 201, 204});
+  }
+
+  /// WebDAV 服务端复制；服务端不支持时返回 false，让调用方回退到重新上传。
+  Future<bool> copy(String sourceFileName, String destinationFileName) async {
+    final response = await _send(
+      'COPY',
+      _fileUri(sourceFileName),
+      headers: <String, dynamic>{
+        'Destination': _fileUri(destinationFileName).toString(),
+        'Overwrite': 'T',
+      },
+      responseType: ResponseType.plain,
+    );
+    final status = response.statusCode;
+    if (status == 200 || status == 201 || status == 204) {
+      return true;
+    }
+    if (status == 405 || status == 501) {
+      return false;
+    }
+    _ensureStatus(response, const <int>{200, 201, 204});
+    return true;
   }
 
   Future<void> delete(String fileName) async {
@@ -199,6 +230,8 @@ class WebDavClient {
     Object? data,
     Map<String, dynamic>? headers,
     ResponseType? responseType,
+    Duration? sendTimeout,
+    Duration? receiveTimeout,
   }) async {
     try {
       return await _dio.requestUri<dynamic>(
@@ -208,6 +241,8 @@ class WebDavClient {
           method: method,
           headers: headers,
           responseType: responseType ?? ResponseType.plain,
+          sendTimeout: sendTimeout,
+          receiveTimeout: receiveTimeout,
         ),
       );
     } on DioException catch (error) {
