@@ -1,15 +1,21 @@
+import 'dart:async';
+
 import 'package:easy_refresh/easy_refresh.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
+import 'package:logger/logger.dart';
 import 'package:masiro/bloc/screen/novel/novel_screen_bloc.dart';
 import 'package:masiro/bloc/screen/novel/novel_screen_event.dart';
 import 'package:masiro/bloc/screen/novel/novel_screen_state.dart';
+import 'package:masiro/data/repository/history_repository.dart';
 import 'package:masiro/data/repository/model/novel_detail.dart';
 import 'package:masiro/data/repository/model/volume.dart';
-import 'package:masiro/data/repository/preferences_repository.dart';
+import 'package:masiro/data/repository/user_repository.dart';
+import 'package:masiro/di/get_it.dart';
 import 'package:masiro/misc/chapter.dart';
+import 'package:masiro/misc/constant.dart';
 import 'package:masiro/misc/context.dart';
 import 'package:masiro/misc/easy_refresh.dart';
 import 'package:masiro/misc/offline_download.dart';
@@ -34,6 +40,7 @@ class NovelScreen extends StatefulWidget {
 
 class _NovelScreenState extends State<NovelScreen> {
   bool _isFavoriteToggled = false;
+  int? _historyRecordedNovelId;
 
   @override
   Widget build(BuildContext context) {
@@ -105,6 +112,8 @@ class _NovelScreenState extends State<NovelScreen> {
         volumes,
         lastReadChapterId,
         context,
+        novelTitle: header.title,
+        coverUrl: header.coverImg.toUrl(),
       ),
     );
   }
@@ -212,14 +221,30 @@ class _NovelScreenState extends State<NovelScreen> {
     '已复制链接：$link'.toast();
   }
 
-  /// 记录到本地阅读历史（每次打开详情页刷新时间）。
+  /// 记录到本地打开记录（只在本页首次加载完成时写一次）。
   void _recordHistory(NovelDetail detail) {
-    final header = detail.header;
-    PreferencesRepository().addReadingHistory(
-      novelId: widget.novelId,
-      title: header.title,
-      coverUrl: header.coverImg.toUrl(),
-    );
+    if (_historyRecordedNovelId == widget.novelId) {
+      return;
+    }
+    _historyRecordedNovelId = widget.novelId;
+    unawaited(_saveOpenHistory(detail));
+  }
+
+  Future<void> _saveOpenHistory(NovelDetail detail) async {
+    try {
+      final user = await getIt<UserRepository>().getCurrentUser();
+      final header = detail.header;
+      await HistoryRepository().recordNovelOpen(
+        userId: user?.userId ?? defaultUserId,
+        novelId: widget.novelId,
+        title: header.title,
+        coverUrl: header.coverImg.toUrl(),
+      );
+    } catch (error) {
+      if (getIt.isRegistered<Logger>()) {
+        getIt<Logger>().w('record novel open history failed: $error');
+      }
+    }
   }
 
   /// 上次读到的章节标题（找不到就返回 null）。
@@ -263,7 +288,13 @@ class _NovelScreenState extends State<NovelScreen> {
             volumes: volumes,
             lastReadChapterId: lastReadChapterId,
             onTap: (chapter, volume) async {
-              await _readChapter(context, chapter.novelId, chapter.id);
+              await _readChapter(
+                context,
+                chapter.novelId,
+                chapter.id,
+                novelTitle: header.title,
+                coverUrl: header.coverImg.toUrl(),
+              );
             },
           ),
         ],
@@ -274,8 +305,10 @@ class _NovelScreenState extends State<NovelScreen> {
   Widget buildFloatingActionButton(
     List<Volume> volumes,
     int lastReadChapterId,
-    BuildContext context,
-  ) {
+    BuildContext context, {
+    required String novelTitle,
+    required String coverUrl,
+  }) {
     final localizations = context.localizations();
 
     return Column(
@@ -295,7 +328,13 @@ class _NovelScreenState extends State<NovelScreen> {
             if (chapter == null) {
               return;
             }
-            await _readChapter(context, chapter.novelId, chapter.id);
+            await _readChapter(
+              context,
+              chapter.novelId,
+              chapter.id,
+              novelTitle: novelTitle,
+              coverUrl: coverUrl,
+            );
           },
         ),
         const SizedBox(height: 10),
@@ -317,14 +356,18 @@ class _NovelScreenState extends State<NovelScreen> {
   Future<void> _readChapter(
     BuildContext context,
     int novelId,
-    int chapterId,
-  ) async {
+    int chapterId, {
+    String? novelTitle,
+    String? coverUrl,
+  }) async {
     final bloc = context.read<NovelScreenBloc>();
     final int? lastReadChapterId = await context.push(
       RoutePath.reader,
       extra: {
         'novelId': novelId,
         'chapterId': chapterId,
+        'novelTitle': novelTitle,
+        'coverUrl': coverUrl,
       },
     );
     bloc.add(NovelScreenChapterRead(chapterId: lastReadChapterId ?? chapterId));

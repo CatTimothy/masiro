@@ -198,7 +198,7 @@
   "autoSignInDone": "已自动签到 {count} 个账号",
   "alreadySignedIn": "今日已打卡",
   "signInNothingToDo": "没有可签到的账号",
-  "history": "阅读历史",
+  "history": "历史记录",
   "clearHistory": "清空历史",
   "autoSignIn": "自动签到",
   "autoSignInDescription": "每天首次打开时替所有已登录账号签到",
@@ -432,5 +432,15 @@
   "syncLogStatePruned": "旧备份清理完成",
   "syncLogStatePruneFailed": "清理旧备份失败",
   "syncLogStateTested": "连接测试",
-  "syncLogStateResult": "同步记录"
+  "syncLogStateResult": "同步记录",
+  "historyOpenRecords": "打开记录",
+  "historyReadingRecords": "阅读记录",
+  "historyKindNovel": "小说",
+  "historyKindPost": "帖子",
+  "historyKindWeb": "网页",
+  "historyNoOpenRecords": "还没有打开记录",
+  "historyNoReadingRecords": "还没有阅读记录",
+  "historyPageOf": "第 {page}/{total} 页",
+  "historyScrollProgress": "滚动 {percent}%",
+  "historyUntitledNovel": "小说 {id}"
 }

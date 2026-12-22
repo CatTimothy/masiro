@@ -115,6 +115,8 @@ const Set<String> deviceLocalPreferenceKeys = <String>{
 const List<String> deviceLocalPreferencePrefixes = <String>[
   'novel_notice_cache_v1_',
   'novel_notice_backfill_v1_',
+  // 书名/封面缓存可由详情接口重建，不参与跨设备同步。
+  'novel_meta_v2_',
 ];
 
 /// WebDAV 配置和同步密码头都不进入同步快照。
@@ -133,8 +135,11 @@ SyncCategory? syncCategoryForPreferenceKey(String key) {
   if (isDeviceLocalPreferenceKey(key)) {
     return null;
   }
-  if (key == 'reading_history') {
+  if (key == 'reading_history' || key.startsWith('open_history_v2_')) {
     return SyncCategory.readingHistory;
+  }
+  if (key.startsWith('reading_records_v2_')) {
+    return SyncCategory.progress;
   }
   if (key == 'search_history') {
     return SyncCategory.searchHistory;
