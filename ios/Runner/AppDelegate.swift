@@ -9,6 +9,7 @@ import UserNotifications
   private var filesChannel: FlutterMethodChannel?
   private var syncChannel: FlutterMethodChannel?
   private var deepLinkChannel: FlutterMethodChannel?
+  private var widgetChannel: FlutterMethodChannel?
   private var pendingDeepLink: String?
   private var deepLinkReady = false
   private var exportDelegate: DocumentExportDelegate?
@@ -73,6 +74,12 @@ import UserNotifications
         } else {
           result(FlutterMethodNotImplemented)
         }
+      }
+
+      if #available(iOS 14.0, *) {
+        widgetChannel = MasiroWidgetBridge.register(
+          messenger: controller.binaryMessenger
+        )
       }
     }
 

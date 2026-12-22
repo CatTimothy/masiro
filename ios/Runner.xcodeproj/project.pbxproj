@@ -19,6 +19,10 @@
 		B96F4D18B56F6D951EB4B966 /* MasiroSyncAttributes.swift in Sources */ = {isa = PBXBuildFile; fileRef = F2F388ACD9187609A190450F /* MasiroSyncAttributes.swift */; };
 		A8568DD727FDCC491B0B67B7 /* MasiroSyncWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7DF48A7DE321E7D35F4F4AC7 /* MasiroSyncWidget.swift */; };
 		75B77C8AB5755BAC31140025 /* MasiroSyncWidget.appex in Embed App Extensions */ = {isa = PBXBuildFile; fileRef = 736879F8BC7997FF598D08B9 /* MasiroSyncWidget.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		BB1000000000000000000001 /* MasiroWidgetData.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA1000000000000000000001 /* MasiroWidgetData.swift */; };
+		BB1000000000000000000002 /* MasiroWidgetData.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA1000000000000000000001 /* MasiroWidgetData.swift */; };
+		BB1000000000000000000003 /* MasiroReadingWidgets.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA1000000000000000000002 /* MasiroReadingWidgets.swift */; };
+		BB1000000000000000000004 /* MasiroWidgetBridge.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA1000000000000000000003 /* MasiroWidgetBridge.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -85,6 +89,11 @@
 		736879F8BC7997FF598D08B9 /* MasiroSyncWidget.appex */ = {isa = PBXFileReference; explicitFileType = wrapper.app-extension; includeInIndex = 0; path = MasiroSyncWidget.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		47709D2FD4344D6C99C024D4 /* Debug.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Debug.xcconfig; sourceTree = "<group>"; };
 		779F07B77020930119998FD7 /* Release.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Release.xcconfig; sourceTree = "<group>"; };
+		AA1000000000000000000001 /* MasiroWidgetData.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MasiroWidgetData.swift; sourceTree = "<group>"; };
+		AA1000000000000000000002 /* MasiroReadingWidgets.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MasiroReadingWidgets.swift; sourceTree = "<group>"; };
+		AA1000000000000000000003 /* MasiroWidgetBridge.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MasiroWidgetBridge.swift; sourceTree = "<group>"; };
+		AA1000000000000000000004 /* Runner.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = Runner.entitlements; sourceTree = "<group>"; };
+		AA1000000000000000000005 /* MasiroSyncWidget.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = MasiroSyncWidget.entitlements; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -157,6 +166,8 @@
 				1498D2331E8E89220040F4C2 /* GeneratedPluginRegistrant.m */,
 				74858FAE1ED2DC5600515810 /* AppDelegate.swift */,
 				8D744FBE34456DACAB86B957 /* MasiroSyncCard.swift */,
+				AA1000000000000000000003 /* MasiroWidgetBridge.swift */,
+				AA1000000000000000000004 /* Runner.entitlements */,
 				74858FAD1ED2DC5600515810 /* Runner-Bridging-Header.h */,
 			);
 			path = Runner;
@@ -166,6 +177,7 @@
 			isa = PBXGroup;
 			children = (
 				F2F388ACD9187609A190450F /* MasiroSyncAttributes.swift */,
+				AA1000000000000000000001 /* MasiroWidgetData.swift */,
 			);
 			path = Shared;
 			sourceTree = "<group>";
@@ -174,7 +186,9 @@
 			isa = PBXGroup;
 			children = (
 				7DF48A7DE321E7D35F4F4AC7 /* MasiroSyncWidget.swift */,
+				AA1000000000000000000002 /* MasiroReadingWidgets.swift */,
 				689F9F9A0C1446557BC1CEC0 /* Info.plist */,
+				AA1000000000000000000005 /* MasiroSyncWidget.entitlements */,
 				47709D2FD4344D6C99C024D4 /* Debug.xcconfig */,
 				779F07B77020930119998FD7 /* Release.xcconfig */,
 			);
@@ -360,6 +374,8 @@
 			files = (
 				74858FAF1ED2DC5600515810 /* AppDelegate.swift in Sources */,
 				5746D8FCCAB597E4C4566D93 /* MasiroSyncCard.swift in Sources */,
+				BB1000000000000000000004 /* MasiroWidgetBridge.swift in Sources */,
+				BB1000000000000000000001 /* MasiroWidgetData.swift in Sources */,
 				8A7EEBB028D2DC2A7B60E207 /* MasiroSyncAttributes.swift in Sources */,
 				1498D2341E8E89220040F4C2 /* GeneratedPluginRegistrant.m in Sources */,
 			);
@@ -370,6 +386,8 @@
 			buildActionMask = 2147483647;
 			files = (
 				B96F4D18B56F6D951EB4B966 /* MasiroSyncAttributes.swift in Sources */,
+				BB1000000000000000000002 /* MasiroWidgetData.swift in Sources */,
+				BB1000000000000000000003 /* MasiroReadingWidgets.swift in Sources */,
 				A8568DD727FDCC491B0B67B7 /* MasiroSyncWidget.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -474,6 +492,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
+				CODE_SIGN_ENTITLEMENTS = Runner/Runner.entitlements;
 				PRODUCT_BUNDLE_IDENTIFIER = com.qingnovel.masiro;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_OBJC_BRIDGING_HEADER = "Runner/Runner-Bridging-Header.h";
@@ -653,6 +672,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
+				CODE_SIGN_ENTITLEMENTS = Runner/Runner.entitlements;
 				PRODUCT_BUNDLE_IDENTIFIER = com.qingnovel.masiro;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_OBJC_BRIDGING_HEADER = "Runner/Runner-Bridging-Header.h";
@@ -675,6 +695,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
+				CODE_SIGN_ENTITLEMENTS = Runner/Runner.entitlements;
 				PRODUCT_BUNDLE_IDENTIFIER = com.qingnovel.masiro;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_OBJC_BRIDGING_HEADER = "Runner/Runner-Bridging-Header.h";
@@ -699,6 +720,7 @@
 					"@executable_path/../../Frameworks",
 				);
 				MARKETING_VERSION = "$(FLUTTER_BUILD_NAME)";
+				CODE_SIGN_ENTITLEMENTS = MasiroSyncWidget/MasiroSyncWidget.entitlements;
 				PRODUCT_BUNDLE_IDENTIFIER = com.qingnovel.masiro.SyncWidget;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SKIP_INSTALL = YES;
@@ -725,6 +747,7 @@
 					"@executable_path/../../Frameworks",
 				);
 				MARKETING_VERSION = "$(FLUTTER_BUILD_NAME)";
+				CODE_SIGN_ENTITLEMENTS = MasiroSyncWidget/MasiroSyncWidget.entitlements;
 				PRODUCT_BUNDLE_IDENTIFIER = com.qingnovel.masiro.SyncWidget;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SKIP_INSTALL = YES;
@@ -749,6 +772,7 @@
 					"@executable_path/../../Frameworks",
 				);
 				MARKETING_VERSION = "$(FLUTTER_BUILD_NAME)";
+				CODE_SIGN_ENTITLEMENTS = MasiroSyncWidget/MasiroSyncWidget.entitlements;
 				PRODUCT_BUNDLE_IDENTIFIER = com.qingnovel.masiro.SyncWidget;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SKIP_INSTALL = YES;
