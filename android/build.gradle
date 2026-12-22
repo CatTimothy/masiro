@@ -1,10 +1,22 @@
 allprojects {
     repositories {
+        // Flutter 引擎产物只从 Flutter 官方仓库取；阿里云曾对该组返回 502，
+        // 一旦镜像失败 Gradle 会把镜像仓库整体禁用，连 Kotlin 依赖也会解析失败。
+        maven { url 'https://storage.googleapis.com/download.flutter.io' }
         // Maven Central 偶发 429（Too Many Requests）会让 3.27 构建直接失败，
-        // 这里优先走阿里云镜像，失败再回落官方源。
-        maven { url 'https://maven.aliyun.com/repository/public' }
-        maven { url 'https://maven.aliyun.com/repository/central' }
-        maven { url 'https://maven.aliyun.com/repository/google' }
+        // 这里对普通依赖优先走阿里云镜像，失败再回落官方源。
+        maven {
+            url 'https://maven.aliyun.com/repository/public'
+            content { excludeGroup 'io.flutter' }
+        }
+        maven {
+            url 'https://maven.aliyun.com/repository/central'
+            content { excludeGroup 'io.flutter' }
+        }
+        maven {
+            url 'https://maven.aliyun.com/repository/google'
+            content { excludeGroup 'io.flutter' }
+        }
         google()
         mavenCentral()
     }
