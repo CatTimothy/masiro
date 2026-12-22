@@ -30,6 +30,7 @@ void main() {
       expect(config.isCategoryEnabled(SyncCategory.accounts), isFalse);
       expect(config.isCategoryEnabled(SyncCategory.fonts), isFalse);
       expect(config.isCategoryEnabled(SyncCategory.paper), isFalse);
+      expect(config.restoreLoginCookies, isTrue);
     });
 
     test('保存后重新读取配置与范围', () async {
@@ -50,6 +51,7 @@ void main() {
           SyncCategory.appSettings,
           SyncCategory.accounts,
         },
+        restoreLoginCookies: false,
       );
       await store.save(next);
       final loaded = await store.load();
@@ -62,6 +64,7 @@ void main() {
       expect(loaded.retentionFor(SyncPlatform.linux), 12);
       expect(loaded.enabledCategories, contains(SyncCategory.accounts));
       expect(loaded.enabledCategories, isNot(contains(SyncCategory.fonts)));
+      expect(loaded.restoreLoginCookies, isFalse);
     });
   });
 

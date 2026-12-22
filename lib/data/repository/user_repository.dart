@@ -8,6 +8,7 @@ import 'package:masiro/data/repository/adapter/user_entity_adapter.dart';
 import 'package:masiro/data/repository/model/user.dart';
 import 'package:masiro/data/repository/profile_repository.dart';
 import 'package:masiro/di/get_it.dart';
+import 'package:masiro/misc/account_session_notifier.dart';
 import 'package:masiro/misc/cookie.dart';
 import 'package:masiro/misc/home_revisit_notifier.dart';
 import 'package:masiro/misc/url.dart';
@@ -122,6 +123,7 @@ class UserRepository {
     await resetCookieManager();
     // 资料缓存跟着账号变，否则更多页仍显示上一个账号。
     getIt<ProfileRepository>().clearCache();
+    notifyAccountSessionChanged();
     notifyHomeAccountSwitched();
   }
 

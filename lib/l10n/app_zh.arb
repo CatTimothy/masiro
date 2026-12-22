@@ -455,8 +455,8 @@
   "noticePushInterval": "检查间隔",
   "noticePushHideContent": "隐藏通知正文",
   "noticePushHideContentHint": "只显示消息类型和数量",
-  "noticePushBackground": "后台保活与自启",
-  "noticePushBackgroundHint": "保持后台检查，并在开机后自动恢复",
+  "noticePushBackground": "后台保活",
+  "noticePushBackgroundHint": "保持后台检查；系统允许时重启后自动恢复。",
   "noticePushBackgroundUnsupported": "当前平台不支持后台保活",
   "noticePushBatteryOptimization": "忽略电池优化",
   "noticePushBatteryOptimizationOn": "已允许后台运行",
@@ -477,9 +477,6 @@
   "noticePushNewMessages": "{count} 条新消息",
   "noticePushBatchTitle": "{type}（{count} 条）",
   "noticePushReplyBody": "{name} 回复了你：{content}",
-  "noticePushAutoStart": "自启动权限",
-  "noticePushAutoStartHint": "部分系统（如华为/鸿蒙）还需在系统设置里允许自启动和后台活动",
-  "noticePushOpenAutoStart": "打开自启动设置",
   "noticePushOpenNotificationSettings": "打开系统通知设置",
   "noticePushTest": "发送测试通知",
   "noticePushTestTitle": "测试通知",
@@ -492,5 +489,9 @@
   "homeWidgetEmptyFavorites": "还没有收藏小说",
   "homeWidgetEmptyUpdates": "还没有最近更新",
   "homeWidgetEmptyReading": "还没有阅读记录",
-  "homeWidgetOpen": "打开真白萌查看"
+  "homeWidgetOpen": "打开真白萌查看",
+  "webDavRestoreLoginCookies": "还原登录 Cookie",
+  "webDavRestoreLoginCookiesHint": "备份始终包含登录 Cookie；还原时本机已有可用登录的账号不会被覆盖。关闭后还原时完全不动本机登录 Cookie。",
+  "webDavRestoreLoginProtected": "本机已有可用登录的账号会保留，不会被快照里的 Cookie 覆盖。",
+  "webDavRestoreLoginDisabled": "本次还原不会恢复登录 Cookie。"
 }

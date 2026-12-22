@@ -23,11 +23,11 @@ class _NoticePushScreenState extends State<NoticePushScreen> {
 
   NoticePushSettings _settings = const NoticePushSettings();
   bool _loading = true;
-  bool _busy = false;
+  Future<void> _saveQueue = Future<void>.value();
   bool _notificationGranted = false;
   bool _batteryIgnored = false;
 
-  bool get _localMobile => !isDesktop && !isOhos;
+  bool get _localMobile => !isDesktop;
   bool get _backgroundSupported => Platform.isAndroid && !isOhos;
 
   @override
@@ -71,20 +71,20 @@ class _NoticePushScreenState extends State<NoticePushScreen> {
     });
   }
 
-  Future<void> _save(NoticePushSettings next) async {
+  Future<void> _save(NoticePushSettings next) {
     if (!mounted) {
-      return;
+      return Future<void>.value();
     }
-    setState(() {
-      _settings = next;
-      _busy = true;
+    setState(() => _settings = next);
+    _saveQueue = _saveQueue.then((_) async {
+      try {
+        await _store.save(next);
+        await NoticePushRuntime.instance.apply(next);
+      } catch (_) {
+        // 下一轮切换仍要能继续保存，不能因为一次失败把队列卡死。
+      }
     });
-    await _store.save(next);
-    await NoticePushRuntime.instance.apply(next);
-    if (!mounted) {
-      return;
-    }
-    setState(() => _busy = false);
+    return _saveQueue;
   }
 
   Future<bool> _ensureNotificationPermission() async {
@@ -201,7 +201,7 @@ class _NoticePushScreenState extends State<NoticePushScreen> {
                         title: Text(localizations.noticePushEnable),
                         subtitle: Text(localizations.noticePushEnableHint),
                         value: _settings.enabled,
-                        onChanged: _busy ? null : _setEnabled,
+                        onChanged: _setEnabled,
                       ),
                       const Divider(height: 1),
                       SwitchListTile(
@@ -211,13 +211,11 @@ class _NoticePushScreenState extends State<NoticePushScreen> {
                           localizations.noticePushAllAccountsHint,
                         ),
                         value: _settings.allAccounts,
-                        onChanged: _busy
-                            ? null
-                            : (value) async {
-                                await _save(
-                                  _settings.copyWith(allAccounts: value),
-                                );
-                              },
+                        onChanged: (value) async {
+                          await _save(
+                            _settings.copyWith(allAccounts: value),
+                          );
+                        },
                       ),
                     ],
                   ),
@@ -241,7 +239,7 @@ class _NoticePushScreenState extends State<NoticePushScreen> {
                         secondary: const Icon(Icons.auto_stories_rounded),
                         title: Text(localizations.noticePushNovelUpdate),
                         value: _settings.novelEnabled,
-                        onChanged: _settings.enabled && !_busy
+                        onChanged: _settings.enabled
                             ? (value) async {
                                 await _save(
                                   _settings.copyWithType(
@@ -256,7 +254,7 @@ class _NoticePushScreenState extends State<NoticePushScreen> {
                         secondary: const Icon(Icons.campaign_rounded),
                         title: Text(localizations.noticePushSystem),
                         value: _settings.systemEnabled,
-                        onChanged: _settings.enabled && !_busy
+                        onChanged: _settings.enabled
                             ? (value) async {
                                 await _save(
                                   _settings.copyWithType(
@@ -271,7 +269,7 @@ class _NoticePushScreenState extends State<NoticePushScreen> {
                         secondary: const Icon(Icons.reply_rounded),
                         title: Text(localizations.noticePushReply),
                         value: _settings.replyEnabled,
-                        onChanged: _settings.enabled && !_busy
+                        onChanged: _settings.enabled
                             ? (value) async {
                                 await _save(
                                   _settings.copyWithType(
@@ -291,7 +289,7 @@ class _NoticePushScreenState extends State<NoticePushScreen> {
                             _settings.intervalMinutes,
                           ),
                         ),
-                        onTap: _busy ? null : _setInterval,
+                        onTap: _setInterval,
                       ),
                       SwitchListTile(
                         secondary: const Icon(Icons.visibility_off_rounded),
@@ -300,13 +298,11 @@ class _NoticePushScreenState extends State<NoticePushScreen> {
                           localizations.noticePushHideContentHint,
                         ),
                         value: _settings.hideContent,
-                        onChanged: _busy
-                            ? null
-                            : (value) async {
-                                await _save(
-                                  _settings.copyWith(hideContent: value),
-                                );
-                              },
+                        onChanged: (value) async {
+                          await _save(
+                            _settings.copyWith(hideContent: value),
+                          );
+                        },
                       ),
                     ],
                   ),
@@ -351,7 +347,7 @@ class _NoticePushScreenState extends State<NoticePushScreen> {
                           title: Text(localizations.noticePushBackground),
                           subtitle: Text(localizations.noticePushBackgroundHint),
                           value: _settings.backgroundKeepalive,
-                          onChanged: _busy ? null : _setBackgroundKeepalive,
+                          onChanged: _setBackgroundKeepalive,
                         ),
                         ListTile(
                           leading: const Icon(Icons.battery_alert_rounded),
@@ -369,20 +365,6 @@ class _NoticePushScreenState extends State<NoticePushScreen> {
                                   onPressed: _requestBatteryOptimization,
                                   child: Text(localizations.noticePushAllow),
                                 ),
-                        ),
-                        ListTile(
-                          leading: const Icon(Icons.restart_alt_rounded),
-                          title: Text(localizations.noticePushAutoStart),
-                          subtitle: Text(localizations.noticePushAutoStartHint),
-                          trailing: TextButton(
-                            onPressed: () async {
-                              await NoticeNotificationService.instance
-                                  .openAutoStartSettings();
-                            },
-                            child: Text(
-                              localizations.noticePushOpenAutoStart,
-                            ),
-                          ),
                         ),
                       ] else if (isOhos)
                         ListTile(

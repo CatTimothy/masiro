@@ -26,16 +26,20 @@ class UserDao {
     return _isar.userEntitys.filter().userIdEqualTo(userId).findFirst();
   }
 
-  Future<Id> putUser(UserEntity entity) async {
+  Future<Id> putUser(UserEntity entity, {bool notifySync = true}) async {
     if (isOhos) {
       final id = await _json.putUser(entity);
-      SyncEvents.instance.categoryChanged(SyncCategory.accounts);
+      if (notifySync) {
+        SyncEvents.instance.categoryChanged(SyncCategory.accounts);
+      }
       return id;
     }
     final id = await _isar.writeTxn(() async {
       return _isar.userEntitys.put(entity);
     });
-    SyncEvents.instance.categoryChanged(SyncCategory.accounts);
+    if (notifySync) {
+      SyncEvents.instance.categoryChanged(SyncCategory.accounts);
+    }
     return id;
   }
 
@@ -75,14 +79,24 @@ class UserDao {
     return _isar.currentCookieEntitys.where().limit(1).findFirst();
   }
 
-  Future<Id> putCurrentCookie(CurrentCookieEntity entity) {
-    return _enqueueCookieWrite(() => _putCurrentCookieUnlocked(entity));
+  Future<Id> putCurrentCookie(
+    CurrentCookieEntity entity, {
+    bool notifySync = true,
+  }) {
+    return _enqueueCookieWrite(
+      () => _putCurrentCookieUnlocked(entity, notifySync: notifySync),
+    );
   }
 
-  Future<Id> _putCurrentCookieUnlocked(CurrentCookieEntity entity) async {
+  Future<Id> _putCurrentCookieUnlocked(
+    CurrentCookieEntity entity, {
+    bool notifySync = true,
+  }) async {
     if (isOhos) {
       final id = await _json.putCurrentCookie(entity);
-      SyncEvents.instance.categoryChanged(SyncCategory.accounts);
+      if (notifySync) {
+        SyncEvents.instance.categoryChanged(SyncCategory.accounts);
+      }
       return id;
     }
     final currentCookie = await getCurrentCookie();
@@ -93,7 +107,9 @@ class UserDao {
         ),
       );
     });
-    SyncEvents.instance.categoryChanged(SyncCategory.accounts);
+    if (notifySync) {
+      SyncEvents.instance.categoryChanged(SyncCategory.accounts);
+    }
     return id;
   }
 
@@ -165,10 +181,16 @@ class UserDao {
   Future<void> putAccountCookie(
     int? ownerUserId,
     String key,
-    String? value,
-  ) {
+    String? value, {
+    bool notifySync = true,
+  }) {
     return _enqueueCookieWrite(
-      () => _putAccountCookieUnlocked(ownerUserId, key, value),
+      () => _putAccountCookieUnlocked(
+        ownerUserId,
+        key,
+        value,
+        notifySync: notifySync,
+      ),
     );
   }
 
@@ -184,14 +206,23 @@ class UserDao {
   Future<void> _putAccountCookieUnlocked(
     int? ownerUserId,
     String key,
-    String? value,
-  ) async {
+    String? value, {
+    bool notifySync = true,
+  }) async {
     if (ownerUserId == null || ownerUserId == defaultUserId) {
-      return _putCurrentUserCookieUnlocked(key, value);
+      return _putCurrentUserCookieUnlocked(
+        key,
+        value,
+        notifySync: notifySync,
+      );
     }
     final currentCookie = await getCurrentCookie();
     if (currentCookie?.userId == ownerUserId) {
-      return _putCurrentUserCookieUnlocked(key, value);
+      return _putCurrentUserCookieUnlocked(
+        key,
+        value,
+        notifySync: notifySync,
+      );
     }
     if (_loggedOwnerMismatch.add(ownerUserId)) {
       getIt<Logger>().i(
@@ -208,22 +239,36 @@ class UserDao {
     if (value != null) {
       filteredCookies.add(keyValuePair(key, value));
     }
-    await putUser(user.copyWith(cookieList: filteredCookies));
+    await putUser(
+      user.copyWith(cookieList: filteredCookies),
+      notifySync: notifySync,
+    );
   }
 
-  Future<void> putCurrentUserCookie(String key, String? value) {
+  Future<void> putCurrentUserCookie(
+    String key,
+    String? value, {
+    bool notifySync = true,
+  }) {
     return _enqueueCookieWrite(
-      () => _putCurrentUserCookieUnlocked(key, value),
+      () => _putCurrentUserCookieUnlocked(
+        key,
+        value,
+        notifySync: notifySync,
+      ),
     );
   }
 
   Future<void> _putCurrentUserCookieUnlocked(
     String key,
-    String? value,
-  ) async {
+    String? value, {
+    bool notifySync = true,
+  }) async {
     if (isOhos) {
       await _json.putCurrentUserCookie(key, value);
-      SyncEvents.instance.categoryChanged(SyncCategory.accounts);
+      if (notifySync) {
+        SyncEvents.instance.categoryChanged(SyncCategory.accounts);
+      }
       return;
     }
     final currentCookie = await getCurrentCookie();
@@ -251,6 +296,8 @@ class UserDao {
         );
       }
     });
-    SyncEvents.instance.categoryChanged(SyncCategory.accounts);
+    if (notifySync) {
+      SyncEvents.instance.categoryChanged(SyncCategory.accounts);
+    }
   }
 }

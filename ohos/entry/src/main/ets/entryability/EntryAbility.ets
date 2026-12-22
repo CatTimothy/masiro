@@ -701,6 +701,100 @@ export default class EntryAbility extends FlutterAbility {
     widgets.setMethodCallHandler(
       new ReadingWidgetService(this.context.filesDir),
     );
+
+    const notifications = new MethodChannel(
+      flutterEngine.dartExecutor,
+      'com.qingnovel.masiro/notifications',
+    );
+    notifications.setMethodCallHandler({
+      onMethodCall: (call: MethodCall, result: MethodResult) => {
+        if (call.method === 'areNotificationsEnabled') {
+          notificationManager.isNotificationEnabled()
+            .then((enabled: boolean) => result.success(enabled))
+            .catch((error: BusinessError) => {
+              result.error('NOTIFICATION_PERMISSION_QUERY_FAILED',
+                `${error.code} ${error.message}`, null);
+            });
+          return;
+        }
+        if (call.method === 'requestNotificationPermission') {
+          this.requestNotificationPermission()
+            .then((enabled: boolean) => result.success(enabled))
+            .catch((error: BusinessError) => {
+              result.error('NOTIFICATION_PERMISSION_REQUEST_FAILED',
+                `${error.code} ${error.message}`, null);
+            });
+          return;
+        }
+        if (call.method === 'showNotification') {
+          const id = call.argument('id') as number;
+          const title = call.argument('title') as string;
+          const body = call.argument('body') as string;
+          const route = call.argument('route') as string;
+          if (typeof id !== 'number' || !Number.isFinite(id) ||
+              typeof title !== 'string' || typeof body !== 'string' ||
+              typeof route !== 'string') {
+            result.error('NOTIFICATION_ARGUMENT_ERROR', 'Invalid notification', null);
+            return;
+          }
+          this.showNotification(id, title, body, route)
+            .then((shown: boolean) => result.success(shown))
+            .catch((error: BusinessError) => {
+              result.error('NOTIFICATION_PUBLISH_FAILED',
+                `${error.code} ${error.message}`, null);
+            });
+          return;
+        }
+        result.notImplemented();
+      },
+    });
+  }
+
+  private async requestNotificationPermission(): Promise<boolean> {
+    if (!await notificationManager.isNotificationEnabled()) {
+      await notificationManager.requestEnableNotification(this.context);
+    }
+    return await notificationManager.isNotificationEnabled();
+  }
+
+  private async showNotification(
+    id: number,
+    title: string,
+    body: string,
+    route: string,
+  ): Promise<boolean> {
+    if (!await notificationManager.isNotificationEnabled()) {
+      return false;
+    }
+    const agent = await wantAgent.getWantAgent({
+      wants: [
+        {
+          bundleName: this.context.abilityInfo.bundleName,
+          abilityName: this.context.abilityInfo.name,
+          parameters: {
+            masiroRoute: route,
+          },
+        },
+      ],
+      actionType: wantAgent.OperationType.START_ABILITY,
+      // 每条通知独立 requestCode，否则 wantAgent 会覆盖上一张卡片的目标。
+      requestCode: Math.abs(id) % 1000000 + 1000,
+      actionFlags: [wantAgent.WantAgentFlags.UPDATE_PRESENT_FLAG],
+    });
+    await notificationManager.publish({
+      id: id,
+      wantAgent: agent,
+      notificationSlotType: notificationManager.SlotType.OTHER_TYPES,
+      content: {
+        notificationContentType:
+          notificationManager.ContentType.NOTIFICATION_CONTENT_BASIC_TEXT,
+        normal: {
+          title: title,
+          text: body,
+        },
+      },
+    });
+    return true;
   }
 }
 

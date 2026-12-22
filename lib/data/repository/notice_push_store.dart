@@ -17,8 +17,8 @@ class NoticePushSettings {
   });
 
   static const int defaultIntervalMinutes = 15;
-  static const List<int> intervalOptions = <int>[10, 15, 30, 60];
-  static const int minIntervalMinutes = 10;
+  static const List<int> intervalOptions = <int>[1, 5, 10, 15, 30, 60];
+  static const int minIntervalMinutes = 1;
 
   final bool enabled;
   final bool novelEnabled;

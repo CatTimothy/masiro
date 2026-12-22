@@ -455,8 +455,8 @@
   "noticePushInterval": "檢查間隔",
   "noticePushHideContent": "隱藏通知正文",
   "noticePushHideContentHint": "只顯示消息類型和數量",
-  "noticePushBackground": "後台保活與自啓",
-  "noticePushBackgroundHint": "保持後台檢查，並在開機後自動恢復",
+  "noticePushBackground": "後台保活",
+  "noticePushBackgroundHint": "保持後台檢查；系統允許時重新啟動後自動恢復。",
   "noticePushBackgroundUnsupported": "當前平台不支持後台保活",
   "noticePushBatteryOptimization": "忽略電池優化",
   "noticePushBatteryOptimizationOn": "已允許後台運行",
@@ -477,9 +477,6 @@
   "noticePushNewMessages": "{count} 條新消息",
   "noticePushBatchTitle": "{type}（{count} 條）",
   "noticePushReplyBody": "{name} 回覆了你：{content}",
-  "noticePushAutoStart": "自啓動權限",
-  "noticePushAutoStartHint": "部分系統（如華為/鴻蒙）還需在系統設置裏允許自啓動和後台活動",
-  "noticePushOpenAutoStart": "打開自啓動設置",
   "noticePushOpenNotificationSettings": "打開系統通知設置",
   "noticePushTest": "發送測試通知",
   "noticePushTestTitle": "測試通知",
@@ -492,5 +489,9 @@
   "homeWidgetEmptyFavorites": "還沒有收藏小説",
   "homeWidgetEmptyUpdates": "還沒有最近更新",
   "homeWidgetEmptyReading": "還沒有閲讀記錄",
-  "homeWidgetOpen": "打開真白萌查看"
+  "homeWidgetOpen": "打開真白萌查看",
+  "webDavRestoreLoginCookies": "還原登入 Cookie",
+  "webDavRestoreLoginCookiesHint": "備份始終包含登入 Cookie；還原時本機已有可用登入的帳號不會被覆蓋。關閉後還原時完全不動本機登入 Cookie。",
+  "webDavRestoreLoginProtected": "本機已有可用登入的帳號會保留，不會被快照裏的 Cookie 覆蓋。",
+  "webDavRestoreLoginDisabled": "本次還原不會恢復登入 Cookie。"
 }

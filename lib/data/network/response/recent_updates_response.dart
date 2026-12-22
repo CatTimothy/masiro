@@ -17,7 +17,9 @@ class RecentUpdateItem {
       novelId: json['id'] as int? ?? 0,
       title: decodeHtmlEntities(json['title'] as String? ?? ''),
       coverImage: json['cover_img'] as String? ?? '',
-      chapterContent: json['new_up_content'] as String? ?? '',
+      chapterContent: decodeHtmlEntities(
+        json['new_up_content'] as String? ?? '',
+      ),
       updatedAt: json['new_up_time'] as String? ?? '',
       levelLimit: json['lv_limit'] as int? ?? 0,
       tags: _recentTags(json['tags']),

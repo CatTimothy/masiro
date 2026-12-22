@@ -42,6 +42,11 @@
             <meta-data
                 android:name="android.app.shortcuts"
                 android:resource="@xml/shortcuts" />
+            <!-- masiro:// 深链由 dart 侧自定义通道处理；关掉 Flutter 默认
+                 深链，否则 GoRouter 会把 masiro:// 当路由并访问 uri.origin 报错。 -->
+            <meta-data
+                android:name="flutter_deeplinking_enabled"
+                android:value="false" />
         
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />

@@ -38,6 +38,7 @@ class _WebDavSyncScreenState extends State<WebDavSyncScreen> {
   int _retentionAll = SyncConfig.defaultRetention;
   Map<SyncPlatform, int> _platformCounts = <SyncPlatform, int>{};
   Set<SyncCategory> _categories = <SyncCategory>{};
+  bool _restoreLoginCookies = true;
 
   @override
   void initState() {
@@ -70,6 +71,7 @@ class _WebDavSyncScreenState extends State<WebDavSyncScreen> {
           platform: config.retentionFor(platform),
     };
     _categories = Set<SyncCategory>.of(config.enabledCategories);
+    _restoreLoginCookies = config.restoreLoginCookies;
   }
 
   SyncConfig _formConfig() {
@@ -83,6 +85,7 @@ class _WebDavSyncScreenState extends State<WebDavSyncScreen> {
       retentionAll: _retentionAll,
       retentionPerPlatform: Map<SyncPlatform, int>.of(_platformCounts),
       enabledCategories: Set<SyncCategory>.of(_categories),
+      restoreLoginCookies: _restoreLoginCookies,
     );
   }
 
@@ -219,15 +222,31 @@ class _WebDavSyncScreenState extends State<WebDavSyncScreen> {
     if (selected == null || !mounted) {
       return;
     }
+    final savedConfig = cubit.state.config;
     final ignored = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
         title: Text(localizations.webDavRestoreConfirmTitle),
-        content: Text(
-          localizations.webDavRestoreConfirm(
-            syncPlatformLabel(localizations, selected.platform),
-            '${selected.version}',
-          ),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              localizations.webDavRestoreConfirm(
+                syncPlatformLabel(localizations, selected.platform),
+                '${selected.version}',
+              ),
+            ),
+            if (savedConfig.isCategoryEnabled(SyncCategory.accounts)) ...[
+              const SizedBox(height: 8),
+              Text(
+                savedConfig.restoreLoginCookies
+                    ? localizations.webDavRestoreLoginProtected
+                    : localizations.webDavRestoreLoginDisabled,
+                style: Theme.of(context).textTheme.bodySmall,
+              ),
+            ],
+          ],
         ),
         actions: [
           TextButton(
@@ -611,6 +630,16 @@ class _WebDavSyncScreenState extends State<WebDavSyncScreen> {
                   });
                 },
               ),
+            const Divider(),
+            SwitchListTile(
+              contentPadding: EdgeInsets.zero,
+              title: Text(localizations.webDavRestoreLoginCookies),
+              subtitle: Text(localizations.webDavRestoreLoginCookiesHint),
+              value: _restoreLoginCookies,
+              onChanged: (value) {
+                setState(() => _restoreLoginCookies = value);
+              },
+            ),
           ],
         ),
       ),

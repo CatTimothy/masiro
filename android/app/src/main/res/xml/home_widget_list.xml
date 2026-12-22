@@ -3,6 +3,7 @@
     android:description="@string/home_widget_description"
     android:initialLayout="@layout/home_widget_list"
     android:previewLayout="@layout/home_widget_preview_list"
+    android:previewImage="@drawable/home_widget_preview_list"
     android:minWidth="250dp"
     android:minHeight="180dp"
     android:minResizeWidth="220dp"

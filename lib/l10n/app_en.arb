@@ -455,8 +455,8 @@
   "noticePushInterval": "Check interval",
   "noticePushHideContent": "Hide notification content",
   "noticePushHideContentHint": "Show only the message type and count",
-  "noticePushBackground": "Background keepalive and autostart",
-  "noticePushBackgroundHint": "Keep checking in the background and resume after reboot",
+  "noticePushBackground": "Background keepalive",
+  "noticePushBackgroundHint": "Keep checking in the background; whether it resumes after reboot depends on the system.",
   "noticePushBackgroundUnsupported": "Background keepalive is not supported on this platform",
   "noticePushBatteryOptimization": "Ignore battery optimization",
   "noticePushBatteryOptimizationOn": "Background activity allowed",
@@ -477,9 +477,6 @@
   "noticePushNewMessages": "{count} new messages",
   "noticePushBatchTitle": "{type} ({count})",
   "noticePushReplyBody": "{name} replied to you: {content}",
-  "noticePushAutoStart": "Autostart permission",
-  "noticePushAutoStartHint": "Some systems (such as Huawei/HarmonyOS) also require autostart and background activity permission",
-  "noticePushOpenAutoStart": "Open autostart settings",
   "noticePushOpenNotificationSettings": "Open system notification settings",
   "noticePushTest": "Send test notification",
   "noticePushTestTitle": "Test notification",
@@ -492,5 +489,9 @@
   "homeWidgetEmptyFavorites": "No favorites yet",
   "homeWidgetEmptyUpdates": "No recent updates",
   "homeWidgetEmptyReading": "No reading history yet",
-  "homeWidgetOpen": "Open Masiro to view"
+  "homeWidgetOpen": "Open Masiro to view",
+  "webDavRestoreLoginCookies": "Restore login cookies",
+  "webDavRestoreLoginCookiesHint": "Backups always include login cookies. On restore, only accounts without a usable local login use backup cookies; existing logins are kept. Turn off to leave all local login cookies untouched.",
+  "webDavRestoreLoginProtected": "Accounts with a usable local login are kept and will not be overwritten by cookies in the snapshot.",
+  "webDavRestoreLoginDisabled": "This restore will not restore login cookies."
 }
