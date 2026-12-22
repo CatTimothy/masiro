@@ -1,7 +1,10 @@
 import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
 
+import 'package:crypto/crypto.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:masiro/data/sync/sync_assets.dart';
 import 'package:masiro/data/sync/sync_config.dart';
 import 'package:masiro/data/sync/sync_crypto.dart';
 import 'package:masiro/data/sync/sync_file.dart';
@@ -188,6 +191,52 @@ void main() {
       expect(SyncCrypto.looksEncrypted(encrypted), isTrue);
       final decoded = SyncSnapshotCodec.decode(encrypted, 'secret');
       expect(decoded['version'], 3);
+    });
+
+    test('二进制资源加密、分块后可还原', () {
+      final raw = Uint8List.fromList(List<int>.generate(4096, (i) => i % 251));
+      final encrypted = SyncCrypto.encryptBytes(raw, 'secret');
+      expect(encrypted.length, greaterThan(raw.length));
+      expect(SyncCrypto.decryptBytes(encrypted, 'secret'), raw);
+      expect(SyncCrypto.decryptBytes(encrypted, 'wrong'), isNull);
+
+      final gz = Uint8List.fromList(gzip.encode(raw));
+      final snapshot = <String, dynamic>{
+        'files': <Map<String, dynamic>>[
+          <String, dynamic>{
+            'key': 'reader_font_file',
+            'directory': 'reader_fonts',
+            'name': 'font.ttf',
+            'bytes': base64Encode(raw),
+          },
+          <String, dynamic>{
+            'key': 'reader_paper_image',
+            'directory': 'reader_paper',
+            'name': 'paper.jpg',
+            'bytesGzip': base64Encode(gz),
+          },
+        ],
+      };
+      final prepared = prepareSnapshotAssets(snapshot, 'secret');
+      final files = (prepared['snapshot'] as Map)['files'] as List;
+      expect((files[0] as Map).containsKey('bytes'), isFalse);
+      expect((files[0] as Map)['assetHash'], isA<String>());
+      expect((files[1] as Map)['assetGzip'], isTrue);
+      final assets = prepared['assets'] as List;
+      expect(assets.length, 2);
+      for (var i = 0; i < assets.length; i++) {
+        final asset = assets[i] as Map;
+        final hash = asset['hash'] as String;
+        final chunks = asset['chunks'] as List;
+        final joined = BytesBuilder(copy: false);
+        for (var c = 0; c < chunks.length; c++) {
+          joined.add(chunks[c] as List<int>);
+          expect(syncAssetChunkName(hash, c), startsWith('asset_$hash.part'));
+        }
+        final decoded = SyncCrypto.decryptBytes(joined.takeBytes(), 'secret');
+        expect(decoded, isNotNull);
+        expect(sha256.convert(decoded!).toString(), hash);
+      }
     });
 
     test('错误同步密码不能解密', () {

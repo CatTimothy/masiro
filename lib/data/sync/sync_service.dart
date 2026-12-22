@@ -2,10 +2,14 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:isolate';
 import 'dart:math';
+import 'dart:typed_data';
 
+import 'package:crypto/crypto.dart';
 import 'package:flutter/foundation.dart';
 import 'package:logger/logger.dart';
+import 'package:masiro/data/sync/sync_assets.dart';
 import 'package:masiro/data/sync/sync_config.dart';
+import 'package:masiro/data/sync/sync_crypto.dart';
 import 'package:masiro/data/sync/sync_events.dart';
 import 'package:masiro/data/sync/sync_failure.dart';
 import 'package:masiro/data/sync/sync_file.dart';
@@ -667,6 +671,7 @@ class SyncService extends ChangeNotifier {
       final payload = utf8.decode(bytes);
       return SyncSnapshotCodec.decode(payload, syncPassword);
     });
+    await _hydrateSyncAssets(client, snapshot);
     await _log(
       state: 'applying',
       action: logAction,
@@ -806,13 +811,18 @@ class SyncService extends ChangeNotifier {
       mode: _config.mode,
     );
     final buildStarted = DateTime.now();
-    final snapshot = await _snapshotService.build(
+    final builtSnapshot = await _snapshotService.build(
       config: _config,
       version: version,
       deviceId: _state.deviceId,
       platform: platform,
     );
     final syncPassword = _config.syncPassword;
+    final prepared = await Isolate.run(
+      () => prepareSnapshotAssets(builtSnapshot, syncPassword),
+    );
+    final snapshot = Map<String, dynamic>.from(prepared['snapshot'] as Map);
+    final assets = prepared['assets'] as List<dynamic>? ?? const [];
     final bytes = await Isolate.run(() {
       final payload = SyncSnapshotCodec.encode(snapshot, syncPassword);
       return Uint8List.fromList(utf8.encode(payload));
@@ -857,6 +867,9 @@ class SyncService extends ChangeNotifier {
       remoteVersion: remoteMax == 0 ? null : remoteMax,
       mode: _config.mode,
     );
+    if (assets.isNotEmpty) {
+      await _uploadSyncAssets(client, assets, task);
+    }
     await client.upload(fileName, bytes);
     await _log(
       state: 'uploaded',
@@ -959,6 +972,160 @@ class SyncService extends ChangeNotifier {
       _cancelUploadTimers();
     }
     notifyListeners();
+  }
+
+  Future<void> _uploadSyncAssets(
+    WebDavClient client,
+    List<dynamic> assets,
+    SyncTask task,
+  ) async {
+    final remote = await client.listFiles();
+    final existing = remote.map((file) => file.name).toSet();
+    var total = 0;
+    for (final asset in assets) {
+      if (asset is! Map) {
+        continue;
+      }
+      final chunks = asset['chunks'];
+      if (chunks is List) {
+        total += chunks.length;
+      }
+    }
+    if (total == 0) {
+      return;
+    }
+    var done = 0;
+    for (final asset in assets) {
+      if (asset is! Map) {
+        continue;
+      }
+      final hash = '${asset['hash'] ?? ''}';
+      final chunks = asset['chunks'];
+      if (hash.isEmpty || chunks is! List) {
+        continue;
+      }
+      for (var i = 0; i < chunks.length; i++) {
+        final chunk = chunks[i];
+        if (chunk is! List<int>) {
+          continue;
+        }
+        final name = syncAssetChunkName(hash, i);
+        if (!existing.contains(name)) {
+          await _uploadAssetChunkWithRetry(client, name, chunk);
+          existing.add(name);
+        }
+        done++;
+        _updateTask(
+          task.id,
+          phase: 'uploading',
+          progress: 0.5 + 0.2 * done / total,
+        );
+      }
+    }
+  }
+
+  Future<void> _uploadAssetChunkWithRetry(
+    WebDavClient client,
+    String name,
+    List<int> bytes,
+  ) async {
+    Object? last;
+    for (var attempt = 0; attempt < 3; attempt++) {
+      try {
+        await client.upload(name, bytes);
+        return;
+      } catch (error) {
+        last = error;
+        if (attempt < 2) {
+          await Future<void>.delayed(Duration(seconds: attempt + 1));
+        }
+      }
+    }
+    throw last ?? StateError('asset upload failed');
+  }
+
+  Future<Uint8List> _downloadAssetChunkWithRetry(
+    WebDavClient client,
+    String name,
+  ) async {
+    Object? last;
+    for (var attempt = 0; attempt < 3; attempt++) {
+      try {
+        return await client.download(name);
+      } catch (error) {
+        last = error;
+        if (attempt < 2) {
+          await Future<void>.delayed(Duration(seconds: attempt + 1));
+        }
+      }
+    }
+    throw last ?? StateError('asset download failed');
+  }
+
+  /// 把新版快照里的资源块下载、解密、校验后，填回 files 条目的 bytes，
+  /// 让原有的 SyncSnapshotService.apply 不需要知道资源分块协议。
+  Future<void> _hydrateSyncAssets(
+    WebDavClient client,
+    Map<String, dynamic> snapshot,
+  ) async {
+    final files = snapshot['files'];
+    if (files is! List) {
+      return;
+    }
+    final password = _config.syncPassword;
+    for (final item in files) {
+      if (item is! Map) {
+        continue;
+      }
+      final hash = '${item['assetHash'] ?? ''}';
+      final key = '${item['key'] ?? ''}';
+      if (hash.isEmpty) {
+        continue;
+      }
+      final category = syncCategoryForPreferenceKey(key);
+      if (category == null || !_config.enabledCategories.contains(category)) {
+        continue;
+      }
+      final chunkCount = (item['assetChunks'] as num?)?.toInt() ?? 0;
+      if (chunkCount <= 0) {
+        continue;
+      }
+      final builder = BytesBuilder(copy: false);
+      var failed = false;
+      for (var i = 0; i < chunkCount; i++) {
+        try {
+          final part = await _downloadAssetChunkWithRetry(
+            client,
+            syncAssetChunkName(hash, i),
+          );
+          builder.add(part);
+        } catch (_) {
+          failed = true;
+          _warn('download sync asset chunk failed: ${item['key']}');
+          break;
+        }
+      }
+      if (failed) {
+        continue;
+      }
+      final encrypted = builder.takeBytes();
+      final result = await Isolate.run(() {
+        final decoded = SyncCrypto.decryptBytes(encrypted, password);
+        if (decoded == null) {
+          return null;
+        }
+        return <String, dynamic>{
+          'hash': sha256.convert(decoded).toString(),
+          'base64': base64Encode(decoded),
+        };
+      });
+      if (result == null || result['hash'] != hash) {
+        _warn('verify sync asset failed: ${item['key']}');
+        continue;
+      }
+      final field = item['assetGzip'] == true ? 'bytesGzip' : 'bytes';
+      item[field] = result['base64'];
+    }
   }
 
   Future<void> _prune(
