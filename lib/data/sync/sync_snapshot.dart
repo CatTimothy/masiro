@@ -52,19 +52,111 @@ class SyncSnapshotCodec {
       throw const SyncSnapshotFormatException('同步密码错误或快照损坏');
     }
     try {
-      final decoded = jsonDecode(plain);
-      if (decoded is! Map) {
-        throw const SyncSnapshotFormatException('快照根节点不是对象');
+      return _validate(jsonDecode(plain));
+    } on SyncSnapshotFormatException {
+      rethrow;
+    } catch (error) {
+      throw SyncSnapshotFormatException('快照内容无法解析: $error');
+    }
+  }
+
+  /// 单文件二进制快照：元数据 JSON + 所有字体/纸张的原始（已按文件 gzip）
+  /// 字节放在同一个加密文件里，不再产生 asset_*.partNNNN 附属文件。
+  static Uint8List encodeBinary(
+    Map<String, dynamic> snapshot,
+    String password,
+  ) {
+    final meta = Map<String, dynamic>.from(snapshot);
+    final assets = <List<int>>[];
+    final files = meta['files'];
+    if (files is List) {
+      final nextFiles = <Map<String, dynamic>>[];
+      for (final raw in files) {
+        if (raw is! Map) {
+          continue;
+        }
+        final item = Map<String, dynamic>.from(raw);
+        final field = item['bytes'] is String
+            ? 'bytes'
+            : item['bytesGzip'] is String
+                ? 'bytesGzip'
+                : null;
+        if (field != null) {
+          final bytes = base64Decode(item[field] as String);
+          item.remove('bytes');
+          item.remove('bytesGzip');
+          item['assetGzip'] = field == 'bytesGzip';
+          item['assetBytes'] = bytes.length;
+          assets.add(bytes);
+        }
+        nextFiles.add(item);
       }
-      final map = Map<String, dynamic>.from(decoded);
-      if (map['format'] != formatName) {
-        throw const SyncSnapshotFormatException('不是 Masiro 同步快照');
+      meta['files'] = nextFiles;
+    }
+    final metaBytes = utf8.encode(jsonEncode(meta));
+    final builder = BytesBuilder(copy: false);
+    final header = ByteData(4)..setUint32(0, metaBytes.length, Endian.big);
+    builder
+      ..add(header.buffer.asUint8List())
+      ..add(metaBytes);
+    for (final asset in assets) {
+      builder.add(asset);
+    }
+    return SyncCrypto.encryptBytes(builder.takeBytes(), password);
+  }
+
+  static Map<String, dynamic> decodeBytes(
+    Uint8List payload,
+    String password,
+  ) {
+    if (!SyncCrypto.looksEncryptedBytes(payload)) {
+      try {
+        return decode(utf8.decode(payload), password);
+      } catch (error) {
+        if (error is SyncSnapshotFormatException) {
+          rethrow;
+        }
+        throw SyncSnapshotFormatException('快照内容无法解析: $error');
       }
-      final schemaValue = map['schema'];
-      final schema =
-          schemaValue is int ? schemaValue : int.tryParse('$schemaValue');
-      if (schema == null || schema < 1 || schema > schemaVersion) {
-        throw const SyncSnapshotFormatException('不支持的快照版本');
+    }
+    final plain = SyncCrypto.decryptBytes(payload, password);
+    if (plain == null) {
+      throw const SyncSnapshotFormatException('同步密码错误或快照损坏');
+    }
+    try {
+      if (plain.length < 4) {
+        throw const SyncSnapshotFormatException('快照内容不完整');
+      }
+      final metaLength =
+          ByteData.sublistView(plain, 0, 4).getUint32(0, Endian.big);
+      if (metaLength <= 0 || 4 + metaLength > plain.length) {
+        throw const SyncSnapshotFormatException('快照元数据损坏');
+      }
+      final map = _validate(
+        jsonDecode(utf8.decode(plain.sublist(4, 4 + metaLength))),
+      );
+      var offset = 4 + metaLength;
+      final files = map['files'];
+      if (files is List) {
+        for (final raw in files) {
+          if (raw is! Map) {
+            continue;
+          }
+          final length = (raw['assetBytes'] as num?)?.toInt();
+          if (length == null) {
+            continue;
+          }
+          if (length < 0 || offset + length > plain.length) {
+            throw const SyncSnapshotFormatException('快照资源数据损坏');
+          }
+          final data = plain.sublist(offset, offset + length);
+          offset += length;
+          raw[raw['assetGzip'] == true ? 'bytesGzip' : 'bytes'] =
+              base64Encode(data);
+        }
+      }
+      if (offset != plain.length) {
+        throw const SyncSnapshotFormatException('快照内容长度不一致');
       }
       return map;
     } on SyncSnapshotFormatException {
@@ -72,6 +164,23 @@ class SyncSnapshotCodec {
     } catch (error) {
       throw SyncSnapshotFormatException('快照内容无法解析: $error');
     }
+  }
+
+  static Map<String, dynamic> _validate(dynamic decoded) {
+    if (decoded is! Map) {
+      throw const SyncSnapshotFormatException('快照根节点不是对象');
+    }
+    final map = Map<String, dynamic>.from(decoded);
+    if (map['format'] != formatName) {
+      throw const SyncSnapshotFormatException('不是 Masiro 同步快照');
+    }
+    final schemaValue = map['schema'];
+    final schema =
+        schemaValue is int ? schemaValue : int.tryParse('$schemaValue');
+    if (schema == null || schema < 1 || schema > schemaVersion) {
+      throw const SyncSnapshotFormatException('不支持的快照版本');
+    }
+    return map;
   }
 }
 
