@@ -31,6 +31,7 @@ class _HistoryScreenState extends State<HistoryScreen>
   bool _loading = true;
   bool _failed = false;
   bool _fetching = false;
+  bool _reloadQueued = false;
   ModalRoute<void>? _route;
   int _userId = defaultUserId;
   List<OpenHistoryEntry> _openEntries = <OpenHistoryEntry>[];
@@ -76,8 +77,14 @@ class _HistoryScreenState extends State<HistoryScreen>
     super.dispose();
   }
 
-  Future<void> _load({bool showLoading = true}) async {
+  Future<void> _load({
+    bool showLoading = true,
+    bool force = false,
+  }) async {
     if (_fetching) {
+      if (force) {
+        _reloadQueued = true;
+      }
       return;
     }
     _fetching = true;
@@ -93,6 +100,13 @@ class _HistoryScreenState extends State<HistoryScreen>
       final openEntries = await _history.loadOpenHistory(userId);
       final readingEntries = await _history.loadReadingHistory(userId);
       if (!mounted) {
+        return;
+      }
+      final currentUserId =
+          (await getIt<UserRepository>().getCurrentUser())?.userId ??
+              defaultUserId;
+      if (currentUserId != userId) {
+        _reloadQueued = true;
         return;
       }
       setState(() {
@@ -114,6 +128,10 @@ class _HistoryScreenState extends State<HistoryScreen>
       }
     } finally {
       _fetching = false;
+      if (_reloadQueued && mounted) {
+        _reloadQueued = false;
+        unawaited(_load(showLoading: false));
+      }
     }
   }
 
@@ -172,7 +190,7 @@ class _HistoryScreenState extends State<HistoryScreen>
       listenWhen: (previous, current) =>
           previous.currentUser?.userId != current.currentUser?.userId,
       listener: (context, _) {
-        unawaited(_load(showLoading: false));
+        unawaited(_load(showLoading: false, force: true));
       },
       child: Scaffold(
       appBar: AppBar(

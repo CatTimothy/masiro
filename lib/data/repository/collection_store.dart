@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:masiro/data/repository/favorites_repository.dart';
 import 'package:masiro/data/repository/home_widget_service.dart';
@@ -38,6 +40,9 @@ class CollectionStore extends ChangeNotifier {
     _loaded = false;
     _ids.clear();
     notifyListeners();
+    if (hasListeners) {
+      unawaited(ensureLoaded());
+    }
   }
 
   Future<void> _syncOwner() async {
@@ -56,14 +61,20 @@ class CollectionStore extends ChangeNotifier {
       return;
     }
     _loaded = true;
+    final ownerUserId = _ownerUserId;
     try {
       final novels = await _repository.getFavorites();
+      if (await _currentUserId() != ownerUserId) {
+        return;
+      }
       _ids
         ..clear()
         ..addAll(novels.map((novel) => novel.id));
       notifyListeners();
     } catch (_) {
-      _loaded = false;
+      if (_ownerUserId == ownerUserId) {
+        _loaded = false;
+      }
     }
   }
 

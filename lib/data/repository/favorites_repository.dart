@@ -54,8 +54,7 @@ class FavoritesRepository {
     if (_cachedFavorites != null) {
       return List.from(_cachedFavorites!);
     }
-    _cachedFavorites = await _masiroRepository.getFavorites();
-    return List.from(_cachedFavorites!);
+    return _fetchFavorites();
   }
 
   /// 在线搜索用户的收藏（keyword 传给 collection 接口）。
@@ -67,7 +66,17 @@ class FavoritesRepository {
     if (keyword.trim().isEmpty) {
       return getFavorites();
     }
-    return _masiroRepository.getFavorites(keyword: keyword.trim());
+    final ownerUserId = _ownerUserId;
+    final fetched = await _masiroRepository.getFavorites(
+      keyword: keyword.trim(),
+    );
+    if (await _currentUserId() != ownerUserId) {
+      _ownerUserId = null;
+      _cachedFavorites = null;
+      _needsRefresh = true;
+      return searchFavorites(keyword);
+    }
+    return fetched;
   }
 
   Future<List<Novel>> refreshFavorites() async {
@@ -77,9 +86,26 @@ class FavoritesRepository {
       _needsRefresh = false;
       return const <Novel>[];
     }
-    _cachedFavorites = await _masiroRepository.getFavorites();
+    return _fetchFavorites();
+  }
+
+  Future<List<Novel>> _fetchFavorites() async {
+    final ownerUserId = _ownerUserId;
+    final fetched = await _masiroRepository.getFavorites();
+    final currentUserId = await _currentUserId();
+    if (currentUserId != ownerUserId) {
+      // 请求期间切换了账号：这次结果不能再显示，按新账号重新拉一次。
+      _ownerUserId = currentUserId;
+      _cachedFavorites = null;
+      _needsRefresh = false;
+      if (currentUserId == null) {
+        return const <Novel>[];
+      }
+      return _fetchFavorites();
+    }
+    _cachedFavorites = fetched;
     _needsRefresh = false;
-    return List.from(_cachedFavorites!);
+    return List.from(fetched);
   }
 
   Future<void> addToFavorites(int novelId, String csrfToken) async {

@@ -198,7 +198,7 @@ class HomeWidgetService {
             continue;
           }
           final favorite = favoriteById[novelId];
-          if (prefs.hideR17 && favorite?.r17 == true) {
+          if (prefs.hideR17 && (favorite?.r17 ?? false)) {
             continue;
           }
           final novelTitle = (favorite?.title ?? notice.novelTitle).trim();

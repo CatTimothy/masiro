@@ -37,7 +37,7 @@ class LoginSessionValidator {
         continue;
       }
       final ok = _customProbe != null
-          ? await _customProbe!(id, header)
+          ? await _customProbe(id, header)
           : await _defaultProbe(header);
       if (ok) {
         usable.add(id);
