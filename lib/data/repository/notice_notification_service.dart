@@ -78,7 +78,9 @@ class NoticeNotificationService {
       _initialized = true;
       return;
     }
-    const android = AndroidInitializationSettings('@drawable/ic_stat_notice');
+    // FNI 的 defaultIcon 传资源名（不是 @drawable/...）；传错会在 runApp
+    // 之前抛 PlatformException，表现为启动白屏。
+    const android = AndroidInitializationSettings('ic_stat_notice');
     const ios = DarwinInitializationSettings(
       requestAlertPermission: false,
       requestBadgePermission: false,
