@@ -20,7 +20,7 @@ export class ReadingWidgetService implements MethodCallHandler {
       return;
     }
     try {
-      const json = call.args;
+      const json: string = call.args as string;
       if (typeof json !== 'string') throw new Error('Invalid snapshot');
       const kind = this.store.save(json);
       // Updates are serialized so a later snapshot is the last one every form sees.
