@@ -274,6 +274,7 @@ class _ReaderScreenState extends State<ReaderScreen>
   int _historyPageCount = 0;
   double _historyProgress = 0;
   bool _historyHorizontal = true;
+  bool _historyExiting = false;
 
   /// 进入当前模式时用的位置（用于判断用户是否移动过）。
   ReadPosition? _modeEnterPosition;
@@ -726,7 +727,7 @@ class _ReaderScreenState extends State<ReaderScreen>
                 _selectionKey.currentState?.clearSelection();
                 return;
               }
-              _backToPrevScreen(context);
+              unawaited(_backToPrevScreen(context));
             },
             child: BlocProvider(
               create: (_) => ReaderScreenBloc(novelId: widget.novelId)..add(
@@ -1008,7 +1009,8 @@ class _ReaderScreenState extends State<ReaderScreen>
           foregroundColor: _paper.hasBackground
               ? _paper.barForeground(context)
               : null,
-          onNavigateBack: () => _backToPrevScreen(context),
+          onNavigateBack: () =>
+              unawaited(_backToPrevScreen(context)),
           onSearch: () => _openChapterSearch(context, state),
         ),
         // 上下滚动模式：右侧中部进度条，随顶栏底栏一起出现。
@@ -2188,7 +2190,17 @@ Color _actionsItemForegroundColorFor(BuildContext context, ReaderPaper paper) {
     context.read<ReaderScreenBloc>().add(ReaderScreenHudToggled());
   }
 
-  void _backToPrevScreen(BuildContext context) {
+  Future<void> _backToPrevScreen(BuildContext context) async {
+    if (_historyExiting) {
+      return;
+    }
+    _historyExiting = true;
+    _historyTimer?.cancel();
+    await _writeReadingHistory();
+    _historySignature = '';
+    if (!context.mounted) {
+      return;
+    }
     context.pop(_lastReadChapterIdForPopResult);
   }
 }

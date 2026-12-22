@@ -81,6 +81,10 @@ class RoutePath {
 
 final GlobalKey<NavigatorState> _rootNavigatorKey =
     GlobalKey<NavigatorState>(debugLabel: 'root');
+
+/// 历史页等页面在返回时感知时间线刷新；与 GoRouter 共用同一组 NavigatorObserver。
+final RouteObserver<ModalRoute<void>> appRouteObserver =
+    RouteObserver<ModalRoute<void>>();
 final GlobalKey<NavigatorState> _shellNavigatorKey =
     GlobalKey<NavigatorState>(debugLabel: 'shell');
 
@@ -96,7 +100,7 @@ GoRouter buildRouter({required String initialLocation}) => GoRouter(
     return null;
   },
   debugLogDiagnostics: true,
-  observers: [FlutterSmartDialog.observer],
+  observers: [FlutterSmartDialog.observer, appRouteObserver],
   errorBuilder: (context, state) => ErrorScreen(message: state.error?.message),
   routes: [
     _applicationShellRoutes,
