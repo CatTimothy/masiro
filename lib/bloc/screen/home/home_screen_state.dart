@@ -17,6 +17,7 @@ class HomeScreenLoadedState extends HomeScreenState {
     this.sections = HomeSections.empty,
     this.randomItems = const [],
     this.fetchedAt,
+    this.accountId,
   });
 
   /// 两组最近更新：0 = 翻译，1 = 原创。
@@ -34,6 +35,9 @@ class HomeScreenLoadedState extends HomeScreenState {
   /// 最近一次首页网络数据完成的时间，用于刷新频率判断。
   final DateTime? fetchedAt;
 
+  /// 这份首页数据所属的账号。
+  final int? accountId;
+
   List<RecentUpdateItem> get items =>
       groups.isEmpty ? const [] : groups[tabIndex.clamp(0, groups.length - 1)];
 
@@ -43,6 +47,7 @@ class HomeScreenLoadedState extends HomeScreenState {
         sections: sections,
         randomItems: randomItems,
         fetchedAt: fetchedAt,
+        accountId: accountId,
       );
 
   @override
@@ -52,6 +57,7 @@ class HomeScreenLoadedState extends HomeScreenState {
         sections,
         randomItems,
         fetchedAt,
+        accountId,
       ];
 }
 

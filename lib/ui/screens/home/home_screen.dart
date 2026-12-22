@@ -77,7 +77,22 @@ class _HomeScreenState extends State<HomeScreen>
     super.initState();
     ScrollResetNotifier.instance.register('home', _onDoubleTap);
     homeRevisit.addListener(_onHomeRevisited);
+    homeAccountSwitched.addListener(_onHomeAccountSwitched);
     WidgetsBinding.instance.addObserver(this);
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      try {
+        final current = await getIt<UserRepository>().getCurrentUser();
+        final loaded = _sharedBloc.state;
+        if (loaded is HomeScreenLoadedState &&
+            loaded.accountId != current?.userId) {
+          if (mounted) {
+            await _refreshHome();
+          }
+        }
+      } catch (_) {
+        // 首页账号校验失败不阻塞启动。
+      }
+    });
     unawaited(_loadUnreadNotices());
     // 先让首页把内容拉出来，再在后台跑签到 / 检查更新，避免首屏卡白。
     WidgetsBinding.instance.addPostFrameCallback((_) async {
@@ -133,6 +148,10 @@ class _HomeScreenState extends State<HomeScreen>
         unawaited(_loadUnreadNotices());
       }
     }
+  }
+
+  void _onHomeAccountSwitched() {
+    unawaited(_refreshHome());
   }
 
   /// 切回首页：按首页刷新频率决定是否重新拉取；公告/推荐板块使用同一频率。
@@ -219,6 +238,7 @@ class _HomeScreenState extends State<HomeScreen>
     WidgetsBinding.instance.removeObserver(this);
     _tabController?.dispose();
     homeRevisit.removeListener(_onHomeRevisited);
+    homeAccountSwitched.removeListener(_onHomeAccountSwitched);
     ScrollResetNotifier.instance.unregister('home');
     for (final controller in _refreshControllers.values) {
       controller.dispose();
