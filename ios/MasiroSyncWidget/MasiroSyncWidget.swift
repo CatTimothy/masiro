@@ -95,5 +95,8 @@ struct MasiroSyncLiveActivity: Widget {
 struct MasiroSyncWidgetBundle: WidgetBundle {
     var body: some Widget {
         MasiroSyncLiveActivity()
+        MasiroReadingWidget(kind: .favorites)
+        MasiroReadingWidget(kind: .updates)
+        MasiroReadingWidget(kind: .reading)
     }
 }
