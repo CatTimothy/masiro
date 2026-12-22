@@ -2765,6 +2765,276 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'小说 {id}'**
   String historyUntitledNovel(Object id);
+
+  /// No description provided for @noticePushSettings.
+  ///
+  /// In zh, this message translates to:
+  /// **'消息推送'**
+  String get noticePushSettings;
+
+  /// No description provided for @noticePushEnable.
+  ///
+  /// In zh, this message translates to:
+  /// **'启用消息推送'**
+  String get noticePushEnable;
+
+  /// No description provided for @noticePushEnableHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'后台检查小说更新、系统消息和回复'**
+  String get noticePushEnableHint;
+
+  /// No description provided for @noticePushAllAccounts.
+  ///
+  /// In zh, this message translates to:
+  /// **'推送所有账号'**
+  String get noticePushAllAccounts;
+
+  /// No description provided for @noticePushAllAccountsHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'每个账号单独检查；通知标题会显示账号名'**
+  String get noticePushAllAccountsHint;
+
+  /// No description provided for @noticePushTypes.
+  ///
+  /// In zh, this message translates to:
+  /// **'推送类型'**
+  String get noticePushTypes;
+
+  /// No description provided for @noticePushNovelUpdate.
+  ///
+  /// In zh, this message translates to:
+  /// **'小说更新'**
+  String get noticePushNovelUpdate;
+
+  /// No description provided for @noticePushSystem.
+  ///
+  /// In zh, this message translates to:
+  /// **'系统消息'**
+  String get noticePushSystem;
+
+  /// No description provided for @noticePushReply.
+  ///
+  /// In zh, this message translates to:
+  /// **'回复'**
+  String get noticePushReply;
+
+  /// No description provided for @noticePushInterval.
+  ///
+  /// In zh, this message translates to:
+  /// **'检查间隔'**
+  String get noticePushInterval;
+
+  /// No description provided for @noticePushHideContent.
+  ///
+  /// In zh, this message translates to:
+  /// **'隐藏通知正文'**
+  String get noticePushHideContent;
+
+  /// No description provided for @noticePushHideContentHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'只显示消息类型和数量'**
+  String get noticePushHideContentHint;
+
+  /// No description provided for @noticePushBackground.
+  ///
+  /// In zh, this message translates to:
+  /// **'后台保活与自启'**
+  String get noticePushBackground;
+
+  /// No description provided for @noticePushBackgroundHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'保持后台检查，并在开机后自动恢复'**
+  String get noticePushBackgroundHint;
+
+  /// No description provided for @noticePushBackgroundUnsupported.
+  ///
+  /// In zh, this message translates to:
+  /// **'当前平台不支持后台保活'**
+  String get noticePushBackgroundUnsupported;
+
+  /// No description provided for @noticePushBatteryOptimization.
+  ///
+  /// In zh, this message translates to:
+  /// **'忽略电池优化'**
+  String get noticePushBatteryOptimization;
+
+  /// No description provided for @noticePushBatteryOptimizationOn.
+  ///
+  /// In zh, this message translates to:
+  /// **'已允许后台运行'**
+  String get noticePushBatteryOptimizationOn;
+
+  /// No description provided for @noticePushBatteryOptimizationOff.
+  ///
+  /// In zh, this message translates to:
+  /// **'未允许；切到其它 App 可能被系统暂停'**
+  String get noticePushBatteryOptimizationOff;
+
+  /// No description provided for @noticePushAllow.
+  ///
+  /// In zh, this message translates to:
+  /// **'允许'**
+  String get noticePushAllow;
+
+  /// No description provided for @noticePushNotificationPermission.
+  ///
+  /// In zh, this message translates to:
+  /// **'通知权限'**
+  String get noticePushNotificationPermission;
+
+  /// No description provided for @noticePushNotificationPermissionOn.
+  ///
+  /// In zh, this message translates to:
+  /// **'已授权'**
+  String get noticePushNotificationPermissionOn;
+
+  /// No description provided for @noticePushNotificationPermissionOff.
+  ///
+  /// In zh, this message translates to:
+  /// **'未授权'**
+  String get noticePushNotificationPermissionOff;
+
+  /// No description provided for @noticePushNotificationGrant.
+  ///
+  /// In zh, this message translates to:
+  /// **'授权'**
+  String get noticePushNotificationGrant;
+
+  /// No description provided for @noticePushBackgroundTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'真白萌消息'**
+  String get noticePushBackgroundTitle;
+
+  /// No description provided for @noticePushBackgroundText.
+  ///
+  /// In zh, this message translates to:
+  /// **'正在检查小说更新、系统消息和回复'**
+  String get noticePushBackgroundText;
+
+  /// No description provided for @noticePushChannelNovel.
+  ///
+  /// In zh, this message translates to:
+  /// **'小说更新'**
+  String get noticePushChannelNovel;
+
+  /// No description provided for @noticePushChannelSystem.
+  ///
+  /// In zh, this message translates to:
+  /// **'系统消息'**
+  String get noticePushChannelSystem;
+
+  /// No description provided for @noticePushChannelReply.
+  ///
+  /// In zh, this message translates to:
+  /// **'回复'**
+  String get noticePushChannelReply;
+
+  /// No description provided for @noticePushChannelDesc.
+  ///
+  /// In zh, this message translates to:
+  /// **'消息推送通知'**
+  String get noticePushChannelDesc;
+
+  /// No description provided for @noticePushChannelBackground.
+  ///
+  /// In zh, this message translates to:
+  /// **'消息推送后台服务'**
+  String get noticePushChannelBackground;
+
+  /// No description provided for @noticePushChannelBackgroundDesc.
+  ///
+  /// In zh, this message translates to:
+  /// **'保持消息检查'**
+  String get noticePushChannelBackgroundDesc;
+
+  /// No description provided for @noticePushNewMessages.
+  ///
+  /// In zh, this message translates to:
+  /// **'{count} 条新消息'**
+  String noticePushNewMessages(Object count);
+
+  /// No description provided for @noticePushBatchTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'{type}（{count} 条）'**
+  String noticePushBatchTitle(Object count, Object type);
+
+  /// No description provided for @noticePushReplyBody.
+  ///
+  /// In zh, this message translates to:
+  /// **'{name} 回复了你：{content}'**
+  String noticePushReplyBody(Object content, Object name);
+
+  /// No description provided for @noticePushAutoStart.
+  ///
+  /// In zh, this message translates to:
+  /// **'自启动权限'**
+  String get noticePushAutoStart;
+
+  /// No description provided for @noticePushAutoStartHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'部分系统（如华为/鸿蒙）还需在系统设置里允许自启动和后台活动'**
+  String get noticePushAutoStartHint;
+
+  /// No description provided for @noticePushOpenAutoStart.
+  ///
+  /// In zh, this message translates to:
+  /// **'打开自启动设置'**
+  String get noticePushOpenAutoStart;
+
+  /// No description provided for @noticePushOpenNotificationSettings.
+  ///
+  /// In zh, this message translates to:
+  /// **'打开系统通知设置'**
+  String get noticePushOpenNotificationSettings;
+
+  /// No description provided for @noticePushTest.
+  ///
+  /// In zh, this message translates to:
+  /// **'发送测试通知'**
+  String get noticePushTest;
+
+  /// No description provided for @noticePushTestTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'测试通知'**
+  String get noticePushTestTitle;
+
+  /// No description provided for @noticePushTestBody.
+  ///
+  /// In zh, this message translates to:
+  /// **'消息推送已启用'**
+  String get noticePushTestBody;
+
+  /// No description provided for @noticePushTestSent.
+  ///
+  /// In zh, this message translates to:
+  /// **'测试通知已发送'**
+  String get noticePushTestSent;
+
+  /// No description provided for @noticePushNoAccount.
+  ///
+  /// In zh, this message translates to:
+  /// **'当前没有登录账号'**
+  String get noticePushNoAccount;
+
+  /// No description provided for @noticePushPermissionDenied.
+  ///
+  /// In zh, this message translates to:
+  /// **'通知权限未授予，请在系统设置中允许'**
+  String get noticePushPermissionDenied;
+
+  /// No description provided for @noticePushBackgroundRunning.
+  ///
+  /// In zh, this message translates to:
+  /// **'后台保活运行中'**
+  String get noticePushBackgroundRunning;
 }
 
 class _AppLocalizationsDelegate
