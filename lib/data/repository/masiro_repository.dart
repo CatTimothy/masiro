@@ -1,4 +1,6 @@
 import 'dart:async';
+
+import 'package:dio/dio.dart';
 import 'package:injectable/injectable.dart';
 import 'package:logger/logger.dart';
 import 'package:masiro/data/network/home_sections_parser.dart';
@@ -281,17 +283,20 @@ class MasiroRepository {
   }
 
   HomeSections? _homeSectionsCache;
+  DateTime? _homeSectionsAt;
 
   /// 首页：公告 / 小说推荐 / 论坛推荐（解析 /admin 页面）。
   Future<HomeSections> getHomeSections({bool refresh = false}) async {
     final cached = _homeSectionsCache;
-    if (cached != null && !refresh) {
+    final at = _homeSectionsAt;
+    if (!refresh && cached != null && at != null && _cacheFresh(at)) {
       return cached;
     }
     final html = await MasiroApi.getAdminPageHtml();
     final sections = parseHomeSections(html);
     if (!sections.isEmpty) {
       _homeSectionsCache = sections;
+      _homeSectionsAt = DateTime.now();
     }
     return sections;
   }
@@ -763,8 +768,8 @@ class MasiroRepository {
   }
 
   /// 消息中心页面的 CSRF token（系统消息/回复分页要用）。
-  Future<String> getNoticeCsrfToken() async {
-    final html = await MasiroApi.fetchNoticeCenterHtml(isSys: 2);
+  Future<String> getNoticeCsrfToken({Dio? dio}) async {
+    final html = await MasiroApi.fetchNoticeCenterHtml(isSys: 2, dio: dio);
     final token = parseNoticeCsrfToken(html);
     if (token.isEmpty) {
       throw StateError('无法读取消息中心，可能登录已失效');
@@ -777,11 +782,12 @@ class MasiroRepository {
   Future<List<NoticeItem>> getNovelNotices({
     required int userId,
     bool backfillHistory = false,
+    Dio? dio,
   }) async {
     Map<String, dynamic> json = const {};
     var apiLoaded = false;
     try {
-      json = await MasiroApi.getNovelUpdateList();
+      json = await MasiroApi.getNovelUpdateList(dio: dio);
       apiLoaded = true;
     } catch (_) {
       // 接口失败时使用页面/本地缓存兜底
@@ -797,7 +803,7 @@ class MasiroRepository {
                 collections.values.any((title) => title.isEmpty)));
     if (needsFavorites) {
       try {
-        final favoriteTitles = await _loadFavoriteCollectionTitles();
+        final favoriteTitles = await _loadFavoriteCollectionTitles(dio: dio);
         _mergeCollectionTitles(collections, favoriteTitles);
         favoritesLoaded = true;
       } catch (_) {}
@@ -825,7 +831,7 @@ class MasiroRepository {
     var pageItems = const <NoticeItem>[];
     String? pageHtml;
     try {
-      pageHtml = await MasiroApi.fetchNoticeCenterHtml(isSys: 2);
+      pageHtml = await MasiroApi.fetchNoticeCenterHtml(isSys: 2, dio: dio);
       pageItems = parseNoticePageNovelUpdates(pageHtml);
     } catch (_) {
       // 页面只负责补服务端渲染的首条，请求失败不影响接口/缓存。
@@ -883,7 +889,7 @@ class MasiroRepository {
       if (pending.isNotEmpty && !favoritesLoaded) {
         // 标题解析不完整时，用收藏列表兜底补齐；两者通常就是同一批关注小说。
         try {
-          final favoriteTitles = await _loadFavoriteCollectionTitles();
+          final favoriteTitles = await _loadFavoriteCollectionTitles(dio: dio);
           _mergeCollectionTitles(collections, favoriteTitles);
           pending =
               collections.keys.where((id) => !backfilled.contains(id)).toList();
@@ -1020,7 +1026,7 @@ class MasiroRepository {
     }
   }
 
-  Future<Map<int, String>> _loadFavoriteCollectionTitles() async {
+  Future<Map<int, String>> _loadFavoriteCollectionTitles({Dio? dio}) async {
     final result = <int, String>{};
     var page = 1;
     var pages = 1;
@@ -1028,6 +1034,7 @@ class MasiroRepository {
       final response = await MasiroApi.getPagedNovelCollection(
         page: page,
         collection: 1,
+        dio: dio,
       );
       for (final novel in response.novels) {
         result[novel.id] = decodeHtmlEntities(novel.title).trim();
@@ -1067,10 +1074,12 @@ class MasiroRepository {
   Future<NoticePage> loadSystemNotices({
     required int page,
     required String csrfToken,
+    Dio? dio,
   }) async {
     final json = await MasiroApi.loadMoreSystemNotices(
       page: page,
       csrfToken: csrfToken,
+      dio: dio,
     );
     _ensureNoticeSuccess(json);
     return parseSystemNoticePage(json);
@@ -1079,17 +1088,19 @@ class MasiroRepository {
   Future<NoticePage> loadReplyNotices({
     required int page,
     required String csrfToken,
+    Dio? dio,
   }) async {
     final json = await MasiroApi.loadMoreUserNotices(
       page: page,
       csrfToken: csrfToken,
+      dio: dio,
     );
     _ensureNoticeSuccess(json);
     return parseReplyNoticePage(json);
   }
 
-  Future<int> getUnreadNoticeCount() async {
-    final json = await MasiroApi.getMyNotices();
+  Future<int> getUnreadNoticeCount({Dio? dio}) async {
+    final json = await MasiroApi.getMyNotices(dio: dio);
     if (!_isNoticeSuccess(json)) {
       return 0;
     }

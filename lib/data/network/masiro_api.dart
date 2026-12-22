@@ -283,8 +283,10 @@ class MasiroApi {
     required int page,
     int collection = 1,
     String? keyword,
+    Dio? dio,
   }) async {
-    final response = await _dio.get(
+    final client = dio ?? _dio;
+    final response = await client.get(
       MasiroUrl.loadMoreNovels,
       queryParameters: {
         'page': page,
@@ -1001,9 +1003,10 @@ class MasiroApi {
   }
 
   /// 消息中心页面 HTML（用来取 CSRF，也用于小说更新兜底解析）。
-  static Future<String> fetchNoticeCenterHtml({int? isSys}) async {
+  static Future<String> fetchNoticeCenterHtml({int? isSys, Dio? dio}) async {
     final suffix = isSys == null ? '' : '?is_sys=$isSys';
-    final response = await _dio.get<String>(
+    final client = dio ?? _dio;
+    final response = await client.get<String>(
       'admin/noticeCenter$suffix',
       options: Options(
         headers: {
@@ -1018,8 +1021,9 @@ class MasiroApi {
   }
 
   /// 回复通知的中间页（站点点回复通知时打开的页面）。
-  static Future<String> fetchNoticeMiddlePage(int noticeId) async {
-    final response = await _dio.get<String>(
+  static Future<String> fetchNoticeMiddlePage(int noticeId, {Dio? dio}) async {
+    final client = dio ?? _dio;
+    final response = await client.get<String>(
       'admin/noticeMiddlePage',
       queryParameters: {'notice_id': '$noticeId'},
       options: Options(
@@ -1036,8 +1040,10 @@ class MasiroApi {
   static Future<Map<String, dynamic>> getNovelUpdateList({
     int collect = 1,
     int num = 0,
+    Dio? dio,
   }) async {
-    final response = await _dio.get<dynamic>(
+    final client = dio ?? _dio;
+    final response = await client.get<dynamic>(
       'admin/novelUpdateList',
       queryParameters: {'collect': '$collect', 'num': '$num'},
       options: Options(
@@ -1055,8 +1061,10 @@ class MasiroApi {
   static Future<Map<String, dynamic>> loadMoreSystemNotices({
     required int page,
     required String csrfToken,
+    Dio? dio,
   }) async {
-    final response = await _dio.post<dynamic>(
+    final client = dio ?? _dio;
+    final response = await client.post<dynamic>(
       'admin/loadMoreSystemNotice',
       data: {'page': '$page', '_token': csrfToken},
       options: Options(
@@ -1075,8 +1083,10 @@ class MasiroApi {
   static Future<Map<String, dynamic>> loadMoreUserNotices({
     required int page,
     required String csrfToken,
+    Dio? dio,
   }) async {
-    final response = await _dio.post<dynamic>(
+    final client = dio ?? _dio;
+    final response = await client.post<dynamic>(
       'admin/loadMoreUserNotice',
       data: {'page': '$page', '_token': csrfToken},
       options: Options(
@@ -1092,8 +1102,9 @@ class MasiroApi {
   }
 
   /// 顶部未读数量（系统消息 + 回复）。
-  static Future<Map<String, dynamic>> getMyNotices() async {
-    final response = await _dio.get<dynamic>(
+  static Future<Map<String, dynamic>> getMyNotices({Dio? dio}) async {
+    final client = dio ?? _dio;
+    final response = await client.get<dynamic>(
       'admin/myNotice',
       options: Options(
         headers: {
