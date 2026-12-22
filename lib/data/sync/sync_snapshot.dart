@@ -235,15 +235,30 @@ class SyncSnapshotService {
         continue;
       }
       final bytes = await file.readAsBytes();
+      final encoded = base64Encode(bytes);
+      String? compressed;
+      if (bytes.length >= _gzipFileThreshold) {
+        final gzipped = base64Encode(gzip.encode(bytes));
+        if (gzipped.length < encoded.length) {
+          compressed = gzipped;
+        }
+      }
       files.add(<String, dynamic>{
         'key': entry.key,
         'directory': entry.directory,
         'name': p.basename(path),
-        'bytes': base64Encode(bytes),
+        if (compressed != null)
+          'bytesGzip': compressed
+        else
+          'bytes': encoded,
       });
     }
     return files;
   }
+
+  /// 大文件（自定义字体/纸张）先 gzip 再进 JSON。旧版客户端不认识这个字段，
+  /// 会跳过文件但继续同步其它数据；新版客户端能解压恢复。
+  static const int _gzipFileThreshold = 128 * 1024;
 
   /// 应用远端快照。只应用本机当前勾选的分类；远端缺少某个分类时保留本机。
   Future<void> apply(
@@ -456,10 +471,24 @@ class SyncSnapshotService {
       final directoryName = '${item['directory'] ?? ''}';
       final name = p.basename('${item['name'] ?? ''}');
       final encoded = item['bytes'];
-      if (name.isEmpty || encoded is! String) {
+      final encodedGzip = item['bytesGzip'];
+      if (name.isEmpty || (encoded is! String && encodedGzip is! String)) {
         continue;
       }
-      final bytes = _tryBase64Decode(encoded);
+      Uint8List? bytes;
+      if (encoded is String) {
+        bytes = _tryBase64Decode(encoded);
+      } else if (encodedGzip is String) {
+        final compressed = _tryBase64Decode(encodedGzip);
+        if (compressed != null) {
+          try {
+            bytes = Uint8List.fromList(gzip.decode(compressed));
+          } catch (_) {
+            _log('decode gzip file $key failed');
+            continue;
+          }
+        }
+      }
       if (bytes == null) {
         _log('decode file $key failed');
         continue;

@@ -278,11 +278,32 @@ class HistoryRepository {
   }) async {
     final uri = Uri.tryParse(url);
     final postId = int.tryParse(uri?.queryParameters['post_id'] ?? '');
-    final kind =
-        uri?.path == '/admin/post' ? OpenHistoryKind.post : OpenHistoryKind.web;
-    final id = postId != null ? '$postId' : url.trim();
+    final novelId = uri?.path == '/admin/novelView'
+        ? int.tryParse(uri?.queryParameters['novel_id'] ?? '')
+        : null;
+    final kind = novelId != null
+        ? OpenHistoryKind.novel
+        : uri?.path == '/admin/post'
+            ? OpenHistoryKind.post
+            : OpenHistoryKind.web;
+    final id = novelId != null
+        ? '$novelId'
+        : postId != null
+            ? '$postId'
+            : url.trim();
     if (id.isEmpty) {
       return;
+    }
+    final safeTitle = title.trim().isEmpty ? url.trim() : title.trim();
+    if (novelId != null) {
+      await _saveNovelMeta(
+        userId,
+        NovelMeta(
+          novelId: novelId,
+          title: safeTitle,
+          coverUrl: coverUrl?.trim() ?? '',
+        ),
+      );
     }
     final list = await _loadOpenHistory(userId, migrateLegacy: true);
     final key = '${kind.name}:$id';
@@ -292,8 +313,9 @@ class HistoryRepository {
       OpenHistoryEntry(
         kind: kind,
         id: id,
+        novelId: novelId,
         postId: postId,
-        title: title.trim().isEmpty ? url.trim() : title.trim(),
+        title: safeTitle,
         coverUrl: coverUrl?.trim() ?? '',
         openedAt: _nextTimestamp(list.firstOrNull?.openedAt),
         url: url.trim(),

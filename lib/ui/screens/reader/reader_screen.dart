@@ -1935,6 +1935,7 @@ Color _actionsItemForegroundColorFor(BuildContext context, ReaderPaper paper) {
         'script': script,
         'channel': 'MasiroDiag',
         'popAfterScript': action == 'like',
+        'recordHistory': false,
       },
     );
   }

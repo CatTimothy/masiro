@@ -24,6 +24,7 @@ class WebViewScreen extends StatefulWidget {
     this.popAfterScript = false,
     this.javascriptChannelName,
     this.interceptNavigation,
+    this.recordHistory = true,
   });
 
   final String url;
@@ -41,12 +42,16 @@ class WebViewScreen extends StatefulWidget {
   /// 返回 true 时阻止 WebView 自己跳转，由调用方改开原生页面。
   final bool Function(String url)? interceptNavigation;
 
+  /// 点赞/打赏这类工具页不进入打开记录。
+  final bool recordHistory;
+
   @override
   State<WebViewScreen> createState() => _WebViewScreenState();
 }
 
 class _WebViewScreenState extends State<WebViewScreen> {
   late final WebViewController _controller;
+  String? _loadedTitle;
 
   @override
   void initState() {
@@ -103,7 +108,7 @@ class _WebViewScreenState extends State<WebViewScreen> {
             return NavigationDecision.navigate;
           },
           onPageFinished: (url) async {
-            await _recordPostHistory(url);
+            await _recordPageHistory(url);
             final script = widget.scriptAfterLoad;
             if (script == null || script.isEmpty) {
               return;
@@ -129,24 +134,36 @@ class _WebViewScreenState extends State<WebViewScreen> {
       );
   }
 
-  Future<void> _recordPostHistory(String url) async {
+  Future<void> _recordPageHistory(String url) async {
+    if (!widget.recordHistory) {
+      return;
+    }
     final uri = Uri.tryParse(url);
-    if (uri == null || uri.path != '/admin/post') {
+    if (uri == null ||
+        (uri.host != 'masiro.me' && !uri.host.endsWith('.masiro.me')) ||
+        uri.path.startsWith('/admin/auth/')) {
       return;
     }
     try {
       final user = await getIt<UserRepository>().getCurrentUser();
-      var title = await _pageTitle();
+      final actualTitle = _cleanPageTitle(await _pageTitle());
+      if (actualTitle.isNotEmpty && mounted && actualTitle != _loadedTitle) {
+        setState(() => _loadedTitle = actualTitle);
+      }
+      var title = actualTitle;
       if (title.isEmpty) {
         title = widget.title?.trim() ?? '';
       }
       if (title.isEmpty && mounted) {
-        title = context.localizations().historyKindPost;
+        title = context.localizations().historyKindWeb;
       }
+      final image = await _pageImage();
+      final resolvedImage = image.isEmpty ? '' : uri.resolve(image).toString();
       await HistoryRepository().recordWebOpen(
         userId: user?.userId ?? defaultUserId,
         url: url,
         title: title,
+        coverUrl: resolvedImage,
       );
     } catch (error) {
       getIt<Logger>().w('record web open history failed: $error');
@@ -157,26 +174,61 @@ class _WebViewScreenState extends State<WebViewScreen> {
     try {
       final result =
           await _controller.runJavaScriptReturningResult('document.title');
-      if (result is! String) {
-        return '';
-      }
-      final text = result.trim();
-      if (text.length >= 2 && text.startsWith('"') && text.endsWith('"')) {
-        try {
-          final decoded = jsonDecode(text);
-          if (decoded is String) {
-            return decoded.trim();
-          }
-        } catch (_) {
-          // WebView 返回的不是严格 JSON 时按原文使用。
-          return text;
-        }
-      }
-      return text;
+      return _decodeJsString(result);
     } catch (error) {
       getIt<Logger>().w('webview title failed: $error');
       return '';
     }
+  }
+
+  Future<String> _pageImage() async {
+    try {
+      final result = await _controller.runJavaScriptReturningResult(r'''
+(() => {
+  const meta = document.querySelector('meta[property="og:image"]');
+  if (meta && meta.content) return meta.content;
+  const img = document.querySelector('.novel-cover img, .book-cover img, .cover img');
+  return img && img.src ? img.src : '';
+})()
+''');
+      return _decodeJsString(result);
+    } catch (error) {
+      getIt<Logger>().w('webview cover failed: $error');
+      return '';
+    }
+  }
+
+  String _decodeJsString(dynamic result) {
+    if (result is! String) {
+      return '';
+    }
+    final text = result.trim();
+    if (text.length >= 2 && text.startsWith('"') && text.endsWith('"')) {
+      try {
+        final decoded = jsonDecode(text);
+        if (decoded is String) {
+          return decoded.trim();
+        }
+      } catch (_) {
+        // WebView 返回的不是严格 JSON 时按原文使用。
+        return text;
+      }
+    }
+    return text;
+  }
+
+  String _cleanPageTitle(String title) {
+    final cleaned = title
+        .trim()
+        .replaceFirst(
+          RegExp(
+            r'\s*[-|｜–—]\s*(真白萌|Masiro).*$',
+            caseSensitive: false,
+          ),
+          '',
+        )
+        .trim();
+    return cleaned;
   }
 
   @override
@@ -187,7 +239,7 @@ class _WebViewScreenState extends State<WebViewScreen> {
           onPressed: () => context.pop(),
           icon: const Icon(Icons.arrow_back_rounded),
         ),
-        title: Text(widget.title ?? ''),
+        title: Text(_loadedTitle ?? widget.title ?? ''),
       ),
       body: WebViewWidget(controller: _controller),
     );

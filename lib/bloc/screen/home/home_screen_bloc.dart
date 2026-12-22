@@ -75,6 +75,7 @@ class HomeScreenBloc extends Bloc<HomeScreenEvent, HomeScreenState> {
           groups: response.groups,
           sections: sections,
           randomItems: random,
+          fetchedAt: DateTime.now(),
         ),
       );
     } catch (e) {

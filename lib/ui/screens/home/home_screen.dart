@@ -65,6 +65,7 @@ class _HomeScreenState extends State<HomeScreen>
   final _refreshControllers = <int, EasyRefreshController>{};
   final _scrollControllers = <int, ScrollController>{};
   final _stateRefreshController = EasyRefreshController();
+  Timer? _autoRefreshTimer;
 
   EasyRefreshController _controllerFor(int index) =>
       _refreshControllers.putIfAbsent(index, EasyRefreshController.new);
@@ -88,6 +89,10 @@ class _HomeScreenState extends State<HomeScreen>
         await _autoCheckUpdate();
       }
     });
+    _autoRefreshTimer = Timer.periodic(
+      const Duration(minutes: 1),
+      (_) => _autoRefreshIfDue(),
+    );
     homeReady = false;
     final prefs = PreferencesRepository();
     // 1) 本次运行内：切到收藏/更多再回来，保持离开时的分页。
@@ -129,10 +134,47 @@ class _HomeScreenState extends State<HomeScreen>
     }
   }
 
-  /// 切回首页：刷新频率设为「立刻刷新」时主动拉一次。
+  /// 切回首页：按首页刷新频率决定是否重新拉取；公告/推荐板块使用同一频率。
   void _onHomeRevisited() {
     unawaited(_loadUnreadNotices());
-    if (PreferencesRepository().homeRefreshMinutes == 0) {
+    final minutes = PreferencesRepository().homeRefreshMinutes;
+    if (minutes < 0) {
+      return;
+    }
+    final loaded = _sharedBloc.state;
+    if (loaded is! HomeScreenLoadedState) {
+      return;
+    }
+    final at = loaded.fetchedAt;
+    if (minutes == 0 ||
+        at == null ||
+        DateTime.now().difference(at) >= Duration(minutes: minutes)) {
+      _triggerRefresh();
+    }
+  }
+
+  void _autoRefreshIfDue() {
+    if (!mounted) {
+      return;
+    }
+    final minutes = PreferencesRepository().homeRefreshMinutes;
+    if (minutes <= 0) {
+      return;
+    }
+    if (WidgetsBinding.instance.lifecycleState != AppLifecycleState.resumed) {
+      return;
+    }
+    final route = ModalRoute.of(context);
+    if (route != null && !route.isCurrent) {
+      return;
+    }
+    final loaded = _sharedBloc.state;
+    if (loaded is! HomeScreenLoadedState) {
+      return;
+    }
+    final at = loaded.fetchedAt;
+    if (at == null ||
+        DateTime.now().difference(at) >= Duration(minutes: minutes)) {
       _triggerRefresh();
     }
   }
@@ -167,6 +209,7 @@ class _HomeScreenState extends State<HomeScreen>
     for (final controller in _scrollControllers.values) {
       controller.dispose();
     }
+    _autoRefreshTimer?.cancel();
     _stateRefreshController.dispose();
     super.dispose();
   }

@@ -287,6 +287,7 @@ GoRouter buildRouter({required String initialLocation}) => GoRouter(
           javascriptChannelName: params['channel'] as String?,
           interceptNavigation:
               params['interceptNavigation'] as bool Function(String)?,
+          recordHistory: params['recordHistory'] as bool? ?? true,
         );
       },
     ),
