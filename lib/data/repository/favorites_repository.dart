@@ -1,4 +1,5 @@
 import 'package:injectable/injectable.dart';
+import 'package:masiro/data/repository/home_widget_service.dart';
 import 'package:masiro/data/repository/masiro_repository.dart';
 import 'package:masiro/data/repository/model/novel.dart';
 import 'package:masiro/di/get_it.dart';
@@ -39,11 +40,13 @@ class FavoritesRepository {
   Future<void> addToFavorites(int novelId, String csrfToken) async {
     await _masiroRepository.addNovelToFavorites(novelId, csrfToken);
     _needsRefresh = true;
+    HomeWidgetService.instance.scheduleUpdate();
   }
 
   Future<void> removeFromFavorites(int novelId, String csrfToken) async {
     await _masiroRepository.removeNovelFromFavorites(novelId, csrfToken);
     _cachedFavorites?.removeWhere((novel) => novel.id == novelId);
+    HomeWidgetService.instance.scheduleUpdate();
   }
 
   void setNeedsRefresh(bool needsRefresh) {

@@ -14,6 +14,7 @@ import 'package:masiro/bloc/global/app_theme_cubit.dart';
 import 'package:masiro/bloc/global/sync_cubit.dart';
 import 'package:masiro/bloc/global/user/user_bloc.dart';
 import 'package:masiro/bloc/global/user/user_event.dart';
+import 'package:masiro/data/repository/home_widget_service.dart';
 import 'package:masiro/data/repository/notice_push_store.dart';
 import 'package:masiro/di/get_it.dart';
 import 'package:masiro/l10n/app_localizations.dart';
@@ -127,6 +128,9 @@ class _AppState extends State<App>
         ),
       ),
     );
+    if (value) {
+      HomeWidgetService.instance.scheduleUpdate();
+    }
   }
 
   @override

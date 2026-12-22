@@ -83,10 +83,41 @@ Future<void> _handle(String? link) async {
   await Future<void>.delayed(const Duration(milliseconds: 800));
 
   switch (uri.host) {
+    case 'home':
+      break;
     case 'history':
       unawaited(router.push(RoutePath.history));
     case 'favorites':
       router.go(RoutePath.favorites);
+    case 'novel': {
+      final novelId = int.tryParse(
+        uri.queryParameters['novel_id'] ?? uri.queryParameters['novelId'] ?? '',
+      );
+      if (novelId != null && novelId > 0) {
+        unawaited(router.push(RoutePath.novel, extra: {'novelId': novelId}));
+      }
+    }
+    case 'reader': {
+      final novelId = int.tryParse(
+        uri.queryParameters['novel_id'] ?? uri.queryParameters['novelId'] ?? '',
+      );
+      final chapterId = int.tryParse(
+        uri.queryParameters['chapter_id'] ??
+            uri.queryParameters['chapterId'] ??
+            '',
+      );
+      if (novelId != null &&
+          novelId > 0 &&
+          chapterId != null &&
+          chapterId > 0) {
+        unawaited(
+          router.push(
+            RoutePath.reader,
+            extra: {'novelId': novelId, 'chapterId': chapterId},
+          ),
+        );
+      }
+    }
     case 'signin':
       final count = await getIt<UserRepository>().signInAllAccounts();
       final context = shellContext;
@@ -181,6 +212,10 @@ Future<void> _applyOhosShortcut() async {
 Future<void> _handleShortcut(String? route) async {
   final router = deepLinkRouter;
   if (route == null || route.isEmpty || router == null) {
+    return;
+  }
+  if (route.startsWith('masiro://')) {
+    await _handle(route);
     return;
   }
   final target = _normalizeTarget(route);

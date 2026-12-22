@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:logger/logger.dart';
 import 'package:masiro/data/database/migration/migration.dart';
+import 'package:masiro/data/repository/home_widget_service.dart';
 import 'package:masiro/data/repository/notice_notification_service.dart';
 import 'package:masiro/data/repository/notice_push_navigation.dart';
 import 'package:masiro/data/repository/notice_push_runtime.dart';
@@ -124,6 +125,9 @@ Future<void> main() async {
   appRouter = router;
   deepLinkRouter = router;
   runApp(App(router: router));
+  HomeWidgetService.instance.scheduleUpdate(
+    delay: const Duration(seconds: 4),
+  );
   WidgetsBinding.instance.addPostFrameCallback((_) async {
     final service = NoticeNotificationService.instance;
     service.setPayloadHandler(NoticePushNavigation.handlePayload);
