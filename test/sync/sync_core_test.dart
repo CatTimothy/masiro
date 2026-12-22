@@ -82,6 +82,18 @@ void main() {
         SyncCategory.searchHistory,
       );
       expect(
+        syncCategoryForPreferenceKey('open_history_v2_1'),
+        SyncCategory.readingHistory,
+      );
+      expect(
+        syncCategoryForPreferenceKey('reading_records_v2_1'),
+        SyncCategory.progress,
+      );
+      expect(
+        syncCategoryForPreferenceKey('novel_meta_v2_1_2'),
+        isNull,
+      );
+      expect(
         syncCategoryForPreferenceKey('last_read_chapter_1_2'),
         SyncCategory.progress,
       );

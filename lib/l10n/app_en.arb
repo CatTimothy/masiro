@@ -198,7 +198,7 @@
   "autoSignInDone": "Signed in {count} accounts",
   "alreadySignedIn": "Already checked in today",
   "signInNothingToDo": "No account to sign in",
-  "history": "Reading history",
+  "history": "History",
   "clearHistory": "Clear history",
   "autoSignIn": "Auto sign-in",
   "autoSignInDescription": "Sign in all logged-in accounts once per day",
@@ -432,5 +432,15 @@
   "syncLogStatePruned": "Old backups cleaned",
   "syncLogStatePruneFailed": "Old backup cleanup failed",
   "syncLogStateTested": "Connection test",
-  "syncLogStateResult": "Sync record"
+  "syncLogStateResult": "Sync record",
+  "historyOpenRecords": "Opened",
+  "historyReadingRecords": "Reading",
+  "historyKindNovel": "Novel",
+  "historyKindPost": "Post",
+  "historyKindWeb": "Web page",
+  "historyNoOpenRecords": "No opened records yet",
+  "historyNoReadingRecords": "No reading records yet",
+  "historyPageOf": "Page {page}/{total}",
+  "historyScrollProgress": "Scrolled {percent}%",
+  "historyUntitledNovel": "Novel {id}"
 }

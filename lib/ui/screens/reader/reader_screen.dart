@@ -12,15 +12,18 @@ import 'package:masiro/bloc/global/app_theme_cubit.dart';
 import 'package:masiro/bloc/screen/reader/reader_screen_bloc.dart';
 import 'package:masiro/bloc/screen/reader/reader_screen_event.dart';
 import 'package:masiro/bloc/screen/reader/reader_screen_state.dart';
+import 'package:masiro/data/repository/history_repository.dart';
 import 'package:masiro/data/repository/masiro_repository.dart';
 import 'package:masiro/data/repository/model/chapter_detail.dart';
 import 'package:masiro/data/repository/model/read_position.dart';
 import 'package:masiro/data/repository/model/reader_direction.dart';
 import 'package:masiro/data/repository/preferences_repository.dart';
+import 'package:masiro/data/repository/user_repository.dart';
 import 'package:masiro/di/get_it.dart';
 import 'package:masiro/misc/chapter.dart';
 import 'package:masiro/misc/chapter_search.dart';
 import 'package:masiro/misc/color_compat.dart';
+import 'package:masiro/misc/constant.dart';
 import 'package:masiro/misc/context.dart';
 import 'package:masiro/misc/debug_tools.dart';
 import 'package:masiro/misc/easy_refresh.dart';
@@ -78,11 +81,15 @@ class _ChapterSearchHighlight {
 class ReaderScreen extends StatefulWidget {
   final int novelId;
   final int chapterId;
+  final String? novelTitle;
+  final String? coverUrl;
 
   const ReaderScreen({
     super.key,
     required this.novelId,
     required this.chapterId,
+    this.novelTitle,
+    this.coverUrl,
   });
 
   @override
@@ -256,6 +263,17 @@ class _ReaderScreenState extends State<ReaderScreen>
   /// 左右翻页的页码信息，用于底部进度条。
   int _pageIndex = 0;
   int _pageCount = 0;
+
+  /// 阅读记录（独立于阅读进度 ChapterRecord）。
+  int? _historyUserId;
+  Timer? _historyTimer;
+  String _historySignature = '';
+  int _historyChapterId = 0;
+  String _historyChapterTitle = '';
+  int _historyPage = 0;
+  int _historyPageCount = 0;
+  double _historyProgress = 0;
+  bool _historyHorizontal = true;
 
   /// 进入当前模式时用的位置（用于判断用户是否移动过）。
   ReadPosition? _modeEnterPosition;
@@ -503,8 +521,91 @@ class _ReaderScreenState extends State<ReaderScreen>
     }
   }
 
+  void _trackReadingHistory(ReaderScreenLoadedState state) {
+    final chapterId = state.chapterDetail.chapterId;
+    if (_historyChapterId != chapterId) {
+      _historyChapterId = chapterId;
+      _historyChapterTitle = state.chapterDetail.title;
+      _historyPage = 0;
+      _historyPageCount = 0;
+      _historyProgress = 0;
+      _historyHorizontal = state.readerSettings.direction.isHorizontal;
+      _historySignature = '';
+    }
+    _scheduleHistoryWrite(state);
+  }
+
+  void _scheduleHistoryWrite(ReaderScreenLoadedState state) {
+    if (_historyChapterId <= 0) {
+      return;
+    }
+    final horizontal = state.readerSettings.direction.isHorizontal;
+    _historyHorizontal = horizontal;
+    final page = horizontal ? _historyPage : 0;
+    final pageCount = horizontal ? _historyPageCount : 0;
+    final progress = _historyProgress.clamp(0.0, 1.0).toDouble();
+    final signature = '$_historyChapterId|$_historyChapterTitle|$page|'
+        '$pageCount|${progress.toStringAsFixed(4)}|$horizontal';
+    if (signature == _historySignature) {
+      return;
+    }
+    _historySignature = signature;
+    _historyTimer?.cancel();
+    _historyTimer = Timer(const Duration(milliseconds: 400), () {
+      unawaited(_writeReadingHistory());
+    });
+  }
+
+  Future<int> _historyUserIdValue() async {
+    final cached = _historyUserId;
+    if (cached != null) {
+      return cached;
+    }
+    try {
+      final user = await getIt<UserRepository>().getCurrentUser();
+      final userId = user?.userId ?? defaultUserId;
+      _historyUserId = userId;
+      return userId;
+    } catch (error) {
+      if (getIt.isRegistered<Logger>()) {
+        getIt<Logger>().w('read current user for history failed: $error');
+      }
+      _historyUserId = defaultUserId;
+      return defaultUserId;
+    }
+  }
+
+  Future<void> _writeReadingHistory() async {
+    if (_historySignature.isEmpty || _historyChapterId <= 0) {
+      return;
+    }
+    try {
+      final userId = await _historyUserIdValue();
+      await HistoryRepository().recordReading(
+        userId: userId,
+        novelId: widget.novelId,
+        chapterId: _historyChapterId,
+        chapterTitle: _historyChapterTitle,
+        horizontal: _historyHorizontal,
+        page: _historyPage,
+        pageCount: _historyPageCount,
+        progress: _historyProgress,
+        novelTitle: widget.novelTitle,
+        coverUrl: widget.coverUrl,
+      );
+    } catch (error) {
+      if (getIt.isRegistered<Logger>()) {
+        getIt<Logger>().w('record reading history failed: $error');
+      }
+    }
+  }
+
   @override
   void dispose() {
+    _historyTimer?.cancel();
+    if (_historySignature.isNotEmpty) {
+      unawaited(_writeReadingHistory());
+    }
     HardwareKeyboard.instance.removeHandler(_onHardwareKey);
     VolumeKeys.detach();
     WidgetsBinding.instance.removeObserver(this);
@@ -803,6 +904,7 @@ class _ReaderScreenState extends State<ReaderScreen>
     final chapterId = chapterDetail.chapterId;
     final nextChapter = getNextChapter(volumes, chapterId);
     final prevChapter = getPreviousChapter(volumes, chapterId);
+    _trackReadingHistory(state);
 
     final isLandscape =
         MediaQuery.orientationOf(context) == Orientation.landscape;
@@ -1397,6 +1499,10 @@ Color _actionsItemForegroundColorFor(BuildContext context, ReaderPaper paper) {
         if ((_verticalProgress - progress).abs() > 0.001 && mounted) {
           setState(() => _verticalProgress = progress);
         }
+        if (_historyChapterId == chapterId) {
+          _historyProgress = progress;
+          _scheduleHistoryWrite(state);
+        }
       },
       fontSize: fontSize,
       content: readerContent,
@@ -1469,6 +1575,12 @@ Color _actionsItemForegroundColorFor(BuildContext context, ReaderPaper paper) {
               _pageIndex = current;
               _pageCount = total;
             });
+          }
+          if (_historyChapterId == chapterId) {
+            _historyPage = current + 1;
+            _historyPageCount = total;
+            _historyProgress = total > 0 ? (current + 1) / total : 0;
+            _scheduleHistoryWrite(state);
           }
         },
         // 中间区域永远切换顶/底栏；左右两侧由翻页组件自己处理

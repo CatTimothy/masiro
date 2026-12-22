@@ -1,10 +1,15 @@
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:file_selector/file_selector.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:logger/logger.dart';
+import 'package:masiro/data/repository/history_repository.dart';
+import 'package:masiro/data/repository/user_repository.dart';
 import 'package:masiro/di/get_it.dart';
+import 'package:masiro/misc/constant.dart';
+import 'package:masiro/misc/context.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 import 'package:webview_flutter_android/webview_flutter_android.dart';
@@ -97,7 +102,8 @@ class _WebViewScreenState extends State<WebViewScreen> {
             }
             return NavigationDecision.navigate;
           },
-          onPageFinished: (_) async {
+          onPageFinished: (url) async {
+            await _recordPostHistory(url);
             final script = widget.scriptAfterLoad;
             if (script == null || script.isEmpty) {
               return;
@@ -121,6 +127,56 @@ class _WebViewScreenState extends State<WebViewScreen> {
           'Pragma': 'no-cache',
         },
       );
+  }
+
+  Future<void> _recordPostHistory(String url) async {
+    final uri = Uri.tryParse(url);
+    if (uri == null || uri.path != '/admin/post') {
+      return;
+    }
+    try {
+      final user = await getIt<UserRepository>().getCurrentUser();
+      var title = await _pageTitle();
+      if (title.isEmpty) {
+        title = widget.title?.trim() ?? '';
+      }
+      if (title.isEmpty && mounted) {
+        title = context.localizations().historyKindPost;
+      }
+      await HistoryRepository().recordWebOpen(
+        userId: user?.userId ?? defaultUserId,
+        url: url,
+        title: title,
+      );
+    } catch (error) {
+      getIt<Logger>().w('record web open history failed: $error');
+    }
+  }
+
+  Future<String> _pageTitle() async {
+    try {
+      final result =
+          await _controller.runJavaScriptReturningResult('document.title');
+      if (result is! String) {
+        return '';
+      }
+      final text = result.trim();
+      if (text.length >= 2 && text.startsWith('"') && text.endsWith('"')) {
+        try {
+          final decoded = jsonDecode(text);
+          if (decoded is String) {
+            return decoded.trim();
+          }
+        } catch (_) {
+          // WebView 返回的不是严格 JSON 时按原文使用。
+          return text;
+        }
+      }
+      return text;
+    } catch (error) {
+      getIt<Logger>().w('webview title failed: $error');
+      return '';
+    }
   }
 
   @override

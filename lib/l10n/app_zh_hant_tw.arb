@@ -198,7 +198,7 @@
   "autoSignInDone": "已自動簽到 {count} 個帳號",
   "alreadySignedIn": "今日已打卡",
   "signInNothingToDo": "沒有可簽到的帳號",
-  "history": "閱讀歷史",
+  "history": "歷史記錄",
   "clearHistory": "清空歷史",
   "autoSignIn": "自動簽到",
   "autoSignInDescription": "每天首次開啟時替所有已登入帳號簽到",
@@ -432,5 +432,15 @@
   "syncLogStatePruned": "舊備份清理完成",
   "syncLogStatePruneFailed": "清理舊備份失敗",
   "syncLogStateTested": "連線測試",
-  "syncLogStateResult": "同步記錄"
+  "syncLogStateResult": "同步記錄",
+  "historyOpenRecords": "開啟記錄",
+  "historyReadingRecords": "閱讀記錄",
+  "historyKindNovel": "小說",
+  "historyKindPost": "帖子",
+  "historyKindWeb": "網頁",
+  "historyNoOpenRecords": "還沒有開啟記錄",
+  "historyNoReadingRecords": "還沒有閱讀記錄",
+  "historyPageOf": "第 {page}/{total} 頁",
+  "historyScrollProgress": "滾動 {percent}%",
+  "historyUntitledNovel": "小說 {id}"
 }
