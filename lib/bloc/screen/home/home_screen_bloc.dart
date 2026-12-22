@@ -7,6 +7,7 @@ import 'package:masiro/data/network/failure_mapper.dart';
 import 'package:masiro/data/network/home_sections_parser.dart';
 import 'package:masiro/data/network/response/recent_updates_response.dart';
 import 'package:masiro/data/repository/masiro_repository.dart';
+import 'package:masiro/data/repository/user_repository.dart';
 import 'package:masiro/di/get_it.dart';
 
 class HomeScreenBloc extends Bloc<HomeScreenEvent, HomeScreenState> {
@@ -67,6 +68,8 @@ class HomeScreenBloc extends Bloc<HomeScreenEvent, HomeScreenState> {
       final response = await recentFuture;
       final sections = await sectionsFuture;
       final random = await randomFuture;
+      final accountId =
+          (await getIt<UserRepository>().getCurrentUser())?.userId;
       if (generation != _generation) {
         return;
       }
@@ -76,6 +79,7 @@ class HomeScreenBloc extends Bloc<HomeScreenEvent, HomeScreenState> {
           sections: sections,
           randomItems: random,
           fetchedAt: DateTime.now(),
+          accountId: accountId,
         ),
       );
     } catch (e) {

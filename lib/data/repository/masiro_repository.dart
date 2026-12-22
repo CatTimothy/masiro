@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:dio/dio.dart';
 import 'package:injectable/injectable.dart';
 import 'package:logger/logger.dart';
+import 'package:masiro/data/database/dao/user_dao.dart';
 import 'package:masiro/data/network/home_sections_parser.dart';
 import 'package:masiro/data/network/masiro_api.dart';
 import 'package:masiro/data/network/notice_center_parser.dart';
@@ -198,6 +199,11 @@ class MasiroRepository {
 
   RecentUpdatesResponse? _recentUpdatesCache;
   DateTime? _recentUpdatesAt;
+  int? _homeAccountId;
+
+  Future<int?> _currentHomeAccountId() async {
+    return (await getIt<UserDao>().getCurrentUser())?.userId;
+  }
 
   /// 依据「设置 → 首页刷新频率」判断缓存是否仍然新鲜。
   bool _cacheFresh(DateTime at) {
@@ -267,6 +273,14 @@ class MasiroRepository {
   Future<RecentUpdatesResponse> getRecentUpdates({
     bool refresh = false,
   }) async {
+    final accountId = await _currentHomeAccountId();
+    if (accountId != _homeAccountId) {
+      _recentUpdatesCache = null;
+      _recentUpdatesAt = null;
+      _homeSectionsCache = null;
+      _homeSectionsAt = null;
+      _homeAccountId = accountId;
+    }
     final cached = _recentUpdatesCache;
     final at = _recentUpdatesAt;
     if (!refresh &&
@@ -287,6 +301,14 @@ class MasiroRepository {
 
   /// 首页：公告 / 小说推荐 / 论坛推荐（解析 /admin 页面）。
   Future<HomeSections> getHomeSections({bool refresh = false}) async {
+    final accountId = await _currentHomeAccountId();
+    if (accountId != _homeAccountId) {
+      _recentUpdatesCache = null;
+      _recentUpdatesAt = null;
+      _homeSectionsCache = null;
+      _homeSectionsAt = null;
+      _homeAccountId = accountId;
+    }
     final cached = _homeSectionsCache;
     final at = _homeSectionsAt;
     if (!refresh && cached != null && at != null && _cacheFresh(at)) {
