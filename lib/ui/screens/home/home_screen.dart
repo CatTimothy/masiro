@@ -47,7 +47,7 @@ class HomeScreen extends StatefulWidget {
 }
 
 class _HomeScreenState extends State<HomeScreen>
-    with SingleTickerProviderStateMixin {
+    with SingleTickerProviderStateMixin, WidgetsBindingObserver {
   /// 本次运行是否已经检查过签到（避免每次回首页都触发）。
   static bool _signInChecked = false;
 
@@ -77,6 +77,7 @@ class _HomeScreenState extends State<HomeScreen>
     super.initState();
     ScrollResetNotifier.instance.register('home', _onDoubleTap);
     homeRevisit.addListener(_onHomeRevisited);
+    WidgetsBinding.instance.addObserver(this);
     unawaited(_loadUnreadNotices());
     // 先让首页把内容拉出来，再在后台跑签到 / 检查更新，避免首屏卡白。
     WidgetsBinding.instance.addPostFrameCallback((_) async {
@@ -199,7 +200,23 @@ class _HomeScreenState extends State<HomeScreen>
   }
 
   @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state != AppLifecycleState.resumed) {
+      return;
+    }
+    if (PreferencesRepository().homeRefreshMinutes < 0) {
+      return;
+    }
+    final route = ModalRoute.of(context);
+    if (route != null && !route.isCurrent) {
+      return;
+    }
+    unawaited(_refreshHome());
+  }
+
+  @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _tabController?.dispose();
     homeRevisit.removeListener(_onHomeRevisited);
     ScrollResetNotifier.instance.unregister('home');
@@ -469,17 +486,23 @@ class _HomeScreenState extends State<HomeScreen>
             for (final item in sections.announcements)
               _LinkRow(
                 title: ZhConversion.convert(item.title),
-                onTap: () => context.push(
-                  RoutePath.webView,
-                  extra: {
-                    'url': 'https://masiro.me${item.url}',
-                    'title': localizations.announcement,
-                  },
-                ),
+                onTap: () async {
+                  await context.push(
+                    RoutePath.webView,
+                    extra: {
+                      'url': 'https://masiro.me${item.url}',
+                      'title': localizations.announcement,
+                    },
+                  );
+                  if (mounted) {
+                    await _refreshHome();
+                  }
+                },
               ),
             _SeeMoreButton(
               url: 'https://masiro.me/admin/announcementListShow',
               title: localizations.announcement,
+              onReturn: () => unawaited(_refreshHome()),
             ),
           ],
         ),
@@ -493,10 +516,14 @@ class _HomeScreenState extends State<HomeScreen>
           headerRefreshController: _controllerFor(index),
           children: [
             for (final item in sections.recommendations)
-              _RecommendRow(item: item),
+              _RecommendRow(
+                item: item,
+                onReturn: () => unawaited(_refreshHome()),
+              ),
             _SeeMoreButton(
               url: 'https://masiro.me/admin/novels',
               title: localizations.novelRecommendation,
+              onReturn: () => unawaited(_refreshHome()),
             ),
           ],
         ),
@@ -509,10 +536,15 @@ class _HomeScreenState extends State<HomeScreen>
           controller: _scrollFor(index),
           headerRefreshController: _controllerFor(index),
           children: [
-            for (final item in sections.forums) _RecommendRow(item: item),
+            for (final item in sections.forums)
+              _RecommendRow(
+                item: item,
+                onReturn: () => unawaited(_refreshHome()),
+              ),
             _SeeMoreButton(
               url: 'https://masiro.me/admin/forumList?type=2',
               title: localizations.forumRecommendation,
+              onReturn: () => unawaited(_refreshHome()),
             ),
           ],
         ),
@@ -830,18 +862,25 @@ class _LinkRow extends StatelessWidget {
 }
 
 class _RecommendRow extends StatelessWidget {
-  const _RecommendRow({required this.item});
+  const _RecommendRow({required this.item, this.onReturn});
 
   final RecommendedItem item;
+  final VoidCallback? onReturn;
 
   @override
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
     return InkWell(
-      onTap: () => context.push(
-        RoutePath.webView,
-        extra: {'url': 'https://masiro.me${item.url}', 'title': item.title},
-      ),
+      onTap: () async {
+        await context.push(
+          RoutePath.webView,
+          extra: {
+            'url': 'https://masiro.me${item.url}',
+            'title': item.title,
+          },
+        );
+        onReturn?.call();
+      },
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: 8),
         child: Column(
@@ -866,20 +905,28 @@ class _RecommendRow extends StatelessWidget {
 }
 
 class _SeeMoreButton extends StatelessWidget {
-  const _SeeMoreButton({required this.url, required this.title});
+  const _SeeMoreButton({
+    required this.url,
+    required this.title,
+    this.onReturn,
+  });
 
   final String url;
   final String title;
+  final VoidCallback? onReturn;
 
   @override
   Widget build(BuildContext context) {
     return Padding(
       padding: const EdgeInsets.only(top: 12),
       child: OutlinedButton(
-        onPressed: () => context.push(
-          RoutePath.webView,
-          extra: {'url': url, 'title': title},
-        ),
+        onPressed: () async {
+          await context.push(
+            RoutePath.webView,
+            extra: {'url': url, 'title': title},
+          );
+          onReturn?.call();
+        },
         child: Text(context.localizations().seeMore),
       ),
     );

@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:dio/dio.dart';
+import 'package:dio_cache_interceptor/dio_cache_interceptor.dart';
 import 'package:logger/logger.dart';
 import 'package:masiro/data/network/response/chapter_detail_response.dart';
 import 'package:masiro/data/network/response/common_response.dart';
@@ -250,21 +251,39 @@ class MasiroApi {
   }
 
   /// 取回 /admin 首页 HTML（首页板块数据在这里）。
+  ///
+  /// 首页板块（公告/小说推荐/论坛推荐）必须跟站点同步。加时间戳和
+  /// `CachePolicy.refresh` 是为了同时绕过本地缓存和中间层缓存；否则站点
+  /// 刚改完推荐标题/数量，App 刷新后仍会拿到旧页面。
   static Future<String> getAdminPageHtml() async {
-    return fetchPlain('https://masiro.me/admin');
+    final cacheBust = DateTime.now().millisecondsSinceEpoch;
+    return fetchPlain(
+      'https://masiro.me/admin?_=$cacheBust',
+      forceRefresh: true,
+    );
   }
 
   /// 调试用：抓取任意页面/脚本内容（带登录态）。
-  static Future<String> fetchPlain(String path, {bool noCache = true}) async {
+  static Future<String> fetchPlain(
+    String path, {
+    bool noCache = true,
+    bool forceRefresh = false,
+  }) async {
     final response = await _dio.get<String>(
       path,
       options: Options(
         responseType: ResponseType.plain,
         headers: {
           'Referer': MasiroUrl.novelsUrl,
-          if (noCache) 'Cache-Control': 'no-cache',
+          if (noCache) 'Cache-Control': 'no-cache, no-store, max-age=0',
           if (noCache) 'Pragma': 'no-cache',
         },
+        extra: forceRefresh
+            ? CacheOptions(
+                policy: CachePolicy.refresh,
+                store: MemCacheStore(),
+              ).toExtra()
+            : null,
       ),
     );
     return response.data ?? '';

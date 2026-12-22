@@ -1,3 +1,4 @@
+import 'package:html/parser.dart' as html_parser;
 import 'package:masiro/misc/html_text.dart';
 
 /// 首页「公告」条目。
@@ -41,6 +42,7 @@ class HomeSections {
 
 /// 从 `/admin` 页 HTML 解析公告 / 小说推荐 / 论坛推荐。
 HomeSections parseHomeSections(String html) {
+  final document = html_parser.parse(html);
   final announcements = <Announcement>[
     for (final m in RegExp(
       r'<a href="(/admin/announcementPage\?ann_id=\d+)"><span>([^<]*)</span>',
@@ -65,6 +67,37 @@ HomeSections parseHomeSections(String html) {
   ];
 
   List<RecommendedItem> parseBlock(String blockId) {
+    final block = document.getElementById(blockId);
+    if (block != null) {
+      final byUrl = <String, RecommendedItem>{};
+      for (final anchor in block.querySelectorAll('a[href]')) {
+        final href = anchor.attributes['href'] ?? '';
+        if (!href.startsWith('/admin/novelView?') &&
+            !href.startsWith('/admin/forum')) {
+          continue;
+        }
+        final titleNode = anchor.querySelector('.rec-title');
+        if (titleNode == null) {
+          continue;
+        }
+        final title = _clean(titleNode.innerHtml);
+        if (title.isEmpty) {
+          continue;
+        }
+        final briefNode = anchor.querySelector('.rec-brief');
+        final brief = briefNode == null
+            ? ''
+            : stripHtmlText(briefNode.innerHtml);
+        byUrl.putIfAbsent(
+          href,
+          () => RecommendedItem(url: href, title: title, brief: brief),
+        );
+      }
+      if (byUrl.isNotEmpty) {
+        return byUrl.values.toList(growable: false);
+      }
+    }
+    // 旧页面结构的兜底。
     final window = _blockWindow(html, blockId);
     if (window.isEmpty) {
       return const [];
