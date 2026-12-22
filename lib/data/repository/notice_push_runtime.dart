@@ -137,7 +137,9 @@ class NoticePushRuntime {
     if (!_settings.enabled || !_settings.anyTypeEnabled) {
       return;
     }
-    if (!isDesktop && !isOhos) {
+    // Android 前台由应用内页面负责；iOS 没有后台刷新保障，前台定时轮询
+    // 至少能作为尽力而为的本地通知路径。
+    if (Platform.isAndroid && !isOhos) {
       final prefs = await SharedPreferences.getInstance();
       if (prefs.getBool(NoticePushRuntimeFlag.appForegroundKey) ?? false) {
         return;
