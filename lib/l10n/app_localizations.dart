@@ -3035,6 +3035,36 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'后台保活运行中'**
   String get noticePushBackgroundRunning;
+
+  /// No description provided for @homeWidgetRecentReading.
+  ///
+  /// In zh, this message translates to:
+  /// **'最近阅读'**
+  String get homeWidgetRecentReading;
+
+  /// No description provided for @homeWidgetEmptyFavorites.
+  ///
+  /// In zh, this message translates to:
+  /// **'还没有收藏小说'**
+  String get homeWidgetEmptyFavorites;
+
+  /// No description provided for @homeWidgetEmptyUpdates.
+  ///
+  /// In zh, this message translates to:
+  /// **'还没有最近更新'**
+  String get homeWidgetEmptyUpdates;
+
+  /// No description provided for @homeWidgetEmptyReading.
+  ///
+  /// In zh, this message translates to:
+  /// **'还没有阅读记录'**
+  String get homeWidgetEmptyReading;
+
+  /// No description provided for @homeWidgetOpen.
+  ///
+  /// In zh, this message translates to:
+  /// **'打开真白萌查看'**
+  String get homeWidgetOpen;
 }
 
 class _AppLocalizationsDelegate

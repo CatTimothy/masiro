@@ -1561,4 +1561,19 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get noticePushBackgroundRunning => 'Background keepalive is running';
+
+  @override
+  String get homeWidgetRecentReading => 'Recent reading';
+
+  @override
+  String get homeWidgetEmptyFavorites => 'No favorites yet';
+
+  @override
+  String get homeWidgetEmptyUpdates => 'No recent updates';
+
+  @override
+  String get homeWidgetEmptyReading => 'No reading history yet';
+
+  @override
+  String get homeWidgetOpen => 'Open Masiro to view';
 }
