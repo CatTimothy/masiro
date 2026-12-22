@@ -1299,7 +1299,7 @@ abstract class AppLocalizations {
   /// No description provided for @history.
   ///
   /// In zh, this message translates to:
-  /// **'阅读历史'**
+  /// **'历史记录'**
   String get history;
 
   /// No description provided for @clearHistory.
@@ -2705,6 +2705,66 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'同步记录'**
   String get syncLogStateResult;
+
+  /// No description provided for @historyOpenRecords.
+  ///
+  /// In zh, this message translates to:
+  /// **'打开记录'**
+  String get historyOpenRecords;
+
+  /// No description provided for @historyReadingRecords.
+  ///
+  /// In zh, this message translates to:
+  /// **'阅读记录'**
+  String get historyReadingRecords;
+
+  /// No description provided for @historyKindNovel.
+  ///
+  /// In zh, this message translates to:
+  /// **'小说'**
+  String get historyKindNovel;
+
+  /// No description provided for @historyKindPost.
+  ///
+  /// In zh, this message translates to:
+  /// **'帖子'**
+  String get historyKindPost;
+
+  /// No description provided for @historyKindWeb.
+  ///
+  /// In zh, this message translates to:
+  /// **'网页'**
+  String get historyKindWeb;
+
+  /// No description provided for @historyNoOpenRecords.
+  ///
+  /// In zh, this message translates to:
+  /// **'还没有打开记录'**
+  String get historyNoOpenRecords;
+
+  /// No description provided for @historyNoReadingRecords.
+  ///
+  /// In zh, this message translates to:
+  /// **'还没有阅读记录'**
+  String get historyNoReadingRecords;
+
+  /// No description provided for @historyPageOf.
+  ///
+  /// In zh, this message translates to:
+  /// **'第 {page}/{total} 页'**
+  String historyPageOf(Object page, Object total);
+
+  /// No description provided for @historyScrollProgress.
+  ///
+  /// In zh, this message translates to:
+  /// **'滚动 {percent}%'**
+  String historyScrollProgress(Object percent);
+
+  /// No description provided for @historyUntitledNovel.
+  ///
+  /// In zh, this message translates to:
+  /// **'小说 {id}'**
+  String historyUntitledNovel(Object id);
 }
 
 class _AppLocalizationsDelegate

@@ -676,13 +676,14 @@ class HistoryRepository {
     return latest.add(const Duration(milliseconds: 1));
   }
 
-  static int? _asInt(dynamic value) {
-    if (value is int) {
-      return value;
-    }
-    if (value is num) {
-      return value.toInt();
-    }
-    return int.tryParse('$value');
+}
+
+int? _asInt(dynamic value) {
+  if (value is int) {
+    return value;
   }
+  if (value is num) {
+    return value.toInt();
+  }
+  return int.tryParse('$value');
 }
