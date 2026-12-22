@@ -232,10 +232,10 @@ class MainActivity : FlutterActivity() {
             return
         }
         val prefs = getSharedPreferences("masiro_background", Context.MODE_PRIVATE)
-        if (prefs.getBoolean("battery_optimization_asked", false)) {
+        if (prefs.getBoolean("battery_optimization_asked_v2", false)) {
             return
         }
-        prefs.edit().putBoolean("battery_optimization_asked", true).apply()
+        prefs.edit().putBoolean("battery_optimization_asked_v2", true).apply()
         try {
             startActivity(
                 Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS).apply {
