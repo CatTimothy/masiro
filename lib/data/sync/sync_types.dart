@@ -117,6 +117,8 @@ const List<String> deviceLocalPreferencePrefixes = <String>[
   'novel_notice_backfill_v1_',
   // 书名/封面缓存可由详情接口重建，不参与跨设备同步。
   'novel_meta_v2_',
+  'notice_push_',
+  'notice_background_',
 ];
 
 /// WebDAV 配置和同步密码头都不进入同步快照。

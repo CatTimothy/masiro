@@ -13,7 +13,7 @@ class SyncCrypto {
   const SyncCrypto._();
 
   static const String _magic = 'MASIROSYNC1';
-  static const String _assetMagic = 'MASIROASSET1';
+  static const String _binaryMagic = 'MASIROSYNCB1';
   static const int _iterations = 20000;
 
   static String encrypt(String plain, String password) {
@@ -65,16 +65,29 @@ class SyncCrypto {
     );
     final encrypted = encrypter.encryptBytes(plain, iv: enc.IV(iv));
     final builder = BytesBuilder(copy: false)
-      ..add(utf8.encode(_assetMagic))
+      ..add(utf8.encode(_binaryMagic))
       ..add(salt)
       ..add(iv)
       ..add(encrypted.bytes);
     return builder.toBytes();
   }
 
+  static bool looksEncryptedBytes(List<int> payload) {
+    final magic = utf8.encode(_binaryMagic);
+    if (payload.length < magic.length) {
+      return false;
+    }
+    for (var i = 0; i < magic.length; i++) {
+      if (payload[i] != magic[i]) {
+        return false;
+      }
+    }
+    return true;
+  }
+
   static Uint8List? decryptBytes(Uint8List payload, String password) {
     try {
-      final magic = utf8.encode(_assetMagic);
+      final magic = utf8.encode(_binaryMagic);
       if (payload.length < magic.length + 32) {
         return null;
       }
