@@ -75,9 +75,6 @@ Future<void> main() async {
   final migrationMs = startupWatch.elapsedMilliseconds - getItMs;
 
   await PreferencesRepository.init();
-  // 系统通知：先创建通知渠道/配置后台服务，再启动界面。
-  await NoticeNotificationService.instance.initialize();
-  await NoticePushRuntime.instance.initialize();
   // 非手机旧字号归一化：只做一次，手机不改写。
   try {
     await migrateReaderFontSizeIfNeeded();
@@ -125,13 +122,31 @@ Future<void> main() async {
   appRouter = router;
   deepLinkRouter = router;
   runApp(App(router: router));
-  HomeWidgetService.instance.scheduleUpdate(
-    delay: const Duration(seconds: 4),
-  );
+  final noticeService = NoticeNotificationService.instance;
+  noticeService.setPayloadHandler(NoticePushNavigation.handlePayload);
+  // 插件初始化全部放到首帧之后：通知/后台服务启动失败或卡顿不能挡住界面。
   WidgetsBinding.instance.addPostFrameCallback((_) async {
-    final service = NoticeNotificationService.instance;
-    service.setPayloadHandler(NoticePushNavigation.handlePayload);
-    await service.bindLaunchPayload();
+    try {
+      await NoticePushRuntime.instance.initialize();
+    } catch (error, stackTrace) {
+      getIt<Logger>().e(
+        'notification runtime init failed',
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+    try {
+      await noticeService.bindLaunchPayload();
+    } catch (error, stackTrace) {
+      getIt<Logger>().e(
+        'bind notification launch failed',
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+    HomeWidgetService.instance.scheduleUpdate(
+      delay: const Duration(seconds: 4),
+    );
   });
 }
 

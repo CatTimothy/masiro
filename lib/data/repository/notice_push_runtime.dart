@@ -38,17 +38,30 @@ class NoticePushRuntime {
     _initialized = true;
     await NoticeNotificationService.instance.initialize();
     final settings = await _settingsStore.load();
-    await apply(settings);
+    await apply(settings, startup: true);
+    _initialized = true;
   }
 
-  Future<void> apply(NoticePushSettings settings) async {
+  Future<void> apply(
+    NoticePushSettings settings, {
+    bool startup = false,
+  }) async {
     _settings = settings;
     if (Platform.isAndroid && !isOhos) {
-      await _configureAndroid(settings);
       if (settings.backgroundKeepalive) {
+        await _configureAndroid(settings);
         _stopTimer();
         await _startAndroidService();
+      } else if (startup) {
+        // 冷启动默认关闭保活时不要探测后台服务：部分机型查询服务状态
+        // 可能很慢，曾经把首帧启动拖成白屏。
+        if (settings.enabled) {
+          _startTimer();
+        } else {
+          _stopTimer();
+        }
       } else {
+        await _configureAndroid(settings);
         await _stopAndroidService();
         if (settings.enabled) {
           _startTimer();

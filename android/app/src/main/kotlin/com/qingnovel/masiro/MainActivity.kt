@@ -42,7 +42,11 @@ class MainActivity : FlutterActivity() {
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
         // 桌面小组件的数据与刷新通道；JSON 解析和封面解码放在后台任务队列。
-        HomeWidgets.register(applicationContext, flutterEngine.dartExecutor.binaryMessenger)
+        try {
+            HomeWidgets.register(applicationContext, flutterEngine.dartExecutor.binaryMessenger)
+        } catch (error: Exception) {
+            Log.e("MasiroWidgets", "register widget channel failed", error)
+        }
         // 返回键交给 Dart 决定：是否要「连按两次」才退出。
         backChannel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, backChannelName)
         deepLinkChannel =
