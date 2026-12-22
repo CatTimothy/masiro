@@ -1451,11 +1451,11 @@ class AppLocalizationsEn extends AppLocalizations {
       'Show only the message type and count';
 
   @override
-  String get noticePushBackground => 'Background keepalive and autostart';
+  String get noticePushBackground => 'Background keepalive';
 
   @override
   String get noticePushBackgroundHint =>
-      'Keep checking in the background and resume after reboot';
+      'Keep checking in the background; whether it resumes after reboot depends on the system.';
 
   @override
   String get noticePushBackgroundUnsupported =>
@@ -1527,16 +1527,6 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get noticePushAutoStart => 'Autostart permission';
-
-  @override
-  String get noticePushAutoStartHint =>
-      'Some systems (such as Huawei/HarmonyOS) also require autostart and background activity permission';
-
-  @override
-  String get noticePushOpenAutoStart => 'Open autostart settings';
-
-  @override
   String get noticePushOpenNotificationSettings =>
       'Open system notification settings';
 
@@ -1576,4 +1566,19 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get homeWidgetOpen => 'Open Masiro to view';
+
+  @override
+  String get webDavRestoreLoginCookies => 'Restore login cookies';
+
+  @override
+  String get webDavRestoreLoginCookiesHint =>
+      'Backups always include login cookies. On restore, only accounts without a usable local login use backup cookies; existing logins are kept. Turn off to leave all local login cookies untouched.';
+
+  @override
+  String get webDavRestoreLoginProtected =>
+      'Accounts with a usable local login are kept and will not be overwritten by cookies in the snapshot.';
+
+  @override
+  String get webDavRestoreLoginDisabled =>
+      'This restore will not restore login cookies.';
 }

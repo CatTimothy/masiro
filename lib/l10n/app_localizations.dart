@@ -2841,13 +2841,13 @@ abstract class AppLocalizations {
   /// No description provided for @noticePushBackground.
   ///
   /// In zh, this message translates to:
-  /// **'后台保活与自启'**
+  /// **'后台保活'**
   String get noticePushBackground;
 
   /// No description provided for @noticePushBackgroundHint.
   ///
   /// In zh, this message translates to:
-  /// **'保持后台检查，并在开机后自动恢复'**
+  /// **'保持后台检查；系统允许时重启后自动恢复。'**
   String get noticePushBackgroundHint;
 
   /// No description provided for @noticePushBackgroundUnsupported.
@@ -2970,24 +2970,6 @@ abstract class AppLocalizations {
   /// **'{name} 回复了你：{content}'**
   String noticePushReplyBody(Object content, Object name);
 
-  /// No description provided for @noticePushAutoStart.
-  ///
-  /// In zh, this message translates to:
-  /// **'自启动权限'**
-  String get noticePushAutoStart;
-
-  /// No description provided for @noticePushAutoStartHint.
-  ///
-  /// In zh, this message translates to:
-  /// **'部分系统（如华为/鸿蒙）还需在系统设置里允许自启动和后台活动'**
-  String get noticePushAutoStartHint;
-
-  /// No description provided for @noticePushOpenAutoStart.
-  ///
-  /// In zh, this message translates to:
-  /// **'打开自启动设置'**
-  String get noticePushOpenAutoStart;
-
   /// No description provided for @noticePushOpenNotificationSettings.
   ///
   /// In zh, this message translates to:
@@ -3065,6 +3047,30 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'打开真白萌查看'**
   String get homeWidgetOpen;
+
+  /// No description provided for @webDavRestoreLoginCookies.
+  ///
+  /// In zh, this message translates to:
+  /// **'还原登录 Cookie'**
+  String get webDavRestoreLoginCookies;
+
+  /// No description provided for @webDavRestoreLoginCookiesHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'备份始终包含登录 Cookie；还原时本机已有可用登录的账号不会被覆盖。关闭后还原时完全不动本机登录 Cookie。'**
+  String get webDavRestoreLoginCookiesHint;
+
+  /// No description provided for @webDavRestoreLoginProtected.
+  ///
+  /// In zh, this message translates to:
+  /// **'本机已有可用登录的账号会保留，不会被快照里的 Cookie 覆盖。'**
+  String get webDavRestoreLoginProtected;
+
+  /// No description provided for @webDavRestoreLoginDisabled.
+  ///
+  /// In zh, this message translates to:
+  /// **'本次还原不会恢复登录 Cookie。'**
+  String get webDavRestoreLoginDisabled;
 }
 
 class _AppLocalizationsDelegate
