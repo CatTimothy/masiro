@@ -45,6 +45,20 @@
         ]
       }
     ],
+    "extensionAbilities": [
+      {
+        "name": "ReadingFormAbility",
+        "srcEntry": "./ets/widget/ReadingFormAbility.ets",
+        "type": "form",
+        "exported": true,
+        "metadata": [
+          {
+            "name": "ohos.extension.form",
+            "resource": "$profile:reading_form"
+          }
+        ]
+      }
+    ],
     "requestPermissions": [
       {"name" :  "ohos.permission.INTERNET"},
       {"name" :  "ohos.permission.KEEP_BACKGROUND_RUNNING"}
