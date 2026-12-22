@@ -170,7 +170,12 @@ class MainActivity : FlutterActivity() {
             checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) !=
             PackageManager.PERMISSION_GRANTED
         ) {
+            pendingBatteryOptimizationPrompt = true
             requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 4302)
+        } else {
+            // WebDAV 同步可能持续几分钟；切到后台时华为等系统会冻结未授权的进程。
+            // 首次开始同步时引导用户忽略电池优化（已经授权则不会弹窗）。
+            maybeRequestIgnoreBatteryOptimization()
         }
     }
 
@@ -209,7 +214,9 @@ class MainActivity : FlutterActivity() {
         grantResults: IntArray,
     ) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
-        if (requestCode == 4301 && pendingBatteryOptimizationPrompt) {
+        if ((requestCode == 4301 || requestCode == 4302) &&
+            pendingBatteryOptimizationPrompt
+        ) {
             pendingBatteryOptimizationPrompt = false
             maybeRequestIgnoreBatteryOptimization()
         }
