@@ -17,7 +17,10 @@ void main() {
       expect(settings.allAccounts, isFalse);
       expect(settings.hideContent, isFalse);
       expect(settings.backgroundKeepalive, isFalse);
-      expect(settings.intervalMinutes, NoticePushSettings.defaultIntervalMinutes);
+      expect(
+        settings.intervalMinutes,
+        NoticePushSettings.defaultIntervalMinutes,
+      );
       expect(settings.anyTypeEnabled, isTrue);
     });
 
@@ -26,8 +29,10 @@ void main() {
         'notice_push_interval_minutes': 45,
       });
       const store = NoticePushSettingsStore();
-      expect((await store.load()).intervalMinutes,
-          NoticePushSettings.defaultIntervalMinutes);
+      expect(
+        (await store.load()).intervalMinutes,
+        NoticePushSettings.defaultIntervalMinutes,
+      );
 
       const next = NoticePushSettings(
         enabled: true,
