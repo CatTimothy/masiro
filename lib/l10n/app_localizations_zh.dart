@@ -1414,10 +1414,10 @@ class AppLocalizationsZh extends AppLocalizations {
   String get noticePushHideContentHint => '只显示消息类型和数量';
 
   @override
-  String get noticePushBackground => '后台保活与自启';
+  String get noticePushBackground => '后台保活';
 
   @override
-  String get noticePushBackgroundHint => '保持后台检查，并在开机后自动恢复';
+  String get noticePushBackgroundHint => '保持后台检查；系统允许时重启后自动恢复。';
 
   @override
   String get noticePushBackgroundUnsupported => '当前平台不支持后台保活';
@@ -1486,15 +1486,6 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
-  String get noticePushAutoStart => '自启动权限';
-
-  @override
-  String get noticePushAutoStartHint => '部分系统（如华为/鸿蒙）还需在系统设置里允许自启动和后台活动';
-
-  @override
-  String get noticePushOpenAutoStart => '打开自启动设置';
-
-  @override
   String get noticePushOpenNotificationSettings => '打开系统通知设置';
 
   @override
@@ -1532,6 +1523,19 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get homeWidgetOpen => '打开真白萌查看';
+
+  @override
+  String get webDavRestoreLoginCookies => '还原登录 Cookie';
+
+  @override
+  String get webDavRestoreLoginCookiesHint =>
+      '备份始终包含登录 Cookie；还原时本机已有可用登录的账号不会被覆盖。关闭后还原时完全不动本机登录 Cookie。';
+
+  @override
+  String get webDavRestoreLoginProtected => '本机已有可用登录的账号会保留，不会被快照里的 Cookie 覆盖。';
+
+  @override
+  String get webDavRestoreLoginDisabled => '本次还原不会恢复登录 Cookie。';
 }
 
 /// The translations for Chinese, as used in Hong Kong, using the Han script (`zh_Hant_HK`).
@@ -2944,10 +2948,10 @@ class AppLocalizationsZhHantHk extends AppLocalizationsZh {
   String get noticePushHideContentHint => '只顯示消息類型和數量';
 
   @override
-  String get noticePushBackground => '後台保活與自啓';
+  String get noticePushBackground => '後台保活';
 
   @override
-  String get noticePushBackgroundHint => '保持後台檢查，並在開機後自動恢復';
+  String get noticePushBackgroundHint => '保持後台檢查；系統允許時重新啟動後自動恢復。';
 
   @override
   String get noticePushBackgroundUnsupported => '當前平台不支持後台保活';
@@ -3016,15 +3020,6 @@ class AppLocalizationsZhHantHk extends AppLocalizationsZh {
   }
 
   @override
-  String get noticePushAutoStart => '自啓動權限';
-
-  @override
-  String get noticePushAutoStartHint => '部分系統（如華為/鴻蒙）還需在系統設置裏允許自啓動和後台活動';
-
-  @override
-  String get noticePushOpenAutoStart => '打開自啓動設置';
-
-  @override
   String get noticePushOpenNotificationSettings => '打開系統通知設置';
 
   @override
@@ -3062,6 +3057,19 @@ class AppLocalizationsZhHantHk extends AppLocalizationsZh {
 
   @override
   String get homeWidgetOpen => '打開真白萌查看';
+
+  @override
+  String get webDavRestoreLoginCookies => '還原登入 Cookie';
+
+  @override
+  String get webDavRestoreLoginCookiesHint =>
+      '備份始終包含登入 Cookie；還原時本機已有可用登入的帳號不會被覆蓋。關閉後還原時完全不動本機登入 Cookie。';
+
+  @override
+  String get webDavRestoreLoginProtected => '本機已有可用登入的帳號會保留，不會被快照裏的 Cookie 覆蓋。';
+
+  @override
+  String get webDavRestoreLoginDisabled => '本次還原不會恢復登入 Cookie。';
 }
 
 /// The translations for Chinese, as used in Taiwan, using the Han script (`zh_Hant_TW`).
@@ -4474,10 +4482,10 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
   String get noticePushHideContentHint => '只顯示訊息型別和數量';
 
   @override
-  String get noticePushBackground => '後臺保活與自啟';
+  String get noticePushBackground => '後台保活';
 
   @override
-  String get noticePushBackgroundHint => '保持後臺檢查，並在開機後自動恢復';
+  String get noticePushBackgroundHint => '保持後台檢查；系統允許時重新啟動後自動恢復。';
 
   @override
   String get noticePushBackgroundUnsupported => '當前平臺不支援後臺保活';
@@ -4546,15 +4554,6 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
   }
 
   @override
-  String get noticePushAutoStart => '自啟動許可權';
-
-  @override
-  String get noticePushAutoStartHint => '部分系統（如華為/鴻蒙）還需在系統設定裡允許自啟動和後臺活動';
-
-  @override
-  String get noticePushOpenAutoStart => '開啟自啟動設定';
-
-  @override
   String get noticePushOpenNotificationSettings => '開啟系統通知設定';
 
   @override
@@ -4592,4 +4591,17 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
 
   @override
   String get homeWidgetOpen => '開啟真白萌檢視';
+
+  @override
+  String get webDavRestoreLoginCookies => '還原登入 Cookie';
+
+  @override
+  String get webDavRestoreLoginCookiesHint =>
+      '備份始終包含登入 Cookie；還原時本機已有可用登入的帳號不會被覆蓋。關閉後還原時完全不動本機登入 Cookie。';
+
+  @override
+  String get webDavRestoreLoginProtected => '本機已有可用登入的帳號會保留，不會被快照裡的 Cookie 覆蓋。';
+
+  @override
+  String get webDavRestoreLoginDisabled => '本次還原不會恢復登入 Cookie。';
 }
