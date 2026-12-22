@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:easy_refresh/easy_refresh.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:logger/logger.dart';
@@ -8,6 +9,7 @@ import 'package:masiro/data/repository/user_repository.dart';
 import 'package:masiro/di/get_it.dart';
 import 'package:masiro/misc/constant.dart';
 import 'package:masiro/misc/context.dart';
+import 'package:masiro/misc/easy_refresh.dart';
 import 'package:masiro/misc/router.dart';
 import 'package:masiro/ui/widgets/cached_image.dart';
 
@@ -20,11 +22,13 @@ class HistoryScreen extends StatefulWidget {
 }
 
 class _HistoryScreenState extends State<HistoryScreen>
-    with SingleTickerProviderStateMixin {
+    with SingleTickerProviderStateMixin, RouteAware {
   final _history = HistoryRepository();
   late final TabController _tabController;
   bool _loading = true;
   bool _failed = false;
+  bool _fetching = false;
+  ModalRoute<void>? _route;
   int _userId = defaultUserId;
   List<OpenHistoryEntry> _openEntries = <OpenHistoryEntry>[];
   List<ReadingHistoryEntry> _readingEntries = <ReadingHistoryEntry>[];
@@ -42,16 +46,44 @@ class _HistoryScreenState extends State<HistoryScreen>
   }
 
   @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final route = ModalRoute.of<void>(context);
+    if (route == _route) {
+      return;
+    }
+    if (_route != null) {
+      appRouteObserver.unsubscribe(this);
+    }
+    _route = route;
+    if (route != null) {
+      appRouteObserver.subscribe(this, route);
+    }
+  }
+
+  @override
+  void didPopNext() {
+    unawaited(_load(showLoading: false));
+  }
+
+  @override
   void dispose() {
+    appRouteObserver.unsubscribe(this);
     _tabController.dispose();
     super.dispose();
   }
 
-  Future<void> _load() async {
-    setState(() {
-      _loading = true;
-      _failed = false;
-    });
+  Future<void> _load({bool showLoading = true}) async {
+    if (_fetching) {
+      return;
+    }
+    _fetching = true;
+    if (showLoading) {
+      setState(() {
+        _loading = true;
+        _failed = false;
+      });
+    }
     try {
       final user = await getIt<UserRepository>().getCurrentUser();
       final userId = user?.userId ?? defaultUserId;
@@ -65,19 +97,24 @@ class _HistoryScreenState extends State<HistoryScreen>
         _openEntries = openEntries;
         _readingEntries = readingEntries;
         _loading = false;
+        _failed = false;
       });
     } catch (error) {
       if (getIt.isRegistered<Logger>()) {
         getIt<Logger>().w('load history failed: $error');
       }
-      if (mounted) {
+      if (mounted && (showLoading || _openEntries.isEmpty && _readingEntries.isEmpty)) {
         setState(() {
           _loading = false;
           _failed = true;
         });
       }
+    } finally {
+      _fetching = false;
     }
   }
+
+  Future<void> _refresh() => _load(showLoading: false);
 
   Future<void> _clearCurrentTab() async {
     if (_loading || _failed) {
@@ -132,6 +169,11 @@ class _HistoryScreenState extends State<HistoryScreen>
       appBar: AppBar(
         title: Text(localizations.history),
         actions: [
+          IconButton(
+            tooltip: localizations.refresh,
+            onPressed: _fetching ? null : _refresh,
+            icon: const Icon(Icons.refresh_rounded),
+          ),
           if (!_loading && !_failed && hasCurrentItems)
             IconButton(
               tooltip: localizations.clearHistory,
@@ -179,7 +221,7 @@ class _HistoryScreenState extends State<HistoryScreen>
           Text(localizations.errorUnknown),
           const SizedBox(height: 12),
           TextButton(
-            onPressed: _load,
+            onPressed: () => unawaited(_load()),
             child: Text(localizations.webDavRetry),
           ),
         ],
@@ -189,17 +231,21 @@ class _HistoryScreenState extends State<HistoryScreen>
 
   Widget _buildOpenList(BuildContext context) {
     final localizations = context.localizations();
-    if (_openEntries.isEmpty) {
-      return Center(child: Text(localizations.historyNoOpenRecords));
-    }
-    return ListView.separated(
-      padding: const EdgeInsets.all(12),
-      itemCount: _openEntries.length,
-      separatorBuilder: (_, __) => const SizedBox(height: 8),
-      itemBuilder: (context, index) {
-        final entry = _openEntries[index];
-        return _buildOpenCard(context, entry);
-      },
+    return EasyRefresh(
+      header: classicHeader(context),
+      onRefresh: _refresh,
+      child: _openEntries.isEmpty
+          ? _emptyList(localizations.historyNoOpenRecords)
+          : ListView.separated(
+              physics: const AlwaysScrollableScrollPhysics(),
+              padding: const EdgeInsets.all(12),
+              itemCount: _openEntries.length,
+              separatorBuilder: (_, __) => const SizedBox(height: 8),
+              itemBuilder: (context, index) {
+                final entry = _openEntries[index];
+                return _buildOpenCard(context, entry);
+              },
+            ),
     );
   }
 
@@ -305,17 +351,33 @@ class _HistoryScreenState extends State<HistoryScreen>
 
   Widget _buildReadingList(BuildContext context) {
     final localizations = context.localizations();
-    if (_readingEntries.isEmpty) {
-      return Center(child: Text(localizations.historyNoReadingRecords));
-    }
-    return ListView.separated(
-      padding: const EdgeInsets.all(12),
-      itemCount: _readingEntries.length,
-      separatorBuilder: (_, __) => const SizedBox(height: 8),
-      itemBuilder: (context, index) {
-        final entry = _readingEntries[index];
-        return _buildReadingCard(context, entry);
-      },
+    return EasyRefresh(
+      header: classicHeader(context),
+      onRefresh: _refresh,
+      child: _readingEntries.isEmpty
+          ? _emptyList(localizations.historyNoReadingRecords)
+          : ListView.separated(
+              physics: const AlwaysScrollableScrollPhysics(),
+              padding: const EdgeInsets.all(12),
+              itemCount: _readingEntries.length,
+              separatorBuilder: (_, __) => const SizedBox(height: 8),
+              itemBuilder: (context, index) {
+                final entry = _readingEntries[index];
+                return _buildReadingCard(context, entry);
+              },
+            ),
+    );
+  }
+
+  Widget _emptyList(String text) {
+    return ListView(
+      physics: const AlwaysScrollableScrollPhysics(),
+      children: [
+        SizedBox(
+          height: 240,
+          child: Center(child: Text(text)),
+        ),
+      ],
     );
   }
 
