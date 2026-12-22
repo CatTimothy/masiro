@@ -487,5 +487,10 @@
   "noticePushTestSent": "测试通知已发送",
   "noticePushNoAccount": "当前没有登录账号",
   "noticePushPermissionDenied": "通知权限未授予，请在系统设置中允许",
-  "noticePushBackgroundRunning": "后台保活运行中"
+  "noticePushBackgroundRunning": "后台保活运行中",
+  "homeWidgetRecentReading": "最近阅读",
+  "homeWidgetEmptyFavorites": "还没有收藏小说",
+  "homeWidgetEmptyUpdates": "还没有最近更新",
+  "homeWidgetEmptyReading": "还没有阅读记录",
+  "homeWidgetOpen": "打开真白萌查看"
 }

@@ -487,5 +487,10 @@
   "noticePushTestSent": "Test notification sent",
   "noticePushNoAccount": "No account is signed in",
   "noticePushPermissionDenied": "Notification permission not granted; allow it in system settings",
-  "noticePushBackgroundRunning": "Background keepalive is running"
+  "noticePushBackgroundRunning": "Background keepalive is running",
+  "homeWidgetRecentReading": "Recent reading",
+  "homeWidgetEmptyFavorites": "No favorites yet",
+  "homeWidgetEmptyUpdates": "No recent updates",
+  "homeWidgetEmptyReading": "No reading history yet",
+  "homeWidgetOpen": "Open Masiro to view"
 }

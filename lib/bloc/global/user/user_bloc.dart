@@ -7,6 +7,7 @@ import 'package:masiro/bloc/global/user/user_event.dart';
 import 'package:masiro/bloc/global/user/user_state.dart';
 import 'package:masiro/data/network/failure_mapper.dart';
 import 'package:masiro/data/repository/favorites_repository.dart';
+import 'package:masiro/data/repository/home_widget_service.dart';
 import 'package:masiro/data/repository/masiro_repository.dart';
 import 'package:masiro/data/repository/model/failure.dart';
 import 'package:masiro/data/repository/model/user.dart';
@@ -114,6 +115,7 @@ class UserBloc extends Bloc<UserEvent, UserState> {
       }
       await _userRepository.deleteUser(currentUser.userId);
       add(UserInitialized());
+      HomeWidgetService.instance.scheduleUpdate();
       return true;
     } else {
       await _userRepository.switchCurrentUser(firstUser.userId);
@@ -121,6 +123,7 @@ class UserBloc extends Bloc<UserEvent, UserState> {
       _favoritesRepository.setNeedsRefresh(true);
       _profileRepository.setNeedsRefresh(true);
       add(UserInitialized());
+      HomeWidgetService.instance.scheduleUpdate();
       return false;
     }
   }
@@ -171,6 +174,7 @@ class UserBloc extends Bloc<UserEvent, UserState> {
     // （否则切换过去后「签到」按钮还显示未打卡）。
     final fresh = await _userRepository.getCurrentUser() ?? user;
     add(UserSwitched(user: fresh));
+    HomeWidgetService.instance.scheduleUpdate();
   }
 
   /// 保存登录 Cookie 与用户信息。
@@ -183,6 +187,7 @@ class UserBloc extends Bloc<UserEvent, UserState> {
       _favoritesRepository.setNeedsRefresh(true);
       _profileRepository.setNeedsRefresh(true);
       add(UserInitialized());
+      HomeWidgetService.instance.scheduleUpdate();
       return null;
     } catch (e) {
       _logger.e('Failed to save cookies and user.', error: e);

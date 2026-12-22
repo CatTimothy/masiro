@@ -487,5 +487,10 @@
   "noticePushTestSent": "測試通知已傳送",
   "noticePushNoAccount": "當前沒有登入賬號",
   "noticePushPermissionDenied": "通知許可權未授予，請在系統設定中允許",
-  "noticePushBackgroundRunning": "後臺保活執行中"
+  "noticePushBackgroundRunning": "後臺保活執行中",
+  "homeWidgetRecentReading": "最近閱讀",
+  "homeWidgetEmptyFavorites": "還沒有收藏小說",
+  "homeWidgetEmptyUpdates": "還沒有最近更新",
+  "homeWidgetEmptyReading": "還沒有閱讀記錄",
+  "homeWidgetOpen": "開啟真白萌檢視"
 }
