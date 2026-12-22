@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- FNI 初始化时按字符串资源名解析默认通知图标，资源压缩器看不到 Dart 里的字符串引用。 -->
+<resources xmlns:tools="http://schemas.android.com/tools"
+    tools:keep="@drawable/ic_stat_notice" />
