@@ -3,7 +3,6 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:isolate';
 import 'dart:math' as math;
-import 'dart:typed_data';
 import 'dart:ui' show Locale, PlatformDispatcher;
 
 import 'package:crypto/crypto.dart';
@@ -279,7 +278,7 @@ class HomeWidgetService {
             'progress': item.progress,
             'coverPath': covers[item.coverUrl] ?? '',
             'sourceName': item.sourceName,
-            'badge': item.badge,
+            'badge': '',
             'pageProgress': item.pageProgress,
           },
       ],
@@ -383,7 +382,6 @@ class _WidgetItem {
     required this.progress,
     required this.coverUrl,
     this.sourceName = '',
-    this.badge = '',
     this.pageProgress = -1,
   });
 
@@ -393,7 +391,6 @@ class _WidgetItem {
   final String progress;
   final String coverUrl;
   final String sourceName;
-  final String badge;
   final int pageProgress;
 }
 

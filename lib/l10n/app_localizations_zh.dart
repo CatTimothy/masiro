@@ -1517,6 +1517,21 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get noticePushBackgroundRunning => '后台保活运行中';
+
+  @override
+  String get homeWidgetRecentReading => '最近阅读';
+
+  @override
+  String get homeWidgetEmptyFavorites => '还没有收藏小说';
+
+  @override
+  String get homeWidgetEmptyUpdates => '还没有最近更新';
+
+  @override
+  String get homeWidgetEmptyReading => '还没有阅读记录';
+
+  @override
+  String get homeWidgetOpen => '打开真白萌查看';
 }
 
 /// The translations for Chinese, as used in Hong Kong, using the Han script (`zh_Hant_HK`).
@@ -3032,6 +3047,21 @@ class AppLocalizationsZhHantHk extends AppLocalizationsZh {
 
   @override
   String get noticePushBackgroundRunning => '後台保活運行中';
+
+  @override
+  String get homeWidgetRecentReading => '最近閲讀';
+
+  @override
+  String get homeWidgetEmptyFavorites => '還沒有收藏小説';
+
+  @override
+  String get homeWidgetEmptyUpdates => '還沒有最近更新';
+
+  @override
+  String get homeWidgetEmptyReading => '還沒有閲讀記錄';
+
+  @override
+  String get homeWidgetOpen => '打開真白萌查看';
 }
 
 /// The translations for Chinese, as used in Taiwan, using the Han script (`zh_Hant_TW`).
@@ -4547,4 +4577,19 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
 
   @override
   String get noticePushBackgroundRunning => '後臺保活執行中';
+
+  @override
+  String get homeWidgetRecentReading => '最近閱讀';
+
+  @override
+  String get homeWidgetEmptyFavorites => '還沒有收藏小說';
+
+  @override
+  String get homeWidgetEmptyUpdates => '還沒有最近更新';
+
+  @override
+  String get homeWidgetEmptyReading => '還沒有閱讀記錄';
+
+  @override
+  String get homeWidgetOpen => '開啟真白萌檢視';
 }
