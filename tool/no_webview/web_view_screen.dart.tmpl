@@ -24,6 +24,7 @@ class WebViewScreen extends StatefulWidget {
     this.popAfterScript = false,
     this.javascriptChannelName,
     this.interceptNavigation,
+    this.recordHistory = true,
   });
 
   final String url;
@@ -34,6 +35,10 @@ class WebViewScreen extends StatefulWidget {
 
   /// 无 WebView 版由系统浏览器打开，不能拦截站内跳转。
   final bool Function(String url)? interceptNavigation;
+
+  /// 与完整版保持同一构造签名。无 WebView 版由系统浏览器打开，不记录
+  /// WebView 内的打开记录。
+  final bool recordHistory;
 
   @override
   State<WebViewScreen> createState() => _WebViewScreenState();
