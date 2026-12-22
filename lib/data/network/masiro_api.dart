@@ -15,6 +15,10 @@ import 'package:masiro/data/network/response/user_center_response.dart';
 import 'package:masiro/di/get_it.dart';
 import 'package:masiro/misc/url.dart';
 
+const _mobileUserAgent =
+    'Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 '
+    '(KHTML, like Gecko) Chrome/126.0.0.0 Mobile Safari/537.36';
+
 class MasiroApi {
   static final _dio = getIt<Dio>();
 
@@ -252,14 +256,21 @@ class MasiroApi {
 
   /// 取回 /admin 首页 HTML（首页板块数据在这里）。
   ///
-  /// 首页板块（公告/小说推荐/论坛推荐）必须跟站点同步。加时间戳和
-  /// `CachePolicy.refresh` 是为了同时绕过本地缓存和中间层缓存；否则站点
-  /// 刚改完推荐标题/数量，App 刷新后仍会拿到旧页面。
+  /// 手机浏览器 / WebView 看到的是移动版页面；用桌面 Firefox UA 请求会
+  /// 拿到旧版桌面推荐块（实测推荐条数、标题都不同）。这里统一使用移动端
+  /// UA，并在每次请求时强制重新拉取，避免本地/中间缓存。
   static Future<String> getAdminPageHtml() async {
     final cacheBust = DateTime.now().millisecondsSinceEpoch;
     return fetchPlain(
       'https://masiro.me/admin?_=$cacheBust',
       forceRefresh: true,
+      headers: const {
+        'User-Agent': _mobileUserAgent,
+        'Accept':
+            'text/html,application/xhtml+xml,application/xml;q=0.9,'
+            'image/avif,image/webp,*/*;q=0.8',
+        'Accept-Language': 'zh-CN,zh;q=0.9,en;q=0.8',
+      },
     );
   }
 
@@ -268,6 +279,7 @@ class MasiroApi {
     String path, {
     bool noCache = true,
     bool forceRefresh = false,
+    Map<String, String>? headers,
   }) async {
     final response = await _dio.get<String>(
       path,
@@ -277,6 +289,7 @@ class MasiroApi {
           'Referer': MasiroUrl.novelsUrl,
           if (noCache) 'Cache-Control': 'no-cache, no-store, max-age=0',
           if (noCache) 'Pragma': 'no-cache',
+          ...?headers,
         },
         extra: forceRefresh
             ? CacheOptions(
