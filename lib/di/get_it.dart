@@ -21,7 +21,7 @@ const _userAgent =
 
 final getIt = GetIt.instance;
 
-Future<void> setupGetIt() async {
+Future<void> setupGetIt({bool background = false}) async {
   final watch = Stopwatch()..start();
   // 某些平台（如鸿蒙早期适配）可能拿不到 path_provider 实现：
   // 退回系统临时目录，保证应用还能启动，而不是直接白屏。
@@ -89,19 +89,23 @@ Future<void> setupGetIt() async {
   }
 
   // 上一次进程被强杀时可能残留锁文件，Isar 会等待约 10 秒才放弃并恢复。
-  // 本应用是单进程，启动时直接清掉残留锁即可，避免冷启动卡顿。
-  try {
-    final entities = Directory(supportDir.path).listSync();
-    for (final entity in entities) {
-      final path = entity.path;
-      final lower = path.toLowerCase();
-      // 残锁会让 Isar 等 10 秒；旧版本的 dio_cache.isar 已不再使用，一并清掉。
-      if (entity is File && (lower.contains('lock') || lower.contains('dio_cache'))) {
-        entity.deleteSync();
+  // 主 Isolate 启动时可以清掉残留锁；后台 Isolate 与主 App 同时存在时
+  // 不能删除主 Isolate 持有的锁。
+  if (!background) {
+    try {
+      final entities = Directory(supportDir.path).listSync();
+      for (final entity in entities) {
+        final path = entity.path;
+        final lower = path.toLowerCase();
+        // 残锁会让 Isar 等 10 秒；旧版本的 dio_cache.isar 已不再使用，一并清掉。
+        if (entity is File &&
+            (lower.contains('lock') || lower.contains('dio_cache'))) {
+          entity.deleteSync();
+        }
       }
+    } catch (_) {
+      // 清理失败不影响启动
     }
-  } catch (_) {
-    // 清理失败不影响启动
   }
 
   final isarWatch = Stopwatch()..start();
@@ -144,10 +148,14 @@ Future<void> setupGetIt() async {
   // Config injectable dependencies
   configureDependencies();
 
-  // Config dio cookie manager
-  await resetCookieManager();
+  // Config dio cookie manager。后台 Isolate 使用按账号的显式客户端，
+  // 不碰当前账号的 CookieJar。
+  if (!background) {
+    await resetCookieManager();
+  }
   logger.i(
-    'setupGetIt: dir=${dirMs}ms cache=${cacheMs - dirMs}ms '
-    'isar=${isarMs}ms total=${watch.elapsedMilliseconds}ms',
+    'setupGetIt: background=$background dir=${dirMs}ms '
+    'cache=${cacheMs - dirMs}ms isar=${isarMs}ms '
+    'total=${watch.elapsedMilliseconds}ms',
   );
 }

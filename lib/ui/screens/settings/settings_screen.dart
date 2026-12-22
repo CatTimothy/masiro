@@ -11,6 +11,7 @@ import 'package:masiro/ui/screens/settings/home_refresh_card.dart';
 import 'package:masiro/ui/screens/settings/initial_route_card.dart';
 import 'package:masiro/ui/screens/settings/language_card.dart';
 import 'package:masiro/ui/screens/settings/logs_card.dart';
+import 'package:masiro/ui/screens/settings/notice_push_card.dart';
 import 'package:masiro/ui/screens/settings/reader_settings_card.dart';
 import 'package:masiro/ui/screens/settings/theme_card.dart';
 import 'package:masiro/ui/screens/settings/webdav_sync_card.dart';
@@ -51,6 +52,7 @@ class SettingsScreen extends StatelessWidget {
             // 开关类（集中放置）
             HideR17Card(),
             BriefLinkCard(),
+            NoticePushCard(),
             ZhVariantCard(),
             AutoSignInCard(),
             BackExitCard(),

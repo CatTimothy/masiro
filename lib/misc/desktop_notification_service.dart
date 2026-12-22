@@ -143,6 +143,38 @@ class DesktopNotificationService {
     }
   }
 
+  /// 消息推送系统通知。ID 按账号/类型区分，后到的同类型消息会替换旧通知。
+  Future<bool> showNotice({
+    required String id,
+    required String title,
+    required String body,
+    required String launch,
+  }) async {
+    if (!isDesktop || isOhos) {
+      return false;
+    }
+    await _ensureInitialized();
+    final notifier = _notifier;
+    if (notifier == null) {
+      return false;
+    }
+    try {
+      await notifier.show(
+        NotificationMessage.fromPluginTemplate(
+          id,
+          title,
+          body,
+          launch: launch,
+          group: _groupId,
+        ),
+      );
+      return true;
+    } catch (error) {
+      debugPrint('desktop notice notification failed: $error');
+      return false;
+    }
+  }
+
   Future<void> showDownload(String text, int percent) async {
     if (!isDesktop || isOhos) {
       return;

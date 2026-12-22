@@ -1,6 +1,9 @@
 import 'dart:async';
+import 'dart:convert';
+
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
+import 'package:masiro/data/repository/notice_notification_service.dart';
 import 'package:masiro/data/repository/user_repository.dart';
 import 'package:masiro/di/get_it.dart';
 import 'package:masiro/misc/app_target.dart';
@@ -62,6 +65,18 @@ Future<void> _handle(String? link) async {
     await _openTarget(router, uri.host);
     return;
   }
+  if (uri.host == 'notice') {
+    await NoticeNotificationService.instance.handlePayload(
+      uri.queryParameters['payload'],
+    );
+    return;
+  }
+  if (uri.host == 'notices') {
+    await NoticeNotificationService.instance.handlePayload(
+      jsonEncode(<String, Object>{'v': 1, 'openNoticeCenter': true}),
+    );
+    return;
+  }
 
   // 统一先把首页建起来，等待 shell 挂载后再切到目标页，避免白屏。
   router.go(RoutePath.home);
@@ -89,6 +104,19 @@ Future<void> _handle(String? link) async {
 Future<void> openAppTarget(String? target) async {
   final router = deepLinkRouter;
   if (router == null || target == null || target.isEmpty) {
+    return;
+  }
+  final uri = Uri.tryParse(target.trim());
+  if (uri != null && uri.host == 'notice') {
+    await NoticeNotificationService.instance.handlePayload(
+      uri.queryParameters['payload'],
+    );
+    return;
+  }
+  if (uri != null && uri.host == 'notices') {
+    await NoticeNotificationService.instance.handlePayload(
+      jsonEncode(<String, Object>{'v': 1, 'openNoticeCenter': true}),
+    );
     return;
   }
   final normalized = _normalizeTarget(target);

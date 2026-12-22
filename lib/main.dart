@@ -5,6 +5,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:logger/logger.dart';
 import 'package:masiro/data/database/migration/migration.dart';
+import 'package:masiro/data/repository/notice_notification_service.dart';
+import 'package:masiro/data/repository/notice_push_navigation.dart';
+import 'package:masiro/data/repository/notice_push_runtime.dart';
 import 'package:masiro/data/repository/preferences_repository.dart';
 import 'package:masiro/di/get_it.dart';
 import 'package:masiro/misc/back_exit_handler.dart';
@@ -71,6 +74,9 @@ Future<void> main() async {
   final migrationMs = startupWatch.elapsedMilliseconds - getItMs;
 
   await PreferencesRepository.init();
+  // 系统通知：先创建通知渠道/配置后台服务，再启动界面。
+  await NoticeNotificationService.instance.initialize();
+  await NoticePushRuntime.instance.initialize();
   // 非手机旧字号归一化：只做一次，手机不改写。
   try {
     await migrateReaderFontSizeIfNeeded();
@@ -118,7 +124,11 @@ Future<void> main() async {
   appRouter = router;
   deepLinkRouter = router;
   runApp(App(router: router));
-
+  WidgetsBinding.instance.addPostFrameCallback((_) async {
+    final service = NoticeNotificationService.instance;
+    service.setPayloadHandler(NoticePushNavigation.handlePayload);
+    await service.bindLaunchPayload();
+  });
 }
 
 /// Routes uncaught errors to the logger so that they end up in the log file.

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:go_router/go_router.dart';
 import 'package:logger/logger.dart';
+import 'package:masiro/data/repository/model/notice_center.dart';
 import 'package:masiro/data/repository/model/novel_filter.dart';
 import 'package:masiro/di/get_it.dart';
 import 'package:masiro/misc/auth_expired.dart';
@@ -32,6 +33,7 @@ import 'package:masiro/ui/screens/search/search_input_screen.dart';
 import 'package:masiro/ui/screens/search/search_screen.dart';
 import 'package:masiro/ui/screens/settings/backup_screen.dart';
 import 'package:masiro/ui/screens/settings/cache_clean_screen.dart';
+import 'package:masiro/ui/screens/settings/notice_push_screen.dart';
 import 'package:masiro/ui/screens/settings/reader_settings_screen.dart';
 import 'package:masiro/ui/screens/settings/settings_screen.dart';
 import 'package:masiro/ui/screens/settings/theme_screen.dart';
@@ -56,6 +58,7 @@ class RoutePath {
   static const String history = '/history';
   static const String notices = '/notices';
   static const String settings = '/settings';
+  static const String noticePush = '/settings/notifications';
   static const String userCenter = '/user';
   static const String userSettings = '/user/settings';
   static const String login = '/login';
@@ -215,6 +218,12 @@ GoRouter buildRouter({required String initialLocation}) => GoRouter(
       },
     ),
     GoRoute(
+      path: RoutePath.noticePush,
+      builder: (context, state) {
+        return const NoticePushScreen();
+      },
+    ),
+    GoRoute(
       path: RoutePath.userCenter,
       builder: (context, state) {
         final userId = int.tryParse(
@@ -245,7 +254,19 @@ GoRouter buildRouter({required String initialLocation}) => GoRouter(
     ),
     GoRoute(
       path: RoutePath.notices,
-      builder: (context, state) => const NoticeCenterScreen(),
+      builder: (context, state) {
+        final params = state.extra as Map? ?? const {};
+        final raw = params['initialTab'];
+        final tab = raw is NoticeTab
+            ? raw
+            : switch ('$raw') {
+                'novelUpdate' => NoticeTab.novelUpdate,
+                'system' => NoticeTab.system,
+                'reply' => NoticeTab.reply,
+                _ => NoticeTab.novelUpdate,
+              };
+        return NoticeCenterScreen(initialTab: tab);
+      },
     ),
     GoRoute(
       path: RoutePath.downloads,
