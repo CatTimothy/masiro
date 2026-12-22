@@ -1410,4 +1410,155 @@ class AppLocalizationsEn extends AppLocalizations {
   String historyUntitledNovel(Object id) {
     return 'Novel $id';
   }
+
+  @override
+  String get noticePushSettings => 'Message notifications';
+
+  @override
+  String get noticePushEnable => 'Enable message notifications';
+
+  @override
+  String get noticePushEnableHint =>
+      'Check novel updates, system messages and replies in the background';
+
+  @override
+  String get noticePushAllAccounts => 'Push for all accounts';
+
+  @override
+  String get noticePushAllAccountsHint =>
+      'Check each account separately; the notification title shows the account name';
+
+  @override
+  String get noticePushTypes => 'Notification types';
+
+  @override
+  String get noticePushNovelUpdate => 'Novel updates';
+
+  @override
+  String get noticePushSystem => 'System messages';
+
+  @override
+  String get noticePushReply => 'Replies';
+
+  @override
+  String get noticePushInterval => 'Check interval';
+
+  @override
+  String get noticePushHideContent => 'Hide notification content';
+
+  @override
+  String get noticePushHideContentHint =>
+      'Show only the message type and count';
+
+  @override
+  String get noticePushBackground => 'Background keepalive and autostart';
+
+  @override
+  String get noticePushBackgroundHint =>
+      'Keep checking in the background and resume after reboot';
+
+  @override
+  String get noticePushBackgroundUnsupported =>
+      'Background keepalive is not supported on this platform';
+
+  @override
+  String get noticePushBatteryOptimization => 'Ignore battery optimization';
+
+  @override
+  String get noticePushBatteryOptimizationOn => 'Background activity allowed';
+
+  @override
+  String get noticePushBatteryOptimizationOff =>
+      'Not allowed; switching apps may pause checks';
+
+  @override
+  String get noticePushAllow => 'Allow';
+
+  @override
+  String get noticePushNotificationPermission => 'Notification permission';
+
+  @override
+  String get noticePushNotificationPermissionOn => 'Granted';
+
+  @override
+  String get noticePushNotificationPermissionOff => 'Not granted';
+
+  @override
+  String get noticePushNotificationGrant => 'Grant';
+
+  @override
+  String get noticePushBackgroundTitle => 'Masiro messages';
+
+  @override
+  String get noticePushBackgroundText =>
+      'Checking novel updates, system messages and replies';
+
+  @override
+  String get noticePushChannelNovel => 'Novel updates';
+
+  @override
+  String get noticePushChannelSystem => 'System messages';
+
+  @override
+  String get noticePushChannelReply => 'Replies';
+
+  @override
+  String get noticePushChannelDesc => 'Message notifications';
+
+  @override
+  String get noticePushChannelBackground => 'Message push background service';
+
+  @override
+  String get noticePushChannelBackgroundDesc => 'Keeps checking for messages';
+
+  @override
+  String noticePushNewMessages(Object count) {
+    return '$count new messages';
+  }
+
+  @override
+  String noticePushBatchTitle(Object count, Object type) {
+    return '$type ($count)';
+  }
+
+  @override
+  String noticePushReplyBody(Object content, Object name) {
+    return '$name replied to you: $content';
+  }
+
+  @override
+  String get noticePushAutoStart => 'Autostart permission';
+
+  @override
+  String get noticePushAutoStartHint =>
+      'Some systems (such as Huawei/HarmonyOS) also require autostart and background activity permission';
+
+  @override
+  String get noticePushOpenAutoStart => 'Open autostart settings';
+
+  @override
+  String get noticePushOpenNotificationSettings =>
+      'Open system notification settings';
+
+  @override
+  String get noticePushTest => 'Send test notification';
+
+  @override
+  String get noticePushTestTitle => 'Test notification';
+
+  @override
+  String get noticePushTestBody => 'Message notifications are enabled';
+
+  @override
+  String get noticePushTestSent => 'Test notification sent';
+
+  @override
+  String get noticePushNoAccount => 'No account is signed in';
+
+  @override
+  String get noticePushPermissionDenied =>
+      'Notification permission not granted; allow it in system settings';
+
+  @override
+  String get noticePushBackgroundRunning => 'Background keepalive is running';
 }

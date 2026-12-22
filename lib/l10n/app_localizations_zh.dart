@@ -1376,6 +1376,147 @@ class AppLocalizationsZh extends AppLocalizations {
   String historyUntitledNovel(Object id) {
     return '小说 $id';
   }
+
+  @override
+  String get noticePushSettings => '消息推送';
+
+  @override
+  String get noticePushEnable => '启用消息推送';
+
+  @override
+  String get noticePushEnableHint => '后台检查小说更新、系统消息和回复';
+
+  @override
+  String get noticePushAllAccounts => '推送所有账号';
+
+  @override
+  String get noticePushAllAccountsHint => '每个账号单独检查；通知标题会显示账号名';
+
+  @override
+  String get noticePushTypes => '推送类型';
+
+  @override
+  String get noticePushNovelUpdate => '小说更新';
+
+  @override
+  String get noticePushSystem => '系统消息';
+
+  @override
+  String get noticePushReply => '回复';
+
+  @override
+  String get noticePushInterval => '检查间隔';
+
+  @override
+  String get noticePushHideContent => '隐藏通知正文';
+
+  @override
+  String get noticePushHideContentHint => '只显示消息类型和数量';
+
+  @override
+  String get noticePushBackground => '后台保活与自启';
+
+  @override
+  String get noticePushBackgroundHint => '保持后台检查，并在开机后自动恢复';
+
+  @override
+  String get noticePushBackgroundUnsupported => '当前平台不支持后台保活';
+
+  @override
+  String get noticePushBatteryOptimization => '忽略电池优化';
+
+  @override
+  String get noticePushBatteryOptimizationOn => '已允许后台运行';
+
+  @override
+  String get noticePushBatteryOptimizationOff => '未允许；切到其它 App 可能被系统暂停';
+
+  @override
+  String get noticePushAllow => '允许';
+
+  @override
+  String get noticePushNotificationPermission => '通知权限';
+
+  @override
+  String get noticePushNotificationPermissionOn => '已授权';
+
+  @override
+  String get noticePushNotificationPermissionOff => '未授权';
+
+  @override
+  String get noticePushNotificationGrant => '授权';
+
+  @override
+  String get noticePushBackgroundTitle => '真白萌消息';
+
+  @override
+  String get noticePushBackgroundText => '正在检查小说更新、系统消息和回复';
+
+  @override
+  String get noticePushChannelNovel => '小说更新';
+
+  @override
+  String get noticePushChannelSystem => '系统消息';
+
+  @override
+  String get noticePushChannelReply => '回复';
+
+  @override
+  String get noticePushChannelDesc => '消息推送通知';
+
+  @override
+  String get noticePushChannelBackground => '消息推送后台服务';
+
+  @override
+  String get noticePushChannelBackgroundDesc => '保持消息检查';
+
+  @override
+  String noticePushNewMessages(Object count) {
+    return '$count 条新消息';
+  }
+
+  @override
+  String noticePushBatchTitle(Object count, Object type) {
+    return '$type（$count 条）';
+  }
+
+  @override
+  String noticePushReplyBody(Object content, Object name) {
+    return '$name 回复了你：$content';
+  }
+
+  @override
+  String get noticePushAutoStart => '自启动权限';
+
+  @override
+  String get noticePushAutoStartHint => '部分系统（如华为/鸿蒙）还需在系统设置里允许自启动和后台活动';
+
+  @override
+  String get noticePushOpenAutoStart => '打开自启动设置';
+
+  @override
+  String get noticePushOpenNotificationSettings => '打开系统通知设置';
+
+  @override
+  String get noticePushTest => '发送测试通知';
+
+  @override
+  String get noticePushTestTitle => '测试通知';
+
+  @override
+  String get noticePushTestBody => '消息推送已启用';
+
+  @override
+  String get noticePushTestSent => '测试通知已发送';
+
+  @override
+  String get noticePushNoAccount => '当前没有登录账号';
+
+  @override
+  String get noticePushPermissionDenied => '通知权限未授予，请在系统设置中允许';
+
+  @override
+  String get noticePushBackgroundRunning => '后台保活运行中';
 }
 
 /// The translations for Chinese, as used in Hong Kong, using the Han script (`zh_Hant_HK`).
@@ -2750,6 +2891,147 @@ class AppLocalizationsZhHantHk extends AppLocalizationsZh {
   String historyUntitledNovel(Object id) {
     return '小說 $id';
   }
+
+  @override
+  String get noticePushSettings => '消息推送';
+
+  @override
+  String get noticePushEnable => '啓用消息推送';
+
+  @override
+  String get noticePushEnableHint => '後台檢查小説更新、系統消息和回覆';
+
+  @override
+  String get noticePushAllAccounts => '推送所有賬號';
+
+  @override
+  String get noticePushAllAccountsHint => '每個賬號單獨檢查；通知標題會顯示賬號名';
+
+  @override
+  String get noticePushTypes => '推送類型';
+
+  @override
+  String get noticePushNovelUpdate => '小説更新';
+
+  @override
+  String get noticePushSystem => '系統消息';
+
+  @override
+  String get noticePushReply => '回覆';
+
+  @override
+  String get noticePushInterval => '檢查間隔';
+
+  @override
+  String get noticePushHideContent => '隱藏通知正文';
+
+  @override
+  String get noticePushHideContentHint => '只顯示消息類型和數量';
+
+  @override
+  String get noticePushBackground => '後台保活與自啓';
+
+  @override
+  String get noticePushBackgroundHint => '保持後台檢查，並在開機後自動恢復';
+
+  @override
+  String get noticePushBackgroundUnsupported => '當前平台不支持後台保活';
+
+  @override
+  String get noticePushBatteryOptimization => '忽略電池優化';
+
+  @override
+  String get noticePushBatteryOptimizationOn => '已允許後台運行';
+
+  @override
+  String get noticePushBatteryOptimizationOff => '未允許；切到其它 App 可能被系統暫停';
+
+  @override
+  String get noticePushAllow => '允許';
+
+  @override
+  String get noticePushNotificationPermission => '通知權限';
+
+  @override
+  String get noticePushNotificationPermissionOn => '已授權';
+
+  @override
+  String get noticePushNotificationPermissionOff => '未授權';
+
+  @override
+  String get noticePushNotificationGrant => '授權';
+
+  @override
+  String get noticePushBackgroundTitle => '真白萌消息';
+
+  @override
+  String get noticePushBackgroundText => '正在檢查小説更新、系統消息和回覆';
+
+  @override
+  String get noticePushChannelNovel => '小説更新';
+
+  @override
+  String get noticePushChannelSystem => '系統消息';
+
+  @override
+  String get noticePushChannelReply => '回覆';
+
+  @override
+  String get noticePushChannelDesc => '消息推送通知';
+
+  @override
+  String get noticePushChannelBackground => '消息推送後台服務';
+
+  @override
+  String get noticePushChannelBackgroundDesc => '保持消息檢查';
+
+  @override
+  String noticePushNewMessages(Object count) {
+    return '$count 條新消息';
+  }
+
+  @override
+  String noticePushBatchTitle(Object count, Object type) {
+    return '$type（$count 條）';
+  }
+
+  @override
+  String noticePushReplyBody(Object content, Object name) {
+    return '$name 回覆了你：$content';
+  }
+
+  @override
+  String get noticePushAutoStart => '自啓動權限';
+
+  @override
+  String get noticePushAutoStartHint => '部分系統（如華為/鴻蒙）還需在系統設置裏允許自啓動和後台活動';
+
+  @override
+  String get noticePushOpenAutoStart => '打開自啓動設置';
+
+  @override
+  String get noticePushOpenNotificationSettings => '打開系統通知設置';
+
+  @override
+  String get noticePushTest => '發送測試通知';
+
+  @override
+  String get noticePushTestTitle => '測試通知';
+
+  @override
+  String get noticePushTestBody => '消息推送已啓用';
+
+  @override
+  String get noticePushTestSent => '測試通知已發送';
+
+  @override
+  String get noticePushNoAccount => '當前沒有登錄賬號';
+
+  @override
+  String get noticePushPermissionDenied => '通知權限未授予，請在系統設置中允許';
+
+  @override
+  String get noticePushBackgroundRunning => '後台保活運行中';
 }
 
 /// The translations for Chinese, as used in Taiwan, using the Han script (`zh_Hant_TW`).
@@ -4124,4 +4406,145 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
   String historyUntitledNovel(Object id) {
     return '小說 $id';
   }
+
+  @override
+  String get noticePushSettings => '訊息推送';
+
+  @override
+  String get noticePushEnable => '啟用訊息推送';
+
+  @override
+  String get noticePushEnableHint => '後臺檢查小說更新、系統訊息和回覆';
+
+  @override
+  String get noticePushAllAccounts => '推送所有賬號';
+
+  @override
+  String get noticePushAllAccountsHint => '每個賬號單獨檢查；通知標題會顯示賬號名';
+
+  @override
+  String get noticePushTypes => '推送型別';
+
+  @override
+  String get noticePushNovelUpdate => '小說更新';
+
+  @override
+  String get noticePushSystem => '系統訊息';
+
+  @override
+  String get noticePushReply => '回覆';
+
+  @override
+  String get noticePushInterval => '檢查間隔';
+
+  @override
+  String get noticePushHideContent => '隱藏通知正文';
+
+  @override
+  String get noticePushHideContentHint => '只顯示訊息型別和數量';
+
+  @override
+  String get noticePushBackground => '後臺保活與自啟';
+
+  @override
+  String get noticePushBackgroundHint => '保持後臺檢查，並在開機後自動恢復';
+
+  @override
+  String get noticePushBackgroundUnsupported => '當前平臺不支援後臺保活';
+
+  @override
+  String get noticePushBatteryOptimization => '忽略電池最佳化';
+
+  @override
+  String get noticePushBatteryOptimizationOn => '已允許後臺執行';
+
+  @override
+  String get noticePushBatteryOptimizationOff => '未允許；切到其它 App 可能被系統暫停';
+
+  @override
+  String get noticePushAllow => '允許';
+
+  @override
+  String get noticePushNotificationPermission => '通知許可權';
+
+  @override
+  String get noticePushNotificationPermissionOn => '已授權';
+
+  @override
+  String get noticePushNotificationPermissionOff => '未授權';
+
+  @override
+  String get noticePushNotificationGrant => '授權';
+
+  @override
+  String get noticePushBackgroundTitle => '真白萌訊息';
+
+  @override
+  String get noticePushBackgroundText => '正在檢查小說更新、系統訊息和回覆';
+
+  @override
+  String get noticePushChannelNovel => '小說更新';
+
+  @override
+  String get noticePushChannelSystem => '系統訊息';
+
+  @override
+  String get noticePushChannelReply => '回覆';
+
+  @override
+  String get noticePushChannelDesc => '訊息推送通知';
+
+  @override
+  String get noticePushChannelBackground => '訊息推送後臺服務';
+
+  @override
+  String get noticePushChannelBackgroundDesc => '保持訊息檢查';
+
+  @override
+  String noticePushNewMessages(Object count) {
+    return '$count 條新訊息';
+  }
+
+  @override
+  String noticePushBatchTitle(Object count, Object type) {
+    return '$type（$count 條）';
+  }
+
+  @override
+  String noticePushReplyBody(Object content, Object name) {
+    return '$name 回覆了你：$content';
+  }
+
+  @override
+  String get noticePushAutoStart => '自啟動許可權';
+
+  @override
+  String get noticePushAutoStartHint => '部分系統（如華為/鴻蒙）還需在系統設定裡允許自啟動和後臺活動';
+
+  @override
+  String get noticePushOpenAutoStart => '開啟自啟動設定';
+
+  @override
+  String get noticePushOpenNotificationSettings => '開啟系統通知設定';
+
+  @override
+  String get noticePushTest => '傳送測試通知';
+
+  @override
+  String get noticePushTestTitle => '測試通知';
+
+  @override
+  String get noticePushTestBody => '訊息推送已啟用';
+
+  @override
+  String get noticePushTestSent => '測試通知已傳送';
+
+  @override
+  String get noticePushNoAccount => '當前沒有登入賬號';
+
+  @override
+  String get noticePushPermissionDenied => '通知許可權未授予，請在系統設定中允許';
+
+  @override
+  String get noticePushBackgroundRunning => '後臺保活執行中';
 }
