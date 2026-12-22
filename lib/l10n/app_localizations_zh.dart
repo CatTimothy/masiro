@@ -625,7 +625,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get signInNothingToDo => '没有可签到的账号';
 
   @override
-  String get history => '阅读历史';
+  String get history => '历史记录';
 
   @override
   String get clearHistory => '清空历史';
@@ -1340,6 +1340,42 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get syncLogStateResult => '同步记录';
+
+  @override
+  String get historyOpenRecords => '打开记录';
+
+  @override
+  String get historyReadingRecords => '阅读记录';
+
+  @override
+  String get historyKindNovel => '小说';
+
+  @override
+  String get historyKindPost => '帖子';
+
+  @override
+  String get historyKindWeb => '网页';
+
+  @override
+  String get historyNoOpenRecords => '还没有打开记录';
+
+  @override
+  String get historyNoReadingRecords => '还没有阅读记录';
+
+  @override
+  String historyPageOf(Object page, Object total) {
+    return '第 $page/$total 页';
+  }
+
+  @override
+  String historyScrollProgress(Object percent) {
+    return '滚动 $percent%';
+  }
+
+  @override
+  String historyUntitledNovel(Object id) {
+    return '小说 $id';
+  }
 }
 
 /// The translations for Chinese, as used in Hong Kong, using the Han script (`zh_Hant_HK`).
@@ -1963,7 +1999,7 @@ class AppLocalizationsZhHantHk extends AppLocalizationsZh {
   String get signInNothingToDo => '沒有可簽到的帳號';
 
   @override
-  String get history => '閱讀歷史';
+  String get history => '歷史記錄';
 
   @override
   String get clearHistory => '清空歷史';
@@ -2678,6 +2714,42 @@ class AppLocalizationsZhHantHk extends AppLocalizationsZh {
 
   @override
   String get syncLogStateResult => '同步記錄';
+
+  @override
+  String get historyOpenRecords => '開啟記錄';
+
+  @override
+  String get historyReadingRecords => '閱讀記錄';
+
+  @override
+  String get historyKindNovel => '小說';
+
+  @override
+  String get historyKindPost => '帖子';
+
+  @override
+  String get historyKindWeb => '網頁';
+
+  @override
+  String get historyNoOpenRecords => '還沒有開啟記錄';
+
+  @override
+  String get historyNoReadingRecords => '還沒有閱讀記錄';
+
+  @override
+  String historyPageOf(Object page, Object total) {
+    return '第 $page/$total 頁';
+  }
+
+  @override
+  String historyScrollProgress(Object percent) {
+    return '滾動 $percent%';
+  }
+
+  @override
+  String historyUntitledNovel(Object id) {
+    return '小說 $id';
+  }
 }
 
 /// The translations for Chinese, as used in Taiwan, using the Han script (`zh_Hant_TW`).
@@ -3301,7 +3373,7 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
   String get signInNothingToDo => '沒有可簽到的帳號';
 
   @override
-  String get history => '閱讀歷史';
+  String get history => '歷史記錄';
 
   @override
   String get clearHistory => '清空歷史';
@@ -4016,4 +4088,40 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
 
   @override
   String get syncLogStateResult => '同步記錄';
+
+  @override
+  String get historyOpenRecords => '開啟記錄';
+
+  @override
+  String get historyReadingRecords => '閱讀記錄';
+
+  @override
+  String get historyKindNovel => '小說';
+
+  @override
+  String get historyKindPost => '帖子';
+
+  @override
+  String get historyKindWeb => '網頁';
+
+  @override
+  String get historyNoOpenRecords => '還沒有開啟記錄';
+
+  @override
+  String get historyNoReadingRecords => '還沒有閱讀記錄';
+
+  @override
+  String historyPageOf(Object page, Object total) {
+    return '第 $page/$total 頁';
+  }
+
+  @override
+  String historyScrollProgress(Object percent) {
+    return '滾動 $percent%';
+  }
+
+  @override
+  String historyUntitledNovel(Object id) {
+    return '小說 $id';
+  }
 }

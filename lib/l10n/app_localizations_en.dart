@@ -639,7 +639,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get signInNothingToDo => 'No account to sign in';
 
   @override
-  String get history => 'Reading history';
+  String get history => 'History';
 
   @override
   String get clearHistory => 'Clear history';
@@ -1374,4 +1374,40 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get syncLogStateResult => 'Sync record';
+
+  @override
+  String get historyOpenRecords => 'Opened';
+
+  @override
+  String get historyReadingRecords => 'Reading';
+
+  @override
+  String get historyKindNovel => 'Novel';
+
+  @override
+  String get historyKindPost => 'Post';
+
+  @override
+  String get historyKindWeb => 'Web page';
+
+  @override
+  String get historyNoOpenRecords => 'No opened records yet';
+
+  @override
+  String get historyNoReadingRecords => 'No reading records yet';
+
+  @override
+  String historyPageOf(Object page, Object total) {
+    return 'Page $page/$total';
+  }
+
+  @override
+  String historyScrollProgress(Object percent) {
+    return 'Scrolled $percent%';
+  }
+
+  @override
+  String historyUntitledNovel(Object id) {
+    return 'Novel $id';
+  }
 }
