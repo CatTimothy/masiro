@@ -32,6 +32,7 @@ import 'package:masiro/data/repository/model/user_center.dart';
 import 'package:masiro/data/repository/novel_notice_store.dart';
 import 'package:masiro/data/repository/preferences_repository.dart';
 import 'package:masiro/di/get_it.dart';
+import 'package:masiro/misc/constant.dart';
 import 'package:masiro/misc/filter_form_dump.dart';
 import 'package:masiro/misc/html_entities.dart';
 import 'package:masiro/misc/platform.dart';
@@ -486,6 +487,109 @@ class MasiroRepository {
     }
     logger.i('===== END HOME WEBVIEW DOM =====');
     return report.length;
+  }
+
+  /// 调试：抓公告列表页和首条公告详情页的原始 HTML。
+  ///
+  /// 公告列表/详情的 DOM 要用来写原生解析器；结果分片写入日志，token 会脱敏。
+  Future<int> dumpAnnouncementPages() async {
+    final logger = getIt<Logger>();
+    final headers = <String, String>{
+      'User-Agent': mobileChromeUserAgent,
+      'Accept':
+          'text/html,application/xhtml+xml,application/xml;q=0.9,'
+          'image/avif,image/webp,*/*;q=0.8',
+      'Accept-Language': 'zh-CN,zh;q=0.9,en;q=0.8',
+    };
+
+    var listHtml = '';
+    try {
+      listHtml = await MasiroApi.fetchPlain(
+        'https://masiro.me/admin/announcementListShow',
+        forceRefresh: true,
+        headers: headers,
+      );
+    } catch (error) {
+      logger.w('announcement list fetch failed: $error');
+    }
+    if (listHtml.isNotEmpty) {
+      logger.i('===== ANNOUNCEMENT LIST HTML (len=${listHtml.length}) =====');
+      _logDebugHtml(logger, 'announcement-list', listHtml);
+      logger.i('===== END ANNOUNCEMENT LIST HTML =====');
+    }
+
+    var annId =
+        RegExp(r'announcementPage\?ann_id=(\d+)').firstMatch(listHtml)?.group(1);
+    if (annId == null) {
+      final accountId = await _currentHomeAccountId();
+      if (accountId != null && accountId > 0) {
+        final cached = await const HomePageCacheStore().load(accountId);
+        for (final item in cached?.sections.announcements ?? const <Announcement>[]) {
+          final match = RegExp(r'announcementPage\?ann_id=(\d+)').firstMatch(item.url);
+          if (match != null) {
+            annId = match.group(1);
+            break;
+          }
+        }
+      }
+    }
+    if (annId == null) {
+      logger.w('announcement detail: no ann_id found');
+      return listHtml.length;
+    }
+
+    logger.i('announcement detail id=$annId');
+    var detailHtml = '';
+    try {
+      detailHtml = await MasiroApi.fetchPlain(
+        'https://masiro.me/admin/announcementPage?ann_id=$annId',
+        forceRefresh: true,
+        headers: headers,
+      );
+    } catch (error) {
+      logger.w('announcement detail fetch failed: $error');
+    }
+    if (detailHtml.isNotEmpty) {
+      logger.i('===== ANNOUNCEMENT DETAIL HTML (len=${detailHtml.length}) =====');
+      _logDebugHtml(logger, 'announcement-detail', detailHtml);
+      logger.i('===== END ANNOUNCEMENT DETAIL HTML =====');
+    }
+    return listHtml.length + detailHtml.length;
+  }
+
+  void _logDebugHtml(Logger logger, String prefix, String html) {
+    final safe = _redactDebugHtml(html);
+    var offset = 0;
+    while (offset < safe.length) {
+      final end = offset + 1500 < safe.length ? offset + 1500 : safe.length;
+      logger.i('$prefix[$offset] ${safe.substring(offset, end)}');
+      offset = end;
+    }
+  }
+
+  String _redactDebugHtml(String html) {
+    var safe = html;
+    safe = safe.replaceAll(
+      RegExp(r'name="_token"[^>]*value="[^"]*"', caseSensitive: false),
+      'name="_token" value="***"',
+    );
+    safe = safe.replaceAll(
+      RegExp(r'value="[^"]*"[^>]*name="_token"', caseSensitive: false),
+      'value="***" name="_token"',
+    );
+    safe = safe.replaceAllMapped(
+      RegExp(r'''(_token=)[^&\s"\'<>]*'''),
+      (match) => '${match.group(1)}***',
+    );
+    safe = safe.replaceAllMapped(
+      RegExp(r'("_token"\s*:\s*")[^"]*"'),
+      (match) => '${match.group(1)}***"',
+    );
+    safe = safe.replaceAll(
+      RegExp(r'name="password"[^>]*value="[^"]*"', caseSensitive: false),
+      'name="password" value="***"',
+    );
+    return safe;
   }
 
   /// 收藏 / 取消收藏。
