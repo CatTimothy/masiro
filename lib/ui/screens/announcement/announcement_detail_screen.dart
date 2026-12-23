@@ -4,14 +4,19 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_widget_from_html_core/flutter_widget_from_html_core.dart';
 import 'package:go_router/go_router.dart';
+import 'package:logger/logger.dart';
 import 'package:masiro/data/network/announcement_parser.dart';
 import 'package:masiro/data/network/failure_mapper.dart';
+import 'package:masiro/data/repository/history_repository.dart';
 import 'package:masiro/data/repository/masiro_repository.dart';
+import 'package:masiro/data/repository/user_repository.dart';
 import 'package:masiro/di/get_it.dart';
 import 'package:masiro/l10n/app_localizations.dart';
 import 'package:masiro/misc/announcement_link.dart';
+import 'package:masiro/misc/constant.dart';
 import 'package:masiro/misc/context.dart';
 import 'package:masiro/misc/failure_message.dart';
+import 'package:masiro/misc/html_linkify.dart';
 import 'package:masiro/misc/router.dart';
 import 'package:masiro/misc/share.dart';
 import 'package:masiro/misc/time_ago.dart';
@@ -34,6 +39,7 @@ class _AnnouncementDetailScreenState extends State<AnnouncementDetailScreen> {
   AnnouncementDetail? _detail;
   String? _error;
   bool _loading = true;
+  int? _historyRecordedAnnouncementId;
 
   @override
   void initState() {
@@ -60,6 +66,7 @@ class _AnnouncementDetailScreenState extends State<AnnouncementDetailScreen> {
         _loading = false;
         _error = null;
       });
+      _recordHistory(detail);
     } catch (error) {
       if (!mounted) {
         return;
@@ -178,7 +185,9 @@ class _AnnouncementDetailScreenState extends State<AnnouncementDetailScreen> {
                       Text(context.localizations().announcementContentEmpty)
                     else
                       HtmlWidget(
-                        ZhConversion.convert(detail.contentHtml),
+                        linkifyHtmlUrls(
+                          ZhConversion.convert(detail.contentHtml),
+                        ),
                         onTapUrl: _openLink,
                       ),
                   ],
@@ -189,6 +198,29 @@ class _AnnouncementDetailScreenState extends State<AnnouncementDetailScreen> {
         ],
       ),
     );
+  }
+
+  void _recordHistory(AnnouncementDetail detail) {
+    if (_historyRecordedAnnouncementId == detail.id) {
+      return;
+    }
+    _historyRecordedAnnouncementId = detail.id;
+    unawaited(_saveOpenHistory(detail));
+  }
+
+  Future<void> _saveOpenHistory(AnnouncementDetail detail) async {
+    try {
+      final user = await getIt<UserRepository>().getCurrentUser();
+      await HistoryRepository().recordAnnouncementOpen(
+        userId: user?.userId ?? defaultUserId,
+        announcementId: detail.id,
+        title: detail.title,
+      );
+    } catch (error) {
+      if (getIt.isRegistered<Logger>()) {
+        getIt<Logger>().w('record announcement open history failed: $error');
+      }
+    }
   }
 
   /// 分享公告：手机走系统分享，桌面复制链接。
@@ -216,15 +248,34 @@ class _AnnouncementDetailScreenState extends State<AnnouncementDetailScreen> {
     if (url.isEmpty) {
       return false;
     }
-    final absolute = url.startsWith('http://') || url.startsWith('https://')
-        ? url
-        : 'https://masiro.me${url.startsWith('/') ? '' : '/'}$url';
+    final absolute = absoluteMasiroUrl(url);
     final announcementId = announcementIdFromUrl(absolute);
     if (announcementId != null && mounted) {
       await context.push(
         RoutePath.announcement,
         extra: {'announcementId': announcementId},
       );
+      return true;
+    }
+    if (isAnnouncementListUrl(absolute) && mounted) {
+      await context.push(RoutePath.announcements);
+      return true;
+    }
+    final novelId = novelIdFromUrl(absolute);
+    if (novelId != null && mounted) {
+      await context.push(
+        RoutePath.novel,
+        extra: {'novelId': novelId},
+      );
+      return true;
+    }
+    if (isMasiroInternalUrl(absolute)) {
+      if (mounted) {
+        await context.push(
+          RoutePath.webView,
+          extra: {'url': absolute},
+        );
+      }
       return true;
     }
     if (mounted) {

@@ -16,7 +16,7 @@ import 'package:masiro/misc/easy_refresh.dart';
 import 'package:masiro/misc/router.dart';
 import 'package:masiro/ui/widgets/cached_image.dart';
 
-/// 本地历史：打开记录（小说/帖子）与阅读记录。
+/// 本地历史：打开记录（小说/公告/帖子）与阅读记录。
 class HistoryScreen extends StatefulWidget {
   const HistoryScreen({super.key});
 
@@ -284,12 +284,24 @@ class _HistoryScreenState extends State<HistoryScreen>
       OpenHistoryKind.novel => localizations.historyKindNovel,
       OpenHistoryKind.post => localizations.historyKindPost,
       OpenHistoryKind.web => localizations.historyKindWeb,
+      OpenHistoryKind.announcement => localizations.historyKindAnnouncement,
     };
     return Card(
       margin: EdgeInsets.zero,
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: () {
+          if (entry.kind == OpenHistoryKind.announcement) {
+            final announcementId =
+                entry.announcementId ?? int.tryParse(entry.id);
+            if (announcementId != null && announcementId > 0) {
+              context.push(
+                RoutePath.announcement,
+                extra: {'announcementId': announcementId},
+              );
+              return;
+            }
+          }
           if (entry.kind == OpenHistoryKind.novel) {
             final novelId = entry.novelId;
             if (novelId == null) {
@@ -519,6 +531,7 @@ class _HistoryScreenState extends State<HistoryScreen>
       OpenHistoryKind.novel => Icons.menu_book_rounded,
       OpenHistoryKind.post => Icons.forum_rounded,
       OpenHistoryKind.web => Icons.language_rounded,
+      OpenHistoryKind.announcement => Icons.campaign_rounded,
     };
     return ClipRRect(
       borderRadius: BorderRadius.circular(6),
