@@ -94,67 +94,84 @@ class HomeSectionsWebView {
     return result;
   }
 
-  Future<HomeSections?> _fetch(int accountId) async {
+  /// 调试：导出当前账号 `/admin` 的真实 WebView DOM 和定位诊断信息。
+  Future<String?> dumpDom({required int accountId}) {
+    final result = _tail.then((_) => _dumpDom(accountId));
+    _tail = result.then<void>((_) {}, onError: (_) {});
+    return result;
+  }
+
+  Future<WebViewController?> _prepareAdmin(int accountId) async {
     if (isDesktop || accountId <= 0) {
       return null;
     }
     if (!await _isCurrentAccount(accountId)) {
       return null;
     }
+    final controller = await _ensureController();
+    final cookies = await getCookies();
+    if (cookies.isEmpty) {
+      return null;
+    }
+    await clearWebViewCookiesForLogin();
+    await setWebViewCookies(cookies, origin: MasiroUrl.baseUrlWithoutSlash);
     try {
-      final controller = await _ensureController();
-      final cookies = await getCookies();
-      if (cookies.isEmpty) {
-        return null;
-      }
-      await clearWebViewCookiesForLogin();
-      await setWebViewCookies(cookies, origin: MasiroUrl.baseUrlWithoutSlash);
-      try {
-        await controller.clearCache();
-      } catch (_) {
-        // 缓存清理失败不应阻断页面加载。
-      }
+      await controller.clearCache();
+    } catch (_) {
+      // 缓存清理失败不应阻断页面加载。
+    }
+    return controller;
+  }
 
-      final finished = Completer<void>();
-      var failed = false;
-      await controller.setNavigationDelegate(
-        NavigationDelegate(
-          onPageFinished: (url) {
+  Future<void> _openAdmin(WebViewController controller) async {
+    final finished = Completer<void>();
+    var failed = false;
+    await controller.setNavigationDelegate(
+      NavigationDelegate(
+        onPageFinished: (url) {
+          if (!finished.isCompleted) {
+            finished.complete();
+          }
+        },
+        onWebResourceError: (error) {
+          if (error.isForMainFrame ?? false) {
+            failed = true;
             if (!finished.isCompleted) {
               finished.complete();
             }
-          },
-          onWebResourceError: (error) {
-            if (error.isForMainFrame ?? false) {
-              failed = true;
-              if (!finished.isCompleted) {
-                finished.complete();
-              }
-            }
-          },
-        ),
-      );
-      await controller.loadRequest(
-        Uri.parse(MasiroUrl.adminUrl),
-        headers: const <String, String>{
-          'Cache-Control': 'no-cache',
-          'Pragma': 'no-cache',
+          }
         },
-      );
-      try {
-        await finished.future.timeout(const Duration(seconds: 7));
-      } catch (_) {
-        _log('home page load timeout');
+      ),
+    );
+    await controller.loadRequest(
+      Uri.parse(MasiroUrl.adminUrl),
+      headers: const <String, String>{
+        'Cache-Control': 'no-cache',
+        'Pragma': 'no-cache',
+      },
+    );
+    try {
+      await finished.future.timeout(const Duration(seconds: 7));
+    } catch (_) {
+      _log('home page load timeout');
+      rethrow;
+    }
+    if (failed) {
+      _log('home page load failed');
+      throw StateError('home page load failed');
+    }
+  }
+
+  Future<HomeSections?> _fetch(int accountId) async {
+    try {
+      final controller = await _prepareAdmin(accountId);
+      if (controller == null) {
         return null;
       }
-      if (failed) {
-        _log('home page load failed');
-        return null;
-      }
+      await _openAdmin(controller);
       if (!await _isCurrentAccount(accountId)) {
         return null;
       }
-
       final sections = await _extractStable(controller);
       if (!await _isCurrentAccount(accountId)) {
         return null;
@@ -175,12 +192,37 @@ class HomeSectionsWebView {
     }
   }
 
+  Future<String?> _dumpDom(int accountId) async {
+    try {
+      final controller = await _prepareAdmin(accountId);
+      if (controller == null) {
+        return null;
+      }
+      await _openAdmin(controller);
+      if (!await _isCurrentAccount(accountId)) {
+        return null;
+      }
+      // 页面加载完成后再给前端脚本一点渲染/懒加载时间。
+      await Future<void>.delayed(const Duration(milliseconds: 1500));
+      if (!await _isCurrentAccount(accountId)) {
+        return null;
+      }
+      final raw = await controller.runJavaScriptReturningResult(_domScript);
+      final text = _decodeJsString(raw);
+      _log('home dom dump collected len=${text?.length ?? 0}');
+      return text;
+    } catch (error) {
+      _log('home dom dump failed: $error');
+      return null;
+    }
+  }
+
   Future<HomeSections?> _extractStable(WebViewController controller) async {
     HomeSections? last;
     String? previous;
     var stable = 0;
     for (var attempt = 0; attempt < 8; attempt++) {
-      final current = await _extract(controller);
+      final current = await _extract(controller, logEmpty: attempt == 7);
       if (current != null) {
         last = current;
         final signature = jsonEncode(<String, Object>{
@@ -213,7 +255,10 @@ class HomeSectionsWebView {
     return last;
   }
 
-  Future<HomeSections?> _extract(WebViewController controller) async {
+  Future<HomeSections?> _extract(
+    WebViewController controller, {
+    bool logEmpty = false,
+  }) async {
     final raw = await controller.runJavaScriptReturningResult(_extractScript);
     final text = _decodeJsString(raw);
     if (text == null || text.isEmpty) {
@@ -270,6 +315,12 @@ class HomeSectionsWebView {
           url: url,
         ),
       );
+    }
+    if (logEmpty && (recommendations.isEmpty || forums.isEmpty)) {
+      final debug = decoded['debug'];
+      if (debug != null) {
+        _log('home webview empty sections debug=${jsonEncode(debug)}');
+      }
     }
     if (announcements.isEmpty && recommendations.isEmpty && forums.isEmpty) {
       return null;
@@ -367,6 +418,7 @@ const String _extractScript = r'''
     return out;
   }
   function anchorsIn(root, tester) {
+    if (!root) return [];
     var list = [];
     var anchors = root.querySelectorAll('a[href]');
     for (var i = 0; i < anchors.length; i++) {
@@ -379,15 +431,36 @@ const String _extractScript = r'''
     }
     return unique(list);
   }
+  function isMoreText(text) {
+    return text.indexOf('查看更多') !== -1 ||
+      text.indexOf('查看全部') !== -1 ||
+      text.indexOf('更多') !== -1;
+  }
   function findMore(part) {
     var anchors = document.querySelectorAll('a[href]');
     for (var i = 0; i < anchors.length; i++) {
       var a = anchors[i];
       if (!visible(a)) continue;
       if (hrefOf(a).indexOf(part) === -1) continue;
-      if (norm(a.innerText).indexOf('查看更多') !== -1) return a;
+      if (isMoreText(norm(a.innerText))) return a;
     }
     return null;
+  }
+  function sectionByIds(ids, tester) {
+    var best = null;
+    var bestScore = 0;
+    for (var i = 0; i < ids.length; i++) {
+      var el = document.getElementById(ids[i]);
+      if (!el) continue;
+      var items = anchorsIn(el, tester);
+      if (items.length === 0) continue;
+      var score = items.length * 10 + (visible(el) ? 1000 : 0);
+      if (score > bestScore) {
+        best = items;
+        bestScore = score;
+      }
+    }
+    return best;
   }
   function sectionByHeading(heading, tester, morePart) {
     var best = null;
@@ -397,13 +470,15 @@ const String _extractScript = r'''
     for (var i = 0; i < elements.length; i++) {
       var el = elements[i];
       if (!visible(el)) continue;
-      if (norm(el.innerText) !== heading) continue;
+      var text = norm(el.innerText);
+      if (text.indexOf(heading) === -1) continue;
+      if (text.length > heading.length + 24) continue;
       var node = el.parentElement;
       for (var depth = 0; depth < 8 && node; depth++, node = node.parentElement) {
         var items = anchorsIn(node, tester);
         if (items.length > 0) {
           var more = morePart ? node.querySelector('a[href*="' + morePart + '"]') : null;
-          var score = items.length + (more && visible(more) ? 100 : 0);
+          var score = items.length * 10 + (more && visible(more) ? 1000 : 0) - depth;
           if (score > bestScore) {
             best = items;
             bestScore = score;
@@ -425,6 +500,43 @@ const String _extractScript = r'''
     }
     return sectionByHeading(heading, tester, part);
   }
+  function sectionByClass(part, tester) {
+    var best = null;
+    var bestScore = 0;
+    var nodes = document.querySelectorAll('[id*="' + part + '"], [class*="' + part + '"]');
+    for (var i = 0; i < nodes.length; i++) {
+      var el = nodes[i];
+      if (!visible(el)) continue;
+      var items = anchorsIn(el, tester);
+      if (items.length === 0) continue;
+      var score = items.length * 10;
+      if (score > bestScore) {
+        best = items;
+        bestScore = score;
+      }
+    }
+    return best;
+  }
+  function recAnchors(tester) {
+    var list = [];
+    var anchors = document.querySelectorAll('a[href]');
+    for (var i = 0; i < anchors.length; i++) {
+      var a = anchors[i];
+      if (!visible(a)) continue;
+      if (!a.querySelector('.rec-title') && !a.querySelector('[class*="rec-title"]')) continue;
+      var href = hrefOf(a);
+      if (!tester(href)) continue;
+      var data = dataOf(a);
+      if (data) list.push(data);
+    }
+    return unique(list);
+  }
+  function pick(list) {
+    for (var i = 0; i < list.length; i++) {
+      if (list[i] && list[i].length > 0) return list[i];
+    }
+    return [];
+  }
   function isNovel(href) {
     return href.indexOf('/admin/novelView?') !== -1;
   }
@@ -433,6 +545,9 @@ const String _extractScript = r'''
   }
   function isAnnouncement(href) {
     return href.indexOf('/admin/announcementPage?') !== -1;
+  }
+  function isRecLink(href) {
+    return isNovel(href) || isForum(href);
   }
   var announcements = [];
   var announcementAnchors = document.querySelectorAll('a[href]');
@@ -446,16 +561,205 @@ const String _extractScript = r'''
     if (!title) continue;
     announcements.push({ title: title, url: href });
   }
-  var recommendations = sectionByMore(
-    '/admin/novels', function (href) { return isNovel(href) || isForum(href); }, '小说推荐');
-  var forums = sectionByMore(
-    '/admin/forumList?type=2', isForum, '论坛推荐');
+  var recById = sectionByIds(['recommends'], isRecLink);
+  var recByMore = sectionByMore('/admin/novels', isRecLink, '小说推荐');
+  var recByHeading = sectionByHeading('小说推荐', isRecLink, '/admin/novels');
+  var recByClass = sectionByClass('recommend', isRecLink);
+  var recByTitle = recAnchors(isNovel);
+  var recommendations = pick([recById, recByMore, recByHeading, recByClass, recByTitle]);
+  var forumById = sectionByIds(['forums'], isForum);
+  var forumByMore = sectionByMore('/admin/forumList?type=2', isForum, '论坛推荐');
+  var forumByHeading = sectionByHeading('论坛推荐', isForum, '/admin/forumList?type=2');
+  var forumByClass = sectionByClass('forum', isForum);
+  var forumByTitle = recAnchors(isForum);
+  var forums = pick([forumById, forumByMore, forumByHeading, forumByClass, forumByTitle]);
+  var more = [];
+  var moreAnchors = document.querySelectorAll('a[href]');
+  for (var i = 0; i < moreAnchors.length; i++) {
+    var a = moreAnchors[i];
+    if (!visible(a)) continue;
+    var mh = hrefOf(a);
+    if (mh.indexOf('/admin/novels') === -1 &&
+        mh.indexOf('/admin/forumList?type=2') === -1) continue;
+    more.push({ href: mh, text: norm(a.innerText).substring(0, 60) });
+  }
   return JSON.stringify({
     url: location.href,
     title: document.title,
     announcements: unique(announcements),
-    recommendations: recommendations || [],
-    forums: forums || []
+    recommendations: recommendations,
+    forums: forums,
+    debug: {
+      rec: {
+        byId: recById ? recById.length : 0,
+        byMore: recByMore ? recByMore.length : 0,
+        byHeading: recByHeading ? recByHeading.length : 0,
+        byClass: recByClass ? recByClass.length : 0,
+        byTitle: recByTitle ? recByTitle.length : 0,
+      },
+      forums: {
+        byId: forumById ? forumById.length : 0,
+        byMore: forumByMore ? forumByMore.length : 0,
+        byHeading: forumByHeading ? forumByHeading.length : 0,
+        byClass: forumByClass ? forumByClass.length : 0,
+        byTitle: forumByTitle ? forumByTitle.length : 0,
+      },
+      more: more.slice(0, 20),
+    },
+  });
+})()
+''';
+
+/// 调试：导出 WebView 里真实的 /admin DOM 和推荐区块定位信息。
+/// 结果由 Dart 侧分片写进日志；输出前脱敏 token/password，不输出 Cookie。
+const String _domScript = r'''
+(function () {
+  function norm(value) {
+    return (value || '').replace(/\s+/g, ' ').trim();
+  }
+  function visible(el) {
+    if (!el || !el.getBoundingClientRect) return false;
+    var style = window.getComputedStyle(el);
+    if (!style || style.display === 'none' || style.visibility === 'hidden' ||
+        Number(style.opacity || '1') === 0) return false;
+    var rect = el.getBoundingClientRect();
+    return rect.width > 0 && rect.height > 0;
+  }
+  function hrefOf(a) {
+    var href = a.getAttribute('href') || '';
+    if (/^https?:\/\//i.test(href)) {
+      try {
+        var u = new URL(href);
+        href = u.pathname + u.search;
+      } catch (e) {
+        return '';
+      }
+    }
+    return href;
+  }
+  function redact(text) {
+    if (!text) return text;
+    var safe = String(text);
+    var tokenInputs = document.querySelectorAll('input[name="_token"]');
+    for (var i = 0; i < tokenInputs.length; i++) {
+      var value = tokenInputs[i].value;
+      if (value && value.length > 8) {
+        safe = safe.split(String(value)).join('***');
+      }
+    }
+    safe = safe.replace(/(name="_token"[^>]*value=")[^"]*/gi, '$1***');
+    safe = safe.replace(/(value=")[^"]*("[^>]*name="_token")/gi, '$1***$2');
+    safe = safe.replace(/(_token=)[^&\s"'<>]*/gi, '$1***');
+    safe = safe.replace(/(\"_token\"\s*:\s*\")[^\"]*/gi, '$1***');
+    safe = safe.replace(/(\"csrf[^\"]*\"\s*:\s*\")[^\"]*/gi, '$1***');
+    safe = safe.replace(/(password=)[^&\s]*/gi, '$1***');
+    safe = safe.replace(/(\"password\"\s*:\s*\")[^\"]*/gi, '$1***');
+    safe = safe.replace(/(name="password"[^>]*value=")[^"]*/gi, '$1***');
+    safe = safe.replace(/(X-CSRF-TOKEN:\s*)[^\r\n]*/gi, '$1***');
+    return safe;
+  }
+  function cls(value) {
+    return String(value || '').substring(0, 120);
+  }
+  function parentOf(el) {
+    var p = el && el.parentElement;
+    return p ? (p.tagName + '.' + cls(p.className)) : '';
+  }
+  function anchorInfo(a) {
+    return {
+      visible: visible(a),
+      href: hrefOf(a),
+      text: norm(a.innerText).substring(0, 90),
+      cls: cls(a.className),
+      parent: parentOf(a),
+    };
+  }
+  var linkPattern = /novelView|forum|announcementPage|novels|forumList/;
+  var anchors = document.querySelectorAll('a[href]');
+  var links = [];
+  var more = [];
+  for (var i = 0; i < anchors.length; i++) {
+    var a = anchors[i];
+    var href = hrefOf(a);
+    if (linkPattern.test(href)) {
+      links.push(anchorInfo(a));
+    }
+    var text = norm(a.innerText);
+    if (text.indexOf('更多') !== -1 || text.indexOf('查看全部') !== -1 ||
+        href.indexOf('/admin/novels') !== -1 ||
+        href.indexOf('/admin/forumList?type=2') !== -1) {
+      more.push(anchorInfo(a));
+    }
+  }
+  var headings = [];
+  var elements = document.querySelectorAll(
+    'h1,h2,h3,h4,h5,h6,.card-head,.card-title,.section-title,.title,div,span');
+  for (var i = 0; i < elements.length; i++) {
+    var el = elements[i];
+    var t = norm(el.innerText);
+    if (!t || t.length > 36) continue;
+    var idcls = (el.id || '') + ' ' + (el.className || '');
+    if (t.indexOf('推荐') === -1 && t.indexOf('公告') === -1 &&
+        t.indexOf('最新') === -1 && !/recommend|forum|announce/i.test(idcls)) continue;
+    headings.push({
+      visible: visible(el),
+      tag: el.tagName,
+      text: t,
+      id: el.id || '',
+      cls: cls(el.className),
+      parent: parentOf(el),
+    });
+  }
+  var containers = [];
+  var selectors = [
+    '#recommends', '#forums', '#recommend', '#forum',
+    '[id*="recommend"]', '[class*="recommend"]',
+    '[id*="forum"]', '[class*="forum"]',
+  ];
+  for (var s = 0; s < selectors.length; s++) {
+    var nodes = document.querySelectorAll(selectors[s]);
+    for (var n = 0; n < nodes.length; n++) {
+      var node = nodes[n];
+      if (!node || node === document.body || node === document.documentElement) continue;
+      containers.push({
+        selector: selectors[s],
+        tag: node.tagName,
+        id: node.id || '',
+        cls: cls(node.className),
+        visible: visible(node),
+        anchors: node.querySelectorAll('a[href]').length,
+        recTitles: node.querySelectorAll('[class*="rec-title"]').length,
+        html: redact(node.outerHTML || '').substring(0, 2200),
+      });
+    }
+  }
+  var html = redact(document.documentElement.outerHTML || '');
+  var fullHtml = html.length > 160000 ? html.substring(0, 160000) : html;
+  var bodyText = norm(document.body ? document.body.innerText : '');
+  return JSON.stringify({
+    meta: {
+      url: location.href,
+      title: document.title,
+      ua: navigator.userAgent,
+      width: window.innerWidth,
+      height: window.innerHeight,
+      readyState: document.readyState,
+      bodyTextLength: bodyText.length,
+    },
+    counts: {
+      recTitle: document.querySelectorAll('[class*="rec-title"]').length,
+      novelLinks: document.querySelectorAll('a[href*="/admin/novelView?"]').length,
+      forumLinks: document.querySelectorAll('a[href*="/admin/forum?"]').length,
+      announcementLinks: document.querySelectorAll('a[href*="/admin/announcementPage?"]').length,
+      recommendsById: !!document.getElementById('recommends'),
+      forumsById: !!document.getElementById('forums'),
+    },
+    headings: headings.slice(0, 80),
+    more: more.slice(0, 60),
+    links: links.slice(0, 250),
+    containers: containers.slice(0, 40),
+    htmlLen: html.length,
+    html: fullHtml,
   });
 })()
 ''';
