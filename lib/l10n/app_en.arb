@@ -493,5 +493,7 @@
   "webDavRestoreLoginCookies": "Restore login cookies",
   "webDavRestoreLoginCookiesHint": "Backups always include login cookies. On restore, only accounts without a usable local login use backup cookies; existing logins are kept. Turn off to leave all local login cookies untouched.",
   "webDavRestoreLoginProtected": "Accounts with a usable local login are kept and will not be overwritten by cookies in the snapshot.",
-  "webDavRestoreLoginDisabled": "This restore will not restore login cookies."
+  "webDavRestoreLoginDisabled": "This restore will not restore login cookies.",
+  "readerPaperFixedTurnBackground": "Fixed background pattern when turning pages",
+  "readerPaperFixedTurnBackgroundHint": "Applies to Cover, Depth and Slide. Off: the pattern on the next page moves in and covers the old one. On: the pattern stays fixed across page turns (original style)."
 }

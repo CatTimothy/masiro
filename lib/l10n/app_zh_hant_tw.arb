@@ -493,5 +493,7 @@
   "webDavRestoreLoginCookies": "還原登入 Cookie",
   "webDavRestoreLoginCookiesHint": "備份始終包含登入 Cookie；還原時本機已有可用登入的帳號不會被覆蓋。關閉後還原時完全不動本機登入 Cookie。",
   "webDavRestoreLoginProtected": "本機已有可用登入的帳號會保留，不會被快照裡的 Cookie 覆蓋。",
-  "webDavRestoreLoginDisabled": "本次還原不會恢復登入 Cookie。"
+  "webDavRestoreLoginDisabled": "本次還原不會恢復登入 Cookie。",
+  "readerPaperFixedTurnBackground": "翻頁時固定背景圖案",
+  "readerPaperFixedTurnBackgroundHint": "僅覆蓋、景深、平移生效。關閉：新頁背景圖案隨翻頁覆蓋舊頁；開啟：背景圖案固定不動（原樣式）。"
 }

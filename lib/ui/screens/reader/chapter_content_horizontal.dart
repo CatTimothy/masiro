@@ -1282,6 +1282,12 @@ class _TurnAnimatedPage extends StatelessWidget {
         // RTL 时页面位移方向与 LTR 相反，背景也要跟着反，否则背景和文字不同步
         final pageLeft =
             (rtl ? (page - index) : (index - page)) * width;
+        // 纸张设置开关：开启（或纸张本身没有图案）时抵消 PageView 位移，
+        // 让整屏图案固定；关闭时背景跟随页面移动，形成新页图案覆盖旧页。
+        final paper = ReaderPaper.load();
+        final fixedBackground = paper.fixedTurnBackground ||
+            (paper.mode != ReaderPaperMode.builtin &&
+                paper.mode != ReaderPaperMode.image);
         // 背景层横向裁在页面内（这样上一页文字不会整屏被盖掉），
         // 纵向放开到整屏（状态栏/底部安全区也铺上）。
         final Widget opaque = ClipRect(
@@ -1296,14 +1302,11 @@ class _TurnAnimatedPage extends StatelessWidget {
             clipBehavior: Clip.none,
             children: [
               Positioned(
-                left: -pageLeft,
+                left: fixedBackground ? -pageLeft : 0,
                 top: 0,
                 width: mq.size.width,
                 height: mq.size.height,
-                child: ReaderBackground(
-                  paper: ReaderPaper.load(),
-                  fill: false,
-                ),
+                child: ReaderBackground(paper: paper, fill: false),
               ),
               content,
             ],
