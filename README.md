@@ -129,7 +129,7 @@
 
 - [x] Android：支持（universal / arm64-v8a / armeabi-v7a / x86_64）
 - [x] Linux：支持，未测试
-- [x] Windows：支持，但登录暂需要Chrome浏览器
+- [x] Windows：支持，但未完全测试
 - [x] macOS：未测试，无签名（已补网络客户端和文件读写 entitlements）
 - [x] iOS：未测试，无签名（已提交 ios 工程；相册/文件保存和 iCloud 排除已接）
 - [x] HarmonyOS：支持，无签名
