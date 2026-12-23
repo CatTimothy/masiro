@@ -41,10 +41,14 @@ class HomeScreenLoadedState extends HomeScreenState {
   List<RecentUpdateItem> get items =>
       groups.isEmpty ? const [] : groups[tabIndex.clamp(0, groups.length - 1)];
 
-  HomeScreenLoadedState copyWith({int? tabIndex}) => HomeScreenLoadedState(
+  HomeScreenLoadedState copyWith({
+    int? tabIndex,
+    HomeSections? sections,
+  }) =>
+      HomeScreenLoadedState(
         groups: groups,
         tabIndex: tabIndex ?? this.tabIndex,
-        sections: sections,
+        sections: sections ?? this.sections,
         randomItems: randomItems,
         fetchedAt: fetchedAt,
         accountId: accountId,

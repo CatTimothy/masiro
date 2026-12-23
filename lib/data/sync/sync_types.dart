@@ -120,6 +120,8 @@ const List<String> deviceLocalPreferencePrefixes = <String>[
   'novel_meta_v2_',
   // 通知去重状态是本机处理进度，同步会让另一台设备漏推；前台标记也是运行时状态。
   'notice_push_state_v1_',
+  // 首页板块/随机推荐的本地快照；内容由每次首页校验更新，不跨设备同步。
+  'home_page_cache_v1_',
 ];
 
 /// WebDAV 配置和同步密码头都不进入同步快照。

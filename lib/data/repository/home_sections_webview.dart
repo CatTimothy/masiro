@@ -28,6 +28,10 @@ class HomeSectionsWebView {
   WebViewController? _controller;
   Completer<void>? _hostReady;
   Future<void> _tail = Future<void>.value();
+  Future<HomeSections?>? _inFlight;
+  int? _inFlightAccountId;
+  int _fetchToken = 0;
+  int? _webviewAccountId;
 
   /// 放在 MaterialApp.builder 的子树里。控制器创建后才挂载 WebView。
   Widget buildHost(BuildContext context) {
@@ -89,9 +93,23 @@ class HomeSectionsWebView {
   /// 按顺序抓取一次首页三个板块；任何平台异常都返回 null，由调用方回退
   /// 到静态 HTML，不影响首页其他数据加载。
   Future<HomeSections?> fetch({required int accountId}) {
+    final inFlight = _inFlight;
+    if (inFlight != null && _inFlightAccountId == accountId) {
+      // 同一账号连续刷新时共享正在进行的抓取，避免 WebView 加载排队。
+      return inFlight;
+    }
+    final token = ++_fetchToken;
     final result = _tail.then((_) => _fetch(accountId));
     _tail = result.then<void>((_) {}, onError: (_) {});
-    return result;
+    final wrapped = result.whenComplete(() {
+      if (_fetchToken == token) {
+        _inFlight = null;
+        _inFlightAccountId = null;
+      }
+    });
+    _inFlight = wrapped;
+    _inFlightAccountId = accountId;
+    return wrapped;
   }
 
   /// 调试：导出当前账号 `/admin` 的真实 WebView DOM 和定位诊断信息。
@@ -113,13 +131,18 @@ class HomeSectionsWebView {
     if (cookies.isEmpty) {
       return null;
     }
-    await clearWebViewCookiesForLogin();
-    await setWebViewCookies(cookies, origin: MasiroUrl.baseUrlWithoutSlash);
-    try {
-      await controller.clearCache();
-    } catch (_) {
-      // 缓存清理失败不应阻断页面加载。
+    if (_webviewAccountId != accountId) {
+      // 切号或首次使用时才清 WebView Cookie/缓存，避免同账号每次刷新都
+      // 清空会话并重新下载整页资源（鸿蒙首页变慢/偶发超时的主要来源）。
+      await clearWebViewCookiesForLogin();
+      try {
+        await controller.clearCache();
+      } catch (_) {
+        // 缓存清理失败不应阻断页面加载。
+      }
+      _webviewAccountId = accountId;
     }
+    await setWebViewCookies(cookies, origin: MasiroUrl.baseUrlWithoutSlash);
     return controller;
   }
 
@@ -151,7 +174,7 @@ class HomeSectionsWebView {
       },
     );
     try {
-      await finished.future.timeout(const Duration(seconds: 7));
+      await finished.future.timeout(const Duration(seconds: 15));
     } catch (_) {
       _log('home page load timeout');
       rethrow;
