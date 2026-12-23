@@ -37,6 +37,8 @@ import { ReadingWidgetService } from '../widget/ReadingWidgetService';
 export default class EntryAbility extends FlutterAbility {
   private initialRoute: string = '';
   private mainWindowStage?: window.WindowStage;
+  // 通知渠道只确保一次，避免每条通知都重建渠道、覆盖用户的渠道设置。
+  private socialSlotReady: boolean = false;
   // 鸿蒙一个 UIAbility 同一时刻只维护一个 dataTransfer 长时任务/一张卡。
   // 下载与同步共用同一个任务，下载优先；两者都结束时才停止长时任务。
   private backgroundTransferRunning: boolean = false;
@@ -343,6 +345,7 @@ export default class EntryAbility extends FlutterAbility {
       // 注册失败时仍保留原有卡片逻辑。
     }
     super.onCreate(want, launchParam);
+    this.ensureSocialNotificationSlot();
   }
 
   onDestroy(): void {
@@ -750,6 +753,30 @@ export default class EntryAbility extends FlutterAbility {
     });
   }
 
+  /**
+   * 小说更新/系统消息/回复都按“社交通讯”分类发布，这样状态栏图标、
+   * 横幅和提示音遵循社交通讯渠道的系统设置。旧的“其他”渠道在升级后
+   * 清掉，避免设置页同时出现两个类别。
+   */
+  private async ensureSocialNotificationSlot(): Promise<void> {
+    if (this.socialSlotReady) {
+      return;
+    }
+    this.socialSlotReady = true;
+    try {
+      await notificationManager.addSlot(
+        notificationManager.SlotType.SOCIAL_COMMUNICATION,
+      );
+    } catch (_) {
+      // 渠道已存在或系统暂时不可用时，publish 仍会按 social 类型发布。
+    }
+    try {
+      await notificationManager.removeSlot(notificationManager.SlotType.OTHER_TYPES);
+    } catch (_) {
+      // 旧渠道不存在时忽略。
+    }
+  }
+
   private async requestNotificationPermission(): Promise<boolean> {
     if (!await notificationManager.isNotificationEnabled()) {
       await notificationManager.requestEnableNotification(this.context);
@@ -766,6 +793,7 @@ export default class EntryAbility extends FlutterAbility {
     if (!await notificationManager.isNotificationEnabled()) {
       return false;
     }
+    await this.ensureSocialNotificationSlot();
     const agent = await wantAgent.getWantAgent({
       wants: [
         {
@@ -784,7 +812,7 @@ export default class EntryAbility extends FlutterAbility {
     await notificationManager.publish({
       id: id,
       wantAgent: agent,
-      notificationSlotType: notificationManager.SlotType.OTHER_TYPES,
+      notificationSlotType: notificationManager.SlotType.SOCIAL_COMMUNICATION,
       content: {
         notificationContentType:
           notificationManager.ContentType.NOTIFICATION_CONTENT_BASIC_TEXT,

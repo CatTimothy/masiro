@@ -17,6 +17,7 @@ import 'package:masiro/data/repository/adapter/novel_detail_response_adapter.dar
 import 'package:masiro/data/repository/adapter/novel_response_adapter.dart';
 import 'package:masiro/data/repository/adapter/profile_response_adapter.dart';
 import 'package:masiro/data/repository/adapter/user_center_adapter.dart';
+import 'package:masiro/data/repository/home_sections_webview.dart';
 import 'package:masiro/data/repository/model/chapter_detail.dart';
 import 'package:masiro/data/repository/model/comment.dart';
 import 'package:masiro/data/repository/model/notice_center.dart';
@@ -316,11 +317,22 @@ class MasiroRepository {
     if (!refresh && cached != null && at != null && _cacheFresh(at)) {
       return cached;
     }
-    final html = await MasiroApi.getAdminPageHtml();
-    final sections = parseHomeSections(html);
+    final HomeSections? fetched = accountId == null
+        ? null
+        : await HomeSectionsWebView.instance.fetch(accountId: accountId);
+    final HomeSections sections;
+    final String source;
+    if (fetched == null || fetched.isEmpty) {
+      final html = await MasiroApi.getAdminPageHtml();
+      sections = parseHomeSections(html);
+      source = 'static html=${html.length}';
+    } else {
+      sections = fetched;
+      source = 'webview';
+    }
     if (getIt.isRegistered<Logger>()) {
       getIt<Logger>().i(
-        'home sections: html=${html.length} '
+        'home sections: source=$source '
         'announcements=${sections.announcements.length} '
         'recommendations=${sections.recommendations.length} '
         'forums=${sections.forums.length} '

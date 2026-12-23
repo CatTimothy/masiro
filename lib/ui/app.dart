@@ -14,6 +14,7 @@ import 'package:masiro/bloc/global/app_theme_cubit.dart';
 import 'package:masiro/bloc/global/sync_cubit.dart';
 import 'package:masiro/bloc/global/user/user_bloc.dart';
 import 'package:masiro/bloc/global/user/user_event.dart';
+import 'package:masiro/data/repository/home_sections_webview.dart';
 import 'package:masiro/data/repository/home_widget_service.dart';
 import 'package:masiro/data/repository/notice_push_store.dart';
 import 'package:masiro/di/get_it.dart';
@@ -246,7 +247,16 @@ class _AppState extends State<App>
               return AnnotatedRegion<SystemUiOverlayStyle>(
                 value: overlay,
                 child: AuthExpiredWatcher(
-                  child: FlutterSmartDialog.init()(context, child),
+                  child: FlutterSmartDialog.init()(
+                    context,
+                    Stack(
+                      fit: StackFit.expand,
+                      children: [
+                        child ?? const SizedBox.shrink(),
+                        HomeSectionsWebView.instance.buildHost(context),
+                      ],
+                    ),
+                  ),
                 ),
               );
             },

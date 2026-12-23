@@ -1,9 +1,10 @@
 import 'dart:convert';
 
 import 'package:masiro/data/repository/model/notice_center.dart';
+import 'package:masiro/data/sync/sync_events.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-/// 消息推送设置。与主站账号同步无关，全部保存在本机。
+/// 消息推送设置。可见开关走 WebDAV 应用设置同步；去重状态留在本机。
 class NoticePushSettings {
   const NoticePushSettings({
     this.enabled = false,
@@ -70,6 +71,31 @@ class NoticePushSettings {
       NoticeTab.reply => copyWith(replyEnabled: value),
     };
   }
+
+  @override
+  bool operator ==(Object other) {
+    return other is NoticePushSettings &&
+        other.enabled == enabled &&
+        other.novelEnabled == novelEnabled &&
+        other.systemEnabled == systemEnabled &&
+        other.replyEnabled == replyEnabled &&
+        other.allAccounts == allAccounts &&
+        other.hideContent == hideContent &&
+        other.intervalMinutes == intervalMinutes &&
+        other.backgroundKeepalive == backgroundKeepalive;
+  }
+
+  @override
+  int get hashCode => Object.hash(
+        enabled,
+        novelEnabled,
+        systemEnabled,
+        replyEnabled,
+        allAccounts,
+        hideContent,
+        intervalMinutes,
+        backgroundKeepalive,
+      );
 }
 
 class NoticePushSettingsStore {
@@ -121,6 +147,8 @@ class NoticePushSettingsStore {
     await prefs.setBool(hideContentKey, settings.hideContent);
     await prefs.setInt(intervalKey, settings.intervalMinutes);
     await prefs.setBool(backgroundKeepaliveKey, settings.backgroundKeepalive);
+    // 这些是用户可见设置；一次保存只发一个应用设置事件，交给同步服务防抖。
+    SyncEvents.instance.preferenceChanged(enabledKey);
   }
 
   static int _normalizeInterval(int value) {

@@ -76,6 +76,29 @@ void main() {
       expect(syncCategoryForPreferenceKey('version'), isNull);
     });
 
+    test('通知可见设置归入应用设置，运行状态保持本机', () {
+      expect(
+        syncCategoryForPreferenceKey('notice_push_enabled'),
+        SyncCategory.appSettings,
+      );
+      expect(
+        syncCategoryForPreferenceKey('notice_push_interval_minutes'),
+        SyncCategory.appSettings,
+      );
+      expect(
+        syncCategoryForPreferenceKey('notice_background_keepalive'),
+        SyncCategory.appSettings,
+      );
+      expect(
+        syncCategoryForPreferenceKey('notice_push_state_v1_155185'),
+        isNull,
+      );
+      expect(
+        syncCategoryForPreferenceKey('notice_push_app_foreground'),
+        isNull,
+      );
+    });
+
     test('阅读历史、搜索历史和进度分类', () {
       expect(
         syncCategoryForPreferenceKey('reading_history'),

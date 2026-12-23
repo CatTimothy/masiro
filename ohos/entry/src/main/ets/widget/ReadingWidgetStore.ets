@@ -54,6 +54,10 @@ export class ReadingWidgetStore {
     return `${this.filesDir}/reading_widget_covers`;
   }
 
+  coverDirectory(): string {
+    return this.coverDir();
+  }
+
   private write(name: string, value: string): void {
     const target = `${this.filesDir}/${name}`;
     const file = fs.openSync(`${target}.tmp`,

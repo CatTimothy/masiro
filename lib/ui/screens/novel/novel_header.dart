@@ -65,33 +65,41 @@ class _NovelHeaderState extends State<NovelHeader> {
         ),
       ),
     );
-    final info = SelectionArea(
-      key: _infoKey,
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        crossAxisAlignment: CrossAxisAlignment.start,
+    Widget buildInfo({required bool centered}) {
+      final meta = Column(
+        crossAxisAlignment:
+            centered ? CrossAxisAlignment.center : CrossAxisAlignment.start,
         children: [
           Padding(
             padding: const EdgeInsets.only(bottom: 10),
-            child: Text(zh(header.title), style: textTheme.titleLarge),
+            child: Text(
+              zh(header.title),
+              style: textTheme.titleLarge,
+              textAlign: centered ? TextAlign.center : TextAlign.start,
+            ),
           ),
           Text(
             '${localizations.author}: ${zh(header.author)}',
             style: textTheme.bodyLarge,
+            textAlign: centered ? TextAlign.center : TextAlign.start,
           ),
           Text(
             '${localizations.translator}: ${zh(header.translators.join(', '))}',
             style: textTheme.bodyLarge,
+            textAlign: centered ? TextAlign.center : TextAlign.start,
           ),
           Text(
             '${localizations.status}: ${zh(header.status)}',
             style: textTheme.bodyLarge,
+            textAlign: centered ? TextAlign.center : TextAlign.start,
           ),
           if (header.tags.isNotEmpty)
             Padding(
               // 上下留白一致，避免标签块上下间距不一样
               padding: const EdgeInsets.symmetric(vertical: 6),
               child: Wrap(
+                alignment:
+                    centered ? WrapAlignment.center : WrapAlignment.start,
                 spacing: 6,
                 runSpacing: 6,
                 children: [
@@ -105,6 +113,11 @@ class _NovelHeaderState extends State<NovelHeader> {
                 ],
               ),
             ),
+        ],
+      );
+      final details = Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
           if (header.updateTitle != null)
             Text(
               '更新: ${header.updateTitle}'
@@ -145,8 +158,23 @@ class _NovelHeaderState extends State<NovelHeader> {
               style: textTheme.bodyLarge,
             ),
         ],
-      ),
-    );
+      );
+      return SelectionArea(
+        key: _infoKey,
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            if (centered)
+              SizedBox(width: double.infinity, child: meta)
+            else
+              meta,
+            // 只有封面下方的标题/作者/翻译/状态/tag 居中，下面的信息保持左对齐。
+            details,
+          ],
+        ),
+      );
+    }
 
     // 窄屏（手机竖屏）时右侧信息会超过封面高度，观感很差：
     // 直接把信息放到封面下方，宽度和下面的简介一致。
@@ -165,7 +193,7 @@ class _NovelHeaderState extends State<NovelHeader> {
                 ),
               ),
               const SizedBox(height: 16),
-              info,
+              buildInfo(centered: true),
             ],
           );
         }
@@ -188,7 +216,7 @@ class _NovelHeaderState extends State<NovelHeader> {
               child: cover,
             ),
             const SizedBox(width: 20),
-            Expanded(child: info),
+            Expanded(child: buildInfo(centered: false)),
           ],
         );
       },

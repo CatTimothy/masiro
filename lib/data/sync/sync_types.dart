@@ -109,6 +109,7 @@ const Set<String> deviceLocalPreferenceKeys = <String>{
   'last_auto_sign_in',
   'home_tab_index',
   'reader_font_scale_v1_migrated',
+  'notice_push_app_foreground',
 };
 
 /// 消息历史是设备本地缓存，跟原站 localStorage 一样不随 WebDAV 跨设备同步。
@@ -117,8 +118,8 @@ const List<String> deviceLocalPreferencePrefixes = <String>[
   'novel_notice_backfill_v1_',
   // 书名/封面缓存可由详情接口重建，不参与跨设备同步。
   'novel_meta_v2_',
-  'notice_push_',
-  'notice_background_',
+  // 通知去重状态是本机处理进度，同步会让另一台设备漏推；前台标记也是运行时状态。
+  'notice_push_state_v1_',
 ];
 
 /// WebDAV 配置和同步密码头都不进入同步快照。

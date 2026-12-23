@@ -18,6 +18,7 @@ COPY = {
     'web_view_screen.dart.tmpl': 'lib/ui/screens/web_view/web_view_screen.dart',
     'webview_cookies.dart.tmpl': 'lib/misc/webview_cookies.dart',
     'chrome.dart.tmpl': 'lib/misc/chrome.dart',
+    'home_sections_webview.dart.tmpl': 'lib/data/repository/home_sections_webview.dart',
 }
 
 DELETE = [

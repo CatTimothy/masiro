@@ -9,6 +9,7 @@ import 'package:masiro/data/repository/notice_notification_service.dart';
 import 'package:masiro/data/repository/notice_push_engine.dart';
 import 'package:masiro/data/repository/notice_push_store.dart';
 import 'package:masiro/data/repository/preferences_repository.dart';
+import 'package:masiro/data/sync/sync_events.dart';
 import 'package:masiro/di/get_it.dart';
 import 'package:masiro/misc/platform.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -30,16 +31,32 @@ class NoticePushRuntime {
   bool _polling = false;
   bool _initialized = false;
   NoticePushSettings _settings = const NoticePushSettings();
+  StreamSubscription<int>? _syncSubscription;
 
   Future<void> initialize() async {
     if (_initialized) {
       return;
     }
     _initialized = true;
+    _syncSubscription ??= SyncEvents.instance.applied.listen((_) {
+      unawaited(_reloadFromPreferences());
+    });
     await NoticeNotificationService.instance.initialize();
     final settings = await _settingsStore.load();
     await apply(settings, startup: true);
     _initialized = true;
+  }
+
+  Future<void> _reloadFromPreferences() async {
+    try {
+      final settings = await _settingsStore.load();
+      if (settings == _settings) {
+        return;
+      }
+      await apply(settings);
+    } catch (error) {
+      _log('reload notice settings after sync failed: $error');
+    }
   }
 
   Future<void> apply(

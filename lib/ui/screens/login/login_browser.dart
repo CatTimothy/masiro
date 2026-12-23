@@ -3,6 +3,7 @@ import 'dart:io';
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
+import 'package:masiro/misc/constant.dart';
 import 'package:masiro/misc/platform.dart';
 import 'package:masiro/misc/url.dart';
 import 'package:masiro/misc/webview_cookies.dart';
@@ -55,10 +56,6 @@ String? _decodeJsResult(Object? raw) {
 
 const _uaOverride = String.fromEnvironment('MASIRO_LOGIN_UA');
 
-const _ohosLoginUserAgent =
-    'Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 '
-    '(KHTML, like Gecko) Chrome/126.0.0.0 Mobile Safari/537.36';
-
 class _MobileLoginBrowser implements LoginBrowser {
   final wf.WebViewController _controller = wf.WebViewController()
     ..setJavaScriptMode(wf.JavaScriptMode.unrestricted);
@@ -68,7 +65,7 @@ class _MobileLoginBrowser implements LoginBrowser {
     await clearWebViewCookiesForLogin();
     final ua = _uaOverride.isNotEmpty
         ? _uaOverride
-        : (isOhos ? _ohosLoginUserAgent : null);
+        : (isOhos ? mobileChromeUserAgent : null);
     if (ua != null) {
       await _controller.setUserAgent(ua);
     }
