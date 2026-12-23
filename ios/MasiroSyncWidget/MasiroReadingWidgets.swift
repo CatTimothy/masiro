@@ -105,22 +105,34 @@ private struct MasiroWidgetView: View {
                     .frame(maxHeight: .infinity, alignment: .center)
             } else if family == .systemMedium {
                 GeometryReader { geometry in
+                    let coverHeight = max(24, geometry.size.height - 44)
                     HStack(alignment: .top, spacing: 12) {
-                        ForEach(Array(data.items.prefix(3).enumerated()), id: \.offset) { _, book in
-                            Link(destination: data.kind.itemURL(book) ?? data.kind.headerURL) {
-                                VStack(alignment: .leading, spacing: 4) {
-                                    MasiroWidgetCover(
-                                        path: book.coverPath,
-                                        preview: entry.isPreview
-                                    )
-                                    .frame(height: max(24, geometry.size.height - 44))
-                                    .clipShape(RoundedRectangle(cornerRadius: 6))
-                                    Text(book.title).font(.caption.weight(.semibold)).lineLimit(1)
-                                    progress(book)
+                        // Always reserve three equal columns so one or two books
+                        // keep a portrait cover instead of stretching across the card.
+                        ForEach(0..<3, id: \.self) { index in
+                            if index < data.items.count {
+                                let book = data.items[index]
+                                Link(destination: data.kind.itemURL(book) ?? data.kind.headerURL) {
+                                    VStack(alignment: .leading, spacing: 4) {
+                                        MasiroWidgetCover(
+                                            path: book.coverPath,
+                                            preview: entry.isPreview
+                                        )
+                                        .frame(height: coverHeight)
+                                        .aspectRatio(0.72, contentMode: .fit)
+                                        .clipShape(RoundedRectangle(cornerRadius: 6))
+                                        Text(book.title)
+                                            .font(.caption.weight(.semibold))
+                                            .lineLimit(1)
+                                        progress(book)
+                                    }
+                                    .frame(maxWidth: .infinity, alignment: .leading)
                                 }
+                                .buttonStyle(.plain)
                                 .frame(maxWidth: .infinity, alignment: .leading)
+                            } else {
+                                Color.clear.frame(maxWidth: .infinity)
                             }
-                            .buttonStyle(.plain)
                         }
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)

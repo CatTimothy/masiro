@@ -46,6 +46,8 @@ class HomeWidgetService {
   Timer? _debounce;
   bool _running = false;
   bool _dirty = false;
+  String? _nativeCoverRoot;
+  bool _legacyCoverCleanupDone = false;
 
   void scheduleUpdate({Duration delay = const Duration(seconds: 3)}) {
     if (isDesktop) {
@@ -429,10 +431,51 @@ class HomeWidgetService {
   }
 
   Future<Directory> _coverDirectory() async {
+    if (isOhos) {
+      var root = _nativeCoverRoot;
+      if (root == null) {
+        try {
+          root = await _channel.invokeMethod<String>('coverDirectory');
+          if (root != null && root.isNotEmpty) {
+            _nativeCoverRoot = root;
+            _log('widget cover root: $root');
+          }
+        } on MissingPluginException {
+          // 旧版鸿蒙宿主没有该方法，退回应用目录。
+        } on PlatformException {
+          // 原生目录不可用时退回应用目录。
+        } catch (_) {
+          // 平台通道暂时不可用时退回应用目录。
+        }
+      }
+      if (root != null && root.isNotEmpty) {
+        final dir = Directory(root);
+        await dir.create(recursive: true);
+        await _cleanupLegacyCoverDirectory(dir);
+        return dir;
+      }
+    }
     final support = await getApplicationSupportDirectory();
     final dir = Directory(p.join(support.path, _coverDirName));
     await dir.create(recursive: true);
     return dir;
+  }
+
+  Future<void> _cleanupLegacyCoverDirectory(Directory current) async {
+    if (_legacyCoverCleanupDone) {
+      return;
+    }
+    _legacyCoverCleanupDone = true;
+    try {
+      final support = await getApplicationSupportDirectory();
+      final legacy = Directory(p.join(support.path, _coverDirName));
+      if (legacy.path == current.path || !await legacy.exists()) {
+        return;
+      }
+      await legacy.delete(recursive: true);
+    } catch (_) {
+      // 旧封面清理失败不影响新目录使用。
+    }
   }
 
   Future<File> _coverIndexFile() async {

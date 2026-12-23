@@ -1,6 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:masiro/data/repository/model/notice_center.dart';
 import 'package:masiro/data/repository/notice_push_store.dart';
+import 'package:masiro/data/sync/sync_events.dart';
+import 'package:masiro/data/sync/sync_types.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
@@ -29,6 +31,18 @@ void main() {
       const store = NoticePushSettingsStore();
       await store.save(const NoticePushSettings(intervalMinutes: 1));
       expect((await store.load()).intervalMinutes, 1);
+    });
+
+    test('保存设置会触发应用设置同步事件', () async {
+      SharedPreferences.setMockInitialValues(<String, Object>{});
+      final events = <SyncCategory>[];
+      final subscription = SyncEvents.instance.changes.listen(events.add);
+      await const NoticePushSettingsStore().save(
+        const NoticePushSettings(enabled: true, intervalMinutes: 5),
+      );
+      await Future<void>.delayed(Duration.zero);
+      await subscription.cancel();
+      expect(events, contains(SyncCategory.appSettings));
     });
 
     test('保存后逐项还原，并归一化非法检查间隔', () async {

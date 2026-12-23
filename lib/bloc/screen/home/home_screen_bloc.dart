@@ -105,7 +105,7 @@ class HomeScreenBloc extends Bloc<HomeScreenEvent, HomeScreenState> {
     try {
       return await _repository
           .getHomeSections(refresh: refresh)
-          .timeout(const Duration(seconds: 8));
+          .timeout(const Duration(seconds: 12));
     } catch (_) {
       return HomeSections.empty;
     }

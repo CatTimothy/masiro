@@ -94,6 +94,33 @@ struct ReadingCard {
       .accessibilityText(item.title)
   }
 
+  /**
+   * 2*4 卡片固定三个槽位：不足三本时保留空槽，封面按 0.72 的宽高比
+   * 居中显示，不再随条目数量把封面拉长铺满整行。
+   */
+  @Builder
+  private coverSlot(index: number) {
+    if (index < this.items.length) {
+      Column({ space: 5 }) {
+        Row() {
+          Image(this.items[index].image.length > 0 ?
+            this.items[index].image : $r('app.media.widget_placeholder'))
+            .height('100%').aspectRatio(0.72).objectFit(ImageFit.Cover).borderRadius(8)
+            .backgroundColor($r('app.color.reading_widget_placeholder'))
+            .accessibilityText(this.items[index].title)
+        }.width('100%').layoutWeight(1).justifyContent(FlexAlign.Center)
+        Text(this.items[index].title).fontSize(12).fontWeight(FontWeight.Medium).maxLines(1)
+          .textOverflow({ overflow: TextOverflow.Ellipsis })
+          .fontColor($r('app.color.reading_widget_text')).width('100%')
+        this.progress(this.items[index])
+      }.layoutWeight(1).height('100%').alignItems(HorizontalAlign.Start)
+      .onClick(() => this.open(this.items[index].uri))
+      .accessibilityText(`${this.items[index].title}, ${this.items[index].progress}`)
+    } else {
+      Blank().layoutWeight(1)
+    }
+  }
+
   build() {
     Column({ space: 8 }) {
       Row({ space: 6 }) {
@@ -127,22 +154,11 @@ struct ReadingCard {
           .accessibilityText(`${item.title}, ${item.progress}, ${item.sourceName}`)
         }, (item: ReadingWidgetItem) => this.rowKey(item))
       } else if (this.dimension === 3) {
-        // The 2*4 card shows up to three covers.
+        // The 2*4 card always reserves three equal slots, even with fewer items.
         Row({ space: 12 }) {
-          ForEach(this.items.slice(0, 3), (item: ReadingWidgetItem) => {
-            Column({ space: 5 }) {
-              Image(item.image.length > 0 ? item.image : $r('app.media.widget_placeholder'))
-                .width('100%').layoutWeight(1).objectFit(ImageFit.Cover).borderRadius(8)
-                .backgroundColor($r('app.color.reading_widget_placeholder'))
-                .accessibilityText(item.title)
-              Text(item.title).fontSize(12).fontWeight(FontWeight.Medium).maxLines(1)
-                .textOverflow({ overflow: TextOverflow.Ellipsis })
-                .fontColor($r('app.color.reading_widget_text')).width('100%')
-              this.progress(item)
-            }.layoutWeight(1).height('100%').alignItems(HorizontalAlign.Start)
-            .onClick(() => this.open(item.uri))
-            .accessibilityText(`${item.title}, ${item.progress}`)
-          }, (item: ReadingWidgetItem) => this.rowKey(item))
+          this.coverSlot(0)
+          this.coverSlot(1)
+          this.coverSlot(2)
         }.width('100%').layoutWeight(1)
       } else {
         // The 4*4 card shows up to five novels with their reading progress.
@@ -156,7 +172,8 @@ struct ReadingCard {
                   .fontColor($r('app.color.reading_widget_text')).width('100%')
                 this.progress(item)
               }.layoutWeight(1).alignItems(HorizontalAlign.Start)
-            }.width('100%').layoutWeight(1).onClick(() => this.open(item.uri))
+            }.width('100%').layoutWeight(1).alignItems(VerticalAlign.Top)
+            .onClick(() => this.open(item.uri))
             .accessibilityText(`${item.title}, ${item.progress}, ${item.sourceName}`)
           }, (item: ReadingWidgetItem) => this.rowKey(item))
         }.width('100%').layoutWeight(1)

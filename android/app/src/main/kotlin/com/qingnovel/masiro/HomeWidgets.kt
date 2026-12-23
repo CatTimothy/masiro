@@ -451,6 +451,17 @@ object HomeWidgets {
             }
             views.addView(R.id.home_widget_items, child)
         }
+        if (covers && visible.items.isNotEmpty()) {
+            // Keep every cover slot the same width even when there are fewer
+            // items than slots; otherwise one book stretches across the whole
+            // row and its cover loses the normal portrait proportions.
+            repeat(count - minOf(visible.items.size, count)) {
+                views.addView(
+                    R.id.home_widget_items,
+                    RemoteViews(context.packageName, R.layout.home_widget_spacer),
+                )
+            }
+        }
         views.setViewVisibility(
             R.id.home_widget_items,
             if (visible.items.isEmpty()) View.GONE else View.VISIBLE,

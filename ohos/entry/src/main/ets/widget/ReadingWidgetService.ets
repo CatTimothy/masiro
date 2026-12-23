@@ -15,6 +15,10 @@ export class ReadingWidgetService implements MethodCallHandler {
       result.success(this.store.hasWidgets(kind));
       return;
     }
+    if (call.method === 'coverDirectory') {
+      result.success(this.store.coverDirectory());
+      return;
+    }
     if (call.method !== 'update') {
       result.notImplemented();
       return;
