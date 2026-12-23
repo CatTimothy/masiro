@@ -164,6 +164,8 @@ struct ReadingCard {
         // The 4*4 card shows up to five novels with their reading progress.
         Column({ space: 6 }) {
           ForEach(this.items.slice(0, 5), (item: ReadingWidgetItem) => {
+            // 只有塞满 5 条时才按权重铺满高度；条目少时保持自然高度并从顶部
+            // 依次排列，避免第 2 条被均匀拉伸到卡片中间。
             Row({ space: 10 }) {
               this.cover(item, 36, 50)
               Column({ space: 4 }) {
@@ -172,11 +174,12 @@ struct ReadingCard {
                   .fontColor($r('app.color.reading_widget_text')).width('100%')
                 this.progress(item)
               }.layoutWeight(1).alignItems(HorizontalAlign.Start)
-            }.width('100%').layoutWeight(1).alignItems(VerticalAlign.Top)
+            }.width('100%').alignItems(VerticalAlign.Top)
+            .layoutWeight(this.items.length >= 5 ? 1 : 0)
             .onClick(() => this.open(item.uri))
             .accessibilityText(`${item.title}, ${item.progress}, ${item.sourceName}`)
           }, (item: ReadingWidgetItem) => this.rowKey(item))
-        }.width('100%').layoutWeight(1)
+        }.width('100%').layoutWeight(1).justifyContent(FlexAlign.Start)
       }
       if (this.subtitle.length > 0 && (this.dimension === 4 || this.items.length === 0)) {
         Text(this.subtitle).fontSize(10).maxLines(1).textOverflow({ overflow: TextOverflow.Ellipsis })
