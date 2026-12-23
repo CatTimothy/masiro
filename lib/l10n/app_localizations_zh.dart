@@ -1596,6 +1596,9 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get retry => '重试';
+
+  @override
+  String get historyKindAnnouncement => '公告';
 }
 
 /// The translations for Chinese, as used in Hong Kong, using the Han script (`zh_Hant_HK`).
@@ -3190,6 +3193,9 @@ class AppLocalizationsZhHantHk extends AppLocalizationsZh {
 
   @override
   String get retry => '重試';
+
+  @override
+  String get historyKindAnnouncement => '公告';
 }
 
 /// The translations for Chinese, as used in Taiwan, using the Han script (`zh_Hant_TW`).
@@ -4784,4 +4790,7 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
 
   @override
   String get retry => '重試';
+
+  @override
+  String get historyKindAnnouncement => '公告';
 }
