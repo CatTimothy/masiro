@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:masiro/data/repository/model/reader_direction.dart';
 import 'package:masiro/data/repository/preferences_repository.dart';
+import 'package:masiro/misc/reader_paper.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
@@ -61,5 +62,14 @@ void main() {
     await preferences.setReaderMarginV(45);
     expect(preferences.readerMarginH, 45);
     expect(preferences.readerMarginV, 45);
+  });
+
+  test('翻页时固定背景图案默认关闭，纸张配置可保存', () async {
+    expect(ReaderPaper.load().fixedTurnBackground, isFalse);
+
+    final next = ReaderPaper.load().copyWith(fixedTurnBackground: true);
+    await next.save();
+
+    expect(ReaderPaper.load().fixedTurnBackground, isTrue);
   });
 }
