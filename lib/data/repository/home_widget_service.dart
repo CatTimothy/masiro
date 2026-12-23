@@ -262,6 +262,7 @@ class HomeWidgetService {
               type: entry.chapterId,
               title: title,
               progress: progress,
+              compactProgress: pageLabel.isNotEmpty ? pageLabel : progress,
               coverUrl: _mediaUrl(entry.coverUrl),
               pageProgress: percent.clamp(0, 100).toInt(),
               coverKey: '$userId|reading|${entry.novelId}',
@@ -421,6 +422,7 @@ class HomeWidgetService {
             'type': item.type,
             'title': item.title,
             'progress': item.progress,
+            'compactProgress': item.compactProgress,
             'coverPath': covers[item.coverKey] ?? '',
             'sourceName': item.sourceName,
             'badge': '',
@@ -689,6 +691,7 @@ class _WidgetItem {
     required this.progress,
     required this.coverUrl,
     required this.coverKey,
+    this.compactProgress = '',
     this.sourceName = '',
     this.pageProgress = -1,
   });
@@ -697,6 +700,7 @@ class _WidgetItem {
   final int type;
   final String title;
   final String progress;
+  final String compactProgress;
   final String coverUrl;
   final String coverKey;
   final String sourceName;

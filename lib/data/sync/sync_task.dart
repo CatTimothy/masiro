@@ -32,6 +32,7 @@ class SyncTask {
     this.bytes,
     this.error,
     this.finishedAt,
+    this.cancelable = true,
   });
 
   final int id;
@@ -46,6 +47,9 @@ class SyncTask {
   final String? error;
   final DateTime? finishedAt;
 
+  /// 当前阶段是否允许用户取消（版本文件提交之后不可取消）。
+  final bool cancelable;
+
   bool get isRunning => status == SyncTaskStatus.running;
 
   SyncTask copyWith({
@@ -57,6 +61,7 @@ class SyncTask {
     int? bytes,
     String? error,
     DateTime? finishedAt,
+    bool? cancelable,
   }) {
     return SyncTask(
       id: id,
@@ -70,6 +75,7 @@ class SyncTask {
       bytes: bytes ?? this.bytes,
       error: error ?? this.error,
       finishedAt: finishedAt ?? this.finishedAt,
+      cancelable: cancelable ?? this.cancelable,
     );
   }
 }

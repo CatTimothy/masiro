@@ -122,6 +122,10 @@ const List<String> deviceLocalPreferencePrefixes = <String>[
   'notice_push_state_v1_',
   // 首页板块/随机推荐的本地快照；内容由每次首页校验更新，不跨设备同步。
   'home_page_cache_v1_',
+  // 消息中心的系统/回复未读种子和本机打开记录；只影响本机筛选。
+  'notice_unread_state_v1_',
+  // 鸿蒙后台保护的设备开关；由宿主持久化，不跨设备同步。
+  'ohos_background_',
 ];
 
 /// WebDAV 配置和同步密码头都不进入同步快照。

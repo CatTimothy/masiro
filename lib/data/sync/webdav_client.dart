@@ -18,6 +18,7 @@ enum WebDavFailureKind {
   network,
   protocol,
   server,
+  canceled,
   unknown,
 }
 
@@ -77,6 +78,15 @@ class WebDavClient {
     if (username.isNotEmpty || password.isNotEmpty) {
       final token = base64Encode(utf8.encode('$username:$password'));
       _dio.options.headers['Authorization'] = 'Basic $token';
+    }
+  }
+
+  final CancelToken _cancelToken = CancelToken();
+
+  /// 中止本次任务里尚未完成的 WebDAV 请求。
+  void cancel() {
+    if (!_cancelToken.isCancelled) {
+      _cancelToken.cancel('WebDAV task canceled');
     }
   }
 
@@ -239,6 +249,7 @@ class WebDavClient {
       return await _dio.requestUri<dynamic>(
         uri,
         data: data,
+        cancelToken: _cancelToken,
         options: Options(
           method: method,
           headers: headers,
@@ -255,7 +266,7 @@ class WebDavClient {
           type == DioExceptionType.receiveTimeout) {
         kind = WebDavFailureKind.timeout;
       } else if (type == DioExceptionType.cancel) {
-        kind = WebDavFailureKind.network;
+        kind = WebDavFailureKind.canceled;
       } else {
         kind = WebDavFailureKind.network;
       }

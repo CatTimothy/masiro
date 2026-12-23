@@ -159,6 +159,31 @@ void main() {
     expect(await client.copy('1-2.android.masiro', 'latest.masiro'), isFalse);
   });
 
+  test('取消进行中的上传会以 canceled 分类结束', () async {
+    putDelay = const Duration(seconds: 2);
+    final client = WebDavClient(
+      url: 'http://127.0.0.1:${server.port}/dav/',
+      username: 'user',
+      password: 'pass',
+    );
+    final upload = client.upload(
+      'cancel.masiro',
+      Uint8List.fromList(<int>[1, 2, 3, 4]),
+    );
+    await Future<void>.delayed(const Duration(milliseconds: 100));
+    client.cancel();
+    await expectLater(
+      upload,
+      throwsA(
+        isA<WebDavException>().having(
+          (error) => error.kind,
+          'kind',
+          WebDavFailureKind.canceled,
+        ),
+      ),
+    );
+  });
+
   test('大文件上传使用独立的超时配置', () async {
     putDelay = const Duration(milliseconds: 300);
     final client = WebDavClient(

@@ -12,6 +12,7 @@ enum SyncFailureKind {
   network,
   protocol,
   server,
+  canceled,
   password,
   format,
   unknown,
@@ -54,6 +55,7 @@ class SyncFailure {
       WebDavFailureKind.network => SyncFailureKind.network,
       WebDavFailureKind.protocol => SyncFailureKind.protocol,
       WebDavFailureKind.server => SyncFailureKind.server,
+      WebDavFailureKind.canceled => SyncFailureKind.canceled,
       WebDavFailureKind.unknown => SyncFailureKind.unknown,
     };
     return SyncFailure(kind: kind, message: error.message, time: time);

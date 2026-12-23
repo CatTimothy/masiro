@@ -46,6 +46,10 @@ class SyncService extends ChangeNotifier {
   Future<void>? _initializing;
   bool _isSyncing = false;
   bool _isApplyingRemote = false;
+  bool _cancelRequested = false;
+  WebDavClient? _activeClient;
+  int? _activeTaskId;
+  String? _activeUploadFile;
   int _changeEpoch = 0;
   int _nextTaskId = 0;
   Timer? _debounceTimer;
@@ -244,7 +248,7 @@ class SyncService extends ChangeNotifier {
 
   Future<List<RemoteSyncFile>> listRemoteSnapshots() async {
     await initialize();
-    final client = _client();
+    final client = _client(track: false);
     final files = await _listRemote(client);
     files.sort(_compareNewestFirst);
     return files;
@@ -363,6 +367,20 @@ class SyncService extends ChangeNotifier {
     }
   }
 
+  void _beginTask(SyncTask task) {
+    _cancelRequested = false;
+    _activeClient = null;
+    _activeUploadFile = null;
+    _activeTaskId = task.id;
+  }
+
+  void _endTask() {
+    _cancelRequested = false;
+    _activeClient = null;
+    _activeUploadFile = null;
+    _activeTaskId = null;
+  }
+
   Future<void> syncNow({
     String trigger = 'manual',
   }) async {
@@ -372,6 +390,7 @@ class SyncService extends ChangeNotifier {
     }
     _isSyncing = true;
     final task = _startTask(SyncTaskAction.sync, trigger);
+    _beginTask(task);
     final started = DateTime.now();
     await _log(
       state: 'started',
@@ -421,10 +440,15 @@ class SyncService extends ChangeNotifier {
           await _recordNoop(task, trigger, started, remoteFiles);
       }
     } catch (error) {
-      await _recordFailure(error, task, trigger, started);
+      if (_isCancellation(error)) {
+        await _recordCanceled(task, trigger, started);
+      } else {
+        await _recordFailure(error, task, trigger, started);
+      }
     } finally {
       _isSyncing = false;
       _finishedTask(task);
+      _endTask();
       await _messageCard.stop();
       notifyListeners();
     }
@@ -437,6 +461,7 @@ class SyncService extends ChangeNotifier {
     }
     _isSyncing = true;
     final task = _startTask(SyncTaskAction.forceUpload, trigger);
+    _beginTask(task);
     final started = DateTime.now();
     await _log(
       state: 'started',
@@ -466,10 +491,15 @@ class SyncService extends ChangeNotifier {
       );
       await _upload(client, remoteFiles, task, trigger);
     } catch (error) {
-      await _recordFailure(error, task, trigger, started);
+      if (_isCancellation(error)) {
+        await _recordCanceled(task, trigger, started);
+      } else {
+        await _recordFailure(error, task, trigger, started);
+      }
     } finally {
       _isSyncing = false;
       _finishedTask(task);
+      _endTask();
       await _messageCard.stop();
       notifyListeners();
     }
@@ -485,6 +515,7 @@ class SyncService extends ChangeNotifier {
     }
     _isSyncing = true;
     final task = _startTask(SyncTaskAction.restore, trigger);
+    _beginTask(task);
     final started = DateTime.now();
     await _log(
       state: 'started',
@@ -503,21 +534,74 @@ class SyncService extends ChangeNotifier {
       final client = _client();
       await _downloadFile(client, file, task, trigger);
     } catch (error) {
-      await _recordFailure(error, task, trigger, started);
+      if (_isCancellation(error)) {
+        await _recordCanceled(task, trigger, started);
+      } else {
+        await _recordFailure(error, task, trigger, started);
+      }
     } finally {
       _isSyncing = false;
       _finishedTask(task);
+      _endTask();
       await _messageCard.stop();
       notifyListeners();
     }
   }
 
-  WebDavClient _client() {
-    return WebDavClient(
+  WebDavClient _client({bool track = true}) {
+    final client = WebDavClient(
       url: _config.url,
       username: _config.username,
       password: _config.password,
     );
+    if (track) {
+      _activeClient = client;
+      if (_cancelRequested) {
+        client.cancel();
+      }
+    }
+    return client;
+  }
+
+  /// 取消当前正在执行的 WebDAV 任务。提交点之后不再允许取消。
+  void cancelCurrent() {
+    if (!_isSyncing || _activeTaskId == null) {
+      return;
+    }
+    final current = _currentTask(_activeTaskId!);
+    if (!current.isRunning || !current.cancelable) {
+      return;
+    }
+    _cancelRequested = true;
+    _activeClient?.cancel();
+    _updateTask(
+      current.id,
+      phase: 'canceling',
+      cancelable: false,
+    );
+    notifyListeners();
+  }
+
+  bool _isCancellation(Object error) {
+    return _cancelRequested ||
+        (error is WebDavException && error.kind == WebDavFailureKind.canceled);
+  }
+
+  Future<void> _cleanupCanceledUpload() async {
+    final fileName = _activeUploadFile;
+    final uploadClient = _activeClient;
+    _activeUploadFile = null;
+    if (fileName == null || uploadClient == null) {
+      return;
+    }
+    final cleanup = _client(track: false);
+    try {
+      await cleanup.delete(fileName);
+      _warn('canceled upload cleanup deleted $fileName');
+    } catch (error) {
+      final failure = _mapFailure(error);
+      _warn('canceled upload cleanup failed: ${failure.kind.name}');
+    }
   }
 
   Future<List<RemoteSyncFile>> _listRemote(WebDavClient client) async {
@@ -685,6 +769,8 @@ class SyncService extends ChangeNotifier {
       mode: _config.mode,
     );
     final applyStarted = DateTime.now();
+    _updateTask(task.id, cancelable: false);
+    _cancelRequested = false;
     _isApplyingRemote = true;
     try {
       await _snapshotService.apply(
@@ -860,7 +946,11 @@ class SyncService extends ChangeNotifier {
       remoteVersion: remoteMax == 0 ? null : remoteMax,
       mode: _config.mode,
     );
+    _activeUploadFile = fileName;
     await client.upload(fileName, bytes);
+    _activeUploadFile = null;
+    _cancelRequested = false;
+    _updateTask(task.id, cancelable: false);
     await _log(
       state: 'uploaded',
       action: logAction,
@@ -1196,6 +1286,40 @@ class SyncService extends ChangeNotifier {
     );
   }
 
+  Future<void> _recordCanceled(
+    SyncTask task,
+    String trigger,
+    DateTime started,
+  ) async {
+    await _cleanupCanceledUpload();
+    _updateTask(
+      task.id,
+      status: SyncTaskStatus.canceled,
+      phase: 'canceled',
+      cancelable: false,
+      finishedAt: DateTime.now(),
+    );
+    final current = _currentTask(task.id);
+    final parsed = current.fileName == null
+        ? null
+        : SyncFileNames.parse(current.fileName!);
+    await _log(
+      state: 'canceled',
+      action: current.action.wireName,
+      trigger: trigger,
+      direction: _directionForTask(current),
+      success: false,
+      fileName: current.fileName,
+      version: parsed?.version,
+      platform: (parsed?.platform ?? currentSyncPlatform()).wireName,
+      bytes: current.bytes,
+      durationMs: DateTime.now().difference(started).inMilliseconds,
+      localVersion: _state.version,
+      mode: _config.mode,
+    );
+    notifyListeners();
+  }
+
   Future<void> _recordFailure(
     Object error,
     SyncTask task,
@@ -1283,11 +1407,14 @@ class SyncService extends ChangeNotifier {
   void _updateTask(
     int id, {
     SyncTaskAction? action,
+    SyncTaskStatus? status,
     String? phase,
     double? progress,
     String? fileName,
     int? bytes,
     String? error,
+    bool? cancelable,
+    DateTime? finishedAt,
   }) {
     final index = _tasks.indexWhere((task) => task.id == id);
     if (index < 0) {
@@ -1295,11 +1422,14 @@ class SyncService extends ChangeNotifier {
     }
     _tasks[index] = _tasks[index].copyWith(
       action: action,
+      status: status,
       phase: phase,
       progress: progress,
       fileName: fileName,
       bytes: bytes,
       error: error,
+      cancelable: cancelable,
+      finishedAt: finishedAt,
     );
     notifyListeners();
   }

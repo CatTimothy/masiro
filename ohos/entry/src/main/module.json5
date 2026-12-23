@@ -31,7 +31,8 @@
         "startWindowBackground": "$color:start_window_background",
         "exported": true,
         "backgroundModes": [
-          "dataTransfer"
+          "dataTransfer",
+          "location"
         ],
         "skills": [
           {
@@ -61,7 +62,31 @@
     ],
     "requestPermissions": [
       {"name" :  "ohos.permission.INTERNET"},
-      {"name" :  "ohos.permission.KEEP_BACKGROUND_RUNNING"}
+      {"name" :  "ohos.permission.KEEP_BACKGROUND_RUNNING"},
+      {
+        "name": "ohos.permission.LOCATION",
+        "reason": "$string:permission_reason_location",
+        "usedScene": {
+          "abilities": ["EntryAbility"],
+          "when": "inuse"
+        }
+      },
+      {
+        "name": "ohos.permission.APPROXIMATELY_LOCATION",
+        "reason": "$string:permission_reason_location",
+        "usedScene": {
+          "abilities": ["EntryAbility"],
+          "when": "inuse"
+        }
+      },
+      {
+        "name": "ohos.permission.LOCATION_IN_BACKGROUND",
+        "reason": "$string:permission_reason_location",
+        "usedScene": {
+          "abilities": ["EntryAbility"],
+          "when": "inuse"
+        }
+      }
     ]
   }
 }

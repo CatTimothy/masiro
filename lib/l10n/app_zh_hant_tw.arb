@@ -495,5 +495,19 @@
   "webDavRestoreLoginProtected": "本機已有可用登入的帳號會保留，不會被快照裡的 Cookie 覆蓋。",
   "webDavRestoreLoginDisabled": "本次還原不會恢復登入 Cookie。",
   "readerPaperFixedTurnBackground": "翻頁時固定背景圖案",
-  "readerPaperFixedTurnBackgroundHint": "僅覆蓋、景深、平移生效。關閉：新頁背景圖案隨翻頁覆蓋舊頁；開啟：背景圖案固定不動（原樣式）。"
+  "readerPaperFixedTurnBackgroundHint": "僅覆蓋、景深、平移生效。關閉：新頁背景圖案隨翻頁覆蓋舊頁；開啟：背景圖案固定不動（原樣式）。",
+  "syncErrorCanceled": "同步已取消",
+  "syncLogStateCanceled": "已取消",
+  "ohosBackgroundProtection": "後台保護（鴻蒙實驗性）",
+  "ohosBackgroundHint": "資料長時任務與畫中畫會增加耗電；常駐通知不能保證程序存活。下載與定位互斥，其他方式可疊加。",
+  "ohosBackgroundDownload": "模擬下載",
+  "ohosBackgroundDownloadHint": "重複使用系統資料傳輸長時任務，與真實下載/同步共用任務；會顯示後台運行卡。",
+  "ohosBackgroundLocation": "模擬定位",
+  "ohosBackgroundLocationHint": "需要定位權限；不收集、不上傳位置，僅用於系統後台保活。",
+  "ohosBackgroundPip": "模擬畫中畫",
+  "ohosBackgroundPipHint": "裝置支援時在後台顯示小視窗，用於保持程序存活。",
+  "ohosBackgroundNotification": "常駐通知",
+  "ohosBackgroundNotificationHint": "只顯示一條持續通知；不等同於長時任務，系統仍可能回收程序。",
+  "ohosBackgroundLocationDenied": "未獲得定位權限，未開啟模擬定位",
+  "syncLogStateCanceling": "正在取消"
 }

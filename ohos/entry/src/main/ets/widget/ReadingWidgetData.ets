@@ -3,6 +3,7 @@ export class ReadingWidgetItem {
   type: number = 0;
   title: string = '';
   progress: string = '';
+  compactProgress: string = '';
   sourceName: string = '';
   badge: string = '';
   pageProgress: number = -1;
@@ -73,6 +74,7 @@ export function parseReadingWidgetData(json: string): ReadingWidgetData {
     entry.type = item.type;
     entry.title = item.title;
     entry.progress = typeof item.progress === 'string' ? item.progress : '';
+    entry.compactProgress = typeof item.compactProgress === 'string' ? item.compactProgress : '';
     entry.sourceName = typeof item.sourceName === 'string' ? item.sourceName : '';
     entry.badge = typeof item.badge === 'string' ? item.badge : '';
     entry.pageProgress = typeof item.pageProgress === 'number' &&

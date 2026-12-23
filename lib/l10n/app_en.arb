@@ -495,5 +495,19 @@
   "webDavRestoreLoginProtected": "Accounts with a usable local login are kept and will not be overwritten by cookies in the snapshot.",
   "webDavRestoreLoginDisabled": "This restore will not restore login cookies.",
   "readerPaperFixedTurnBackground": "Fixed background pattern when turning pages",
-  "readerPaperFixedTurnBackgroundHint": "Applies to Cover, Depth and Slide. Off: the pattern on the next page moves in and covers the old one. On: the pattern stays fixed across page turns (original style)."
+  "readerPaperFixedTurnBackgroundHint": "Applies to Cover, Depth and Slide. Off: the pattern on the next page moves in and covers the old one. On: the pattern stays fixed across page turns (original style).",
+  "syncErrorCanceled": "Sync canceled",
+  "syncLogStateCanceled": "Canceled",
+  "ohosBackgroundProtection": "Background protection (HarmonyOS experimental)",
+  "ohosBackgroundHint": "Long-running tasks and PiP increase battery use; a persistent notification does not guarantee the process stays alive. Download and location are mutually exclusive; other modes can be combined.",
+  "ohosBackgroundDownload": "Simulated download",
+  "ohosBackgroundDownloadHint": "Reuses the system data-transfer continuous task and shares it with real downloads/sync; shows a background card.",
+  "ohosBackgroundLocation": "Simulated location",
+  "ohosBackgroundLocationHint": "Requires location permission; location is never collected or uploaded; used only for system keep-alive.",
+  "ohosBackgroundPip": "Simulated picture-in-picture",
+  "ohosBackgroundPipHint": "Shows a small PiP window in the background when supported, to keep the process alive.",
+  "ohosBackgroundNotification": "Persistent notification",
+  "ohosBackgroundNotificationHint": "Shows a persistent notification only; it is not a continuous task and the system may still reclaim the process.",
+  "ohosBackgroundLocationDenied": "Location permission denied; simulated location was not enabled",
+  "syncLogStateCanceling": "Canceling"
 }

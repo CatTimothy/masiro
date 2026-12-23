@@ -1278,11 +1278,17 @@ class MasiroRepository {
   }
 
   Future<int> getUnreadNoticeCount({Dio? dio}) async {
+    final counts = await getUnreadNoticeBreakdown(dio: dio);
+    return counts.system + counts.reply;
+  }
+
+  /// 系统消息/回复各自的未读数，供消息中心初始未读状态使用。
+  Future<({int system, int reply})> getUnreadNoticeBreakdown({Dio? dio}) async {
     final json = await MasiroApi.getMyNotices(dio: dio);
     if (!_isNoticeSuccess(json)) {
-      return 0;
+      return (system: 0, reply: 0);
     }
-    return parseUnreadNoticeCount(json);
+    return parseUnreadNoticeBreakdown(json);
   }
 
   /// 首页消息入口是否有未读：系统/回复看服务端未读数，
