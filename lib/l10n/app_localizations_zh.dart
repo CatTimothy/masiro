@@ -730,7 +730,7 @@ class AppLocalizationsZh extends AppLocalizations {
       '备份文件是压缩包，内含账号 cookie、阅读进度、自定义背景图和 WebDAV 配置，请妥善保管；导入后建议重启 App 让账号生效。';
 
   @override
-  String get probeCommentEditor => '抓取评论编辑器（表情/@/图片）';
+  String get probeCommentEditor => '抓取评论编辑器（表情/@/图片）（调试）';
 
   @override
   String get comment => '评论';
@@ -1587,6 +1587,15 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get syncLogStateCanceling => '正在取消';
+
+  @override
+  String get announcementEmpty => '还没有公告';
+
+  @override
+  String get announcementContentEmpty => '公告内容为空';
+
+  @override
+  String get retry => '重试';
 }
 
 /// The translations for Chinese, as used in Hong Kong, using the Han script (`zh_Hant_HK`).
@@ -2315,7 +2324,7 @@ class AppLocalizationsZhHantHk extends AppLocalizationsZh {
       '備份檔案是壓縮包，內含帳號 cookie、閱讀進度、自訂背景圖和 WebDAV 設定，請妥善保管；匯入後建議重啟 App 讓帳號生效。';
 
   @override
-  String get probeCommentEditor => '抓取評論編輯器（表情/@/圖片）';
+  String get probeCommentEditor => '抓取評論編輯器（表情/@/圖片）（除錯）';
 
   @override
   String get comment => '評論';
@@ -3172,6 +3181,15 @@ class AppLocalizationsZhHantHk extends AppLocalizationsZh {
 
   @override
   String get syncLogStateCanceling => '正在取消';
+
+  @override
+  String get announcementEmpty => '還沒有公告';
+
+  @override
+  String get announcementContentEmpty => '公告內容為空';
+
+  @override
+  String get retry => '重試';
 }
 
 /// The translations for Chinese, as used in Taiwan, using the Han script (`zh_Hant_TW`).
@@ -3900,7 +3918,7 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
       '備份檔案是壓縮包，內含帳號 cookie、閱讀進度、自訂背景圖和 WebDAV 設定，請妥善保管；匯入後建議重啟 App 讓帳號生效。';
 
   @override
-  String get probeCommentEditor => '抓取評論編輯器（表情/@/圖片）';
+  String get probeCommentEditor => '抓取評論編輯器（表情/@/圖片）（除錯）';
 
   @override
   String get comment => '評論';
@@ -4757,4 +4775,13 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
 
   @override
   String get syncLogStateCanceling => '正在取消';
+
+  @override
+  String get announcementEmpty => '還沒有公告';
+
+  @override
+  String get announcementContentEmpty => '公告內容為空';
+
+  @override
+  String get retry => '重試';
 }

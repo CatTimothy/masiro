@@ -1503,7 +1503,7 @@ abstract class AppLocalizations {
   /// No description provided for @probeCommentEditor.
   ///
   /// In zh, this message translates to:
-  /// **'抓取评论编辑器（表情/@/图片）'**
+  /// **'抓取评论编辑器（表情/@/图片）（调试）'**
   String get probeCommentEditor;
 
   /// No description provided for @comment.
@@ -3167,6 +3167,24 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'正在取消'**
   String get syncLogStateCanceling;
+
+  /// No description provided for @announcementEmpty.
+  ///
+  /// In zh, this message translates to:
+  /// **'还没有公告'**
+  String get announcementEmpty;
+
+  /// No description provided for @announcementContentEmpty.
+  ///
+  /// In zh, this message translates to:
+  /// **'公告内容为空'**
+  String get announcementContentEmpty;
+
+  /// No description provided for @retry.
+  ///
+  /// In zh, this message translates to:
+  /// **'重试'**
+  String get retry;
 }
 
 class _AppLocalizationsDelegate

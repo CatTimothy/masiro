@@ -750,7 +750,8 @@ class AppLocalizationsEn extends AppLocalizations {
       'The backup is a zip containing account cookies, reading progress, custom backgrounds and the WebDAV configuration. Keep it safe; restart the app after importing.';
 
   @override
-  String get probeCommentEditor => 'Probe comment editor (emoji/@/image)';
+  String get probeCommentEditor =>
+      'Probe comment editor (emoji/@/image) (debug)';
 
   @override
   String get comment => 'Comment';
@@ -1638,4 +1639,13 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get syncLogStateCanceling => 'Canceling';
+
+  @override
+  String get announcementEmpty => 'No announcements yet';
+
+  @override
+  String get announcementContentEmpty => 'This announcement has no content.';
+
+  @override
+  String get retry => 'Retry';
 }
