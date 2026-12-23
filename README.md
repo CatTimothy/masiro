@@ -303,7 +303,7 @@
 
 特别感谢 [Qing-Novel](https://github.com/Qing-Novel) 大佬制作的图标。
 
-特别感谢 [qixiaoo](https://github.com/qixiaoo/masiro) 大佬的原项目。
+特别感谢 [qixiaoo](https://github.com/qixiaoo) 大佬的[原项目](https://github.com/qixiaoo/masiro)。
 
 特别感谢 [Kyosee](https://github.com/Kyosee) 大佬的 [VeneraX](https://github.com/Kyosee/VeneraX) 项目，本项目的鸿蒙移植与 WebDAV 同步实现参考了它。
 
