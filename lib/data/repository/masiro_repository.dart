@@ -334,17 +334,9 @@ class MasiroRepository {
     }
     // WebView 有值的板块优先；某个板块没定位到时用静态 HTML 补齐，
     // 不能因为 WebView 只抓到公告就把推荐/论坛整块隐藏。
-    final sections = HomeSections(
-      announcements: webview != null && webview.announcements.isNotEmpty
-          ? webview.announcements
-          : (fallback?.announcements ?? const <Announcement>[]),
-      recommendations:
-          webview != null && webview.recommendations.isNotEmpty
-              ? webview.recommendations
-              : (fallback?.recommendations ?? const <RecommendedItem>[]),
-      forums: webview != null && webview.forums.isNotEmpty
-          ? webview.forums
-          : (fallback?.forums ?? const <RecommendedItem>[]),
+    final sections = mergeHomeSections(
+      webview ?? HomeSections.empty,
+      fallback ?? HomeSections.empty,
     );
     final String source;
     if (webview == null) {
