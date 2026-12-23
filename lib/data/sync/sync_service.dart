@@ -890,8 +890,18 @@ class SyncService extends ChangeNotifier {
     );
     try {
       // 版本文件已经上传了完整快照，latest 再整份 PUT 一次会把流量和
-      // 大文件超时风险翻倍。优先让服务端 COPY，只有服务端不支持时才回退上传。
-      final copied = await client.copy(fileName, SyncFileNames.latestFileName);
+      // 大文件超时风险翻倍。优先让服务端 COPY；COPY 被拒绝/报错/冲突时
+      // 回退为整份上传，不能只记一次 latestUploadFailed 然后留下旧镜像。
+      var copied = false;
+      try {
+        copied = await client.copy(
+          fileName,
+          SyncFileNames.latestFileName,
+        );
+      } catch (error) {
+        final failure = _mapFailure(error);
+        _warn('copy latest.masiro failed: ${failure.kind.name}');
+      }
       if (!copied) {
         await client.upload(SyncFileNames.latestFileName, bytes);
       }
