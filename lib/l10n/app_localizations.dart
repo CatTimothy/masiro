@@ -3071,6 +3071,18 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'本次还原不会恢复登录 Cookie。'**
   String get webDavRestoreLoginDisabled;
+
+  /// No description provided for @readerPaperFixedTurnBackground.
+  ///
+  /// In zh, this message translates to:
+  /// **'翻页时固定背景图案'**
+  String get readerPaperFixedTurnBackground;
+
+  /// No description provided for @readerPaperFixedTurnBackgroundHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'仅覆盖、景深、平移生效。关闭：新页背景图案随翻页覆盖旧页；开启：背景图案固定不动（原样式）。'**
+  String get readerPaperFixedTurnBackgroundHint;
 }
 
 class _AppLocalizationsDelegate

@@ -1581,4 +1581,12 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get webDavRestoreLoginDisabled =>
       'This restore will not restore login cookies.';
+
+  @override
+  String get readerPaperFixedTurnBackground =>
+      'Fixed background pattern when turning pages';
+
+  @override
+  String get readerPaperFixedTurnBackgroundHint =>
+      'Applies to Cover, Depth and Slide. Off: the pattern on the next page moves in and covers the old one. On: the pattern stays fixed across page turns (original style).';
 }

@@ -1536,6 +1536,13 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get webDavRestoreLoginDisabled => '本次还原不会恢复登录 Cookie。';
+
+  @override
+  String get readerPaperFixedTurnBackground => '翻页时固定背景图案';
+
+  @override
+  String get readerPaperFixedTurnBackgroundHint =>
+      '仅覆盖、景深、平移生效。关闭：新页背景图案随翻页覆盖旧页；开启：背景图案固定不动（原样式）。';
 }
 
 /// The translations for Chinese, as used in Hong Kong, using the Han script (`zh_Hant_HK`).
@@ -3070,6 +3077,13 @@ class AppLocalizationsZhHantHk extends AppLocalizationsZh {
 
   @override
   String get webDavRestoreLoginDisabled => '本次還原不會恢復登入 Cookie。';
+
+  @override
+  String get readerPaperFixedTurnBackground => '翻頁時固定背景圖案';
+
+  @override
+  String get readerPaperFixedTurnBackgroundHint =>
+      '僅覆蓋、景深、平移生效。關閉：新頁背景圖案隨翻頁覆蓋舊頁；開啟：背景圖案固定不動（原樣式）。';
 }
 
 /// The translations for Chinese, as used in Taiwan, using the Han script (`zh_Hant_TW`).
@@ -4604,4 +4618,11 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
 
   @override
   String get webDavRestoreLoginDisabled => '本次還原不會恢復登入 Cookie。';
+
+  @override
+  String get readerPaperFixedTurnBackground => '翻頁時固定背景圖案';
+
+  @override
+  String get readerPaperFixedTurnBackgroundHint =>
+      '僅覆蓋、景深、平移生效。關閉：新頁背景圖案隨翻頁覆蓋舊頁；開啟：背景圖案固定不動（原樣式）。';
 }
