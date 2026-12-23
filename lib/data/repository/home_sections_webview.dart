@@ -58,8 +58,8 @@ class HomeSectionsWebView {
     if (existing != null) {
       return existing;
     }
-    final controller = WebViewController()
-      ..setJavaScriptMode(JavaScriptMode.unrestricted);
+    final controller = WebViewController();
+    await controller.setJavaScriptMode(JavaScriptMode.unrestricted);
     if (isOhos) {
       // 鸿蒙登录页也用这个 UA；沿用同一 UA 让 cf_clearance 会话保持一致。
       await controller.setUserAgent(mobileChromeUserAgent);
