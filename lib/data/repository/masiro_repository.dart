@@ -317,18 +317,42 @@ class MasiroRepository {
     if (!refresh && cached != null && at != null && _cacheFresh(at)) {
       return cached;
     }
-    final HomeSections? fetched = accountId == null
-        ? null
-        : await HomeSectionsWebView.instance.fetch(accountId: accountId);
-    final HomeSections sections;
-    final String source;
-    if (fetched == null || fetched.isEmpty) {
+    HomeSections? webview;
+    if (accountId != null) {
+      webview = await HomeSectionsWebView.instance.fetch(accountId: accountId);
+    }
+    final needsStatic = webview == null ||
+        webview.announcements.isEmpty ||
+        webview.recommendations.isEmpty ||
+        webview.forums.isEmpty;
+    HomeSections? fallback;
+    var htmlLength = 0;
+    if (needsStatic) {
       final html = await MasiroApi.getAdminPageHtml();
-      sections = parseHomeSections(html);
-      source = 'static html=${html.length}';
-    } else {
-      sections = fetched;
+      htmlLength = html.length;
+      fallback = parseHomeSections(html);
+    }
+    // WebView 有值的板块优先；某个板块没定位到时用静态 HTML 补齐，
+    // 不能因为 WebView 只抓到公告就把推荐/论坛整块隐藏。
+    final sections = HomeSections(
+      announcements: webview != null && webview.announcements.isNotEmpty
+          ? webview.announcements
+          : (fallback?.announcements ?? const <Announcement>[]),
+      recommendations:
+          webview != null && webview.recommendations.isNotEmpty
+              ? webview.recommendations
+              : (fallback?.recommendations ?? const <RecommendedItem>[]),
+      forums: webview != null && webview.forums.isNotEmpty
+          ? webview.forums
+          : (fallback?.forums ?? const <RecommendedItem>[]),
+    );
+    final String source;
+    if (webview == null) {
+      source = 'static html=$htmlLength';
+    } else if (fallback == null) {
       source = 'webview';
+    } else {
+      source = 'webview+static html=$htmlLength';
     }
     if (getIt.isRegistered<Logger>()) {
       getIt<Logger>().i(
@@ -346,17 +370,30 @@ class MasiroRepository {
     return sections;
   }
 
-  /// 调试：抓取 /admin 首页，输出公告/推荐/论坛等板块附近的 HTML。
+  /// 调试：导出 /admin 在 WebView 里渲染后的真实 DOM 和推荐区块定位信息。
+  /// 之前这里抓的是 Dio 静态 HTML，看不到手机 WebView 里的推荐池和响应式结构。
   Future<int> dumpHomeSections() async {
     final logger = getIt<Logger>();
-    final html = await MasiroApi.fetchPlain('https://masiro.me/admin');
-    logger.i('===== HOME SECTIONS (html=${html.length} bytes) =====');
-    for (final keyword in ['随机推荐', '论坛推荐', 'recommends', 'forums']) {
-      logger.i('--- 关键字：$keyword ---');
-      logger.i(htmlWindow(html, keyword, before: 300, after: 1200));
+    final accountId = await _currentHomeAccountId();
+    if (accountId == null || accountId <= 0) {
+      logger.w('home dom dump: no logged-in account');
+      return 0;
     }
-    logger.i('===== END HOME SECTIONS =====');
-    return html.length;
+    final report =
+        await HomeSectionsWebView.instance.dumpDom(accountId: accountId);
+    if (report == null || report.isEmpty) {
+      logger.w('home dom dump: webview unavailable');
+      return 0;
+    }
+    logger.i('===== HOME WEBVIEW DOM (len=${report.length}) =====');
+    var offset = 0;
+    while (offset < report.length) {
+      final end = offset + 1500 < report.length ? offset + 1500 : report.length;
+      logger.i('home-webview-dom[$offset] ${report.substring(offset, end)}');
+      offset = end;
+    }
+    logger.i('===== END HOME WEBVIEW DOM =====');
+    return report.length;
   }
 
   /// 收藏 / 取消收藏。
