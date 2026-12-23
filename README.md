@@ -195,6 +195,8 @@
 
 特别感谢 [qixiaoo](https://github.com/qixiaoo/masiro) 大佬的原项目。
 
+特别感谢 [Kyosee](https://github.com/Kyosee) 大佬的 [VeneraX](https://github.com/Kyosee/VeneraX) 项目，本项目的鸿蒙移植与 WebDAV 同步实现参考了它。
+
 ## Masiro 用户协议与免责声明
 
 协议版本：1 · 更新日期：2026-12-18
