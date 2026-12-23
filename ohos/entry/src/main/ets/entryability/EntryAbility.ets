@@ -19,12 +19,16 @@ import {
   Configuration,
   ConfigurationConstant,
   wantAgent,
+  abilityAccessCtrl,
+  Permissions,
 } from '@kit.AbilityKit';
 import { backgroundTaskManager } from '@kit.BackgroundTasksKit';
 import { notificationManager } from '@kit.NotificationKit';
 import { BusinessError } from '@ohos.base';
 import { fileIo, picker, fileUri } from '@kit.CoreFileKit';
 import { window } from '@kit.ArkUI';
+import { geoLocationManager } from '@kit.LocationKit';
+import { PipManager } from './PipManager';
 import systemShare from '@hms.collaboration.systemShare';
 import { GeneratedPluginRegistrant } from '../plugins/GeneratedPluginRegistrant';
 import { ReadingWidgetService } from '../widget/ReadingWidgetService';
@@ -50,10 +54,30 @@ export default class EntryAbility extends FlutterAbility {
   private backgroundSyncActive: boolean = false;
   private backgroundSyncDirection: string = '';
   private backgroundProgressTimer: number = -1;
+
+  // 鸿蒙后台保护：三种方式可叠加（定位与下载互斥），常驻通知独立。
+  private backgroundProtectionDownloadEnabled: boolean = false;
+  private backgroundProtectionLocationEnabled: boolean = false;
+  private backgroundProtectionPipEnabled: boolean = false;
+  private backgroundProtectionNotificationEnabled: boolean = false;
+  private backgroundProtectionDownloadActive: boolean = false;
+  private backgroundProtectionLocationRunning: boolean = false;
+  private backgroundProtectionLocationTaskId: number = 0;
+  private backgroundProtectionNotificationId: number = 4311;
+  private backgroundProtectionNotificationPublished: boolean = false;
+  private backgroundProtectionForeground: boolean = true;
+  private locationChangeCallback = (): void => {};
+  private pipManager: PipManager = PipManager.getInstance();
   private transferQueue: Promise<void> = Promise.resolve();
   private transferCancellation = (
     info: backgroundTaskManager.ContinuousTaskCancelInfo,
   ): void => {
+    if (this.backgroundProtectionLocationRunning &&
+      info.id === this.backgroundProtectionLocationTaskId) {
+      this.backgroundProtectionLocationRunning = false;
+      this.backgroundProtectionLocationTaskId = 0;
+      return;
+    }
     if (!this.backgroundTransferRunning ||
       info.id !== this.backgroundTransferTaskId) {
       return;
@@ -87,6 +111,30 @@ export default class EntryAbility extends FlutterAbility {
     super.onWindowStageCreate(windowStage);
     // 页面加载完成后再设一次，覆盖引擎初始化期间可能的重置。
     this.applyWindowBackground(windowStage);
+    // PiP 需要主窗口的 UIContext；放在 Flutter 引擎初始化完成之后创建。
+    windowStage.getMainWindow().then((mainWindow: window.Window) => {
+      this.pipManager.init(this.context, mainWindow.getUIContext());
+    }).catch((error: BusinessError) => {
+      console.error('init PiP after window stage failed:',
+        this.errorText(error));
+    });
+  }
+
+  onForeground(): void {
+    this.backgroundProtectionForeground = true;
+    super.onForeground();
+    this.stopBackgroundProtection().catch((error: Error) => {
+      console.error('stop background protection failed:', this.errorText(error));
+    });
+  }
+
+  onBackground(): void {
+    this.backgroundProtectionForeground = false;
+    super.onBackground();
+    this.applyBackgroundProtection().catch((error: Error) => {
+      console.error('apply background protection failed:',
+        this.errorText(error));
+    });
   }
 
   onConfigurationUpdate(newConfig: Configuration): void {
@@ -106,11 +154,19 @@ export default class EntryAbility extends FlutterAbility {
   }
 
   private hasActiveTransfer(): boolean {
-    return this.backgroundDownloadActive || this.backgroundSyncActive;
+    return this.backgroundDownloadActive ||
+      this.backgroundSyncActive ||
+      this.backgroundProtectionDownloadActive;
   }
 
   private currentTransferRoute(): string {
-    return this.backgroundDownloadActive ? 'downloads' : 'sync-tasks';
+    if (this.backgroundDownloadActive) {
+      return 'downloads';
+    }
+    if (this.backgroundSyncActive) {
+      return 'sync-tasks';
+    }
+    return 'notice-push';
   }
 
   private currentTransferText(): string {
@@ -124,13 +180,20 @@ export default class EntryAbility extends FlutterAbility {
     if (this.backgroundSyncDirection === 'download') {
       return 'WebDAV 同步中：下载';
     }
-    return 'WebDAV 同步中';
+    if (this.backgroundSyncActive) {
+      return 'WebDAV 同步中';
+    }
+    return '后台保护中';
   }
 
   private currentTransferProgress(): number {
-    return this.backgroundDownloadActive
-      ? Math.max(0, Math.min(100, this.backgroundDownloadProgress))
-      : 1;
+    if (this.backgroundDownloadActive) {
+      return Math.max(0, Math.min(100, this.backgroundDownloadProgress));
+    }
+    if (this.backgroundSyncActive) {
+      return 1;
+    }
+    return 100;
   }
 
   private errorText(error: Object): string {
@@ -179,6 +242,10 @@ export default class EntryAbility extends FlutterAbility {
   }
 
   private async startTransferTask(): Promise<void> {
+    // API 17 一个 UIAbility 同时只允许一个长时任务；定位模式让位给真实数据传输。
+    if (this.backgroundProtectionLocationRunning) {
+      await this.stopBackgroundLocation();
+    }
     try {
       await notificationManager.requestEnableNotification(this.context);
     } catch (_) {
@@ -221,7 +288,11 @@ export default class EntryAbility extends FlutterAbility {
   private async reconcileTransfer(): Promise<void> {
     if (!this.hasActiveTransfer()) {
       await this.stopTransferTask();
+      await this.maybeStartBackgroundLocation();
       return;
+    }
+    if (this.backgroundProtectionLocationRunning) {
+      await this.stopBackgroundLocation();
     }
     if (!this.backgroundTransferRunning) {
       await this.startTransferTask();
@@ -274,6 +345,193 @@ export default class EntryAbility extends FlutterAbility {
       // 系统默认长时任务通知，因此必须把具体错误码记下来。
       console.error('publish transfer card failed:',
         this.errorText(error));
+    }
+  }
+
+  private async maybeStartBackgroundLocation(): Promise<void> {
+    if (this.backgroundProtectionForeground ||
+      !this.backgroundProtectionLocationEnabled ||
+      this.backgroundProtectionLocationRunning ||
+      this.backgroundProtectionDownloadEnabled ||
+      this.backgroundProtectionDownloadActive ||
+      this.backgroundDownloadActive ||
+      this.backgroundSyncActive) {
+      return;
+    }
+    await this.startBackgroundLocation();
+  }
+
+  private async startBackgroundLocation(): Promise<void> {
+    if (this.backgroundProtectionLocationRunning) {
+      return;
+    }
+    try {
+      const agent = await this.createTransferAgent('notice-push');
+      const notification = await backgroundTaskManager.startBackgroundRunning(
+        this.context,
+        ['location'],
+        agent,
+      );
+      this.backgroundProtectionLocationTaskId =
+        notification.continuousTaskId ?? 0;
+      this.backgroundProtectionLocationRunning = true;
+      const request: geoLocationManager.LocationRequest = {
+        priority: geoLocationManager.LocationRequestPriority.LOW_POWER,
+        timeInterval: 7200,
+        distanceInterval: 10000,
+        maxAccuracy: 1000,
+      };
+      geoLocationManager.on('locationChange', request, this.locationChangeCallback);
+      console.info('background protection location started');
+    } catch (error) {
+      this.backgroundProtectionLocationRunning = false;
+      this.backgroundProtectionLocationTaskId = 0;
+      console.error('background protection location failed:',
+        this.errorText(error));
+    }
+  }
+
+  private async stopBackgroundLocation(): Promise<void> {
+    if (!this.backgroundProtectionLocationRunning &&
+      this.backgroundProtectionLocationTaskId === 0) {
+      return;
+    }
+    this.backgroundProtectionLocationRunning = false;
+    this.backgroundProtectionLocationTaskId = 0;
+    try {
+      geoLocationManager.off('locationChange');
+    } catch (_) {
+      // 任务未成功注册时忽略。
+    }
+    try {
+      await backgroundTaskManager.stopBackgroundRunning(this.context);
+      console.info('background protection location stopped');
+    } catch (error) {
+      console.error('stop background protection location failed:',
+        this.errorText(error));
+    }
+  }
+
+  private async publishBackgroundProtectionNotification(): Promise<void> {
+    if (this.backgroundProtectionNotificationPublished) {
+      return;
+    }
+    const agent = await this.createTransferAgent('notice-push');
+    await notificationManager.publish({
+      id: this.backgroundProtectionNotificationId,
+      wantAgent: agent,
+      isAlertOnce: true,
+      tapDismissed: false,
+      content: {
+        notificationContentType:
+          notificationManager.ContentType.NOTIFICATION_CONTENT_BASIC_TEXT,
+        normal: {
+          title: '真白萌',
+          text: '后台保护中',
+        },
+      },
+      notificationSlotType: notificationManager.SlotType.OTHER_TYPES,
+    });
+    this.backgroundProtectionNotificationPublished = true;
+  }
+
+  private async cancelBackgroundProtectionNotification(): Promise<void> {
+    if (!this.backgroundProtectionNotificationPublished) {
+      return;
+    }
+    this.backgroundProtectionNotificationPublished = false;
+    try {
+      await notificationManager.cancel(this.backgroundProtectionNotificationId);
+    } catch (_) {
+      // 通知可能已被用户清除。
+    }
+  }
+
+  private async applyBackgroundProtection(): Promise<void> {
+    if (this.backgroundProtectionPipEnabled) {
+      try {
+        this.pipManager.setAutoStart(true);
+        this.pipManager.startPip();
+      } catch (error) {
+        console.error('start background PiP failed:', this.errorText(error));
+      }
+    }
+    if (this.backgroundProtectionNotificationEnabled) {
+      try {
+        await this.publishBackgroundProtectionNotification();
+      } catch (error) {
+        console.error('publish background protection notice failed:',
+          this.errorText(error));
+      }
+    }
+    if (this.backgroundProtectionDownloadEnabled) {
+      this.backgroundProtectionDownloadActive = true;
+      try {
+        await this.enqueueTransfer(async (): Promise<void> => {
+          await this.reconcileTransfer();
+        });
+      } catch (error) {
+        console.error('start background protection download failed:',
+          this.errorText(error));
+      }
+    }
+    try {
+      await this.maybeStartBackgroundLocation();
+    } catch (error) {
+      console.error('start background protection location failed:',
+        this.errorText(error));
+    }
+  }
+
+  private async stopBackgroundProtection(): Promise<void> {
+    this.backgroundProtectionDownloadActive = false;
+    await this.enqueueTransfer(async (): Promise<void> => {
+      await this.reconcileTransfer();
+    });
+    await this.stopBackgroundLocation();
+    this.pipManager.setAutoStart(false);
+    this.pipManager.stopPip();
+    await this.cancelBackgroundProtectionNotification();
+  }
+
+  private setBackgroundProtection(
+    download: boolean,
+    location: boolean,
+    pip: boolean,
+    notification: boolean,
+  ): void {
+    // 与 ClashBox 一致：定位与下载互斥；画中画和常驻通知可以叠加。
+    this.backgroundProtectionDownloadEnabled = download;
+    this.backgroundProtectionLocationEnabled = download ? false : location;
+    this.backgroundProtectionPipEnabled = pip;
+    this.backgroundProtectionNotificationEnabled = notification;
+    if (this.backgroundProtectionForeground) {
+      this.backgroundProtectionDownloadActive = false;
+      return;
+    }
+    this.applyBackgroundProtection().catch((error: Error) => {
+      console.error('apply background protection failed:',
+        this.errorText(error));
+    });
+  }
+
+  private async requestBackgroundLocationPermission(): Promise<boolean> {
+    const manager = abilityAccessCtrl.createAtManager();
+    const permissions: Permissions[] = [
+      'ohos.permission.LOCATION',
+      'ohos.permission.APPROXIMATELY_LOCATION',
+      'ohos.permission.LOCATION_IN_BACKGROUND',
+    ];
+    try {
+      const result = await manager.requestPermissionsFromUser(
+        this.context,
+        permissions,
+      );
+      return result.authResults.every((value: number) => value === 0);
+    } catch (error) {
+      console.error('request background location permission failed:',
+        this.errorText(error));
+      return false;
     }
   }
 
@@ -349,6 +607,14 @@ export default class EntryAbility extends FlutterAbility {
   }
 
   onDestroy(): void {
+    this.backgroundProtectionForeground = true;
+    this.backgroundProtectionLocationEnabled = false;
+    this.backgroundProtectionPipEnabled = false;
+    this.backgroundProtectionNotificationEnabled = false;
+    this.backgroundProtectionDownloadActive = false;
+    this.stopBackgroundProtection().catch(() => {
+      // Ability 销毁时清理失败忽略。
+    });
     this.stopBackgroundProgressTimer();
     if (this.backgroundTransferRunning) {
       this.backgroundTransferRunning = false;
@@ -744,6 +1010,37 @@ export default class EntryAbility extends FlutterAbility {
             .then((shown: boolean) => result.success(shown))
             .catch((error: BusinessError) => {
               result.error('NOTIFICATION_PUBLISH_FAILED',
+                `${error.code} ${error.message}`, null);
+            });
+          return;
+        }
+        if (call.method === 'setBackgroundProtection') {
+          const download = call.argument('download') as boolean;
+          const location = call.argument('location') as boolean;
+          const pip = call.argument('pip') as boolean;
+          const notification = call.argument('notification') as boolean;
+          if (typeof download !== 'boolean' ||
+            typeof location !== 'boolean' ||
+            typeof pip !== 'boolean' ||
+            typeof notification !== 'boolean') {
+            result.error('BACKGROUND_PROTECTION_ARGUMENT_ERROR',
+              'Invalid background protection flags', null);
+            return;
+          }
+          this.setBackgroundProtection(
+            download,
+            location,
+            pip,
+            notification,
+          );
+          result.success(true);
+          return;
+        }
+        if (call.method === 'requestBackgroundLocationPermission') {
+          this.requestBackgroundLocationPermission()
+            .then((granted: boolean) => result.success(granted))
+            .catch((error: BusinessError) => {
+              result.error('BACKGROUND_LOCATION_REQUEST_FAILED',
                 `${error.code} ${error.message}`, null);
             });
           return;

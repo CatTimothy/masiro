@@ -61,7 +61,9 @@ Future<void> _handle(String? link) async {
 
   // 同步/下载卡片点击：先打开对应父页面，再进入目标页；这样返回键
   // 会回到首页/收藏，而不是退出或回到别的页面。
-  if (uri.host == AppTarget.syncTasks || uri.host == AppTarget.downloads) {
+  if (uri.host == AppTarget.syncTasks ||
+      uri.host == AppTarget.downloads ||
+      uri.host == AppTarget.noticePush) {
     await _openTarget(router, uri.host);
     return;
   }
@@ -152,7 +154,8 @@ Future<void> openAppTarget(String? target) async {
   }
   final normalized = _normalizeTarget(target);
   if (normalized == AppTarget.syncTasks ||
-      normalized == AppTarget.downloads) {
+      normalized == AppTarget.downloads ||
+      normalized == AppTarget.noticePush) {
     await _openTarget(router, normalized);
   }
 }
@@ -174,6 +177,13 @@ Future<void> _openTarget(GoRouter router, String target) async {
       router.go(RoutePath.favorites);
       await Future<void>.delayed(const Duration(milliseconds: 600));
       unawaited(router.push(RoutePath.downloads));
+    case AppTarget.noticePush:
+      if (currentPath == RoutePath.noticePush) {
+        return;
+      }
+      router.go(RoutePath.home);
+      await Future<void>.delayed(const Duration(milliseconds: 600));
+      unawaited(router.push(RoutePath.noticePush));
   }
 }
 
@@ -187,6 +197,9 @@ String _normalizeTarget(String raw) {
   }
   if (value == RoutePath.downloads) {
     return AppTarget.downloads;
+  }
+  if (value == RoutePath.noticePush) {
+    return AppTarget.noticePush;
   }
   return value;
 }
@@ -219,7 +232,9 @@ Future<void> _handleShortcut(String? route) async {
     return;
   }
   final target = _normalizeTarget(route);
-  if (target == AppTarget.syncTasks || target == AppTarget.downloads) {
+  if (target == AppTarget.syncTasks ||
+      target == AppTarget.downloads ||
+      target == AppTarget.noticePush) {
     await _openTarget(router, target);
     return;
   }

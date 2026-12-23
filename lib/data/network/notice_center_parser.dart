@@ -1,3 +1,6 @@
+import 'dart:convert';
+
+import 'package:crypto/crypto.dart';
 import 'package:html/dom.dart';
 import 'package:html/parser.dart' as html_parser;
 import 'package:masiro/data/repository/model/notice_center.dart';
@@ -181,7 +184,7 @@ NoticePage parseSystemNoticePage(Map<String, dynamic> json) {
   final total = _asInt(json['total']) ?? 0;
   final html = json['html']?.toString() ?? '';
   return NoticePage(
-    items: _parseSystemItems(html, page),
+    items: _parseSystemItems(html),
     page: page,
     pages: pages,
     total: total,
@@ -195,7 +198,7 @@ NoticePage parseReplyNoticePage(Map<String, dynamic> json) {
   final total = _asInt(json['total']) ?? 0;
   final html = json['html']?.toString() ?? '';
   return NoticePage(
-    items: _parseReplyItems(html, page),
+    items: _parseReplyItems(html),
     page: page,
     pages: pages,
     total: total,
@@ -204,14 +207,20 @@ NoticePage parseReplyNoticePage(Map<String, dynamic> json) {
 
 /// /admin/myNotice 返回的未读总数（系统消息 + 回复）。
 int parseUnreadNoticeCount(Map<String, dynamic> json) {
-  final system = _asInt(json['sys_unread_num']) ?? 0;
-  final reply = _asInt(json['notice_unread_num']) ?? 0;
-  if (json.containsKey('sys_unread_num') ||
-      json.containsKey('notice_unread_num')) {
-    return system + reply;
-  }
-  // 服务端没有给出计数字段时，按消息自身的已读标志兜底。
-  return _unreadItems(json['sys']) + _unreadItems(json['notice']);
+  final counts = parseUnreadNoticeBreakdown(json);
+  return counts.system + counts.reply;
+}
+
+/// /admin/myNotice 的单条未读数拆分，供消息中心各 Tab 使用。
+({int system, int reply}) parseUnreadNoticeBreakdown(
+  Map<String, dynamic> json,
+) {
+  final systemCount = _asInt(json['sys_unread_num']);
+  final replyCount = _asInt(json['notice_unread_num']);
+  return (
+    system: systemCount ?? _unreadItems(json['sys']),
+    reply: replyCount ?? _unreadItems(json['notice']),
+  );
 }
 
 int _unreadItems(dynamic value) {
@@ -420,23 +429,41 @@ String parseNoticeMiddleDebug(String html) {
   return 'anchors=$anchors snippet=$snippet';
 }
 
-List<NoticeItem> _parseSystemItems(String html, int page) {
+String _stableNoticeId(
+  String prefix,
+  Element element,
+  String title,
+  String content,
+  String targetUrl,
+) {
+  final dataId = element.attributes['data-id']?.trim() ?? '';
+  if (dataId.isNotEmpty) {
+    return '$prefix-$dataId';
+  }
+  final time = element.querySelector('.time')?.attributes['data-time'] ?? '';
+  final hash = sha1.convert(
+    utf8.encode('$title\n$content\n$targetUrl\n$time'),
+  );
+  return '$prefix-$hash';
+}
+
+List<NoticeItem> _parseSystemItems(String html) {
   if (html.trim().isEmpty) {
     return const [];
   }
   final document = html_parser.parse(html);
   final elements = document.querySelectorAll('.sys-notice');
   final result = <NoticeItem>[];
-  for (var index = 0; index < elements.length; index++) {
-    final element = elements[index];
+  for (final element in elements) {
     final content = _plainText(element.querySelector('.sys_notice_content'));
     if (content.isEmpty) {
       continue;
     }
     final title = element.querySelector('.notice_name')?.text.trim() ?? '';
+    final targetUrl = _findTargetUrl(element);
     result.add(
       NoticeItem(
-        id: 'system-$page-$index',
+        id: _stableNoticeId('system', element, title, content, targetUrl),
         tab: NoticeTab.system,
         title: title.isEmpty ? '系统消息' : title,
         content: content,
@@ -444,7 +471,7 @@ List<NoticeItem> _parseSystemItems(String html, int page) {
         avatar: '',
         userName: '',
         userId: 0,
-        targetUrl: _findTargetUrl(element),
+        targetUrl: targetUrl,
         contextText: '',
       ),
     );
@@ -452,27 +479,27 @@ List<NoticeItem> _parseSystemItems(String html, int page) {
   return result;
 }
 
-List<NoticeItem> _parseReplyItems(String html, int page) {
+List<NoticeItem> _parseReplyItems(String html) {
   if (html.trim().isEmpty) {
     return const [];
   }
   final document = html_parser.parse(html);
   final elements = document.querySelectorAll('.notice');
   final result = <NoticeItem>[];
-  for (var index = 0; index < elements.length; index++) {
-    final element = elements[index];
+  for (final element in elements) {
     final content = _plainText(element.querySelector('.notice_content'));
     if (content.isEmpty) {
       continue;
     }
     final elementId = element.attributes['data-id']?.trim() ?? '';
     final primaryUrl = _findTargetUrl(element);
-    final id = elementId.isNotEmpty
-        ? elementId
-        : _noticeIdFromUrl(primaryUrl) ?? 'reply-$page-$index';
     final avatarNode = element.querySelector('img.avatar');
     final userNode = element.querySelector('[data-uid]');
     final name = element.querySelector('.notice_name')?.text.trim() ?? '';
+    final id = elementId.isNotEmpty
+        ? elementId
+        : _noticeIdFromUrl(primaryUrl) ??
+            _stableNoticeId('reply', element, name, content, primaryUrl);
     final myComment = _plainText(element.querySelector('.reply-object'));
     final fromArea = _plainText(element.querySelector('.from-area'));
     final fromAnchor = element

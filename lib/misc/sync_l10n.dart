@@ -49,6 +49,7 @@ String syncFailureMessage(AppLocalizations l10n, SyncFailureKind kind) {
     SyncFailureKind.network => l10n.syncErrorNetwork,
     SyncFailureKind.protocol => l10n.syncErrorProtocol,
     SyncFailureKind.server => l10n.syncErrorServer,
+    SyncFailureKind.canceled => l10n.syncErrorCanceled,
     SyncFailureKind.password => l10n.syncErrorPassword,
     SyncFailureKind.format => l10n.syncErrorFormat,
     SyncFailureKind.unknown => l10n.syncErrorUnknown,
@@ -97,6 +98,8 @@ String syncLogStateLabel(AppLocalizations l10n, String state) {
     'noop' => l10n.syncPhaseUpToDate,
     'completed' => l10n.syncPhaseCompleted,
     'failed' => l10n.syncPhaseFailed,
+    'canceling' => l10n.syncLogStateCanceling,
+    'canceled' => l10n.syncLogStateCanceled,
     'tested' => l10n.syncLogStateTested,
     'configured' => l10n.webDavConfigSaved,
     'result' => l10n.syncLogStateResult,
@@ -135,6 +138,7 @@ String syncTaskPhaseLabel(AppLocalizations l10n, String phase) {
     'downloading' => l10n.syncPhaseDownloading,
     'applying' => l10n.syncPhaseApplying,
     'failed' => l10n.syncPhaseFailed,
+    'canceling' => l10n.syncLogStateCanceling,
     _ => phase,
   };
 }

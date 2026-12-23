@@ -172,6 +172,54 @@ void main() {
     expect(info.topCommentId, 910142);
   });
 
+  test('myNotice unread breakdown prefers server counters', () {
+    final counts = parseUnreadNoticeBreakdown(<String, dynamic>{
+      'sys_unread_num': 2,
+      'notice_unread_num': 3,
+      'sys': <Map<String, dynamic>>[
+        <String, dynamic>{'is_read': false},
+      ],
+      'notice': <Map<String, dynamic>>[
+        <String, dynamic>{'is_read': true},
+      ],
+    });
+    expect(counts.system, 2);
+    expect(counts.reply, 3);
+  });
+
+  test('myNotice unread breakdown falls back to per-item read flags', () {
+    final counts = parseUnreadNoticeBreakdown(<String, dynamic>{
+      'sys': <Map<String, dynamic>>[
+        <String, dynamic>{'is_read': false},
+        <String, dynamic>{'is_read': true},
+      ],
+      'notice': <Map<String, dynamic>>[
+        <String, dynamic>{'is_read': 0},
+        <String, dynamic>{'is_read': 0},
+      ],
+    });
+    expect(counts.system, 1);
+    expect(counts.reply, 2);
+  });
+
+  test('system message id is stable when no server id is provided', () {
+    final payload = <String, dynamic>{
+      'code': 1,
+      'page': '1',
+      'pages': '1',
+      'total': '1',
+      'html':
+          '<a href="/admin/announcementListShow"><div class="sys-notice">'
+          '<div class="notice_details"><div><span class="notice_name">系统公告</span>'
+          '<span class="time" data-time="1700000000"></span></div>'
+          '<div class="sys_notice_content">内容</div></div></div></a>',
+    };
+    final first = parseSystemNoticePage(payload).items.single.id;
+    final second = parseSystemNoticePage(payload).items.single.id;
+    expect(first, second);
+    expect(first, startsWith('system-'));
+  });
+
   test('middle page source link is extracted for native comments', () {
     const html = '''
     <div>

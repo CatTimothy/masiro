@@ -892,10 +892,26 @@ class _RecommendRow extends StatelessWidget {
     final textTheme = Theme.of(context).textTheme;
     return InkWell(
       onTap: () async {
+        final absolute = item.url.startsWith('http')
+            ? item.url
+            : 'https://masiro.me${item.url}';
+        final uri = Uri.tryParse(absolute);
+        if (uri != null &&
+            uri.host.endsWith('masiro.me') &&
+            uri.path == '/admin/novelView') {
+          final novelId = int.tryParse(uri.queryParameters['novel_id'] ?? '');
+          if (novelId != null && novelId > 0) {
+            await context.push(
+              RoutePath.novel,
+              extra: {'novelId': novelId},
+            );
+            return;
+          }
+        }
         await context.push(
           RoutePath.webView,
           extra: {
-            'url': 'https://masiro.me${item.url}',
+            'url': absolute,
             'title': item.title,
           },
         );
@@ -941,6 +957,17 @@ class _SeeMoreButton extends StatelessWidget {
       padding: const EdgeInsets.only(top: 12),
       child: OutlinedButton(
         onPressed: () async {
+          final uri = Uri.tryParse(url);
+          if (uri != null && uri.path == '/admin/novels') {
+            await context.push(
+              RoutePath.search,
+              extra: {
+                'keyword': '',
+                'filter': NovelFilter.none,
+              },
+            );
+            return;
+          }
           await context.push(
             RoutePath.webView,
             extra: {'url': url, 'title': title},

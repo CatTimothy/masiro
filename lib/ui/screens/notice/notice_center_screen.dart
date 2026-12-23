@@ -7,6 +7,7 @@ import 'package:logger/logger.dart';
 import 'package:masiro/data/network/failure_mapper.dart';
 import 'package:masiro/data/repository/masiro_repository.dart';
 import 'package:masiro/data/repository/model/notice_center.dart';
+import 'package:masiro/data/repository/notice_unread_store.dart';
 import 'package:masiro/data/repository/user_repository.dart';
 import 'package:masiro/di/get_it.dart';
 import 'package:masiro/misc/context.dart';
@@ -56,6 +57,9 @@ class _NoticeCenterScreenState extends State<NoticeCenterScreen>
   String? _csrfToken;
   Future<String>? _csrfFuture;
   final Map<NoticeTab, EasyRefreshController> _refreshControllers = {};
+  final NoticeUnreadStore _unreadStore = const NoticeUnreadStore();
+  final Map<NoticeTab, NoticeUnreadState> _unreadStates = {};
+  bool _onlyUnread = false;
 
   @override
   void initState() {
@@ -90,6 +94,8 @@ class _NoticeCenterScreenState extends State<NoticeCenterScreen>
     final data = _data[tab]!;
     if (!data.loaded && !data.loading) {
       unawaited(_loadTab(tab));
+    } else if (_onlyUnread) {
+      unawaited(_loadUnreadPages(tab));
     }
   }
 
@@ -106,6 +112,104 @@ class _NoticeCenterScreenState extends State<NoticeCenterScreen>
       return token;
     } finally {
       _csrfFuture = null;
+    }
+  }
+
+  Future<List<NoticeItem>> _applyLocalUnread(
+    NoticeTab tab,
+    List<NoticeItem> items,
+    int serverUnread,
+  ) async {
+    if (tab == NoticeTab.novelUpdate || items.isEmpty) {
+      return items;
+    }
+    final currentUser = await getIt<UserRepository>().getCurrentUser();
+    if (currentUser == null) {
+      return items;
+    }
+    var state = _unreadStates[tab] ??
+        await _unreadStore.load(currentUser.userId, tab);
+    final unread = Set<String>.of(state.unreadIds);
+    final seen = Set<String>.of(state.seenIds);
+    if (!state.seeded) {
+      final count = serverUnread.clamp(0, items.length).toInt();
+      for (var index = 0; index < count; index++) {
+        unread.add(items[index].id);
+      }
+      for (final item in items) {
+        seen.add(item.id);
+      }
+      state = state.copyWith(
+        unreadIds: unread,
+        seenIds: seen,
+        lastServerUnread: serverUnread,
+        seeded: true,
+      );
+    } else {
+      var newUnread = serverUnread > state.lastServerUnread
+          ? serverUnread - state.lastServerUnread
+          : 0;
+      for (final item in items) {
+        if (seen.contains(item.id) || unread.contains(item.id)) {
+          continue;
+        }
+        if (newUnread > 0) {
+          unread.add(item.id);
+          newUnread--;
+        }
+        seen.add(item.id);
+      }
+      state = state.copyWith(
+        unreadIds: unread,
+        seenIds: seen,
+        lastServerUnread: serverUnread,
+      );
+    }
+    await _unreadStore.save(currentUser.userId, tab, state);
+    _unreadStates[tab] = state;
+    return [
+      for (final item in items)
+        item.copyWith(isRead: !state.unreadIds.contains(item.id)),
+    ];
+  }
+
+  Future<void> _markNoticeReadLocally(NoticeItem item) async {
+    if (item.tab == NoticeTab.novelUpdate || item.isRead) {
+      return;
+    }
+    final currentUser = await getIt<UserRepository>().getCurrentUser();
+    if (currentUser == null) {
+      return;
+    }
+    final state = _unreadStates[item.tab] ??
+        await _unreadStore.load(currentUser.userId, item.tab);
+    final unread = Set<String>.of(state.unreadIds)..remove(item.id);
+    final seen = Set<String>.of(state.seenIds)..add(item.id);
+    final next = state.copyWith(unreadIds: unread, seenIds: seen);
+    await _unreadStore.save(currentUser.userId, item.tab, next);
+    _unreadStates[item.tab] = next;
+    if (!mounted) {
+      return;
+    }
+    final data = _data[item.tab]!;
+    final index = data.items.indexWhere((entry) => entry.id == item.id);
+    if (index >= 0) {
+      setState(() {
+        data.items[index] = data.items[index].copyWith(isRead: true);
+      });
+    }
+  }
+
+  Future<void> _loadUnreadPages(NoticeTab tab) async {
+    final data = _data[tab]!;
+    var guard = 0;
+    while (mounted && data.hasMore && guard < 5) {
+      final unread = data.items.where((item) => !item.isRead).length;
+      if (tab == NoticeTab.novelUpdate || unread >= data.serverUnread) {
+        break;
+      }
+      await _loadMore(tab);
+      guard++;
     }
   }
 
@@ -146,7 +250,21 @@ class _NoticeCenterScreenState extends State<NoticeCenterScreen>
         });
       } else {
         final token = await _ensureCsrfToken();
-        final page = tab == NoticeTab.system
+        final currentUser = await getIt<UserRepository>().getCurrentUser();
+        if (currentUser == null) {
+          throw StateError('当前未登录');
+        }
+        var serverUnread = 0;
+        try {
+          final counts =
+              await getIt<MasiroRepository>().getUnreadNoticeBreakdown();
+          serverUnread = tab == NoticeTab.system
+              ? counts.system
+              : counts.reply;
+        } catch (_) {
+          // 未读数失败不阻断消息列表；本地已读状态仍可用于筛选。
+        }
+        var page = tab == NoticeTab.system
             ? await getIt<MasiroRepository>().loadSystemNotices(
                 page: 1,
                 csrfToken: token,
@@ -155,19 +273,46 @@ class _NoticeCenterScreenState extends State<NoticeCenterScreen>
                 page: 1,
                 csrfToken: token,
               );
+        final items = <NoticeItem>[...page.items];
+        var dataPage = page.page;
+        var dataHasMore = page.hasMore;
+        var loadedPages = 1;
+        // 服务端未读数大于第一页时继续补齐，最多 5 页，避免只筛出第一页的未读。
+        while (dataHasMore &&
+            items.length < serverUnread &&
+            loadedPages < 5) {
+          page = tab == NoticeTab.system
+              ? await getIt<MasiroRepository>().loadSystemNotices(
+                  page: dataPage + 1,
+                  csrfToken: token,
+                )
+              : await getIt<MasiroRepository>().loadReplyNotices(
+                  page: dataPage + 1,
+                  csrfToken: token,
+                );
+          items.addAll(page.items);
+          dataPage = page.page;
+          dataHasMore = page.hasMore;
+          loadedPages++;
+        }
+        final applied = await _applyLocalUnread(tab, items, serverUnread);
         if (!mounted) {
           return;
         }
         setState(() {
           data.items
             ..clear()
-            ..addAll(page.items);
-          data.page = page.page;
-          data.hasMore = page.hasMore;
+            ..addAll(applied);
+          data.page = dataPage;
+          data.hasMore = dataHasMore;
+          data.serverUnread = serverUnread;
           data.loaded = true;
           data.loading = false;
           data.error = null;
         });
+        if (_onlyUnread) {
+          unawaited(_loadUnreadPages(tab));
+        }
       }
     } catch (error, stackTrace) {
       getIt<Logger>().e(
@@ -210,11 +355,13 @@ class _NoticeCenterScreenState extends State<NoticeCenterScreen>
               page: data.page + 1,
               csrfToken: token,
             );
+      final applied =
+          await _applyLocalUnread(tab, page.items, data.serverUnread);
       if (!mounted) {
         return;
       }
       setState(() {
-        data.items.addAll(page.items);
+        data.items.addAll(applied);
         data.page = page.page;
         data.hasMore = page.hasMore;
         data.loadingMore = false;
@@ -248,6 +395,9 @@ class _NoticeCenterScreenState extends State<NoticeCenterScreen>
           }
         }
       }
+    }
+    if (item.tab != NoticeTab.novelUpdate && !item.isRead) {
+      await _markNoticeReadLocally(item);
     }
     if (item.tab == NoticeTab.reply &&
         await _openReplyNotice(item)) {
@@ -526,6 +676,12 @@ class _NoticeCenterScreenState extends State<NoticeCenterScreen>
         ),
       );
     }
+    final visible = _onlyUnread
+        ? data.items.where((item) => !item.isRead).toList(growable: false)
+        : data.items;
+    final emptyText = _onlyUnread
+        ? _localized(context, zh: '没有未读消息', en: 'No unread messages')
+        : _localized(context, zh: '没有更多了', en: 'No more messages');
     return EasyRefresh(
       controller: _controllerFor(tab),
       header: classicHeader(context),
@@ -541,21 +697,25 @@ class _NoticeCenterScreenState extends State<NoticeCenterScreen>
         child: ListView.builder(
           physics: const AlwaysScrollableScrollPhysics(),
           padding: const EdgeInsets.symmetric(vertical: 8),
-          itemCount: data.items.isEmpty
+          itemCount: visible.isEmpty
               ? 1
-              : data.items.length + (data.loaded ? 1 : 0),
+              : visible.length + (data.loaded ? 1 : 0),
           itemBuilder: (context, index) {
-            if (data.items.isEmpty) {
+            if (visible.isEmpty) {
+              if (data.loadingMore) {
+                return const SizedBox(
+                  height: 280,
+                  child: Center(child: CircularProgressIndicator()),
+                );
+              }
               return SizedBox(
                 height: 280,
                 child: Center(
-                  child: Text(
-                    _localized(context, zh: '没有更多了', en: 'No more messages'),
-                  ),
+                  child: Text(emptyText),
                 ),
               );
             }
-            if (index >= data.items.length) {
+            if (index >= visible.length) {
               if (data.loadingMore) {
                 return const Padding(
                   padding: EdgeInsets.all(18),
@@ -584,7 +744,7 @@ class _NoticeCenterScreenState extends State<NoticeCenterScreen>
               }
               return const SizedBox(height: 48);
             }
-            return _buildNoticeCard(data.items[index]);
+            return _buildNoticeCard(visible[index]);
           },
         ),
       ),
@@ -794,6 +954,22 @@ class _NoticeCenterScreenState extends State<NoticeCenterScreen>
               onPressed: _markAllNovelRead,
               icon: const Icon(Icons.done_all_rounded),
             ),
+          IconButton(
+            tooltip: _onlyUnread
+                ? _localized(context, zh: '显示全部', en: 'Show all')
+                : _localized(context, zh: '只看未读', en: 'Unread only'),
+            onPressed: () {
+              setState(() => _onlyUnread = !_onlyUnread);
+              if (_onlyUnread) {
+                unawaited(_loadUnreadPages(_tabs[_tabController.index]));
+              }
+            },
+            icon: Icon(
+              _onlyUnread
+                  ? Icons.filter_alt_rounded
+                  : Icons.filter_alt_outlined,
+            ),
+          ),
         ],
       ),
       body: Column(
@@ -844,5 +1020,5 @@ class _NoticeTabData {
   bool hasMore = false;
   String? error;
   int page = 0;
-
+  int serverUnread = 0;
 }

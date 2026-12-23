@@ -4,4 +4,5 @@ class AppTarget {
 
   static const String syncTasks = 'sync-tasks';
   static const String downloads = 'downloads';
+  static const String noticePush = 'notice-push';
 }

@@ -260,6 +260,44 @@ class NoticeNotificationService {
     await openAppSettings();
   }
 
+  /// 把鸿蒙后台保护的四个开关交给宿主。宿主在应用进入后台时才开始
+  /// 长时任务/画中画/常驻通知，进入前台时自动收起。
+  Future<void> setOhosBackgroundProtection({
+    required bool download,
+    required bool location,
+    required bool pip,
+    required bool notification,
+  }) async {
+    if (!isOhos) {
+      return;
+    }
+    try {
+      await _ohosChannel.invokeMethod<bool>('setBackgroundProtection', {
+        'download': download,
+        'location': location,
+        'pip': pip,
+        'notification': notification,
+      });
+    } catch (error) {
+      _log('set Harmony background protection failed: $error');
+    }
+  }
+
+  Future<bool> requestOhosBackgroundLocationPermission() async {
+    if (!isOhos) {
+      return false;
+    }
+    try {
+      return await _ohosChannel.invokeMethod<bool>(
+            'requestBackgroundLocationPermission',
+          ) ??
+          false;
+    } catch (error) {
+      _log('request Harmony background location permission failed: $error');
+      return false;
+    }
+  }
+
   Future<bool> isIgnoringBatteryOptimizations() async {
     if (!Platform.isAndroid) {
       return false;

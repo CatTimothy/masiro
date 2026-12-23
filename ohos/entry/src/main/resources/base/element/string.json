@@ -51,6 +51,10 @@
     {
       "name": "reading_widget_empty_reading",
       "value": "暂无阅读记录"
+    },
+    {
+      "name": "permission_reason_location",
+      "value": "用于系统后台保活，不采集或上传位置"
     }
   ]
 }

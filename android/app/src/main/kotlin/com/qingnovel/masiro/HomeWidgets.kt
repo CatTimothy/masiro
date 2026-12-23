@@ -77,6 +77,7 @@ data class HomeWidgetItem(
     val title: String,
     val progress: String,
     val coverPath: String,
+    val compactProgress: String = "",
     val sourceName: String = "",
     val badge: String = "",
     val pageProgress: Int = -1,
@@ -251,6 +252,7 @@ object HomeWidgets {
                     type = item.optLong("type", 0L),
                     title = item.optString("title"),
                     progress = item.optString("progress"),
+                    compactProgress = item.optString("compactProgress"),
                     coverPath = item.optString("coverPath"),
                     sourceName = item.optString("sourceName"),
                     badge = item.optString("badge"),
@@ -338,7 +340,10 @@ object HomeWidgets {
         val fontScale = context.resources.configuration.fontScale
         val showSubtitle = visible.subtitle.isNotEmpty() && height >= 200
         val showSource = width >= 240 && height >= 260
-        val titleLines = if (!covers || height < 240 || width < 220) 1 else 2
+        // 最近阅读优先保留进度行；标题只占 1 行，其他卡片维持原规则。
+        val titleLines = if (visible.kind == HomeWidgetKind.READING ||
+            !covers || height < 240 || width < 220
+        ) 1 else 2
         val headerHeight = max(32, ceil(18 * fontScale + 4).toInt()) +
             if (showSubtitle) ceil(14 * fontScale + 2).toInt() else 0
         val hasMetadata = showSource || visible.items.any { it.badge.isNotEmpty() }
@@ -378,9 +383,16 @@ object HomeWidgets {
             )
             child.setTextViewText(R.id.home_widget_item_title, item.title)
             child.setInt(R.id.home_widget_item_title, "setMaxLines", titleLines)
+            val progressText = if (visible.kind == HomeWidgetKind.READING &&
+                covers && item.compactProgress.isNotEmpty()
+            ) {
+                item.compactProgress
+            } else {
+                item.progress
+            }
             child.setTextViewText(
                 R.id.home_widget_item_progress,
-                item.progress.ifEmpty { context.getString(R.string.home_widget_continue) },
+                progressText.ifEmpty { context.getString(R.string.home_widget_continue) },
             )
             child.setTextViewText(R.id.home_widget_item_source, item.sourceName)
             child.setViewVisibility(

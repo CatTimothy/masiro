@@ -120,6 +120,8 @@ class SyncCubit extends Cubit<SyncViewState> with WidgetsBindingObserver {
 
   Future<void> syncNow() => _service.syncNow();
 
+  void cancelCurrent() => _service.cancelCurrent();
+
   Future<void> forceUpload() => _service.forceUpload();
 
   Future<void> restoreRemote(RemoteSyncFile file) =>

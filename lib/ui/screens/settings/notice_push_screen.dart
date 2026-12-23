@@ -5,6 +5,7 @@ import 'package:masiro/data/repository/model/notice_center.dart';
 import 'package:masiro/data/repository/notice_notification_service.dart';
 import 'package:masiro/data/repository/notice_push_runtime.dart';
 import 'package:masiro/data/repository/notice_push_store.dart';
+import 'package:masiro/data/repository/ohos_background_settings.dart';
 import 'package:masiro/misc/choice_dialog.dart';
 import 'package:masiro/misc/context.dart';
 import 'package:masiro/misc/platform.dart';
@@ -20,8 +21,10 @@ class NoticePushScreen extends StatefulWidget {
 
 class _NoticePushScreenState extends State<NoticePushScreen> {
   static const _store = NoticePushSettingsStore();
+  static const _ohosBackgroundStore = OhosBackgroundSettingsStore();
 
   NoticePushSettings _settings = const NoticePushSettings();
+  OhosBackgroundSettings _ohosBackground = const OhosBackgroundSettings();
   bool _loading = true;
   Future<void> _saveQueue = Future<void>.value();
   bool _notificationGranted = false;
@@ -38,8 +41,20 @@ class _NoticePushScreenState extends State<NoticePushScreen> {
 
   Future<void> _load() async {
     final settings = await _store.load();
+    final ohosBackground = await _ohosBackgroundStore.load();
     if (mounted) {
-      setState(() => _settings = settings);
+      setState(() {
+        _settings = settings;
+        _ohosBackground = ohosBackground;
+      });
+    }
+    if (isOhos) {
+      await NoticeNotificationService.instance.setOhosBackgroundProtection(
+        download: ohosBackground.download,
+        location: ohosBackground.location,
+        pip: ohosBackground.pip,
+        notification: ohosBackground.notification,
+      );
     }
     await _refreshPermissions();
     if (mounted) {
@@ -115,6 +130,27 @@ class _NoticePushScreenState extends State<NoticePushScreen> {
     }
     await _save(_settings.copyWith(enabled: value));
     await _refreshPermissions();
+  }
+
+  Future<void> _saveOhosBackground(OhosBackgroundSettings next) {
+    if (!mounted) {
+      return Future<void>.value();
+    }
+    setState(() => _ohosBackground = next);
+    _saveQueue = _saveQueue.then((_) async {
+      try {
+        await _ohosBackgroundStore.save(next);
+        await NoticeNotificationService.instance.setOhosBackgroundProtection(
+          download: next.download,
+          location: next.location,
+          pip: next.pip,
+          notification: next.notification,
+        );
+      } catch (_) {
+        // 保持队列可继续，下一次切换会重新写入。
+      }
+    });
+    return _saveQueue;
   }
 
   Future<void> _setBackgroundKeepalive(bool value) async {
@@ -366,14 +402,121 @@ class _NoticePushScreenState extends State<NoticePushScreen> {
                                   child: Text(localizations.noticePushAllow),
                                 ),
                         ),
-                      ] else if (isOhos)
+                      ] else if (isOhos) ...[
                         ListTile(
-                          leading: const Icon(Icons.info_outline_rounded),
-                          title: Text(localizations.noticePushBackground),
-                          subtitle: Text(
-                            localizations.noticePushBackgroundUnsupported,
+                          leading: const Icon(Icons.shield_outlined),
+                          title: Text(
+                            localizations.ohosBackgroundProtection,
                           ),
+                          subtitle: Text(localizations.ohosBackgroundHint),
                         ),
+                        SwitchListTile(
+                          secondary: const Icon(Icons.download_rounded),
+                          title: Text(localizations.ohosBackgroundDownload),
+                          subtitle: Text(
+                            localizations.ohosBackgroundDownloadHint,
+                          ),
+                          value: _ohosBackground.download,
+                          onChanged: (value) async {
+                            if (value) {
+                              final granted =
+                                  await _ensureNotificationPermission();
+                              if (!granted) {
+                                if (mounted) {
+                                  context
+                                      .localizations()
+                                      .noticePushPermissionDenied
+                                      .toast();
+                                }
+                                return;
+                              }
+                            }
+                            await _saveOhosBackground(
+                              _ohosBackground.copyWith(
+                                download: value,
+                                location: value
+                                    ? false
+                                    : _ohosBackground.location,
+                              ),
+                            );
+                          },
+                        ),
+                        SwitchListTile(
+                          secondary: const Icon(Icons.location_on_outlined),
+                          title: Text(localizations.ohosBackgroundLocation),
+                          subtitle: Text(
+                            localizations.ohosBackgroundLocationHint,
+                          ),
+                          value: _ohosBackground.location,
+                          onChanged: (value) async {
+                            if (value) {
+                              final granted = await NoticeNotificationService
+                                  .instance
+                                  .requestOhosBackgroundLocationPermission();
+                              if (!granted) {
+                                if (mounted) {
+                                  context
+                                      .localizations()
+                                      .ohosBackgroundLocationDenied
+                                      .toast();
+                                }
+                                return;
+                              }
+                            }
+                            await _saveOhosBackground(
+                              _ohosBackground.copyWith(
+                                location: value,
+                                download: value
+                                    ? false
+                                    : _ohosBackground.download,
+                              ),
+                            );
+                          },
+                        ),
+                        SwitchListTile(
+                          secondary: const Icon(
+                            Icons.picture_in_picture_alt_rounded,
+                          ),
+                          title: Text(localizations.ohosBackgroundPip),
+                          subtitle: Text(localizations.ohosBackgroundPipHint),
+                          value: _ohosBackground.pip,
+                          onChanged: (value) async {
+                            await _saveOhosBackground(
+                              _ohosBackground.copyWith(pip: value),
+                            );
+                          },
+                        ),
+                        SwitchListTile(
+                          secondary: const Icon(
+                            Icons.notifications_active_outlined,
+                          ),
+                          title: Text(
+                            localizations.ohosBackgroundNotification,
+                          ),
+                          subtitle: Text(
+                            localizations.ohosBackgroundNotificationHint,
+                          ),
+                          value: _ohosBackground.notification,
+                          onChanged: (value) async {
+                            if (value) {
+                              final granted =
+                                  await _ensureNotificationPermission();
+                              if (!granted) {
+                                if (mounted) {
+                                  context
+                                      .localizations()
+                                      .noticePushPermissionDenied
+                                      .toast();
+                                }
+                                return;
+                              }
+                            }
+                            await _saveOhosBackground(
+                              _ohosBackground.copyWith(notification: value),
+                            );
+                          },
+                        ),
+                      ],
                     ],
                   ),
                 ),

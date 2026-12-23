@@ -59,8 +59,9 @@ struct ReadingCard {
   }
 
   @Builder
-  private progress(item: ReadingWidgetItem) {
-    Text(item.progress).fontSize(11).maxLines(1).textOverflow({ overflow: TextOverflow.Ellipsis })
+  private progress(item: ReadingWidgetItem, compact: boolean = false) {
+    Text(compact && item.compactProgress.length > 0 ? item.compactProgress : item.progress)
+      .fontSize(11).maxLines(1).textOverflow({ overflow: TextOverflow.Ellipsis })
       .fontColor($r('app.color.reading_widget_secondary')).width('100%')
     if (item.pageProgress >= 0) {
       Progress({ value: item.pageProgress, total: 100, type: ProgressType.Linear })
@@ -74,7 +75,7 @@ struct ReadingCard {
   private bookTitle(item: ReadingWidgetItem, compact: boolean) {
     Column({ space: 4 }) {
       Text(item.title).fontSize(compact ? 13 : 14).fontWeight(FontWeight.Medium)
-        .maxLines(2).textOverflow({ overflow: TextOverflow.Ellipsis })
+        .maxLines(1).textOverflow({ overflow: TextOverflow.Ellipsis })
         .fontColor($r('app.color.reading_widget_text')).width('100%')
       if (item.badge.length > 0) {
         Text(item.badge).fontSize(10).fontWeight(FontWeight.Medium).maxLines(1)
@@ -112,7 +113,7 @@ struct ReadingCard {
         Text(this.items[index].title).fontSize(12).fontWeight(FontWeight.Medium).maxLines(1)
           .textOverflow({ overflow: TextOverflow.Ellipsis })
           .fontColor($r('app.color.reading_widget_text')).width('100%')
-        this.progress(this.items[index])
+        this.progress(this.items[index], true)
       }.layoutWeight(1).height('100%').alignItems(HorizontalAlign.Start)
       .onClick(() => this.open(this.items[index].uri))
       .accessibilityText(`${this.items[index].title}, ${this.items[index].progress}`)
@@ -149,7 +150,7 @@ struct ReadingCard {
               this.cover(item, 52, 76)
               this.bookTitle(item, true)
             }.width('100%').layoutWeight(1)
-            this.progress(item)
+            this.progress(item, true)
           }.width('100%').layoutWeight(1).onClick(() => this.open(item.uri))
           .accessibilityText(`${item.title}, ${item.progress}, ${item.sourceName}`)
         }, (item: ReadingWidgetItem) => this.rowKey(item))
