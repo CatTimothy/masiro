@@ -59,6 +59,22 @@ void main() {
     expect(detail.contentHtml, contains('ann_id=69'));
   });
 
+  test('公告分享链接与带标题文案', () {
+    expect(
+      announcementShareLink(20),
+      'https://masiro.me/admin/announcementPage?ann_id=20',
+    );
+    expect(
+      announcementShareText(id: 20, title: '[2023.01.01] 用户指引与常见问题解答'),
+      '[2023.01.01] 用户指引与常见问题解答\n'
+      'https://masiro.me/admin/announcementPage?ann_id=20',
+    );
+    expect(
+      announcementShareText(id: 20),
+      'https://masiro.me/admin/announcementPage?ann_id=20',
+    );
+  });
+
   test('非公告页不误判', () {
     expect(parseAnnouncementDetail('<title>Just a moment...</title>', announcementId: 20), isNull);
     expect(announcementIdFromUrl('/admin/announcementPage?ann_id=12'), 12);
