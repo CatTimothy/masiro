@@ -190,6 +190,8 @@ class PreferencesRepository {
   static const _readerPaperBuiltinKey = 'reader_paper_builtin';
   static const _readerPaperImageKey = 'reader_paper_image';
   static const _readerPaperFitKey = 'reader_paper_fit';
+  static const _readerPaperFixedTurnBackgroundKey =
+      'reader_paper_fixed_turn_background';
   static const _readerPaperDarkKey = 'reader_paper_dark';
   static const _readerTextAutoColorKey = 'reader_text_auto_color';
   static const _readerTextColorKey = 'reader_text_color';
@@ -274,6 +276,14 @@ class PreferencesRepository {
 
   Future<void> setReaderPaperFit(String value) async {
     await _setString(_readerPaperFitKey, value);
+    readerPaperRevision.value++;
+  }
+
+  bool get readerPaperFixedTurnBackground =>
+      _prefs.getBool(_readerPaperFixedTurnBackgroundKey) ?? false;
+
+  Future<void> setReaderPaperFixedTurnBackground(bool value) async {
+    await _setBool(_readerPaperFixedTurnBackgroundKey, value);
     readerPaperRevision.value++;
   }
 

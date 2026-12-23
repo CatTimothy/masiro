@@ -493,5 +493,7 @@
   "webDavRestoreLoginCookies": "还原登录 Cookie",
   "webDavRestoreLoginCookiesHint": "备份始终包含登录 Cookie；还原时本机已有可用登录的账号不会被覆盖。关闭后还原时完全不动本机登录 Cookie。",
   "webDavRestoreLoginProtected": "本机已有可用登录的账号会保留，不会被快照里的 Cookie 覆盖。",
-  "webDavRestoreLoginDisabled": "本次还原不会恢复登录 Cookie。"
+  "webDavRestoreLoginDisabled": "本次还原不会恢复登录 Cookie。",
+  "readerPaperFixedTurnBackground": "翻页时固定背景图案",
+  "readerPaperFixedTurnBackgroundHint": "仅覆盖、景深、平移生效。关闭：新页背景图案随翻页覆盖旧页；开启：背景图案固定不动（原样式）。"
 }
