@@ -512,5 +512,6 @@
   "syncLogStateCanceling": "正在取消",
   "announcementEmpty": "還沒有公告",
   "announcementContentEmpty": "公告內容為空",
-  "retry": "重試"
+  "retry": "重試",
+  "historyKindAnnouncement": "公告"
 }

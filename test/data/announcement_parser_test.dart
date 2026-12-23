@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:masiro/data/network/announcement_parser.dart';
 import 'package:masiro/misc/announcement_link.dart';
+import 'package:masiro/misc/html_linkify.dart';
 
 void main() {
   test('公告列表解析标题、摘要、时间和 ann_id', () {
@@ -73,6 +74,46 @@ void main() {
       announcementShareText(id: 20),
       'https://masiro.me/admin/announcementPage?ann_id=20',
     );
+  });
+
+  test('公告正文裸链接转成超链接，已有 a 不重复包裹', () {
+    const html = '''
+<p>Discord：https://discord.gg/dkvTGSBxf9<br>
+短链：masi.ro/n83<br>
+<a href="https://masiro.me/admin/announcementPage?ann_id=69">公告链接</a></p>
+''';
+    final linked = linkifyHtmlUrls(html);
+    expect(
+      linked,
+      contains(
+        '<a href="https://discord.gg/dkvTGSBxf9">'
+        'https://discord.gg/dkvTGSBxf9</a>',
+      ),
+    );
+    expect(
+      linked,
+      contains('<a href="https://masi.ro/n83">masi.ro/n83</a>'),
+    );
+    expect(
+      RegExp(
+        r'<a href="https://masiro\.me/admin/announcementPage\?ann_id=69">',
+      ).allMatches(linked).length,
+      1,
+    );
+  });
+
+  test('站内/小说链接识别', () {
+    expect(
+      novelIdFromUrl('https://masiro.me/admin/novelView?novel_id=83'),
+      83,
+    );
+    expect(novelIdFromUrl('https://masi.ro/n83'), 83);
+    expect(novelIdFromUrl('https://masiro.ro/n83'), 83);
+    expect(
+      isMasiroInternalUrl('https://masiro.me/admin/forum?forum_id=1'),
+      isTrue,
+    );
+    expect(isMasiroInternalUrl('https://discord.gg/dkvTGSBxf9'), isFalse);
   });
 
   test('非公告页不误判', () {

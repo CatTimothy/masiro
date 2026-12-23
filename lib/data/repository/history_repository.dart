@@ -7,8 +7,8 @@ import 'package:masiro/data/sync/sync_events.dart';
 import 'package:masiro/di/get_it.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-/// 打开记录的类型。小说、帖子以及其它通过 WebView 打开的页面。
-enum OpenHistoryKind { novel, post, web }
+/// 打开记录的类型。小说、公告、帖子以及其它通过 WebView 打开的页面。
+enum OpenHistoryKind { novel, post, web, announcement }
 
 /// 打开记录里的一条内容。
 class OpenHistoryEntry {
@@ -20,6 +20,7 @@ class OpenHistoryEntry {
     required this.openedAt,
     this.novelId,
     this.postId,
+    this.announcementId,
     this.url = '',
     this.subtitle = '',
   });
@@ -31,6 +32,7 @@ class OpenHistoryEntry {
   final DateTime openedAt;
   final int? novelId;
   final int? postId;
+  final int? announcementId;
   final String url;
   final String subtitle;
 
@@ -44,6 +46,7 @@ class OpenHistoryEntry {
         'openedAt': openedAt.millisecondsSinceEpoch,
         if (novelId != null) 'novelId': novelId,
         if (postId != null) 'postId': postId,
+        if (announcementId != null) 'announcementId': announcementId,
         if (url.isNotEmpty) 'url': url,
         if (subtitle.isNotEmpty) 'subtitle': subtitle,
       };
@@ -71,6 +74,7 @@ class OpenHistoryEntry {
       openedAt: openedAt,
       novelId: _asInt(json['novelId']),
       postId: _asInt(json['postId']),
+      announcementId: _asInt(json['announcementId']),
       url: '${json['url'] ?? ''}',
       subtitle: '${json['subtitle'] ?? ''}',
     );
@@ -270,6 +274,35 @@ class HistoryRepository {
   }
 
   /// 记录 WebView 中打开的帖子。只应由真正的帖子页面调用。
+  /// 记录原生公告详情打开。
+  Future<void> recordAnnouncementOpen({
+    required int userId,
+    required int announcementId,
+    required String title,
+  }) async {
+    if (announcementId <= 0) {
+      return;
+    }
+    final list = await _loadOpenHistory(userId, migrateLegacy: true);
+    final id = '$announcementId';
+    final key = '${OpenHistoryKind.announcement.name}:$id';
+    final safeTitle = title.trim();
+    list.removeWhere((entry) => entry.storageKey == key);
+    list.insert(
+      0,
+      OpenHistoryEntry(
+        kind: OpenHistoryKind.announcement,
+        id: id,
+        announcementId: announcementId,
+        title: safeTitle.isEmpty ? '公告 $announcementId' : safeTitle,
+        coverUrl: '',
+        openedAt: _nextTimestamp(list.firstOrNull?.openedAt),
+        url: 'https://masiro.me/admin/announcementPage?ann_id=$announcementId',
+      ),
+    );
+    await _saveOpenHistory(userId, list);
+  }
+
   Future<void> recordWebOpen({
     required int userId,
     required String url,

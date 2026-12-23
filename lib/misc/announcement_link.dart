@@ -21,3 +21,60 @@ String announcementShareText({required int id, String title = ''}) {
   final cleanTitle = title.trim();
   return cleanTitle.isEmpty ? link : '$cleanTitle\n$link';
 }
+
+/// 解析公告正文里的相对链接；站点内容一律按 masiro.me 处理。
+String absoluteMasiroUrl(String raw) {
+  final url = raw.trim();
+  if (url.startsWith('http://') || url.startsWith('https://')) {
+    return url;
+  }
+  if (url.startsWith('//')) {
+    return 'https:$url';
+  }
+  return 'https://masiro.me${url.startsWith('/') ? '' : '/'}$url';
+}
+
+/// 从站内链接里取小说详情 ID。
+///
+/// 支持 `/admin/novelView?novel_id=N` 以及 masi.ro / masiro.ro 的
+/// `/nN` 短链。
+int? novelIdFromUrl(String raw) {
+  final uri = Uri.tryParse(raw.trim());
+  if (uri == null) {
+    return null;
+  }
+  final host = uri.host.toLowerCase();
+  if (host == 'masiro.me' || host.endsWith('.masiro.me')) {
+    if (uri.path == '/admin/novelView') {
+      final id = int.tryParse(uri.queryParameters['novel_id'] ?? '');
+      return id != null && id > 0 ? id : null;
+    }
+    final match = RegExp(r'^/n(\d+)/?$').firstMatch(uri.path);
+    if (match != null) {
+      final id = int.tryParse(match.group(1)!);
+      return id != null && id > 0 ? id : null;
+    }
+  }
+  if (host == 'masi.ro' ||
+      host == 'masiro.ro' ||
+      host.endsWith('.masi.ro') ||
+      host.endsWith('.masiro.ro')) {
+    final match = RegExp(r'^/n(\d+)/?$').firstMatch(uri.path);
+    if (match != null) {
+      final id = int.tryParse(match.group(1)!);
+      return id != null && id > 0 ? id : null;
+    }
+  }
+  return null;
+}
+
+/// 是否属于真白萌站内域名。
+bool isMasiroInternalUrl(String raw) {
+  final host = Uri.tryParse(raw.trim())?.host.toLowerCase() ?? '';
+  return host == 'masiro.me' ||
+      host.endsWith('.masiro.me') ||
+      host == 'masi.ro' ||
+      host == 'masiro.ro' ||
+      host.endsWith('.masi.ro') ||
+      host.endsWith('.masiro.ro');
+}

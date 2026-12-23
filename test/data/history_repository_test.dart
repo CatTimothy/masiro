@@ -63,6 +63,28 @@ void main() {
     expect(await history.loadOpenHistory(8), isEmpty);
   });
 
+  test('公告打开记录按 ann_id 去重并保留公告类型', () async {
+    final history = HistoryRepository();
+    await history.recordAnnouncementOpen(
+      userId: 3,
+      announcementId: 20,
+      title: '公告一',
+    );
+    await history.recordAnnouncementOpen(
+      userId: 3,
+      announcementId: 20,
+      title: '公告一（更新）',
+    );
+
+    final entries = await history.loadOpenHistory(3);
+    expect(entries.length, 1);
+    expect(entries.single.kind, OpenHistoryKind.announcement);
+    expect(entries.single.announcementId, 20);
+    expect(entries.single.id, '20');
+    expect(entries.single.title, '公告一（更新）');
+    expect(entries.single.url, contains('ann_id=20'));
+  });
+
   test('帖子按 post_id 去重并保留类型', () async {
     final history = HistoryRepository();
     await history.recordWebOpen(
