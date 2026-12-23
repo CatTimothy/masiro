@@ -38,7 +38,9 @@ export default class EntryAbility extends FlutterAbility {
   private initialRoute: string = '';
   private mainWindowStage?: window.WindowStage;
   // 通知渠道只确保一次，避免每条通知都重建渠道、覆盖用户的渠道设置。
-  private socialSlotReady: boolean = false;
+  private notificationSlotsReady: boolean = false;
+  // WebDAV 同步提醒单独占一个通知 id，使用「其他」渠道，不影响社交通讯消息。
+  private syncNoticeId: number = 4310;
   // 鸿蒙一个 UIAbility 同一时刻只维护一个 dataTransfer 长时任务/一张卡。
   // 下载与同步共用同一个任务，下载优先；两者都结束时才停止长时任务。
   private backgroundTransferRunning: boolean = false;
@@ -312,6 +314,7 @@ export default class EntryAbility extends FlutterAbility {
     return this.enqueueTransfer(async (): Promise<void> => {
       this.backgroundSyncActive = true;
       this.backgroundSyncDirection = '';
+      await this.cancelSyncNotice();
       await this.reconcileTransfer();
     });
   }
@@ -323,14 +326,58 @@ export default class EntryAbility extends FlutterAbility {
       }
       this.backgroundSyncDirection = direction;
       await this.reconcileTransfer();
+      await this.publishSyncNotice();
     });
   }
 
   private stopSyncCard(): Promise<void> {
     return this.enqueueTransfer(async (): Promise<void> => {
       this.backgroundSyncActive = false;
+      await this.cancelSyncNotice();
       await this.reconcileTransfer();
     });
+  }
+
+  /**
+   * WebDAV 同步提醒走「其他」渠道；长时任务本身仍是系统要求的 LIVE_VIEW。
+   * 只在真正开始上传/下载时出现，启动检查/noop 不打扰。
+   */
+  private async publishSyncNotice(): Promise<void> {
+    const direction = this.backgroundSyncDirection;
+    if (!this.backgroundSyncActive ||
+      (direction !== 'upload' && direction !== 'download')) {
+      return;
+    }
+    const agent = await this.createTransferAgent('sync-tasks');
+    const text = direction === 'upload'
+      ? 'WebDAV 同步中：上传'
+      : 'WebDAV 同步中：下载';
+    try {
+      await notificationManager.publish({
+        id: this.syncNoticeId,
+        wantAgent: agent,
+        isAlertOnce: true,
+        content: {
+          notificationContentType:
+            notificationManager.ContentType.NOTIFICATION_CONTENT_BASIC_TEXT,
+          normal: {
+            title: '真白萌',
+            text: text,
+          },
+        },
+        notificationSlotType: notificationManager.SlotType.OTHER_TYPES,
+      });
+    } catch (error) {
+      console.error('publish sync notice failed:', this.errorText(error));
+    }
+  }
+
+  private async cancelSyncNotice(): Promise<void> {
+    try {
+      await notificationManager.cancel(this.syncNoticeId);
+    } catch (_) {
+      // 没有该通知时系统可能返回错误，忽略。
+    }
   }
 
   onCreate(want: Want, launchParam: AbilityConstant.LaunchParam): void {
@@ -345,10 +392,13 @@ export default class EntryAbility extends FlutterAbility {
       // 注册失败时仍保留原有卡片逻辑。
     }
     super.onCreate(want, launchParam);
-    this.ensureSocialNotificationSlot();
+    this.ensureNotificationSlots();
   }
 
   onDestroy(): void {
+    notificationManager.cancel(this.syncNoticeId).catch(() => {
+      // Ability 销毁时通知可能已被系统移除。
+    });
     this.stopBackgroundProgressTimer();
     if (this.backgroundTransferRunning) {
       this.backgroundTransferRunning = false;
@@ -754,15 +804,15 @@ export default class EntryAbility extends FlutterAbility {
   }
 
   /**
-   * 小说更新/系统消息/回复都按“社交通讯”分类发布，这样状态栏图标、
-   * 横幅和提示音遵循社交通讯渠道的系统设置。旧的“其他”渠道在升级后
-   * 清掉，避免设置页同时出现两个类别。
+   * 小说更新/系统消息/回复按“社交通讯”发布；WebDAV 同步提醒单独使用
+   * “其他”渠道。两个渠道都只确保创建一次，不删除“其他”，避免系统设置页
+   * 看不到 WebDAV 的同步提醒。
    */
-  private async ensureSocialNotificationSlot(): Promise<void> {
-    if (this.socialSlotReady) {
+  private async ensureNotificationSlots(): Promise<void> {
+    if (this.notificationSlotsReady) {
       return;
     }
-    this.socialSlotReady = true;
+    this.notificationSlotsReady = true;
     try {
       await notificationManager.addSlot(
         notificationManager.SlotType.SOCIAL_COMMUNICATION,
@@ -771,9 +821,11 @@ export default class EntryAbility extends FlutterAbility {
       // 渠道已存在或系统暂时不可用时，publish 仍会按 social 类型发布。
     }
     try {
-      await notificationManager.removeSlot(notificationManager.SlotType.OTHER_TYPES);
+      await notificationManager.addSlot(
+        notificationManager.SlotType.OTHER_TYPES,
+      );
     } catch (_) {
-      // 旧渠道不存在时忽略。
+      // 渠道已存在或系统暂时不可用时，publish 仍会按 other 类型发布。
     }
   }
 
@@ -793,7 +845,7 @@ export default class EntryAbility extends FlutterAbility {
     if (!await notificationManager.isNotificationEnabled()) {
       return false;
     }
-    await this.ensureSocialNotificationSlot();
+    await this.ensureNotificationSlots();
     const agent = await wantAgent.getWantAgent({
       wants: [
         {
