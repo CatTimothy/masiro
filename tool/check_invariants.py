@@ -395,6 +395,11 @@ check_contains(
     "if (showDebugTools) ...[",
     "日志页调试菜单统一受 showDebugTools 控制",
 )
+check_contains(
+    "lib/ui/screens/logs/logs_screen.dart",
+    "showDebugTools && value == 'dumpAnnouncement'",
+    "日志页调试动作也受 showDebugTools 控制",
+)
 for release_workflow in [
     ".github/workflows/release.yaml",
     ".github/workflows/release-selected.yml",

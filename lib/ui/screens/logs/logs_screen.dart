@@ -216,27 +216,27 @@ class _LogsScreenState extends State<LogsScreen>
         onSelected: (value) {
           if (value == 'clearAll') {
             _confirmClearAll();
-          } else if (value == 'dumpFilter') {
+          } else if (showDebugTools && value == 'dumpFilter') {
             _dump('filter');
-          } else if (value == 'dumpRecent') {
+          } else if (showDebugTools && value == 'dumpRecent') {
             _dump('recent');
-          } else if (value == 'dumpHome') {
+          } else if (showDebugTools && value == 'dumpHome') {
             _dump('home');
-          } else if (value == 'dumpProbe') {
+          } else if (showDebugTools && value == 'dumpProbe') {
             _dump('probe');
-          } else if (value == 'dumpCollectForm') {
+          } else if (showDebugTools && value == 'dumpCollectForm') {
             _dump('collectForm');
-          } else if (value == 'dumpAnnouncement') {
+          } else if (showDebugTools && value == 'dumpAnnouncement') {
             _dump('announcement');
-          } else if (value == 'probeCommentEditor') {
+          } else if (showDebugTools && value == 'probeCommentEditor') {
             _probeCommentEditor();
-          } else if (value == 'probeProfile') {
+          } else if (showDebugTools && value == 'probeProfile') {
             _probeProfile();
-          } else if (value == 'probeProfileSettings') {
+          } else if (showDebugTools && value == 'probeProfileSettings') {
             _probeProfileSettings();
-          } else if (value == 'probeUserCenterById') {
+          } else if (showDebugTools && value == 'probeUserCenterById') {
             _probeUserCenterById();
-          } else if (value == 'probeNoticeCenter') {
+          } else if (showDebugTools && value == 'probeNoticeCenter') {
             _probeNoticeCenter();
           }
         },
@@ -546,6 +546,9 @@ class _LogsScreenState extends State<LogsScreen>
   /// 调试入口：把站点原始数据写进日志。
   /// 打开站点原生的评论框，抓表情 / @ / 图片上传的请求与图片地址。
   Future<void> _probeCommentEditor() async {
+    if (!showDebugTools) {
+      return;
+    }
     await context.push(
       RoutePath.webView,
       extra: {
@@ -576,6 +579,9 @@ class _LogsScreenState extends State<LogsScreen>
 
   /// 抓取个人主页：页面 HTML、链接/表单、fetch/XHR 都会写进日志。
   Future<void> _probeProfile() async {
+    if (!showDebugTools) {
+      return;
+    }
     await _syncProbeAccountCookies();
     if (!mounted) {
       return;
@@ -594,6 +600,9 @@ class _LogsScreenState extends State<LogsScreen>
   /// 抓取个人设置：先打开站点首页，让用户从右上角菜单进入设置页；
   /// 脚本会在页面加载和点击「抓取当前页」时导出 DOM/请求。
   Future<void> _probeProfileSettings() async {
+    if (!showDebugTools) {
+      return;
+    }
     await _syncProbeAccountCookies();
     if (!mounted) {
       return;
@@ -611,6 +620,9 @@ class _LogsScreenState extends State<LogsScreen>
 
   /// 抓取他人个人主页（关注/打钱/徽章等页面结构）。
   Future<void> _probeUserCenterById() async {
+    if (!showDebugTools) {
+      return;
+    }
     final controller = TextEditingController();
     final idText = await showDialog<String>(
       context: context,
@@ -666,6 +678,9 @@ class _LogsScreenState extends State<LogsScreen>
 
   /// 抓取消息中心：三个 Tab、分页请求、消息点击目标都会写进日志。
   Future<void> _probeNoticeCenter() async {
+    if (!showDebugTools) {
+      return;
+    }
     await _syncProbeAccountCookies();
     if (!mounted) {
       return;
@@ -682,6 +697,9 @@ class _LogsScreenState extends State<LogsScreen>
   }
 
   Future<void> _dump(String kind) async {
+    if (!showDebugTools) {
+      return;
+    }
     final localizations = context.localizations();
     final repository = getIt<MasiroRepository>();
     try {
