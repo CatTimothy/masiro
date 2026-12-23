@@ -558,6 +558,51 @@ class MasiroRepository {
     return listHtml.length + detailHtml.length;
   }
 
+  /// 调试：抓论坛列表、论坛详情和帖子详情的原始 HTML。
+  Future<int> dumpForumList() => _dumpAdminHtmlPage(
+        'forum-list',
+        'FORUM LIST',
+        'https://masiro.me/admin/forumList?type=2&page=2',
+      );
+
+  Future<int> dumpForumDetail() => _dumpAdminHtmlPage(
+        'forum-detail',
+        'FORUM DETAIL',
+        'https://masiro.me/admin/forum?forum_id=38',
+      );
+
+  Future<int> dumpForumPost() => _dumpAdminHtmlPage(
+        'forum-post',
+        'FORUM POST',
+        'https://masiro.me/admin/post?post_id=27766&page=1',
+      );
+
+  Future<int> _dumpAdminHtmlPage(
+    String prefix,
+    String label,
+    String url,
+  ) async {
+    final logger = getIt<Logger>();
+    var html = '';
+    try {
+      html = await MasiroApi.fetchPlain(
+        url,
+        forceRefresh: true,
+        headers: _announcementHeaders,
+      );
+    } catch (error) {
+      logger.w('$prefix fetch failed: $error');
+      return 0;
+    }
+    if (html.isEmpty) {
+      return 0;
+    }
+    logger.i('===== $label HTML (len=${html.length}) =====');
+    _logDebugHtml(logger, prefix, html);
+    logger.i('===== END $label HTML =====');
+    return html.length;
+  }
+
   Map<String, String> get _announcementHeaders => <String, String>{
         'User-Agent': mobileChromeUserAgent,
         'Accept':

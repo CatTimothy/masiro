@@ -228,6 +228,12 @@ class _LogsScreenState extends State<LogsScreen>
             _dump('collectForm');
           } else if (showDebugTools && value == 'dumpAnnouncement') {
             _dump('announcement');
+          } else if (showDebugTools && value == 'dumpForumList') {
+            _dump('forumList');
+          } else if (showDebugTools && value == 'dumpForumDetail') {
+            _dump('forumDetail');
+          } else if (showDebugTools && value == 'dumpForumPost') {
+            _dump('forumPost');
           } else if (showDebugTools && value == 'probeCommentEditor') {
             _probeCommentEditor();
           } else if (showDebugTools && value == 'probeProfile') {
@@ -269,6 +275,18 @@ class _LogsScreenState extends State<LogsScreen>
             const PopupMenuItem(
               value: 'dumpAnnouncement',
               child: Text('抓取公告页面（调试）'),
+            ),
+            const PopupMenuItem(
+              value: 'dumpForumList',
+              child: Text('抓取论坛列表（调试）'),
+            ),
+            const PopupMenuItem(
+              value: 'dumpForumDetail',
+              child: Text('抓取论坛详情（调试）'),
+            ),
+            const PopupMenuItem(
+              value: 'dumpForumPost',
+              child: Text('抓取帖子详情（调试）'),
             ),
             PopupMenuItem(
               value: 'probeCommentEditor',
@@ -709,6 +727,9 @@ class _LogsScreenState extends State<LogsScreen>
         'probe' => await repository.dumpProbe(),
         'collectForm' => await repository.dumpCollectForm(),
         'announcement' => await repository.dumpAnnouncementPages(),
+        'forumList' => await repository.dumpForumList(),
+        'forumDetail' => await repository.dumpForumDetail(),
+        'forumPost' => await repository.dumpForumPost(),
         _ => await repository.dumpRecentUpdates(),
       };
       if (!mounted) {
