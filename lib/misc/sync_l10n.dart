@@ -139,6 +139,7 @@ String syncTaskPhaseLabel(AppLocalizations l10n, String phase) {
     'applying' => l10n.syncPhaseApplying,
     'failed' => l10n.syncPhaseFailed,
     'canceling' => l10n.syncLogStateCanceling,
+    'canceled' => l10n.syncTaskStatusCanceled,
     _ => phase,
   };
 }

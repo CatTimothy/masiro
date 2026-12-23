@@ -60,7 +60,9 @@ struct ReadingCard {
 
   @Builder
   private progress(item: ReadingWidgetItem, compact: boolean = false) {
-    Text(compact && item.compactProgress.length > 0 ? item.compactProgress : item.progress)
+    // 升级前已经注册在系统里的 form 可能没有 compactProgress；不能直接访问
+    // .length，否则 2×2/2×4 分支会抛异常，整张卡片和动态预览都变白。
+    Text(compact && item.compactProgress ? item.compactProgress : item.progress)
       .fontSize(11).maxLines(1).textOverflow({ overflow: TextOverflow.Ellipsis })
       .fontColor($r('app.color.reading_widget_secondary')).width('100%')
     if (item.pageProgress >= 0) {

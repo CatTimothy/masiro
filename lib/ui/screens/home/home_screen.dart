@@ -912,7 +912,7 @@ class _RecommendRow extends StatelessWidget {
           RoutePath.webView,
           extra: {
             'url': absolute,
-            'title': item.title,
+            'title': ZhConversion.convert(item.title),
           },
         );
         onReturn?.call();
@@ -922,12 +922,15 @@ class _RecommendRow extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(item.title, style: textTheme.titleSmall),
+            Text(
+              ZhConversion.convert(item.title),
+              style: textTheme.titleSmall,
+            ),
             if (item.brief.isNotEmpty)
               Padding(
                 padding: const EdgeInsets.only(top: 2),
                 child: Text(
-                  item.brief,
+                  ZhConversion.convert(item.brief),
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                   style: textTheme.bodySmall,
