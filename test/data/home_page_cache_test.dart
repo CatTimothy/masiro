@@ -50,7 +50,7 @@ void main() {
       SharedPreferences.setMockInitialValues(<String, Object>{
         HomePageCacheStore.keyFor(155185): 'not-json',
       });
-      final store = const HomePageCacheStore();
+      const store = HomePageCacheStore();
       expect(await store.load(155185), isNull);
     });
 
