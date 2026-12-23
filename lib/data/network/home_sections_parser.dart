@@ -40,6 +40,20 @@ class HomeSections {
       announcements.isEmpty && recommendations.isEmpty && forums.isEmpty;
 }
 
+/// 合并 WebView 结果与静态 HTML 结果：按板块优先用 [primary]，空的板块用
+/// [fallback] 补齐，避免 WebView 只定位到公告时把推荐/论坛整个清空。
+HomeSections mergeHomeSections(HomeSections primary, HomeSections fallback) {
+  return HomeSections(
+    announcements: primary.announcements.isNotEmpty
+        ? primary.announcements
+        : fallback.announcements,
+    recommendations: primary.recommendations.isNotEmpty
+        ? primary.recommendations
+        : fallback.recommendations,
+    forums: primary.forums.isNotEmpty ? primary.forums : fallback.forums,
+  );
+}
+
 /// 从 `/admin` 页 HTML 解析公告 / 小说推荐 / 论坛推荐。
 HomeSections parseHomeSections(String html) {
   final document = html_parser.parse(html);

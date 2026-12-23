@@ -433,8 +433,7 @@ const String _extractScript = r'''
   }
   function isMoreText(text) {
     return text.indexOf('查看更多') !== -1 ||
-      text.indexOf('查看全部') !== -1 ||
-      text.indexOf('更多') !== -1;
+      text.indexOf('查看全部') !== -1;
   }
   function findMore(part) {
     var anchors = document.querySelectorAll('a[href]');
