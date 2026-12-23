@@ -8,6 +8,7 @@ import 'package:logger/logger.dart';
 import 'package:masiro/data/repository/notice_notification_service.dart';
 import 'package:masiro/data/repository/notice_push_engine.dart';
 import 'package:masiro/data/repository/notice_push_store.dart';
+import 'package:masiro/data/repository/ohos_background_settings.dart';
 import 'package:masiro/data/repository/preferences_repository.dart';
 import 'package:masiro/data/sync/sync_events.dart';
 import 'package:masiro/di/get_it.dart';
@@ -44,6 +45,17 @@ class NoticePushRuntime {
     await NoticeNotificationService.instance.initialize();
     final settings = await _settingsStore.load();
     await apply(settings, startup: true);
+    if (isOhos) {
+      // 鸿蒙后台保护的开关在设备本地；每次冷启动都交给宿主，保证下次
+      // 应用进入后台前宿主已经知道用户启用了哪几种方式。
+      final ohosBackground = await const OhosBackgroundSettingsStore().load();
+      await NoticeNotificationService.instance.setOhosBackgroundProtection(
+        download: ohosBackground.download,
+        location: ohosBackground.location,
+        pip: ohosBackground.pip,
+        notification: ohosBackground.notification,
+      );
+    }
     _initialized = true;
   }
 

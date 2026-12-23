@@ -365,6 +365,7 @@ export default class EntryAbility extends FlutterAbility {
     if (this.backgroundProtectionLocationRunning) {
       return;
     }
+    let locationTaskStarted = false;
     try {
       const agent = await this.createTransferAgent('notice-push');
       const notification = await backgroundTaskManager.startBackgroundRunning(
@@ -372,6 +373,7 @@ export default class EntryAbility extends FlutterAbility {
         ['location'],
         agent,
       );
+      locationTaskStarted = true;
       this.backgroundProtectionLocationTaskId =
         notification.continuousTaskId ?? 0;
       this.backgroundProtectionLocationRunning = true;
@@ -386,6 +388,11 @@ export default class EntryAbility extends FlutterAbility {
     } catch (error) {
       this.backgroundProtectionLocationRunning = false;
       this.backgroundProtectionLocationTaskId = 0;
+      if (locationTaskStarted) {
+        backgroundTaskManager.stopBackgroundRunning(this.context).catch(() => {
+          // 定位订阅失败时尽量回收刚申请的长时任务。
+        });
+      }
       console.error('background protection location failed:',
         this.errorText(error));
     }
