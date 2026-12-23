@@ -169,7 +169,8 @@ class WebDavClient {
     _ensureStatus(response, const <int>{200, 201, 204});
   }
 
-  /// WebDAV 服务端复制；服务端不支持时返回 false，让调用方回退到重新上传。
+  /// WebDAV 服务端复制；服务端不支持、拒绝或目标冲突时返回 false，
+  /// 让调用方回退到重新上传整份快照（部分服务端 COPY 覆盖已有文件会返回 409/423）。
   Future<bool> copy(String sourceFileName, String destinationFileName) async {
     final response = await _send(
       'COPY',
@@ -184,7 +185,8 @@ class WebDavClient {
     if (status == 200 || status == 201 || status == 204) {
       return true;
     }
-    if (status == 405 || status == 501) {
+    if (status == 403 || status == 405 || status == 409 ||
+        status == 423 || status == 501) {
       return false;
     }
     _ensureStatus(response, const <int>{200, 201, 204});

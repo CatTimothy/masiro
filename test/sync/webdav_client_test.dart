@@ -10,11 +10,13 @@ void main() {
   late Map<String, List<int>> files;
   late Duration putDelay;
   late bool copyUnsupported;
+  late bool copyConflict;
 
   setUp(() async {
     files = <String, List<int>>{};
     putDelay = Duration.zero;
     copyUnsupported = false;
+    copyConflict = false;
     final expectedAuth = 'Basic ${base64Encode(utf8.encode('user:pass'))}';
     server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
     server.listen((request) async {
@@ -53,6 +55,8 @@ void main() {
           case 'COPY':
             if (copyUnsupported) {
               response.statusCode = 405;
+            } else if (copyConflict) {
+              response.statusCode = 409;
             } else {
               final destination = request.headers.value('destination');
               final destinationName = destination == null
@@ -135,6 +139,17 @@ void main() {
 
   test('服务端不支持 COPY 时返回 false 由调用方回退', () async {
     copyUnsupported = true;
+    final client = WebDavClient(
+      url: 'http://127.0.0.1:${server.port}/dav/',
+      username: 'user',
+      password: 'pass',
+    );
+    await client.upload('1-2.android.masiro', Uint8List(1));
+    expect(await client.copy('1-2.android.masiro', 'latest.masiro'), isFalse);
+  });
+
+  test('COPY 覆盖已存在的 latest 返回 409 时也回退上传', () async {
+    copyConflict = true;
     final client = WebDavClient(
       url: 'http://127.0.0.1:${server.port}/dav/',
       username: 'user',
