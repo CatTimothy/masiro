@@ -212,6 +212,8 @@
 
 特别感谢 [Kyosee](https://github.com/Kyosee) 大佬的 [VeneraX](https://github.com/Kyosee/VeneraX) 项目，本项目的鸿蒙移植与 WebDAV 同步实现参考了它。
 
+特别感谢 [xiaobaigroup](https://github.com/xiaobaigroup) 大佬的 [ClashBox](https://github.com/xiaobaigroup/ClashBox) 项目，本项目的鸿蒙后台保护实现参考了它。
+
 ## Masiro 用户协议与免责声明
 
 协议版本：1 · 更新日期：2026-12-18
