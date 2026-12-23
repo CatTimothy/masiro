@@ -32,6 +32,7 @@ import { PipManager } from './PipManager';
 import systemShare from '@hms.collaboration.systemShare';
 import { GeneratedPluginRegistrant } from '../plugins/GeneratedPluginRegistrant';
 import { ReadingWidgetService } from '../widget/ReadingWidgetService';
+import { ReadingWidgetStore } from '../widget/ReadingWidgetStore';
 
 /**
  * 鸿蒙侧补充的两个通道：
@@ -651,6 +652,14 @@ export default class EntryAbility extends FlutterAbility {
   configureFlutterEngine(flutterEngine: FlutterEngine) {
     super.configureFlutterEngine(flutterEngine)
     GeneratedPluginRegistrant.registerWith(flutterEngine)
+
+    // 升级后系统里可能仍保留旧的 formBindingData（例如缺少 compactProgress）。
+    // 启动时把现有卡片按最新快照重新绑定一次；ReadingCard 自身也会用兜底，
+    // 避免旧数据在刷新前导致 2×2/2×4 白板。
+    new ReadingWidgetStore(this.context.filesDir).updateAll().catch((error: Error) => {
+      console.error('refresh reading widgets after startup failed:',
+        this.errorText(error));
+    });
 
     const cookies = new MethodChannel(
       flutterEngine.dartExecutor,
