@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_widget_from_html_core/flutter_widget_from_html_core.dart';
 import 'package:go_router/go_router.dart';
 import 'package:masiro/data/network/announcement_parser.dart';
@@ -12,6 +13,7 @@ import 'package:masiro/misc/announcement_link.dart';
 import 'package:masiro/misc/context.dart';
 import 'package:masiro/misc/failure_message.dart';
 import 'package:masiro/misc/router.dart';
+import 'package:masiro/misc/share.dart';
 import 'package:masiro/misc/time_ago.dart';
 import 'package:masiro/misc/toast.dart';
 import 'package:masiro/misc/web_link.dart';
@@ -90,6 +92,12 @@ class _AnnouncementDetailScreenState extends State<AnnouncementDetailScreen> {
           icon: const Icon(Icons.arrow_back_rounded),
         ),
         title: Text(localizations.announcement),
+        actions: [
+          IconButton(
+            onPressed: () => _shareAnnouncement(context),
+            icon: const Icon(Icons.share_rounded),
+          ),
+        ],
       ),
       body: SafeArea(
         child: _loading && _detail == null
@@ -148,39 +156,59 @@ class _AnnouncementDetailScreenState extends State<AnnouncementDetailScreen> {
         children: [
           Card(
             clipBehavior: Clip.antiAlias,
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(18, 18, 18, 22),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    ZhConversion.convert(detail.title),
-                    style: theme.textTheme.titleLarge,
-                  ),
-                  if (meta.isNotEmpty) ...[
-                    const SizedBox(height: 8),
+            child: SelectionArea(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(18, 18, 18, 22),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
                     Text(
-                      ZhConversion.convert(meta),
-                      style: theme.textTheme.labelMedium,
+                      ZhConversion.convert(detail.title),
+                      style: theme.textTheme.titleLarge,
                     ),
-                  ],
-                  const Divider(height: 28),
-                  if (detail.contentHtml.trim().isEmpty)
-                    Text(context.localizations().announcementContentEmpty)
-                  else
-                    SelectionArea(
-                      child: HtmlWidget(
+                    if (meta.isNotEmpty) ...[
+                      const SizedBox(height: 8),
+                      Text(
+                        ZhConversion.convert(meta),
+                        style: theme.textTheme.labelMedium,
+                      ),
+                    ],
+                    const Divider(height: 28),
+                    if (detail.contentHtml.trim().isEmpty)
+                      Text(context.localizations().announcementContentEmpty)
+                    else
+                      HtmlWidget(
                         ZhConversion.convert(detail.contentHtml),
                         onTapUrl: _openLink,
                       ),
-                    ),
-                ],
+                  ],
+                ),
               ),
             ),
           ),
         ],
       ),
     );
+  }
+
+  /// 分享公告：手机走系统分享，桌面复制链接。
+  Future<void> _shareAnnouncement(BuildContext context) async {
+    final detail = _detail;
+    final text = announcementShareText(
+      id: widget.announcementId,
+      title: detail?.title ?? '',
+    );
+    final shared = await trySystemShare(text);
+    if (shared || !context.mounted) {
+      return;
+    }
+    await Clipboard.setData(
+      ClipboardData(text: announcementShareLink(widget.announcementId)),
+    );
+    if (!context.mounted) {
+      return;
+    }
+    context.localizations().copied.toast();
   }
 
   Future<bool> _openLink(String raw) async {
