@@ -91,6 +91,8 @@ class HomeSections {
   bool get isEmpty =>
       announcements.isEmpty && recommendations.isEmpty && forums.isEmpty;
 
+  bool get isNotEmpty => !isEmpty;
+
   Map<String, Object?> toJson() => <String, Object?>{
         'announcements': [
           for (final item in announcements) item.toJson(),
