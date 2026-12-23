@@ -3083,6 +3083,90 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'仅覆盖、景深、平移生效。关闭：新页背景图案随翻页覆盖旧页；开启：背景图案固定不动（原样式）。'**
   String get readerPaperFixedTurnBackgroundHint;
+
+  /// No description provided for @syncErrorCanceled.
+  ///
+  /// In zh, this message translates to:
+  /// **'同步已取消'**
+  String get syncErrorCanceled;
+
+  /// No description provided for @syncLogStateCanceled.
+  ///
+  /// In zh, this message translates to:
+  /// **'已取消'**
+  String get syncLogStateCanceled;
+
+  /// No description provided for @ohosBackgroundProtection.
+  ///
+  /// In zh, this message translates to:
+  /// **'后台保护（鸿蒙实验性）'**
+  String get ohosBackgroundProtection;
+
+  /// No description provided for @ohosBackgroundHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'数据长时任务与画中画会增加耗电；常驻通知不能保证进程存活。下载与定位互斥，其他方式可叠加。'**
+  String get ohosBackgroundHint;
+
+  /// No description provided for @ohosBackgroundDownload.
+  ///
+  /// In zh, this message translates to:
+  /// **'模拟下载'**
+  String get ohosBackgroundDownload;
+
+  /// No description provided for @ohosBackgroundDownloadHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'复用系统数据传输长时任务，与真实下载/同步共用任务；会显示后台运行卡。'**
+  String get ohosBackgroundDownloadHint;
+
+  /// No description provided for @ohosBackgroundLocation.
+  ///
+  /// In zh, this message translates to:
+  /// **'模拟定位'**
+  String get ohosBackgroundLocation;
+
+  /// No description provided for @ohosBackgroundLocationHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'需要定位权限；不采集、不上传位置，仅用于系统后台保活。'**
+  String get ohosBackgroundLocationHint;
+
+  /// No description provided for @ohosBackgroundPip.
+  ///
+  /// In zh, this message translates to:
+  /// **'模拟画中画'**
+  String get ohosBackgroundPip;
+
+  /// No description provided for @ohosBackgroundPipHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'设备支持时在后台显示小窗，用于保持进程存活。'**
+  String get ohosBackgroundPipHint;
+
+  /// No description provided for @ohosBackgroundNotification.
+  ///
+  /// In zh, this message translates to:
+  /// **'常驻通知'**
+  String get ohosBackgroundNotification;
+
+  /// No description provided for @ohosBackgroundNotificationHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'只显示一条持续通知；不等同于长时任务，系统仍可能回收进程。'**
+  String get ohosBackgroundNotificationHint;
+
+  /// No description provided for @ohosBackgroundLocationDenied.
+  ///
+  /// In zh, this message translates to:
+  /// **'未获得定位权限，未开启模拟定位'**
+  String get ohosBackgroundLocationDenied;
+
+  /// No description provided for @syncLogStateCanceling.
+  ///
+  /// In zh, this message translates to:
+  /// **'正在取消'**
+  String get syncLogStateCanceling;
 }
 
 class _AppLocalizationsDelegate

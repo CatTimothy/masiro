@@ -1589,4 +1589,53 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get readerPaperFixedTurnBackgroundHint =>
       'Applies to Cover, Depth and Slide. Off: the pattern on the next page moves in and covers the old one. On: the pattern stays fixed across page turns (original style).';
+
+  @override
+  String get syncErrorCanceled => 'Sync canceled';
+
+  @override
+  String get syncLogStateCanceled => 'Canceled';
+
+  @override
+  String get ohosBackgroundProtection =>
+      'Background protection (HarmonyOS experimental)';
+
+  @override
+  String get ohosBackgroundHint =>
+      'Long-running tasks and PiP increase battery use; a persistent notification does not guarantee the process stays alive. Download and location are mutually exclusive; other modes can be combined.';
+
+  @override
+  String get ohosBackgroundDownload => 'Simulated download';
+
+  @override
+  String get ohosBackgroundDownloadHint =>
+      'Reuses the system data-transfer continuous task and shares it with real downloads/sync; shows a background card.';
+
+  @override
+  String get ohosBackgroundLocation => 'Simulated location';
+
+  @override
+  String get ohosBackgroundLocationHint =>
+      'Requires location permission; location is never collected or uploaded; used only for system keep-alive.';
+
+  @override
+  String get ohosBackgroundPip => 'Simulated picture-in-picture';
+
+  @override
+  String get ohosBackgroundPipHint =>
+      'Shows a small PiP window in the background when supported, to keep the process alive.';
+
+  @override
+  String get ohosBackgroundNotification => 'Persistent notification';
+
+  @override
+  String get ohosBackgroundNotificationHint =>
+      'Shows a persistent notification only; it is not a continuous task and the system may still reclaim the process.';
+
+  @override
+  String get ohosBackgroundLocationDenied =>
+      'Location permission denied; simulated location was not enabled';
+
+  @override
+  String get syncLogStateCanceling => 'Canceling';
 }

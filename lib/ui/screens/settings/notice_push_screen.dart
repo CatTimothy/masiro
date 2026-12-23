@@ -419,14 +419,14 @@ class _NoticePushScreenState extends State<NoticePushScreen> {
                           value: _ohosBackground.download,
                           onChanged: (value) async {
                             if (value) {
+                              final denied = context
+                                  .localizations()
+                                  .noticePushPermissionDenied;
                               final granted =
                                   await _ensureNotificationPermission();
                               if (!granted) {
                                 if (mounted) {
-                                  context
-                                      .localizations()
-                                      .noticePushPermissionDenied
-                                      .toast();
+                                  denied.toast();
                                 }
                                 return;
                               }
@@ -450,15 +450,15 @@ class _NoticePushScreenState extends State<NoticePushScreen> {
                           value: _ohosBackground.location,
                           onChanged: (value) async {
                             if (value) {
+                              final denied = context
+                                  .localizations()
+                                  .ohosBackgroundLocationDenied;
                               final granted = await NoticeNotificationService
                                   .instance
                                   .requestOhosBackgroundLocationPermission();
                               if (!granted) {
                                 if (mounted) {
-                                  context
-                                      .localizations()
-                                      .ohosBackgroundLocationDenied
-                                      .toast();
+                                  denied.toast();
                                 }
                                 return;
                               }
@@ -499,14 +499,14 @@ class _NoticePushScreenState extends State<NoticePushScreen> {
                           value: _ohosBackground.notification,
                           onChanged: (value) async {
                             if (value) {
+                              final denied = context
+                                  .localizations()
+                                  .noticePushPermissionDenied;
                               final granted =
                                   await _ensureNotificationPermission();
                               if (!granted) {
                                 if (mounted) {
-                                  context
-                                      .localizations()
-                                      .noticePushPermissionDenied
-                                      .toast();
+                                  denied.toast();
                                 }
                                 return;
                               }

@@ -1543,6 +1543,50 @@ class AppLocalizationsZh extends AppLocalizations {
   @override
   String get readerPaperFixedTurnBackgroundHint =>
       '仅覆盖、景深、平移生效。关闭：新页背景图案随翻页覆盖旧页；开启：背景图案固定不动（原样式）。';
+
+  @override
+  String get syncErrorCanceled => '同步已取消';
+
+  @override
+  String get syncLogStateCanceled => '已取消';
+
+  @override
+  String get ohosBackgroundProtection => '后台保护（鸿蒙实验性）';
+
+  @override
+  String get ohosBackgroundHint =>
+      '数据长时任务与画中画会增加耗电；常驻通知不能保证进程存活。下载与定位互斥，其他方式可叠加。';
+
+  @override
+  String get ohosBackgroundDownload => '模拟下载';
+
+  @override
+  String get ohosBackgroundDownloadHint =>
+      '复用系统数据传输长时任务，与真实下载/同步共用任务；会显示后台运行卡。';
+
+  @override
+  String get ohosBackgroundLocation => '模拟定位';
+
+  @override
+  String get ohosBackgroundLocationHint => '需要定位权限；不采集、不上传位置，仅用于系统后台保活。';
+
+  @override
+  String get ohosBackgroundPip => '模拟画中画';
+
+  @override
+  String get ohosBackgroundPipHint => '设备支持时在后台显示小窗，用于保持进程存活。';
+
+  @override
+  String get ohosBackgroundNotification => '常驻通知';
+
+  @override
+  String get ohosBackgroundNotificationHint => '只显示一条持续通知；不等同于长时任务，系统仍可能回收进程。';
+
+  @override
+  String get ohosBackgroundLocationDenied => '未获得定位权限，未开启模拟定位';
+
+  @override
+  String get syncLogStateCanceling => '正在取消';
 }
 
 /// The translations for Chinese, as used in Hong Kong, using the Han script (`zh_Hant_HK`).
@@ -3084,6 +3128,50 @@ class AppLocalizationsZhHantHk extends AppLocalizationsZh {
   @override
   String get readerPaperFixedTurnBackgroundHint =>
       '僅覆蓋、景深、平移生效。關閉：新頁背景圖案隨翻頁覆蓋舊頁；開啟：背景圖案固定不動（原樣式）。';
+
+  @override
+  String get syncErrorCanceled => '同步已取消';
+
+  @override
+  String get syncLogStateCanceled => '已取消';
+
+  @override
+  String get ohosBackgroundProtection => '後台保護（鴻蒙實驗性）';
+
+  @override
+  String get ohosBackgroundHint =>
+      '資料長時任務與畫中畫會增加耗電；常駐通知不能保證進程存活。下載與定位互斥，其他方式可疊加。';
+
+  @override
+  String get ohosBackgroundDownload => '模擬下載';
+
+  @override
+  String get ohosBackgroundDownloadHint =>
+      '重複使用系統資料傳輸長時任務，與真實下載/同步共用任務；會顯示後台運行卡。';
+
+  @override
+  String get ohosBackgroundLocation => '模擬定位';
+
+  @override
+  String get ohosBackgroundLocationHint => '需要定位權限；不收集、不上傳位置，僅用於系統後台保活。';
+
+  @override
+  String get ohosBackgroundPip => '模擬畫中畫';
+
+  @override
+  String get ohosBackgroundPipHint => '裝置支援時在後台顯示小視窗，用於保持進程存活。';
+
+  @override
+  String get ohosBackgroundNotification => '常駐通知';
+
+  @override
+  String get ohosBackgroundNotificationHint => '只顯示一條持續通知；不等同於長時任務，系統仍可能回收進程。';
+
+  @override
+  String get ohosBackgroundLocationDenied => '未獲得定位權限，未開啟模擬定位';
+
+  @override
+  String get syncLogStateCanceling => '正在取消';
 }
 
 /// The translations for Chinese, as used in Taiwan, using the Han script (`zh_Hant_TW`).
@@ -4625,4 +4713,48 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
   @override
   String get readerPaperFixedTurnBackgroundHint =>
       '僅覆蓋、景深、平移生效。關閉：新頁背景圖案隨翻頁覆蓋舊頁；開啟：背景圖案固定不動（原樣式）。';
+
+  @override
+  String get syncErrorCanceled => '同步已取消';
+
+  @override
+  String get syncLogStateCanceled => '已取消';
+
+  @override
+  String get ohosBackgroundProtection => '後台保護（鴻蒙實驗性）';
+
+  @override
+  String get ohosBackgroundHint =>
+      '資料長時任務與畫中畫會增加耗電；常駐通知不能保證程序存活。下載與定位互斥，其他方式可疊加。';
+
+  @override
+  String get ohosBackgroundDownload => '模擬下載';
+
+  @override
+  String get ohosBackgroundDownloadHint =>
+      '重複使用系統資料傳輸長時任務，與真實下載/同步共用任務；會顯示後台運行卡。';
+
+  @override
+  String get ohosBackgroundLocation => '模擬定位';
+
+  @override
+  String get ohosBackgroundLocationHint => '需要定位權限；不收集、不上傳位置，僅用於系統後台保活。';
+
+  @override
+  String get ohosBackgroundPip => '模擬畫中畫';
+
+  @override
+  String get ohosBackgroundPipHint => '裝置支援時在後台顯示小視窗，用於保持程序存活。';
+
+  @override
+  String get ohosBackgroundNotification => '常駐通知';
+
+  @override
+  String get ohosBackgroundNotificationHint => '只顯示一條持續通知；不等同於長時任務，系統仍可能回收程序。';
+
+  @override
+  String get ohosBackgroundLocationDenied => '未獲得定位權限，未開啟模擬定位';
+
+  @override
+  String get syncLogStateCanceling => '正在取消';
 }
