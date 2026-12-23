@@ -226,6 +226,8 @@ class _LogsScreenState extends State<LogsScreen>
             _dump('probe');
           } else if (value == 'dumpCollectForm') {
             _dump('collectForm');
+          } else if (value == 'dumpAnnouncement') {
+            _dump('announcement');
           } else if (value == 'probeCommentEditor') {
             _probeCommentEditor();
           } else if (value == 'probeProfile') {
@@ -263,6 +265,10 @@ class _LogsScreenState extends State<LogsScreen>
             PopupMenuItem(
               value: 'dumpCollectForm',
               child: Text(localizations.dumpCollectForm),
+            ),
+            const PopupMenuItem(
+              value: 'dumpAnnouncement',
+              child: Text('抓取公告页面（调试）'),
             ),
             PopupMenuItem(
               value: 'probeCommentEditor',
@@ -684,6 +690,7 @@ class _LogsScreenState extends State<LogsScreen>
         'home' => await repository.dumpHomeSections(),
         'probe' => await repository.dumpProbe(),
         'collectForm' => await repository.dumpCollectForm(),
+        'announcement' => await repository.dumpAnnouncementPages(),
         _ => await repository.dumpRecentUpdates(),
       };
       if (!mounted) {
