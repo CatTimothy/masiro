@@ -12,6 +12,8 @@ import 'package:masiro/misc/platform.dart';
 import 'package:masiro/misc/reader_paper.dart';
 import 'package:masiro/ui/screens/about/about_screen.dart';
 import 'package:masiro/ui/screens/about/changelog_screen.dart';
+import 'package:masiro/ui/screens/announcement/announcement_detail_screen.dart';
+import 'package:masiro/ui/screens/announcement/announcement_list_screen.dart';
 import 'package:masiro/ui/screens/comments/comments_screen.dart';
 import 'package:masiro/ui/screens/downloads/download_manager_screen.dart';
 import 'package:masiro/ui/screens/downloads/downloaded_novel_screen.dart';
@@ -57,6 +59,8 @@ class RoutePath {
   static const String imageViewer = '/image-viewer';
   static const String history = '/history';
   static const String notices = '/notices';
+  static const String announcements = '/announcements';
+  static const String announcement = '/announcement';
   static const String settings = '/settings';
   static const String noticePush = '/settings/notifications';
   static const String userCenter = '/user';
@@ -251,6 +255,21 @@ GoRouter buildRouter({required String initialLocation}) => GoRouter(
     GoRoute(
       path: RoutePath.history,
       builder: (context, state) => const HistoryScreen(),
+    ),
+    GoRoute(
+      path: RoutePath.announcements,
+      builder: (context, state) => const AnnouncementListScreen(),
+    ),
+    GoRoute(
+      path: RoutePath.announcement,
+      builder: (context, state) {
+        final params = state.extra as Map? ?? const {};
+        final announcementId = int.tryParse(
+              '${params['announcementId'] ?? ''}',
+            ) ??
+            0;
+        return AnnouncementDetailScreen(announcementId: announcementId);
+      },
     ),
     GoRoute(
       path: RoutePath.notices,

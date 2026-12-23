@@ -211,7 +211,7 @@ const String profileProbeScript = r'''
     var btn = document.createElement('button');
     btn.id = 'masiro-capture-btn';
     btn.type = 'button';
-    btn.textContent = '抓取当前页';
+    btn.textContent = '抓取当前页（调试）';
     btn.setAttribute(
       'style',
       'position:fixed;right:12px;bottom:84px;z-index:2147483647;' +

@@ -5,6 +5,7 @@ import 'package:dio/dio.dart';
 import 'package:injectable/injectable.dart';
 import 'package:logger/logger.dart';
 import 'package:masiro/data/database/dao/user_dao.dart';
+import 'package:masiro/data/network/announcement_parser.dart';
 import 'package:masiro/data/network/home_sections_parser.dart';
 import 'package:masiro/data/network/masiro_api.dart';
 import 'package:masiro/data/network/notice_center_parser.dart';
@@ -555,6 +556,43 @@ class MasiroRepository {
       logger.i('===== END ANNOUNCEMENT DETAIL HTML =====');
     }
     return listHtml.length + detailHtml.length;
+  }
+
+  Map<String, String> get _announcementHeaders => <String, String>{
+        'User-Agent': mobileChromeUserAgent,
+        'Accept':
+            'text/html,application/xhtml+xml,application/xml;q=0.9,'
+            'image/avif,image/webp,*/*;q=0.8',
+        'Accept-Language': 'zh-CN,zh;q=0.9,en;q=0.8',
+        'Referer': 'https://masiro.me/admin',
+      };
+
+  /// 原生公告列表：抓 /admin/announcementListShow 并解析。
+  Future<List<AnnouncementListItem>> getAnnouncementList() async {
+    final html = await MasiroApi.fetchPlain(
+      'https://masiro.me/admin/announcementListShow',
+      forceRefresh: true,
+      headers: _announcementHeaders,
+    );
+    final items = parseAnnouncementList(html);
+    if (items.isEmpty && !html.contains('公告一览')) {
+      throw StateError('公告列表解析失败');
+    }
+    return items;
+  }
+
+  /// 原生公告详情：抓 /admin/announcementPage?ann_id=... 并解析。
+  Future<AnnouncementDetail> getAnnouncementDetail(int announcementId) async {
+    final html = await MasiroApi.fetchPlain(
+      'https://masiro.me/admin/announcementPage?ann_id=$announcementId',
+      forceRefresh: true,
+      headers: _announcementHeaders,
+    );
+    final detail = parseAnnouncementDetail(html, announcementId: announcementId);
+    if (detail == null) {
+      throw StateError('公告详情解析失败');
+    }
+    return detail;
   }
 
   void _logDebugHtml(Logger logger, String prefix, String html) {

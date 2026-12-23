@@ -20,6 +20,7 @@ import 'package:masiro/data/repository/profile_repository.dart';
 import 'package:masiro/data/repository/user_repository.dart';
 import 'package:masiro/di/get_it.dart';
 import 'package:masiro/l10n/app_localizations.dart';
+import 'package:masiro/misc/announcement_link.dart';
 import 'package:masiro/misc/back_exit_handler.dart';
 import 'package:masiro/misc/context.dart';
 import 'package:masiro/misc/easy_refresh.dart';
@@ -507,6 +508,14 @@ class _HomeScreenState extends State<HomeScreen>
               _LinkRow(
                 title: ZhConversion.convert(item.title),
                 onTap: () async {
+                  final announcementId = announcementIdFromUrl(item.url);
+                  if (announcementId != null) {
+                    await context.push(
+                      RoutePath.announcement,
+                      extra: {'announcementId': announcementId},
+                    );
+                    return;
+                  }
                   await context.push(
                     RoutePath.webView,
                     extra: {
@@ -960,6 +969,10 @@ class _SeeMoreButton extends StatelessWidget {
       padding: const EdgeInsets.only(top: 12),
       child: OutlinedButton(
         onPressed: () async {
+          if (isAnnouncementListUrl(url)) {
+            await context.push(RoutePath.announcements);
+            return;
+          }
           final uri = Uri.tryParse(url);
           if (uri != null && uri.path == '/admin/novels') {
             await context.push(
