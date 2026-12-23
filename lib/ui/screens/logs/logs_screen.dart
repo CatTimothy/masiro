@@ -276,19 +276,19 @@ class _LogsScreenState extends State<LogsScreen>
             ),
             const PopupMenuItem(
               value: 'probeProfile',
-              child: Text('抓取个人主页'),
+              child: Text('抓取个人主页（调试）'),
             ),
             const PopupMenuItem(
               value: 'probeProfileSettings',
-              child: Text('抓取个人设置'),
+              child: Text('抓取个人设置（调试）'),
             ),
             const PopupMenuItem(
               value: 'probeUserCenterById',
-              child: Text('抓取指定用户主页'),
+              child: Text('抓取指定用户主页（调试）'),
             ),
             const PopupMenuItem(
               value: 'probeNoticeCenter',
-              child: Text('抓取消息中心'),
+              child: Text('抓取消息中心（调试）'),
             ),
           ],
         ],
@@ -584,7 +584,7 @@ class _LogsScreenState extends State<LogsScreen>
       RoutePath.webView,
       extra: {
         'url': 'https://masiro.me/admin/userCenterShow',
-        'title': '抓取个人主页',
+        'title': '抓取个人主页（调试）',
         'script': profileProbeScript,
         'channel': 'MasiroDiag',
       },
@@ -602,7 +602,7 @@ class _LogsScreenState extends State<LogsScreen>
       RoutePath.webView,
       extra: {
         'url': 'https://masiro.me/admin',
-        'title': '抓取个人设置',
+        'title': '抓取个人设置（调试）',
         'script': profileProbeScript,
         'channel': 'MasiroDiag',
       },
@@ -617,7 +617,7 @@ class _LogsScreenState extends State<LogsScreen>
       builder: (dialogContext) {
         final localizations = dialogContext.localizations();
         return AlertDialog(
-          title: const Text('抓取指定用户主页'),
+          title: const Text('抓取指定用户主页（调试）'),
           content: TextField(
             controller: controller,
             keyboardType: TextInputType.number,
@@ -657,7 +657,7 @@ class _LogsScreenState extends State<LogsScreen>
       RoutePath.webView,
       extra: {
         'url': 'https://masiro.me/admin/userCenterShow?user_id=$userId',
-        'title': '抓取用户 $userId 的主页',
+        'title': '抓取用户 $userId 的主页（调试）',
         'script': profileProbeScript,
         'channel': 'MasiroDiag',
       },
@@ -674,7 +674,7 @@ class _LogsScreenState extends State<LogsScreen>
       RoutePath.webView,
       extra: {
         'url': 'https://masiro.me/admin/noticeCenter?is_sys=2',
-        'title': '抓取消息中心',
+        'title': '抓取消息中心（调试）',
         'script': profileProbeScript,
         'channel': 'MasiroDiag',
       },

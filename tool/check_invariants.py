@@ -383,7 +383,30 @@ check_contains(
     "脚本包含 path_provider_ohos",
 )
 
-print("== 4. 版本一致性 ==")
+print("== 4. 调试门禁 ==")
+check_contains("lib/misc/debug_tools.dart", "kDebugMode", "调试工具默认只在 debug 构建开启")
+check_contains(
+    "lib/misc/debug_tools.dart",
+    "MASIRO_DEBUG_TOOLS",
+    "仅显式传入调试 define 才允许测试包开启调试工具",
+)
+check_contains(
+    "lib/ui/screens/logs/logs_screen.dart",
+    "if (showDebugTools) ...[",
+    "日志页调试菜单统一受 showDebugTools 控制",
+)
+for release_workflow in [
+    ".github/workflows/release.yaml",
+    ".github/workflows/release-selected.yml",
+    ".github/workflows/package-desktop.yml",
+]:
+    check_not_contains(
+        release_workflow,
+        "MASIRO_DEBUG_TOOLS",
+        f"{release_workflow} 不得给 release 包注入调试工具",
+    )
+
+print("== 5. 版本一致性 ==")
 pubspec = read("pubspec.yaml")
 m = re.search(r"^version:\s*([0-9]+\.[0-9]+\.[0-9]+)\+(\d+)", pubspec, re.M)
 app_ver = read("lib/misc/app_version.dart")

@@ -232,7 +232,7 @@
   "backupPickFile": "選擇備份文件",
   "backupSaved": "備份已保存",
   "backupNotice": "備份檔案是壓縮包，內含帳號 cookie、閱讀進度、自訂背景圖和 WebDAV 設定，請妥善保管；匯入後建議重啟 App 讓帳號生效。",
-  "probeCommentEditor": "抓取評論編輯器（表情/@/圖片）",
+  "probeCommentEditor": "抓取評論編輯器（表情/@/圖片）（除錯）",
   "comment": "評論",
   "commentBold": "加粗",
   "commentStrike": "刪除線",
@@ -509,5 +509,8 @@
   "ohosBackgroundNotification": "常駐通知",
   "ohosBackgroundNotificationHint": "只顯示一條持續通知；不等同於長時任務，系統仍可能回收進程。",
   "ohosBackgroundLocationDenied": "未獲得定位權限，未開啟模擬定位",
-  "syncLogStateCanceling": "正在取消"
+  "syncLogStateCanceling": "正在取消",
+  "announcementEmpty": "還沒有公告",
+  "announcementContentEmpty": "公告內容為空",
+  "retry": "重試"
 }

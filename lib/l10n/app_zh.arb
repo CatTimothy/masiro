@@ -232,7 +232,7 @@
   "backupPickFile": "选择备份文件",
   "backupSaved": "备份已保存",
   "backupNotice": "备份文件是压缩包，内含账号 cookie、阅读进度、自定义背景图和 WebDAV 配置，请妥善保管；导入后建议重启 App 让账号生效。",
-  "probeCommentEditor": "抓取评论编辑器（表情/@/图片）",
+  "probeCommentEditor": "抓取评论编辑器（表情/@/图片）（调试）",
   "comment": "评论",
   "commentBold": "加粗",
   "commentStrike": "删除线",
@@ -509,5 +509,8 @@
   "ohosBackgroundNotification": "常驻通知",
   "ohosBackgroundNotificationHint": "只显示一条持续通知；不等同于长时任务，系统仍可能回收进程。",
   "ohosBackgroundLocationDenied": "未获得定位权限，未开启模拟定位",
-  "syncLogStateCanceling": "正在取消"
+  "syncLogStateCanceling": "正在取消",
+  "announcementEmpty": "还没有公告",
+  "announcementContentEmpty": "公告内容为空",
+  "retry": "重试"
 }

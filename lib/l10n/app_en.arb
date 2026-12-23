@@ -232,7 +232,7 @@
   "backupPickFile": "Pick backup file",
   "backupSaved": "Backup saved",
   "backupNotice": "The backup is a zip containing account cookies, reading progress, custom backgrounds and the WebDAV configuration. Keep it safe; restart the app after importing.",
-  "probeCommentEditor": "Probe comment editor (emoji/@/image)",
+  "probeCommentEditor": "Probe comment editor (emoji/@/image) (debug)",
   "comment": "Comment",
   "commentBold": "Bold",
   "commentStrike": "Strikethrough",
@@ -509,5 +509,8 @@
   "ohosBackgroundNotification": "Persistent notification",
   "ohosBackgroundNotificationHint": "Shows a persistent notification only; it is not a continuous task and the system may still reclaim the process.",
   "ohosBackgroundLocationDenied": "Location permission denied; simulated location was not enabled",
-  "syncLogStateCanceling": "Canceling"
+  "syncLogStateCanceling": "Canceling",
+  "announcementEmpty": "No announcements yet",
+  "announcementContentEmpty": "This announcement has no content.",
+  "retry": "Retry"
 }
