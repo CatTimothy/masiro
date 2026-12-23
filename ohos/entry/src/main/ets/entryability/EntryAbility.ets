@@ -513,6 +513,11 @@ export default class EntryAbility extends FlutterAbility {
     this.backgroundProtectionLocationEnabled = download ? false : location;
     this.backgroundProtectionPipEnabled = pip;
     this.backgroundProtectionNotificationEnabled = notification;
+    if (!pip) {
+      // 关闭画中画模式或用户从未开启时，清除系统自动启动标志并收起已有小窗。
+      this.pipManager.setAutoStart(false);
+      this.pipManager.stopPip();
+    }
     if (this.backgroundProtectionForeground) {
       this.backgroundProtectionDownloadActive = false;
       return;
