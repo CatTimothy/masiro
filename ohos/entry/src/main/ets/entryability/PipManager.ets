@@ -54,6 +54,9 @@ export class PipManager {
   private backgroundNodeController: PipBackgroundNodeController | null = null;
   private initialized: boolean = false;
   private pipAvailable: boolean = false;
+  // 默认不允许系统在退后台时自动拉起 PiP；只有用户打开“模拟画中画”后
+  // 才由 EntryAbility 在进入后台时显式开启。
+  private autoStartEnabled: boolean = false;
 
   public static getInstance(): PipManager {
     return PipManager.instance;
@@ -101,7 +104,7 @@ export class PipManager {
       PiPWindow.create(config, this.xComponent).then((controller: PiPWindow.PiPController) => {
         this.pipController = controller;
         this.pipAvailable = true;
-        this.pipController.setAutoStartEnabled(true);
+        this.pipController.setAutoStartEnabled(this.autoStartEnabled);
         this.pipController.on('stateChange', (state: PiPWindow.PiPState, reason: string) => {
           this.onStateChange(state, reason);
         });
@@ -139,6 +142,7 @@ export class PipManager {
   }
 
   setAutoStart(enabled: boolean): void {
+    this.autoStartEnabled = enabled;
     this.pipController?.setAutoStartEnabled(enabled);
   }
 
