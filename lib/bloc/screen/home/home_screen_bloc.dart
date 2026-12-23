@@ -1,6 +1,8 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:logger/logger.dart';
 import 'package:masiro/bloc/screen/home/home_screen_event.dart';
 import 'package:masiro/bloc/screen/home/home_screen_state.dart';
 import 'package:masiro/data/network/failure_mapper.dart';
@@ -23,8 +25,9 @@ class HomeScreenBloc extends Bloc<HomeScreenEvent, HomeScreenState> {
     on<HomeScreenTabChanged>(_onTabChanged);
   }
 
-  /// 发起一次首页刷新并等待真实加载完成。调用会取代仍在进行的旧请求，
-  /// 旧请求的结果会被丢弃，所以即使首次加载卡住，刷新也始终生效。
+  /// 发起一次首页刷新并等待首屏（最近更新 + 板块快照/静态兜底）完成。
+  /// 板块的 WebView 校验会在后台继续，结果到达后再更新页面。
+  /// 新请求会取代仍在进行的旧请求，旧结果被丢弃。
   Future<void> refresh() {
     final completer = Completer<void>();
     add(HomeScreenRefreshed(completer: completer));
@@ -56,15 +59,20 @@ class HomeScreenBloc extends Bloc<HomeScreenEvent, HomeScreenState> {
       previous.complete();
     }
     _pendingRefresh = completer;
+    var loaded = false;
 
     try {
-      // 三个首页数据源并行加载，可选数据源失败/超时只降级为空，不让首页
-      // 无限转圈。最近更新是必需数据，失败则进入错误页。
+      // 最近更新是必需数据；板块先展示本地快照/静态兜底，WebView 校验在
+      // 后台完成后只更新 sections，不再让首页等 7~15 秒的 WebView。
       final recentFuture = _repository
           .getRecentUpdates(refresh: isRefresh)
           .timeout(const Duration(seconds: 15));
-      final sectionsFuture = _loadSections(refresh: isRefresh);
-      final randomFuture = _loadRandom();
+      final sectionsRefreshFuture = _refreshSections();
+      final cache = await _repository.loadHomePageCache();
+      final sectionsFuture = cache.sections.isNotEmpty
+          ? Future<HomeSections>.value(cache.sections)
+          : _loadStaticSections();
+      final randomFuture = _loadRandom(cache.randomItems);
 
       final response = await recentFuture;
       final sections = await sectionsFuture;
@@ -83,8 +91,31 @@ class HomeScreenBloc extends Bloc<HomeScreenEvent, HomeScreenState> {
           accountId: accountId,
         ),
       );
+      loaded = true;
+      // 下拉刷新/顶部刷新先结束，板块校验结果稍后再补。
+      if (completer != null && !completer.isCompleted) {
+        completer.complete();
+      }
       HomeWidgetService.instance.scheduleUpdate();
+
+      final refreshed = await sectionsRefreshFuture;
+      if (generation != _generation || refreshed == null) {
+        return;
+      }
+      final current = state;
+      if (current is! HomeScreenLoadedState) {
+        return;
+      }
+      if (_sectionsSignature(current.sections) ==
+          _sectionsSignature(refreshed)) {
+        return;
+      }
+      emit(current.copyWith(sections: refreshed));
     } catch (e) {
+      if (loaded && generation == _generation) {
+        _log('home background sections update failed: $e');
+        return;
+      }
       if (generation != _generation) {
         return;
       }
@@ -101,23 +132,45 @@ class HomeScreenBloc extends Bloc<HomeScreenEvent, HomeScreenState> {
     }
   }
 
-  Future<HomeSections> _loadSections({required bool refresh}) async {
+  Future<HomeSections> _loadStaticSections() async {
     try {
       return await _repository
-          .getHomeSections(refresh: refresh)
-          .timeout(const Duration(seconds: 12));
-    } catch (_) {
+          .loadStaticHomeSections()
+          .timeout(const Duration(seconds: 8));
+    } catch (error) {
+      _log('home static sections failed: $error');
       return HomeSections.empty;
     }
   }
 
-  Future<List<RecentUpdateItem>> _loadRandom() async {
+  Future<HomeSections?> _refreshSections() async {
+    try {
+      return await _repository.refreshHomeSections();
+    } catch (error) {
+      _log('home sections refresh failed: $error');
+      return null;
+    }
+  }
+
+  Future<List<RecentUpdateItem>> _loadRandom(
+    List<RecentUpdateItem> cached,
+  ) async {
     try {
       return await _repository
           .getRandomNovels()
           .timeout(const Duration(seconds: 6));
-    } catch (_) {
-      return const <RecentUpdateItem>[];
+    } catch (error) {
+      _log('home random failed: $error');
+      return cached;
+    }
+  }
+
+  void _log(String message) {
+    if (getIt.isRegistered<Logger>()) {
+      getIt<Logger>().w(message);
     }
   }
 }
+
+String _sectionsSignature(HomeSections sections) =>
+    jsonEncode(sections.toJson());

@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:dio/dio.dart';
 import 'package:injectable/injectable.dart';
@@ -17,6 +18,7 @@ import 'package:masiro/data/repository/adapter/novel_detail_response_adapter.dar
 import 'package:masiro/data/repository/adapter/novel_response_adapter.dart';
 import 'package:masiro/data/repository/adapter/profile_response_adapter.dart';
 import 'package:masiro/data/repository/adapter/user_center_adapter.dart';
+import 'package:masiro/data/repository/home_page_cache.dart';
 import 'package:masiro/data/repository/home_sections_webview.dart';
 import 'package:masiro/data/repository/model/chapter_detail.dart';
 import 'package:masiro/data/repository/model/comment.dart';
@@ -32,6 +34,7 @@ import 'package:masiro/data/repository/preferences_repository.dart';
 import 'package:masiro/di/get_it.dart';
 import 'package:masiro/misc/filter_form_dump.dart';
 import 'package:masiro/misc/html_entities.dart';
+import 'package:masiro/misc/platform.dart';
 import 'package:masiro/misc/zh_conversion.dart';
 // TODO(qixiao): Create error handlers or interceptors to globally handle errors.
 
@@ -203,9 +206,21 @@ class MasiroRepository {
   RecentUpdatesResponse? _recentUpdatesCache;
   DateTime? _recentUpdatesAt;
   int? _homeAccountId;
+  final HomePageCacheStore _homePageCacheStore = const HomePageCacheStore();
+  Future<void> _homeCacheWrite = Future<void>.value();
 
   Future<int?> _currentHomeAccountId() async {
     return (await getIt<UserDao>().getCurrentUser())?.userId;
+  }
+
+  Future<int?> _syncHomeAccount() async {
+    final accountId = await _currentHomeAccountId();
+    if (accountId != _homeAccountId) {
+      _recentUpdatesCache = null;
+      _recentUpdatesAt = null;
+      _homeAccountId = accountId;
+    }
+    return accountId;
   }
 
   /// 依据「设置 → 首页刷新频率」判断缓存是否仍然新鲜。
@@ -276,14 +291,7 @@ class MasiroRepository {
   Future<RecentUpdatesResponse> getRecentUpdates({
     bool refresh = false,
   }) async {
-    final accountId = await _currentHomeAccountId();
-    if (accountId != _homeAccountId) {
-      _recentUpdatesCache = null;
-      _recentUpdatesAt = null;
-      _homeSectionsCache = null;
-      _homeSectionsAt = null;
-      _homeAccountId = accountId;
-    }
+    await _syncHomeAccount();
     final cached = _recentUpdatesCache;
     final at = _recentUpdatesAt;
     if (!refresh &&
@@ -299,65 +307,157 @@ class MasiroRepository {
     return filtered;
   }
 
-  HomeSections? _homeSectionsCache;
-  DateTime? _homeSectionsAt;
+  Future<void> _updateHomeCache(
+    int accountId, {
+    HomeSections? sections,
+    List<RecentUpdateItem>? randomItems,
+  }) {
+    final next = _homeCacheWrite.then((_) async {
+      final current =
+          await _homePageCacheStore.load(accountId) ?? const HomePageCacheData();
+      final updated = HomePageCacheData(
+        sections: sections ?? current.sections,
+        randomItems: randomItems ?? current.randomItems,
+      );
+      if (jsonEncode(current.toJson()) == jsonEncode(updated.toJson())) {
+        return;
+      }
+      await _homePageCacheStore.save(accountId, updated);
+    });
+    _homeCacheWrite = next.then<void>(
+      (_) {},
+      onError: (Object _) {},
+    );
+    return next;
+  }
 
-  /// 首页：公告 / 小说推荐 / 论坛推荐（解析 /admin 页面）。
-  Future<HomeSections> getHomeSections({bool refresh = false}) async {
-    final accountId = await _currentHomeAccountId();
-    if (accountId != _homeAccountId) {
-      _recentUpdatesCache = null;
-      _recentUpdatesAt = null;
-      _homeSectionsCache = null;
-      _homeSectionsAt = null;
-      _homeAccountId = accountId;
+  /// 首页本地快照：上次 WebView 成功内容 + 随机推荐。设备本地，不参与同步。
+  Future<HomePageCacheData> loadHomePageCache() async {
+    final accountId = await _syncHomeAccount();
+    if (accountId == null) {
+      return const HomePageCacheData();
     }
-    final cached = _homeSectionsCache;
-    final at = _homeSectionsAt;
-    if (!refresh && cached != null && at != null && _cacheFresh(at)) {
+    await _homeCacheWrite;
+    final cached = await _homePageCacheStore.load(accountId);
+    if (cached == null) {
+      return const HomePageCacheData();
+    }
+    if (cached.sections.isNotEmpty && getIt.isRegistered<Logger>()) {
+      getIt<Logger>().i(
+        'home sections: source=cache '
+        'announcements=${cached.sections.announcements.length} '
+        'recommendations=${cached.sections.recommendations.length} '
+        'forums=${cached.sections.forums.length} '
+        'titles=${cached.sections.recommendations.map((e) => e.title).join("|")}',
+      );
+    }
+    if (!PreferencesRepository().hideR17) {
       return cached;
     }
-    HomeSections? webview;
-    if (accountId != null) {
-      webview = await HomeSectionsWebView.instance.fetch(accountId: accountId);
-    }
-    final needsStatic = webview == null ||
-        webview.announcements.isEmpty ||
-        webview.recommendations.isEmpty ||
-        webview.forums.isEmpty;
-    HomeSections? fallback;
-    var htmlLength = 0;
-    if (needsStatic) {
-      final html = await MasiroApi.getAdminPageHtml();
-      htmlLength = html.length;
-      fallback = parseHomeSections(html);
-    }
-    // WebView 有值的板块优先；某个板块没定位到时用静态 HTML 补齐，
-    // 不能因为 WebView 只抓到公告就把推荐/论坛整块隐藏。
-    final sections = mergeHomeSections(
-      webview ?? HomeSections.empty,
-      fallback ?? HomeSections.empty,
+    return HomePageCacheData(
+      sections: cached.sections,
+      randomItems: cached.randomItems.where((item) => !item.r17).toList(),
     );
-    final String source;
-    if (webview == null) {
-      source = 'static html=$htmlLength';
-    } else if (fallback == null) {
-      source = 'webview';
-    } else {
-      source = 'webview+static html=$htmlLength';
-    }
+  }
+
+  /// 首页板块的快速兜底：没有本地快照时先用静态 HTML，WebView 随后校验更新。
+  Future<HomeSections> loadStaticHomeSections() async {
+    final html = await MasiroApi.getAdminPageHtml();
+    final sections = parseHomeSections(html);
     if (getIt.isRegistered<Logger>()) {
       getIt<Logger>().i(
-        'home sections: source=$source '
+        'home sections: source=static html=${html.length} '
         'announcements=${sections.announcements.length} '
         'recommendations=${sections.recommendations.length} '
         'forums=${sections.forums.length} '
         'titles=${sections.recommendations.map((e) => e.title).join("|")}',
       );
     }
-    if (!sections.isEmpty) {
-      _homeSectionsCache = sections;
-      _homeSectionsAt = DateTime.now();
+    return sections;
+  }
+
+  /// 首页板块 WebView 校验。成功才更新本地快照；失败保留已有缓存。
+  Future<HomeSections?> refreshHomeSections() async {
+    final accountId = await _syncHomeAccount();
+    if (accountId == null) {
+      return null;
+    }
+    if (isDesktop) {
+      final html = await MasiroApi.getAdminPageHtml();
+      final sections = parseHomeSections(html);
+      if (await _currentHomeAccountId() != accountId) {
+        return null;
+      }
+      await _updateHomeCache(accountId, sections: sections);
+      if (getIt.isRegistered<Logger>()) {
+        getIt<Logger>().i(
+          'home sections: source=static html=${html.length} '
+          'announcements=${sections.announcements.length} '
+          'recommendations=${sections.recommendations.length} '
+          'forums=${sections.forums.length} '
+          'titles=${sections.recommendations.map((e) => e.title).join("|")}',
+        );
+      }
+      return sections;
+    }
+
+    var webview =
+        await HomeSectionsWebView.instance.fetch(accountId: accountId);
+    if (webview == null) {
+      // 第一次 WebView 超时后，等引擎/网络稍稳定再在后台试一次；不阻塞首页。
+      if (getIt.isRegistered<Logger>()) {
+        getIt<Logger>().w('home sections: webview retry');
+      }
+      await Future<void>.delayed(const Duration(seconds: 2));
+      if (await _currentHomeAccountId() != accountId) {
+        return null;
+      }
+      webview = await HomeSectionsWebView.instance.fetch(accountId: accountId);
+    }
+    if (webview == null) {
+      if (getIt.isRegistered<Logger>()) {
+        getIt<Logger>().w('home sections: source=webview-failed');
+      }
+      return null;
+    }
+
+    HomeSections? fallback;
+    var htmlLength = 0;
+    if (webview.announcements.isEmpty ||
+        webview.recommendations.isEmpty ||
+        webview.forums.isEmpty) {
+      try {
+        final html = await MasiroApi.getAdminPageHtml();
+        htmlLength = html.length;
+        fallback = parseHomeSections(html);
+      } catch (error) {
+        // 静态兜底也失败时保留已有快照，不能因为一次失败把已固定的板块删掉。
+        await _homeCacheWrite;
+        fallback = (await _homePageCacheStore.load(accountId))?.sections;
+        if (getIt.isRegistered<Logger>()) {
+          getIt<Logger>().w(
+            'home sections: static fill failed, use cache: $error',
+          );
+        }
+      }
+    }
+    if (await _currentHomeAccountId() != accountId) {
+      return null;
+    }
+    final sections = mergeHomeSections(
+      webview,
+      fallback ?? HomeSections.empty,
+    );
+    await _updateHomeCache(accountId, sections: sections);
+    if (getIt.isRegistered<Logger>()) {
+      getIt<Logger>().i(
+        'home sections: source='
+        '${fallback == null ? 'webview' : 'webview+static html=$htmlLength'} '
+        'announcements=${sections.announcements.length} '
+        'recommendations=${sections.recommendations.length} '
+        'forums=${sections.forums.length} '
+        'titles=${sections.recommendations.map((e) => e.title).join("|")}',
+      );
     }
     return sections;
   }
@@ -393,9 +493,13 @@ class MasiroRepository {
     return MasiroApi.setCollected(novelId, collected: collected);
   }
 
-  /// 首页：随机推荐。
+  /// 首页：随机推荐。成功才更新本地快照；失败保留旧内容。
   Future<List<RecentUpdateItem>> getRandomNovels() async {
+    final accountId = await _syncHomeAccount();
     final items = await MasiroApi.getRandomNovels();
+    if (accountId != null && await _currentHomeAccountId() == accountId) {
+      await _updateHomeCache(accountId, randomItems: items);
+    }
     if (!PreferencesRepository().hideR17) {
       return items;
     }

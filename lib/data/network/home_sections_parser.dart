@@ -5,8 +5,20 @@ import 'package:masiro/misc/html_text.dart';
 class Announcement {
   const Announcement({required this.title, required this.url});
 
+  factory Announcement.fromJson(Map<String, dynamic> json) {
+    return Announcement(
+      title: json['title'] as String? ?? '',
+      url: json['url'] as String? ?? '',
+    );
+  }
+
   final String title;
   final String url;
+
+  Map<String, Object?> toJson() => <String, Object?>{
+        'title': title,
+        'url': url,
+      };
 }
 
 /// 首页「小说推荐 / 论坛推荐」条目。
@@ -17,9 +29,23 @@ class RecommendedItem {
     required this.url,
   });
 
+  factory RecommendedItem.fromJson(Map<String, dynamic> json) {
+    return RecommendedItem(
+      title: json['title'] as String? ?? '',
+      brief: json['brief'] as String? ?? '',
+      url: json['url'] as String? ?? '',
+    );
+  }
+
   final String title;
   final String brief;
   final String url;
+
+  Map<String, Object?> toJson() => <String, Object?>{
+        'title': title,
+        'brief': brief,
+        'url': url,
+      };
 }
 
 /// `/admin` 首页里除「最近更新」外的几个板块。
@@ -32,12 +58,50 @@ class HomeSections {
 
   static const empty = HomeSections();
 
+  factory HomeSections.fromJson(Map<String, dynamic> json) {
+    List<Announcement> parseAnnouncements(Object? raw) {
+      return <Announcement>[
+        if (raw is List)
+          for (final value in raw)
+            if (value is Map)
+              Announcement.fromJson(Map<String, dynamic>.from(value)),
+      ];
+    }
+
+    List<RecommendedItem> parseItems(Object? raw) {
+      return <RecommendedItem>[
+        if (raw is List)
+          for (final value in raw)
+            if (value is Map)
+              RecommendedItem.fromJson(Map<String, dynamic>.from(value)),
+      ];
+    }
+
+    return HomeSections(
+      announcements: parseAnnouncements(json['announcements']),
+      recommendations: parseItems(json['recommendations']),
+      forums: parseItems(json['forums']),
+    );
+  }
+
   final List<Announcement> announcements;
   final List<RecommendedItem> recommendations;
   final List<RecommendedItem> forums;
 
   bool get isEmpty =>
       announcements.isEmpty && recommendations.isEmpty && forums.isEmpty;
+
+  Map<String, Object?> toJson() => <String, Object?>{
+        'announcements': [
+          for (final item in announcements) item.toJson(),
+        ],
+        'recommendations': [
+          for (final item in recommendations) item.toJson(),
+        ],
+        'forums': [
+          for (final item in forums) item.toJson(),
+        ],
+      };
 }
 
 /// 合并 WebView 结果与静态 HTML 结果：按板块优先用 [primary]，空的板块用
