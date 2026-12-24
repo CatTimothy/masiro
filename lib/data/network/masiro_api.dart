@@ -1060,12 +1060,12 @@ class MasiroApi {
       if (decoded != null) {
         final code = decoded['code'];
         final rawNum = decoded['num'];
-        final num = rawNum is num
+        final int? count = rawNum is num
             ? rawNum.toInt()
             : int.tryParse('${rawNum ?? ''}');
         return (
           ok: code == 1 || code == '1',
-          num: num,
+          num: count,
           msg: decoded['msg']?.toString(),
         );
       }

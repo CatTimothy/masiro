@@ -133,6 +133,9 @@ class FavoritesRepository {
 
   Future<List<Novel>> _fetchFavorites() async {
     final ownerUserId = _ownerUserId;
+    if (ownerUserId == null) {
+      return const <Novel>[];
+    }
     final fetched = await _masiroRepository.getFavorites();
     final currentUserId = await _currentUserId();
     if (currentUserId != ownerUserId) {
