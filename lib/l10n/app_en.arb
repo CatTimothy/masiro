@@ -537,5 +537,21 @@
   "forumStatFollow": "followers",
   "forumStatPosts": "posts",
   "forumStatViews": "views",
-  "clearSearch": "Clear search"
+  "clearSearch": "Clear search",
+  "like": "Like",
+  "unlike": "Unlike",
+  "rating": "Rate",
+  "collect": "Collect",
+  "uncollect": "Remove from collection",
+  "share": "Share",
+  "rewardSuccess": "Reward sent",
+  "ratingHint": "Rate post #1; this consumes your own points",
+  "ratingScore": "Coin rating",
+  "ratingRange": "Rating range 10–30",
+  "ratingReason": "Reason",
+  "ratingReasonHint": "Rating reason",
+  "ratingSendNotice": "Send rating notification",
+  "ratingSuccess": "Rating submitted",
+  "ratingFailed": "Rating failed",
+  "ratingReasonEmpty": "Please enter a rating reason"
 }

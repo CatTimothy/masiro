@@ -1029,7 +1029,8 @@ class MasiroApi {
   }
 
   /// 论坛帖子点赞/取消点赞（论坛帖子 type=3）。
-  static Future<({bool ok, int? num, String? msg})> setPostThumbUp({
+  static Future<({bool ok, bool alreadyDone, int? num, String? msg})>
+      setPostThumbUp({
     required int postId,
     required bool liked,
     required String csrfToken,
@@ -1055,7 +1056,11 @@ class MasiroApi {
             ),
           )
           .timeout(const Duration(seconds: 15));
+      final status = response.statusCode ?? 0;
       final raw = response.data?.toString() ?? '';
+      getIt<Logger>().i(
+        'post-thumb path=$endpoint status=$status body=${raw.length > 300 ? raw.substring(0, 300) : raw}',
+      );
       final decoded = _tryDecodeJson(raw);
       if (decoded != null) {
         final code = decoded['code'];
@@ -1065,19 +1070,132 @@ class MasiroApi {
             : int.tryParse('${rawNum ?? ''}');
         return (
           ok: code == 1 || code == '1',
+          alreadyDone: code == -1 || code == '-1',
           num: count,
           msg: decoded['msg']?.toString(),
         );
       }
-      final status = response.statusCode ?? 0;
       return (
         ok: status >= 200 && status < 300,
+        alreadyDone: false,
         num: null,
         msg: null,
       );
     } catch (error) {
       getIt<Logger>().i('post-thumb failed: $error');
-      return (ok: false, num: null, msg: null);
+      return (ok: false, alreadyDone: false, num: null, msg: null);
+    }
+  }
+
+  /// 收藏/取消收藏帖子。
+  static Future<({bool ok, String? msg})> setPostCollected({
+    required int postId,
+    required bool collected,
+  }) async {
+    try {
+      final response = await _dio.get<dynamic>(
+        collected ? 'admin/collectPost' : 'admin/uncollectPost',
+        queryParameters: {'post_id': '$postId'},
+        options: Options(
+          headers: {
+            'Referer': 'https://masiro.me/admin/post?post_id=$postId',
+            'X-Requested-With': 'XMLHttpRequest',
+            'Accept': 'application/json, text/javascript, */*; q=0.01',
+          },
+          responseType: ResponseType.plain,
+        ),
+      );
+      final decoded = _tryDecodeJson(response.data?.toString() ?? '');
+      if (decoded != null) {
+        final code = decoded['code'];
+        return (
+          ok: code == 1 || code == '1',
+          msg: decoded['msg']?.toString(),
+        );
+      }
+      return (ok: false, msg: null);
+    } catch (error) {
+      getIt<Logger>().i('post-collect failed: $error');
+      return (ok: false, msg: null);
+    }
+  }
+
+  /// 帖子评分。站点接口 POST /admin/aeTatakae（JSON body）。
+  static Future<({bool ok, int? remainingPoint, String? msg})> ratePost({
+    required int postId,
+    required int point,
+    required String memo,
+    required bool sendNotice,
+    required String csrfToken,
+  }) async {
+    try {
+      final response = await _dio
+          .post<dynamic>(
+            'admin/aeTatakae',
+            data: jsonEncode({
+              'type': 3,
+              'obj_id': postId,
+              'point': point,
+              'memo': memo,
+              'notice': sendNotice ? 1 : 0,
+              '_token': csrfToken,
+            }),
+            options: Options(
+              headers: {
+                'Referer': 'https://masiro.me/admin/post?post_id=$postId',
+                'Accept': 'application/json',
+                'Content-Type': 'application/json',
+                'X-CSRF-TOKEN': csrfToken,
+                'X-Requested-With': 'XMLHttpRequest',
+              },
+              responseType: ResponseType.plain,
+              validateStatus: (status) => status != null,
+              followRedirects: false,
+            ),
+          )
+          .timeout(const Duration(seconds: 15));
+      final status = response.statusCode ?? 0;
+      final raw = response.data?.toString() ?? '';
+      final decoded = _tryDecodeJson(raw);
+      if (decoded == null) {
+        return (ok: false, remainingPoint: null, msg: 'HTTP $status');
+      }
+      final code = decoded['code'];
+      final body = decoded['msg'];
+      if (code != 1 && code != '1') {
+        return (
+          ok: false,
+          remainingPoint: null,
+          msg: body?.toString(),
+        );
+      }
+      if (body is Map) {
+        final innerCode = body['code'];
+        if (innerCode == 1 || innerCode == '1') {
+          final rawRemaining = body['remaining_point'] ?? body['remaining'];
+          final remaining = rawRemaining is num
+              ? rawRemaining.toInt()
+              : int.tryParse('${rawRemaining ?? ''}');
+          return (ok: true, remainingPoint: remaining, msg: null);
+        }
+        final messages = <String, String>{
+          '2': '字数太多',
+          '3': '权限不足',
+          '4': '余额不足',
+          '5': '数额太大',
+          '6': '超过每日上限',
+          '7': '未知错误',
+        };
+        return (
+          ok: false,
+          remainingPoint: null,
+          msg: messages['$innerCode'] ?? '评分失败',
+        );
+      }
+      return (ok: false, remainingPoint: null, msg: body?.toString());
+    } catch (error) {
+      getIt<Logger>().i('post-rate failed: $error');
+      return (ok: false, remainingPoint: null, msg: null);
     }
   }
 

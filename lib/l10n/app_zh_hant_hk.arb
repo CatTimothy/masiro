@@ -537,5 +537,21 @@
   "forumStatFollow": "關注",
   "forumStatPosts": "帖子",
   "forumStatViews": "閱讀",
-  "clearSearch": "清除搜尋"
+  "clearSearch": "清除搜尋",
+  "like": "點讚",
+  "unlike": "取消點讚",
+  "rating": "評分",
+  "collect": "收藏",
+  "uncollect": "取消收藏",
+  "share": "分享",
+  "rewardSuccess": "打賞成功",
+  "ratingHint": "對 #頂樓 評分，會消耗自身積分",
+  "ratingScore": "金幣評分",
+  "ratingRange": "評分範圍 10~30",
+  "ratingReason": "理由",
+  "ratingReasonHint": "評分理由",
+  "ratingSendNotice": "發送評分提醒",
+  "ratingSuccess": "評分成功",
+  "ratingFailed": "評分失敗",
+  "ratingReasonEmpty": "請填寫評分理由"
 }

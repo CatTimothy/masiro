@@ -5,7 +5,9 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:masiro/data/network/failure_mapper.dart';
 import 'package:masiro/data/network/forum_parser.dart';
+import 'package:masiro/data/repository/forum_list_page_cache.dart';
 import 'package:masiro/data/repository/masiro_repository.dart';
+import 'package:masiro/data/repository/user_repository.dart';
 import 'package:masiro/di/get_it.dart';
 import 'package:masiro/l10n/app_localizations.dart';
 import 'package:masiro/misc/context.dart';
@@ -31,6 +33,7 @@ class _ForumListScreenState extends State<ForumListScreen> {
   late final ScrollController _scrollController;
   late final EasyRefreshController _refreshController;
   late final TextEditingController _searchController;
+  final _cache = const ForumListPageCacheStore();
   ForumListPage? _data;
   String? _error;
   bool _loading = true;
@@ -45,7 +48,7 @@ class _ForumListScreenState extends State<ForumListScreen> {
     _refreshController = EasyRefreshController();
     _searchController = TextEditingController();
     ScrollResetNotifier.instance.register('forum', _onDoubleTap);
-    unawaited(_load());
+    unawaited(_boot());
   }
 
   @override
@@ -55,6 +58,69 @@ class _ForumListScreenState extends State<ForumListScreen> {
     _refreshController.dispose();
     _searchController.dispose();
     super.dispose();
+  }
+
+  Future<void> _boot() async {
+    final accountId = await _currentAccountId();
+    final cached =
+        accountId == null ? null : await _cache.load(accountId);
+    if (!mounted) {
+      return;
+    }
+    if (cached != null && _keyword.isEmpty) {
+      setState(() {
+        _data = cached;
+        _page = cached.page;
+        _loading = false;
+        _error = null;
+      });
+      unawaited(_revalidateDefault());
+      return;
+    }
+    await _load();
+  }
+
+  Future<int?> _currentAccountId() async {
+    try {
+      return (await getIt<UserRepository>().getCurrentUser())?.userId;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  Future<void> _revalidateDefault() async {
+    if (_keyword.isNotEmpty) {
+      return;
+    }
+    try {
+      final data = await _repository.getForumList(page: 1, keyword: '');
+      if (!mounted || _keyword.isNotEmpty) {
+        return;
+      }
+      if (_data != null && _sameForumPage(_data!, data)) {
+        return;
+      }
+      setState(() {
+        _data = data;
+        _page = 1;
+        _error = null;
+      });
+      await _saveCache(data);
+    } catch (_) {
+      // 有快照时后台校对失败不动页面；下次进入会再试。
+    }
+  }
+
+  Future<void> _saveCache(ForumListPage data) async {
+    if (_keyword.isNotEmpty || data.page != 1) {
+      return;
+    }
+    try {
+      final accountId = await _currentAccountId();
+      if (accountId != null) {
+        await _cache.save(accountId, data);
+      }
+    } catch (_) {}
   }
 
   void _onDoubleTap() {
@@ -97,6 +163,7 @@ class _ForumListScreenState extends State<ForumListScreen> {
       if (showLoading && _scrollController.hasClients) {
         _scrollController.jumpTo(0);
       }
+      unawaited(_saveCache(data));
     } catch (error) {
       if (!mounted) {
         return;
@@ -331,4 +398,23 @@ class _ForumListScreenState extends State<ForumListScreen> {
     );
   }
 
+}
+
+bool _sameForumPage(ForumListPage previous, ForumListPage next) {
+  if (previous.page != next.page ||
+      previous.totalPages != next.totalPages ||
+      previous.forums.length != next.forums.length) {
+    return false;
+  }
+  for (var i = 0; i < previous.forums.length; i++) {
+    final a = previous.forums[i];
+    final b = next.forums[i];
+    if (a.id != b.id ||
+        a.title != b.title ||
+        a.brief != b.brief ||
+        a.coverUrl != b.coverUrl) {
+      return false;
+    }
+  }
+  return true;
 }
