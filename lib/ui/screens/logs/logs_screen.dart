@@ -237,6 +237,8 @@ class _LogsScreenState extends State<LogsScreen>
             _dump('forumPost');
           } else if (showDebugTools && value == 'probeForumCollection') {
             _probeForumCollection();
+          } else if (showDebugTools && value == 'probeForumNewPost') {
+            _probeForumNewPost();
           } else if (showDebugTools && value == 'probePaidChapter') {
             _probePaidChapter();
           } else if (showDebugTools && value == 'probePostMenu') {
@@ -306,6 +308,10 @@ class _LogsScreenState extends State<LogsScreen>
             const PopupMenuItem(
               value: 'probeForumCollection',
               child: Text('抓取论坛收藏（调试）'),
+            ),
+            const PopupMenuItem(
+              value: 'probeForumNewPost',
+              child: Text('抓取论坛发帖（调试）'),
             ),
             PopupMenuItem(
               value: 'probeCommentEditor',
@@ -578,6 +584,66 @@ class _LogsScreenState extends State<LogsScreen>
     setState(_selectedIds.clear);
     _reload();
     localizations.logsDeleted.toast();
+  }
+
+  /// 抓取论坛发帖页：打开论坛网页，用户点站点「发帖」后记录表单与提交请求。
+  /// 仅 debug 包可用。
+  Future<void> _probeForumNewPost() async {
+    if (!showDebugTools) {
+      return;
+    }
+    final controller = TextEditingController();
+    final input = await showDialog<String>(
+      context: context,
+      builder: (dialogContext) {
+        final localizations = dialogContext.localizations();
+        return AlertDialog(
+          title: const Text('抓取论坛发帖（调试）'),
+          content: TextField(
+            controller: controller,
+            autofocus: true,
+            keyboardType: TextInputType.number,
+            decoration: const InputDecoration(
+              labelText: '论坛 ID',
+              hintText: '例如 38',
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(),
+              child: Text(localizations.cancel),
+            ),
+            FilledButton(
+              onPressed: () =>
+                  Navigator.of(dialogContext).pop(controller.text.trim()),
+              child: Text(localizations.confirm),
+            ),
+          ],
+        );
+      },
+    );
+    controller.dispose();
+    if (!mounted || input == null || input.isEmpty) {
+      return;
+    }
+    final forumId = int.tryParse(input);
+    if (forumId == null || forumId <= 0) {
+      '论坛 ID 无效'.toast();
+      return;
+    }
+    await _syncProbeAccountCookies();
+    if (!mounted) {
+      return;
+    }
+    await context.push(
+      RoutePath.webView,
+      extra: {
+        'url': 'https://masiro.me/admin/forum?forum_id=$forumId',
+        'title': '抓取论坛发帖（调试）',
+        'script': profileProbeScript,
+        'channel': 'MasiroDiag',
+      },
+    );
   }
 
   /// 抓取论坛收藏页面：打开 /admin/postCollection，用户点「论坛/帖子」
