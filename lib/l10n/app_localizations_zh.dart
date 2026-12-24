@@ -1719,6 +1719,21 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get ratingReasonEmpty => '请填写评分理由';
+
+  @override
+  String get novelFavorites => '小说收藏';
+
+  @override
+  String get forumFavorites => '论坛收藏';
+
+  @override
+  String get uncollectConfirm => '确定取消这个收藏吗？';
+
+  @override
+  String get syncPhasePublishing => '发布最新备份';
+
+  @override
+  String get syncCancelUnavailable => '当前阶段不可取消';
 }
 
 /// The translations for Chinese, as used in Hong Kong, using the Han script (`zh_Hant_HK`).
@@ -3436,6 +3451,21 @@ class AppLocalizationsZhHantHk extends AppLocalizationsZh {
 
   @override
   String get ratingReasonEmpty => '請填寫評分理由';
+
+  @override
+  String get novelFavorites => '小說收藏';
+
+  @override
+  String get forumFavorites => '論壇收藏';
+
+  @override
+  String get uncollectConfirm => '確定取消這個收藏嗎？';
+
+  @override
+  String get syncPhasePublishing => '發佈最新備份';
+
+  @override
+  String get syncCancelUnavailable => '目前階段不可取消';
 }
 
 /// The translations for Chinese, as used in Taiwan, using the Han script (`zh_Hant_TW`).
@@ -5153,4 +5183,19 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
 
   @override
   String get ratingReasonEmpty => '請填寫評分理由';
+
+  @override
+  String get novelFavorites => '小說收藏';
+
+  @override
+  String get forumFavorites => '論壇收藏';
+
+  @override
+  String get uncollectConfirm => '確定取消這個收藏嗎？';
+
+  @override
+  String get syncPhasePublishing => '發佈最新備份';
+
+  @override
+  String get syncCancelUnavailable => '目前階段不可取消';
 }

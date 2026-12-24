@@ -1771,4 +1771,20 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get ratingReasonEmpty => 'Please enter a rating reason';
+
+  @override
+  String get novelFavorites => 'Novel favorites';
+
+  @override
+  String get forumFavorites => 'Forum favorites';
+
+  @override
+  String get uncollectConfirm => 'Remove this item from your collection?';
+
+  @override
+  String get syncPhasePublishing => 'Publishing latest backup';
+
+  @override
+  String get syncCancelUnavailable =>
+      'Cancellation is not available at this stage';
 }

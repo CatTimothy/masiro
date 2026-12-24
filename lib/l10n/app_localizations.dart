@@ -3431,6 +3431,36 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'请填写评分理由'**
   String get ratingReasonEmpty;
+
+  /// No description provided for @novelFavorites.
+  ///
+  /// In zh, this message translates to:
+  /// **'小说收藏'**
+  String get novelFavorites;
+
+  /// No description provided for @forumFavorites.
+  ///
+  /// In zh, this message translates to:
+  /// **'论坛收藏'**
+  String get forumFavorites;
+
+  /// No description provided for @uncollectConfirm.
+  ///
+  /// In zh, this message translates to:
+  /// **'确定取消这个收藏吗？'**
+  String get uncollectConfirm;
+
+  /// No description provided for @syncPhasePublishing.
+  ///
+  /// In zh, this message translates to:
+  /// **'发布最新备份'**
+  String get syncPhasePublishing;
+
+  /// No description provided for @syncCancelUnavailable.
+  ///
+  /// In zh, this message translates to:
+  /// **'当前阶段不可取消'**
+  String get syncCancelUnavailable;
 }
 
 class _AppLocalizationsDelegate
