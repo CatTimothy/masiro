@@ -17,3 +17,12 @@ final class FavoritesScreenSearched extends FavoritesScreenEvent {
   @override
   List<Object> get props => [keyword];
 }
+
+final class FavoritesScreenNovelRemoved extends FavoritesScreenEvent {
+  FavoritesScreenNovelRemoved(this.novelId);
+
+  final int novelId;
+
+  @override
+  List<Object> get props => [novelId];
+}

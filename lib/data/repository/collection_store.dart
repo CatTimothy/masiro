@@ -78,6 +78,23 @@ class CollectionStore extends ChangeNotifier {
     }
   }
 
+  /// 明确取消收藏；返回是否成功。
+  ///
+  /// 与 toggle 不同，这个入口不依赖本地是否已加载收藏 ID，
+  /// 用于收藏列表里已经确认在收藏中的作品。
+  Future<bool> remove(int novelId) async {
+    await _syncOwner();
+    final ok = await _repository.setCollected(novelId, collected: false);
+    if (!ok) {
+      return false;
+    }
+    _ids.remove(novelId);
+    await getIt<FavoritesRepository>().removeCachedFavorite(novelId);
+    HomeWidgetService.instance.scheduleUpdate();
+    notifyListeners();
+    return true;
+  }
+
   /// 切换收藏；返回是否成功。
   Future<bool> toggle(int novelId) async {
     await _syncOwner();

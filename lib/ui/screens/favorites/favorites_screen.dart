@@ -7,6 +7,7 @@ import 'package:masiro/bloc/global/user/user_state.dart';
 import 'package:masiro/bloc/screen/favorites/favorites_screen_bloc.dart';
 import 'package:masiro/bloc/screen/favorites/favorites_screen_event.dart';
 import 'package:masiro/bloc/screen/favorites/favorites_screen_state.dart';
+import 'package:masiro/data/repository/collection_store.dart';
 import 'package:masiro/data/repository/model/novel.dart';
 import 'package:masiro/data/repository/model/search_request.dart';
 import 'package:masiro/l10n/app_localizations.dart';
@@ -15,6 +16,7 @@ import 'package:masiro/misc/easy_refresh.dart';
 import 'package:masiro/misc/responsive.dart';
 import 'package:masiro/misc/router.dart';
 import 'package:masiro/misc/scroll_reset_notifier.dart';
+import 'package:masiro/misc/toast.dart';
 import 'package:masiro/ui/screens/favorites/forum_collection_view.dart';
 import 'package:masiro/ui/widgets/error_message.dart';
 import 'package:masiro/ui/widgets/message.dart';
@@ -31,21 +33,29 @@ class FavoritesScreen extends StatefulWidget {
 class _FavoritesScreenState extends State<FavoritesScreen> {
   late final EasyRefreshController _easyRefreshController;
   final _scrollController = ScrollController();
-  final _forumKey = GlobalKey<ForumCollectionViewState>();
-  int _topTab = 0;
+  final _forumForumKey = GlobalKey<ForumCollectionViewState>();
+  final _forumPostKey = GlobalKey<ForumCollectionViewState>();
+  late final PageController _pageController;
+  int _pageIndex = 0;
   int _forumSubTab = 0;
+  final Set<int> _removingNovelIds = <int>{};
 
   @override
   void initState() {
     super.initState();
     _easyRefreshController = EasyRefreshController();
+    _pageController = PageController();
     ScrollResetNotifier.instance.register('favorites', _onDoubleTap);
   }
 
   /// 双击收藏 tab：不在顶部回顶部，已在顶部刷新。
   void _onDoubleTap() {
-    if (_topTab == 1) {
-      _forumKey.currentState?.onDoubleTap();
+    if (_pageIndex == 1) {
+      _forumForumKey.currentState?.onDoubleTap();
+      return;
+    }
+    if (_pageIndex == 2) {
+      _forumPostKey.currentState?.onDoubleTap();
       return;
     }
     if (_scrollController.hasClients && _scrollController.offset > 0) {
@@ -64,6 +74,7 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
     ScrollResetNotifier.instance.unregister('favorites');
     _scrollController.dispose();
     _easyRefreshController.dispose();
+    _pageController.dispose();
     super.dispose();
   }
 
@@ -90,23 +101,42 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
                 _buildHeader(context, localizations),
                 _buildCollectionTabs(context, localizations),
                 Expanded(
-                  child: _topTab == 0
-                      ? BlocBuilder<FavoritesScreenBloc, FavoritesScreenState>(
-                          builder: (context, state) {
-                            return switch (state) {
-                              FavoritesScreenInitialState() =>
-                                buildLoadingBody(context),
-                              FavoritesScreenErrorState() =>
-                                buildErrorBody(context, state),
-                              FavoritesScreenLoadedState() =>
-                                buildBody(context, state),
-                            };
-                          },
-                        )
-                      : ForumCollectionView(
-                          key: _forumKey,
-                          subTab: _forumSubTab,
-                        ),
+                  child: PageView(
+                    controller: _pageController,
+                    onPageChanged: (index) {
+                      if (!mounted) {
+                        return;
+                      }
+                      setState(() {
+                        _pageIndex = index;
+                        if (index > 0) {
+                          _forumSubTab = index - 1;
+                        }
+                      });
+                    },
+                    children: [
+                      BlocBuilder<FavoritesScreenBloc, FavoritesScreenState>(
+                        builder: (context, state) {
+                          return switch (state) {
+                            FavoritesScreenInitialState() =>
+                              buildLoadingBody(context),
+                            FavoritesScreenErrorState() =>
+                              buildErrorBody(context, state),
+                            FavoritesScreenLoadedState() =>
+                              buildBody(context, state),
+                          };
+                        },
+                      ),
+                      ForumCollectionView(
+                        key: _forumForumKey,
+                        subTab: 0,
+                      ),
+                      ForumCollectionView(
+                        key: _forumPostKey,
+                        subTab: 1,
+                      ),
+                    ],
+                  ),
                 ),
               ],
             ),
@@ -117,17 +147,34 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
   }
 
   void _selectTopTab(int index) {
-    if (_topTab == index) {
+    if (index == 0) {
+      _goToPage(0);
       return;
     }
-    setState(() => _topTab = index);
+    _goToPage(_forumSubTab == 0 ? 1 : 2);
   }
 
   void _selectForumSubTab(int index) {
-    if (_forumSubTab == index) {
+    _goToPage(index + 1);
+  }
+
+  void _goToPage(int index) {
+    if (_pageIndex == index) {
       return;
     }
-    setState(() => _forumSubTab = index);
+    setState(() {
+      _pageIndex = index;
+      if (index > 0) {
+        _forumSubTab = index - 1;
+      }
+    });
+    if (_pageController.hasClients) {
+      _pageController.animateToPage(
+        index,
+        duration: const Duration(milliseconds: 220),
+        curve: Curves.easeOutCubic,
+      );
+    }
   }
 
   Widget _buildCollectionTabs(
@@ -146,19 +193,19 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
                 children: [
                   _buildTopTab(
                     localizations.novelFavorites,
-                    _topTab == 0,
+                    _pageIndex == 0,
                     () => _selectTopTab(0),
                   ),
                   _buildTopTab(
                     localizations.forumFavorites,
-                    _topTab == 1,
+                    _pageIndex > 0,
                     () => _selectTopTab(1),
                   ),
                 ],
               ),
             ),
           ),
-          if (_topTab == 1)
+          if (_pageIndex > 0)
             Material(
               color: theme.colorScheme.surfaceContainerHighest,
               shape: const StadiumBorder(),
@@ -312,7 +359,7 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
               onPressed: () => context.push(RoutePath.downloads),
               icon: const Icon(Icons.download_rounded),
             ),
-            if (_topTab == 0)
+            if (_pageIndex == 0)
               IconButton(
                 tooltip: localizations.searchHint,
                 onPressed: () => _openSearch(context),
@@ -381,6 +428,8 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
                   updatedAt: n.lastUpdatedTime ?? '',
                   // 与首页搜索结果保持一致：标题固定一行 + 省略号。
                   titleMaxLines: 1,
+                  isCollected: true,
+                  onCollectPressed: () => _removeNovel(context, n),
                   onTap: () => _navigateToNovelDetailScreen(context, n),
                 );
               },
@@ -400,6 +449,53 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
               ),
             ),
     );
+  }
+
+  Future<void> _removeNovel(BuildContext context, Novel novel) async {
+    if (_removingNovelIds.contains(novel.id)) {
+      return;
+    }
+    final localizations = context.localizations();
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(localizations.uncollect),
+        content: Text(localizations.uncollectConfirm),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: Text(localizations.cancel),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: Text(localizations.confirm),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) {
+      return;
+    }
+    _removingNovelIds.add(novel.id);
+    try {
+      final ok = await CollectionStore.instance.remove(novel.id);
+      if (!mounted) {
+        return;
+      }
+      if (!ok) {
+        localizations.operationFailed.toast();
+        return;
+      }
+      context
+          .read<FavoritesScreenBloc>()
+          .add(FavoritesScreenNovelRemoved(novel.id));
+    } catch (_) {
+      if (mounted) {
+        localizations.operationFailed.toast();
+      }
+    } finally {
+      _removingNovelIds.remove(novel.id);
+    }
   }
 
   Future<void> _navigateToNovelDetailScreen(

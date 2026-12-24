@@ -358,48 +358,71 @@ class ForumCollectionViewState extends State<ForumCollectionView> {
         crossAxisCount: listGridColumns(MediaQuery.sizeOf(context).width),
         crossAxisSpacing: 8,
         mainAxisSpacing: 8,
-        mainAxisExtent: 80,
+        mainAxisExtent: 120,
       ),
       itemBuilder: (context, index) {
         final forum = forums[index];
         return Card(
           margin: EdgeInsets.zero,
-          clipBehavior: Clip.antiAlias,
+          clipBehavior: Clip.hardEdge,
           child: InkWell(
             onTap: () => _openForum(forum.id),
             child: Padding(
-              padding: const EdgeInsets.all(8),
-              child: Row(
-                children: [
-                  SizedBox(
-                    width: 64,
-                    height: 64,
-                    child: forum.coverUrl.isEmpty
-                        ? ColoredBox(
-                            color: Theme.of(context)
-                                .colorScheme
-                                .surfaceContainerHighest,
-                          )
-                        : CachedImage(
-                            url: forum.coverUrl.toUrl(),
-                            fit: BoxFit.cover,
-                          ),
-                  ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: Text(
-                      ZhConversion.convert(forum.title),
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: Theme.of(context).textTheme.titleSmall,
-                    ),
-                  ),
-                  IconButton(
-                    tooltip: localizations.uncollect,
-                    onPressed: () => _removeForum(forum),
-                    icon: const Icon(Icons.remove_circle_outline_rounded),
-                  ),
-                ],
+              padding: const EdgeInsets.all(10),
+              child: LayoutBuilder(
+                builder: (context, constraints) {
+                  // 与小说收藏卡片一致：封面按 3:4 撑满卡片高度，
+                  // 显式传宽高，避免鸿蒙上按原图比例拉伸。
+                  final availableHeight = constraints.maxHeight.isFinite
+                      ? constraints.maxHeight
+                      : 120.0;
+                  final coverHeight = availableHeight.clamp(60.0, 180.0);
+                  final coverWidth = coverHeight * 3 / 4;
+                  return Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      ClipRRect(
+                        borderRadius: BorderRadius.circular(6),
+                        child: SizedBox(
+                          width: coverWidth,
+                          height: coverHeight,
+                          child: forum.coverUrl.isEmpty
+                              ? ColoredBox(
+                                  color: Theme.of(context)
+                                      .colorScheme
+                                      .surfaceContainerHighest,
+                                )
+                              : CachedImage(
+                                  url: forum.coverUrl.toUrl(),
+                                  width: coverWidth,
+                                  height: coverHeight,
+                                  fit: BoxFit.cover,
+                                ),
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              ZhConversion.convert(forum.title),
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: Theme.of(context).textTheme.titleSmall,
+                            ),
+                          ],
+                        ),
+                      ),
+                      IconButton(
+                        tooltip: localizations.uncollect,
+                        onPressed: () => _removeForum(forum),
+                        icon: const Icon(Icons.remove_circle_outline_rounded),
+                      ),
+                    ],
+                  );
+                },
               ),
             ),
           ),
