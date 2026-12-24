@@ -1,9 +1,11 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:masiro/data/network/forum_parser.dart';
+import 'package:masiro/data/network/post_collection_parser.dart';
 import 'package:masiro/data/repository/favorites_page_cache.dart';
 import 'package:masiro/data/repository/forum_list_page_cache.dart';
 import 'package:masiro/data/repository/model/novel.dart';
 import 'package:masiro/data/repository/model/profile.dart';
+import 'package:masiro/data/repository/post_collection_cache.dart';
 import 'package:masiro/data/repository/profile_page_cache.dart';
 import 'package:masiro/data/sync/sync_types.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -76,12 +78,51 @@ void main() {
     expect(await store.load(8), isNull);
   });
 
+  test('论坛收藏两个子标签快照按账号读写', () async {
+    SharedPreferences.setMockInitialValues({});
+    const store = PostCollectionCacheStore();
+    const data = PostCollectionData(
+      forums: [
+        ForumCollectionItem(
+          id: 38,
+          title: '香格里拉',
+          coverUrl: '/cover.webp',
+        ),
+      ],
+      posts: [
+        PostCollectionItem(
+          id: 31582,
+          userId: 445739,
+          authorName: '泠月999',
+          authorAvatar: '/avatar.webp',
+          authorLevel: 2,
+          timeText: '2月前',
+          tag: '杂谈',
+          title: '快升级吧',
+          contentHtml: '<p>我想看书啊</p>',
+          replyCount: 13,
+          viewCount: 94,
+        ),
+      ],
+      csrfToken: 'token',
+    );
+    await store.save(7, data);
+    final loaded = await store.load(7);
+    expect(loaded, isNotNull);
+    expect(loaded!.forums.single.id, 38);
+    expect(loaded.posts.single.id, 31582);
+    expect(loaded.csrfToken, 'token');
+    expect(await store.load(8), isNull);
+  });
+
   test('收藏与资料快照不参与 WebDAV 同步', () {
     expect(isDeviceLocalPreferenceKey('favorites_page_cache_v1_7'), isTrue);
     expect(isDeviceLocalPreferenceKey('profile_page_cache_v1_7'), isTrue);
     expect(isDeviceLocalPreferenceKey('forum_list_page_cache_v1_7'), isTrue);
+    expect(isDeviceLocalPreferenceKey('post_collection_cache_v1_7'), isTrue);
     expect(syncCategoryForPreferenceKey('favorites_page_cache_v1_7'), isNull);
     expect(syncCategoryForPreferenceKey('profile_page_cache_v1_7'), isNull);
     expect(syncCategoryForPreferenceKey('forum_list_page_cache_v1_7'), isNull);
+    expect(syncCategoryForPreferenceKey('post_collection_cache_v1_7'), isNull);
   });
 }

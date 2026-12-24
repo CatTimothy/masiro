@@ -553,5 +553,8 @@
   "ratingSendNotice": "Send rating notification",
   "ratingSuccess": "Rating submitted",
   "ratingFailed": "Rating failed",
-  "ratingReasonEmpty": "Please enter a rating reason"
+  "ratingReasonEmpty": "Please enter a rating reason",
+  "novelFavorites": "Novel favorites",
+  "forumFavorites": "Forum favorites",
+  "uncollectConfirm": "Remove this item from your collection?"
 }

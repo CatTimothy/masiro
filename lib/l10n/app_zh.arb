@@ -553,5 +553,8 @@
   "ratingSendNotice": "发送评分提醒",
   "ratingSuccess": "评分成功",
   "ratingFailed": "评分失败",
-  "ratingReasonEmpty": "请填写评分理由"
+  "ratingReasonEmpty": "请填写评分理由",
+  "novelFavorites": "小说收藏",
+  "forumFavorites": "论坛收藏",
+  "uncollectConfirm": "确定取消这个收藏吗？"
 }
