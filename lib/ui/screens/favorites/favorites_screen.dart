@@ -456,6 +456,7 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
       return;
     }
     final localizations = context.localizations();
+    final bloc = context.read<FavoritesScreenBloc>();
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
@@ -486,9 +487,7 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
         localizations.operationFailed.toast();
         return;
       }
-      context
-          .read<FavoritesScreenBloc>()
-          .add(FavoritesScreenNovelRemoved(novel.id));
+      bloc.add(FavoritesScreenNovelRemoved(novel.id));
     } catch (_) {
       if (mounted) {
         localizations.operationFailed.toast();
