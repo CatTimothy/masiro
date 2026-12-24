@@ -558,5 +558,11 @@
   "forumFavorites": "Forum favorites",
   "uncollectConfirm": "Remove this item from your collection?",
   "syncPhasePublishing": "Publishing latest backup",
-  "syncCancelUnavailable": "Cancellation is not available at this stage"
+  "syncCancelUnavailable": "Cancellation is not available at this stage",
+  "paywallTitle": "Paid chapter",
+  "paywallBookLabel": "Book:",
+  "paywallChapterLabel": "Chapter:",
+  "payNow": "Pay now",
+  "payConfirmTitle": "Coin payment",
+  "payConfirmMessage": "Pay {cost} coins?"
 }
