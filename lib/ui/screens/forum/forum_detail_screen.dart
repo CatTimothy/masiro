@@ -9,6 +9,7 @@ import 'package:masiro/data/network/failure_mapper.dart';
 import 'package:masiro/data/network/forum_parser.dart';
 import 'package:masiro/data/repository/history_repository.dart';
 import 'package:masiro/data/repository/masiro_repository.dart';
+import 'package:masiro/data/repository/preferences_repository.dart';
 import 'package:masiro/data/repository/user_repository.dart';
 import 'package:masiro/di/get_it.dart';
 import 'package:masiro/l10n/app_localizations.dart';
@@ -50,6 +51,7 @@ class _ForumDetailScreenState extends State<ForumDetailScreen> {
   String _keyword = '';
   String? _error;
   bool _historyRecorded = false;
+  int? _accountId;
 
   @override
   void initState() {
@@ -84,12 +86,19 @@ class _ForumDetailScreenState extends State<ForumDetailScreen> {
         order: _order,
         keyword: _keyword,
       );
+      final accountId =
+          (await getIt<UserRepository>().getCurrentUser())?.userId;
       if (!mounted) {
         return;
       }
+      final prefs = PreferencesRepository();
+      final normalized = [
+        for (final post in posts) _applyLocalLike(post, accountId, prefs),
+      ];
       setState(() {
+        _accountId = accountId;
         _detail = detail;
-        _posts = posts;
+        _posts = normalized;
         _page = 1;
         _hasMore = posts.length >= 10;
         _following = detail.followed;
@@ -140,8 +149,12 @@ class _ForumDetailScreenState extends State<ForumDetailScreen> {
       if (!mounted) {
         return IndicatorResult.fail;
       }
+      final prefs = PreferencesRepository();
+      final normalized = [
+        for (final post in posts) _applyLocalLike(post, _accountId, prefs),
+      ];
       setState(() {
-        _posts = [..._posts, ...posts];
+        _posts = [..._posts, ...normalized];
         _page++;
         _hasMore = posts.length >= 10;
       });
@@ -209,6 +222,37 @@ class _ForumDetailScreenState extends State<ForumDetailScreen> {
     });
   }
 
+  Future<void> _openPost(int postId) async {
+    await context.push(
+      RoutePath.forumPost,
+      extra: {'postId': postId},
+    );
+    if (!mounted) {
+      return;
+    }
+    _syncLikesFromLocal();
+  }
+
+  void _syncLikesFromLocal() {
+    final accountId = _accountId;
+    if (accountId == null) {
+      return;
+    }
+    final prefs = PreferencesRepository();
+    var changed = false;
+    final next = <ForumPostItem>[];
+    for (final post in _posts) {
+      final updated = _applyLocalLike(post, accountId, prefs);
+      if (updated.thumbUp != post.thumbUp || updated.liked != post.liked) {
+        changed = true;
+      }
+      next.add(updated);
+    }
+    if (changed) {
+      setState(() => _posts = next);
+    }
+  }
+
   Future<void> _toggleLike(ForumPostItem post) async {
     final detail = _detail;
     if (detail == null) {
@@ -238,11 +282,39 @@ class _ForumDetailScreenState extends State<ForumDetailScreen> {
                 : item,
         ];
       });
+      final accountId = _accountId;
+      if (accountId != null) {
+        await PreferencesRepository().setForumPostLike(
+          accountId,
+          post.id,
+          liked: liked,
+          count: count,
+        );
+      }
       return;
     }
     if (result.msg != null) {
       result.msg!.toast();
     }
+  }
+
+  ForumPostItem _applyLocalLike(
+    ForumPostItem post,
+    int? accountId,
+    PreferencesRepository prefs,
+  ) {
+    if (accountId == null) {
+      return post;
+    }
+    final liked = prefs.forumPostLiked(accountId, post.id);
+    final count = prefs.forumPostLikeCount(accountId, post.id);
+    if (liked == null && count == null) {
+      return post;
+    }
+    return post.copyWith(
+      liked: liked ?? post.liked,
+      thumbUp: count ?? post.thumbUp,
+    );
   }
 
   Future<void> _searchPosts() async {
@@ -462,10 +534,7 @@ class _ForumDetailScreenState extends State<ForumDetailScreen> {
               ForumPostCard(
                 post: post,
                 onLike: () => _toggleLike(post),
-                onTap: () => context.push(
-                  RoutePath.forumPost,
-                  extra: {'postId': post.id},
-                ),
+                onTap: () => _openPost(post.id),
               ),
         ],
       ),
