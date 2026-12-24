@@ -563,7 +563,7 @@ class SyncService extends ChangeNotifier {
     return client;
   }
 
-  /// 取消当前正在执行的 WebDAV 任务。提交点之后不再允许取消。
+  /// 取消当前正在执行的 WebDAV 任务；网络、发布 latest 与本地应用都可取消。
   void cancelCurrent() {
     if (!_isSyncing || _activeTaskId == null) {
       return;
@@ -584,7 +584,14 @@ class SyncService extends ChangeNotifier {
 
   bool _isCancellation(Object error) {
     return _cancelRequested ||
+        error is SyncCanceledException ||
         (error is WebDavException && error.kind == WebDavFailureKind.canceled);
+  }
+
+  void _throwIfCanceled() {
+    if (_cancelRequested) {
+      throw const SyncCanceledException();
+    }
   }
 
   Future<void> _cleanupCanceledUpload() async {
@@ -747,6 +754,7 @@ class SyncService extends ChangeNotifier {
       remoteVersion: file.version,
       mode: _config.mode,
     );
+    _throwIfCanceled();
     _updateTask(task.id, phase: 'applying', progress: 0.6);
     final decodeStarted = DateTime.now();
     final syncPassword = _config.syncPassword;
@@ -768,19 +776,20 @@ class SyncService extends ChangeNotifier {
       remoteVersion: file.version,
       mode: _config.mode,
     );
+    _throwIfCanceled();
     final applyStarted = DateTime.now();
-    _updateTask(task.id, cancelable: false);
-    _cancelRequested = false;
     _isApplyingRemote = true;
     try {
       await _snapshotService.apply(
         snapshot,
         enabledCategories: _config.enabledCategories,
         restoreLoginCookies: _config.restoreLoginCookies,
+        isCancelled: () => _cancelRequested,
       );
     } finally {
       _isApplyingRemote = false;
     }
+    _throwIfCanceled();
     SyncEvents.instance.appDataApplied();
     await _log(
       state: 'applied',
@@ -920,6 +929,7 @@ class SyncService extends ChangeNotifier {
       remoteVersion: remoteMax == 0 ? null : remoteMax,
       mode: _config.mode,
     );
+    _throwIfCanceled();
     _updateTask(
       task.id,
       phase: 'uploading',
@@ -949,12 +959,10 @@ class SyncService extends ChangeNotifier {
     _activeUploadFile = fileName;
     await client.upload(fileName, bytes);
     _activeUploadFile = null;
-    _cancelRequested = false;
     _updateTask(
       task.id,
       phase: 'publishing',
       progress: 0.8,
-      cancelable: false,
     );
     await _log(
       state: 'uploaded',
@@ -970,6 +978,7 @@ class SyncService extends ChangeNotifier {
       remoteVersion: version,
       mode: _config.mode,
     );
+    _throwIfCanceled();
     await _log(
       state: 'latestUploading',
       action: logAction,
@@ -994,6 +1003,9 @@ class SyncService extends ChangeNotifier {
           SyncFileNames.latestFileName,
         );
       } catch (error) {
+        if (_isCancellation(error)) {
+          rethrow;
+        }
         final failure = _mapFailure(error);
         _warn('copy latest.masiro failed: ${failure.kind.name}');
       }
@@ -1015,6 +1027,9 @@ class SyncService extends ChangeNotifier {
         mode: _config.mode,
       );
     } catch (error) {
+      if (_isCancellation(error)) {
+        rethrow;
+      }
       final failure = _mapFailure(error);
       await _log(
         state: 'latestUploadFailed',
@@ -1033,8 +1048,10 @@ class SyncService extends ChangeNotifier {
       );
       _warn('upload latest.masiro failed: ${failure.kind.name}');
     }
+    _throwIfCanceled();
     // 旧版分块传输留下的 asset_*.partNNNN 文件在新版单文件快照上传成功后清理。
     await _cleanupLegacyAssetFiles(client);
+    _throwIfCanceled();
     final changedDuring = _changeEpoch != epoch;
     final now = DateTime.now();
     _state = _state.copyWith(
@@ -1191,6 +1208,7 @@ class SyncService extends ChangeNotifier {
     String newFileName,
     String trigger,
   ) async {
+    _throwIfCanceled();
     final newFile = SyncFileNames.parse(newFileName);
     final version = newFile?.version ?? 0;
     final platform = newFile?.platform ?? currentSyncPlatform();
@@ -1218,10 +1236,14 @@ class SyncService extends ChangeNotifier {
     );
     final deleted = <String>[];
     for (final file in toDelete) {
+      _throwIfCanceled();
       try {
         await client.delete(file.fileName);
         deleted.add(file.fileName);
       } catch (error) {
+        if (_isCancellation(error)) {
+          rethrow;
+        }
         final failure = _mapFailure(error);
         await _log(
           state: 'pruneFailed',

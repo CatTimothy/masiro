@@ -47,7 +47,7 @@ class SyncTask {
   final String? error;
   final DateTime? finishedAt;
 
-  /// 当前阶段是否允许用户取消（版本文件提交之后不可取消）。
+  /// 是否还允许再次发起取消（取消请求已发出后为 false）。
   final bool cancelable;
 
   bool get isRunning => status == SyncTaskStatus.running;

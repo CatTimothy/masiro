@@ -380,7 +380,15 @@ class SyncSnapshotService {
     Map<String, dynamic> snapshot, {
     required Set<SyncCategory> enabledCategories,
     bool restoreLoginCookies = true,
+    bool Function()? isCancelled,
   }) async {
+    void checkCanceled() {
+      if (isCancelled?.call() == true) {
+        throw const SyncCanceledException();
+      }
+    }
+
+    checkCanceled();
     final settings = snapshot['settings'];
     if (settings is Map) {
       final prefs = await SharedPreferences.getInstance();
@@ -399,6 +407,7 @@ class SyncSnapshotService {
       }
     }
 
+    checkCanceled();
     final config = snapshot['config'];
     if (config is Map) {
       await _applyAppConfig(
@@ -407,6 +416,7 @@ class SyncSnapshotService {
       );
     }
 
+    checkCanceled();
     final accounts = snapshot['accounts'];
     if (accounts is Map && enabledCategories.contains(SyncCategory.accounts)) {
       await _applyAccounts(
@@ -415,17 +425,24 @@ class SyncSnapshotService {
       );
     }
 
+    checkCanceled();
     if (enabledCategories.contains(SyncCategory.progress)) {
       final records = snapshot['records'];
       if (records is List) {
-        await _applyRecords(records);
+        await _applyRecords(records, isCancelled: isCancelled);
       }
     }
 
+    checkCanceled();
     final files = snapshot['files'];
     if (files is List) {
-      await _applyFiles(files, enabledCategories);
+      await _applyFiles(
+        files,
+        enabledCategories,
+        isCancelled: isCancelled,
+      );
     }
+    checkCanceled();
   }
 
   Future<void> _applyAppConfig(
@@ -569,7 +586,13 @@ class SyncSnapshotService {
     getIt<ProfileRepository>().clearCache();
   }
 
-  Future<void> _applyRecords(List<dynamic> records) async {
+  Future<void> _applyRecords(
+    List<dynamic> records, {
+    bool Function()? isCancelled,
+  }) async {
+    if (isCancelled?.call() == true) {
+      throw const SyncCanceledException();
+    }
     final restored = <ChapterRecordEntity>[];
     for (final item in records) {
       if (item is! Map) {
@@ -597,6 +620,9 @@ class SyncSnapshotService {
         ),
       );
     }
+    if (isCancelled?.call() == true) {
+      throw const SyncCanceledException();
+    }
     await chapterRecordDao.clearChapterRecords();
     if (restored.isNotEmpty) {
       await chapterRecordDao.putAllChapterRecords(restored);
@@ -605,12 +631,16 @@ class SyncSnapshotService {
 
   Future<void> _applyFiles(
     List<dynamic> files,
-    Set<SyncCategory> enabledCategories,
-  ) async {
+    Set<SyncCategory> enabledCategories, {
+    bool Function()? isCancelled,
+  }) async {
     final support = await getApplicationSupportDirectory();
     final prefs = PreferencesRepository();
     var restoredPaper = false;
     for (final item in files) {
+      if (isCancelled?.call() == true) {
+        throw const SyncCanceledException();
+      }
       if (item is! Map) {
         continue;
       }

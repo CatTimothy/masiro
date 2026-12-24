@@ -2,6 +2,14 @@ import 'dart:io';
 
 import 'package:masiro/misc/platform.dart';
 
+/// 同步在安全点被用户取消。
+class SyncCanceledException implements Exception {
+  const SyncCanceledException();
+
+  @override
+  String toString() => 'SyncCanceledException';
+}
+
 /// 同步模式。与 VeneraX 的 WebdavSyncMode 对齐。
 enum WebDavSyncMode {
   /// 修改后 15 秒防抖上传，最长 30 秒结算。
