@@ -49,14 +49,18 @@ class SearchScreenBloc extends Bloc<SearchScreenEvent, SearchScreenState> {
     SearchScreenBottomReached event,
     Emitter<SearchScreenState> emit,
   ) async {
+    final completer = event.completer;
     if (state is! SearchScreenLoadedState) {
+      completer?.complete(SearchLoadMoreResult.failed);
       return;
     }
     final loadedState = state as SearchScreenLoadedState;
     if (loadedState.infiniteListStatus == InfiniteListStatus.loading) {
+      completer?.complete(SearchLoadMoreResult.success);
       return;
     }
     if (loadedState.page >= loadedState.totalPages) {
+      completer?.complete(SearchLoadMoreResult.noMore);
       return;
     }
     try {
@@ -81,10 +85,16 @@ class SearchScreenBloc extends Bloc<SearchScreenEvent, SearchScreenState> {
           infiniteListStatus: InfiniteListStatus.success,
         ),
       );
+      completer?.complete(
+        nextPage >= loadedState.totalPages
+            ? SearchLoadMoreResult.noMore
+            : SearchLoadMoreResult.success,
+      );
     } catch (e) {
       emit(
         loadedState.copyWith(infiniteListStatus: InfiniteListStatus.failure),
       );
+      completer?.complete(SearchLoadMoreResult.failed);
     }
   }
 }

@@ -79,6 +79,7 @@ void main() {
             'thumb_up': 527,
             'cost': 0,
             'top_post': 1,
+            'is_thumb': 1,
           },
         ],
       },
@@ -90,6 +91,7 @@ void main() {
     expect(posts.single.topPost, isTrue);
     expect(posts.single.authorLevel, 6);
     expect(posts.single.replyCount, 81);
+    expect(posts.single.liked, isTrue);
     expect(posts.single.createdAt!.year, 2024);
   });
 
@@ -101,7 +103,7 @@ void main() {
   data-name="暗羽君" data-avatar="/avatar.webp" data-time-str="2024-01-17 20:17:30">
   <h4 class="top-title">總之，新來的/不懂的請看這裡</h4>
   <div class="u-comment-content"><p>正文</p><a href="/admin/novelReading?cid=1">链接</a></div>
-  <div class="u-thumb-button" data-count="527"></div>
+  <div class="u-thumb-button cancel-thumbs-up" data-count="527"></div>
 </div>
 ''';
     final post = parseForumPostDetail(html, postId: 27766);
@@ -114,6 +116,7 @@ void main() {
     expect(post.likeCount, 527);
     expect(post.contentHtml, contains('链接'));
     expect(post.csrfToken, 'token-2');
+    expect(post.liked, isTrue);
   });
 
   test('论坛评论响应兼容缺少 novel_id/chapter_id 的字段', () {

@@ -312,6 +312,7 @@ class HistoryRepository {
     required int userId,
     required int forumId,
     required String title,
+    String coverUrl = '',
   }) async {
     if (forumId <= 0) {
       return;
@@ -328,7 +329,7 @@ class HistoryRepository {
         id: id,
         forumId: forumId,
         title: safeTitle.isEmpty ? '论坛 $forumId' : safeTitle,
-        coverUrl: '',
+        coverUrl: coverUrl.trim(),
         openedAt: _nextTimestamp(list.firstOrNull?.openedAt),
         url: 'https://masiro.me/admin/forum?forum_id=$forumId',
       ),

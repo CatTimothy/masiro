@@ -1028,6 +1028,59 @@ class MasiroApi {
     }
   }
 
+  /// 论坛帖子点赞/取消点赞（论坛帖子 type=3）。
+  static Future<({bool ok, int? num, String? msg})> setPostThumbUp({
+    required int postId,
+    required bool liked,
+    required String csrfToken,
+  }) async {
+    final endpoint = liked ? 'admin/cancelThumbUp' : 'admin/doThumbUp';
+    try {
+      final response = await _dio
+          .post<dynamic>(
+            endpoint,
+            data: {'id': postId, 'type': 3, '_token': csrfToken},
+            options: Options(
+              headers: {
+                'Referer': 'https://masiro.me/admin/post?post_id=$postId',
+                'X-CSRF-TOKEN': csrfToken,
+                'X-Requested-With': 'XMLHttpRequest',
+                'Content-Type':
+                    'application/x-www-form-urlencoded; charset=UTF-8',
+                'Accept': 'application/json, text/javascript, */*; q=0.01',
+              },
+              validateStatus: (status) => status != null,
+              responseType: ResponseType.plain,
+              followRedirects: false,
+            ),
+          )
+          .timeout(const Duration(seconds: 15));
+      final raw = response.data?.toString() ?? '';
+      final decoded = _tryDecodeJson(raw);
+      if (decoded != null) {
+        final code = decoded['code'];
+        final rawNum = decoded['num'];
+        final num = rawNum is num
+            ? rawNum.toInt()
+            : int.tryParse('${rawNum ?? ''}');
+        return (
+          ok: code == 1 || code == '1',
+          num: num,
+          msg: decoded['msg']?.toString(),
+        );
+      }
+      final status = response.statusCode ?? 0;
+      return (
+        ok: status >= 200 && status < 300,
+        num: null,
+        msg: null,
+      );
+    } catch (error) {
+      getIt<Logger>().i('post-thumb failed: $error');
+      return (ok: false, num: null, msg: null);
+    }
+  }
+
   /// 个人主页资料头（当前账号或指定 user_id）。
   static Future<UserCenterResponse> getUserCenter({int? userId}) async {
     final response = await _dio.get<dynamic>(

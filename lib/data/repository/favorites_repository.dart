@@ -1,4 +1,5 @@
 import 'package:injectable/injectable.dart';
+import 'package:masiro/data/repository/favorites_page_cache.dart';
 import 'package:masiro/data/repository/home_widget_service.dart';
 import 'package:masiro/data/repository/masiro_repository.dart';
 import 'package:masiro/data/repository/model/novel.dart';
@@ -13,6 +14,7 @@ class FavoritesRepository {
   }
 
   final _masiroRepository = getIt<MasiroRepository>();
+  final _cache = const FavoritesPageCacheStore();
 
   List<Novel>? _cachedFavorites;
 
@@ -43,6 +45,22 @@ class FavoritesRepository {
     }
   }
 
+  Future<List<Novel>?> loadCachedFavorites() async {
+    await _syncOwner();
+    final ownerUserId = _ownerUserId;
+    if (ownerUserId == null) {
+      return null;
+    }
+    if (_cachedFavorites != null) {
+      return List.from(_cachedFavorites!);
+    }
+    final cached = await _cache.load(ownerUserId);
+    if (cached != null) {
+      _cachedFavorites = cached;
+    }
+    return cached == null ? null : List.from(cached);
+  }
+
   Future<List<Novel>> getFavorites() async {
     await _syncOwner();
     if (_ownerUserId == null) {
@@ -51,10 +69,34 @@ class FavoritesRepository {
     if (_needsRefresh) {
       return refreshFavorites();
     }
-    if (_cachedFavorites != null) {
-      return List.from(_cachedFavorites!);
+    final cached = await loadCachedFavorites();
+    if (cached != null) {
+      return cached;
     }
     return _fetchFavorites();
+  }
+
+  /// 静默校对收藏；只返回是否发生变化，失败时保留旧缓存。
+  Future<bool> revalidateFavorites() async {
+    await _syncOwner();
+    final ownerUserId = _ownerUserId;
+    if (ownerUserId == null) {
+      return false;
+    }
+    final previous =
+        _cachedFavorites ?? await _cache.load(ownerUserId) ?? const <Novel>[];
+    final fetched = await _masiroRepository.getFavorites();
+    if (await _currentUserId() != ownerUserId) {
+      _ownerUserId = null;
+      _cachedFavorites = null;
+      _needsRefresh = true;
+      return false;
+    }
+    final changed = !_sameNovelList(previous, fetched);
+    _cachedFavorites = fetched;
+    _needsRefresh = false;
+    await _cache.save(ownerUserId, fetched);
+    return changed;
   }
 
   /// 在线搜索用户的收藏（keyword 传给 collection 接口）。
@@ -105,6 +147,7 @@ class FavoritesRepository {
     }
     _cachedFavorites = fetched;
     _needsRefresh = false;
+    await _cache.save(ownerUserId, fetched);
     return List.from(fetched);
   }
 
@@ -117,6 +160,10 @@ class FavoritesRepository {
   Future<void> removeFromFavorites(int novelId, String csrfToken) async {
     await _masiroRepository.removeNovelFromFavorites(novelId, csrfToken);
     _cachedFavorites?.removeWhere((novel) => novel.id == novelId);
+    final ownerUserId = _ownerUserId;
+    if (ownerUserId != null && _cachedFavorites != null) {
+      await _cache.save(ownerUserId, _cachedFavorites!);
+    }
     _needsRefresh = true;
     HomeWidgetService.instance.scheduleUpdate();
   }
@@ -124,4 +171,16 @@ class FavoritesRepository {
   void setNeedsRefresh(bool needsRefresh) {
     _needsRefresh = needsRefresh;
   }
+}
+
+bool _sameNovelList(List<Novel> previous, List<Novel> next) {
+  if (previous.length != next.length) {
+    return false;
+  }
+  for (var i = 0; i < previous.length; i++) {
+    if (previous[i] != next[i]) {
+      return false;
+    }
+  }
+  return true;
 }
