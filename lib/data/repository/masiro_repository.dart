@@ -677,7 +677,7 @@ class MasiroRepository {
   }
 
   /// 点赞/取消点赞论坛帖子（type=3）。
-  Future<({bool ok, int? num, String? msg})> setPostLike({
+  Future<({bool ok, bool alreadyDone, int? num, String? msg})> setPostLike({
     required int postId,
     required bool liked,
     String? csrfToken,
@@ -697,12 +697,45 @@ class MasiroRepository {
       }
     }
     if (token.isEmpty) {
-      return (ok: false, num: null, msg: '无法获取点赞 token，请重新打开页面');
+      return (
+        ok: false,
+        alreadyDone: false,
+        num: null,
+        msg: '无法获取点赞 token，请重新打开页面',
+      );
     }
     return MasiroApi.setPostThumbUp(
       postId: postId,
       liked: liked,
       csrfToken: token,
+    );
+  }
+
+  /// 收藏/取消收藏帖子。
+  Future<({bool ok, String? msg})> setPostCollected({
+    required int postId,
+    required bool collected,
+  }) {
+    return MasiroApi.setPostCollected(
+      postId: postId,
+      collected: collected,
+    );
+  }
+
+  /// 帖子评分。
+  Future<({bool ok, int? remainingPoint, String? msg})> ratePost({
+    required int postId,
+    required int point,
+    required String memo,
+    required bool sendNotice,
+    required String csrfToken,
+  }) {
+    return MasiroApi.ratePost(
+      postId: postId,
+      point: point,
+      memo: memo,
+      sendNotice: sendNotice,
+      csrfToken: csrfToken,
     );
   }
 

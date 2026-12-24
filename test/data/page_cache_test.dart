@@ -1,5 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:masiro/data/network/forum_parser.dart';
 import 'package:masiro/data/repository/favorites_page_cache.dart';
+import 'package:masiro/data/repository/forum_list_page_cache.dart';
 import 'package:masiro/data/repository/model/novel.dart';
 import 'package:masiro/data/repository/model/profile.dart';
 import 'package:masiro/data/repository/profile_page_cache.dart';
@@ -49,10 +51,37 @@ void main() {
     expect(await store.load(8), isNull);
   });
 
+  test('论坛列表第一页快照按账号读写', () async {
+    SharedPreferences.setMockInitialValues({});
+    const store = ForumListPageCacheStore();
+    const page = ForumListPage(
+      forums: [
+        ForumListItem(
+          id: 38,
+          title: '香格里拉',
+          brief: '简介',
+          coverUrl: '/cover.webp',
+        ),
+      ],
+      page: 1,
+      totalPages: 4,
+    );
+    await store.save(7, page);
+    final loaded = await store.load(7);
+    expect(loaded, isNotNull);
+    expect(loaded!.forums.single.id, 38);
+    expect(loaded.forums.single.title, '香格里拉');
+    expect(loaded.page, 1);
+    expect(loaded.totalPages, 4);
+    expect(await store.load(8), isNull);
+  });
+
   test('收藏与资料快照不参与 WebDAV 同步', () {
     expect(isDeviceLocalPreferenceKey('favorites_page_cache_v1_7'), isTrue);
     expect(isDeviceLocalPreferenceKey('profile_page_cache_v1_7'), isTrue);
+    expect(isDeviceLocalPreferenceKey('forum_list_page_cache_v1_7'), isTrue);
     expect(syncCategoryForPreferenceKey('favorites_page_cache_v1_7'), isNull);
     expect(syncCategoryForPreferenceKey('profile_page_cache_v1_7'), isNull);
+    expect(syncCategoryForPreferenceKey('forum_list_page_cache_v1_7'), isNull);
   });
 }

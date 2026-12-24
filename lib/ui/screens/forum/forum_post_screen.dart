@@ -27,6 +27,8 @@ import 'package:masiro/misc/url.dart';
 import 'package:masiro/misc/zh_conversion.dart';
 import 'package:masiro/ui/screens/comments/comment_card.dart';
 import 'package:masiro/ui/screens/comments/comment_composer.dart';
+import 'package:masiro/ui/screens/forum/forum_rate_dialog.dart';
+import 'package:masiro/ui/screens/reader/reward_dialog.dart';
 import 'package:masiro/ui/widgets/cached_image.dart';
 
 /// 原生帖子详情：主楼 + 只看楼主 + 评论区。
@@ -182,22 +184,162 @@ class _ForumPostScreenState extends State<ForumPostScreen> {
     if (!mounted) {
       return;
     }
-    if (result.ok) {
+    if (result.ok || result.alreadyDone) {
       final count = result.num ??
-          (liked
-              ? post.likeCount + 1
-              : (post.likeCount > 0 ? post.likeCount - 1 : 0));
+          (result.alreadyDone
+              ? post.likeCount
+              : (liked
+                  ? post.likeCount + 1
+                  : (post.likeCount > 0 ? post.likeCount - 1 : 0)));
       setState(() {
         _post = post.copyWith(likeCount: count, liked: liked);
       });
       return;
     }
-    if (liked && result.msg != null) {
-      setState(() => _post = post.copyWith(liked: true));
-    }
     if (result.msg != null) {
       result.msg!.toast();
     }
+  }
+
+  Future<void> _toggleCollect() async {
+    final post = _post;
+    if (post == null) {
+      return;
+    }
+    final collected = !post.collected;
+    final result = await _repository.setPostCollected(
+      postId: post.id,
+      collected: collected,
+    );
+    if (!mounted) {
+      return;
+    }
+    if (result.ok) {
+      setState(() => _post = post.copyWith(collected: collected));
+      result.msg?.toast();
+      return;
+    }
+    (result.msg ?? context.localizations().operationFailed).toast();
+  }
+
+  Future<void> _ratePost() async {
+    final post = _post;
+    if (post == null) {
+      return;
+    }
+    final draft = await showDialog<ForumRatingDraft>(
+      context: context,
+      builder: (_) => const ForumRateDialog(),
+    );
+    if (draft == null || !mounted) {
+      return;
+    }
+    final result = await _repository.ratePost(
+      postId: post.id,
+      point: draft.point,
+      memo: draft.memo,
+      sendNotice: draft.sendNotice,
+      csrfToken: post.csrfToken,
+    );
+    if (!mounted) {
+      return;
+    }
+    if (result.ok) {
+      context.localizations().ratingSuccess.toast();
+      return;
+    }
+    (result.msg ?? context.localizations().ratingFailed).toast();
+  }
+
+  Future<void> _rewardPost() async {
+    final post = _post;
+    if (post == null || post.userId <= 0) {
+      return;
+    }
+    final cost = await showDialog<int>(
+      context: context,
+      builder: (_) => const RewardDialog(),
+    );
+    if (cost == null || cost <= 0 || !mounted) {
+      return;
+    }
+    final result = await _repository.payUser(
+      userId: post.userId,
+      cost: cost,
+      csrfToken: post.csrfToken,
+    );
+    if (!mounted) {
+      return;
+    }
+    if (result.ok) {
+      (result.msg ?? context.localizations().rewardSuccess).toast();
+      return;
+    }
+    (result.msg ?? context.localizations().rewardFailed).toast();
+  }
+
+  void _onPostMenu(String action) {
+    switch (action) {
+      case 'like':
+        unawaited(_toggleLike());
+      case 'rate':
+        unawaited(_ratePost());
+      case 'reward':
+        unawaited(_rewardPost());
+      case 'share':
+        unawaited(_share());
+      case 'collect':
+        unawaited(_toggleCollect());
+    }
+  }
+
+  Widget _buildPostMenu(ForumPostDetail post, AppLocalizations localizations) {
+    return PopupMenuButton<String>(
+      tooltip: localizations.like,
+      icon: const Icon(Icons.thumb_up_alt_outlined),
+      onSelected: _onPostMenu,
+      itemBuilder: (context) => [
+        PopupMenuItem(
+          value: 'like',
+          child: _menuRow(
+            post.liked ? Icons.thumb_up_alt_rounded : Icons.thumb_up_alt_outlined,
+            post.liked ? localizations.unlike : localizations.like,
+          ),
+        ),
+        if (post.canRate)
+          PopupMenuItem(
+            value: 'rate',
+            child: _menuRow(Icons.star_outline_rounded, localizations.rating),
+          ),
+        if (post.userId > 0)
+          PopupMenuItem(
+            value: 'reward',
+            child: _menuRow(Icons.favorite_border_rounded, localizations.reward),
+          ),
+        PopupMenuItem(
+          value: 'share',
+          child: _menuRow(Icons.share_rounded, localizations.share),
+        ),
+        PopupMenuItem(
+          value: 'collect',
+          child: _menuRow(
+            post.collected ? Icons.bookmark_rounded : Icons.bookmark_border_rounded,
+            post.collected ? localizations.uncollect : localizations.collect,
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _menuRow(IconData icon, String label) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(icon, size: 18),
+        const SizedBox(width: 10),
+        Text(label),
+      ],
+    );
   }
 
   Future<void> _toggleOnlyAuthor() async {
@@ -229,7 +371,9 @@ class _ForumPostScreenState extends State<ForumPostScreen> {
     if (post == null) {
       return;
     }
-    final link = 'https://masiro.me/admin/post?post_id=${post.id}';
+    final link = post.shareUrl.isNotEmpty
+        ? post.shareUrl
+        : 'https://masiro.me/admin/post?post_id=${post.id}';
     final text = post.title.isEmpty ? link : '${post.title}\n$link';
     final shared = await trySystemShare(text);
     if (shared || !mounted) {
@@ -267,6 +411,7 @@ class _ForumPostScreenState extends State<ForumPostScreen> {
               onPressed: _openComposer,
               icon: const Icon(Icons.add_comment_rounded),
             ),
+            _buildPostMenu(post, localizations),
             IconButton(
               onPressed: _share,
               icon: const Icon(Icons.share_rounded),

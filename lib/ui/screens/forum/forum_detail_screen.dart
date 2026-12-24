@@ -223,11 +223,13 @@ class _ForumDetailScreenState extends State<ForumDetailScreen> {
     if (!mounted) {
       return;
     }
-    if (result.ok) {
+    if (result.ok || result.alreadyDone) {
       final count = result.num ??
-          (liked
-              ? post.thumbUp + 1
-              : (post.thumbUp > 0 ? post.thumbUp - 1 : 0));
+          (result.alreadyDone
+              ? post.thumbUp
+              : (liked
+                  ? post.thumbUp + 1
+                  : (post.thumbUp > 0 ? post.thumbUp - 1 : 0)));
       setState(() {
         _posts = [
           for (final item in _posts)
@@ -237,15 +239,6 @@ class _ForumDetailScreenState extends State<ForumDetailScreen> {
         ];
       });
       return;
-    }
-    if (liked && result.msg != null) {
-      // 与站点 JS 一致：点赞接口明确失败时，把按钮切到已赞态，下一次点击取消。
-      setState(() {
-        _posts = [
-          for (final item in _posts)
-            item.id == post.id ? item.copyWith(liked: true) : item,
-        ];
-      });
     }
     if (result.msg != null) {
       result.msg!.toast();

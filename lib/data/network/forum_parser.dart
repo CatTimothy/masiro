@@ -14,6 +14,22 @@ class ForumListItem {
   final String title;
   final String brief;
   final String coverUrl;
+
+  factory ForumListItem.fromCacheJson(Map<String, dynamic> json) {
+    return ForumListItem(
+      id: _int(json['id']) ?? 0,
+      title: '${json['title'] ?? ''}',
+      brief: '${json['brief'] ?? ''}',
+      coverUrl: '${json['coverUrl'] ?? ''}',
+    );
+  }
+
+  Map<String, Object?> toCacheJson() => <String, Object?>{
+        'id': id,
+        'title': title,
+        'brief': brief,
+        'coverUrl': coverUrl,
+      };
 }
 
 /// 论坛列表页。
@@ -27,6 +43,26 @@ class ForumListPage {
   final List<ForumListItem> forums;
   final int page;
   final int totalPages;
+
+  factory ForumListPage.fromCacheJson(Map<String, dynamic> json) {
+    final raw = json['forums'];
+    return ForumListPage(
+      forums: <ForumListItem>[
+        if (raw is List)
+          for (final value in raw)
+            if (value is Map)
+              ForumListItem.fromCacheJson(Map<String, dynamic>.from(value)),
+      ],
+      page: _int(json['page']) ?? 1,
+      totalPages: _int(json['totalPages']) ?? 1,
+    );
+  }
+
+  Map<String, Object?> toCacheJson() => <String, Object?>{
+        'forums': [for (final forum in forums) forum.toCacheJson()],
+        'page': page,
+        'totalPages': totalPages,
+      };
 }
 
 /// 论坛详情顶部信息。
@@ -144,6 +180,9 @@ class ForumPostDetail {
     required this.likeCount,
     required this.csrfToken,
     this.liked = false,
+    this.collected = false,
+    this.canRate = false,
+    this.shareUrl = '',
   });
 
   final int id;
@@ -157,8 +196,15 @@ class ForumPostDetail {
   final int likeCount;
   final String csrfToken;
   final bool liked;
+  final bool collected;
+  final bool canRate;
+  final String shareUrl;
 
-  ForumPostDetail copyWith({int? likeCount, bool? liked}) {
+  ForumPostDetail copyWith({
+    int? likeCount,
+    bool? liked,
+    bool? collected,
+  }) {
     return ForumPostDetail(
       id: id,
       forumId: forumId,
@@ -171,6 +217,9 @@ class ForumPostDetail {
       likeCount: likeCount ?? this.likeCount,
       csrfToken: csrfToken,
       liked: liked ?? this.liked,
+      collected: collected ?? this.collected,
+      canRate: canRate,
+      shareUrl: shareUrl,
     );
   }
 }
@@ -323,6 +372,11 @@ ForumPostDetail? parseForumPostDetail(
     return null;
   }
   final thumb = top.querySelector('.u-thumb-button');
+  final uncollect = document.querySelector('.uncollect');
+  final collect = document.querySelector('.collect');
+  final collected = uncollect != null
+      ? !_isHidden(uncollect)
+      : (collect != null && _isHidden(collect));
   return ForumPostDetail(
     id: id,
     forumId: _int(
@@ -347,19 +401,21 @@ ForumPostDetail? parseForumPostDetail(
           '',
     ),
     liked: thumb?.classes.contains('cancel-thumbs-up') ?? false,
+    collected: collected,
+    canRate: document.querySelector('.u-create-rating') != null,
+    shareUrl: _clean(
+      document.querySelector('.share-hide')?.attributes['value'] ?? '',
+    ),
   );
 }
 
+bool _isHidden(Element? element) {
+  final style = (element?.attributes['style'] ?? '').toLowerCase();
+  return style.contains('display: none') || style.contains('display:none');
+}
+
 bool _parseLiked(Map<String, dynamic> map) {
-  for (final key in const [
-    'liked',
-    'is_liked',
-    'is_like',
-    'is_thumb',
-    'is_thumbs_up',
-    'has_thumb_up',
-    'thumb_uped',
-  ]) {
+  for (final key in const ['liked', 'is_liked', 'is_like']) {
     final value = map[key];
     if (value == true || value == 1 || value == '1') {
       return true;

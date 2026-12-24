@@ -79,7 +79,7 @@ void main() {
             'thumb_up': 527,
             'cost': 0,
             'top_post': 1,
-            'is_thumb': 1,
+            'is_liked': 1,
           },
         ],
       },
@@ -104,6 +104,10 @@ void main() {
   <h4 class="top-title">總之，新來的/不懂的請看這裡</h4>
   <div class="u-comment-content"><p>正文</p><a href="/admin/novelReading?cid=1">链接</a></div>
   <div class="u-thumb-button cancel-thumbs-up" data-count="527"></div>
+  <li class="u-create-rating" data-eid="comment-top-27766"></li>
+  <li class="uncollect" data-id="27766" style=" display: none; "></li>
+  <li class="collect" data-id="27766" style=""></li>
+  <input class="share-hide" value="https://masi.ro/p27766">
 </div>
 ''';
     final post = parseForumPostDetail(html, postId: 27766);
@@ -117,6 +121,9 @@ void main() {
     expect(post.contentHtml, contains('链接'));
     expect(post.csrfToken, 'token-2');
     expect(post.liked, isTrue);
+    expect(post.collected, isFalse);
+    expect(post.canRate, isTrue);
+    expect(post.shareUrl, 'https://masi.ro/p27766');
   });
 
   test('论坛评论响应兼容缺少 novel_id/chapter_id 的字段', () {

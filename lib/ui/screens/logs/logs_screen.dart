@@ -234,6 +234,8 @@ class _LogsScreenState extends State<LogsScreen>
             _dump('forumDetail');
           } else if (showDebugTools && value == 'dumpForumPost') {
             _dump('forumPost');
+          } else if (showDebugTools && value == 'probePostMenu') {
+            _probePostMenu();
           } else if (showDebugTools && value == 'probeCommentEditor') {
             _probeCommentEditor();
           } else if (showDebugTools && value == 'probeProfile') {
@@ -287,6 +289,10 @@ class _LogsScreenState extends State<LogsScreen>
             const PopupMenuItem(
               value: 'dumpForumPost',
               child: Text('抓取帖子详情（调试）'),
+            ),
+            const PopupMenuItem(
+              value: 'probePostMenu',
+              child: Text('抓取帖子点赞菜单（调试）'),
             ),
             PopupMenuItem(
               value: 'probeCommentEditor',
@@ -559,6 +565,65 @@ class _LogsScreenState extends State<LogsScreen>
     setState(_selectedIds.clear);
     _reload();
     localizations.logsDeleted.toast();
+  }
+
+  /// 抓取帖子右上角点赞菜单：页面 HTML、点赞/评分/打赏/收藏的
+  /// fetch/XHR 请求与响应都会写进日志；点赞菜单需要用户手动点开。
+  Future<void> _probePostMenu() async {
+    if (!showDebugTools) {
+      return;
+    }
+    final controller = TextEditingController();
+    final idText = await showDialog<String>(
+      context: context,
+      builder: (dialogContext) {
+        final localizations = dialogContext.localizations();
+        return AlertDialog(
+          title: const Text('抓取帖子点赞菜单（调试）'),
+          content: TextField(
+            controller: controller,
+            keyboardType: TextInputType.number,
+            autofocus: true,
+            decoration: const InputDecoration(
+              labelText: '帖子 ID',
+              hintText: '例如 31582',
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(),
+              child: Text(localizations.cancel),
+            ),
+            FilledButton(
+              onPressed: () =>
+                  Navigator.of(dialogContext).pop(controller.text.trim()),
+              child: const Text('确定'),
+            ),
+          ],
+        );
+      },
+    );
+    controller.dispose();
+    if (!mounted || idText == null || idText.isEmpty) {
+      return;
+    }
+    final postId = int.tryParse(idText);
+    if (postId == null || postId <= 0) {
+      return;
+    }
+    await _syncProbeAccountCookies();
+    if (!mounted) {
+      return;
+    }
+    await context.push(
+      RoutePath.webView,
+      extra: {
+        'url': 'https://masiro.me/admin/post?post_id=$postId&page=1',
+        'title': '抓取帖子点赞菜单（调试）',
+        'script': profileProbeScript,
+        'channel': 'MasiroDiag',
+      },
+    );
   }
 
   /// 调试入口：把站点原始数据写进日志。

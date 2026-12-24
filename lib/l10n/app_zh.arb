@@ -537,5 +537,21 @@
   "forumStatFollow": "关注",
   "forumStatPosts": "帖子",
   "forumStatViews": "阅读",
-  "clearSearch": "清除搜索"
+  "clearSearch": "清除搜索",
+  "like": "点赞",
+  "unlike": "取消点赞",
+  "rating": "评分",
+  "collect": "收藏",
+  "uncollect": "取消收藏",
+  "share": "分享",
+  "rewardSuccess": "打赏成功",
+  "ratingHint": "对 #顶楼 评分，会消耗自身积分",
+  "ratingScore": "金币评分",
+  "ratingRange": "评分范围 10~30",
+  "ratingReason": "理由",
+  "ratingReasonHint": "评分理由",
+  "ratingSendNotice": "发送评分提醒",
+  "ratingSuccess": "评分成功",
+  "ratingFailed": "评分失败",
+  "ratingReasonEmpty": "请填写评分理由"
 }
