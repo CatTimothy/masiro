@@ -287,9 +287,25 @@
 | :---: | :---: |
 | <img src="docs/screenshots/01-home-portrait.jpg" width="260"> | <img src="docs/screenshots/02-home-landscape.jpg" width="520"> |
 
-| 收藏（竖屏） | 收藏（横屏） |
+| 论坛（竖屏） | 论坛（横屏） |
+| :---: | :---: |
+| <img src="docs/screenshots/21-forum-portrait.jpg" width="260"> | <img src="docs/screenshots/22-forum-landscape.jpg" width="520"> |
+
+| 论坛界面（竖屏） | 帖子界面（竖屏） |
+| :---: | :---: |
+| <img src="docs/screenshots/23-forum-detail-portrait.jpg" width="260"> | <img src="docs/screenshots/24-post-detail-portrait.jpg" width="260"> |
+
+| 小说收藏（竖屏） | 小说收藏（横屏） |
 | :---: | :---: |
 | <img src="docs/screenshots/03-favorites-portrait.jpg" width="260"> | <img src="docs/screenshots/04-favorites-landscape.jpg" width="520"> |
+
+| 论坛收藏（论坛）（竖屏） | 论坛收藏（论坛）（横屏） |
+| :---: | :---: |
+| <img src="docs/screenshots/25-forum-collection-forum-portrait.jpg" width="260"> | <img src="docs/screenshots/26-forum-collection-forum-landscape.jpg" width="520"> |
+
+| 论坛收藏（帖子）（竖屏） | 论坛收藏（帖子）（横屏） |
+| :---: | :---: |
+| <img src="docs/screenshots/27-forum-collection-posts-portrait.jpg" width="260"> | <img src="docs/screenshots/28-forum-collection-posts-landscape.jpg" width="520"> |
 
 | 搜索（竖屏） | 搜索（横屏） |
 | :---: | :---: |
