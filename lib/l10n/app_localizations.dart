@@ -3497,6 +3497,24 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'确定要支付 {cost} 金币吗？'**
   String payConfirmMessage(Object cost);
+
+  /// No description provided for @readerLevelRequired.
+  ///
+  /// In zh, this message translates to:
+  /// **'当前账号等级不足，需要等级 {level} 以上才能阅读'**
+  String readerLevelRequired(int level);
+
+  /// No description provided for @readerLevelRequiredUnknown.
+  ///
+  /// In zh, this message translates to:
+  /// **'当前账号等级不足，暂时无法阅读本章'**
+  String get readerLevelRequiredUnknown;
+
+  /// No description provided for @forumNewPost.
+  ///
+  /// In zh, this message translates to:
+  /// **'发帖'**
+  String get forumNewPost;
 }
 
 class _AppLocalizationsDelegate
