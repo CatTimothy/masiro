@@ -126,6 +126,9 @@ const List<String> deviceLocalPreferencePrefixes = <String>[
   'favorites_page_cache_v1_',
   'profile_page_cache_v1_',
   'forum_list_page_cache_v1_',
+  // 论坛帖子点赞的本机状态；站点页面不总是反映已赞状态。
+  'forum_post_liked_v1_',
+  'forum_post_like_count_v1_',
   // 消息中心的系统/回复未读种子和本机打开记录；只影响本机筛选。
   'notice_unread_state_v1_',
   // 鸿蒙后台保护的设备开关；由宿主持久化，不跨设备同步。

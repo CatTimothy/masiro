@@ -11,6 +11,7 @@ import 'package:masiro/data/network/forum_parser.dart';
 import 'package:masiro/data/repository/history_repository.dart';
 import 'package:masiro/data/repository/masiro_repository.dart';
 import 'package:masiro/data/repository/model/comment.dart';
+import 'package:masiro/data/repository/preferences_repository.dart';
 import 'package:masiro/data/repository/user_repository.dart';
 import 'package:masiro/di/get_it.dart';
 import 'package:masiro/l10n/app_localizations.dart';
@@ -55,6 +56,7 @@ class _ForumPostScreenState extends State<ForumPostScreen> {
   bool _commentsLoading = false;
   bool _onlyAuthor = false;
   String? _commentsError;
+  int? _accountId;
 
   @override
   void initState() {
@@ -79,15 +81,28 @@ class _ForumPostScreenState extends State<ForumPostScreen> {
     }
     try {
       final post = await _repository.getForumPost(widget.postId);
+      final accountId =
+          (await getIt<UserRepository>().getCurrentUser())?.userId;
       if (!mounted) {
         return;
       }
+      final prefs = PreferencesRepository();
+      final localLiked =
+          accountId == null ? null : prefs.forumPostLiked(accountId, post.id);
+      final localCount = accountId == null
+          ? null
+          : prefs.forumPostLikeCount(accountId, post.id);
+      final normalized = post.copyWith(
+        liked: localLiked ?? post.liked,
+        likeCount: localCount ?? post.likeCount,
+      );
       setState(() {
-        _post = post;
+        _accountId = accountId;
+        _post = normalized;
         _loading = false;
         _error = null;
       });
-      _recordHistory(post);
+      _recordHistory(normalized);
       await _loadComments(page: 1);
     } catch (error) {
       if (!mounted) {
@@ -194,6 +209,15 @@ class _ForumPostScreenState extends State<ForumPostScreen> {
       setState(() {
         _post = post.copyWith(likeCount: count, liked: liked);
       });
+      final accountId = _accountId;
+      if (accountId != null) {
+        await PreferencesRepository().setForumPostLike(
+          accountId,
+          post.id,
+          liked: liked,
+          count: count,
+        );
+      }
       return;
     }
     if (result.msg != null) {

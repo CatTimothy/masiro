@@ -363,6 +363,39 @@ class PreferencesRepository {
     await _setBool('$_likedChapterPrefix$chapterId', liked);
   }
 
+  static const _forumPostLikedPrefix = 'forum_post_liked_v1_';
+  static const _forumPostLikeCountPrefix = 'forum_post_like_count_v1_';
+
+  /// 论坛帖子站点页面不总是反映已赞状态，按账号在本地记住。
+  bool? forumPostLiked(int userId, int postId) {
+    if (userId <= 0 || postId <= 0) {
+      return null;
+    }
+    return _prefs.getBool('$_forumPostLikedPrefix${userId}_$postId');
+  }
+
+  int? forumPostLikeCount(int userId, int postId) {
+    if (userId <= 0 || postId <= 0) {
+      return null;
+    }
+    return _prefs.getInt('$_forumPostLikeCountPrefix${userId}_$postId');
+  }
+
+  Future<void> setForumPostLike(
+    int userId,
+    int postId, {
+    required bool liked,
+    int? count,
+  }) async {
+    if (userId <= 0 || postId <= 0) {
+      return;
+    }
+    await _setBool('$_forumPostLikedPrefix${userId}_$postId', liked);
+    if (count != null) {
+      await _setInt('$_forumPostLikeCountPrefix${userId}_$postId', count);
+    }
+  }
+
   static const _zhVariantKey = 'zh_variant';
 
   /// 简繁转换：none / simplified / traditional（默认不转换）。
