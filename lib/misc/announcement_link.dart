@@ -68,6 +68,20 @@ int? novelIdFromUrl(String raw) {
   return null;
 }
 
+/// 从站内章节链接取章节 ID。
+///
+/// 支持 `/admin/novelReading?cid=N`，以及 `?chapter_id=N` 的兼容写法。
+int? chapterIdFromUrl(String raw) {
+  final uri = Uri.tryParse(raw.trim());
+  if (uri == null || uri.path != '/admin/novelReading') {
+    return null;
+  }
+  final id = int.tryParse(
+    uri.queryParameters['cid'] ?? uri.queryParameters['chapter_id'] ?? '',
+  );
+  return id != null && id > 0 ? id : null;
+}
+
 /// 是否属于真白萌站内域名。
 bool isMasiroInternalUrl(String raw) {
   final host = Uri.tryParse(raw.trim())?.host.toLowerCase() ?? '';
