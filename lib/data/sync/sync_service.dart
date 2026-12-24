@@ -950,7 +950,12 @@ class SyncService extends ChangeNotifier {
     await client.upload(fileName, bytes);
     _activeUploadFile = null;
     _cancelRequested = false;
-    _updateTask(task.id, cancelable: false);
+    _updateTask(
+      task.id,
+      phase: 'publishing',
+      progress: 0.8,
+      cancelable: false,
+    );
     await _log(
       state: 'uploaded',
       action: logAction,
@@ -993,6 +998,7 @@ class SyncService extends ChangeNotifier {
         _warn('copy latest.masiro failed: ${failure.kind.name}');
       }
       if (!copied) {
+        _warn('copy latest.masiro returned false; uploading full snapshot');
         await client.upload(SyncFileNames.latestFileName, bytes);
       }
       await _log(

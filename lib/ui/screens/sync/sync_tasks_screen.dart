@@ -126,6 +126,16 @@ class SyncTasksScreen extends StatelessWidget {
             if (task.isRunning) ...[
               const SizedBox(height: 10),
               LinearProgressIndicator(value: task.progress),
+              if (!task.cancelable) ...[
+                const SizedBox(height: 4),
+                Align(
+                  alignment: Alignment.centerRight,
+                  child: Text(
+                    localizations.syncCancelUnavailable,
+                    style: Theme.of(context).textTheme.bodySmall,
+                  ),
+                ),
+              ],
               if (task.cancelable) ...[
                 const SizedBox(height: 4),
                 Align(
