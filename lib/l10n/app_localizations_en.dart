@@ -1723,4 +1723,52 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get clearSearch => 'Clear search';
+
+  @override
+  String get like => 'Like';
+
+  @override
+  String get unlike => 'Unlike';
+
+  @override
+  String get rating => 'Rate';
+
+  @override
+  String get collect => 'Collect';
+
+  @override
+  String get uncollect => 'Remove from collection';
+
+  @override
+  String get share => 'Share';
+
+  @override
+  String get rewardSuccess => 'Reward sent';
+
+  @override
+  String get ratingHint => 'Rate post #1; this consumes your own points';
+
+  @override
+  String get ratingScore => 'Coin rating';
+
+  @override
+  String get ratingRange => 'Rating range 10–30';
+
+  @override
+  String get ratingReason => 'Reason';
+
+  @override
+  String get ratingReasonHint => 'Rating reason';
+
+  @override
+  String get ratingSendNotice => 'Send rating notification';
+
+  @override
+  String get ratingSuccess => 'Rating submitted';
+
+  @override
+  String get ratingFailed => 'Rating failed';
+
+  @override
+  String get ratingReasonEmpty => 'Please enter a rating reason';
 }

@@ -1671,6 +1671,54 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get clearSearch => '清除搜索';
+
+  @override
+  String get like => '点赞';
+
+  @override
+  String get unlike => '取消点赞';
+
+  @override
+  String get rating => '评分';
+
+  @override
+  String get collect => '收藏';
+
+  @override
+  String get uncollect => '取消收藏';
+
+  @override
+  String get share => '分享';
+
+  @override
+  String get rewardSuccess => '打赏成功';
+
+  @override
+  String get ratingHint => '对 #顶楼 评分，会消耗自身积分';
+
+  @override
+  String get ratingScore => '金币评分';
+
+  @override
+  String get ratingRange => '评分范围 10~30';
+
+  @override
+  String get ratingReason => '理由';
+
+  @override
+  String get ratingReasonHint => '评分理由';
+
+  @override
+  String get ratingSendNotice => '发送评分提醒';
+
+  @override
+  String get ratingSuccess => '评分成功';
+
+  @override
+  String get ratingFailed => '评分失败';
+
+  @override
+  String get ratingReasonEmpty => '请填写评分理由';
 }
 
 /// The translations for Chinese, as used in Hong Kong, using the Han script (`zh_Hant_HK`).
@@ -3340,6 +3388,54 @@ class AppLocalizationsZhHantHk extends AppLocalizationsZh {
 
   @override
   String get clearSearch => '清除搜尋';
+
+  @override
+  String get like => '點讚';
+
+  @override
+  String get unlike => '取消點讚';
+
+  @override
+  String get rating => '評分';
+
+  @override
+  String get collect => '收藏';
+
+  @override
+  String get uncollect => '取消收藏';
+
+  @override
+  String get share => '分享';
+
+  @override
+  String get rewardSuccess => '打賞成功';
+
+  @override
+  String get ratingHint => '對 #頂樓 評分，會消耗自身積分';
+
+  @override
+  String get ratingScore => '金幣評分';
+
+  @override
+  String get ratingRange => '評分範圍 10~30';
+
+  @override
+  String get ratingReason => '理由';
+
+  @override
+  String get ratingReasonHint => '評分理由';
+
+  @override
+  String get ratingSendNotice => '發送評分提醒';
+
+  @override
+  String get ratingSuccess => '評分成功';
+
+  @override
+  String get ratingFailed => '評分失敗';
+
+  @override
+  String get ratingReasonEmpty => '請填寫評分理由';
 }
 
 /// The translations for Chinese, as used in Taiwan, using the Han script (`zh_Hant_TW`).
@@ -5009,4 +5105,52 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
 
   @override
   String get clearSearch => '清除搜尋';
+
+  @override
+  String get like => '按讚';
+
+  @override
+  String get unlike => '取消按讚';
+
+  @override
+  String get rating => '評分';
+
+  @override
+  String get collect => '收藏';
+
+  @override
+  String get uncollect => '取消收藏';
+
+  @override
+  String get share => '分享';
+
+  @override
+  String get rewardSuccess => '打賞成功';
+
+  @override
+  String get ratingHint => '對 #頂樓 評分，會消耗自身積分';
+
+  @override
+  String get ratingScore => '金幣評分';
+
+  @override
+  String get ratingRange => '評分範圍 10~30';
+
+  @override
+  String get ratingReason => '理由';
+
+  @override
+  String get ratingReasonHint => '評分理由';
+
+  @override
+  String get ratingSendNotice => '發送評分提醒';
+
+  @override
+  String get ratingSuccess => '評分成功';
+
+  @override
+  String get ratingFailed => '評分失敗';
+
+  @override
+  String get ratingReasonEmpty => '請填寫評分理由';
 }

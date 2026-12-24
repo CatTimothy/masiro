@@ -3335,6 +3335,102 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'清除搜索'**
   String get clearSearch;
+
+  /// No description provided for @like.
+  ///
+  /// In zh, this message translates to:
+  /// **'点赞'**
+  String get like;
+
+  /// No description provided for @unlike.
+  ///
+  /// In zh, this message translates to:
+  /// **'取消点赞'**
+  String get unlike;
+
+  /// No description provided for @rating.
+  ///
+  /// In zh, this message translates to:
+  /// **'评分'**
+  String get rating;
+
+  /// No description provided for @collect.
+  ///
+  /// In zh, this message translates to:
+  /// **'收藏'**
+  String get collect;
+
+  /// No description provided for @uncollect.
+  ///
+  /// In zh, this message translates to:
+  /// **'取消收藏'**
+  String get uncollect;
+
+  /// No description provided for @share.
+  ///
+  /// In zh, this message translates to:
+  /// **'分享'**
+  String get share;
+
+  /// No description provided for @rewardSuccess.
+  ///
+  /// In zh, this message translates to:
+  /// **'打赏成功'**
+  String get rewardSuccess;
+
+  /// No description provided for @ratingHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'对 #顶楼 评分，会消耗自身积分'**
+  String get ratingHint;
+
+  /// No description provided for @ratingScore.
+  ///
+  /// In zh, this message translates to:
+  /// **'金币评分'**
+  String get ratingScore;
+
+  /// No description provided for @ratingRange.
+  ///
+  /// In zh, this message translates to:
+  /// **'评分范围 10~30'**
+  String get ratingRange;
+
+  /// No description provided for @ratingReason.
+  ///
+  /// In zh, this message translates to:
+  /// **'理由'**
+  String get ratingReason;
+
+  /// No description provided for @ratingReasonHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'评分理由'**
+  String get ratingReasonHint;
+
+  /// No description provided for @ratingSendNotice.
+  ///
+  /// In zh, this message translates to:
+  /// **'发送评分提醒'**
+  String get ratingSendNotice;
+
+  /// No description provided for @ratingSuccess.
+  ///
+  /// In zh, this message translates to:
+  /// **'评分成功'**
+  String get ratingSuccess;
+
+  /// No description provided for @ratingFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'评分失败'**
+  String get ratingFailed;
+
+  /// No description provided for @ratingReasonEmpty.
+  ///
+  /// In zh, this message translates to:
+  /// **'请填写评分理由'**
+  String get ratingReasonEmpty;
 }
 
 class _AppLocalizationsDelegate
