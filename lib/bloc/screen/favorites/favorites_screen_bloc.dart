@@ -2,8 +2,8 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:masiro/bloc/screen/favorites/favorites_screen_event.dart';
 import 'package:masiro/bloc/screen/favorites/favorites_screen_state.dart';
 import 'package:masiro/data/network/failure_mapper.dart';
-import 'package:masiro/data/repository/model/novel.dart';
 import 'package:masiro/data/repository/favorites_repository.dart';
+import 'package:masiro/data/repository/model/novel.dart';
 import 'package:masiro/di/get_it.dart';
 
 typedef _FavoritesScreenBloc = Bloc<FavoritesScreenEvent, FavoritesScreenState>;
