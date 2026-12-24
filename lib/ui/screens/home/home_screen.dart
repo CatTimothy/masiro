@@ -622,7 +622,7 @@ class _HomeScreenState extends State<HomeScreen>
           children: [
             Expanded(
               child: Text(
-                localizations.lastUpdated,
+                localizations.home,
                 style: Theme.of(context).textTheme.titleLarge,
               ),
             ),

@@ -90,6 +90,7 @@ class _ForumListScreenState extends State<ForumListScreen> {
       }
       setState(() {
         _data = data;
+        _page = data.page;
         _loading = false;
         _error = null;
       });
@@ -135,16 +136,53 @@ class _ForumListScreenState extends State<ForumListScreen> {
     unawaited(_load());
   }
 
-  void _goToPage(int page) {
-    setState(() => _page = page);
-    unawaited(_load());
+  Future<void> _refresh() async {
+    _page = 1;
+    await _load(showLoading: false, refresh: true);
+  }
+
+  Future<IndicatorResult> _loadMore() async {
+    final data = _data;
+    if (data == null || data.page >= data.totalPages) {
+      return IndicatorResult.noMore;
+    }
+    try {
+      final next = await _repository.getForumList(
+        page: data.page + 1,
+        keyword: _keyword,
+      );
+      if (!mounted) {
+        return IndicatorResult.fail;
+      }
+      setState(() {
+        _page = next.page;
+        _data = ForumListPage(
+          forums: [...data.forums, ...next.forums],
+          page: next.page,
+          totalPages: next.totalPages,
+        );
+      });
+      return next.page < next.totalPages
+          ? IndicatorResult.success
+          : IndicatorResult.noMore;
+    } catch (error) {
+      if (!mounted) {
+        return IndicatorResult.fail;
+      }
+      toFailure(error).localizedMessage(context.localizations()).toast();
+      return IndicatorResult.fail;
+    }
   }
 
   @override
   Widget build(BuildContext context) {
     final localizations = context.localizations();
     return Scaffold(
-      appBar: AppBar(title: Text(localizations.forum)),
+      appBar: AppBar(
+        scrolledUnderElevation: 0,
+        surfaceTintColor: Colors.transparent,
+        title: Text(localizations.forum),
+      ),
       body: SafeArea(
         child: Column(
           children: [
@@ -207,7 +245,9 @@ class _ForumListScreenState extends State<ForumListScreen> {
     return EasyRefresh(
       controller: _refreshController,
       header: classicHeader(context),
-      onRefresh: () => _load(showLoading: false, refresh: true),
+      footer: classicFooter(context),
+      onRefresh: _refresh,
+      onLoad: _loadMore,
       child: ListView(
         controller: _scrollController,
         physics: const AlwaysScrollableScrollPhysics(),
@@ -220,7 +260,6 @@ class _ForumListScreenState extends State<ForumListScreen> {
             )
           else
             for (final item in data.forums) _buildCard(item),
-          if (data.totalPages > 1) _buildPager(data, localizations),
         ],
       ),
     );
@@ -292,30 +331,4 @@ class _ForumListScreenState extends State<ForumListScreen> {
     );
   }
 
-  Widget _buildPager(ForumListPage data, AppLocalizations localizations) {
-    return Padding(
-      padding: const EdgeInsets.only(top: 12),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          TextButton(
-            onPressed: data.page > 1 ? () => _goToPage(data.page - 1) : null,
-            child: Text(localizations.previousPage),
-          ),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 12),
-            child: Text(
-              localizations.historyPageOf(data.page, data.totalPages),
-            ),
-          ),
-          TextButton(
-            onPressed: data.page < data.totalPages
-                ? () => _goToPage(data.page + 1)
-                : null,
-            child: Text(localizations.nextPage),
-          ),
-        ],
-      ),
-    );
-  }
 }

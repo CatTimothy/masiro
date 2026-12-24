@@ -216,6 +216,8 @@ class _ForumPostScreenState extends State<ForumPostScreen> {
     final post = _post;
     return Scaffold(
       appBar: AppBar(
+        scrolledUnderElevation: 0,
+        surfaceTintColor: Colors.transparent,
         leading: IconButton(
           onPressed: () => context.pop(),
           icon: const Icon(Icons.arrow_back_rounded),
