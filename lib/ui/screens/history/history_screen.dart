@@ -285,12 +285,33 @@ class _HistoryScreenState extends State<HistoryScreen>
       OpenHistoryKind.post => localizations.historyKindPost,
       OpenHistoryKind.web => localizations.historyKindWeb,
       OpenHistoryKind.announcement => localizations.historyKindAnnouncement,
+      OpenHistoryKind.forum => localizations.historyKindForum,
     };
     return Card(
       margin: EdgeInsets.zero,
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: () {
+          if (entry.kind == OpenHistoryKind.forum) {
+            final forumId = entry.forumId ?? int.tryParse(entry.id);
+            if (forumId != null && forumId > 0) {
+              context.push(
+                RoutePath.forumDetail,
+                extra: {'forumId': forumId},
+              );
+              return;
+            }
+          }
+          if (entry.kind == OpenHistoryKind.post) {
+            final postId = entry.postId ?? int.tryParse(entry.id);
+            if (postId != null && postId > 0) {
+              context.push(
+                RoutePath.forumPost,
+                extra: {'postId': postId},
+              );
+              return;
+            }
+          }
           if (entry.kind == OpenHistoryKind.announcement) {
             final announcementId =
                 entry.announcementId ?? int.tryParse(entry.id);
@@ -532,6 +553,7 @@ class _HistoryScreenState extends State<HistoryScreen>
       OpenHistoryKind.post => Icons.forum_rounded,
       OpenHistoryKind.web => Icons.language_rounded,
       OpenHistoryKind.announcement => Icons.campaign_rounded,
+      OpenHistoryKind.forum => Icons.forum_rounded,
     };
     return ClipRRect(
       borderRadius: BorderRadius.circular(6),

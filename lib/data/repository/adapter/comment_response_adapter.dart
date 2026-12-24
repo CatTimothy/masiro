@@ -38,6 +38,8 @@ Comment commentResponseToComment(CommentResponse c) {
     topId: c.topId,
     replyUser: c.replyUser,
     chapterId: c.chapterId,
+    forumId: c.forumId,
+    postId: c.postId,
     floor: c.floor,
     thumbUp: c.thumbUp,
     name: c.name,

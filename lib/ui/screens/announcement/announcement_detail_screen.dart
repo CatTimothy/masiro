@@ -17,11 +17,10 @@ import 'package:masiro/misc/constant.dart';
 import 'package:masiro/misc/context.dart';
 import 'package:masiro/misc/failure_message.dart';
 import 'package:masiro/misc/html_linkify.dart';
-import 'package:masiro/misc/router.dart';
+import 'package:masiro/misc/masiro_content_link.dart';
 import 'package:masiro/misc/share.dart';
 import 'package:masiro/misc/time_ago.dart';
 import 'package:masiro/misc/toast.dart';
-import 'package:masiro/misc/web_link.dart';
 import 'package:masiro/misc/zh_conversion.dart';
 
 /// 原生公告详情。正文来自 /admin/announcementPage?ann_id=... 的 card-body。
@@ -244,43 +243,6 @@ class _AnnouncementDetailScreenState extends State<AnnouncementDetailScreen> {
   }
 
   Future<bool> _openLink(String raw) async {
-    final url = raw.trim();
-    if (url.isEmpty) {
-      return false;
-    }
-    final absolute = absoluteMasiroUrl(url);
-    final announcementId = announcementIdFromUrl(absolute);
-    if (announcementId != null && mounted) {
-      await context.push(
-        RoutePath.announcement,
-        extra: {'announcementId': announcementId},
-      );
-      return true;
-    }
-    if (isAnnouncementListUrl(absolute) && mounted) {
-      await context.push(RoutePath.announcements);
-      return true;
-    }
-    final novelId = novelIdFromUrl(absolute);
-    if (novelId != null && mounted) {
-      await context.push(
-        RoutePath.novel,
-        extra: {'novelId': novelId},
-      );
-      return true;
-    }
-    if (isMasiroInternalUrl(absolute)) {
-      if (mounted) {
-        await context.push(
-          RoutePath.webView,
-          extra: {'url': absolute},
-        );
-      }
-      return true;
-    }
-    if (mounted) {
-      await openWebLink(context, absolute);
-    }
-    return true;
+    return openMasiroContentLink(context, raw);
   }
 }

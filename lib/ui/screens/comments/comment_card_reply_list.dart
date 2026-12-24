@@ -13,6 +13,7 @@ class CommentCardReplyList extends StatefulWidget {
   final int page;
   final int? targetCommentId;
   final GlobalKey? targetCommentKey;
+  final bool onlyAuthor;
 
   const CommentCardReplyList({
     super.key,
@@ -22,6 +23,7 @@ class CommentCardReplyList extends StatefulWidget {
     this.page = 1,
     this.targetCommentId,
     this.targetCommentKey,
+    this.onlyAuthor = false,
   });
 
   @override
@@ -65,6 +67,7 @@ class _CommentCardReplyListState extends State<CommentCardReplyList> {
                 replyIndex: index,
                 onPosted: widget.onPosted,
                 page: widget.page,
+                onlyAuthor: widget.onlyAuthor,
               );
             }),
             if (!isExpanded)

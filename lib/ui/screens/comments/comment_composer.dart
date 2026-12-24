@@ -15,6 +15,10 @@ Future<bool> showCommentComposer(
   BuildContext context, {
   required int? chapterId,
   required int? novelId,
+  int? postId,
+  int? forumId,
+  int page = 1,
+  bool onlyAuthor = false,
   Comment? replyTo,
 }) async {
   final controller = TextEditingController();
@@ -25,6 +29,10 @@ Future<bool> showCommentComposer(
       controller: controller,
       chapterId: chapterId,
       novelId: novelId,
+      postId: postId,
+      forumId: forumId,
+      page: page,
+      onlyAuthor: onlyAuthor,
       replyTo: replyTo,
     ),
   );
@@ -41,12 +49,20 @@ class _CommentEditorDialog extends StatefulWidget {
     required this.chapterId,
     required this.novelId,
     required this.replyTo,
+    this.postId,
+    this.forumId,
+    this.page = 1,
+    this.onlyAuthor = false,
   });
 
   final TextEditingController controller;
   final int? chapterId;
   final int? novelId;
   final Comment? replyTo;
+  final int? postId;
+  final int? forumId;
+  final int page;
+  final bool onlyAuthor;
 
   @override
   State<_CommentEditorDialog> createState() => _CommentEditorDialogState();
@@ -308,6 +324,7 @@ class _CommentEditorDialogState extends State<_CommentEditorDialog> {
       filePath: file.path,
       chapterId: widget.chapterId,
       novelId: widget.novelId,
+      postId: widget.postId,
     );
     if (!mounted) {
       return;
@@ -556,15 +573,32 @@ class _CommentEditorDialogState extends State<_CommentEditorDialog> {
       _error = '';
     });
     final replyTo = widget.replyTo;
-    final result = await getIt<MasiroRepository>().postComment(
-      chapterId: widget.chapterId,
-      novelId: widget.novelId,
-      content: text,
-      parentId: replyTo?.id ?? 0,
-      topId: replyTo == null ? 0 : (replyTo.parentId > 0 ? replyTo.topId : replyTo.id),
-      replyUser: replyTo?.userId ?? 0,
-      atUserIds: _atUserIds.toList(),
-    );
+    final repository = getIt<MasiroRepository>();
+    final result = widget.postId != null
+        ? await repository.postPostComment(
+            postId: widget.postId!,
+            forumId: widget.forumId ?? 0,
+            content: text,
+            parentId: replyTo?.id ?? 0,
+            topId: replyTo == null
+                ? 0
+                : (replyTo.parentId > 0 ? replyTo.topId : replyTo.id),
+            replyUser: replyTo?.userId ?? 0,
+            page: widget.page,
+            onlyAuthor: widget.onlyAuthor,
+            atUserIds: _atUserIds.toList(),
+          )
+        : await repository.postComment(
+            chapterId: widget.chapterId,
+            novelId: widget.novelId,
+            content: text,
+            parentId: replyTo?.id ?? 0,
+            topId: replyTo == null
+                ? 0
+                : (replyTo.parentId > 0 ? replyTo.topId : replyTo.id),
+            replyUser: replyTo?.userId ?? 0,
+            atUserIds: _atUserIds.toList(),
+          );
     if (!mounted) {
       return;
     }

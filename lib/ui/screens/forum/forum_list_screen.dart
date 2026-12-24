@@ -1,0 +1,321 @@
+import 'dart:async';
+
+import 'package:easy_refresh/easy_refresh.dart';
+import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
+import 'package:masiro/data/network/failure_mapper.dart';
+import 'package:masiro/data/network/forum_parser.dart';
+import 'package:masiro/data/repository/masiro_repository.dart';
+import 'package:masiro/di/get_it.dart';
+import 'package:masiro/l10n/app_localizations.dart';
+import 'package:masiro/misc/context.dart';
+import 'package:masiro/misc/easy_refresh.dart';
+import 'package:masiro/misc/failure_message.dart';
+import 'package:masiro/misc/router.dart';
+import 'package:masiro/misc/scroll_reset_notifier.dart';
+import 'package:masiro/misc/toast.dart';
+import 'package:masiro/misc/url.dart';
+import 'package:masiro/misc/zh_conversion.dart';
+import 'package:masiro/ui/widgets/cached_image.dart';
+
+/// 论坛底栏：论坛列表、搜索和分页。
+class ForumListScreen extends StatefulWidget {
+  const ForumListScreen({super.key});
+
+  @override
+  State<ForumListScreen> createState() => _ForumListScreenState();
+}
+
+class _ForumListScreenState extends State<ForumListScreen> {
+  late final MasiroRepository _repository;
+  late final ScrollController _scrollController;
+  late final EasyRefreshController _refreshController;
+  late final TextEditingController _searchController;
+  ForumListPage? _data;
+  String? _error;
+  bool _loading = true;
+  int _page = 1;
+  String _keyword = '';
+
+  @override
+  void initState() {
+    super.initState();
+    _repository = getIt<MasiroRepository>();
+    _scrollController = ScrollController();
+    _refreshController = EasyRefreshController();
+    _searchController = TextEditingController();
+    ScrollResetNotifier.instance.register('forum', _onDoubleTap);
+    unawaited(_load());
+  }
+
+  @override
+  void dispose() {
+    ScrollResetNotifier.instance.unregister('forum');
+    _scrollController.dispose();
+    _refreshController.dispose();
+    _searchController.dispose();
+    super.dispose();
+  }
+
+  void _onDoubleTap() {
+    if (_data == null) {
+      unawaited(_load());
+      return;
+    }
+    if (_scrollController.hasClients && _scrollController.offset > 0) {
+      _scrollController.animateTo(
+        0,
+        duration: const Duration(milliseconds: 250),
+        curve: Curves.easeOut,
+      );
+      return;
+    }
+    unawaited(_refreshController.callRefresh());
+  }
+
+  Future<void> _load({bool showLoading = true, bool refresh = false}) async {
+    if (showLoading) {
+      setState(() {
+        _loading = true;
+        _error = null;
+      });
+    }
+    try {
+      final data = await _repository.getForumList(
+        page: _page,
+        keyword: _keyword,
+      );
+      if (!mounted) {
+        return;
+      }
+      setState(() {
+        _data = data;
+        _loading = false;
+        _error = null;
+      });
+      if (showLoading && _scrollController.hasClients) {
+        _scrollController.jumpTo(0);
+      }
+    } catch (error) {
+      if (!mounted) {
+        return;
+      }
+      final message = toFailure(error).localizedMessage(context.localizations());
+      if (_data != null) {
+        setState(() {
+          _loading = false;
+          _error = null;
+        });
+        if (refresh) {
+          message.toast();
+        }
+        return;
+      }
+      setState(() {
+        _loading = false;
+        _error = message;
+      });
+    }
+  }
+
+  void _submitSearch() {
+    setState(() {
+      _keyword = _searchController.text.trim();
+      _page = 1;
+    });
+    unawaited(_load());
+  }
+
+  void _clearSearch() {
+    _searchController.clear();
+    setState(() {
+      _keyword = '';
+      _page = 1;
+    });
+    unawaited(_load());
+  }
+
+  void _goToPage(int page) {
+    setState(() => _page = page);
+    unawaited(_load());
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final localizations = context.localizations();
+    return Scaffold(
+      appBar: AppBar(title: Text(localizations.forum)),
+      body: SafeArea(
+        child: Column(
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(12, 8, 12, 4),
+              child: TextField(
+                controller: _searchController,
+                textInputAction: TextInputAction.search,
+                onChanged: (_) => setState(() {}),
+                onSubmitted: (_) => _submitSearch(),
+                decoration: InputDecoration(
+                  hintText: localizations.forumSearchHint,
+                  prefixIcon: IconButton(
+                    onPressed: _submitSearch,
+                    icon: const Icon(Icons.search_rounded),
+                  ),
+                  suffixIcon: _keyword.isEmpty && _searchController.text.isEmpty
+                      ? null
+                      : IconButton(
+                          onPressed: _clearSearch,
+                          icon: const Icon(Icons.close_rounded),
+                        ),
+                  isDense: true,
+                  border: const OutlineInputBorder(
+                    borderRadius: BorderRadius.all(Radius.circular(24)),
+                  ),
+                ),
+              ),
+            ),
+            Expanded(child: _buildBody(localizations)),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildBody(AppLocalizations localizations) {
+    if (_loading) {
+      return const Center(child: CircularProgressIndicator());
+    }
+    if (_data == null) {
+      return Center(
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(_error ?? localizations.errorUnknown),
+              const SizedBox(height: 12),
+              FilledButton(
+                onPressed: () => unawaited(_load()),
+                child: Text(localizations.retry),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+    final data = _data!;
+    return EasyRefresh(
+      controller: _refreshController,
+      header: classicHeader(context),
+      onRefresh: () => _load(showLoading: false, refresh: true),
+      child: ListView(
+        controller: _scrollController,
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding: const EdgeInsets.fromLTRB(12, 4, 12, 18),
+        children: [
+          if (data.forums.isEmpty)
+            SizedBox(
+              height: 260,
+              child: Center(child: Text(localizations.forumNoForums)),
+            )
+          else
+            for (final item in data.forums) _buildCard(item),
+          if (data.totalPages > 1) _buildPager(data, localizations),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildCard(ForumListItem item) {
+    final theme = Theme.of(context);
+    return Card(
+      margin: const EdgeInsets.symmetric(vertical: 6),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: () => context.push(
+          RoutePath.forumDetail,
+          extra: {'forumId': item.id},
+        ),
+        child: AspectRatio(
+          aspectRatio: 16 / 9,
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              if (item.coverUrl.isEmpty)
+                ColoredBox(color: theme.colorScheme.surfaceContainerHighest)
+              else
+                CachedImage(url: item.coverUrl.toUrl(), fit: BoxFit.cover),
+              const DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    colors: [Colors.transparent, Colors.black87],
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                  ),
+                ),
+              ),
+              Positioned(
+                left: 14,
+                right: 14,
+                bottom: 12,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      ZhConversion.convert(item.title),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.titleLarge?.copyWith(
+                        color: Colors.white,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    if (item.brief.isNotEmpty) ...[
+                      const SizedBox(height: 4),
+                      Text(
+                        ZhConversion.convert(item.brief),
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: theme.textTheme.bodyMedium?.copyWith(
+                          color: Colors.white70,
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildPager(ForumListPage data, AppLocalizations localizations) {
+    return Padding(
+      padding: const EdgeInsets.only(top: 12),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          TextButton(
+            onPressed: data.page > 1 ? () => _goToPage(data.page - 1) : null,
+            child: Text(localizations.previousPage),
+          ),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 12),
+            child: Text(
+              localizations.historyPageOf(data.page, data.totalPages),
+            ),
+          ),
+          TextButton(
+            onPressed: data.page < data.totalPages
+                ? () => _goToPage(data.page + 1)
+                : null,
+            child: Text(localizations.nextPage),
+          ),
+        ],
+      ),
+    );
+  }
+}

@@ -6,6 +6,7 @@ import 'package:injectable/injectable.dart';
 import 'package:logger/logger.dart';
 import 'package:masiro/data/database/dao/user_dao.dart';
 import 'package:masiro/data/network/announcement_parser.dart';
+import 'package:masiro/data/network/forum_parser.dart';
 import 'package:masiro/data/network/home_sections_parser.dart';
 import 'package:masiro/data/network/masiro_api.dart';
 import 'package:masiro/data/network/notice_center_parser.dart';
@@ -603,6 +604,195 @@ class MasiroRepository {
     return html.length;
   }
 
+  /// 论坛列表页。
+  Future<ForumListPage> getForumList({
+    int page = 1,
+    String keyword = '',
+  }) async {
+    final query = Uri(
+      queryParameters: {
+        'type': '2',
+        'keyword': keyword,
+        'page': '$page',
+      },
+    ).query;
+    final html = await MasiroApi.fetchPlain(
+      'https://masiro.me/admin/forumList?$query',
+      forceRefresh: true,
+      headers: _announcementHeaders,
+    );
+    return parseForumListPage(html, page: page);
+  }
+
+  /// 论坛详情头部（帖子列表另走 loadMorePost）。
+  Future<ForumDetail> getForumDetail(int forumId) async {
+    final html = await MasiroApi.fetchPlain(
+      'https://masiro.me/admin/forum?forum_id=$forumId',
+      forceRefresh: true,
+      headers: _announcementHeaders,
+    );
+    return parseForumDetail(html, forumId: forumId);
+  }
+
+  /// 论坛帖子列表：POST /admin/loadMorePost。
+  Future<List<ForumPostItem>> loadForumPosts({
+    required int forumId,
+    required String csrfToken,
+    required int page,
+    int type = 1,
+    int order = 1,
+    String keyword = '',
+  }) async {
+    final json = await MasiroApi.loadForumPosts(
+      forumId: forumId,
+      page: page,
+      type: type,
+      order: order,
+      keyword: keyword,
+      csrfToken: csrfToken,
+    );
+    final code = json['code'];
+    if (code != null && code != 1 && code != '1') {
+      throw StateError('论坛帖子加载失败');
+    }
+    return parseForumPostsJson(json, forumId: forumId);
+  }
+
+  /// 帖子主楼。
+  Future<ForumPostDetail> getForumPost(int postId) async {
+    final html = await MasiroApi.fetchPlain(
+      'https://masiro.me/admin/post?post_id=$postId&page=1',
+      forceRefresh: true,
+      headers: _announcementHeaders,
+    );
+    final detail = parseForumPostDetail(html, postId: postId);
+    if (detail == null) {
+      throw StateError('帖子详情解析失败');
+    }
+    return detail;
+  }
+
+  /// 发帖评论/回复。
+  Future<({bool ok, String? msg})> postPostComment({
+    required int postId,
+    required int forumId,
+    required String content,
+    int parentId = 0,
+    int topId = 0,
+    int replyUser = 0,
+    int page = 1,
+    bool onlyAuthor = false,
+    List<int> atUserIds = const [],
+  }) async {
+    final key = 'p$postId';
+    var token = _csrfTokens[key];
+    if (token == null || token.isEmpty) {
+      final html = await MasiroApi.fetchPlain(
+        'admin/post?post_id=$postId&page=$page',
+      );
+      token = _tokenFromHtml(html);
+      _readUserId(html);
+      if (token.isNotEmpty) {
+        _csrfTokens[key] = token;
+      }
+    }
+    if (token.isEmpty) {
+      return (ok: false, msg: '无法获取评论 token，请重新打开页面');
+    }
+    final result = await MasiroApi.postPostComment(
+      postId: postId,
+      forumId: forumId,
+      content: content,
+      csrfToken: token,
+      parentId: parentId,
+      topId: topId,
+      replyUser: replyUser,
+      page: page,
+      read: onlyAuthor ? 1 : 2,
+      atUserIds: atUserIds,
+    );
+    if (!result.ok && result.msg == 'csrf') {
+      final html = await MasiroApi.fetchPlain(
+        'admin/post?post_id=$postId&page=$page',
+      );
+      final fresh = _tokenFromHtml(html);
+      if (fresh.isNotEmpty) {
+        _csrfTokens[key] = fresh;
+        return MasiroApi.postPostComment(
+          postId: postId,
+          forumId: forumId,
+          content: content,
+          csrfToken: fresh,
+          parentId: parentId,
+          topId: topId,
+          replyUser: replyUser,
+          page: page,
+          read: onlyAuthor ? 1 : 2,
+          atUserIds: atUserIds,
+        );
+      }
+    }
+    return result;
+  }
+
+  /// 删除自己的帖子评论。
+  Future<({bool ok, String? msg})> deletePostComment({
+    required int postId,
+    required int commentId,
+    required int page,
+  }) async {
+    final key = 'p$postId';
+    var token = _csrfTokens[key];
+    if (token == null || token.isEmpty) {
+      final html = await MasiroApi.fetchPlain(
+        'admin/post?post_id=$postId&page=$page',
+      );
+      token = _tokenFromHtml(html);
+      _readUserId(html);
+      if (token.isNotEmpty) {
+        _csrfTokens[key] = token;
+      }
+    }
+    if (token.isEmpty) {
+      return (ok: false, msg: '无法获取评论 token，请重新打开页面');
+    }
+    return MasiroApi.deletePostComment(
+      postId: postId,
+      commentId: commentId,
+      page: page,
+      csrfToken: token,
+    );
+  }
+
+  /// 帖子评论分页。
+  Future<PagedData<Comment>> getPostComments({
+    required int postId,
+    required int page,
+    int pageSize = 10,
+    bool onlyAuthor = false,
+  }) async {
+    final response = await MasiroApi.getPostComments(
+      postId: postId,
+      page: page,
+      pageSize: pageSize,
+      onlyAuthor: onlyAuthor,
+    );
+    return pagedCommentResponseToModel(response, page, pageSize);
+  }
+
+  /// 关注/取消关注论坛。
+  Future<({bool ok, String? msg})> setForumFollow({
+    required int forumId,
+    required bool follow,
+    String? csrfToken,
+  }) {
+    return MasiroApi.setForumFollow(
+      forumId: forumId,
+      follow: follow,
+      csrfToken: csrfToken,
+    );
+  }
+
   Map<String, String> get _announcementHeaders => <String, String>{
         'User-Agent': mobileChromeUserAgent,
         'Accept':
@@ -843,14 +1033,21 @@ class MasiroRepository {
     required String filePath,
     required int? chapterId,
     required int? novelId,
+    int? postId,
   }) async {
-    final key = chapterId != null ? 'c$chapterId' : 'n$novelId';
+    final key = postId != null
+        ? 'p$postId'
+        : chapterId != null
+            ? 'c$chapterId'
+            : 'n$novelId';
     var token = _csrfTokens[key];
     if (token == null || token.isEmpty) {
       final html = await MasiroApi.fetchPlain(
-        chapterId != null
-            ? 'admin/novelReading?cid=$chapterId'
-            : 'admin/novelView?novel_id=$novelId',
+        postId != null
+            ? 'admin/post?post_id=$postId'
+            : chapterId != null
+                ? 'admin/novelReading?cid=$chapterId'
+                : 'admin/novelView?novel_id=$novelId',
       );
       token = _tokenFromHtml(html);
       if (token.isNotEmpty) {
@@ -962,8 +1159,18 @@ class MasiroRepository {
   }
 
   String _tokenFromHtml(String html) {
-    return RegExp(r'name="_token"\s+value="([^"]+)"').firstMatch(html)?.group(1) ??
-        RegExp(r'value="([^"]+)"\s+name="_token"').firstMatch(html)?.group(1) ??
+    return RegExp(
+          r'''<meta[^>]*name=["']csrf-token["'][^>]*content=["']([^"']+)["']''',
+          caseSensitive: false,
+        ).firstMatch(html)?.group(1) ??
+        RegExp(
+          r'''name=["']_token["'][^>]*value=["']([^"']+)["']''',
+          caseSensitive: false,
+        ).firstMatch(html)?.group(1) ??
+        RegExp(
+          r'''value=["']([^"']+)["'][^>]*name=["']_token["']''',
+          caseSensitive: false,
+        ).firstMatch(html)?.group(1) ??
         '';
   }
 
