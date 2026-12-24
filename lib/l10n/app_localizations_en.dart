@@ -1787,4 +1787,24 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get syncCancelUnavailable =>
       'Cancellation is not available at this stage';
+
+  @override
+  String get paywallTitle => 'Paid chapter';
+
+  @override
+  String get paywallBookLabel => 'Book:';
+
+  @override
+  String get paywallChapterLabel => 'Chapter:';
+
+  @override
+  String get payNow => 'Pay now';
+
+  @override
+  String get payConfirmTitle => 'Coin payment';
+
+  @override
+  String payConfirmMessage(Object cost) {
+    return 'Pay $cost coins?';
+  }
 }
