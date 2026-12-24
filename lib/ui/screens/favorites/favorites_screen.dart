@@ -144,12 +144,12 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
               scrollDirection: Axis.horizontal,
               child: Row(
                 children: [
-                  _topTab(
+                  _buildTopTab(
                     localizations.novelFavorites,
                     _topTab == 0,
                     () => _selectTopTab(0),
                   ),
-                  _topTab(
+                  _buildTopTab(
                     localizations.forumFavorites,
                     _topTab == 1,
                     () => _selectTopTab(1),
@@ -189,7 +189,7 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
     );
   }
 
-  Widget _topTab(String label, bool selected, VoidCallback onTap) {
+  Widget _buildTopTab(String label, bool selected, VoidCallback onTap) {
     final theme = Theme.of(context);
     return InkWell(
       onTap: onTap,
