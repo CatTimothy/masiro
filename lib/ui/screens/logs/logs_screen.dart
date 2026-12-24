@@ -8,6 +8,7 @@ import 'package:go_router/go_router.dart';
 import 'package:masiro/data/network/failure_mapper.dart';
 import 'package:masiro/data/repository/masiro_repository.dart';
 import 'package:masiro/di/get_it.dart';
+import 'package:masiro/misc/announcement_link.dart';
 import 'package:masiro/misc/comment_probe.dart';
 import 'package:masiro/misc/context.dart';
 import 'package:masiro/misc/cookie.dart';
@@ -236,6 +237,8 @@ class _LogsScreenState extends State<LogsScreen>
             _dump('forumPost');
           } else if (showDebugTools && value == 'probeForumCollection') {
             _probeForumCollection();
+          } else if (showDebugTools && value == 'probePaidChapter') {
+            _probePaidChapter();
           } else if (showDebugTools && value == 'probePostMenu') {
             _probePostMenu();
           } else if (showDebugTools && value == 'probeCommentEditor') {
@@ -295,6 +298,10 @@ class _LogsScreenState extends State<LogsScreen>
             const PopupMenuItem(
               value: 'probePostMenu',
               child: Text('抓取帖子点赞菜单（调试）'),
+            ),
+            const PopupMenuItem(
+              value: 'probePaidChapter',
+              child: Text('抓取付费章节（调试）'),
             ),
             const PopupMenuItem(
               value: 'probeForumCollection',
@@ -588,6 +595,66 @@ class _LogsScreenState extends State<LogsScreen>
       extra: {
         'url': 'https://masiro.me/admin/postCollection',
         'title': '抓取论坛收藏（调试）',
+        'script': profileProbeScript,
+        'channel': 'MasiroDiag',
+      },
+    );
+  }
+
+  /// 抓取付费章节：输入章节 ID 或完整章节 URL，打开原网页并记录
+  /// 页面 HTML、书名/章节链接、请求和响应。仅 debug 包可用。
+  Future<void> _probePaidChapter() async {
+    if (!showDebugTools) {
+      return;
+    }
+    final controller = TextEditingController();
+    final input = await showDialog<String>(
+      context: context,
+      builder: (dialogContext) {
+        final localizations = dialogContext.localizations();
+        return AlertDialog(
+          title: const Text('抓取付费章节（调试）'),
+          content: TextField(
+            controller: controller,
+            autofocus: true,
+            decoration: const InputDecoration(
+              labelText: '章节 ID 或链接',
+              hintText: '例如 22611 或 https://masiro.me/admin/novelReading?cid=22611',
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(),
+              child: Text(localizations.cancel),
+            ),
+            FilledButton(
+              onPressed: () =>
+                  Navigator.of(dialogContext).pop(controller.text.trim()),
+              child: const Text('确定'),
+            ),
+          ],
+        );
+      },
+    );
+    controller.dispose();
+    if (!mounted || input == null || input.isEmpty) {
+      return;
+    }
+    final chapterId = int.tryParse(input) ??
+        chapterIdFromUrl(absoluteMasiroUrl(input)) ??
+        chapterIdFromUrl(input);
+    if (chapterId == null || chapterId <= 0) {
+      return;
+    }
+    await _syncProbeAccountCookies();
+    if (!mounted) {
+      return;
+    }
+    await context.push(
+      RoutePath.webView,
+      extra: {
+        'url': 'https://masiro.me/admin/novelReading?cid=$chapterId',
+        'title': '抓取付费章节（调试）',
         'script': profileProbeScript,
         'channel': 'MasiroDiag',
       },

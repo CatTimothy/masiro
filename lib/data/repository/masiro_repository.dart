@@ -6,6 +6,7 @@ import 'package:injectable/injectable.dart';
 import 'package:logger/logger.dart';
 import 'package:masiro/data/database/dao/user_dao.dart';
 import 'package:masiro/data/network/announcement_parser.dart';
+import 'package:masiro/data/network/chapter_page_parser.dart';
 import 'package:masiro/data/network/forum_parser.dart';
 import 'package:masiro/data/network/home_sections_parser.dart';
 import 'package:masiro/data/network/masiro_api.dart';
@@ -47,6 +48,7 @@ import 'package:masiro/misc/zh_conversion.dart';
 class MasiroRepository {
   Map<int, UserCenterBadgeDefinition> _badgeDefinitions = const {};
   String? _badgeScriptUrl;
+  final Map<int, int> _chapterNovelIds = <int, int>{};
 
   Future<List<Novel>> getFavorites({String? keyword, Dio? dio}) async {
     final firstPage = await MasiroApi.getPagedNovelCollection(
@@ -1842,13 +1844,37 @@ class MasiroRepository {
     }
   }
 
-  /// 从章节页面里的目录 JSON 反查章节所属小说，供站内章节链接打开原生阅读页。
+  /// 从章节页反查章节所属小说，供站内章节链接打开原生阅读页。
+  ///
+  /// 正常章节页可匹配目录；付费章节页没有 `#chapters-json`，需要从
+  /// `.hint` 的书名链接（novelView?novel_id=）兜底。
   Future<int?> resolveNovelIdForChapter(int chapterId) async {
+    final cached = _chapterNovelIds[chapterId];
+    if (cached != null) {
+      return cached;
+    }
     final response = await MasiroApi.getChapterDetail(0, chapterId);
     for (final chapter in response.chapters) {
       if (chapter.id == chapterId) {
+        _chapterNovelIds[chapterId] = chapter.novelId;
         return chapter.novelId;
       }
+    }
+    if (response.chapters.isNotEmpty) {
+      final novelId = response.chapters.first.novelId;
+      if (novelId > 0) {
+        _chapterNovelIds[chapterId] = novelId;
+        return novelId;
+      }
+    }
+    final links = parseChapterPageLinks(
+      response.rawHtml,
+      requestedChapterId: chapterId,
+    );
+    final novelId = links.novelId;
+    if (novelId != null && novelId > 0) {
+      _chapterNovelIds[chapterId] = novelId;
+      return novelId;
     }
     return null;
   }
