@@ -358,7 +358,7 @@ class ForumCollectionViewState extends State<ForumCollectionView> {
         crossAxisCount: listGridColumns(MediaQuery.sizeOf(context).width),
         crossAxisSpacing: 8,
         mainAxisSpacing: 8,
-        mainAxisExtent: 82,
+        mainAxisExtent: 80,
       ),
       itemBuilder: (context, index) {
         final forum = forums[index];
@@ -367,37 +367,40 @@ class ForumCollectionViewState extends State<ForumCollectionView> {
           clipBehavior: Clip.antiAlias,
           child: InkWell(
             onTap: () => _openForum(forum.id),
-            child: Row(
-              children: [
-                SizedBox(
-                  width: 64,
-                  height: 64,
-                  child: forum.coverUrl.isEmpty
-                      ? ColoredBox(
-                          color: Theme.of(context)
-                              .colorScheme
-                              .surfaceContainerHighest,
-                        )
-                      : CachedImage(
-                          url: forum.coverUrl.toUrl(),
-                          fit: BoxFit.cover,
-                        ),
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Text(
-                    ZhConversion.convert(forum.title),
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: Theme.of(context).textTheme.titleSmall,
+            child: Padding(
+              padding: const EdgeInsets.all(8),
+              child: Row(
+                children: [
+                  SizedBox(
+                    width: 64,
+                    height: 64,
+                    child: forum.coverUrl.isEmpty
+                        ? ColoredBox(
+                            color: Theme.of(context)
+                                .colorScheme
+                                .surfaceContainerHighest,
+                          )
+                        : CachedImage(
+                            url: forum.coverUrl.toUrl(),
+                            fit: BoxFit.cover,
+                          ),
                   ),
-                ),
-                IconButton(
-                  tooltip: localizations.uncollect,
-                  onPressed: () => _removeForum(forum),
-                  icon: const Icon(Icons.remove_circle_outline_rounded),
-                ),
-              ],
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      ZhConversion.convert(forum.title),
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: Theme.of(context).textTheme.titleSmall,
+                    ),
+                  ),
+                  IconButton(
+                    tooltip: localizations.uncollect,
+                    onPressed: () => _removeForum(forum),
+                    icon: const Icon(Icons.remove_circle_outline_rounded),
+                  ),
+                ],
+              ),
             ),
           ),
         );
