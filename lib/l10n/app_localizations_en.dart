@@ -1807,4 +1807,16 @@ class AppLocalizationsEn extends AppLocalizations {
   String payConfirmMessage(Object cost) {
     return 'Pay $cost coins?';
   }
+
+  @override
+  String readerLevelRequired(int level) {
+    return 'Your account level is too low. Level $level or higher is required to read this chapter.';
+  }
+
+  @override
+  String get readerLevelRequiredUnknown =>
+      'Your account level is too low to read this chapter.';
+
+  @override
+  String get forumNewPost => 'New post';
 }

@@ -1754,6 +1754,17 @@ class AppLocalizationsZh extends AppLocalizations {
   String payConfirmMessage(Object cost) {
     return '确定要支付 $cost 金币吗？';
   }
+
+  @override
+  String readerLevelRequired(int level) {
+    return '当前账号等级不足，需要等级 $level 以上才能阅读';
+  }
+
+  @override
+  String get readerLevelRequiredUnknown => '当前账号等级不足，暂时无法阅读本章';
+
+  @override
+  String get forumNewPost => '发帖';
 }
 
 /// The translations for Chinese, as used in Hong Kong, using the Han script (`zh_Hant_HK`).
@@ -3506,6 +3517,17 @@ class AppLocalizationsZhHantHk extends AppLocalizationsZh {
   String payConfirmMessage(Object cost) {
     return '確定要支付 $cost 金幣嗎？';
   }
+
+  @override
+  String readerLevelRequired(int level) {
+    return '目前帳號等級不足，需要等級 $level 以上才能閱讀';
+  }
+
+  @override
+  String get readerLevelRequiredUnknown => '目前帳號等級不足，暫時無法閱讀本章';
+
+  @override
+  String get forumNewPost => '發帖';
 }
 
 /// The translations for Chinese, as used in Taiwan, using the Han script (`zh_Hant_TW`).
@@ -5258,4 +5280,15 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
   String payConfirmMessage(Object cost) {
     return '確定要支付 $cost 金幣嗎？';
   }
+
+  @override
+  String readerLevelRequired(int level) {
+    return '目前帳號等級不足，需要等級 $level 以上才能閱讀';
+  }
+
+  @override
+  String get readerLevelRequiredUnknown => '目前帳號等級不足，暫時無法閱讀本章';
+
+  @override
+  String get forumNewPost => '發帖';
 }
