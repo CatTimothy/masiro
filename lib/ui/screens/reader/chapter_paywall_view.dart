@@ -45,10 +45,10 @@ class _ChapterPaywallViewState extends State<ChapterPaywallView> {
     final bookTitle = ZhConversion.convert(
       widget.detail.paywallNovelTitle?.trim() ?? '',
     );
+    final chapterTitleText =
+        widget.detail.paywallChapterTitle?.trim() ?? '';
     final chapterTitle = ZhConversion.convert(
-      widget.detail.paywallChapterTitle?.trim().isNotEmpty == true
-          ? widget.detail.paywallChapterTitle!.trim()
-          : widget.detail.title,
+      chapterTitleText.isEmpty ? widget.detail.title : chapterTitleText,
     );
     final imageUrl = widget.detail.paywallImageUrl?.trim();
     final payImage = imageUrl == null || imageUrl.isEmpty
