@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:masiro/data/repository/masiro_repository.dart';
+import 'package:masiro/di/get_it.dart';
 import 'package:masiro/misc/announcement_link.dart';
 import 'package:masiro/misc/router.dart';
 import 'package:masiro/misc/web_link.dart';
@@ -47,6 +49,41 @@ Future<bool> openMasiroContentLink(BuildContext context, String raw) async {
     await context.push(
       RoutePath.novel,
       extra: {'novelId': novelId},
+    );
+    return true;
+  }
+  final chapterId = chapterIdFromUrl(absolute);
+  if (chapterId != null && context.mounted) {
+    var chapterNovelId = int.tryParse(
+      Uri.tryParse(absolute)?.queryParameters['novel_id'] ?? '',
+    );
+    if (chapterNovelId == null || chapterNovelId <= 0) {
+      if (getIt.isRegistered<MasiroRepository>()) {
+        try {
+          chapterNovelId = await getIt<MasiroRepository>()
+              .resolveNovelIdForChapter(chapterId);
+        } catch (_) {
+          chapterNovelId = null;
+        }
+      }
+    }
+    if (!context.mounted) {
+      return false;
+    }
+    if (chapterNovelId != null && chapterNovelId > 0) {
+      await context.push(
+        RoutePath.reader,
+        extra: {
+          'novelId': chapterNovelId,
+          'chapterId': chapterId,
+        },
+      );
+      return true;
+    }
+    // 反查失败时退回站内 WebView，至少让付费章节页面能打开。
+    await context.push(
+      RoutePath.webView,
+      extra: {'url': absolute},
     );
     return true;
   }

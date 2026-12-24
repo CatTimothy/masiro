@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_widget_from_html_core/flutter_widget_from_html_core.dart';
 import 'package:go_router/go_router.dart';
 import 'package:masiro/data/repository/masiro_repository.dart';
@@ -7,6 +6,7 @@ import 'package:masiro/data/repository/model/comment.dart';
 import 'package:masiro/di/get_it.dart';
 import 'package:masiro/misc/color_compat.dart';
 import 'package:masiro/misc/context.dart';
+import 'package:masiro/misc/masiro_content_link.dart';
 import 'package:masiro/misc/router.dart';
 import 'package:masiro/misc/toast.dart';
 import 'package:masiro/misc/url.dart';
@@ -131,10 +131,8 @@ class _CommentCardState extends State<CommentCard> {
                   SelectionArea(
                     child: HtmlWidget(
                       comment.content,
-                      onTapUrl: (url) async {
-                        await _copy(context, url);
-                        return true;
-                      },
+                      onTapUrl: (url) =>
+                          openMasiroContentLink(context, url),
                       customStylesBuilder: (element) {
                         if (element.localName == 'blockquote') {
                           final primary = colorScheme.primary;
@@ -355,11 +353,4 @@ class _CommentCardState extends State<CommentCard> {
     }
   }
 
-  Future<void> _copy(BuildContext context, String value) async {
-    await Clipboard.setData(ClipboardData(text: value));
-    if (!context.mounted) {
-      return;
-    }
-    context.localizations().copied.toast();
-  }
 }
