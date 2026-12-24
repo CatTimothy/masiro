@@ -123,13 +123,18 @@ class ForumCollectionViewState extends State<ForumCollectionView> {
         return;
       }
       final changed = _data == null || !_sameCollection(_data!, data);
-      setState(() {
-        if (changed) {
+      if (changed) {
+        setState(() {
           _data = data;
-        }
-        _loading = false;
-        _error = null;
-      });
+          _loading = false;
+          _error = null;
+        });
+      } else if (_loading || _error != null) {
+        setState(() {
+          _loading = false;
+          _error = null;
+        });
+      }
       if (accountId != null) {
         await _cache.save(accountId, data);
       }
