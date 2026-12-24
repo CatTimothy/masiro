@@ -36,6 +36,7 @@ import 'package:masiro/data/repository/preferences_repository.dart';
 import 'package:masiro/di/get_it.dart';
 import 'package:masiro/misc/constant.dart';
 import 'package:masiro/misc/filter_form_dump.dart';
+import 'package:masiro/misc/forum_comment_read.dart';
 import 'package:masiro/misc/html_entities.dart';
 import 'package:masiro/misc/platform.dart';
 import 'package:masiro/misc/zh_conversion.dart';
@@ -708,7 +709,7 @@ class MasiroRepository {
       topId: topId,
       replyUser: replyUser,
       page: page,
-      read: onlyAuthor ? 1 : 2,
+      read: postCommentReadParam(onlyAuthor: onlyAuthor),
       atUserIds: atUserIds,
     );
     if (!result.ok && result.msg == 'csrf') {
@@ -727,7 +728,7 @@ class MasiroRepository {
           topId: topId,
           replyUser: replyUser,
           page: page,
-          read: onlyAuthor ? 1 : 2,
+          read: postCommentReadParam(onlyAuthor: onlyAuthor),
           atUserIds: atUserIds,
         );
       }

@@ -14,6 +14,7 @@ import 'package:masiro/data/network/response/recent_updates_response.dart';
 import 'package:masiro/data/network/response/user_center_response.dart';
 import 'package:masiro/di/get_it.dart';
 import 'package:masiro/misc/constant.dart';
+import 'package:masiro/misc/forum_comment_read.dart';
 import 'package:masiro/misc/url.dart';
 
 class MasiroApi {
@@ -864,7 +865,7 @@ class MasiroApi {
         'page': '$page',
         'perPage': '$pageSize',
         'post_id': '$postId',
-        'read': onlyAuthor ? '1' : '2',
+        'read': '${postCommentReadParam(onlyAuthor: onlyAuthor)}',
       },
       options: Options(
         headers: {
@@ -889,7 +890,7 @@ class MasiroApi {
     int parentId = 0,
     int topId = 0,
     int replyUser = 0,
-    int read = 2,
+    int read = 1,
     int page = 1,
     List<int> atUserIds = const [],
   }) async {

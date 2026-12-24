@@ -270,6 +270,8 @@ class _ForumDetailScreenState extends State<ForumDetailScreen> {
     final detail = _detail;
     return Scaffold(
       appBar: AppBar(
+        scrolledUnderElevation: 0,
+        surfaceTintColor: Colors.transparent,
         leading: IconButton(
           onPressed: () => context.pop(),
           icon: const Icon(Icons.arrow_back_rounded),
