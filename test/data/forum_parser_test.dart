@@ -3,6 +3,7 @@ import 'package:masiro/data/network/forum_parser.dart';
 import 'package:masiro/data/network/response/paged_comment_response.dart';
 import 'package:masiro/misc/announcement_link.dart';
 import 'package:masiro/misc/forum_comment_read.dart';
+import 'package:masiro/misc/forum_like.dart';
 
 void main() {
   test('论坛列表解析卡片与分页', () {
@@ -158,6 +159,11 @@ void main() {
     expect(response.comments.single.novelId, 0);
     expect(response.comments.single.forumId, 38);
     expect(response.comments.single.postId, 27766);
+  });
+
+  test('论坛帖子点赞路径：目标已赞走 doThumbUp，目标未赞走 cancelThumbUp', () {
+    expect(forumPostThumbUpPath(like: true), 'admin/doThumbUp');
+    expect(forumPostThumbUpPath(like: false), 'admin/cancelThumbUp');
   });
 
   test('论坛评论 read 参数映射：全部为 1，只看楼主为 2', () {

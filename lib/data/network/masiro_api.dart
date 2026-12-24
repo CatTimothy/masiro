@@ -15,6 +15,7 @@ import 'package:masiro/data/network/response/user_center_response.dart';
 import 'package:masiro/di/get_it.dart';
 import 'package:masiro/misc/constant.dart';
 import 'package:masiro/misc/forum_comment_read.dart';
+import 'package:masiro/misc/forum_like.dart';
 import 'package:masiro/misc/url.dart';
 
 class MasiroApi {
@@ -1029,13 +1030,15 @@ class MasiroApi {
   }
 
   /// 论坛帖子点赞/取消点赞（论坛帖子 type=3）。
+  ///
+  /// [liked] 表示目标状态：true 点赞，false 取消点赞。
   static Future<({bool ok, bool alreadyDone, int? num, String? msg})>
       setPostThumbUp({
     required int postId,
     required bool liked,
     required String csrfToken,
   }) async {
-    final endpoint = liked ? 'admin/cancelThumbUp' : 'admin/doThumbUp';
+    final endpoint = forumPostThumbUpPath(like: liked);
     try {
       final response = await _dio
           .post<dynamic>(
