@@ -3461,6 +3461,42 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'当前阶段不可取消'**
   String get syncCancelUnavailable;
+
+  /// No description provided for @paywallTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'付费章节'**
+  String get paywallTitle;
+
+  /// No description provided for @paywallBookLabel.
+  ///
+  /// In zh, this message translates to:
+  /// **'书名：'**
+  String get paywallBookLabel;
+
+  /// No description provided for @paywallChapterLabel.
+  ///
+  /// In zh, this message translates to:
+  /// **'章节：'**
+  String get paywallChapterLabel;
+
+  /// No description provided for @payNow.
+  ///
+  /// In zh, this message translates to:
+  /// **'立即打钱'**
+  String get payNow;
+
+  /// No description provided for @payConfirmTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'金币支付'**
+  String get payConfirmTitle;
+
+  /// No description provided for @payConfirmMessage.
+  ///
+  /// In zh, this message translates to:
+  /// **'确定要支付 {cost} 金币吗？'**
+  String payConfirmMessage(Object cost);
 }
 
 class _AppLocalizationsDelegate

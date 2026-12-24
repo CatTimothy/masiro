@@ -1734,6 +1734,26 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get syncCancelUnavailable => '当前阶段不可取消';
+
+  @override
+  String get paywallTitle => '付费章节';
+
+  @override
+  String get paywallBookLabel => '书名：';
+
+  @override
+  String get paywallChapterLabel => '章节：';
+
+  @override
+  String get payNow => '立即打钱';
+
+  @override
+  String get payConfirmTitle => '金币支付';
+
+  @override
+  String payConfirmMessage(Object cost) {
+    return '确定要支付 $cost 金币吗？';
+  }
 }
 
 /// The translations for Chinese, as used in Hong Kong, using the Han script (`zh_Hant_HK`).
@@ -3466,6 +3486,26 @@ class AppLocalizationsZhHantHk extends AppLocalizationsZh {
 
   @override
   String get syncCancelUnavailable => '目前階段不可取消';
+
+  @override
+  String get paywallTitle => '付費章節';
+
+  @override
+  String get paywallBookLabel => '書名：';
+
+  @override
+  String get paywallChapterLabel => '章節：';
+
+  @override
+  String get payNow => '立即打錢';
+
+  @override
+  String get payConfirmTitle => '金幣支付';
+
+  @override
+  String payConfirmMessage(Object cost) {
+    return '確定要支付 $cost 金幣嗎？';
+  }
 }
 
 /// The translations for Chinese, as used in Taiwan, using the Han script (`zh_Hant_TW`).
@@ -5198,4 +5238,24 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
 
   @override
   String get syncCancelUnavailable => '目前階段不可取消';
+
+  @override
+  String get paywallTitle => '付費章節';
+
+  @override
+  String get paywallBookLabel => '書名：';
+
+  @override
+  String get paywallChapterLabel => '章節：';
+
+  @override
+  String get payNow => '立即打錢';
+
+  @override
+  String get payConfirmTitle => '金幣支付';
+
+  @override
+  String payConfirmMessage(Object cost) {
+    return '確定要支付 $cost 金幣嗎？';
+  }
 }
