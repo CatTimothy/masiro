@@ -127,6 +127,20 @@ void main() {
     expect(post.shareUrl, 'https://masi.ro/p27766');
   });
 
+  test('没有单独标题的帖子用正文兜底而不是解析失败', () {
+    const html = '''
+<div class="u-comment top-comment" data-id="27553" data-uid="1"
+  data-name="作者" data-avatar="/a.webp" data-time-str="2023-12-26 14:35">
+  <div class="u-comment-content"><p>本版小说需要等级多少？</p></div>
+  <div class="u-thumb-button do-thumbs-up" data-count="65" data-id="27553" data-type="3"></div>
+</div>
+''';
+    final post = parseForumPostDetail(html, postId: 27553);
+    expect(post, isNotNull);
+    expect(post!.title, '本版小说需要等级多少？');
+    expect(post.likeCount, 65);
+  });
+
   test('论坛评论响应兼容缺少 novel_id/chapter_id 的字段', () {
     final response = PagedCommentResponse.fromJson({
       'total': 81,

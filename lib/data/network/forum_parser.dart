@@ -362,14 +362,21 @@ ForumPostDetail? parseForumPostDetail(
   required int postId,
 }) {
   final document = html_parser.parse(html);
-  final top = document.querySelector('.u-comment.top-comment');
+  final top = document.querySelector('.u-comment.top-comment') ??
+      document.getElementById('comment-top-$postId');
   if (top == null) {
     return null;
   }
   final id = _int(top.attributes['data-id']) ?? postId;
-  final title = _clean(_text(top.querySelector('.top-title')));
+  final content = top.querySelector('.u-comment-content');
+  var title = _clean(_text(top.querySelector('.top-title')));
   if (title.isEmpty) {
-    return null;
+    // 有些帖子没有单独标题（或标题与正文相同），站点不会输出 .top-title。
+    // 用正文文本兜底，避免整页被判成解析失败。
+    final body = _clean(_text(content));
+    title = body.isEmpty
+        ? '帖子 $postId'
+        : (body.length > 60 ? '${body.substring(0, 60)}…' : body);
   }
   final thumb = top.querySelector('.u-thumb-button');
   final uncollect = document.querySelector('.uncollect');
@@ -384,7 +391,7 @@ ForumPostDetail? parseForumPostDetail(
         ) ??
         0,
     title: title,
-    contentHtml: top.querySelector('.u-comment-content')?.innerHtml ?? '',
+    contentHtml: content?.innerHtml ?? '',
     authorName: _clean(
       top.attributes['data-name'] ??
           _text(top.querySelector('.u-comment-name')),
