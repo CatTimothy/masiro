@@ -234,6 +234,8 @@ class _LogsScreenState extends State<LogsScreen>
             _dump('forumDetail');
           } else if (showDebugTools && value == 'dumpForumPost') {
             _dump('forumPost');
+          } else if (showDebugTools && value == 'probeForumCollection') {
+            _probeForumCollection();
           } else if (showDebugTools && value == 'probePostMenu') {
             _probePostMenu();
           } else if (showDebugTools && value == 'probeCommentEditor') {
@@ -293,6 +295,10 @@ class _LogsScreenState extends State<LogsScreen>
             const PopupMenuItem(
               value: 'probePostMenu',
               child: Text('抓取帖子点赞菜单（调试）'),
+            ),
+            const PopupMenuItem(
+              value: 'probeForumCollection',
+              child: Text('抓取论坛收藏（调试）'),
             ),
             PopupMenuItem(
               value: 'probeCommentEditor',
@@ -565,6 +571,27 @@ class _LogsScreenState extends State<LogsScreen>
     setState(_selectedIds.clear);
     _reload();
     localizations.logsDeleted.toast();
+  }
+
+  /// 抓取论坛收藏页面：打开 /admin/postCollection，用户点「论坛/帖子」
+  /// 后，页面 HTML、切换请求与响应会写进日志。
+  Future<void> _probeForumCollection() async {
+    if (!showDebugTools) {
+      return;
+    }
+    await _syncProbeAccountCookies();
+    if (!mounted) {
+      return;
+    }
+    await context.push(
+      RoutePath.webView,
+      extra: {
+        'url': 'https://masiro.me/admin/postCollection',
+        'title': '抓取论坛收藏（调试）',
+        'script': profileProbeScript,
+        'channel': 'MasiroDiag',
+      },
+    );
   }
 
   /// 抓取帖子右上角点赞菜单：页面 HTML、点赞/评分/打赏/收藏的
