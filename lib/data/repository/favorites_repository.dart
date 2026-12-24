@@ -171,6 +171,24 @@ class FavoritesRepository {
     HomeWidgetService.instance.scheduleUpdate();
   }
 
+  Future<void> removeCachedFavorite(int novelId) async {
+    await _syncOwner();
+    final ownerUserId = _ownerUserId;
+    final cached =
+        _cachedFavorites ??
+        (ownerUserId == null ? null : await _cache.load(ownerUserId));
+    if (cached == null) {
+      _needsRefresh = true;
+      return;
+    }
+    cached.removeWhere((novel) => novel.id == novelId);
+    _cachedFavorites = cached;
+    if (ownerUserId != null) {
+      await _cache.save(ownerUserId, cached);
+    }
+    _needsRefresh = true;
+  }
+
   void setNeedsRefresh(bool needsRefresh) {
     _needsRefresh = needsRefresh;
   }

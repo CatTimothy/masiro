@@ -758,9 +758,7 @@ class SyncService extends ChangeNotifier {
     _updateTask(task.id, phase: 'applying', progress: 0.6);
     final decodeStarted = DateTime.now();
     final syncPassword = _config.syncPassword;
-    final snapshot = await Isolate.run(
-      () => SyncSnapshotCodec.decodeBytes(bytes, syncPassword),
-    );
+    final snapshot = await _decodeSnapshot(bytes, syncPassword);
     await _hydrateLegacySyncAssets(client, snapshot);
     await _log(
       state: 'applying',
@@ -1107,6 +1105,65 @@ class SyncService extends ChangeNotifier {
     }
   }
 
+  /// 解码放在 isolate 中，但异常在 isolate 内部转成普通结果。
+  ///
+  /// 这样既不会把原始异常类型/消息在 isolate 边界丢掉，也能区分同步密码、
+  /// 快照格式和 isolate 自身失败。isolate 自身失败时主线程直接解码一次兜底。
+  Future<Map<String, dynamic>> _decodeSnapshot(
+    Uint8List bytes,
+    String password,
+  ) async {
+    try {
+      final result = await Isolate.run<Map<String, dynamic>>(() {
+        try {
+          return <String, dynamic>{
+            'ok': true,
+            'snapshot': SyncSnapshotCodec.decodeBytes(bytes, password),
+          };
+        } catch (error) {
+          if (error is SyncSnapshotFormatException) {
+            return <String, dynamic>{
+              'ok': false,
+              'kind': 'format',
+              'message': error.message,
+            };
+          }
+          return <String, dynamic>{
+            'ok': false,
+            'kind': 'unknown',
+            'message': '${error.runtimeType}: $error',
+          };
+        }
+      });
+      if (result['ok'] == true) {
+        final value = result['snapshot'];
+        if (value is Map) {
+          return Map<String, dynamic>.from(value);
+        }
+        throw const SyncSnapshotFormatException('快照内容无法解析');
+      }
+      final message = '${result['message'] ?? ''}';
+      if (result['kind'] == 'format') {
+        throw SyncSnapshotFormatException(message);
+      }
+      throw _SnapshotIsolateFailure(message);
+    } on SyncSnapshotFormatException {
+      rethrow;
+    } catch (error) {
+      final message = error is _SnapshotIsolateFailure
+          ? error.message
+          : '${error.runtimeType}: $error';
+      _warn('snapshot isolate decode failed: $message; retrying on main isolate');
+      try {
+        return SyncSnapshotCodec.decodeBytes(bytes, password);
+      } on SyncSnapshotFormatException {
+        rethrow;
+      } catch (fallback) {
+        throw SyncSnapshotFormatException('快照内容无法解析: $fallback');
+      }
+    }
+  }
+
   /// 兼容旧版「资源分块」快照：旧版本把字体/纸张拆成了 asset_*.partNNNN。
   /// 这是只读兼容，新的上传始终是单文件内嵌资源，不会再产生这些文件。
   Future<void> _hydrateLegacySyncAssets(
@@ -1356,6 +1413,11 @@ class SyncService extends ChangeNotifier {
   ) async {
     final now = DateTime.now();
     final failure = _mapFailure(error);
+    if (error is SyncSnapshotFormatException) {
+      _warn('snapshot decode failed: ${error.message}');
+    } else if (error is! WebDavException) {
+      _warn('sync failed: ${error.runtimeType}');
+    }
     _state = _state.copyWith(lastError: failure.kind.name);
     await _persistState();
     _failureController.add(failure);
@@ -1629,4 +1691,11 @@ class SyncService extends ChangeNotifier {
       getIt<Logger>().w(message);
     }
   }
+}
+
+
+class _SnapshotIsolateFailure implements Exception {
+  const _SnapshotIsolateFailure(this.message);
+
+  final String message;
 }

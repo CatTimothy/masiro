@@ -2,7 +2,10 @@ import 'dart:async';
 
 import 'package:easy_refresh/easy_refresh.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
+import 'package:masiro/bloc/global/user/user_bloc.dart';
+import 'package:masiro/bloc/global/user/user_state.dart';
 import 'package:masiro/data/network/failure_mapper.dart';
 import 'package:masiro/data/network/forum_parser.dart';
 import 'package:masiro/data/repository/forum_list_page_cache.dart';
@@ -19,6 +22,7 @@ import 'package:masiro/misc/toast.dart';
 import 'package:masiro/misc/url.dart';
 import 'package:masiro/misc/zh_conversion.dart';
 import 'package:masiro/ui/widgets/cached_image.dart';
+import 'package:masiro/ui/widgets/sync_status_icon.dart';
 
 /// 论坛底栏：论坛列表、搜索和分页。
 class ForumListScreen extends StatefulWidget {
@@ -39,6 +43,9 @@ class _ForumListScreenState extends State<ForumListScreen> {
   bool _loading = true;
   int _page = 1;
   String _keyword = '';
+  bool _hasUnreadNotices = false;
+  bool _loadingUnreadNotices = false;
+  bool _reloadUnreadAfterCurrent = false;
 
   @override
   void initState() {
@@ -49,6 +56,7 @@ class _ForumListScreenState extends State<ForumListScreen> {
     _searchController = TextEditingController();
     ScrollResetNotifier.instance.register('forum', _onDoubleTap);
     unawaited(_boot());
+    unawaited(_loadUnreadNotices());
   }
 
   @override
@@ -78,6 +86,45 @@ class _ForumListScreenState extends State<ForumListScreen> {
       return;
     }
     await _load();
+  }
+
+  /// 与首页一致：右上角消息铃铛的未读红点。
+  Future<void> _loadUnreadNotices() async {
+    if (_loadingUnreadNotices) {
+      _reloadUnreadAfterCurrent = true;
+      return;
+    }
+    _loadingUnreadNotices = true;
+    try {
+      final current = await getIt<UserRepository>().getCurrentUser();
+      final userId = current?.userId ?? 0;
+      final unread =
+          await _repository.hasUnreadNotices(userId: userId);
+      if (!mounted) {
+        return;
+      }
+      final after = await getIt<UserRepository>().getCurrentUser();
+      if (after?.userId != current?.userId) {
+        return;
+      }
+      setState(() => _hasUnreadNotices = unread);
+    } catch (_) {
+      // 未读数量失败不影响论坛列表。
+    } finally {
+      _loadingUnreadNotices = false;
+      if (_reloadUnreadAfterCurrent) {
+        _reloadUnreadAfterCurrent = false;
+        unawaited(_loadUnreadNotices());
+      }
+    }
+  }
+
+  Future<void> _openNotices() async {
+    await context.push(RoutePath.notices);
+    if (!mounted) {
+      return;
+    }
+    unawaited(_loadUnreadNotices());
   }
 
   Future<int?> _currentAccountId() async {
@@ -244,11 +291,38 @@ class _ForumListScreenState extends State<ForumListScreen> {
   @override
   Widget build(BuildContext context) {
     final localizations = context.localizations();
-    return Scaffold(
+    return BlocListener<UserBloc, UserState>(
+      listenWhen: (previous, current) =>
+          previous.currentUser?.userId != current.currentUser?.userId,
+      listener: (context, _) => unawaited(_loadUnreadNotices()),
+      child: Scaffold(
       appBar: AppBar(
         scrolledUnderElevation: 0,
         surfaceTintColor: Colors.transparent,
         title: Text(localizations.forum),
+        actions: [
+          IconButton(
+            tooltip: Localizations.localeOf(context)
+                    .languageCode
+                    .startsWith('zh')
+                ? '消息'
+                : 'Messages',
+            onPressed: _openNotices,
+            icon: _hasUnreadNotices
+                ? Badge(
+                    smallSize: 8,
+                    backgroundColor: Theme.of(context).colorScheme.error,
+                    child: const Icon(Icons.notifications_none_rounded),
+                  )
+                : const Icon(Icons.notifications_none_rounded),
+          ),
+          const SyncStatusIcon(),
+          IconButton(
+            tooltip: localizations.history,
+            onPressed: () => context.push(RoutePath.history),
+            icon: const Icon(Icons.history_rounded),
+          ),
+        ],
       ),
       body: SafeArea(
         child: Column(
@@ -282,6 +356,7 @@ class _ForumListScreenState extends State<ForumListScreen> {
             Expanded(child: _buildBody(localizations)),
           ],
         ),
+      ),
       ),
     );
   }

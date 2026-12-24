@@ -14,6 +14,7 @@ class FavoritesScreenBloc extends _FavoritesScreenBloc {
     on<FavoritesScreenRequested>(_onRequestFavoritesScreen);
     on<FavoritesScreenRefreshed>(_onRefreshFavoritesScreen);
     on<FavoritesScreenSearched>(_onSearch);
+    on<FavoritesScreenNovelRemoved>(_onNovelRemoved);
   }
 
   Future<void> _onRequestFavoritesScreen(
@@ -55,6 +56,23 @@ class FavoritesScreenBloc extends _FavoritesScreenBloc {
     } catch (e) {
       emit(FavoritesScreenErrorState(failure: toFailure(e)));
     }
+  }
+
+  void _onNovelRemoved(
+    FavoritesScreenNovelRemoved event,
+    Emitter<FavoritesScreenState> emit,
+  ) {
+    final current = state;
+    if (current is! FavoritesScreenLoadedState) {
+      return;
+    }
+    emit(
+      current.copyWith(
+        novels: current.novels
+            .where((novel) => novel.id != event.novelId)
+            .toList(),
+      ),
+    );
   }
 
   Future<void> _onSearch(
