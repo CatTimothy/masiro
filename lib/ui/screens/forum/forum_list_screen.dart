@@ -40,6 +40,7 @@ class _ForumListScreenState extends State<ForumListScreen> {
   late final TextEditingController _searchController;
   final _cache = const ForumListPageCacheStore();
   ForumListPage? _data;
+  List<ForumListPage> _pages = const [];
   String? _error;
   bool _loading = true;
   int _page = 1;
@@ -72,18 +73,20 @@ class _ForumListScreenState extends State<ForumListScreen> {
   Future<void> _boot() async {
     final accountId = await _currentAccountId();
     final cached =
-        accountId == null ? null : await _cache.load(accountId);
+        accountId == null ? null : await _cache.loadAll(accountId);
     if (!mounted) {
       return;
     }
-    if (cached != null && _keyword.isEmpty) {
+    if (cached != null && cached.isNotEmpty && _keyword.isEmpty) {
+      final merged = _mergePages(cached);
       setState(() {
-        _data = cached;
-        _page = cached.page;
+        _pages = cached;
+        _data = merged;
+        _page = merged.page;
         _loading = false;
         _error = null;
       });
-      unawaited(_revalidateDefault());
+      unawaited(_revalidateAllPages());
       return;
     }
     await _load();
@@ -136,37 +139,78 @@ class _ForumListScreenState extends State<ForumListScreen> {
     }
   }
 
-  Future<void> _revalidateDefault() async {
+  ForumListPage _mergePages(List<ForumListPage> pages) {
+    final sorted = [...pages]..sort((a, b) => a.page.compareTo(b.page));
+    return ForumListPage(
+      forums: [
+        for (final page in sorted) ...page.forums,
+      ],
+      page: sorted.last.page,
+      totalPages: sorted.last.totalPages,
+    );
+  }
+
+  /// 打开论坛页时后台核对全部页；全部未变就不重绘。
+  Future<void> _revalidateAllPages({
+    ForumListPage? firstPage,
+    bool showError = false,
+  }) async {
     if (_keyword.isNotEmpty) {
       return;
     }
     try {
-      final data = await _repository.getForumList(page: 1, keyword: '');
+      final pages = <ForumListPage>[];
+      final first =
+          firstPage ?? await _repository.getForumList(page: 1, keyword: '');
       if (!mounted || _keyword.isNotEmpty) {
         return;
       }
-      if (_data != null && _sameForumPage(_data!, data)) {
+      pages.add(first);
+      var totalPages = first.totalPages;
+      for (var page = 2; page <= totalPages; page++) {
+        final next = await _repository.getForumList(
+          page: page,
+          keyword: '',
+        );
+        if (!mounted || _keyword.isNotEmpty) {
+          return;
+        }
+        pages.add(next);
+        if (next.totalPages > totalPages) {
+          totalPages = next.totalPages;
+        }
+      }
+      final merged = _mergePages(pages);
+      if (_data != null && _sameForumPage(_data!, merged)) {
         return;
       }
       setState(() {
-        _data = data;
-        _page = 1;
+        _pages = pages;
+        _data = merged;
+        _page = merged.page;
         _error = null;
       });
-      await _saveCache(data);
-    } catch (_) {
-      // 有快照时后台校对失败不动页面；下次进入会再试。
+      await _saveCache(pages);
+    } catch (error) {
+      if (!mounted) {
+        return;
+      }
+      if (showError) {
+        toFailure(error)
+            .localizedMessage(context.localizations())
+            .toast();
+      }
     }
   }
 
-  Future<void> _saveCache(ForumListPage data) async {
-    if (_keyword.isNotEmpty || data.page != 1) {
+  Future<void> _saveCache(List<ForumListPage> pages) async {
+    if (_keyword.isNotEmpty || pages.isEmpty) {
       return;
     }
     try {
       final accountId = await _currentAccountId();
       if (accountId != null) {
-        await _cache.save(accountId, data);
+        await _cache.saveAll(accountId, pages);
       }
     } catch (_) {}
   }
@@ -203,6 +247,7 @@ class _ForumListScreenState extends State<ForumListScreen> {
         return;
       }
       setState(() {
+        _pages = [data];
         _data = data;
         _page = data.page;
         _loading = false;
@@ -211,7 +256,10 @@ class _ForumListScreenState extends State<ForumListScreen> {
       if (showLoading && _scrollController.hasClients) {
         _scrollController.jumpTo(0);
       }
-      unawaited(_saveCache(data));
+      unawaited(_saveCache([data]));
+      if (_keyword.isEmpty) {
+        unawaited(_revalidateAllPages(firstPage: data));
+      }
     } catch (error) {
       if (!mounted) {
         return;
@@ -252,8 +300,12 @@ class _ForumListScreenState extends State<ForumListScreen> {
   }
 
   Future<void> _refresh() async {
-    _page = 1;
-    await _load(showLoading: false, refresh: true);
+    if (_keyword.isNotEmpty) {
+      _page = 1;
+      await _load(showLoading: false, refresh: true);
+      return;
+    }
+    await _revalidateAllPages(showError: true);
   }
 
   Future<IndicatorResult> _loadMore() async {
@@ -269,14 +321,13 @@ class _ForumListScreenState extends State<ForumListScreen> {
       if (!mounted) {
         return IndicatorResult.fail;
       }
+      final nextPages = [..._pages, next];
       setState(() {
+        _pages = nextPages;
         _page = next.page;
-        _data = ForumListPage(
-          forums: [...data.forums, ...next.forums],
-          page: next.page,
-          totalPages: next.totalPages,
-        );
+        _data = _mergePages(nextPages);
       });
+      unawaited(_saveCache(nextPages));
       return next.page < next.totalPages
           ? IndicatorResult.success
           : IndicatorResult.noMore;
@@ -409,9 +460,8 @@ class _ForumListScreenState extends State<ForumListScreen> {
               padding: const EdgeInsets.fromLTRB(12, 4, 12, 18),
               itemCount: data.forums.length,
               gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                // 与收藏/搜索结果使用同一套列数：手机 1 列，横屏 2 列，
-                // 更宽时按宽度增加，最大 4 列。
-                crossAxisCount: listGridColumns(
+                // 论坛专用列数：比首页稀疏，大屏仍逐步增加，最多 4 列。
+                crossAxisCount: forumGridColumns(
                   MediaQuery.sizeOf(context).width,
                 ),
                 crossAxisSpacing: 8,

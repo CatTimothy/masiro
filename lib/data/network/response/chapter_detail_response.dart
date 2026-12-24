@@ -18,6 +18,11 @@ class ChapterDetailResponse {
   String? paywallChapterTitle;
   String? paywallImageUrl;
 
+  /// 站点返回「小孩子不能看」等等级限制页，而不是普通正文。
+  bool levelLimited;
+  /// 等级限制页要求的最低等级；页面没写时用章节列表的 limit_lv。
+  int? requiredLevel;
+
   /// 章节创建 / 更新时间（站点 `#modify-time-box` 里的原文）。
   String? createdAt;
   String? updatedAt;
@@ -46,13 +51,18 @@ class ChapterDetailResponse {
     this.paywallNovelTitle,
     this.paywallChapterTitle,
     this.paywallImageUrl,
+    this.levelLimited = false,
+    this.requiredLevel,
     this.createdAt,
     this.updatedAt,
     this.likeCount,
     this.shareUrl,
   });
 
-  factory ChapterDetailResponse.fromHtml(String html) {
+  factory ChapterDetailResponse.fromHtml(
+    String html, {
+    int? requestedChapterId,
+  }) {
     final document = parse(html);
     final querySelector = document.querySelector;
     final querySelectorAll = document.querySelectorAll;
@@ -107,6 +117,26 @@ class ChapterDetailResponse {
     final paywallImageUrl =
         errorBox?.querySelector('img')?.attributes['src']?.trim();
     final titleHint = querySelectorAll('div.hint p a').lastOrNull?.text;
+    final pageText = document.body?.text ?? '';
+    final levelLimited = textContent.isEmpty &&
+        (pageText.contains('小孩子不能看') ||
+            RegExp(r'等级\s*\d+\s*以上').hasMatch(pageText));
+    int? requiredLevel;
+    if (levelLimited) {
+      final match = RegExp(r'等级\s*(\d+)').firstMatch(pageText);
+      requiredLevel = int.tryParse(match?.group(1) ?? '');
+      if (requiredLevel == null && requestedChapterId != null) {
+        for (final chapter in chapters) {
+          if (chapter.id == requestedChapterId) {
+            requiredLevel = chapter.limitLv;
+            break;
+          }
+        }
+      }
+      if (requiredLevel == 0) {
+        requiredLevel = null;
+      }
+    }
 
     return ChapterDetailResponse(
       chapterId: int.parse(chapterId),
@@ -120,6 +150,8 @@ class ChapterDetailResponse {
       paywallNovelTitle: paywallNovelTitle,
       paywallChapterTitle: paywallChapterTitle,
       paywallImageUrl: paywallImageUrl,
+      levelLimited: levelLimited,
+      requiredLevel: requiredLevel,
       createdAt: createdAt,
       updatedAt: updatedAt,
       likeCount: likeCount,

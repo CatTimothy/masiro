@@ -80,6 +80,7 @@ class ForumDetail {
     required this.shareUrl,
     required this.csrfToken,
     required this.pinnedPosts,
+    this.postCreateUrl = '',
   });
 
   final int id;
@@ -94,6 +95,9 @@ class ForumDetail {
   final String shareUrl;
   final String csrfToken;
   final List<ForumPinnedPost> pinnedPosts;
+
+  /// 站点论坛页的「发帖」入口；拿不到具体新帖地址时回退到论坛网页。
+  final String postCreateUrl;
 }
 
 class ForumPinnedPost {
@@ -276,6 +280,26 @@ ForumDetail parseForumDetail(String html, {required int forumId}) {
   final bgStyle = document.querySelector('.forum-background')?.attributes['style'] ?? '';
   final bgMatch = RegExp(r'url\(([^)]+)\)').firstMatch(bgStyle);
   final pinned = <ForumPinnedPost>[];
+  // 站点不同版本可能把发帖入口写成链接或按钮；优先取明确指向发帖的链接。
+  String postCreateUrl = '';
+  for (final anchor in document.querySelectorAll('a')) {
+    final href = _attr(anchor, 'href');
+    final text = _clean(_text(anchor));
+    if (href.isEmpty ||
+        href == '#' ||
+        href.toLowerCase().startsWith('javascript:')) {
+      continue;
+    }
+    if (text.contains('发帖') ||
+        text.contains('发表新帖') ||
+        text.contains('发布新帖')) {
+      postCreateUrl = _resolveForumUrl(href, forumId: forumId);
+      break;
+    }
+  }
+  if (postCreateUrl.isEmpty) {
+    postCreateUrl = 'https://masiro.me/admin/forum?forum_id=$forumId';
+  }
   for (final item in document.querySelectorAll('.sticky .top-tips')) {
     final id = _int(item.attributes['data-id']);
     final title = _clean(item.text);
@@ -304,7 +328,13 @@ ForumDetail parseForumDetail(String html, {required int forumId}) {
           '',
     ),
     pinnedPosts: pinned,
+    postCreateUrl: postCreateUrl,
   );
+}
+
+String _resolveForumUrl(String href, {required int forumId}) {
+  final base = Uri.parse('https://masiro.me/admin/forum?forum_id=$forumId');
+  return base.resolve(href).toString();
 }
 
 /// 解析 `/admin/loadMorePost` 的 pure_data 响应。

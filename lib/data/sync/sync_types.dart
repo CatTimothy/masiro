@@ -134,6 +134,7 @@ const List<String> deviceLocalPreferencePrefixes = <String>[
   'favorites_page_cache_v1_',
   'profile_page_cache_v1_',
   'forum_list_page_cache_v1_',
+  'forum_list_page_cache_v2_',
   // 论坛收藏（论坛/帖子）的本地快照。
   'post_collection_cache_v1_',
   // 论坛帖子点赞的本机状态；站点页面不总是反映已赞状态。

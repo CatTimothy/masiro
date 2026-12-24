@@ -43,6 +43,8 @@ class ChapterDetail extends Equatable {
     this.paywallNovelTitle,
     this.paywallChapterTitle,
     this.paywallImageUrl,
+    this.levelLimited = false,
+    this.requiredLevel,
     this.createdAt,
     this.updatedAt,
     this.likeCount,
@@ -63,6 +65,8 @@ class ChapterDetail extends Equatable {
         paywallNovelTitle,
         paywallChapterTitle,
         paywallImageUrl,
+        levelLimited,
+        requiredLevel,
       ];
 }
 

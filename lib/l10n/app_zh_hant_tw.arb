@@ -564,5 +564,8 @@
   "paywallChapterLabel": "章節：",
   "payNow": "立即打錢",
   "payConfirmTitle": "金幣支付",
-  "payConfirmMessage": "確定要支付 {cost} 金幣嗎？"
+  "payConfirmMessage": "確定要支付 {cost} 金幣嗎？",
+  "readerLevelRequired": "目前帳號等級不足，需要等級 {level} 以上才能閱讀",
+  "readerLevelRequiredUnknown": "目前帳號等級不足，暫時無法閱讀本章",
+  "forumNewPost": "發帖"
 }
