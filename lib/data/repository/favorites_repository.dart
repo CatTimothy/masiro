@@ -19,6 +19,7 @@ class FavoritesRepository {
   List<Novel>? _cachedFavorites;
 
   bool _needsRefresh = false;
+  int _cacheRevision = 0;
 
   int? _ownerUserId;
 
@@ -85,11 +86,16 @@ class FavoritesRepository {
     }
     final previous =
         _cachedFavorites ?? await _cache.load(ownerUserId) ?? const <Novel>[];
+    final revision = _cacheRevision;
     final fetched = await _masiroRepository.getFavorites();
     if (await _currentUserId() != ownerUserId) {
       _ownerUserId = null;
       _cachedFavorites = null;
       _needsRefresh = true;
+      return false;
+    }
+    // 校验期间用户取消了收藏：旧列表不能覆盖刚刚更新的缓存。
+    if (revision != _cacheRevision) {
       return false;
     }
     final changed = !_sameNovelList(previous, fetched);
@@ -136,6 +142,7 @@ class FavoritesRepository {
     if (ownerUserId == null) {
       return const <Novel>[];
     }
+    final revision = _cacheRevision;
     final fetched = await _masiroRepository.getFavorites();
     final currentUserId = await _currentUserId();
     if (currentUserId != ownerUserId) {
@@ -147,6 +154,11 @@ class FavoritesRepository {
         return const <Novel>[];
       }
       return _fetchFavorites();
+    }
+    // 请求期间用户取消了收藏：不能用旧结果覆盖新缓存。
+    if (revision != _cacheRevision) {
+      final cached = _cachedFavorites;
+      return cached == null ? const <Novel>[] : List.from(cached);
     }
     _cachedFavorites = fetched;
     _needsRefresh = false;
@@ -162,6 +174,7 @@ class FavoritesRepository {
 
   Future<void> removeFromFavorites(int novelId, String csrfToken) async {
     await _masiroRepository.removeNovelFromFavorites(novelId, csrfToken);
+    _cacheRevision++;
     _cachedFavorites?.removeWhere((novel) => novel.id == novelId);
     final ownerUserId = _ownerUserId;
     if (ownerUserId != null && _cachedFavorites != null) {
@@ -172,6 +185,7 @@ class FavoritesRepository {
   }
 
   Future<void> removeCachedFavorite(int novelId) async {
+    _cacheRevision++;
     await _syncOwner();
     final ownerUserId = _ownerUserId;
     final cached =

@@ -89,7 +89,11 @@ class CollectionStore extends ChangeNotifier {
       return false;
     }
     _ids.remove(novelId);
-    await getIt<FavoritesRepository>().removeCachedFavorite(novelId);
+    try {
+      await getIt<FavoritesRepository>().removeCachedFavorite(novelId);
+    } catch (_) {
+      // 收藏页缓存更新失败不能阻止当前页面立即移除；下次刷新会再校正。
+    }
     HomeWidgetService.instance.scheduleUpdate();
     notifyListeners();
     return true;
