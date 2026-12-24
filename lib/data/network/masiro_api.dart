@@ -363,7 +363,10 @@ class MasiroApi {
             throw TimeoutException('chapter request timeout');
           },
         );
-        return ChapterDetailResponse.fromHtml(response.data);
+        return ChapterDetailResponse.fromHtml(
+          response.data,
+          requestedChapterId: chapterId,
+        );
       } on TimeoutException {
         if (attempt == 1) {
           rethrow;

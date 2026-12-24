@@ -59,6 +59,21 @@ void main() {
     expect(detail.pinnedPosts.single.title, contains('新來的'));
   });
 
+  test('论坛详情解析发帖入口', () {
+    const html = '''
+<div class="forum-title">《香格里拉》</div>
+<a href="/admin/newPost?forum_id=38">发帖</a>
+''';
+    final detail = parseForumDetail(html, forumId: 38);
+    expect(detail.postCreateUrl, contains('/admin/newPost?forum_id=38'));
+  });
+
+  test('论坛详情缺少发帖入口时回退论坛网页', () {
+    const html = '<div class="forum-title">《香格里拉》</div>';
+    final detail = parseForumDetail(html, forumId: 38);
+    expect(detail.postCreateUrl, 'https://masiro.me/admin/forum?forum_id=38');
+  });
+
   test('loadMorePost JSON 解析', () {
     final posts = parseForumPostsJson(
       {

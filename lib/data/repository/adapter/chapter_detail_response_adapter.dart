@@ -33,6 +33,8 @@ ChapterDetail chapterDetailResponseToChapterDetail(ChapterDetailResponse d) {
     paywallNovelTitle: d.paywallNovelTitle,
     paywallChapterTitle: d.paywallChapterTitle,
     paywallImageUrl: d.paywallImageUrl,
+    levelLimited: d.levelLimited,
+    requiredLevel: d.requiredLevel,
     createdAt: d.createdAt,
     updatedAt: d.updatedAt,
     likeCount: d.likeCount,

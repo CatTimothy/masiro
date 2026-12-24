@@ -564,5 +564,15 @@
   "paywallChapterLabel": "章节：",
   "payNow": "立即打钱",
   "payConfirmTitle": "金币支付",
-  "payConfirmMessage": "确定要支付 {cost} 金币吗？"
+  "payConfirmMessage": "确定要支付 {cost} 金币吗？",
+  "readerLevelRequired": "当前账号等级不足，需要等级 {level} 以上才能阅读",
+  "@readerLevelRequired": {
+    "placeholders": {
+      "level": {
+        "type": "int"
+      }
+    }
+  },
+  "readerLevelRequiredUnknown": "当前账号等级不足，暂时无法阅读本章",
+  "forumNewPost": "发帖"
 }

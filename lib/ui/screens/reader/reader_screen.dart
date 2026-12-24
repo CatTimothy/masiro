@@ -28,6 +28,7 @@ import 'package:masiro/misc/constant.dart';
 import 'package:masiro/misc/context.dart';
 import 'package:masiro/misc/debug_tools.dart';
 import 'package:masiro/misc/easy_refresh.dart';
+import 'package:masiro/misc/failure_message.dart';
 import 'package:masiro/misc/platform.dart';
 import 'package:masiro/misc/reader_font.dart';
 import 'package:masiro/misc/reader_paper.dart';
@@ -48,7 +49,6 @@ import 'package:masiro/ui/screens/reader/reader_progress.dart';
 import 'package:masiro/ui/screens/reader/reward_dialog.dart';
 import 'package:masiro/ui/screens/reader/settings_sheet.dart';
 import 'package:masiro/ui/screens/reader/top_bar.dart';
-import 'package:masiro/ui/widgets/error_message.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 const _filesChannel = MethodChannel('com.qingnovel.masiro/files');
@@ -63,6 +63,7 @@ _ReaderShell _readerShell(ReaderScreenState state) {
     return _ReaderShell.loading;
   }
   if (state is ReaderScreenLoadedState &&
+      !state.chapterDetail.levelLimited &&
       state.chapterDetail.paymentInfo != null) {
     return _ReaderShell.paywall;
   }
@@ -893,6 +894,45 @@ class _ReaderScreenState extends State<ReaderScreen>
     );
   }
 
+  Future<void> _retryCurrentChapter(BuildContext context) async {
+    final bloc = context.read<ReaderScreenBloc>();
+    final target = bloc.lastRequestedChapterId;
+    bloc.add(
+      ReaderScreenChapterDetailRequested(
+        chapterId: target > 0 ? target : widget.chapterId,
+      ),
+    );
+  }
+
+  /// 阅读页的错误页：透明覆盖在纸张/图片背景上，居中显示，支持下拉重试。
+  Widget _buildReaderMessage(
+    BuildContext context, {
+    required String message,
+  }) {
+    return EasyRefresh(
+      header: classicHeader(context),
+      onRefresh: () => _retryCurrentChapter(context),
+      child: CustomScrollView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        slivers: [
+          SliverFillRemaining(
+            hasScrollBody: false,
+            child: Center(
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 40),
+                child: Text(
+                  message,
+                  textAlign: TextAlign.center,
+                  style: Theme.of(context).textTheme.bodyLarge,
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   /// 阅读页加载失败时可下拉重试（与首页/收藏页一致）。
   Widget buildReaderError(
     BuildContext context,
@@ -901,26 +941,10 @@ class _ReaderScreenState extends State<ReaderScreen>
     // 失败后正文被错误页替换：把上下模式的让位/切章状态清掉，
     // 否则重试回到同一章时滚动会被一直冻住。
     _vPull.reset(notify: false);
-    final bloc = context.read<ReaderScreenBloc>();
-    return EasyRefresh(
-      header: classicHeader(context),
-      onRefresh: () async {
-        final target = bloc.lastRequestedChapterId;
-        bloc.add(
-          ReaderScreenChapterDetailRequested(
-            chapterId: target > 0 ? target : widget.chapterId,
-          ),
-        );
-      },
-      child: ListView(
-        physics: const AlwaysScrollableScrollPhysics(),
-        padding: const EdgeInsets.all(20),
-        children: [
-          SizedBox(height: MediaQuery.sizeOf(context).height * 0.2),
-          ErrorMessage(failure: state.failure),
-        ],
-      ),
-    );
+    final localizations = context.localizations();
+    final message = state.failure?.localizedMessage(localizations) ??
+        localizations.errorTip;
+    return _buildReaderMessage(context, message: message);
   }
 
   Widget buildLoadedScreen(
@@ -1576,16 +1600,18 @@ Color _actionsItemForegroundColorFor(BuildContext context, ReaderPaper paper) {
     );
 
     if (!hasContent) {
-      return Center(
-        child: Padding(
-          padding: const EdgeInsets.all(24),
-          child: Text(
-            context.localizations().errorParse,
-            textAlign: TextAlign.center,
-            style: Theme.of(context).textTheme.bodyLarge,
-          ),
-        ),
-      );
+      final localizations = context.localizations();
+      final detail = state.chapterDetail;
+      final String message;
+      if (detail.levelLimited) {
+        final level = detail.requiredLevel;
+        message = level != null && level > 0
+            ? localizations.readerLevelRequired(level)
+            : localizations.readerLevelRequiredUnknown;
+      } else {
+        message = localizations.errorParse;
+      }
+      return _buildReaderMessage(context, message: message);
     }
 
     final direction = state.readerSettings.direction;

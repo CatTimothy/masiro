@@ -78,6 +78,51 @@ void main() {
     expect(await store.load(8), isNull);
   });
 
+  test('论坛列表全部页快照按账号读写', () async {
+    SharedPreferences.setMockInitialValues({});
+    const store = ForumListPageCacheStore();
+    const page1 = ForumListPage(
+      forums: [
+        ForumListItem(id: 38, title: '香格里拉', brief: '简介', coverUrl: ''),
+      ],
+      page: 1,
+      totalPages: 2,
+    );
+    const page2 = ForumListPage(
+      forums: [
+        ForumListItem(id: 39, title: '第二页', brief: '简介', coverUrl: ''),
+      ],
+      page: 2,
+      totalPages: 2,
+    );
+    await store.saveAll(7, const [page2, page1]);
+    final loaded = await store.loadAll(7);
+    expect(loaded, isNotNull);
+    expect(loaded, hasLength(2));
+    expect(loaded![0].page, 1);
+    expect(loaded[0].forums.single.id, 38);
+    expect(loaded[1].page, 2);
+    expect(loaded[1].forums.single.id, 39);
+    expect(await store.loadAll(8), isNull);
+  });
+
+  test('旧版第一页论坛快照仍能回退读取', () async {
+    SharedPreferences.setMockInitialValues({});
+    const store = ForumListPageCacheStore();
+    const page = ForumListPage(
+      forums: [
+        ForumListItem(id: 38, title: '香格里拉', brief: '简介', coverUrl: ''),
+      ],
+      page: 1,
+      totalPages: 4,
+    );
+    await store.save(7, page);
+    final loaded = await store.loadAll(7);
+    expect(loaded, isNotNull);
+    expect(loaded, hasLength(1));
+    expect(loaded!.single.forums.single.id, 38);
+  });
+
   test('论坛收藏两个子标签快照按账号读写', () async {
     SharedPreferences.setMockInitialValues({});
     const store = PostCollectionCacheStore();
@@ -119,10 +164,12 @@ void main() {
     expect(isDeviceLocalPreferenceKey('favorites_page_cache_v1_7'), isTrue);
     expect(isDeviceLocalPreferenceKey('profile_page_cache_v1_7'), isTrue);
     expect(isDeviceLocalPreferenceKey('forum_list_page_cache_v1_7'), isTrue);
+    expect(isDeviceLocalPreferenceKey('forum_list_page_cache_v2_7'), isTrue);
     expect(isDeviceLocalPreferenceKey('post_collection_cache_v1_7'), isTrue);
     expect(syncCategoryForPreferenceKey('favorites_page_cache_v1_7'), isNull);
     expect(syncCategoryForPreferenceKey('profile_page_cache_v1_7'), isNull);
     expect(syncCategoryForPreferenceKey('forum_list_page_cache_v1_7'), isNull);
+    expect(syncCategoryForPreferenceKey('forum_list_page_cache_v2_7'), isNull);
     expect(syncCategoryForPreferenceKey('post_collection_cache_v1_7'), isNull);
   });
 }

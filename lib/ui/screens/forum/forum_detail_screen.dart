@@ -355,6 +355,24 @@ class _ForumDetailScreenState extends State<ForumDetailScreen> {
     await _load();
   }
 
+  Future<void> _openNewPost() async {
+    final url = _detail?.postCreateUrl ?? '';
+    if (url.isEmpty) {
+      return;
+    }
+    await context.push(
+      RoutePath.webView,
+      extra: {
+        'url': url,
+        'title': context.localizations().forumNewPost,
+        'recordHistory': false,
+      },
+    );
+    if (mounted) {
+      unawaited(_load(showLoading: false));
+    }
+  }
+
   Future<void> _share() async {
     final detail = _detail;
     if (detail == null) {
@@ -395,6 +413,12 @@ class _ForumDetailScreenState extends State<ForumDetailScreen> {
           overflow: TextOverflow.ellipsis,
         ),
         actions: [
+          if (detail != null)
+            IconButton(
+              tooltip: localizations.forumNewPost,
+              onPressed: _openNewPost,
+              icon: const Icon(Icons.edit_note_rounded),
+            ),
           if (detail != null)
             IconButton(
               onPressed: _share,
