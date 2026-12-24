@@ -221,7 +221,7 @@ class _ForumPostScreenState extends State<ForumPostScreen> {
           icon: const Icon(Icons.arrow_back_rounded),
         ),
         title: Text(
-          post?.title.trim().isNotEmpty == true
+          post?.title.trim().isNotEmpty ?? false
               ? ZhConversion.convert(post!.title)
               : localizations.forumPost,
           maxLines: 1,

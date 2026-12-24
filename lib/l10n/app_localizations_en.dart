@@ -1651,4 +1651,76 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get historyKindAnnouncement => 'Announcement';
+
+  @override
+  String get forum => 'Forum';
+
+  @override
+  String get forumSearchHint => 'Search forums';
+
+  @override
+  String get forumPostSearchHint => 'Search post titles';
+
+  @override
+  String get forumPinned => 'Pinned';
+
+  @override
+  String get forumFollow => 'Follow';
+
+  @override
+  String get forumFollowed => 'Following';
+
+  @override
+  String get forumOnlyAuthor => 'Only the author';
+
+  @override
+  String get forumPost => 'Post';
+
+  @override
+  String get forumSortReplies => 'By replies';
+
+  @override
+  String get forumSortPublished => 'By publish time';
+
+  @override
+  String get forumNoForums => 'No forums yet';
+
+  @override
+  String get forumNoPosts => 'No posts yet';
+
+  @override
+  String get forumNoComments => 'No comments yet';
+
+  @override
+  String get forumTypeChat => 'Chat';
+
+  @override
+  String get forumTypeWater => 'Water';
+
+  @override
+  String get forumTypeTranslation => 'Translation';
+
+  @override
+  String get forumTypeCoin => 'Giveaway';
+
+  @override
+  String get forumRefinement => 'Featured';
+
+  @override
+  String get loadMore => 'Load more';
+
+  @override
+  String get historyKindForum => 'Forum';
+
+  @override
+  String get forumStatFollow => 'followers';
+
+  @override
+  String get forumStatPosts => 'posts';
+
+  @override
+  String get forumStatViews => 'views';
+
+  @override
+  String get clearSearch => 'Clear search';
 }

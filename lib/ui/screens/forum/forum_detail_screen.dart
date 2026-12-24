@@ -275,7 +275,7 @@ class _ForumDetailScreenState extends State<ForumDetailScreen> {
           icon: const Icon(Icons.arrow_back_rounded),
         ),
         title: Text(
-          detail?.title.isNotEmpty == true
+          detail?.title.isNotEmpty ?? false
               ? ZhConversion.convert(detail!.title)
               : localizations.forum,
           maxLines: 1,

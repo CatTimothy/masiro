@@ -1599,6 +1599,78 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get historyKindAnnouncement => '公告';
+
+  @override
+  String get forum => '论坛';
+
+  @override
+  String get forumSearchHint => '搜索论坛';
+
+  @override
+  String get forumPostSearchHint => '搜索帖子标题';
+
+  @override
+  String get forumPinned => '置顶';
+
+  @override
+  String get forumFollow => '关注';
+
+  @override
+  String get forumFollowed => '已关注';
+
+  @override
+  String get forumOnlyAuthor => '只看楼主';
+
+  @override
+  String get forumPost => '帖子';
+
+  @override
+  String get forumSortReplies => '按回复';
+
+  @override
+  String get forumSortPublished => '按发布';
+
+  @override
+  String get forumNoForums => '还没有论坛';
+
+  @override
+  String get forumNoPosts => '还没有帖子';
+
+  @override
+  String get forumNoComments => '还没有评论';
+
+  @override
+  String get forumTypeChat => '杂谈';
+
+  @override
+  String get forumTypeWater => '水贴';
+
+  @override
+  String get forumTypeTranslation => '翻译';
+
+  @override
+  String get forumTypeCoin => '撒币';
+
+  @override
+  String get forumRefinement => '精华';
+
+  @override
+  String get loadMore => '加载更多';
+
+  @override
+  String get historyKindForum => '论坛';
+
+  @override
+  String get forumStatFollow => '关注';
+
+  @override
+  String get forumStatPosts => '帖子';
+
+  @override
+  String get forumStatViews => '阅读';
+
+  @override
+  String get clearSearch => '清除搜索';
 }
 
 /// The translations for Chinese, as used in Hong Kong, using the Han script (`zh_Hant_HK`).
@@ -3196,6 +3268,78 @@ class AppLocalizationsZhHantHk extends AppLocalizationsZh {
 
   @override
   String get historyKindAnnouncement => '公告';
+
+  @override
+  String get forum => '論壇';
+
+  @override
+  String get forumSearchHint => '搜尋論壇';
+
+  @override
+  String get forumPostSearchHint => '搜尋帖子標題';
+
+  @override
+  String get forumPinned => '置頂';
+
+  @override
+  String get forumFollow => '關注';
+
+  @override
+  String get forumFollowed => '已關注';
+
+  @override
+  String get forumOnlyAuthor => '只看樓主';
+
+  @override
+  String get forumPost => '帖子';
+
+  @override
+  String get forumSortReplies => '依回覆';
+
+  @override
+  String get forumSortPublished => '依發佈';
+
+  @override
+  String get forumNoForums => '還沒有論壇';
+
+  @override
+  String get forumNoPosts => '還沒有帖子';
+
+  @override
+  String get forumNoComments => '還沒有評論';
+
+  @override
+  String get forumTypeChat => '雜談';
+
+  @override
+  String get forumTypeWater => '水貼';
+
+  @override
+  String get forumTypeTranslation => '翻譯';
+
+  @override
+  String get forumTypeCoin => '撒幣';
+
+  @override
+  String get forumRefinement => '精華';
+
+  @override
+  String get loadMore => '載入更多';
+
+  @override
+  String get historyKindForum => '論壇';
+
+  @override
+  String get forumStatFollow => '關注';
+
+  @override
+  String get forumStatPosts => '帖子';
+
+  @override
+  String get forumStatViews => '閱讀';
+
+  @override
+  String get clearSearch => '清除搜尋';
 }
 
 /// The translations for Chinese, as used in Taiwan, using the Han script (`zh_Hant_TW`).
@@ -4793,4 +4937,76 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
 
   @override
   String get historyKindAnnouncement => '公告';
+
+  @override
+  String get forum => '論壇';
+
+  @override
+  String get forumSearchHint => '搜尋論壇';
+
+  @override
+  String get forumPostSearchHint => '搜尋帖子標題';
+
+  @override
+  String get forumPinned => '置頂';
+
+  @override
+  String get forumFollow => '追蹤';
+
+  @override
+  String get forumFollowed => '已追蹤';
+
+  @override
+  String get forumOnlyAuthor => '只看樓主';
+
+  @override
+  String get forumPost => '帖子';
+
+  @override
+  String get forumSortReplies => '依回覆';
+
+  @override
+  String get forumSortPublished => '依發佈';
+
+  @override
+  String get forumNoForums => '還沒有論壇';
+
+  @override
+  String get forumNoPosts => '還沒有帖子';
+
+  @override
+  String get forumNoComments => '還沒有評論';
+
+  @override
+  String get forumTypeChat => '雜談';
+
+  @override
+  String get forumTypeWater => '水貼';
+
+  @override
+  String get forumTypeTranslation => '翻譯';
+
+  @override
+  String get forumTypeCoin => '撒幣';
+
+  @override
+  String get forumRefinement => '精華';
+
+  @override
+  String get loadMore => '載入更多';
+
+  @override
+  String get historyKindForum => '論壇';
+
+  @override
+  String get forumStatFollow => '追蹤';
+
+  @override
+  String get forumStatPosts => '帖子';
+
+  @override
+  String get forumStatViews => '閱讀';
+
+  @override
+  String get clearSearch => '清除搜尋';
 }

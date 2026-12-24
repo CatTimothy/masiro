@@ -3191,6 +3191,150 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'公告'**
   String get historyKindAnnouncement;
+
+  /// No description provided for @forum.
+  ///
+  /// In zh, this message translates to:
+  /// **'论坛'**
+  String get forum;
+
+  /// No description provided for @forumSearchHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'搜索论坛'**
+  String get forumSearchHint;
+
+  /// No description provided for @forumPostSearchHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'搜索帖子标题'**
+  String get forumPostSearchHint;
+
+  /// No description provided for @forumPinned.
+  ///
+  /// In zh, this message translates to:
+  /// **'置顶'**
+  String get forumPinned;
+
+  /// No description provided for @forumFollow.
+  ///
+  /// In zh, this message translates to:
+  /// **'关注'**
+  String get forumFollow;
+
+  /// No description provided for @forumFollowed.
+  ///
+  /// In zh, this message translates to:
+  /// **'已关注'**
+  String get forumFollowed;
+
+  /// No description provided for @forumOnlyAuthor.
+  ///
+  /// In zh, this message translates to:
+  /// **'只看楼主'**
+  String get forumOnlyAuthor;
+
+  /// No description provided for @forumPost.
+  ///
+  /// In zh, this message translates to:
+  /// **'帖子'**
+  String get forumPost;
+
+  /// No description provided for @forumSortReplies.
+  ///
+  /// In zh, this message translates to:
+  /// **'按回复'**
+  String get forumSortReplies;
+
+  /// No description provided for @forumSortPublished.
+  ///
+  /// In zh, this message translates to:
+  /// **'按发布'**
+  String get forumSortPublished;
+
+  /// No description provided for @forumNoForums.
+  ///
+  /// In zh, this message translates to:
+  /// **'还没有论坛'**
+  String get forumNoForums;
+
+  /// No description provided for @forumNoPosts.
+  ///
+  /// In zh, this message translates to:
+  /// **'还没有帖子'**
+  String get forumNoPosts;
+
+  /// No description provided for @forumNoComments.
+  ///
+  /// In zh, this message translates to:
+  /// **'还没有评论'**
+  String get forumNoComments;
+
+  /// No description provided for @forumTypeChat.
+  ///
+  /// In zh, this message translates to:
+  /// **'杂谈'**
+  String get forumTypeChat;
+
+  /// No description provided for @forumTypeWater.
+  ///
+  /// In zh, this message translates to:
+  /// **'水贴'**
+  String get forumTypeWater;
+
+  /// No description provided for @forumTypeTranslation.
+  ///
+  /// In zh, this message translates to:
+  /// **'翻译'**
+  String get forumTypeTranslation;
+
+  /// No description provided for @forumTypeCoin.
+  ///
+  /// In zh, this message translates to:
+  /// **'撒币'**
+  String get forumTypeCoin;
+
+  /// No description provided for @forumRefinement.
+  ///
+  /// In zh, this message translates to:
+  /// **'精华'**
+  String get forumRefinement;
+
+  /// No description provided for @loadMore.
+  ///
+  /// In zh, this message translates to:
+  /// **'加载更多'**
+  String get loadMore;
+
+  /// No description provided for @historyKindForum.
+  ///
+  /// In zh, this message translates to:
+  /// **'论坛'**
+  String get historyKindForum;
+
+  /// No description provided for @forumStatFollow.
+  ///
+  /// In zh, this message translates to:
+  /// **'关注'**
+  String get forumStatFollow;
+
+  /// No description provided for @forumStatPosts.
+  ///
+  /// In zh, this message translates to:
+  /// **'帖子'**
+  String get forumStatPosts;
+
+  /// No description provided for @forumStatViews.
+  ///
+  /// In zh, this message translates to:
+  /// **'阅读'**
+  String get forumStatViews;
+
+  /// No description provided for @clearSearch.
+  ///
+  /// In zh, this message translates to:
+  /// **'清除搜索'**
+  String get clearSearch;
 }
 
 class _AppLocalizationsDelegate
