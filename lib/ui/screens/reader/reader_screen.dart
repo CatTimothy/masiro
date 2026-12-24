@@ -41,6 +41,7 @@ import 'package:masiro/ui/screens/reader/boundary_pull.dart';
 import 'package:masiro/ui/screens/reader/chapter_actions_button.dart';
 import 'package:masiro/ui/screens/reader/chapter_content_horizontal.dart';
 import 'package:masiro/ui/screens/reader/chapter_content_scroll.dart';
+import 'package:masiro/ui/screens/reader/chapter_paywall_view.dart';
 import 'package:masiro/ui/screens/reader/page_edge_shadow.dart';
 import 'package:masiro/ui/screens/reader/payment_detail.dart';
 import 'package:masiro/ui/screens/reader/reader_progress.dart';
@@ -54,6 +55,30 @@ const _filesChannel = MethodChannel('com.qingnovel.masiro/files');
 
 /// 阅读页构建标识：日志里用来确认装的是哪一版修复包。
 const _readerBuildTag = '2026-12-16-fix4';
+
+enum _ReaderShell { loading, paywall, reader }
+
+_ReaderShell _readerShell(ReaderScreenState state) {
+  if (state is ReaderScreenInitialState) {
+    return _ReaderShell.loading;
+  }
+  if (state is ReaderScreenLoadedState &&
+      state.chapterDetail.paymentInfo != null) {
+    return _ReaderShell.paywall;
+  }
+  return _ReaderShell.reader;
+}
+
+class _ReaderLoadingPage extends StatelessWidget {
+  const _ReaderLoadingPage();
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      body: const Center(child: CircularProgressIndicator()),
+    );
+  }
+}
 
 class _ChapterSearchSheetResult {
   const _ChapterSearchSheetResult({
@@ -669,6 +694,36 @@ class _ReaderScreenState extends State<ReaderScreen>
 
   @override
   Widget build(BuildContext context) {
+    return BlocProvider(
+      create: (_) => ReaderScreenBloc(novelId: widget.novelId)
+        ..add(
+          ReaderScreenChapterDetailRequested(
+            chapterId: widget.chapterId,
+          ),
+        ),
+      child: BlocBuilder<ReaderScreenBloc, ReaderScreenState>(
+        buildWhen: (previous, current) =>
+            _readerShell(previous) != _readerShell(current),
+        builder: (context, state) {
+          switch (_readerShell(state)) {
+            case _ReaderShell.loading:
+              return const _ReaderLoadingPage();
+            case _ReaderShell.paywall:
+              final loaded = state as ReaderScreenLoadedState;
+              return ChapterPaywallView(
+                novelId: widget.novelId,
+                chapterId: widget.chapterId,
+                detail: loaded.chapterDetail,
+              );
+            case _ReaderShell.reader:
+              return _buildReaderPage(context);
+          }
+        },
+      ),
+    );
+  }
+
+  Widget _buildReaderPage(BuildContext context) {
     if (!_enterLogged && getIt.isRegistered<Logger>()) {
       _enterFrame++;
       final media = MediaQuery.maybeOf(context);
@@ -731,25 +786,18 @@ class _ReaderScreenState extends State<ReaderScreen>
               }
               unawaited(_backToPrevScreen(context));
             },
-            child: BlocProvider(
-              create: (_) => ReaderScreenBloc(novelId: widget.novelId)..add(
-                ReaderScreenChapterDetailRequested(
-                  chapterId: widget.chapterId,
-                ),
-              ),
-              child: BlocBuilder<ReaderScreenBloc, ReaderScreenState>(
-                builder: (context, state) {
-                  _blocTick++;
-                  switch (state) {
-                    case ReaderScreenInitialState():
-                      return const Center(child: CircularProgressIndicator());
-                    case ReaderScreenErrorState():
-                      return buildReaderError(context, state);
-                    case ReaderScreenLoadedState():
-                      return buildLoadedScreen(context, state);
-                  }
-                },
-              ),
+            child: BlocBuilder<ReaderScreenBloc, ReaderScreenState>(
+              builder: (context, state) {
+                _blocTick++;
+                switch (state) {
+                  case ReaderScreenInitialState():
+                    return const Center(child: CircularProgressIndicator());
+                  case ReaderScreenErrorState():
+                    return buildReaderError(context, state);
+                  case ReaderScreenLoadedState():
+                    return buildLoadedScreen(context, state);
+                }
+              },
             ),
           ),
             // 翻页时整屏页边阴影（在顶栏/底栏之上）

@@ -13,6 +13,11 @@ class ChapterDetailResponse {
 
   PaymentInfoResponse? paymentInfo;
 
+  /// 付费页展示用：书名、章节名、打钱图。
+  String? paywallNovelTitle;
+  String? paywallChapterTitle;
+  String? paywallImageUrl;
+
   /// 章节创建 / 更新时间（站点 `#modify-time-box` 里的原文）。
   String? createdAt;
   String? updatedAt;
@@ -38,6 +43,9 @@ class ChapterDetailResponse {
     required this.chapters,
     required this.rawHtml,
     required this.paymentInfo,
+    this.paywallNovelTitle,
+    this.paywallChapterTitle,
+    this.paywallImageUrl,
     this.createdAt,
     this.updatedAt,
     this.likeCount,
@@ -86,6 +94,18 @@ class ChapterDetailResponse {
     final didPay = querySelector('p.pay') == null;
     final paymentInfo =
         didPay ? null : PaymentInfoResponse.fromDocument(document);
+    final errorBox = querySelector('.error-box');
+    final paywallNovelTitle = errorBox
+        ?.querySelector('.hint a[href*="/admin/novelView?novel_id="]')
+        ?.text
+        .trim();
+    final paywallChapterTitle = errorBox
+        ?.querySelectorAll('.hint p a')
+        .lastOrNull
+        ?.text
+        .trim();
+    final paywallImageUrl =
+        errorBox?.querySelector('img')?.attributes['src']?.trim();
     final titleHint = querySelectorAll('div.hint p a').lastOrNull?.text;
 
     return ChapterDetailResponse(
@@ -97,6 +117,9 @@ class ChapterDetailResponse {
       chapters: chapters,
       rawHtml: html,
       paymentInfo: paymentInfo,
+      paywallNovelTitle: paywallNovelTitle,
+      paywallChapterTitle: paywallChapterTitle,
+      paywallImageUrl: paywallImageUrl,
       createdAt: createdAt,
       updatedAt: updatedAt,
       likeCount: likeCount,

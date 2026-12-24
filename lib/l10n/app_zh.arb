@@ -558,5 +558,11 @@
   "forumFavorites": "论坛收藏",
   "uncollectConfirm": "确定取消这个收藏吗？",
   "syncPhasePublishing": "发布最新备份",
-  "syncCancelUnavailable": "当前阶段不可取消"
+  "syncCancelUnavailable": "当前阶段不可取消",
+  "paywallTitle": "付费章节",
+  "paywallBookLabel": "书名：",
+  "paywallChapterLabel": "章节：",
+  "payNow": "立即打钱",
+  "payConfirmTitle": "金币支付",
+  "payConfirmMessage": "确定要支付 {cost} 金币吗？"
 }
