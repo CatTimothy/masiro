@@ -1,0 +1,605 @@
+import 'dart:async';
+
+import 'package:easy_refresh/easy_refresh.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:go_router/go_router.dart';
+import 'package:masiro/bloc/global/user/user_bloc.dart';
+import 'package:masiro/bloc/global/user/user_state.dart';
+import 'package:masiro/data/network/failure_mapper.dart';
+import 'package:masiro/data/network/post_collection_parser.dart';
+import 'package:masiro/data/repository/masiro_repository.dart';
+import 'package:masiro/data/repository/post_collection_cache.dart';
+import 'package:masiro/data/repository/user_repository.dart';
+import 'package:masiro/di/get_it.dart';
+import 'package:masiro/l10n/app_localizations.dart';
+import 'package:masiro/misc/context.dart';
+import 'package:masiro/misc/easy_refresh.dart';
+import 'package:masiro/misc/failure_message.dart';
+import 'package:masiro/misc/html_text.dart';
+import 'package:masiro/misc/responsive.dart';
+import 'package:masiro/misc/router.dart';
+import 'package:masiro/misc/toast.dart';
+import 'package:masiro/misc/url.dart';
+import 'package:masiro/misc/zh_conversion.dart';
+import 'package:masiro/ui/widgets/cached_image.dart';
+import 'package:masiro/ui/widgets/message.dart';
+
+/// 收藏页「论坛收藏」子页：论坛/帖子两个胶囊子标签。
+class ForumCollectionView extends StatefulWidget {
+  const ForumCollectionView({
+    super.key,
+    required this.subTab,
+  });
+
+  final int subTab;
+
+  @override
+  State<ForumCollectionView> createState() => ForumCollectionViewState();
+}
+
+class ForumCollectionViewState extends State<ForumCollectionView> {
+  late final MasiroRepository _repository;
+  final _cache = const PostCollectionCacheStore();
+  final _forumScrollController = ScrollController();
+  final _postScrollController = ScrollController();
+  late final EasyRefreshController _refreshController;
+  PostCollectionData? _data;
+  String? _error;
+  bool _loading = true;
+  bool _fetching = false;
+  bool _booted = false;
+  int _generation = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    _repository = getIt<MasiroRepository>();
+    _refreshController = EasyRefreshController();
+    unawaited(_boot());
+  }
+
+  @override
+  void dispose() {
+    _forumScrollController.dispose();
+    _postScrollController.dispose();
+    _refreshController.dispose();
+    super.dispose();
+  }
+
+  ScrollController get _currentScrollController =>
+      widget.subTab == 0 ? _forumScrollController : _postScrollController;
+
+  Future<int?> _currentAccountId() async {
+    try {
+      return (await getIt<UserRepository>().getCurrentUser())?.userId;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  Future<void> _boot() async {
+    if (_booted) {
+      return;
+    }
+    _booted = true;
+    final generation = ++_generation;
+    final accountId = await _currentAccountId();
+    final cached = accountId == null ? null : await _cache.load(accountId);
+    if (!mounted || generation != _generation) {
+      return;
+    }
+    if (cached != null) {
+      setState(() {
+        _data = cached;
+        _loading = false;
+        _error = null;
+      });
+      unawaited(_load());
+      return;
+    }
+    await _load();
+  }
+
+  Future<void> _load() async {
+    if (_fetching) {
+      return;
+    }
+    _fetching = true;
+    final generation = _generation;
+    final accountId = await _currentAccountId();
+    if (_data == null && mounted) {
+      setState(() {
+        _loading = true;
+        _error = null;
+      });
+    }
+    try {
+      final data = await _repository.getPostCollection();
+      if (!mounted || generation != _generation) {
+        return;
+      }
+      if (await _currentAccountId() != accountId) {
+        return;
+      }
+      final changed = _data == null || !_sameCollection(_data!, data);
+      setState(() {
+        if (changed) {
+          _data = data;
+        }
+        _loading = false;
+        _error = null;
+      });
+      if (accountId != null) {
+        await _cache.save(accountId, data);
+      }
+    } catch (error) {
+      if (!mounted || generation != _generation) {
+        return;
+      }
+      if (_data == null) {
+        setState(() {
+          _loading = false;
+          _error = toFailure(error).localizedMessage(context.localizations());
+        });
+      } else {
+        setState(() => _loading = false);
+      }
+    } finally {
+      _fetching = false;
+    }
+  }
+
+  void _resetForAccount() {
+    ++_generation;
+    _data = null;
+    _error = null;
+    _loading = true;
+    _fetching = false;
+    _booted = false;
+    if (mounted) {
+      setState(() {});
+    }
+    unawaited(_boot());
+  }
+
+  /// 收藏底栏双击时调用。
+  void onDoubleTap() {
+    if (_data == null) {
+      unawaited(_load());
+      return;
+    }
+    final scrollController = _currentScrollController;
+    if (scrollController.hasClients && scrollController.offset > 0) {
+      scrollController.animateTo(
+        0,
+        duration: const Duration(milliseconds: 250),
+        curve: Curves.easeOut,
+      );
+      return;
+    }
+    unawaited(_refreshController.callRefresh());
+  }
+
+  Future<void> _removeForum(ForumCollectionItem forum) async {
+    final confirmed = await _confirmRemove();
+    if (confirmed != true || !mounted) {
+      return;
+    }
+    final result = await _repository.setForumFollow(
+      forumId: forum.id,
+      follow: false,
+      csrfToken: _data?.csrfToken,
+    );
+    if (!mounted) {
+      return;
+    }
+    if (!result.ok) {
+      (result.msg ?? context.localizations().operationFailed).toast();
+      return;
+    }
+    final current = _data;
+    if (current != null) {
+      setState(() {
+        _data = PostCollectionData(
+          forums: current.forums.where((item) => item.id != forum.id).toList(),
+          posts: current.posts,
+          csrfToken: current.csrfToken,
+        );
+      });
+      await _saveCache();
+    }
+    result.msg?.toast();
+  }
+
+  Future<void> _removePost(PostCollectionItem post) async {
+    final confirmed = await _confirmRemove();
+    if (confirmed != true || !mounted) {
+      return;
+    }
+    final result = await _repository.setPostCollected(
+      postId: post.id,
+      collected: false,
+    );
+    if (!mounted) {
+      return;
+    }
+    if (!result.ok) {
+      (result.msg ?? context.localizations().operationFailed).toast();
+      return;
+    }
+    final current = _data;
+    if (current != null) {
+      setState(() {
+        _data = PostCollectionData(
+          forums: current.forums,
+          posts: current.posts.where((item) => item.id != post.id).toList(),
+          csrfToken: current.csrfToken,
+        );
+      });
+      await _saveCache();
+    }
+    result.msg?.toast();
+  }
+
+  Future<bool?> _confirmRemove() {
+    final localizations = context.localizations();
+    return showDialog<bool>(
+      context: context,
+      builder: (dialogContext) {
+        return AlertDialog(
+          title: Text(localizations.uncollect),
+          content: Text(localizations.uncollectConfirm),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(false),
+              child: Text(localizations.cancel),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.of(dialogContext).pop(true),
+              child: Text(localizations.confirm),
+            ),
+          ],
+        );
+      },
+    );
+  }
+
+  Future<void> _saveCache() async {
+    final accountId = await _currentAccountId();
+    final data = _data;
+    if (accountId != null && data != null) {
+      await _cache.save(accountId, data);
+    }
+  }
+
+  Future<void> _openForum(int forumId) async {
+    await context.push(
+      RoutePath.forumDetail,
+      extra: {'forumId': forumId},
+    );
+    if (mounted) {
+      unawaited(_load());
+    }
+  }
+
+  Future<void> _openPost(int postId) async {
+    await context.push(
+      RoutePath.forumPost,
+      extra: {'postId': postId},
+    );
+    if (mounted) {
+      unawaited(_load());
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return BlocListener<UserBloc, UserState>(
+      listenWhen: (previous, current) =>
+          previous.currentUser?.userId != current.currentUser?.userId,
+      listener: (context, _) => _resetForAccount(),
+      child: _buildContent(context),
+    );
+  }
+
+  Widget _buildContent(BuildContext context) {
+    final localizations = context.localizations();
+    if (_loading && _data == null) {
+      return const Center(child: CircularProgressIndicator());
+    }
+    if (_data == null) {
+      return Center(
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(_error ?? localizations.errorUnknown),
+              const SizedBox(height: 12),
+              FilledButton(
+                onPressed: () => unawaited(_load()),
+                child: Text(localizations.retry),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+    return EasyRefresh(
+      controller: _refreshController,
+      header: classicHeader(context),
+      onRefresh: _load,
+      child: widget.subTab == 0
+          ? _buildForumList(context, _data!.forums, localizations)
+          : _buildPostList(context, _data!.posts, localizations),
+    );
+  }
+
+  Widget _buildForumList(
+    BuildContext context,
+    List<ForumCollectionItem> forums,
+    AppLocalizations localizations,
+  ) {
+    if (forums.isEmpty) {
+      return _emptyList(context, localizations);
+    }
+    return GridView.builder(
+      controller: _forumScrollController,
+      physics: const AlwaysScrollableScrollPhysics(),
+      padding: const EdgeInsets.all(10),
+      itemCount: forums.length,
+      gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+        crossAxisCount: listGridColumns(MediaQuery.sizeOf(context).width),
+        crossAxisSpacing: 8,
+        mainAxisSpacing: 8,
+        mainAxisExtent: 82,
+      ),
+      itemBuilder: (context, index) {
+        final forum = forums[index];
+        return Card(
+          margin: EdgeInsets.zero,
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            onTap: () => _openForum(forum.id),
+            child: Row(
+              children: [
+                SizedBox(
+                  width: 64,
+                  height: 64,
+                  child: forum.coverUrl.isEmpty
+                      ? ColoredBox(
+                          color: Theme.of(context)
+                              .colorScheme
+                              .surfaceContainerHighest,
+                        )
+                      : CachedImage(
+                          url: forum.coverUrl.toUrl(),
+                          fit: BoxFit.cover,
+                        ),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    ZhConversion.convert(forum.title),
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: Theme.of(context).textTheme.titleSmall,
+                  ),
+                ),
+                IconButton(
+                  tooltip: localizations.uncollect,
+                  onPressed: () => _removeForum(forum),
+                  icon: const Icon(Icons.remove_circle_outline_rounded),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _buildPostList(
+    BuildContext context,
+    List<PostCollectionItem> posts,
+    AppLocalizations localizations,
+  ) {
+    if (posts.isEmpty) {
+      return _emptyList(context, localizations);
+    }
+    return ListView.separated(
+      controller: _postScrollController,
+      physics: const AlwaysScrollableScrollPhysics(),
+      padding: const EdgeInsets.fromLTRB(10, 10, 10, 18),
+      itemCount: posts.length,
+      separatorBuilder: (_, __) => const SizedBox(height: 8),
+      itemBuilder: (context, index) => _PostCollectionCard(
+        post: posts[index],
+        onTap: () => _openPost(posts[index].id),
+        onRemove: () => _removePost(posts[index]),
+      ),
+    );
+  }
+
+  Widget _emptyList(BuildContext context, AppLocalizations localizations) {
+    return LayoutBuilder(
+      builder: (context, constraints) => ListView(
+        controller: _currentScrollController,
+        physics: const AlwaysScrollableScrollPhysics(),
+        children: [
+          SizedBox(
+            height: constraints.maxHeight,
+            child: Message(message: localizations.noContentMessage),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _PostCollectionCard extends StatelessWidget {
+  const _PostCollectionCard({
+    required this.post,
+    required this.onTap,
+    required this.onRemove,
+  });
+
+  final PostCollectionItem post;
+  final VoidCallback onTap;
+  final VoidCallback onRemove;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final localizations = context.localizations();
+    final preview = stripHtmlText(ZhConversion.convert(post.contentHtml));
+    return Card(
+      margin: EdgeInsets.zero,
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(12, 10, 4, 10),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  ClipOval(
+                    child: post.authorAvatar.isEmpty
+                        ? const SizedBox(
+                            width: 36,
+                            height: 36,
+                            child: Icon(Icons.account_circle_outlined),
+                          )
+                        : CachedImage(
+                            url: post.authorAvatar.toUrl(),
+                            width: 36,
+                            height: 36,
+                          ),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            Flexible(
+                              child: Text(
+                                ZhConversion.convert(post.authorName),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: theme.textTheme.titleSmall,
+                              ),
+                            ),
+                            if (post.authorLevel > 0) ...[
+                              const SizedBox(width: 6),
+                              Text(
+                                'lv${post.authorLevel}',
+                                style: theme.textTheme.labelSmall,
+                              ),
+                            ],
+                          ],
+                        ),
+                        if (post.timeText.isNotEmpty)
+                          Text(
+                            post.timeText,
+                            style: theme.textTheme.labelSmall,
+                          ),
+                      ],
+                    ),
+                  ),
+                  IconButton(
+                    tooltip: localizations.uncollect,
+                    onPressed: onRemove,
+                    icon: const Icon(Icons.remove_circle_outline_rounded),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 6),
+              Row(
+                children: [
+                  if (post.tag.isNotEmpty) ...[
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 7,
+                        vertical: 2,
+                      ),
+                      decoration: BoxDecoration(
+                        color: theme.colorScheme.secondaryContainer,
+                        borderRadius: BorderRadius.circular(4),
+                      ),
+                      child: Text(
+                        ZhConversion.convert(post.tag),
+                        style: theme.textTheme.labelSmall,
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                  ],
+                  Expanded(
+                    child: Text(
+                      ZhConversion.convert(post.title),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.titleMedium,
+                    ),
+                  ),
+                ],
+              ),
+              if (preview.isNotEmpty) ...[
+                const SizedBox(height: 6),
+                Text(
+                  preview,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: theme.textTheme.bodyMedium,
+                ),
+              ],
+              const SizedBox(height: 6),
+              Row(
+                children: [
+                  Icon(
+                    Icons.mode_comment_outlined,
+                    size: 15,
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
+                  const SizedBox(width: 4),
+                  Text('${post.replyCount}'),
+                  const SizedBox(width: 12),
+                  Icon(
+                    Icons.visibility_outlined,
+                    size: 15,
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
+                  const SizedBox(width: 4),
+                  Text('${post.viewCount}'),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+bool _sameCollection(PostCollectionData previous, PostCollectionData next) {
+  return _encode(previous) == _encode(next);
+}
+
+String _encode(PostCollectionData data) {
+  final buffer = StringBuffer();
+  for (final forum in data.forums) {
+    buffer.write('f:${forum.id}|${forum.title}|${forum.coverUrl};');
+  }
+  for (final post in data.posts) {
+    buffer.write(
+      'p:${post.id}|${post.userId}|${post.authorName}|${post.authorAvatar}|'
+      '${post.authorLevel}|${post.timeText}|${post.tag}|${post.title}|'
+      '${post.contentHtml}|${post.replyCount}|${post.viewCount};',
+    );
+  }
+  return buffer.toString();
+}

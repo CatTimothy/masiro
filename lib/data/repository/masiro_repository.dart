@@ -7,6 +7,7 @@ import 'package:logger/logger.dart';
 import 'package:masiro/data/database/dao/user_dao.dart';
 import 'package:masiro/data/network/announcement_parser.dart';
 import 'package:masiro/data/network/forum_parser.dart';
+import 'package:masiro/data/network/post_collection_parser.dart';
 import 'package:masiro/data/network/home_sections_parser.dart';
 import 'package:masiro/data/network/masiro_api.dart';
 import 'package:masiro/data/network/notice_center_parser.dart';
@@ -623,6 +624,16 @@ class MasiroRepository {
       headers: _announcementHeaders,
     );
     return parseForumListPage(html, page: page);
+  }
+
+  /// 论坛收藏页：一次返回「论坛」和「帖子」两个子标签。
+  Future<PostCollectionData> getPostCollection() async {
+    final html = await MasiroApi.fetchPlain(
+      'https://masiro.me/admin/postCollection',
+      forceRefresh: true,
+      headers: _announcementHeaders,
+    );
+    return parsePostCollection(html);
   }
 
   /// 论坛详情头部（帖子列表另走 loadMorePost）。

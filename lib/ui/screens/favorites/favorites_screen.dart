@@ -19,6 +19,7 @@ import 'package:masiro/ui/widgets/error_message.dart';
 import 'package:masiro/ui/widgets/message.dart';
 import 'package:masiro/ui/widgets/novel_summary_card.dart';
 import 'package:masiro/ui/widgets/sync_status_icon.dart';
+import 'package:masiro/ui/screens/favorites/forum_collection_view.dart';
 
 class FavoritesScreen extends StatefulWidget {
   const FavoritesScreen({super.key});
@@ -30,7 +31,9 @@ class FavoritesScreen extends StatefulWidget {
 class _FavoritesScreenState extends State<FavoritesScreen> {
   late final EasyRefreshController _easyRefreshController;
   final _scrollController = ScrollController();
-
+  final _forumKey = GlobalKey<ForumCollectionViewState>();
+  int _topTab = 0;
+  int _forumSubTab = 0;
 
   @override
   void initState() {
@@ -41,6 +44,10 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
 
   /// 双击收藏 tab：不在顶部回顶部，已在顶部刷新。
   void _onDoubleTap() {
+    if (_topTab == 1) {
+      _forumKey.currentState?.onDoubleTap();
+      return;
+    }
     if (_scrollController.hasClients && _scrollController.offset > 0) {
       _scrollController.animateTo(
         0,
@@ -62,6 +69,7 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final localizations = context.localizations();
     return Material(
       child: SafeArea(
         child: BlocProvider(
@@ -77,15 +85,163 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
                   .read<FavoritesScreenBloc>()
                   .add(FavoritesScreenRequested());
             },
-            child: BlocBuilder<FavoritesScreenBloc, FavoritesScreenState>(
-              builder: (context, state) {
-                return switch (state) {
-                  FavoritesScreenInitialState() => buildLoadingBody(context),
-                  FavoritesScreenErrorState() => buildErrorBody(context, state),
-                  FavoritesScreenLoadedState() => buildBody(context, state),
-                };
-              },
+            child: Column(
+              children: [
+                _buildHeader(context, localizations),
+                _buildCollectionTabs(context, localizations),
+                Expanded(
+                  child: _topTab == 0
+                      ? BlocBuilder<FavoritesScreenBloc, FavoritesScreenState>(
+                          builder: (context, state) {
+                            return switch (state) {
+                              FavoritesScreenInitialState() =>
+                                buildLoadingBody(context),
+                              FavoritesScreenErrorState() =>
+                                buildErrorBody(context, state),
+                              FavoritesScreenLoadedState() =>
+                                buildBody(context, state),
+                            };
+                          },
+                        )
+                      : ForumCollectionView(
+                          key: _forumKey,
+                          subTab: _forumSubTab,
+                        ),
+                ),
+              ],
             ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  void _selectTopTab(int index) {
+    if (_topTab == index) {
+      return;
+    }
+    setState(() => _topTab = index);
+  }
+
+  void _selectForumSubTab(int index) {
+    if (_forumSubTab == index) {
+      return;
+    }
+    setState(() => _forumSubTab = index);
+  }
+
+  Widget _buildCollectionTabs(
+    BuildContext context,
+    AppLocalizations localizations,
+  ) {
+    final theme = Theme.of(context);
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(8, 0, 12, 4),
+      child: Row(
+        children: [
+          Expanded(
+            child: SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: Row(
+                children: [
+                  _topTab(
+                    localizations.novelFavorites,
+                    _topTab == 0,
+                    () => _selectTopTab(0),
+                  ),
+                  _topTab(
+                    localizations.forumFavorites,
+                    _topTab == 1,
+                    () => _selectTopTab(1),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          if (_topTab == 1)
+            Container(
+              height: 34,
+              decoration: BoxDecoration(
+                color: theme.colorScheme.surfaceContainerHighest,
+                borderRadius: BorderRadius.circular(17),
+              ),
+              clipBehavior: Clip.antiAlias,
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  _capsuleTab(
+                    context,
+                    localizations.forum,
+                    _forumSubTab == 0,
+                    () => _selectForumSubTab(0),
+                  ),
+                  _capsuleTab(
+                    context,
+                    localizations.forumPost,
+                    _forumSubTab == 1,
+                    () => _selectForumSubTab(1),
+                  ),
+                ],
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
+  Widget _topTab(String label, bool selected, VoidCallback onTap) {
+    final theme = Theme.of(context);
+    return InkWell(
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              label,
+              style: theme.textTheme.titleSmall?.copyWith(
+                color: selected
+                    ? theme.colorScheme.primary
+                    : theme.colorScheme.onSurfaceVariant,
+              ),
+            ),
+            const SizedBox(height: 4),
+            Container(
+              height: 2,
+              width: 28,
+              decoration: BoxDecoration(
+                color: selected
+                    ? theme.colorScheme.primary
+                    : Colors.transparent,
+                borderRadius: BorderRadius.circular(1),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _capsuleTab(
+    BuildContext context,
+    String label,
+    bool selected,
+    VoidCallback onTap,
+  ) {
+    final theme = Theme.of(context);
+    return InkWell(
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 14),
+        alignment: Alignment.center,
+        color: selected ? theme.colorScheme.primary : Colors.transparent,
+        child: Text(
+          label,
+          style: theme.textTheme.labelLarge?.copyWith(
+            color: selected
+                ? theme.colorScheme.onPrimary
+                : theme.colorScheme.onSurfaceVariant,
           ),
         ),
       ),
@@ -120,15 +276,8 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
     );
   }
 
-  /// 首次加载：保留标题与搜索入口，仅内容区显示进度。
   Widget buildLoadingBody(BuildContext context) {
-    final localizations = context.localizations();
-    return Column(
-      children: [
-        _buildHeader(context, localizations),
-        const Expanded(child: Center(child: CircularProgressIndicator())),
-      ],
-    );
+    return const Center(child: CircularProgressIndicator());
   }
 
   Widget _buildHeader(BuildContext context, AppLocalizations localizations) {
@@ -150,11 +299,12 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
               onPressed: () => context.push(RoutePath.downloads),
               icon: const Icon(Icons.download_rounded),
             ),
-            IconButton(
-              tooltip: localizations.searchHint,
-              onPressed: () => _openSearch(context),
-              icon: const Icon(Icons.search_rounded),
-            ),
+            if (_topTab == 0)
+              IconButton(
+                tooltip: localizations.searchHint,
+                onPressed: () => _openSearch(context),
+                icon: const Icon(Icons.search_rounded),
+              ),
           ],
         ),
       ),
@@ -175,14 +325,8 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
   }
 
   Widget buildBody(BuildContext context, FavoritesScreenLoadedState state) {
-    final localizations = context.localizations();
     final novels = state.novels;
-    return Column(
-      children: [
-        _buildHeader(context, localizations),
-        Expanded(child: _buildList(context, state, novels)),
-      ],
-    );
+    return _buildList(context, state, novels);
   }
 
   Widget _buildList(

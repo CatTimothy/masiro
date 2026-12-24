@@ -553,5 +553,8 @@
   "ratingSendNotice": "發送評分提醒",
   "ratingSuccess": "評分成功",
   "ratingFailed": "評分失敗",
-  "ratingReasonEmpty": "請填寫評分理由"
+  "ratingReasonEmpty": "請填寫評分理由",
+  "novelFavorites": "小說收藏",
+  "forumFavorites": "論壇收藏",
+  "uncollectConfirm": "確定取消這個收藏嗎？"
 }
