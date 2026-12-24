@@ -556,5 +556,7 @@
   "ratingReasonEmpty": "請填寫評分理由",
   "novelFavorites": "小說收藏",
   "forumFavorites": "論壇收藏",
-  "uncollectConfirm": "確定取消這個收藏嗎？"
+  "uncollectConfirm": "確定取消這個收藏嗎？",
+  "syncPhasePublishing": "發佈最新備份",
+  "syncCancelUnavailable": "目前階段不可取消"
 }

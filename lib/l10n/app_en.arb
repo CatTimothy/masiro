@@ -556,5 +556,7 @@
   "ratingReasonEmpty": "Please enter a rating reason",
   "novelFavorites": "Novel favorites",
   "forumFavorites": "Forum favorites",
-  "uncollectConfirm": "Remove this item from your collection?"
+  "uncollectConfirm": "Remove this item from your collection?",
+  "syncPhasePublishing": "Publishing latest backup",
+  "syncCancelUnavailable": "Cancellation is not available at this stage"
 }

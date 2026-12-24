@@ -88,6 +88,7 @@ String syncLogStateLabel(AppLocalizations l10n, String state) {
     'building' => l10n.syncPhaseBuilding,
     'snapshotBuilt' => l10n.syncLogStateSnapshotBuilt,
     'uploading' => l10n.syncPhaseUploading,
+    'publishing' => l10n.syncPhasePublishing,
     'uploaded' => l10n.syncLogStateUploaded,
     'latestUploading' => l10n.syncLogStateLatestUploading,
     'latestUploaded' => l10n.syncLogStateLatestUploaded,

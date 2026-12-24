@@ -556,5 +556,7 @@
   "ratingReasonEmpty": "请填写评分理由",
   "novelFavorites": "小说收藏",
   "forumFavorites": "论坛收藏",
-  "uncollectConfirm": "确定取消这个收藏吗？"
+  "uncollectConfirm": "确定取消这个收藏吗？",
+  "syncPhasePublishing": "发布最新备份",
+  "syncCancelUnavailable": "当前阶段不可取消"
 }
