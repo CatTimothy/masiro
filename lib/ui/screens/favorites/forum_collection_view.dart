@@ -363,7 +363,6 @@ class ForumCollectionViewState extends State<ForumCollectionView> {
       itemBuilder: (context, index) {
         final forum = forums[index];
         return Card(
-          margin: EdgeInsets.zero,
           clipBehavior: Clip.hardEdge,
           child: InkWell(
             onTap: () => _openForum(forum.id),
