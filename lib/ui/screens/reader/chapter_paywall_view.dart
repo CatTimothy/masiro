@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:masiro/data/network/failure_mapper.dart';
@@ -187,14 +185,12 @@ class _ChapterPaywallViewState extends State<ChapterPaywallView> {
         return;
       }
       result.toast();
-      unawaited(
-        context.pushReplacement(
-          RoutePath.reader,
-          extra: {
-            'novelId': widget.novelId,
-            'chapterId': widget.chapterId,
-          },
-        ),
+      context.pushReplacement(
+        RoutePath.reader,
+        extra: {
+          'novelId': widget.novelId,
+          'chapterId': widget.chapterId,
+        },
       );
     } catch (error) {
       if (!mounted) {
