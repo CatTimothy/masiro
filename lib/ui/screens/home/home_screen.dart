@@ -917,6 +917,14 @@ class _RecommendRow extends StatelessWidget {
             return;
           }
         }
+        final forumId = forumIdFromUrl(absolute);
+        if (forumId != null) {
+          await context.push(
+            RoutePath.forumDetail,
+            extra: {'forumId': forumId},
+          );
+          return;
+        }
         await context.push(
           RoutePath.webView,
           extra: {
@@ -974,6 +982,10 @@ class _SeeMoreButton extends StatelessWidget {
             return;
           }
           final uri = Uri.tryParse(url);
+          if (uri != null && uri.path == '/admin/forumList') {
+            context.go(RoutePath.forum);
+            return;
+          }
           if (uri != null && uri.path == '/admin/novels') {
             await context.push(
               RoutePath.search,

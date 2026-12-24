@@ -47,7 +47,8 @@ class _NavBarState extends State<NavBar> {
       }
       final key = switch (index) {
         0 => 'home',
-        1 => 'favorites',
+        1 => 'forum',
+        2 => 'favorites',
         _ => 'more',
       };
       ScrollResetNotifier.instance.trigger(key);
@@ -58,8 +59,10 @@ class _NavBarState extends State<NavBar> {
         context.go(RoutePath.home);
         notifyHomeRevisited();
       case 1:
-        context.go(RoutePath.favorites);
+        context.go(RoutePath.forum);
       case 2:
+        context.go(RoutePath.favorites);
+      case 3:
         context.go(RoutePath.more);
     }
   }
@@ -69,11 +72,14 @@ class _NavBarState extends State<NavBar> {
     if (location.startsWith(RoutePath.home)) {
       return 0;
     }
-    if (location.startsWith(RoutePath.favorites)) {
+    if (location.startsWith(RoutePath.forum)) {
       return 1;
     }
-    if (location.startsWith(RoutePath.more)) {
+    if (location.startsWith(RoutePath.favorites)) {
       return 2;
+    }
+    if (location.startsWith(RoutePath.more)) {
+      return 3;
     }
     return null;
   }
@@ -119,6 +125,11 @@ class _NavBarState extends State<NavBar> {
                 label: Text(localizations.home),
               ),
               NavigationRailDestination(
+                icon: const Icon(Icons.forum_outlined),
+                selectedIcon: const Icon(Icons.forum),
+                label: Text(localizations.forum),
+              ),
+              NavigationRailDestination(
                 icon: const Icon(Icons.favorite_outline_outlined),
                 selectedIcon: const Icon(Icons.favorite),
                 label: Text(localizations.favorites),
@@ -149,6 +160,11 @@ class _NavBarState extends State<NavBar> {
           icon: const Icon(Icons.receipt_long_outlined),
           selectedIcon: const Icon(Icons.receipt_long),
           label: localizations.home,
+        ),
+        NavigationDestination(
+          icon: const Icon(Icons.forum_outlined),
+          selectedIcon: const Icon(Icons.forum),
+          label: localizations.forum,
         ),
         NavigationDestination(
           icon: const Icon(Icons.favorite_outline_outlined),

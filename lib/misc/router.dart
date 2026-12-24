@@ -15,6 +15,9 @@ import 'package:masiro/ui/screens/about/changelog_screen.dart';
 import 'package:masiro/ui/screens/announcement/announcement_detail_screen.dart';
 import 'package:masiro/ui/screens/announcement/announcement_list_screen.dart';
 import 'package:masiro/ui/screens/comments/comments_screen.dart';
+import 'package:masiro/ui/screens/forum/forum_detail_screen.dart';
+import 'package:masiro/ui/screens/forum/forum_list_screen.dart';
+import 'package:masiro/ui/screens/forum/forum_post_screen.dart';
 import 'package:masiro/ui/screens/downloads/download_manager_screen.dart';
 import 'package:masiro/ui/screens/downloads/downloaded_novel_screen.dart';
 import 'package:masiro/ui/screens/error/error_screen.dart';
@@ -50,6 +53,9 @@ import 'package:masiro/ui/widgets/sync_failure_host.dart';
 
 class RoutePath {
   static const String home = '/home';
+  static const String forum = '/forum';
+  static const String forumDetail = '/forum-detail';
+  static const String forumPost = '/forum-post';
   static const String favorites = '/favorites';
   static const String more = '/more';
   static const String webView = '/web-view';
@@ -257,6 +263,22 @@ GoRouter buildRouter({required String initialLocation}) => GoRouter(
       builder: (context, state) => const HistoryScreen(),
     ),
     GoRoute(
+      path: RoutePath.forumDetail,
+      builder: (context, state) {
+        final params = state.extra as Map? ?? const {};
+        final forumId = int.tryParse('${params['forumId'] ?? ''}') ?? 0;
+        return ForumDetailScreen(forumId: forumId);
+      },
+    ),
+    GoRoute(
+      path: RoutePath.forumPost,
+      builder: (context, state) {
+        final params = state.extra as Map? ?? const {};
+        final postId = int.tryParse('${params['postId'] ?? ''}') ?? 0;
+        return ForumPostScreen(postId: postId);
+      },
+    ),
+    GoRoute(
       path: RoutePath.announcements,
       builder: (context, state) => const AnnouncementListScreen(),
     ),
@@ -403,6 +425,17 @@ final _applicationShellRoutes = ShellRoute(
           const SyncFailureHost(child: HomeScreen()),
       redirect: (context, state) async {
         // 未登录时统一回到登录页，避免首页以游客身份请求出现"未知错误"。
+        final cookies = await getCookies();
+        if (cookies.isEmpty) {
+          markAuthExpired();
+        }
+        return cookies.isEmpty ? RoutePath.login : null;
+      },
+    ),
+    GoRoute(
+      path: RoutePath.forum,
+      builder: (context, state) => const ForumListScreen(),
+      redirect: (context, state) async {
         final cookies = await getCookies();
         if (cookies.isEmpty) {
           markAuthExpired();

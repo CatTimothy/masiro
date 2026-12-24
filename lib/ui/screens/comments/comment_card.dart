@@ -29,6 +29,7 @@ class CommentCard extends StatefulWidget {
   /// 从消息跳转时要定位的回复评论。
   final int? targetCommentId;
   final GlobalKey? targetCommentKey;
+  final bool onlyAuthor;
 
   const CommentCard({
     super.key,
@@ -39,6 +40,7 @@ class CommentCard extends StatefulWidget {
     this.page = 1,
     this.targetCommentId,
     this.targetCommentKey,
+    this.onlyAuthor = false,
   });
 
   @override
@@ -174,6 +176,7 @@ class _CommentCardState extends State<CommentCard> {
                       replies: replies,
                       onPosted: widget.onPosted,
                       page: widget.page,
+                      onlyAuthor: widget.onlyAuthor,
                       targetCommentId: widget.targetCommentId,
                       targetCommentKey: widget.targetCommentKey,
                     ),
@@ -193,6 +196,8 @@ class _CommentCardState extends State<CommentCard> {
     }
     context.push('${RoutePath.userCenter}?user_id=$userId');
   }
+
+  bool get _isForumPost => widget.comment.postId > 0;
 
   bool get _isMine {
     final myId = getIt<MasiroRepository>().myUserId;
@@ -264,7 +269,11 @@ class _CommentCardState extends State<CommentCard> {
       commentId: comment.id,
       tipOffUser: comment.userId,
       // 1 = 作品评论，2 = 章节评论
-      commentType: comment.chapterId > 0 ? 2 : 1,
+      commentType: _isForumPost
+          ? 3
+          : comment.chapterId > 0
+              ? 2
+              : 1,
       reason: reason,
     );
     sending = false;
@@ -303,12 +312,19 @@ class _CommentCardState extends State<CommentCard> {
       return;
     }
     final comment = widget.comment;
-    final result = await getIt<MasiroRepository>().deleteComment(
-      chapterId: comment.chapterId > 0 ? comment.chapterId : null,
-      novelId: comment.chapterId > 0 ? null : comment.novelId,
-      commentId: comment.id,
-      page: widget.page,
-    );
+    final repository = getIt<MasiroRepository>();
+    final result = _isForumPost
+        ? await repository.deletePostComment(
+            postId: comment.postId,
+            commentId: comment.id,
+            page: widget.page,
+          )
+        : await repository.deleteComment(
+            chapterId: comment.chapterId > 0 ? comment.chapterId : null,
+            novelId: comment.chapterId > 0 ? null : comment.novelId,
+            commentId: comment.id,
+            page: widget.page,
+          );
     if (!context.mounted) {
       return;
     }
@@ -328,6 +344,10 @@ class _CommentCardState extends State<CommentCard> {
           ? widget.comment.chapterId
           : null,
       novelId: widget.comment.chapterId > 0 ? null : widget.comment.novelId,
+      postId: _isForumPost ? widget.comment.postId : null,
+      forumId: _isForumPost ? widget.comment.forumId : null,
+      page: widget.page,
+      onlyAuthor: widget.onlyAuthor,
       replyTo: widget.comment,
     );
     if (posted) {

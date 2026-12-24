@@ -1,0 +1,157 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:masiro/data/network/forum_parser.dart';
+import 'package:masiro/data/network/response/paged_comment_response.dart';
+import 'package:masiro/misc/announcement_link.dart';
+
+void main() {
+  test('论坛列表解析卡片与分页', () {
+    const html = '''
+<div id="forum-list-body">
+  <a href="/admin/forum?forum_id=38"><div class="forum-box" data-id="38">
+    <div class="f-box-left"><img class="f-logo" src="/a.webp"></div>
+    <div class="f-box-right"><div class="f-name">香格里拉</div>
+    <div class="f-brief">简介 &amp; 说明</div></div>
+  </div></a>
+</div>
+<ul class="pagination">
+  <li><a class="page-link" href="https://masiro.me/admin/forumList?type=2&amp;page=1">1</a></li>
+  <li class="active"><span class="page-link">2</span></li>
+  <li><a class="page-link" href="https://masiro.me/admin/forumList?type=2&amp;page=4">4</a></li>
+</ul>
+''';
+    final data = parseForumListPage(html, page: 2);
+    expect(data.forums, hasLength(1));
+    expect(data.forums.single.id, 38);
+    expect(data.forums.single.title, '香格里拉');
+    expect(data.forums.single.brief, '简介 & 说明');
+    expect(data.forums.single.coverUrl, '/a.webp');
+    expect(data.page, 2);
+    expect(data.totalPages, 4);
+  });
+
+  test('论坛头解析统计、关注、置顶与 token', () {
+    const html = '''
+<meta name="csrf-token" content="token-1">
+<div class="forum-title">《香格里拉》</div>
+<div class="forum-background" style="--bg-image: url(/cover.webp);"></div>
+<div class="cover"><img src="/cover50.webp"></div>
+<span class="follow-info">11549关注 <span>735</span>帖子 425381阅读
+  <span id="refinements-counts" style="display:none;">13</span></span>
+<span class="follow-btn" data-id="38" style=" display: none; ">+ 关注</span>
+<span class="unfollow-btn" data-id="38" style="">已关注</span>
+<input class="share-hide" value="https://masi.ro/f38">
+<div class="sticky"><div class="top-group-div">
+  <span class="top-tips" data-id="27766">總之，新來的/不懂的</span>
+</div></div>
+''';
+    final detail = parseForumDetail(html, forumId: 38);
+    expect(detail.title, '《香格里拉》');
+    expect(detail.followCount, 11549);
+    expect(detail.postCount, 735);
+    expect(detail.viewCount, 425381);
+    expect(detail.refinementCount, 13);
+    expect(detail.followed, isTrue);
+    expect(detail.shareUrl, 'https://masi.ro/f38');
+    expect(detail.csrfToken, 'token-1');
+    expect(detail.pinnedPosts.single.id, 27766);
+    expect(detail.pinnedPosts.single.title, contains('新來的'));
+  });
+
+  test('loadMorePost JSON 解析', () {
+    final posts = parseForumPostsJson(
+      {
+        'html': [
+          {
+            'id': 27766,
+            'forum_id': 38,
+            'title': '标题',
+            'content': '<p>正文</p>',
+            'name': '暗羽君',
+            'avatar': '/a.webp',
+            'level': 6,
+            'user_id': 268263,
+            'post_time': '2024-01-17 20:17:30',
+            'type': 1,
+            'refinement': 1,
+            'reply_num': 81,
+            'count': 16672,
+            'thumb_up': 527,
+            'cost': 0,
+            'top_post': 1,
+          },
+        ],
+      },
+      forumId: 38,
+    );
+    expect(posts, hasLength(1));
+    expect(posts.single.id, 27766);
+    expect(posts.single.refinement, isTrue);
+    expect(posts.single.topPost, isTrue);
+    expect(posts.single.authorLevel, 6);
+    expect(posts.single.replyCount, 81);
+    expect(posts.single.createdAt!.year, 2024);
+  });
+
+  test('帖子主楼解析', () {
+    const html = '''
+<meta name="csrf-token" content="token-2">
+<input id="forum_id" value="38">
+<div class="u-comment top-comment" data-id="27766" data-uid="268263"
+  data-name="暗羽君" data-avatar="/avatar.webp" data-time-str="2024-01-17 20:17:30">
+  <h4 class="top-title">總之，新來的/不懂的請看這裡</h4>
+  <div class="u-comment-content"><p>正文</p><a href="/admin/novelReading?cid=1">链接</a></div>
+  <div class="u-thumb-button" data-count="527"></div>
+</div>
+''';
+    final post = parseForumPostDetail(html, postId: 27766);
+    expect(post, isNotNull);
+    expect(post!.id, 27766);
+    expect(post.forumId, 38);
+    expect(post.authorName, '暗羽君');
+    expect(post.authorAvatar, '/avatar.webp');
+    expect(post.userId, 268263);
+    expect(post.likeCount, 527);
+    expect(post.contentHtml, contains('链接'));
+    expect(post.csrfToken, 'token-2');
+  });
+
+  test('论坛评论响应兼容缺少 novel_id/chapter_id 的字段', () {
+    final response = PagedCommentResponse.fromJson({
+      'total': 81,
+      'comments': [
+        {
+          'id': 1662338,
+          'forum_id': 38,
+          'post_id': 27766,
+          'user_id': 311220,
+          'parent_id': 0,
+          'type': 1,
+          'ban': 0,
+          'content': '<p>评论</p>',
+          'top_id': 0,
+          'reply_user': 268263,
+          'created_at': '2024-01-17 21:35:42',
+          'floor': 1,
+          'thumb_up': 125,
+          'hot_comment': 1,
+          'name': '文文的猫',
+          'avatar': '/a.webp',
+          'badges': '',
+        },
+      ],
+      'replys': [],
+      'rating': [],
+    });
+    expect(response.total, 81);
+    expect(response.code, 1);
+    expect(response.comments.single.novelId, 0);
+    expect(response.comments.single.forumId, 38);
+    expect(response.comments.single.postId, 27766);
+  });
+
+  test('论坛/帖子链接识别', () {
+    expect(forumIdFromUrl('/admin/forum?forum_id=38'), 38);
+    expect(forumIdFromUrl('https://masi.ro/f38'), 38);
+    expect(postIdFromUrl('/admin/post?post_id=27766&page=1'), 27766);
+  });
+}

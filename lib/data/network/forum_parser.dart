@@ -1,0 +1,339 @@
+import 'package:html/dom.dart';
+import 'package:html/parser.dart' as html_parser;
+
+/// 首页/论坛列表里的一个论坛。
+class ForumListItem {
+  const ForumListItem({
+    required this.id,
+    required this.title,
+    required this.brief,
+    required this.coverUrl,
+  });
+
+  final int id;
+  final String title;
+  final String brief;
+  final String coverUrl;
+}
+
+/// 论坛列表页。
+class ForumListPage {
+  const ForumListPage({
+    required this.forums,
+    required this.page,
+    required this.totalPages,
+  });
+
+  final List<ForumListItem> forums;
+  final int page;
+  final int totalPages;
+}
+
+/// 论坛详情顶部信息。
+class ForumDetail {
+  const ForumDetail({
+    required this.id,
+    required this.title,
+    required this.coverUrl,
+    required this.backgroundUrl,
+    required this.followCount,
+    required this.postCount,
+    required this.viewCount,
+    required this.refinementCount,
+    required this.followed,
+    required this.shareUrl,
+    required this.csrfToken,
+    required this.pinnedPosts,
+  });
+
+  final int id;
+  final String title;
+  final String coverUrl;
+  final String backgroundUrl;
+  final int followCount;
+  final int postCount;
+  final int viewCount;
+  final int refinementCount;
+  final bool followed;
+  final String shareUrl;
+  final String csrfToken;
+  final List<ForumPinnedPost> pinnedPosts;
+}
+
+class ForumPinnedPost {
+  const ForumPinnedPost({required this.id, required this.title});
+
+  final int id;
+  final String title;
+}
+
+/// 论坛详情里的帖子条目（来自 /admin/loadMorePost 的 JSON）。
+class ForumPostItem {
+  const ForumPostItem({
+    required this.id,
+    required this.forumId,
+    required this.title,
+    required this.contentHtml,
+    required this.authorName,
+    required this.authorAvatar,
+    required this.authorLevel,
+    required this.userId,
+    required this.createdAt,
+    required this.type,
+    required this.refinement,
+    required this.replyCount,
+    required this.viewCount,
+    required this.thumbUp,
+    required this.cost,
+    required this.topPost,
+  });
+
+  final int id;
+  final int forumId;
+  final String title;
+  final String contentHtml;
+  final String authorName;
+  final String authorAvatar;
+  final int authorLevel;
+  final int userId;
+  final DateTime? createdAt;
+  final int type;
+  final bool refinement;
+  final int replyCount;
+  final int viewCount;
+  final int thumbUp;
+  final int cost;
+  final bool topPost;
+}
+
+/// 帖子详情主楼。
+class ForumPostDetail {
+  const ForumPostDetail({
+    required this.id,
+    required this.forumId,
+    required this.title,
+    required this.contentHtml,
+    required this.authorName,
+    required this.authorAvatar,
+    required this.userId,
+    required this.createdAt,
+    required this.likeCount,
+    required this.csrfToken,
+  });
+
+  final int id;
+  final int forumId;
+  final String title;
+  final String contentHtml;
+  final String authorName;
+  final String authorAvatar;
+  final int userId;
+  final DateTime? createdAt;
+  final int likeCount;
+  final String csrfToken;
+}
+
+/// 解析 `/admin/forumList?type=2...`。
+ForumListPage parseForumListPage(String html, {int page = 1}) {
+  final document = html_parser.parse(html);
+  final forums = <ForumListItem>[];
+  for (final box in document.querySelectorAll('.forum-box')) {
+    final id = _int(box.attributes['data-id']);
+    if (id == null || id <= 0) {
+      continue;
+    }
+    final title = _clean(_text(box.querySelector('.f-name')));
+    if (title.isEmpty) {
+      continue;
+    }
+    forums.add(
+      ForumListItem(
+        id: id,
+        title: title,
+        brief: _clean(_text(box.querySelector('.f-brief'))),
+        coverUrl: _attr(box.querySelector('.f-logo'), 'src'),
+      ),
+    );
+  }
+  var totalPages = page < 1 ? 1 : page;
+  for (final link in document.querySelectorAll('.pagination .page-link')) {
+    final href = link.attributes['href'];
+    final uri = href == null ? null : Uri.tryParse(href);
+    final linkPage = _int(uri?.queryParameters['page']);
+    if (linkPage != null && linkPage > totalPages) {
+      totalPages = linkPage;
+    }
+  }
+  return ForumListPage(forums: forums, page: page, totalPages: totalPages);
+}
+
+/// 解析 `/admin/forum?forum_id=38` 的头部信息。
+ForumDetail parseForumDetail(String html, {required int forumId}) {
+  final document = html_parser.parse(html);
+  final follow = document.querySelector('.unfollow-btn');
+  final followStyle = (follow?.attributes['style'] ?? '').toLowerCase();
+  final followBtn = document.querySelector('.follow-btn');
+  final followBtnStyle =
+      (followBtn?.attributes['style'] ?? '').toLowerCase();
+  final followed = follow != null &&
+      !followStyle.contains('display: none') &&
+      !followStyle.contains('display:none') &&
+      (followBtn == null ||
+          followBtnStyle.contains('display: none') ||
+          followBtnStyle.contains('display:none'));
+  final stats = _clean(_text(document.querySelector('.follow-info')));
+  final bgStyle = document.querySelector('.forum-background')?.attributes['style'] ?? '';
+  final bgMatch = RegExp(r'url\(([^)]+)\)').firstMatch(bgStyle);
+  final pinned = <ForumPinnedPost>[];
+  for (final item in document.querySelectorAll('.sticky .top-tips')) {
+    final id = _int(item.attributes['data-id']);
+    final title = _clean(item.text);
+    if (id != null && id > 0 && title.isNotEmpty) {
+      pinned.add(ForumPinnedPost(id: id, title: title));
+    }
+  }
+  return ForumDetail(
+    id: forumId,
+    title: _clean(_text(document.querySelector('.forum-title'))),
+    coverUrl: _attr(document.querySelector('.cover img'), 'src'),
+    backgroundUrl: _clean(bgMatch?.group(1) ?? ''),
+    followCount: _numberBefore(stats, '关注'),
+    postCount: _numberBefore(stats, '帖子'),
+    viewCount: _numberBefore(stats, '阅读'),
+    refinementCount: _int(
+          _text(document.querySelector('#refinements-counts')),
+        ) ??
+        0,
+    followed: followed,
+    shareUrl: _clean(
+      document.querySelector('.share-hide')?.attributes['value'] ?? '',
+    ),
+    csrfToken: _clean(
+      document.querySelector('meta[name="csrf-token"]')?.attributes['content'] ??
+          '',
+    ),
+    pinnedPosts: pinned,
+  );
+}
+
+/// 解析 `/admin/loadMorePost` 的 pure_data 响应。
+///
+/// 响应形如 `{code:1, html:[{...}, ...]}`；旧版本也会把列表放在 html 对象里，
+/// 这里两种都兼容。
+List<ForumPostItem> parseForumPostsJson(
+  Map<String, dynamic> json, {
+  required int forumId,
+}) {
+  final raw = json['html'];
+  final values = switch (raw) {
+    List() => raw,
+    Map() => raw.values.toList(),
+    _ => const <dynamic>[],
+  };
+  final posts = <ForumPostItem>[];
+  for (final value in values) {
+    if (value is! Map) {
+      continue;
+    }
+    final map = Map<String, dynamic>.from(value);
+    final id = _int(map['id']);
+    if (id == null || id <= 0) {
+      continue;
+    }
+    posts.add(
+      ForumPostItem(
+        id: id,
+        forumId: _int(map['forum_id']) ?? forumId,
+        title: _clean('${map['title'] ?? ''}'),
+        contentHtml: '${map['content'] ?? ''}',
+        authorName: _clean('${map['name'] ?? ''}'),
+        authorAvatar: '${map['avatar'] ?? ''}',
+        authorLevel: _int(map['level']) ?? 0,
+        userId: _int(map['user_id']) ?? 0,
+        createdAt: _parseDate(map['post_time'] ?? map['created_at']),
+        type: _int(map['type']) ?? 1,
+        refinement: _int(map['refinement']) == 1,
+        replyCount: _int(map['reply_num']) ?? 0,
+        viewCount: _int(map['count']) ?? 0,
+        thumbUp: _int(map['thumb_up']) ?? 0,
+        cost: _int(map['cost']) ?? 0,
+        topPost: _int(map['top_post']) == 1,
+      ),
+    );
+  }
+  return posts;
+}
+
+/// 解析 `/admin/post?post_id=27766&page=1` 的主楼。
+ForumPostDetail? parseForumPostDetail(
+  String html, {
+  required int postId,
+}) {
+  final document = html_parser.parse(html);
+  final top = document.querySelector('.u-comment.top-comment');
+  if (top == null) {
+    return null;
+  }
+  final id = _int(top.attributes['data-id']) ?? postId;
+  final title = _clean(_text(top.querySelector('.top-title')));
+  if (title.isEmpty) {
+    return null;
+  }
+  return ForumPostDetail(
+    id: id,
+    forumId: _int(
+          document.querySelector('#forum_id')?.attributes['value'],
+        ) ??
+        0,
+    title: title,
+    contentHtml: top.querySelector('.u-comment-content')?.innerHtml ?? '',
+    authorName: _clean(
+      top.attributes['data-name'] ??
+          _text(top.querySelector('.u-comment-name')),
+    ),
+    authorAvatar: _clean(top.attributes['data-avatar'] ?? ''),
+    userId: _int(top.attributes['data-uid']) ?? 0,
+    createdAt: _parseDate(top.attributes['data-time-str']),
+    likeCount: _int(
+          top.querySelector('.u-thumb-button')?.attributes['data-count'],
+        ) ??
+        0,
+    csrfToken: _clean(
+      document.querySelector('meta[name="csrf-token"]')?.attributes['content'] ??
+          '',
+    ),
+  );
+}
+
+String _text(Element? element) => element?.text ?? '';
+
+String _attr(Element? element, String name) =>
+    element?.attributes[name]?.trim() ?? '';
+
+String _clean(String value) => value.replaceAll(RegExp(r'\s+'), ' ').trim();
+
+int? _int(Object? value) {
+  if (value == null) {
+    return null;
+  }
+  if (value is int) {
+    return value;
+  }
+  if (value is num) {
+    return value.toInt();
+  }
+  return int.tryParse('$value'.trim());
+}
+
+int _numberBefore(String text, String label) {
+  final match = RegExp('(\\d+)\\s*$label').firstMatch(text);
+  return _int(match?.group(1)) ?? 0;
+}
+
+DateTime? _parseDate(Object? raw) {
+  final value = '${raw ?? ''}'.trim();
+  if (value.isEmpty) {
+    return null;
+  }
+  return DateTime.tryParse(value);
+}

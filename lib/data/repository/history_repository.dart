@@ -8,7 +8,7 @@ import 'package:masiro/di/get_it.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// 打开记录的类型。小说、公告、帖子以及其它通过 WebView 打开的页面。
-enum OpenHistoryKind { novel, post, web, announcement }
+enum OpenHistoryKind { novel, post, web, announcement, forum }
 
 /// 打开记录里的一条内容。
 class OpenHistoryEntry {
@@ -21,6 +21,7 @@ class OpenHistoryEntry {
     this.novelId,
     this.postId,
     this.announcementId,
+    this.forumId,
     this.url = '',
     this.subtitle = '',
   });
@@ -33,6 +34,7 @@ class OpenHistoryEntry {
   final int? novelId;
   final int? postId;
   final int? announcementId;
+  final int? forumId;
   final String url;
   final String subtitle;
 
@@ -47,6 +49,7 @@ class OpenHistoryEntry {
         if (novelId != null) 'novelId': novelId,
         if (postId != null) 'postId': postId,
         if (announcementId != null) 'announcementId': announcementId,
+        if (forumId != null) 'forumId': forumId,
         if (url.isNotEmpty) 'url': url,
         if (subtitle.isNotEmpty) 'subtitle': subtitle,
       };
@@ -75,6 +78,7 @@ class OpenHistoryEntry {
       novelId: _asInt(json['novelId']),
       postId: _asInt(json['postId']),
       announcementId: _asInt(json['announcementId']),
+      forumId: _asInt(json['forumId']),
       url: '${json['url'] ?? ''}',
       subtitle: '${json['subtitle'] ?? ''}',
     );
@@ -298,6 +302,66 @@ class HistoryRepository {
         coverUrl: '',
         openedAt: _nextTimestamp(list.firstOrNull?.openedAt),
         url: 'https://masiro.me/admin/announcementPage?ann_id=$announcementId',
+      ),
+    );
+    await _saveOpenHistory(userId, list);
+  }
+
+  /// 记录原生论坛详情打开。
+  Future<void> recordForumOpen({
+    required int userId,
+    required int forumId,
+    required String title,
+  }) async {
+    if (forumId <= 0) {
+      return;
+    }
+    final list = await _loadOpenHistory(userId, migrateLegacy: true);
+    final id = '$forumId';
+    final key = '${OpenHistoryKind.forum.name}:$id';
+    final safeTitle = title.trim();
+    list.removeWhere((entry) => entry.storageKey == key);
+    list.insert(
+      0,
+      OpenHistoryEntry(
+        kind: OpenHistoryKind.forum,
+        id: id,
+        forumId: forumId,
+        title: safeTitle.isEmpty ? '论坛 $forumId' : safeTitle,
+        coverUrl: '',
+        openedAt: _nextTimestamp(list.firstOrNull?.openedAt),
+        url: 'https://masiro.me/admin/forum?forum_id=$forumId',
+      ),
+    );
+    await _saveOpenHistory(userId, list);
+  }
+
+  /// 记录原生帖子详情打开。
+  Future<void> recordPostOpen({
+    required int userId,
+    required int forumId,
+    required int postId,
+    required String title,
+  }) async {
+    if (postId <= 0) {
+      return;
+    }
+    final list = await _loadOpenHistory(userId, migrateLegacy: true);
+    final id = '$postId';
+    final key = '${OpenHistoryKind.post.name}:$id';
+    final safeTitle = title.trim();
+    list.removeWhere((entry) => entry.storageKey == key);
+    list.insert(
+      0,
+      OpenHistoryEntry(
+        kind: OpenHistoryKind.post,
+        id: id,
+        postId: postId,
+        forumId: forumId > 0 ? forumId : null,
+        title: safeTitle.isEmpty ? '帖子 $postId' : safeTitle,
+        coverUrl: '',
+        openedAt: _nextTimestamp(list.firstOrNull?.openedAt),
+        url: 'https://masiro.me/admin/post?post_id=$postId',
       ),
     );
     await _saveOpenHistory(userId, list);

@@ -85,6 +85,29 @@ void main() {
     expect(entries.single.url, contains('ann_id=20'));
   });
 
+  test('论坛与帖子打开记录分别保留类型', () async {
+    final history = HistoryRepository();
+    await history.recordForumOpen(
+      userId: 3,
+      forumId: 38,
+      title: '香格里拉',
+    );
+    await history.recordPostOpen(
+      userId: 3,
+      forumId: 38,
+      postId: 27766,
+      title: '帖子一',
+    );
+    final entries = await history.loadOpenHistory(3);
+    expect(entries, hasLength(2));
+    expect(entries.first.kind, OpenHistoryKind.post);
+    expect(entries.first.postId, 27766);
+    expect(entries.first.forumId, 38);
+    expect(entries.last.kind, OpenHistoryKind.forum);
+    expect(entries.last.forumId, 38);
+    expect(entries.last.url, contains('forum_id=38'));
+  });
+
   test('帖子按 post_id 去重并保留类型', () async {
     final history = HistoryRepository();
     await history.recordWebOpen(

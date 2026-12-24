@@ -1,0 +1,445 @@
+import 'dart:async';
+
+import 'package:easy_refresh/easy_refresh.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_widget_from_html_core/flutter_widget_from_html_core.dart';
+import 'package:go_router/go_router.dart';
+import 'package:logger/logger.dart';
+import 'package:masiro/data/network/failure_mapper.dart';
+import 'package:masiro/data/network/forum_parser.dart';
+import 'package:masiro/data/repository/history_repository.dart';
+import 'package:masiro/data/repository/masiro_repository.dart';
+import 'package:masiro/data/repository/model/comment.dart';
+import 'package:masiro/data/repository/user_repository.dart';
+import 'package:masiro/di/get_it.dart';
+import 'package:masiro/l10n/app_localizations.dart';
+import 'package:masiro/misc/constant.dart';
+import 'package:masiro/misc/context.dart';
+import 'package:masiro/misc/easy_refresh.dart';
+import 'package:masiro/misc/failure_message.dart';
+import 'package:masiro/misc/html_linkify.dart';
+import 'package:masiro/misc/masiro_content_link.dart';
+import 'package:masiro/misc/share.dart';
+import 'package:masiro/misc/time_ago.dart';
+import 'package:masiro/misc/toast.dart';
+import 'package:masiro/misc/url.dart';
+import 'package:masiro/misc/zh_conversion.dart';
+import 'package:masiro/ui/screens/comments/comment_card.dart';
+import 'package:masiro/ui/screens/comments/comment_composer.dart';
+import 'package:masiro/ui/widgets/cached_image.dart';
+
+/// 原生帖子详情：主楼 + 只看楼主 + 评论区。
+class ForumPostScreen extends StatefulWidget {
+  const ForumPostScreen({super.key, required this.postId});
+
+  final int postId;
+
+  @override
+  State<ForumPostScreen> createState() => _ForumPostScreenState();
+}
+
+class _ForumPostScreenState extends State<ForumPostScreen> {
+  late final MasiroRepository _repository;
+  late final EasyRefreshController _refreshController;
+  ForumPostDetail? _post;
+  String? _error;
+  bool _loading = true;
+  bool _historyRecorded = false;
+  List<Comment> _comments = const [];
+  int _commentPage = 1;
+  int _commentTotalPages = 1;
+  int _commentTotal = 0;
+  bool _commentsLoading = false;
+  bool _onlyAuthor = false;
+  String? _commentsError;
+
+  @override
+  void initState() {
+    super.initState();
+    _repository = getIt<MasiroRepository>();
+    _refreshController = EasyRefreshController();
+    unawaited(_load());
+  }
+
+  @override
+  void dispose() {
+    _refreshController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _load({bool showLoading = true}) async {
+    if (showLoading) {
+      setState(() {
+        _loading = true;
+        _error = null;
+      });
+    }
+    try {
+      final post = await _repository.getForumPost(widget.postId);
+      if (!mounted) {
+        return;
+      }
+      setState(() {
+        _post = post;
+        _loading = false;
+        _error = null;
+      });
+      _recordHistory(post);
+      await _loadComments(page: 1);
+    } catch (error) {
+      if (!mounted) {
+        return;
+      }
+      final message = toFailure(error).localizedMessage(context.localizations());
+      if (_post != null) {
+        setState(() {
+          _loading = false;
+          _error = null;
+        });
+        message.toast();
+        return;
+      }
+      setState(() {
+        _loading = false;
+        _error = message;
+      });
+    }
+  }
+
+  Future<void> _loadComments({required int page}) async {
+    final post = _post;
+    if (post == null) {
+      return;
+    }
+    setState(() {
+      _commentsLoading = true;
+      _commentsError = null;
+      _comments = const [];
+    });
+    try {
+      final data = await _repository.getPostComments(
+        postId: post.id,
+        page: page,
+        onlyAuthor: _onlyAuthor,
+      );
+      if (!mounted) {
+        return;
+      }
+      setState(() {
+        _comments = data.data;
+        _commentPage = data.page;
+        _commentTotalPages = data.totalPages < 1 ? 1 : data.totalPages;
+        _commentTotal = data.totalCount;
+        _commentsLoading = false;
+        _commentsError = null;
+      });
+    } catch (error) {
+      if (!mounted) {
+        return;
+      }
+      setState(() {
+        _commentsLoading = false;
+        _commentsError =
+            toFailure(error).localizedMessage(context.localizations());
+      });
+    }
+  }
+
+  void _recordHistory(ForumPostDetail post) {
+    if (_historyRecorded) {
+      return;
+    }
+    _historyRecorded = true;
+    unawaited(() async {
+      try {
+        final user = await getIt<UserRepository>().getCurrentUser();
+        await HistoryRepository().recordPostOpen(
+          userId: user?.userId ?? defaultUserId,
+          forumId: post.forumId,
+          postId: post.id,
+          title: post.title,
+        );
+      } catch (error) {
+        if (getIt.isRegistered<Logger>()) {
+          getIt<Logger>().w('record post open history failed: $error');
+        }
+      }
+    }());
+  }
+
+  Future<void> _toggleOnlyAuthor() async {
+    setState(() => _onlyAuthor = !_onlyAuthor);
+    await _loadComments(page: 1);
+  }
+
+  Future<void> _openComposer() async {
+    final post = _post;
+    if (post == null) {
+      return;
+    }
+    final posted = await showCommentComposer(
+      context,
+      chapterId: null,
+      novelId: null,
+      postId: post.id,
+      forumId: post.forumId,
+      page: _commentPage,
+      onlyAuthor: _onlyAuthor,
+    );
+    if (posted && mounted) {
+      await _loadComments(page: _commentPage);
+    }
+  }
+
+  Future<void> _share() async {
+    final post = _post;
+    if (post == null) {
+      return;
+    }
+    final link = 'https://masiro.me/admin/post?post_id=${post.id}';
+    final text = post.title.isEmpty ? link : '${post.title}\n$link';
+    final shared = await trySystemShare(text);
+    if (shared || !mounted) {
+      return;
+    }
+    await Clipboard.setData(ClipboardData(text: link));
+    if (!mounted) {
+      return;
+    }
+    context.localizations().copied.toast();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final localizations = context.localizations();
+    final post = _post;
+    return Scaffold(
+      appBar: AppBar(
+        leading: IconButton(
+          onPressed: () => context.pop(),
+          icon: const Icon(Icons.arrow_back_rounded),
+        ),
+        title: Text(
+          post?.title.trim().isNotEmpty == true
+              ? ZhConversion.convert(post!.title)
+              : localizations.forumPost,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+        ),
+        actions: [
+          if (post != null) ...[
+            IconButton(
+              onPressed: _openComposer,
+              icon: const Icon(Icons.add_comment_rounded),
+            ),
+            IconButton(
+              onPressed: _share,
+              icon: const Icon(Icons.share_rounded),
+            ),
+          ],
+        ],
+      ),
+      body: SafeArea(
+        child: _loading && post == null
+            ? const Center(child: CircularProgressIndicator())
+            : post == null
+                ? _buildError(localizations)
+                : _buildBody(post),
+      ),
+    );
+  }
+
+  Widget _buildError(AppLocalizations localizations) {
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(_error ?? localizations.errorUnknown),
+            const SizedBox(height: 12),
+            FilledButton(
+              onPressed: () => unawaited(_load()),
+              child: Text(localizations.retry),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildBody(ForumPostDetail post) {
+    final localizations = context.localizations();
+    final theme = Theme.of(context);
+    final created = post.createdAt == null
+        ? ''
+        : timeAgo(post.createdAt!.toIso8601String());
+    return EasyRefresh(
+      controller: _refreshController,
+      header: classicHeader(context),
+      onRefresh: () => _load(showLoading: false),
+      child: ListView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding: const EdgeInsets.fromLTRB(12, 8, 12, 24),
+        children: [
+          Card(
+            clipBehavior: Clip.antiAlias,
+            child: Padding(
+              padding: const EdgeInsets.all(14),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      if (post.authorAvatar.isNotEmpty)
+                        ClipOval(
+                          child: CachedImage(
+                            url: post.authorAvatar.toUrl(),
+                            width: 36,
+                            height: 36,
+                          ),
+                        )
+                      else
+                        Icon(
+                          Icons.account_circle_outlined,
+                          size: 36,
+                          color: theme.colorScheme.onSurfaceVariant,
+                        ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Text(
+                          ZhConversion.convert(post.authorName),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: theme.textTheme.titleSmall,
+                        ),
+                      ),
+                      if (created.isNotEmpty)
+                        Text(created, style: theme.textTheme.labelSmall),
+                    ],
+                  ),
+                  const SizedBox(height: 12),
+                  Text(
+                    ZhConversion.convert(post.title),
+                    style: theme.textTheme.titleLarge,
+                  ),
+                  const SizedBox(height: 10),
+                  SelectionArea(
+                    child: HtmlWidget(
+                      linkifyHtmlUrls(
+                        ZhConversion.convert(post.contentHtml),
+                      ),
+                      onTapUrl: (url) => openMasiroContentLink(context, url),
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  Row(
+                    children: [
+                      Icon(
+                        Icons.thumb_up_alt_outlined,
+                        size: 17,
+                        color: theme.colorScheme.onSurfaceVariant,
+                      ),
+                      const SizedBox(width: 4),
+                      Text('${post.likeCount}'),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(height: 8),
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  '${localizations.comment} ($_commentTotal)',
+                  style: theme.textTheme.titleMedium,
+                ),
+              ),
+              FilterChip(
+                label: Text(localizations.forumOnlyAuthor),
+                selected: _onlyAuthor,
+                onSelected: (_) => unawaited(_toggleOnlyAuthor()),
+              ),
+            ],
+          ),
+          const SizedBox(height: 4),
+          if (_commentsLoading)
+            const Padding(
+              padding: EdgeInsets.symmetric(vertical: 32),
+              child: Center(child: CircularProgressIndicator()),
+            )
+          else if (_commentsError != null && _comments.isEmpty)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 24),
+              child: Center(
+                child: Column(
+                  children: [
+                    Text(_commentsError!),
+                    const SizedBox(height: 8),
+                    TextButton(
+                      onPressed: () => unawaited(
+                        _loadComments(page: _commentPage),
+                      ),
+                      child: Text(localizations.retry),
+                    ),
+                  ],
+                ),
+              ),
+            )
+          else if (_comments.isEmpty)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 32),
+              child: Center(child: Text(localizations.forumNoComments)),
+            )
+          else
+            for (final comment in _comments)
+              CommentCard(
+                comment: comment,
+                page: _commentPage,
+                onlyAuthor: _onlyAuthor,
+                onPosted: () => unawaited(
+                  _loadComments(page: _commentPage),
+                ),
+              ),
+          if (_commentTotalPages > 1)
+            Padding(
+              padding: const EdgeInsets.only(top: 10),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  TextButton(
+                    onPressed: _commentPage > 1
+                        ? () => unawaited(
+                              _loadComments(page: _commentPage - 1),
+                            )
+                        : null,
+                    child: Text(localizations.previousPage),
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 10),
+                    child: Text(
+                      localizations.historyPageOf(
+                        _commentPage,
+                        _commentTotalPages,
+                      ),
+                    ),
+                  ),
+                  TextButton(
+                    onPressed: _commentPage < _commentTotalPages
+                        ? () => unawaited(
+                              _loadComments(page: _commentPage + 1),
+                            )
+                        : null,
+                    child: Text(localizations.nextPage),
+                  ),
+                ],
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}

@@ -78,3 +78,37 @@ bool isMasiroInternalUrl(String raw) {
       host.endsWith('.masi.ro') ||
       host.endsWith('.masiro.ro');
 }
+
+/// 从论坛链接取 forum_id。
+int? forumIdFromUrl(String raw) {
+  final uri = Uri.tryParse(raw.trim());
+  if (uri == null) {
+    return null;
+  }
+  if (uri.path == '/admin/forum') {
+    final id = int.tryParse(uri.queryParameters['forum_id'] ?? '');
+    return id != null && id > 0 ? id : null;
+  }
+  final host = uri.host.toLowerCase();
+  if (host == 'masi.ro' ||
+      host == 'masiro.ro' ||
+      host == 'masiro.me' ||
+      host.endsWith('.masiro.me')) {
+    final match = RegExp(r'^/f(\d+)/?$').firstMatch(uri.path);
+    if (match != null) {
+      final id = int.tryParse(match.group(1)!);
+      return id != null && id > 0 ? id : null;
+    }
+  }
+  return null;
+}
+
+/// 从帖子链接取 post_id。
+int? postIdFromUrl(String raw) {
+  final uri = Uri.tryParse(raw.trim());
+  if (uri == null || uri.path != '/admin/post') {
+    return null;
+  }
+  final id = int.tryParse(uri.queryParameters['post_id'] ?? '');
+  return id != null && id > 0 ? id : null;
+}

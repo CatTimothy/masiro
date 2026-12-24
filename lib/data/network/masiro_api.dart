@@ -814,6 +814,219 @@ class MasiroApi {
     }
   }
 
+  /// 论坛详情帖子列表（首屏与后续分页）。
+  static Future<Map<String, dynamic>> loadForumPosts({
+    required int forumId,
+    required int page,
+    required int type,
+    required int order,
+    required String keyword,
+    required String csrfToken,
+  }) async {
+    final response = await _dio
+        .post<dynamic>(
+          'admin/loadMorePost',
+          data: {
+            'page': '$page',
+            'type': '$type',
+            'order': '$order',
+            'forum_id': '$forumId',
+            'keyword': keyword,
+            'pure_data': 'true',
+            '_token': csrfToken,
+          },
+          options: Options(
+            headers: {
+              'Referer': 'https://masiro.me/admin/forum?forum_id=$forumId',
+              'X-CSRF-TOKEN': csrfToken,
+              'X-Requested-With': 'XMLHttpRequest',
+              'Content-Type':
+                  'application/x-www-form-urlencoded; charset=UTF-8',
+              'Accept': 'application/json, text/javascript, */*; q=0.01',
+            },
+            responseType: ResponseType.plain,
+          ),
+        )
+        .timeout(const Duration(seconds: 20));
+    return _asJsonMap(response.data) ?? const <String, dynamic>{};
+  }
+
+  /// 帖子评论分页；`read=1` 只看楼主，`read=2` 全部。
+  static Future<PagedCommentResponse> getPostComments({
+    required int postId,
+    required int page,
+    required int pageSize,
+    required bool onlyAuthor,
+  }) async {
+    final response = await _dio.get<dynamic>(
+      'admin/getPostComments',
+      queryParameters: {
+        'page': '$page',
+        'perPage': '$pageSize',
+        'post_id': '$postId',
+        'read': onlyAuthor ? '1' : '2',
+      },
+      options: Options(
+        headers: {
+          'Referer': 'https://masiro.me/admin/post?post_id=$postId',
+          'X-Requested-With': 'XMLHttpRequest',
+          'Accept': 'application/json, text/javascript, */*; q=0.01',
+        },
+        responseType: ResponseType.plain,
+      ),
+    );
+    return PagedCommentResponse.fromJson(
+      _asJsonMap(response.data) ?? const <String, dynamic>{},
+    );
+  }
+
+  /// 发表论坛帖子评论/回复。
+  static Future<({bool ok, String? msg})> postPostComment({
+    required int postId,
+    required int forumId,
+    required String content,
+    required String csrfToken,
+    int parentId = 0,
+    int topId = 0,
+    int replyUser = 0,
+    int read = 2,
+    int page = 1,
+    List<int> atUserIds = const [],
+  }) async {
+    final html = _commentToHtml(content);
+    try {
+      final response = await _dio
+          .post<dynamic>(
+            'admin/postComment',
+            data: {
+              'post_id': postId,
+              'forum_id': forumId,
+              'parent_id': parentId,
+              'top_id': topId,
+              'reply_user': replyUser,
+              'read': read,
+              'page': page,
+              '_token': csrfToken,
+              'comment': html,
+              'at': jsonEncode(atUserIds),
+            },
+            options: Options(
+              headers: {
+                'Referer': 'https://masiro.me/admin/post?post_id=$postId',
+                'X-CSRF-TOKEN': csrfToken,
+                'X-Requested-With': 'XMLHttpRequest',
+                'Content-Type':
+                    'application/x-www-form-urlencoded; charset=UTF-8',
+                'Accept': 'application/json, text/javascript, */*; q=0.01',
+              },
+              validateStatus: (status) => status != null,
+              responseType: ResponseType.plain,
+              followRedirects: false,
+            ),
+          )
+          .timeout(const Duration(seconds: 15));
+      final status = response.statusCode ?? 0;
+      final raw = response.data?.toString() ?? '';
+      getIt<Logger>().i(
+        'post-comment status=$status body=${raw.length > 500 ? raw.substring(0, 500) : raw}',
+      );
+      if (status == 419) {
+        return (ok: false, msg: 'csrf');
+      }
+      if (status < 200 || status >= 300) {
+        return (ok: false, msg: 'HTTP $status');
+      }
+      final decoded = _tryDecodeJson(raw);
+      if (decoded != null) {
+        final code = decoded['code'];
+        return (ok: code == 1 || code == '1', msg: decoded['msg']?.toString());
+      }
+      if (raw.contains('登录')) {
+        return (ok: false, msg: '未登录或登录已失效');
+      }
+      return (ok: false, msg: raw.isEmpty ? null : raw.substring(0, 120));
+    } catch (error) {
+      getIt<Logger>().i('post-comment failed: $error');
+      return (ok: false, msg: null);
+    }
+  }
+
+  /// 删除自己的论坛帖子评论。
+  static Future<({bool ok, String? msg})> deletePostComment({
+    required int postId,
+    required int commentId,
+    required int page,
+    required String csrfToken,
+  }) async {
+    try {
+      final response = await _dio
+          .post<dynamic>(
+            'admin/deletePostComment',
+            data: {'id': commentId, 'page': page},
+            options: Options(
+              headers: {
+                'Referer': 'https://masiro.me/admin/post?post_id=$postId',
+                'X-CSRF-TOKEN': csrfToken,
+                'X-Requested-With': 'XMLHttpRequest',
+                'Content-Type':
+                    'application/x-www-form-urlencoded; charset=UTF-8',
+                'Accept': 'application/json, text/javascript, */*; q=0.01',
+              },
+              validateStatus: (status) => status != null,
+              responseType: ResponseType.plain,
+              followRedirects: false,
+            ),
+          )
+          .timeout(const Duration(seconds: 15));
+      final raw = response.data?.toString() ?? '';
+      final decoded = _tryDecodeJson(raw);
+      if (decoded != null) {
+        final code = decoded['code'];
+        return (ok: code == 1 || code == '1', msg: decoded['msg']?.toString());
+      }
+      return (
+        ok: (response.statusCode ?? 0) >= 200 && (response.statusCode ?? 0) < 300,
+        msg: null,
+      );
+    } catch (error) {
+      getIt<Logger>().i('post-comment-delete failed: $error');
+      return (ok: false, msg: null);
+    }
+  }
+
+  /// 关注/取消关注论坛。
+  static Future<({bool ok, String? msg})> setForumFollow({
+    required int forumId,
+    required bool follow,
+    String? csrfToken,
+  }) async {
+    try {
+      final response = await _dio.get<dynamic>(
+        follow ? 'admin/follow' : 'admin/unfollow',
+        queryParameters: {'forum_id': '$forumId'},
+        options: Options(
+          headers: {
+            'Referer': 'https://masiro.me/admin/forum?forum_id=$forumId',
+            if (csrfToken != null && csrfToken.isNotEmpty)
+              'X-CSRF-TOKEN': csrfToken,
+            'X-Requested-With': 'XMLHttpRequest',
+            'Accept': 'application/json, text/javascript, */*; q=0.01',
+          },
+          responseType: ResponseType.plain,
+        ),
+      );
+      final decoded = _tryDecodeJson(response.data?.toString() ?? '');
+      if (decoded != null) {
+        final code = decoded['code'];
+        return (ok: code == 1 || code == '1', msg: decoded['msg']?.toString());
+      }
+      return (ok: false, msg: null);
+    } catch (error) {
+      getIt<Logger>().i('forum-follow failed: $error');
+      return (ok: false, msg: null);
+    }
+  }
+
   /// 个人主页资料头（当前账号或指定 user_id）。
   static Future<UserCenterResponse> getUserCenter({int? userId}) async {
     final response = await _dio.get<dynamic>(

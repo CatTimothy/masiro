@@ -10,6 +10,8 @@ class Comment extends Equatable {
   final int topId;
   final int replyUser;
   final int chapterId;
+  final int forumId;
+  final int postId;
   final int floor;
   final int thumbUp;
   final String name;
@@ -28,6 +30,8 @@ class Comment extends Equatable {
     required this.topId,
     required this.replyUser,
     required this.chapterId,
+    this.forumId = 0,
+    this.postId = 0,
     required this.floor,
     required this.thumbUp,
     required this.name,
@@ -47,6 +51,8 @@ class Comment extends Equatable {
         topId,
         replyUser,
         chapterId,
+        forumId,
+        postId,
         floor,
         thumbUp,
         name,
