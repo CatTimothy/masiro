@@ -438,23 +438,40 @@ class ForumCollectionViewState extends State<ForumCollectionView> {
     if (posts.isEmpty) {
       return _emptyList(context, localizations);
     }
-    return GridView.builder(
+    final columns = listGridColumns(MediaQuery.sizeOf(context).width);
+    final rowCount = (posts.length / columns).ceil();
+    return ListView.separated(
       controller: _postScrollController,
       physics: const AlwaysScrollableScrollPhysics(),
       padding: const EdgeInsets.fromLTRB(10, 10, 10, 18),
-      itemCount: posts.length,
-      gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-        crossAxisCount: listGridColumns(MediaQuery.sizeOf(context).width),
-        crossAxisSpacing: 8,
-        mainAxisSpacing: 8,
-        // 帖子卡片内容比论坛卡片多，固定高度给标题、摘要和统计信息留足空间。
-        mainAxisExtent: 190,
-      ),
-      itemBuilder: (context, index) => _PostCollectionCard(
-        post: posts[index],
-        onTap: () => _openPost(posts[index].id),
-        onRemove: () => _removePost(posts[index]),
-      ),
+      itemCount: rowCount,
+      separatorBuilder: (_, __) => const SizedBox(height: 8),
+      itemBuilder: (context, rowIndex) {
+        final start = rowIndex * columns;
+        final end = start + columns > posts.length ? posts.length : start + columns;
+        final rowPosts = posts.sublist(start, end);
+        // 每行按内容自然高度排列，只有多列时才分栏；
+        // 不用固定 GridView 高度，避免单列/大屏下卡片被拉高留空。
+        return IntrinsicHeight(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              for (var column = 0; column < columns; column++) ...[
+                if (column > 0) const SizedBox(width: 8),
+                Expanded(
+                  child: column < rowPosts.length
+                      ? _PostCollectionCard(
+                          post: rowPosts[column],
+                          onTap: () => _openPost(rowPosts[column].id),
+                          onRemove: () => _removePost(rowPosts[column]),
+                        )
+                      : const SizedBox.shrink(),
+                ),
+              ],
+            ],
+          ),
+        );
+      },
     );
   }
 
