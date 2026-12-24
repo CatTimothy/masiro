@@ -16,6 +16,12 @@ class ChapterDetail extends Equatable {
   final String? paywallChapterTitle;
   final String? paywallImageUrl;
 
+  /// 站点等级限制页：章节内容不是普通正文。
+  final bool levelLimited;
+
+  /// 等级限制要求的最低等级，可能为空。
+  final int? requiredLevel;
+
   /// 创建 / 更新时间（站点展示的原文，例如 `2021-05-23 10:17:42`）。
   final String? createdAt;
   final String? updatedAt;
