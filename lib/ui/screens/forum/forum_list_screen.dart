@@ -16,6 +16,7 @@ import 'package:masiro/l10n/app_localizations.dart';
 import 'package:masiro/misc/context.dart';
 import 'package:masiro/misc/easy_refresh.dart';
 import 'package:masiro/misc/failure_message.dart';
+import 'package:masiro/misc/responsive.dart';
 import 'package:masiro/misc/router.dart';
 import 'package:masiro/misc/scroll_reset_notifier.dart';
 import 'package:masiro/misc/toast.dart';
@@ -390,27 +391,42 @@ class _ForumListScreenState extends State<ForumListScreen> {
       footer: classicFooter(context),
       onRefresh: _refresh,
       onLoad: _loadMore,
-      child: ListView(
-        controller: _scrollController,
-        physics: const AlwaysScrollableScrollPhysics(),
-        padding: const EdgeInsets.fromLTRB(12, 4, 12, 18),
-        children: [
-          if (data.forums.isEmpty)
-            SizedBox(
-              height: 260,
-              child: Center(child: Text(localizations.forumNoForums)),
+      child: data.forums.isEmpty
+          ? ListView(
+              controller: _scrollController,
+              physics: const AlwaysScrollableScrollPhysics(),
+              padding: const EdgeInsets.fromLTRB(12, 4, 12, 18),
+              children: [
+                SizedBox(
+                  height: 260,
+                  child: Center(child: Text(localizations.forumNoForums)),
+                ),
+              ],
             )
-          else
-            for (final item in data.forums) _buildCard(item),
-        ],
-      ),
+          : GridView.builder(
+              controller: _scrollController,
+              physics: const AlwaysScrollableScrollPhysics(),
+              padding: const EdgeInsets.fromLTRB(12, 4, 12, 18),
+              itemCount: data.forums.length,
+              gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                // 与收藏/搜索结果使用同一套列数：手机 1 列，横屏 2 列，
+                // 更宽时按宽度增加，最大 4 列。
+                crossAxisCount: listGridColumns(
+                  MediaQuery.sizeOf(context).width,
+                ),
+                crossAxisSpacing: 8,
+                mainAxisSpacing: 8,
+                childAspectRatio: 16 / 9,
+              ),
+              itemBuilder: (context, index) => _buildCard(data.forums[index]),
+            ),
     );
   }
 
   Widget _buildCard(ForumListItem item) {
     final theme = Theme.of(context);
     return Card(
-      margin: const EdgeInsets.symmetric(vertical: 6),
+      margin: EdgeInsets.zero,
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: () => context.push(

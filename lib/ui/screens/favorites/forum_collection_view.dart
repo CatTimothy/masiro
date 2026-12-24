@@ -438,12 +438,18 @@ class ForumCollectionViewState extends State<ForumCollectionView> {
     if (posts.isEmpty) {
       return _emptyList(context, localizations);
     }
-    return ListView.separated(
+    return GridView.builder(
       controller: _postScrollController,
       physics: const AlwaysScrollableScrollPhysics(),
       padding: const EdgeInsets.fromLTRB(10, 10, 10, 18),
       itemCount: posts.length,
-      separatorBuilder: (_, __) => const SizedBox(height: 8),
+      gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+        crossAxisCount: listGridColumns(MediaQuery.sizeOf(context).width),
+        crossAxisSpacing: 8,
+        mainAxisSpacing: 8,
+        // 帖子卡片内容比论坛卡片多，固定高度给标题、摘要和统计信息留足空间。
+        mainAxisExtent: 190,
+      ),
       itemBuilder: (context, index) => _PostCollectionCard(
         post: posts[index],
         onTap: () => _openPost(posts[index].id),
