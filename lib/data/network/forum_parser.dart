@@ -86,6 +86,7 @@ class ForumPostItem {
     required this.thumbUp,
     required this.cost,
     required this.topPost,
+    this.liked = false,
   });
 
   final int id;
@@ -104,6 +105,29 @@ class ForumPostItem {
   final int thumbUp;
   final int cost;
   final bool topPost;
+  final bool liked;
+
+  ForumPostItem copyWith({int? thumbUp, bool? liked}) {
+    return ForumPostItem(
+      id: id,
+      forumId: forumId,
+      title: title,
+      contentHtml: contentHtml,
+      authorName: authorName,
+      authorAvatar: authorAvatar,
+      authorLevel: authorLevel,
+      userId: userId,
+      createdAt: createdAt,
+      type: type,
+      refinement: refinement,
+      replyCount: replyCount,
+      viewCount: viewCount,
+      thumbUp: thumbUp ?? this.thumbUp,
+      cost: cost,
+      topPost: topPost,
+      liked: liked ?? this.liked,
+    );
+  }
 }
 
 /// 帖子详情主楼。
@@ -119,6 +143,7 @@ class ForumPostDetail {
     required this.createdAt,
     required this.likeCount,
     required this.csrfToken,
+    this.liked = false,
   });
 
   final int id;
@@ -131,6 +156,23 @@ class ForumPostDetail {
   final DateTime? createdAt;
   final int likeCount;
   final String csrfToken;
+  final bool liked;
+
+  ForumPostDetail copyWith({int? likeCount, bool? liked}) {
+    return ForumPostDetail(
+      id: id,
+      forumId: forumId,
+      title: title,
+      contentHtml: contentHtml,
+      authorName: authorName,
+      authorAvatar: authorAvatar,
+      userId: userId,
+      createdAt: createdAt,
+      likeCount: likeCount ?? this.likeCount,
+      csrfToken: csrfToken,
+      liked: liked ?? this.liked,
+    );
+  }
 }
 
 /// 解析 `/admin/forumList?type=2...`。
@@ -258,6 +300,7 @@ List<ForumPostItem> parseForumPostsJson(
         thumbUp: _int(map['thumb_up']) ?? 0,
         cost: _int(map['cost']) ?? 0,
         topPost: _int(map['top_post']) == 1,
+        liked: _parseLiked(map),
       ),
     );
   }
@@ -279,6 +322,7 @@ ForumPostDetail? parseForumPostDetail(
   if (title.isEmpty) {
     return null;
   }
+  final thumb = top.querySelector('.u-thumb-button');
   return ForumPostDetail(
     id: id,
     forumId: _int(
@@ -302,7 +346,26 @@ ForumPostDetail? parseForumPostDetail(
       document.querySelector('meta[name="csrf-token"]')?.attributes['content'] ??
           '',
     ),
+    liked: thumb?.classes.contains('cancel-thumbs-up') ?? false,
   );
+}
+
+bool _parseLiked(Map<String, dynamic> map) {
+  for (final key in const [
+    'liked',
+    'is_liked',
+    'is_like',
+    'is_thumb',
+    'is_thumbs_up',
+    'has_thumb_up',
+    'thumb_uped',
+  ]) {
+    final value = map[key];
+    if (value == true || value == 1 || value == '1') {
+      return true;
+    }
+  }
+  return false;
 }
 
 String _text(Element? element) => element?.text ?? '';

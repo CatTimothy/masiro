@@ -91,6 +91,7 @@ void main() {
       userId: 3,
       forumId: 38,
       title: '香格里拉',
+      coverUrl: 'https://masiro.me/cover.webp',
     );
     await history.recordPostOpen(
       userId: 3,
@@ -105,6 +106,7 @@ void main() {
     expect(entries.first.forumId, 38);
     expect(entries.last.kind, OpenHistoryKind.forum);
     expect(entries.last.forumId, 38);
+    expect(entries.last.coverUrl, 'https://masiro.me/cover.webp');
     expect(entries.last.url, contains('forum_id=38'));
   });
 

@@ -670,7 +670,40 @@ class MasiroRepository {
     if (detail == null) {
       throw StateError('帖子详情解析失败');
     }
+    if (detail.csrfToken.isNotEmpty) {
+      _csrfTokens['p$postId'] = detail.csrfToken;
+    }
     return detail;
+  }
+
+  /// 点赞/取消点赞论坛帖子（type=3）。
+  Future<({bool ok, int? num, String? msg})> setPostLike({
+    required int postId,
+    required bool liked,
+    String? csrfToken,
+  }) async {
+    var token = csrfToken?.trim() ?? '';
+    if (token.isEmpty) {
+      token = _csrfTokens['p$postId'] ?? '';
+    }
+    if (token.isEmpty) {
+      final html = await MasiroApi.fetchPlain(
+        'admin/post?post_id=$postId&page=1',
+      );
+      token = _tokenFromHtml(html);
+      _readUserId(html);
+      if (token.isNotEmpty) {
+        _csrfTokens['p$postId'] = token;
+      }
+    }
+    if (token.isEmpty) {
+      return (ok: false, num: null, msg: '无法获取点赞 token，请重新打开页面');
+    }
+    return MasiroApi.setPostThumbUp(
+      postId: postId,
+      liked: liked,
+      csrfToken: token,
+    );
   }
 
   /// 发帖评论/回复。

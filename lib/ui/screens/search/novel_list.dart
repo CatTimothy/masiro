@@ -1,3 +1,6 @@
+import 'dart:async';
+
+import 'package:easy_refresh/easy_refresh.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
@@ -7,6 +10,7 @@ import 'package:masiro/bloc/screen/search/search_screen_state.dart';
 import 'package:masiro/data/repository/collection_store.dart';
 import 'package:masiro/data/repository/model/novel.dart';
 import 'package:masiro/misc/context.dart';
+import 'package:masiro/misc/easy_refresh.dart';
 import 'package:masiro/misc/responsive.dart';
 import 'package:masiro/misc/router.dart';
 import 'package:masiro/misc/toast.dart';
@@ -15,13 +19,11 @@ import 'package:masiro/ui/widgets/novel_summary_card.dart';
 
 class NovelList extends StatefulWidget {
   final List<Novel> novels;
-  final InfiniteListStatus status;
   final int totalCount;
 
   const NovelList({
     super.key,
     required this.novels,
-    required this.status,
     required this.totalCount,
   });
 
@@ -37,7 +39,7 @@ class _NovelListState extends State<NovelList> {
   @override
   void initState() {
     super.initState();
-    _scrollController = ScrollController()..addListener(_onScroll);
+    _scrollController = ScrollController();
     _store.addListener(_onStoreChanged);
     _store.ensureLoaded();
   }
@@ -63,7 +65,6 @@ class _NovelListState extends State<NovelList> {
   @override
   void dispose() {
     _store.removeListener(_onStoreChanged);
-    _scrollController.removeListener(_onScroll);
     _scrollController.dispose();
     super.dispose();
   }
@@ -72,7 +73,6 @@ class _NovelListState extends State<NovelList> {
   Widget build(BuildContext context) {
     final localizations = context.localizations();
     final novels = widget.novels;
-    final status = widget.status;
 
     if (novels.isEmpty) {
       return Message(message: localizations.noContentMessage);
@@ -80,6 +80,7 @@ class _NovelListState extends State<NovelList> {
 
     final infiniteList = GridView.builder(
       controller: _scrollController,
+      physics: const AlwaysScrollableScrollPhysics(),
       padding: const EdgeInsets.all(10),
       itemCount: novels.length,
       gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
@@ -107,31 +108,27 @@ class _NovelListState extends State<NovelList> {
       },
     );
 
-    return Stack(
-      children: [
-        infiniteList,
-        if (status == InfiniteListStatus.loading)
-          const Positioned(
-            bottom: 0,
-            left: 0,
-            right: 0,
-            child: Column(children: [LinearProgressIndicator()]),
-          ),
-      ],
+    return EasyRefresh(
+      footer: classicFooter(context),
+      onLoad: _loadMore,
+      child: infiniteList,
     );
   }
 
-  void _onScroll() {
-    if (!_isBottom) {
-      return;
+  Future<IndicatorResult> _loadMore() async {
+    final bloc = context.read<SearchScreenBloc>();
+    final state = bloc.state;
+    if (state is! SearchScreenLoadedState ||
+        state.page >= state.totalPages) {
+      return IndicatorResult.noMore;
     }
-    context.read<SearchScreenBloc>().add(SearchScreenBottomReached());
-  }
-
-  bool get _isBottom {
-    if (!_scrollController.hasClients) return false;
-    final maxScroll = _scrollController.position.maxScrollExtent;
-    final currentScroll = _scrollController.offset;
-    return currentScroll >= (maxScroll - 5.0);
+    final completer = Completer<SearchLoadMoreResult>();
+    bloc.add(SearchScreenBottomReached(completer: completer));
+    final result = await completer.future;
+    return switch (result) {
+      SearchLoadMoreResult.success => IndicatorResult.success,
+      SearchLoadMoreResult.noMore => IndicatorResult.noMore,
+      SearchLoadMoreResult.failed => IndicatorResult.fail,
+    };
   }
 }

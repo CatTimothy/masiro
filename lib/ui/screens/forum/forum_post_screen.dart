@@ -168,6 +168,38 @@ class _ForumPostScreenState extends State<ForumPostScreen> {
     }());
   }
 
+  Future<void> _toggleLike() async {
+    final post = _post;
+    if (post == null) {
+      return;
+    }
+    final liked = !post.liked;
+    final result = await _repository.setPostLike(
+      postId: post.id,
+      liked: liked,
+      csrfToken: post.csrfToken,
+    );
+    if (!mounted) {
+      return;
+    }
+    if (result.ok) {
+      final count = result.num ??
+          (liked
+              ? post.likeCount + 1
+              : (post.likeCount > 0 ? post.likeCount - 1 : 0));
+      setState(() {
+        _post = post.copyWith(likeCount: count, liked: liked);
+      });
+      return;
+    }
+    if (liked && result.msg != null) {
+      setState(() => _post = post.copyWith(liked: true));
+    }
+    if (result.msg != null) {
+      result.msg!.toast();
+    }
+  }
+
   Future<void> _toggleOnlyAuthor() async {
     setState(() => _onlyAuthor = !_onlyAuthor);
     await _loadComments(page: 1);
@@ -336,16 +368,36 @@ class _ForumPostScreenState extends State<ForumPostScreen> {
                     ),
                   ),
                   const SizedBox(height: 12),
-                  Row(
-                    children: [
-                      Icon(
-                        Icons.thumb_up_alt_outlined,
-                        size: 17,
-                        color: theme.colorScheme.onSurfaceVariant,
+                  InkWell(
+                    onTap: _toggleLike,
+                    borderRadius: BorderRadius.circular(16),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 4,
+                        vertical: 4,
                       ),
-                      const SizedBox(width: 4),
-                      Text('${post.likeCount}'),
-                    ],
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            post.liked
+                                ? Icons.thumb_up_alt_rounded
+                                : Icons.thumb_up_alt_outlined,
+                            size: 17,
+                            color: post.liked
+                                ? theme.colorScheme.primary
+                                : theme.colorScheme.onSurfaceVariant,
+                          ),
+                          const SizedBox(width: 4),
+                          Text(
+                            '${post.likeCount}',
+                            style: post.liked
+                                ? TextStyle(color: theme.colorScheme.primary)
+                                : null,
+                          ),
+                        ],
+                      ),
+                    ),
                   ),
                 ],
               ),

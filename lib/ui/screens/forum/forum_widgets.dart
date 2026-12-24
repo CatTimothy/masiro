@@ -19,10 +19,16 @@ String forumPostTypeLabel(BuildContext context, int type) {
 }
 
 class ForumPostCard extends StatelessWidget {
-  const ForumPostCard({super.key, required this.post, required this.onTap});
+  const ForumPostCard({
+    super.key,
+    required this.post,
+    required this.onTap,
+    required this.onLike,
+  });
 
   final ForumPostItem post;
   final VoidCallback onTap;
+  final VoidCallback onLike;
 
   @override
   Widget build(BuildContext context) {
@@ -144,15 +150,37 @@ class ForumPostCard extends StatelessWidget {
                   const SizedBox(width: 3),
                   Text('${post.viewCount}'),
                   const Spacer(),
-                  if (post.thumbUp > 0) ...[
-                    Icon(
-                      Icons.thumb_up_alt_outlined,
-                      size: 16,
-                      color: theme.colorScheme.onSurfaceVariant,
+                  InkWell(
+                    onTap: onLike,
+                    borderRadius: BorderRadius.circular(16),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 4,
+                        vertical: 4,
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            post.liked
+                                ? Icons.thumb_up_alt_rounded
+                                : Icons.thumb_up_alt_outlined,
+                            size: 16,
+                            color: post.liked
+                                ? theme.colorScheme.primary
+                                : theme.colorScheme.onSurfaceVariant,
+                          ),
+                          const SizedBox(width: 3),
+                          Text(
+                            '${post.thumbUp}',
+                            style: post.liked
+                                ? TextStyle(color: theme.colorScheme.primary)
+                                : null,
+                          ),
+                        ],
+                      ),
                     ),
-                    const SizedBox(width: 3),
-                    Text('${post.thumbUp}'),
-                  ],
+                  ),
                 ],
               ),
             ],

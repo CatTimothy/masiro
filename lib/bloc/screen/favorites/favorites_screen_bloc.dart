@@ -21,7 +21,24 @@ class FavoritesScreenBloc extends _FavoritesScreenBloc {
     Emitter<FavoritesScreenState> emit,
   ) async {
     try {
-      final favorites = await _favoritesRepository.getFavorites();
+      final cached = await _favoritesRepository.loadCachedFavorites();
+      if (cached != null) {
+        emit(FavoritesScreenLoadedState(novels: cached));
+        try {
+          final changed = await _favoritesRepository.revalidateFavorites();
+          if (!changed) {
+            return;
+          }
+          final latest = await _favoritesRepository.loadCachedFavorites();
+          if (latest != null) {
+            emit(FavoritesScreenLoadedState(novels: latest));
+          }
+        } catch (_) {
+          // 有缓存时后台校对失败不清空内容；下次进入会再试。
+        }
+        return;
+      }
+      final favorites = await _favoritesRepository.refreshFavorites();
       emit(FavoritesScreenLoadedState(novels: favorites));
     } catch (e) {
       emit(FavoritesScreenErrorState(failure: toFailure(e)));

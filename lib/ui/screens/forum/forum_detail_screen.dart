@@ -41,7 +41,6 @@ class _ForumDetailScreenState extends State<ForumDetailScreen> {
   ForumDetail? _detail;
   List<ForumPostItem> _posts = const [];
   bool _loading = true;
-  bool _loadingMore = false;
   bool _hasMore = false;
   bool _following = false;
   int _followCount = 0;
@@ -124,12 +123,11 @@ class _ForumDetailScreenState extends State<ForumDetailScreen> {
     }
   }
 
-  Future<void> _loadMore() async {
+  Future<IndicatorResult> _loadMore() async {
     final detail = _detail;
-    if (detail == null || _loadingMore || !_hasMore) {
-      return;
+    if (detail == null || !_hasMore) {
+      return IndicatorResult.noMore;
     }
-    setState(() => _loadingMore = true);
     try {
       final posts = await _repository.loadForumPosts(
         forumId: widget.forumId,
@@ -140,20 +138,20 @@ class _ForumDetailScreenState extends State<ForumDetailScreen> {
         keyword: _keyword,
       );
       if (!mounted) {
-        return;
+        return IndicatorResult.fail;
       }
       setState(() {
         _posts = [..._posts, ...posts];
         _page++;
         _hasMore = posts.length >= 10;
-        _loadingMore = false;
       });
+      return _hasMore ? IndicatorResult.success : IndicatorResult.noMore;
     } catch (error) {
       if (!mounted) {
-        return;
+        return IndicatorResult.fail;
       }
-      setState(() => _loadingMore = false);
       toFailure(error).localizedMessage(context.localizations()).toast();
+      return IndicatorResult.fail;
     }
   }
 
@@ -169,6 +167,11 @@ class _ForumDetailScreenState extends State<ForumDetailScreen> {
           userId: user?.userId ?? defaultUserId,
           forumId: detail.id,
           title: detail.title,
+          coverUrl: detail.coverUrl.isNotEmpty
+              ? detail.coverUrl.toUrl()
+              : detail.backgroundUrl.isNotEmpty
+                  ? detail.backgroundUrl.toUrl()
+                  : '',
         );
       } catch (error) {
         if (getIt.isRegistered<Logger>()) {
@@ -204,6 +207,49 @@ class _ForumDetailScreenState extends State<ForumDetailScreen> {
         _followCount--;
       }
     });
+  }
+
+  Future<void> _toggleLike(ForumPostItem post) async {
+    final detail = _detail;
+    if (detail == null) {
+      return;
+    }
+    final liked = !post.liked;
+    final result = await _repository.setPostLike(
+      postId: post.id,
+      liked: liked,
+      csrfToken: detail.csrfToken,
+    );
+    if (!mounted) {
+      return;
+    }
+    if (result.ok) {
+      final count = result.num ??
+          (liked
+              ? post.thumbUp + 1
+              : (post.thumbUp > 0 ? post.thumbUp - 1 : 0));
+      setState(() {
+        _posts = [
+          for (final item in _posts)
+            item.id == post.id
+                ? item.copyWith(thumbUp: count, liked: liked)
+                : item,
+        ];
+      });
+      return;
+    }
+    if (liked && result.msg != null) {
+      // 与站点 JS 一致：点赞接口明确失败时，把按钮切到已赞态，下一次点击取消。
+      setState(() {
+        _posts = [
+          for (final item in _posts)
+            item.id == post.id ? item.copyWith(liked: true) : item,
+        ];
+      });
+    }
+    if (result.msg != null) {
+      result.msg!.toast();
+    }
   }
 
   Future<void> _searchPosts() async {
@@ -325,7 +371,9 @@ class _ForumDetailScreenState extends State<ForumDetailScreen> {
     return EasyRefresh(
       controller: _refreshController,
       header: classicHeader(context),
+      footer: classicFooter(context),
       onRefresh: () => _load(showLoading: false, refresh: true),
+      onLoad: _loadMore,
       child: ListView(
         controller: _scrollController,
         physics: const AlwaysScrollableScrollPhysics(),
@@ -420,23 +468,12 @@ class _ForumDetailScreenState extends State<ForumDetailScreen> {
             for (final post in _posts)
               ForumPostCard(
                 post: post,
+                onLike: () => _toggleLike(post),
                 onTap: () => context.push(
                   RoutePath.forumPost,
                   extra: {'postId': post.id},
                 ),
               ),
-          if (_hasMore)
-            Padding(
-              padding: const EdgeInsets.only(top: 8),
-              child: Center(
-                child: _loadingMore
-                    ? const CircularProgressIndicator()
-                    : TextButton(
-                        onPressed: _loadMore,
-                        child: Text(localizations.loadMore),
-                      ),
-              ),
-            ),
         ],
       ),
     );
