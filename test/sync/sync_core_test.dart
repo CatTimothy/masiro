@@ -10,6 +10,8 @@ import 'package:masiro/data/sync/sync_local_store.dart';
 import 'package:masiro/data/sync/sync_snapshot.dart';
 import 'package:masiro/data/sync/sync_types.dart';
 import 'package:masiro/data/sync/webdav_client.dart';
+import 'package:masiro/l10n/app_localizations_zh.dart';
+import 'package:masiro/misc/sync_l10n.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
@@ -503,5 +505,20 @@ void main() {
       expect(files.first.name, '1-2.android.masiro');
       expect(files.first.size, 1234);
     });
+  });
+
+  test('发布 latest 阶段有中文文案', () {
+    expect(syncTaskPhaseLabel(AppLocalizationsZh(), 'publishing'), '发布最新备份');
+  });
+
+  test('快照应用开始前可取消', () async {
+    await expectLater(
+      SyncSnapshotService().apply(
+        <String, dynamic>{},
+        enabledCategories: const <SyncCategory>{},
+        isCancelled: () => true,
+      ),
+      throwsA(isA<SyncCanceledException>()),
+    );
   });
 }

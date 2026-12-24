@@ -133,6 +133,7 @@ String syncTaskPhaseLabel(AppLocalizations l10n, String phase) {
     'checking' => l10n.syncPhaseChecking,
     'building' => l10n.syncPhaseBuilding,
     'uploading' => l10n.syncPhaseUploading,
+    'publishing' => l10n.syncPhasePublishing,
     'pruning' => l10n.syncPhasePruning,
     'completed' => l10n.syncPhaseCompleted,
     'upToDate' => l10n.syncPhaseUpToDate,
