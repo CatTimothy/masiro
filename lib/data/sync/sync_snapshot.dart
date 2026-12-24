@@ -383,7 +383,7 @@ class SyncSnapshotService {
     bool Function()? isCancelled,
   }) async {
     void checkCanceled() {
-      if (isCancelled?.call() == true) {
+      if (isCancelled?.call() ?? false) {
         throw const SyncCanceledException();
       }
     }
@@ -590,7 +590,7 @@ class SyncSnapshotService {
     List<dynamic> records, {
     bool Function()? isCancelled,
   }) async {
-    if (isCancelled?.call() == true) {
+    if (isCancelled?.call() ?? false) {
       throw const SyncCanceledException();
     }
     final restored = <ChapterRecordEntity>[];
@@ -620,7 +620,7 @@ class SyncSnapshotService {
         ),
       );
     }
-    if (isCancelled?.call() == true) {
+    if (isCancelled?.call() ?? false) {
       throw const SyncCanceledException();
     }
     await chapterRecordDao.clearChapterRecords();
@@ -638,7 +638,7 @@ class SyncSnapshotService {
     final prefs = PreferencesRepository();
     var restoredPaper = false;
     for (final item in files) {
-      if (isCancelled?.call() == true) {
+      if (isCancelled?.call() ?? false) {
         throw const SyncCanceledException();
       }
       if (item is! Map) {
