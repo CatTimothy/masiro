@@ -159,29 +159,35 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
             ),
           ),
           if (_topTab == 1)
-            Container(
-              height: 34,
-              decoration: BoxDecoration(
-                color: theme.colorScheme.surfaceContainerHighest,
-                borderRadius: BorderRadius.circular(17),
-              ),
+            Material(
+              color: theme.colorScheme.surfaceContainerHighest,
+              shape: const StadiumBorder(),
               clipBehavior: Clip.antiAlias,
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  _capsuleTab(
-                    context,
-                    localizations.forum,
-                    _forumSubTab == 0,
-                    () => _selectForumSubTab(0),
-                  ),
-                  _capsuleTab(
-                    context,
-                    localizations.forumPost,
-                    _forumSubTab == 1,
-                    () => _selectForumSubTab(1),
-                  ),
-                ],
+              child: SizedBox(
+                height: 34,
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    _capsuleTab(
+                      context,
+                      localizations.forum,
+                      _forumSubTab == 0,
+                      () => _selectForumSubTab(0),
+                      radius: const BorderRadius.horizontal(
+                        left: Radius.circular(17),
+                      ),
+                    ),
+                    _capsuleTab(
+                      context,
+                      localizations.forumPost,
+                      _forumSubTab == 1,
+                      () => _selectForumSubTab(1),
+                      radius: const BorderRadius.horizontal(
+                        right: Radius.circular(17),
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ),
         ],
@@ -227,21 +233,28 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
     BuildContext context,
     String label,
     bool selected,
-    VoidCallback onTap,
-  ) {
+    VoidCallback onTap, {
+    BorderRadius? radius,
+  }) {
     final theme = Theme.of(context);
-    return InkWell(
-      onTap: onTap,
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 14),
-        alignment: Alignment.center,
-        color: selected ? theme.colorScheme.primary : Colors.transparent,
-        child: Text(
-          label,
-          style: theme.textTheme.labelLarge?.copyWith(
-            color: selected
-                ? theme.colorScheme.onPrimary
-                : theme.colorScheme.onSurfaceVariant,
+    return Material(
+      color: selected ? theme.colorScheme.primary : Colors.transparent,
+      child: InkWell(
+        onTap: onTap,
+        customBorder: RoundedRectangleBorder(
+          borderRadius: radius ?? BorderRadius.circular(17),
+        ),
+        child: Container(
+          height: 34,
+          padding: const EdgeInsets.symmetric(horizontal: 14),
+          alignment: Alignment.center,
+          child: Text(
+            label,
+            style: theme.textTheme.labelLarge?.copyWith(
+              color: selected
+                  ? theme.colorScheme.onPrimary
+                  : theme.colorScheme.onSurfaceVariant,
+            ),
           ),
         ),
       ),
