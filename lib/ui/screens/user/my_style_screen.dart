@@ -9,6 +9,7 @@ import 'package:masiro/misc/context.dart';
 import 'package:masiro/misc/toast.dart';
 import 'package:masiro/misc/url.dart';
 import 'package:masiro/ui/widgets/cached_image.dart';
+import 'package:masiro/ui/widgets/loading_indicator.dart';
 
 class MyStyleScreen extends StatefulWidget {
   const MyStyleScreen({super.key});
@@ -167,7 +168,7 @@ class _MyStyleScreenState extends State<MyStyleScreen> {
         ),
         body: SafeArea(
           child: _loading && page == null
-              ? const Center(child: CircularProgressIndicator())
+              ? const Center(child: AppLoadingIndicator())
               : page == null
                   ? Center(
                       child: Column(

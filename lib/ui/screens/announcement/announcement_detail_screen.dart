@@ -22,6 +22,7 @@ import 'package:masiro/misc/share.dart';
 import 'package:masiro/misc/time_ago.dart';
 import 'package:masiro/misc/toast.dart';
 import 'package:masiro/misc/zh_conversion.dart';
+import 'package:masiro/ui/widgets/loading_indicator.dart';
 
 /// 原生公告详情。正文来自 /admin/announcementPage?ann_id=... 的 card-body。
 class AnnouncementDetailScreen extends StatefulWidget {
@@ -107,7 +108,7 @@ class _AnnouncementDetailScreenState extends State<AnnouncementDetailScreen> {
       ),
       body: SafeArea(
         child: _loading && _detail == null
-            ? const Center(child: CircularProgressIndicator())
+            ? const Center(child: AppLoadingIndicator())
             : _detail == null
                 ? _buildError(localizations)
                 : _buildDetail(context, _detail!),

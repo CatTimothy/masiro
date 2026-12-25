@@ -20,6 +20,7 @@ import 'package:masiro/misc/time_ago.dart';
 import 'package:masiro/misc/toast.dart';
 import 'package:masiro/misc/url.dart';
 import 'package:masiro/ui/widgets/cached_image.dart';
+import 'package:masiro/ui/widgets/loading_indicator.dart';
 
 bool _isChinese(BuildContext context) =>
     Localizations.localeOf(context).languageCode.startsWith('zh');
@@ -656,7 +657,7 @@ class _NoticeCenterScreenState extends State<NoticeCenterScreen>
           children: const [
             SizedBox(
               height: 280,
-              child: Center(child: CircularProgressIndicator()),
+              child: Center(child: AppLoadingIndicator()),
             ),
           ],
         ),
@@ -713,7 +714,7 @@ class _NoticeCenterScreenState extends State<NoticeCenterScreen>
               if (data.loadingMore) {
                 return const SizedBox(
                   height: 280,
-                  child: Center(child: CircularProgressIndicator()),
+                  child: Center(child: AppLoadingIndicator()),
                 );
               }
               return SizedBox(
@@ -731,7 +732,7 @@ class _NoticeCenterScreenState extends State<NoticeCenterScreen>
                     child: SizedBox(
                       width: 22,
                       height: 22,
-                      child: CircularProgressIndicator(strokeWidth: 2.5),
+                      child: AppLoadingIndicator(strokeWidth: 2.5),
                     ),
                   ),
                 );

@@ -35,6 +35,7 @@ import 'package:masiro/ui/screens/forum/forum_post_paywall_view.dart';
 import 'package:masiro/ui/screens/forum/forum_rate_dialog.dart';
 import 'package:masiro/ui/screens/reader/reward_dialog.dart';
 import 'package:masiro/ui/widgets/cached_image.dart';
+import 'package:masiro/ui/widgets/loading_indicator.dart';
 import 'package:masiro/ui/widgets/share_icon_button.dart';
 
 /// 原生帖子详情：主楼 + 只看楼主 + 评论区。
@@ -773,7 +774,7 @@ class _ForumPostScreenState extends State<ForumPostScreen> {
       ),
       body: SafeArea(
         child: _loading && post == null && paywall == null
-            ? const Center(child: CircularProgressIndicator())
+            ? const Center(child: AppLoadingIndicator())
             : paywall != null
                 ? ForumPostPaywallView(
                     paywall: paywall,
@@ -928,7 +929,7 @@ class _ForumPostScreenState extends State<ForumPostScreen> {
           if (_commentsLoading)
             const Padding(
               padding: EdgeInsets.symmetric(vertical: 32),
-              child: Center(child: CircularProgressIndicator()),
+              child: Center(child: AppLoadingIndicator()),
             )
           else if (_commentsError != null && _comments.isEmpty)
             Padding(

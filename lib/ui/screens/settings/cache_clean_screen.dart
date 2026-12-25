@@ -11,6 +11,7 @@ import 'package:masiro/misc/image_cache.dart';
 import 'package:masiro/misc/offline_download.dart';
 import 'package:masiro/misc/reader_font.dart';
 import 'package:masiro/misc/toast.dart';
+import 'package:masiro/ui/widgets/loading_indicator.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 
@@ -221,9 +222,9 @@ class _CacheCleanScreenState extends State<CacheCleanScreen> {
     });
   }
 
-  String _mb(int bytes) =>
-      bytes < 1024 * 1024 ? '${(bytes / 1024).toStringAsFixed(0)} KB'
-          : '${(bytes / 1024 / 1024).toStringAsFixed(1)} MB';
+  String _mb(int bytes) => bytes < 1024 * 1024
+      ? '${(bytes / 1024).toStringAsFixed(0)} KB'
+      : '${(bytes / 1024 / 1024).toStringAsFixed(1)} MB';
 
   Future<void> _clear(String label) async {
     final support = await _support();
@@ -294,7 +295,7 @@ class _CacheCleanScreenState extends State<CacheCleanScreen> {
         title: Text(localizations.cacheClean),
       ),
       body: _loading
-          ? const Center(child: CircularProgressIndicator())
+          ? const Center(child: AppLoadingIndicator())
           : ListView(
               padding: const EdgeInsets.all(20),
               children: [

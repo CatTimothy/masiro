@@ -12,6 +12,7 @@ import 'package:masiro/misc/sign_in_notifier.dart';
 import 'package:masiro/misc/url.dart';
 import 'package:masiro/ui/screens/user/avatar_crop_screen.dart';
 import 'package:masiro/ui/widgets/cached_image.dart';
+import 'package:masiro/ui/widgets/loading_indicator.dart';
 
 bool _isChinese(BuildContext context) =>
     Localizations.localeOf(context).languageCode.startsWith('zh');
@@ -248,7 +249,7 @@ class _UserSettingsScreenState extends State<UserSettingsScreen> {
       ),
       body: SafeArea(
         child: _loading
-            ? const Center(child: CircularProgressIndicator())
+            ? const Center(child: AppLoadingIndicator())
             : _error != null && settings == null
                 ? Center(
                     child: Padding(
@@ -329,7 +330,7 @@ class _UserSettingsScreenState extends State<UserSettingsScreen> {
                             ? const SizedBox(
                                 width: 18,
                                 height: 18,
-                                child: CircularProgressIndicator(strokeWidth: 2.5),
+                                child: AppLoadingIndicator(strokeWidth: 2.5),
                               )
                             : const Icon(Icons.check_rounded),
                         label: Text(

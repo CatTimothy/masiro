@@ -12,6 +12,7 @@ import 'package:masiro/misc/context.dart';
 import 'package:masiro/misc/desktop_save.dart';
 import 'package:masiro/misc/platform.dart';
 import 'package:masiro/misc/toast.dart';
+import 'package:masiro/ui/widgets/loading_indicator.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
@@ -49,7 +50,7 @@ class ImageViewerScreen extends StatelessWidget {
         loadingBuilder: (context, child, progress) => progress == null
             ? child
             : const Center(
-                child: CircularProgressIndicator(
+                child: AppLoadingIndicator(
                   color: Colors.white,
                 ),
               ),
@@ -69,7 +70,7 @@ class ImageViewerScreen extends StatelessWidget {
           fit: BoxFit.contain,
         ),
         placeholder: (context, url) => const Center(
-          child: CircularProgressIndicator(color: Colors.white),
+          child: AppLoadingIndicator(color: Colors.white),
         ),
         errorWidget: (context, url, error) => const Center(
           child: Icon(Icons.broken_image, color: Colors.white54),

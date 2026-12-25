@@ -13,6 +13,7 @@ import 'package:masiro/misc/router.dart';
 import 'package:masiro/misc/time_ago.dart';
 import 'package:masiro/misc/toast.dart';
 import 'package:masiro/misc/zh_conversion.dart';
+import 'package:masiro/ui/widgets/loading_indicator.dart';
 
 /// 原生公告列表。数据来自 /admin/announcementListShow 的 HTML。
 class AnnouncementListScreen extends StatefulWidget {
@@ -86,7 +87,7 @@ class _AnnouncementListScreenState extends State<AnnouncementListScreen> {
       ),
       body: SafeArea(
         child: _loading && items == null
-            ? const Center(child: CircularProgressIndicator())
+            ? const Center(child: AppLoadingIndicator())
             : items == null
                 ? _buildError(localizations)
                 : RefreshIndicator(

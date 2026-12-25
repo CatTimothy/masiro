@@ -38,6 +38,7 @@ import 'package:masiro/misc/url.dart';
 import 'package:masiro/misc/zh_conversion.dart';
 import 'package:masiro/ui/screens/home/home_discover_view.dart';
 import 'package:masiro/ui/widgets/cached_image.dart';
+import 'package:masiro/ui/widgets/loading_indicator.dart';
 import 'package:masiro/ui/widgets/novel_action_menu.dart';
 import 'package:masiro/ui/widgets/refreshable_error_view.dart';
 import 'package:masiro/ui/widgets/sync_status_icon.dart';
@@ -436,7 +437,7 @@ class _HomeScreenState extends State<HomeScreen>
                     width: double.infinity,
                     height: constraints.maxHeight,
                     child: const Center(
-                      child: CircularProgressIndicator(),
+                      child: AppLoadingIndicator(),
                     ),
                   ),
                 ),

@@ -10,6 +10,7 @@ import 'package:masiro/misc/context.dart';
 import 'package:masiro/misc/router.dart';
 import 'package:masiro/misc/toast.dart';
 import 'package:masiro/misc/url.dart';
+import 'package:masiro/ui/widgets/loading_indicator.dart';
 
 /// 通用站点表格页：拍卖列表、申请列表等。
 class SiteTableScreen extends StatefulWidget {
@@ -336,7 +337,7 @@ class _SiteTableScreenState extends State<SiteTableScreen> {
       ),
       body: SafeArea(
         child: _loading && page == null
-            ? const Center(child: CircularProgressIndicator())
+            ? const Center(child: AppLoadingIndicator())
             : page == null
                 ? Center(
                     child: Column(
