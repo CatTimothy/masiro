@@ -11,6 +11,7 @@ import 'package:go_router/go_router.dart';
 import 'package:logger/logger.dart';
 import 'package:masiro/bloc/global/app_locale_cubit.dart';
 import 'package:masiro/bloc/global/app_theme_cubit.dart';
+import 'package:masiro/bloc/global/reduce_motion_cubit.dart';
 import 'package:masiro/bloc/global/sync_cubit.dart';
 import 'package:masiro/bloc/global/user/user_bloc.dart';
 import 'package:masiro/bloc/global/user/user_event.dart';
@@ -21,6 +22,7 @@ import 'package:masiro/di/get_it.dart';
 import 'package:masiro/l10n/app_localizations.dart';
 import 'package:masiro/misc/constant.dart';
 import 'package:masiro/misc/debug_tools.dart';
+import 'package:masiro/misc/motion.dart';
 import 'package:masiro/misc/reader_font.dart';
 import 'package:masiro/misc/reader_paper.dart';
 import 'package:masiro/misc/tray_icon.dart';
@@ -216,12 +218,18 @@ class _AppState extends State<App>
         BlocProvider<AppLocaleCubit>(
           create: (context) => AppLocaleCubit(),
         ),
+        BlocProvider<ReduceMotionCubit>(
+          create: (context) => ReduceMotionCubit(),
+        ),
       ],
       child: BlocBuilder<AppLocaleCubit, AppLanguage>(
         builder: (context, language) => BlocBuilder<AppThemeCubit, AppThemeData>(
         builder: (context, appThemeData) {
           final themeMode = appThemeData.themeMode;
           final themeColor = appThemeData.themeColor;
+          final reduceMotion = context.watch<ReduceMotionCubit>().state;
+          final pageTransitionsTheme =
+              pageTransitionsThemeFor(reduceMotion: reduceMotion);
 
           return ValueListenableBuilder<String?>(
             valueListenable: uiFontFamilyNotifier,
@@ -234,6 +242,7 @@ class _AppState extends State<App>
             theme: ThemeData(
               useMaterial3: true,
               fontFamily: activeUiFontFamily,
+              pageTransitionsTheme: pageTransitionsTheme,
               colorScheme: ColorScheme.fromSeed(
                 seedColor: Color(themeColor),
                 brightness: Brightness.light,
@@ -242,6 +251,7 @@ class _AppState extends State<App>
             darkTheme: ThemeData(
               useMaterial3: true,
               fontFamily: activeUiFontFamily,
+              pageTransitionsTheme: pageTransitionsTheme,
               colorScheme: ColorScheme.fromSeed(
                 seedColor: Color(themeColor),
                 brightness: Brightness.dark,
@@ -274,21 +284,29 @@ class _AppState extends State<App>
                     isDark ? Brightness.light : Brightness.dark,
               );
               _warmReaderPaper(context);
-              return AnnotatedRegion<SystemUiOverlayStyle>(
-                value: overlay,
-                child: LongPressHapticDetector(
-                  child: AuthExpiredWatcher(
-                  child: FlutterSmartDialog.init()(
-                    context,
-                    Stack(
-                      fit: StackFit.expand,
-                      children: [
-                        child ?? const SizedBox.shrink(),
-                        HomeSectionsWebView.instance.buildHost(context),
-                      ],
+              // 应用内「无动画模式」合并进 MediaQuery，
+              // 下游统一用 MediaQuery.disableAnimationsOf 判断。
+              final media = MediaQuery.of(context);
+              return MediaQuery(
+                data: media.copyWith(
+                  disableAnimations: reduceMotion || media.disableAnimations,
+                ),
+                child: AnnotatedRegion<SystemUiOverlayStyle>(
+                  value: overlay,
+                  child: LongPressHapticDetector(
+                    child: AuthExpiredWatcher(
+                      child: FlutterSmartDialog.init()(
+                        context,
+                        Stack(
+                          fit: StackFit.expand,
+                          children: [
+                            child ?? const SizedBox.shrink(),
+                            HomeSectionsWebView.instance.buildHost(context),
+                          ],
+                        ),
+                      ),
                     ),
                   ),
-                ),
                 ),
               );
             },

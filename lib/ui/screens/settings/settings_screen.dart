@@ -14,6 +14,7 @@ import 'package:masiro/ui/screens/settings/language_card.dart';
 import 'package:masiro/ui/screens/settings/logs_card.dart';
 import 'package:masiro/ui/screens/settings/notice_push_card.dart';
 import 'package:masiro/ui/screens/settings/reader_settings_card.dart';
+import 'package:masiro/ui/screens/settings/reduce_motion_card.dart';
 import 'package:masiro/ui/screens/settings/theme_card.dart';
 import 'package:masiro/ui/screens/settings/webdav_sync_card.dart';
 import 'package:masiro/ui/screens/settings/zh_variant_card.dart';
@@ -42,6 +43,7 @@ class SettingsScreen extends StatelessWidget {
           children: const [
             // 外观
             ThemeCard(),
+            ReduceMotionCard(),
             // 阅读
             ReaderSettingsCard(),
             // 首页 / 导航

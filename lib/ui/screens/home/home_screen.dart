@@ -27,6 +27,7 @@ import 'package:masiro/misc/context.dart';
 import 'package:masiro/misc/easy_refresh.dart';
 import 'package:masiro/misc/home_revisit_notifier.dart';
 import 'package:masiro/misc/home_tab_notifier.dart';
+import 'package:masiro/misc/motion.dart';
 import 'package:masiro/misc/responsive.dart';
 import 'package:masiro/misc/router.dart';
 import 'package:masiro/misc/scroll_reset_notifier.dart';
@@ -369,7 +370,8 @@ class _HomeScreenState extends State<HomeScreen>
     final tabIndex = _tabController?.index ?? _tabIndex;
     final controller = _scrollFor(tabIndex);
     if (controller.hasClients && controller.offset > 0) {
-      controller.animateTo(
+      controller.animateOrJumpTo(
+        context,
         0,
         duration: const Duration(milliseconds: 250),
         curve: Curves.easeOut,

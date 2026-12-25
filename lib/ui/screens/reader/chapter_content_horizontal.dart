@@ -11,6 +11,7 @@ import 'package:masiro/data/repository/model/read_position.dart';
 import 'package:masiro/data/repository/model/reader_direction.dart';
 import 'package:masiro/di/get_it.dart';
 import 'package:masiro/misc/debug_tools.dart';
+import 'package:masiro/misc/motion.dart';
 import 'package:masiro/misc/reader_font.dart';
 import 'package:masiro/misc/reader_paper.dart';
 import 'package:masiro/misc/render.dart';
@@ -180,6 +181,20 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal>
 
   Curve get _turnCurve =>
       _isPeelMode ? Curves.easeInOutCubic : Curves.easeOut;
+
+  /// 翻到 [target] 页；无动画模式下直接跳页。
+  Future<void> _turnToPage(
+    PageController controller,
+    int target, {
+    required Duration duration,
+    required Curve curve,
+  }) {
+    if (reduceMotionOf(context)) {
+      controller.jumpToPage(target);
+      return Future<void>.value();
+    }
+    return controller.animateToPage(target, duration: duration, curve: curve);
+  }
 
   void _onFontFamilyChanged() {
     if (mounted) {
@@ -358,11 +373,7 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal>
     if ((controller.page ?? 1).round() == target) {
       return;
     }
-    controller.animateToPage(
-      target,
-      duration: _turnDuration,
-      curve: _turnCurve,
-    );
+    _turnToPage(controller, target, duration: _turnDuration, curve: _turnCurve);
   }
 
   int _pageForPosition([ReadPosition? override]) {
@@ -654,8 +665,8 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal>
     _keyTurnInFlight = true;
     final token = ++_keyTurnToken;
     unawaited(
-      controller
-          .animateToPage(
+      _turnToPage(
+            controller,
             target,
             duration: rapid
                 ? const Duration(milliseconds: 160)

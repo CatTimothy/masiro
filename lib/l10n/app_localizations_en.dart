@@ -703,6 +703,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get noReleaseYet => 'No release published yet';
 
   @override
+  String get reduceMotion => '无动画模式';
+
+  @override
+  String get reduceMotionDescription => '关闭页面转场、翻页与工具栏等动画，切换立即生效';
+
+  @override
   String get doubleBackToExit => 'Double back to exit';
 
   @override

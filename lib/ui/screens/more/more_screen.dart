@@ -7,6 +7,7 @@ import 'package:masiro/bloc/screen/settings/settings_screen_event.dart';
 import 'package:masiro/bloc/screen/settings/settings_screen_state.dart';
 import 'package:masiro/misc/context.dart';
 import 'package:masiro/misc/easy_refresh.dart';
+import 'package:masiro/misc/motion.dart';
 import 'package:masiro/misc/responsive.dart';
 import 'package:masiro/misc/router.dart';
 import 'package:masiro/misc/scroll_reset_notifier.dart';
@@ -57,7 +58,8 @@ class _MoreScreenState extends State<MoreScreen> {
   /// 双击「更多」：不在顶部回顶部，已在顶部刷新账号信息。
   void _onDoubleTap() {
     if (_scrollController.hasClients && _scrollController.offset > 0) {
-      _scrollController.animateTo(
+      _scrollController.animateOrJumpTo(
+        context,
         0,
         duration: const Duration(milliseconds: 250),
         curve: Curves.easeOut,
