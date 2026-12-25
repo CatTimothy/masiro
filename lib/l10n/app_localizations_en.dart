@@ -1922,4 +1922,86 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get draftNoCache => 'No saved draft';
+
+  @override
+  String get readerSettingsLocal => 'Local settings';
+
+  @override
+  String get readerSettingsOnline => 'Online settings';
+
+  @override
+  String get readerSettingsOnlineHint =>
+      'Online settings are saved to the site account; they do not change local reading settings.';
+
+  @override
+  String get save => 'Save';
+
+  @override
+  String get submit => 'Submit';
+
+  @override
+  String get siteFormNoOptions => 'No options available';
+
+  @override
+  String get siteFormRequired => 'Required';
+
+  @override
+  String get add => 'Add';
+
+  @override
+  String get search => 'Search';
+
+  @override
+  String get myItems => 'My items';
+
+  @override
+  String get myItemsSort => 'Sort';
+
+  @override
+  String get myItemsQuantity => 'Quantity';
+
+  @override
+  String get useAll => 'Use all';
+
+  @override
+  String get noItems => 'No items';
+
+  @override
+  String get myStyles => 'My styles';
+
+  @override
+  String get noStyles => 'No styles';
+
+  @override
+  String get noRecords => 'No records';
+
+  @override
+  String get editPrice => 'Change price';
+
+  @override
+  String get price => 'Price';
+
+  @override
+  String get itemAuction => 'Item auction';
+
+  @override
+  String get styleAuction => 'Style auction';
+
+  @override
+  String get authApply => 'Permission request';
+
+  @override
+  String get novelApply => 'Novel request';
+
+  @override
+  String get forumApply => 'Forum request';
+
+  @override
+  String get unsealApply => 'Unban request';
+
+  @override
+  String get myReports => 'My reports';
+
+  @override
+  String get myApplications => 'My applications';
 }

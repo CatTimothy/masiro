@@ -3719,6 +3719,168 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'没有缓存'**
   String get draftNoCache;
+
+  /// No description provided for @readerSettingsLocal.
+  ///
+  /// In zh, this message translates to:
+  /// **'本地设置'**
+  String get readerSettingsLocal;
+
+  /// No description provided for @readerSettingsOnline.
+  ///
+  /// In zh, this message translates to:
+  /// **'在线设置'**
+  String get readerSettingsOnline;
+
+  /// No description provided for @readerSettingsOnlineHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'在线设置保存到站点账号，不影响本地阅读设置。'**
+  String get readerSettingsOnlineHint;
+
+  /// No description provided for @save.
+  ///
+  /// In zh, this message translates to:
+  /// **'保存'**
+  String get save;
+
+  /// No description provided for @submit.
+  ///
+  /// In zh, this message translates to:
+  /// **'提交'**
+  String get submit;
+
+  /// No description provided for @siteFormNoOptions.
+  ///
+  /// In zh, this message translates to:
+  /// **'暂无可选项'**
+  String get siteFormNoOptions;
+
+  /// No description provided for @siteFormRequired.
+  ///
+  /// In zh, this message translates to:
+  /// **'请填写'**
+  String get siteFormRequired;
+
+  /// No description provided for @add.
+  ///
+  /// In zh, this message translates to:
+  /// **'新增'**
+  String get add;
+
+  /// No description provided for @search.
+  ///
+  /// In zh, this message translates to:
+  /// **'搜索'**
+  String get search;
+
+  /// No description provided for @myItems.
+  ///
+  /// In zh, this message translates to:
+  /// **'我的物品'**
+  String get myItems;
+
+  /// No description provided for @myItemsSort.
+  ///
+  /// In zh, this message translates to:
+  /// **'排序'**
+  String get myItemsSort;
+
+  /// No description provided for @myItemsQuantity.
+  ///
+  /// In zh, this message translates to:
+  /// **'数量'**
+  String get myItemsQuantity;
+
+  /// No description provided for @useAll.
+  ///
+  /// In zh, this message translates to:
+  /// **'全部使用'**
+  String get useAll;
+
+  /// No description provided for @noItems.
+  ///
+  /// In zh, this message translates to:
+  /// **'暂无物品'**
+  String get noItems;
+
+  /// No description provided for @myStyles.
+  ///
+  /// In zh, this message translates to:
+  /// **'我的样式'**
+  String get myStyles;
+
+  /// No description provided for @noStyles.
+  ///
+  /// In zh, this message translates to:
+  /// **'暂无样式'**
+  String get noStyles;
+
+  /// No description provided for @noRecords.
+  ///
+  /// In zh, this message translates to:
+  /// **'暂无记录'**
+  String get noRecords;
+
+  /// No description provided for @editPrice.
+  ///
+  /// In zh, this message translates to:
+  /// **'修改价格'**
+  String get editPrice;
+
+  /// No description provided for @price.
+  ///
+  /// In zh, this message translates to:
+  /// **'价格'**
+  String get price;
+
+  /// No description provided for @itemAuction.
+  ///
+  /// In zh, this message translates to:
+  /// **'道具拍卖'**
+  String get itemAuction;
+
+  /// No description provided for @styleAuction.
+  ///
+  /// In zh, this message translates to:
+  /// **'样式拍卖'**
+  String get styleAuction;
+
+  /// No description provided for @authApply.
+  ///
+  /// In zh, this message translates to:
+  /// **'权限申请'**
+  String get authApply;
+
+  /// No description provided for @novelApply.
+  ///
+  /// In zh, this message translates to:
+  /// **'小说申请'**
+  String get novelApply;
+
+  /// No description provided for @forumApply.
+  ///
+  /// In zh, this message translates to:
+  /// **'论坛申请'**
+  String get forumApply;
+
+  /// No description provided for @unsealApply.
+  ///
+  /// In zh, this message translates to:
+  /// **'解封申请'**
+  String get unsealApply;
+
+  /// No description provided for @myReports.
+  ///
+  /// In zh, this message translates to:
+  /// **'我的举报'**
+  String get myReports;
+
+  /// No description provided for @myApplications.
+  ///
+  /// In zh, this message translates to:
+  /// **'我的申请'**
+  String get myApplications;
 }
 
 class _AppLocalizationsDelegate
