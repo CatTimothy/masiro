@@ -10,14 +10,19 @@ import 'package:masiro/data/network/home_sections_parser.dart';
 import 'package:masiro/data/network/response/recent_updates_response.dart';
 import 'package:masiro/data/repository/home_widget_service.dart';
 import 'package:masiro/data/repository/masiro_repository.dart';
+import 'package:masiro/data/repository/model/novel_detail.dart';
 import 'package:masiro/data/repository/user_repository.dart';
 import 'package:masiro/di/get_it.dart';
+import 'package:masiro/misc/announcement_link.dart';
 
 class HomeScreenBloc extends Bloc<HomeScreenEvent, HomeScreenState> {
   final _repository = getIt<MasiroRepository>();
 
   int _generation = 0;
   Completer<void>? _pendingRefresh;
+
+  /// 首页推荐只给标题和简介，封面/作者从详情页补；本次运行内复用。
+  final Map<int, NovelDetailHeader> _recommendedNovels = {};
 
   HomeScreenBloc() : super(HomeScreenInitialState()) {
     on<HomeScreenRequested>(_onRequested);
@@ -60,6 +65,7 @@ class HomeScreenBloc extends Bloc<HomeScreenEvent, HomeScreenState> {
     }
     _pendingRefresh = completer;
     var loaded = false;
+    var recommendedFuture = Future<void>.value();
 
     try {
       // 最近更新是必需数据；板块先展示本地快照/静态兜底，WebView 校验在
@@ -87,11 +93,13 @@ class HomeScreenBloc extends Bloc<HomeScreenEvent, HomeScreenState> {
           groups: response.groups,
           sections: sections,
           randomItems: random,
+          recommendedNovels: Map.of(_recommendedNovels),
           fetchedAt: DateTime.now(),
           accountId: accountId,
         ),
       );
       loaded = true;
+      recommendedFuture = _loadRecommendedNovels(sections, generation, emit);
       // 下拉刷新/顶部刷新先结束，板块校验结果稍后再补。
       if (completer != null && !completer.isCompleted) {
         completer.complete();
@@ -111,6 +119,8 @@ class HomeScreenBloc extends Bloc<HomeScreenEvent, HomeScreenState> {
         return;
       }
       emit(current.copyWith(sections: refreshed));
+      await recommendedFuture;
+      recommendedFuture = _loadRecommendedNovels(refreshed, generation, emit);
     } catch (e) {
       if (loaded && generation == _generation) {
         _log('home background sections update failed: $e');
@@ -129,6 +139,45 @@ class HomeScreenBloc extends Bloc<HomeScreenEvent, HomeScreenState> {
       if (identical(_pendingRefresh, completer)) {
         _pendingRefresh = null;
       }
+      // 处理器结束后不能再 emit，等补全请求收尾。
+      await recommendedFuture;
+    }
+  }
+
+  /// 分批补全推荐作品的封面和作者；单个失败时卡片只显示标题和简介。
+  Future<void> _loadRecommendedNovels(
+    HomeSections sections,
+    int generation,
+    Emitter<HomeScreenState> emit,
+  ) async {
+    const batchSize = 3;
+    final pending = <int>{
+      for (final item in sections.recommendations)
+        if (novelIdFromUrl(absoluteMasiroUrl(item.url)) case final int id
+            when !_recommendedNovels.containsKey(id))
+          id,
+    }.toList();
+    for (var i = 0; i < pending.length; i += batchSize) {
+      if (generation != _generation) {
+        return;
+      }
+      await Future.wait(
+        pending.skip(i).take(batchSize).map((id) async {
+          try {
+            final detail = await _repository
+                .getNovelDetail(id)
+                .timeout(const Duration(seconds: 15));
+            _recommendedNovels[id] = detail.header;
+          } catch (error) {
+            _log('home recommended novel $id failed: $error');
+          }
+        }),
+      );
+      final current = state;
+      if (generation != _generation || current is! HomeScreenLoadedState) {
+        return;
+      }
+      emit(current.copyWith(recommendedNovels: Map.of(_recommendedNovels)));
     }
   }
 

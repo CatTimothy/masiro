@@ -2,6 +2,7 @@ import 'package:equatable/equatable.dart';
 import 'package:masiro/data/network/home_sections_parser.dart';
 import 'package:masiro/data/network/response/recent_updates_response.dart';
 import 'package:masiro/data/repository/model/failure.dart';
+import 'package:masiro/data/repository/model/novel_detail.dart';
 
 sealed class HomeScreenState extends Equatable {
   @override
@@ -16,6 +17,7 @@ class HomeScreenLoadedState extends HomeScreenState {
     this.tabIndex = 0,
     this.sections = HomeSections.empty,
     this.randomItems = const [],
+    this.recommendedNovels = const {},
     this.fetchedAt,
     this.accountId,
   });
@@ -32,6 +34,9 @@ class HomeScreenLoadedState extends HomeScreenState {
   /// 随机推荐。
   final List<RecentUpdateItem> randomItems;
 
+  /// 「小说推荐」各作品的封面、作者等信息（novelId → 详情头部），逐步补齐。
+  final Map<int, NovelDetailHeader> recommendedNovels;
+
   /// 最近一次首页网络数据完成的时间，用于刷新频率判断。
   final DateTime? fetchedAt;
 
@@ -44,12 +49,14 @@ class HomeScreenLoadedState extends HomeScreenState {
   HomeScreenLoadedState copyWith({
     int? tabIndex,
     HomeSections? sections,
+    Map<int, NovelDetailHeader>? recommendedNovels,
   }) =>
       HomeScreenLoadedState(
         groups: groups,
         tabIndex: tabIndex ?? this.tabIndex,
         sections: sections ?? this.sections,
         randomItems: randomItems,
+        recommendedNovels: recommendedNovels ?? this.recommendedNovels,
         fetchedAt: fetchedAt,
         accountId: accountId,
       );
@@ -60,6 +67,7 @@ class HomeScreenLoadedState extends HomeScreenState {
         tabIndex,
         sections,
         randomItems,
+        recommendedNovels,
         fetchedAt,
         accountId,
       ];

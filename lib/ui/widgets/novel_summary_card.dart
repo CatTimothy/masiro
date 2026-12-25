@@ -26,6 +26,8 @@ class NovelSummaryCard extends StatelessWidget {
   final String title;
   final String coverImage;
   final String? author;
+
+  /// 简介，最多显示两行。
   final String? brief;
 
   /// 附加信息（如最新话）。
@@ -78,12 +80,20 @@ class NovelSummaryCard extends StatelessWidget {
                 child: SizedBox(
                   width: coverWidth,
                   height: coverHeight,
-                  child: CachedImage(
-                    url: coverImage.toUrl(),
-                    width: coverWidth,
-                    height: coverHeight,
-                    fit: BoxFit.cover,
-                  ),
+                  child: coverImage.isEmpty
+                      ? ColoredBox(
+                          color: colorScheme.surfaceContainerHighest,
+                          child: Icon(
+                            Icons.menu_book_rounded,
+                            color: colorScheme.onSurfaceVariant,
+                          ),
+                        )
+                      : CachedImage(
+                          url: coverImage.toUrl(),
+                          width: coverWidth,
+                          height: coverHeight,
+                          fit: BoxFit.cover,
+                        ),
                 ),
               ),
               const SizedBox(width: 12),
@@ -103,6 +113,15 @@ class NovelSummaryCard extends StatelessWidget {
                       Text(
                         ZhConversion.convert(author!),
                         maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: textTheme.bodySmall,
+                      ),
+                    ],
+                    if (brief != null && brief!.isNotEmpty) ...[
+                      const SizedBox(height: 4),
+                      Text(
+                        ZhConversion.convert(brief!),
+                        maxLines: 2,
                         overflow: TextOverflow.ellipsis,
                         style: textTheme.bodySmall,
                       ),
