@@ -219,6 +219,8 @@
   "download": "Download",
   "latestVersion": "You are on the latest version",
   "noReleaseYet": "No release published yet",
+  "reduceMotion": "Reduce motion",
+  "reduceMotionDescription": "Turn off page transitions, page-turn and toolbar animations. Takes effect immediately",
   "doubleBackToExit": "Double back to exit",
   "doubleBackToExitDescription": "Press back twice quickly to exit the app",
   "pressAgainToExit": "Press back again to exit",

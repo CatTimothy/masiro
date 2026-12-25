@@ -703,10 +703,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String get noReleaseYet => 'No release published yet';
 
   @override
-  String get reduceMotion => '无动画模式';
+  String get reduceMotion => 'Reduce motion';
 
   @override
-  String get reduceMotionDescription => '关闭页面转场、翻页与工具栏等动画，切换立即生效';
+  String get reduceMotionDescription =>
+      'Turn off page transitions, page-turn and toolbar animations. Takes effect immediately';
 
   @override
   String get doubleBackToExit => 'Double back to exit';
