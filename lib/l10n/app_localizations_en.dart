@@ -293,7 +293,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get copied => 'Copied';
 
   @override
-  String get fontSize => 'Font size';
+  String get fontSize => 'Text size';
 
   @override
   String get switchAccounts => 'Switch account';
@@ -302,7 +302,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get deleteAccount => 'Delete account';
 
   @override
-  String get readerPaper => 'Paper';
+  String get readerPaper => 'Background';
 
   @override
   String get readerPaperTheme => 'Theme';
@@ -311,7 +311,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get readerPaperColor => 'Solid color';
 
   @override
-  String get readerPaperBuiltin => 'Built-in paper';
+  String get readerPaperBuiltin => 'Built-in background';
 
   @override
   String get readerPaperImage => 'Custom image';
@@ -338,13 +338,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get readerPaperGrayscale => 'Grayscale';
 
   @override
-  String get readerPaperDark => 'Dark paper';
+  String get readerPaperDark => 'Dark background';
 
   @override
   String get readerPaperVineYellow => 'Vine yellow parchment';
 
   @override
-  String get readerTextColorAuto => 'Text color follows paper';
+  String get readerTextColorAuto => 'Text color follows background';
 
   @override
   String get readerDirection => 'Reading direction';
@@ -1070,7 +1070,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get webDavScopeFonts => 'Custom fonts';
 
   @override
-  String get webDavScopePaper => 'Custom paper images';
+  String get webDavScopePaper => 'Custom background images';
 
   @override
   String get webDavLogs => 'Sync logs';
@@ -2172,6 +2172,24 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get readerPageTurnReduceMotionHint =>
       'Reduce motion is on. Turn it off in More → Settings → Reduce motion';
+
+  @override
+  String get readerLineHeight => 'Line height';
+
+  @override
+  String get readerFont => 'Font';
+
+  @override
+  String get readerFontSystem => 'System default';
+
+  @override
+  String get readerFontCustom => 'Imported font';
+
+  @override
+  String get readerFontImport => 'Import font file (.ttf / .otf)';
+
+  @override
+  String get readerFontRemove => 'Delete imported font';
 
   @override
   String get readerOther => 'Other';

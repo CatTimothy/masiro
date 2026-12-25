@@ -64,6 +64,36 @@ void main() {
     expect(preferences.readerMarginV, 45);
   });
 
+  test('阅读设置整体读写：行高默认不变，仅本作品的方向不影响全局', () async {
+    final preferences = PreferencesRepository();
+    await preferences.setReaderDirection('vertical');
+    await preferences.setReaderDirectionForNovel(7, null);
+    final before = preferences.loadReaderSettings(novelId: 7);
+    expect(before.lineHeight, readerDefaultLineHeight);
+    expect(before.perNovel, isFalse);
+
+    final next = before.copyWith(
+      lineHeight: 1.8,
+      direction: ReaderDirection.horizontalRtl,
+      perNovel: true,
+    );
+    await preferences.saveReaderSettings(next, previous: before, novelId: 7);
+    expect(preferences.loadReaderSettings(novelId: 7), next);
+    expect(
+      preferences.loadReaderSettings().direction,
+      ReaderDirection.vertical,
+    );
+
+    // 关掉「仅对本作品生效」：清除单独设置，方向写回全局。
+    final global = next.copyWith(perNovel: false);
+    await preferences.saveReaderSettings(global, previous: next, novelId: 7);
+    expect(preferences.readerDirectionForNovel(7), isNull);
+    expect(
+      preferences.loadReaderSettings().direction,
+      ReaderDirection.horizontalRtl,
+    );
+  });
+
   test('翻页时固定背景图案默认关闭，纸张配置可保存', () async {
     expect(ReaderPaper.load().fixedTurnBackground, isFalse);
 

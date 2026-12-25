@@ -206,7 +206,7 @@ class _CacheCleanScreenState extends State<CacheCleanScreen> {
     final sizes = <String, int>{
       _otherImageLabel: await _dirSize(otherImageDir),
       _avatarImageLabel: await _dirSize(avatarImageDir),
-      '纸张图片': await _dirSize(Directory(p.join(support.path, 'reader_paper'))),
+      '背景图片': await _dirSize(Directory(p.join(support.path, 'reader_paper'))),
       '字体缓存': await _dirSize(Directory(p.join(support.path, 'reader_fonts'))) +
           await _dirSize(Directory(p.join(support.path, 'app_fonts'))),
       '小说缓存': await _dirSize(await offlineStorageDirectory()),
@@ -243,7 +243,7 @@ class _CacheCleanScreenState extends State<CacheCleanScreen> {
           }
           return;
         }
-      case '纸张图片':
+      case '背景图片':
         final dir = Directory(p.join(support.path, 'reader_paper'));
         if (await dir.exists()) {
           await dir.delete(recursive: true);

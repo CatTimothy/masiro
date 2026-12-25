@@ -119,6 +119,7 @@ int readerBodyStateKey(ReaderScreenLoadedState state) {
     state.fontSize,
     settings.direction,
     settings.allowTextSelection,
+    settings.lineHeight,
     settings.horizontalMargin,
     settings.verticalMargin,
     settings.firstLineIndent,
@@ -1618,6 +1619,7 @@ Color _actionsItemForegroundColorFor(BuildContext context, ReaderPaper paper) {
         }
       },
       fontSize: fontSize,
+      lineHeight: state.readerSettings.lineHeight,
       content: readerContent,
       padding: EdgeInsets.symmetric(
         horizontal: state.readerSettings.horizontalMargin +
@@ -1673,6 +1675,7 @@ Color _actionsItemForegroundColorFor(BuildContext context, ReaderPaper paper) {
         pageSafeInsets: _pageSafeInsets(context),
         centerOnPosition: centerOnPosition,
         fontSize: fontSize,
+        lineHeight: state.readerSettings.lineHeight,
         content: readerContent,
         direction: direction,
         padding: EdgeInsets.symmetric(
@@ -2471,53 +2474,9 @@ class _ReaderSettingsPanelState extends State<_ReaderSettingsPanel> {
             onFontSizeChanged: (v) {
               bloc.add(ReaderScreenFontSizeChanged(fontSize: v));
             },
-            onDirectionChanged: (direction, perNovel) {
-              bloc.add(
-                ReaderScreenDirectionChanged(
-                  direction: direction,
-                  perNovel: perNovel,
-                ),
-              );
-              // 不再自动关闭设置面板：用户改完设置自己点外部/返回关闭。
-              // 之前为绕过「切方向后翻页失灵」而自动 pop；内容层的
-              // IgnorePointer + selection key 修复后这个 workaround 已不需要。
-            },
-            onAutoNextChapterChanged: (enabled) {
-              bloc.add(ReaderScreenAutoNextChapterChanged(enabled: enabled));
-            },
-            onMarginsChanged: (horizontal, vertical) {
-              bloc.add(
-                ReaderScreenMarginsChanged(
-                  horizontal: horizontal,
-                  vertical: vertical,
-                ),
-              );
-            },
-            onVolumeKeysChanged: (enabled) {
-              bloc.add(ReaderScreenVolumeKeysChanged(enabled: enabled));
-            },
-            onShowOriginalBlankChanged: (enabled) {
-              bloc.add(
-                ReaderScreenShowOriginalBlankChanged(enabled: enabled),
-              );
-            },
-            onFirstLineIndentChanged: (enabled) {
-              bloc.add(
-                ReaderScreenFirstLineIndentChanged(enabled: enabled),
-              );
-            },
-            onShowChapterActionsChanged: (enabled) {
-              bloc.add(
-                ReaderScreenChapterActionsChanged(enabled: enabled),
-              );
-            },
-            onAllowTextSelectionChanged: (enabled) {
-              bloc.add(
-                ReaderScreenTextSelectionChanged(enabled: enabled),
-              );
-            },
-            onPageTurnChanged: (pageTurn) {
-              bloc.add(ReaderScreenPageTurnChanged(pageTurn: pageTurn));
+            // 改完不自动关闭面板：用户自己点外部或返回关闭。
+            onSettingsChanged: (settings) {
+              bloc.add(ReaderScreenSettingsChanged(settings: settings));
             },
           ),
         ),

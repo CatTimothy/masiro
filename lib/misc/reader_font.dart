@@ -5,7 +5,9 @@ import 'package:file_selector/file_selector.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
+import 'package:logger/logger.dart';
 import 'package:masiro/data/repository/app_configuration_repository.dart';
+import 'package:masiro/data/repository/model/reader_direction.dart';
 import 'package:masiro/data/repository/preferences_repository.dart';
 import 'package:masiro/di/get_it.dart';
 import 'package:masiro/misc/platform.dart';
@@ -46,6 +48,10 @@ const double readerNonPhoneFontScale = 26 / 21;
 /// 所以下限从 12 放宽到 10；手机上已有字号不变。
 const int readerMinFontSize = 10;
 const int readerMaxFontSize = 32;
+
+/// 行高滑块范围（字号的倍数）。
+const double readerMinLineHeight = 1;
+const double readerMaxLineHeight = 2.5;
 
 /// 纯计算部分，方便单测；桌面设备固定算作非手机。
 double readerFontScaleFor({
@@ -134,6 +140,63 @@ Future<void> migrateReaderFontSizeIfNeeded() async {
 /// 设置里存的是归一化字号；排版/绘制时转换成实际字号。
 double effectiveReaderFontSize(BuildContext context, int storedSize) {
   return storedSize * readerFontScale(context);
+}
+
+/// 阅读正文样式：上下滚动与左右翻页共用，保证两种模式排版一致。
+TextStyle readerTextStyle(
+  BuildContext context, {
+  required int fontSize,
+  double lineHeight = readerDefaultLineHeight,
+}) {
+  return DefaultTextStyle.of(context).style.copyWith(
+        fontSize: effectiveReaderFontSize(context, fontSize),
+        height: lineHeight,
+        fontFamily: activeReaderFontFamily,
+      );
+}
+
+/// 选择阅读字体（`system` / `custom`）并立即生效。
+Future<void> selectReaderFont(String family) async {
+  readerFontFamilyNotifier.value = family;
+  await PreferencesRepository().setReaderFontFamily(family);
+}
+
+/// 选字体文件并切换过去；取消或失败时返回 false。
+Future<bool> importReaderFont() async {
+  try {
+    final picked = await pickFontFile();
+    if (picked == null) {
+      return false;
+    }
+    final path = await importReaderFontFile(picked.bytes, picked.name);
+    if (path == null) {
+      return false;
+    }
+    final prefs = PreferencesRepository();
+    await prefs.setReaderFontFilePath(path);
+    await loadCustomReaderFont(prefs);
+    await selectReaderFont('custom');
+    return true;
+  } catch (error) {
+    getIt<Logger>().w('import reader font failed: $error');
+    return false;
+  }
+}
+
+/// 删除导入的阅读字体并回到系统字体。
+Future<void> removeReaderFont() async {
+  final prefs = PreferencesRepository();
+  final path = prefs.readerFontFilePath;
+  if (path != null) {
+    try {
+      await File(path).delete();
+    } catch (error) {
+      // 文件已不在也继续清掉设置。
+      getIt<Logger>().w('delete reader font failed: $error');
+    }
+  }
+  await prefs.setReaderFontFilePath(null);
+  await selectReaderFont('system');
 }
 
 /// 当前应使用的字体 family；null 表示系统默认。
