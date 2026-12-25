@@ -605,5 +605,8 @@
   "forumPostDeleteConfirm": "确定删除这个帖子吗？",
   "forumPostDeleteSuccess": "帖子已删除",
   "forumPostLevelPrompt": "限制等级（1~9）",
-  "forumPostCostPrompt": "付费积分"
+  "forumPostCostPrompt": "付费积分",
+  "draftRestore": "缓存救我",
+  "draftRestoreConfirm": "确定要用缓存内容覆盖当前内容？",
+  "draftNoCache": "没有缓存"
 }

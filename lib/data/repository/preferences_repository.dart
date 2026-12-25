@@ -757,4 +757,16 @@ class PreferencesRepository {
     }
     await _setInt(key, time.millisecondsSinceEpoch);
   }
+
+  // ---- 编辑草稿（设备本地，不参与 WebDAV 同步） ----
+
+  Future<String?> getDraft(String key) async => _prefs.getString(key);
+
+  Future<void> putDraft(String key, String value) async {
+    await _prefs.setString(key, value);
+  }
+
+  Future<void> removeDraft(String key) async {
+    await _prefs.remove(key);
+  }
 }

@@ -598,5 +598,8 @@
   "forumPostDeleteConfirm": "確定刪除這個帖子嗎？",
   "forumPostDeleteSuccess": "帖子已刪除",
   "forumPostLevelPrompt": "限制等級（1~9）",
-  "forumPostCostPrompt": "付費積分"
+  "forumPostCostPrompt": "付費積分",
+  "draftRestore": "快取救我",
+  "draftRestoreConfirm": "確定要用快取內容覆蓋目前內容？",
+  "draftNoCache": "沒有快取"
 }

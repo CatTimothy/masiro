@@ -1,7 +1,10 @@
+import 'dart:async';
+
 import 'package:file_selector/file_selector.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_widget_from_html_core/flutter_widget_from_html_core.dart';
 import 'package:logger/logger.dart';
+import 'package:masiro/data/repository/draft_repository.dart';
 import 'package:masiro/data/repository/masiro_repository.dart';
 import 'package:masiro/data/repository/model/comment.dart';
 import 'package:masiro/di/get_it.dart';
@@ -70,14 +73,108 @@ class _CommentEditorDialog extends StatefulWidget {
 
 class _CommentEditorDialogState extends State<_CommentEditorDialog> {
   var _sending = false;
+  final _drafts = DraftRepository();
+  Timer? _draftTimer;
+  var _draftDirty = false;
+  var _completed = false;
 
   @override
   void initState() {
     super.initState();
+    widget.controller.addListener(_onContentChanged);
     // 只在评论弹窗打开期间打印「哪个 widget 在重建」
     if (showDebugTools) {
       debugPrintRebuildDirtyWidgets = true;
     }
+  }
+
+  @override
+  void dispose() {
+    widget.controller.removeListener(_onContentChanged);
+    _draftTimer?.cancel();
+    if (!_completed && _draftDirty) {
+      final draft = CommentDraft(
+        content: widget.controller.text,
+        atUserIds: _atUserIds.toList(),
+      );
+      unawaited(_saveDraft(draft));
+    }
+    _inputFocus.dispose();
+    super.dispose();
+  }
+
+  int? get _replyId => widget.replyTo?.id;
+
+  void _onContentChanged() {
+    _draftDirty = true;
+    _draftTimer?.cancel();
+    _draftTimer = Timer(const Duration(milliseconds: 800), () {
+      _draftTimer = null;
+      unawaited(
+        _saveDraft(
+          CommentDraft(
+            content: widget.controller.text,
+            atUserIds: _atUserIds.toList(),
+          ),
+        ),
+      );
+    });
+  }
+
+  Future<void> _saveDraft(CommentDraft draft) {
+    return _drafts.saveCommentDraft(
+      chapterId: widget.chapterId,
+      novelId: widget.novelId,
+      postId: widget.postId,
+      replyId: _replyId,
+      draft: draft,
+    );
+  }
+
+  Future<void> _restoreDraft() async {
+    final localizations = context.localizations();
+    final draft = await _drafts.loadCommentDraft(
+      chapterId: widget.chapterId,
+      novelId: widget.novelId,
+      postId: widget.postId,
+      replyId: _replyId,
+    );
+    if (!mounted) {
+      return;
+    }
+    if (draft == null || draft.isEmpty) {
+      localizations.draftNoCache.toast();
+      return;
+    }
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(localizations.draftRestore),
+        content: Text(localizations.draftRestoreConfirm),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: Text(localizations.cancel),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: Text(localizations.confirm),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) {
+      return;
+    }
+    final content = draft.content;
+    widget.controller.value = TextEditingValue(
+      text: content,
+      selection: TextSelection.collapsed(offset: content.length),
+    );
+    _atUserIds
+      ..clear()
+      ..addAll(draft.atUserIds);
+    setState(() {});
   }
 
   /// 输入框焦点：有焦点（正在打字/键盘弹出）时不渲染预览，
@@ -603,6 +700,17 @@ class _CommentEditorDialogState extends State<_CommentEditorDialog> {
       return;
     }
     if (result.ok) {
+      _completed = true;
+      _draftTimer?.cancel();
+      await _drafts.clearCommentDraft(
+        chapterId: widget.chapterId,
+        novelId: widget.novelId,
+        postId: widget.postId,
+        replyId: _replyId,
+      );
+      if (!mounted) {
+        return;
+      }
       Navigator.of(context).pop(true);
       return;
     }
@@ -778,6 +886,10 @@ class _CommentEditorDialogState extends State<_CommentEditorDialog> {
         ),
       ),
       actions: [
+        TextButton(
+          onPressed: _sending ? null : _restoreDraft,
+          child: Text(localizations.draftRestore),
+        ),
         TextButton(
           onPressed: _sending ? null : () => Navigator.of(context).pop(),
           child: Text(localizations.cancel),

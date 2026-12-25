@@ -144,6 +144,8 @@ const List<String> deviceLocalPreferencePrefixes = <String>[
   'notice_unread_state_v1_',
   // 鸿蒙后台保护的设备开关；由宿主持久化，不跨设备同步。
   'ohos_background_',
+  // 评论/发帖/编辑的输入草稿；只在本机恢复。
+  'draft_v1_',
 ];
 
 /// WebDAV 配置和同步密码头都不进入同步快照。

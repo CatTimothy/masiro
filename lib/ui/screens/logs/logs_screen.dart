@@ -33,6 +33,9 @@ import 'package:share_plus/share_plus.dart';
 /// 与 Android 侧沟通「保存到下载目录」的通道。
 const _filesChannel = MethodChannel('com.qingnovel.masiro/files');
 
+/// 调试抓包中心的一项目标页面。
+typedef _CaptureTask = ({String section, String title, String url});
+
 class LogsScreen extends StatefulWidget {
   const LogsScreen({super.key});
 
@@ -253,6 +256,8 @@ class _LogsScreenState extends State<LogsScreen>
             _probeUserCenterById();
           } else if (showDebugTools && value == 'probeNoticeCenter') {
             _probeNoticeCenter();
+          } else if (showDebugTools && value == 'probeCaptureHub') {
+            _probeCaptureHub();
           }
         },
         itemBuilder: (context) => [
@@ -332,6 +337,10 @@ class _LogsScreenState extends State<LogsScreen>
             const PopupMenuItem(
               value: 'probeNoticeCenter',
               child: Text('抓取消息中心（调试）'),
+            ),
+            const PopupMenuItem(
+              value: 'probeCaptureHub',
+              child: Text('抓取个人中心/设置/申请（调试）'),
             ),
           ],
         ],
@@ -798,6 +807,169 @@ class _LogsScreenState extends State<LogsScreen>
         'url': 'https://masiro.me/admin/novelView?novel_id=70',
         'title': context.localizations().probeCommentEditor,
         'script': commentProbeScript,
+        'channel': 'MasiroDiag',
+      },
+    );
+  }
+
+  /// 个人中心、阅读设置、我的申请等的抓包中心。
+  ///
+  /// 每次从菜单选一项打开对应站点页面；返回后自动回到菜单，方便逐页抓取。
+  Future<void> _probeCaptureHub() async {
+    if (!showDebugTools) {
+      return;
+    }
+    const tasks = <_CaptureTask>[
+      (
+        section: '阅读设置',
+        title: '阅读设置',
+        url: 'https://masiro.me/admin/readingConfig/1/edit',
+      ),
+      (
+        section: '个人中心',
+        title: '我的物品',
+        url: 'https://masiro.me/admin/myItemBox',
+      ),
+      (
+        section: '个人中心',
+        title: '我的样式',
+        url: 'https://masiro.me/admin/myStyle',
+      ),
+      (
+        section: '个人中心',
+        title: '道具拍卖',
+        url: 'https://masiro.me/admin/shop',
+      ),
+      (
+        section: '个人中心',
+        title: '样式拍卖',
+        url: 'https://masiro.me/admin/styleShop',
+      ),
+      (
+        section: '我的申请',
+        title: '权限申请',
+        url: 'https://masiro.me/admin/authApply',
+      ),
+      (
+        section: '我的申请',
+        title: '小说申请',
+        url: 'https://masiro.me/admin/novelApply',
+      ),
+      (
+        section: '我的申请',
+        title: '论坛申请',
+        url: 'https://masiro.me/admin/forumApply',
+      ),
+      (
+        section: '我的申请',
+        title: '解封申请',
+        url: 'https://masiro.me/admin/unsealApply',
+      ),
+      (
+        section: '我的申请',
+        title: '我的举报',
+        url: 'https://masiro.me/admin/tipOff',
+      ),
+    ];
+    while (mounted) {
+      final task = await showModalBottomSheet<_CaptureTask>(
+        context: context,
+        isScrollControlled: true,
+        builder: (sheetContext) {
+          final localizations = sheetContext.localizations();
+          final children = <Widget>[];
+          String? currentSection;
+          for (final item in tasks) {
+            if (item.section != currentSection) {
+              currentSection = item.section;
+              children.add(
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 14, 16, 4),
+                  child: Text(
+                    item.section,
+                    style: Theme.of(sheetContext).textTheme.titleSmall,
+                  ),
+                ),
+              );
+            }
+            children.add(
+              ListTile(
+                dense: true,
+                title: Text(item.title),
+                subtitle: Text(item.url),
+                onTap: () => Navigator.of(sheetContext).pop(item),
+              ),
+            );
+          }
+          return SafeArea(
+            child: SizedBox(
+              height: MediaQuery.sizeOf(sheetContext).height * 0.78,
+              child: Column(
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 12, 8, 4),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            '抓包中心（调试）',
+                            style: Theme.of(sheetContext).textTheme.titleLarge,
+                          ),
+                        ),
+                        IconButton(
+                          onPressed: () => Navigator.of(sheetContext).pop(),
+                          icon: const Icon(Icons.close_rounded),
+                        ),
+                      ],
+                    ),
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+                    child: Text(
+                      '按顺序逐页抓取；每页操作后点返回，会回到本菜单。'
+                      '阅读设置请展开下拉选项并提交；物品/样式/拍卖/申请请把标签、'
+                      '筛选、使用、保存、加号、提交都点一遍。',
+                      style: Theme.of(sheetContext).textTheme.bodySmall,
+                    ),
+                  ),
+                  const Divider(height: 1),
+                  Expanded(
+                    child: ListView(children: children),
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+                    child: SizedBox(
+                      width: double.infinity,
+                      child: OutlinedButton(
+                        onPressed: () => Navigator.of(sheetContext).pop(),
+                        child: Text(localizations.close),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          );
+        },
+      );
+      if (task == null || !mounted) {
+        return;
+      }
+      await _openCapturePage(task.url, task.title);
+    }
+  }
+
+  Future<void> _openCapturePage(String url, String title) async {
+    await _syncProbeAccountCookies();
+    if (!mounted) {
+      return;
+    }
+    await context.push(
+      RoutePath.webView,
+      extra: {
+        'url': url,
+        'title': '抓取$title（调试）',
+        'script': profileProbeScript,
         'channel': 'MasiroDiag',
       },
     );
