@@ -25,6 +25,7 @@ import 'package:masiro/misc/reader_font.dart';
 import 'package:masiro/misc/reader_paper.dart';
 import 'package:masiro/misc/tray_icon.dart';
 import 'package:masiro/ui/widgets/auth_expired_dialog.dart';
+import 'package:masiro/ui/widgets/long_press_haptic_detector.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:tray_manager/tray_manager.dart';
 import 'package:window_manager/window_manager.dart';
@@ -246,7 +247,8 @@ class _AppState extends State<App>
               _warmReaderPaper(context);
               return AnnotatedRegion<SystemUiOverlayStyle>(
                 value: overlay,
-                child: AuthExpiredWatcher(
+                child: LongPressHapticDetector(
+                  child: AuthExpiredWatcher(
                   child: FlutterSmartDialog.init()(
                     context,
                     Stack(
@@ -257,6 +259,7 @@ class _AppState extends State<App>
                       ],
                     ),
                   ),
+                ),
                 ),
               );
             },
