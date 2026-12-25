@@ -9,6 +9,7 @@ import 'package:masiro/misc/context.dart';
 import 'package:masiro/misc/debug_tools.dart';
 import 'package:masiro/misc/reader_font.dart';
 import 'package:masiro/misc/reader_paper.dart';
+import 'package:masiro/ui/screens/settings/online_reading_settings.dart';
 import 'package:masiro/ui/screens/settings/reader_paper_settings.dart';
 
 class SettingsSheet extends StatefulWidget {
@@ -133,7 +134,7 @@ class _SettingsSheetState extends State<SettingsSheet> {
   Widget build(BuildContext context) {
     final localizations = context.localizations();
 
-    return SingleChildScrollView(
+    final localView = SingleChildScrollView(
       padding: const EdgeInsets.only(left: 20, right: 20, bottom: 20),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -393,6 +394,37 @@ class _SettingsSheetState extends State<SettingsSheet> {
           ),
         ],
       ),
+    );
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final height = constraints.maxHeight.isFinite
+            ? constraints.maxHeight
+            : MediaQuery.sizeOf(context).height * 9 / 16;
+        return DefaultTabController(
+          length: 2,
+          child: SizedBox(
+            height: height,
+            child: Column(
+              children: [
+                TabBar(
+                  tabs: [
+                    Tab(text: localizations.readerSettingsLocal),
+                    Tab(text: localizations.readerSettingsOnline),
+                  ],
+                ),
+                Expanded(
+                  child: TabBarView(
+                    children: [
+                      localView,
+                      const OnlineReadingSettingsView(),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
     );
   }
 }
