@@ -80,14 +80,14 @@ MasiroLinkTarget? masiroLinkTargetFromUrl(String raw) {
   if (path == '/admin/novels') {
     final collection = uri.queryParameters['collection'];
     return collection == '1'
-        ? MasiroLinkTarget('${RoutePath.favorites}?page=0')
+        ? const MasiroLinkTarget('${RoutePath.favorites}?page=0')
         : const MasiroLinkTarget(RoutePath.home);
   }
   if (path == '/admin/novelRank') {
     return const MasiroLinkTarget(RoutePath.home);
   }
   if (path == '/admin/postCollection') {
-    return MasiroLinkTarget('${RoutePath.favorites}?page=1');
+    return const MasiroLinkTarget('${RoutePath.favorites}?page=1');
   }
   if (path == '/admin/myItemBox') {
     return const MasiroLinkTarget(RoutePath.myItems);
