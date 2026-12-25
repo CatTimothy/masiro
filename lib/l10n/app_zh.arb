@@ -687,5 +687,8 @@
   "homeWidgetForumFavorites": "论坛收藏 · 论坛",
   "homeWidgetPostFavorites": "论坛收藏 · 帖子",
   "homeWidgetEmptyForumFavorites": "还没有收藏论坛",
-  "homeWidgetEmptyPostFavorites": "还没有收藏帖子"
+  "homeWidgetEmptyPostFavorites": "还没有收藏帖子",
+  "readerSpacing": "间距",
+  "readerPageTurnReduceMotionHint": "已开启「无动画模式」，请在「更多 → 设置 → 无动画模式」中关闭",
+  "readerOther": "其他"
 }

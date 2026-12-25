@@ -680,5 +680,8 @@
   "homeWidgetForumFavorites": "Forum favorites · Forums",
   "homeWidgetPostFavorites": "Forum favorites · Posts",
   "homeWidgetEmptyForumFavorites": "No forum favorites yet",
-  "homeWidgetEmptyPostFavorites": "No post favorites yet"
+  "homeWidgetEmptyPostFavorites": "No post favorites yet",
+  "readerSpacing": "Spacing",
+  "readerPageTurnReduceMotionHint": "Reduce motion is on. Turn it off in More → Settings → Reduce motion",
+  "readerOther": "Other"
 }

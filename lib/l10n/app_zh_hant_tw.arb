@@ -680,5 +680,8 @@
   "homeWidgetForumFavorites": "論壇收藏 · 論壇",
   "homeWidgetPostFavorites": "論壇收藏 · 帖子",
   "homeWidgetEmptyForumFavorites": "還沒有收藏論壇",
-  "homeWidgetEmptyPostFavorites": "還沒有收藏帖子"
+  "homeWidgetEmptyPostFavorites": "還沒有收藏帖子",
+  "readerSpacing": "間距",
+  "readerPageTurnReduceMotionHint": "已開啟「無動畫模式」，請在「更多 → 設定 → 無動畫模式」中關閉",
+  "readerOther": "其他"
 }

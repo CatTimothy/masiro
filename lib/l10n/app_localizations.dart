@@ -4193,6 +4193,24 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'还没有收藏帖子'**
   String get homeWidgetEmptyPostFavorites;
+
+  /// No description provided for @readerSpacing.
+  ///
+  /// In zh, this message translates to:
+  /// **'间距'**
+  String get readerSpacing;
+
+  /// No description provided for @readerPageTurnReduceMotionHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'已开启「无动画模式」，请在「更多 → 设置 → 无动画模式」中关闭'**
+  String get readerPageTurnReduceMotionHint;
+
+  /// No description provided for @readerOther.
+  ///
+  /// In zh, this message translates to:
+  /// **'其他'**
+  String get readerOther;
 }
 
 class _AppLocalizationsDelegate
