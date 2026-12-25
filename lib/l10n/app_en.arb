@@ -598,5 +598,8 @@
   "forumPostDeleteConfirm": "Delete this post?",
   "forumPostDeleteSuccess": "Post deleted",
   "forumPostLevelPrompt": "Level limit (1–9)",
-  "forumPostCostPrompt": "Paid amount"
+  "forumPostCostPrompt": "Paid amount",
+  "draftRestore": "Recover draft",
+  "draftRestoreConfirm": "Overwrite current content with the saved draft?",
+  "draftNoCache": "No saved draft"
 }

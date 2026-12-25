@@ -4,6 +4,7 @@ import 'package:file_selector/file_selector.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_widget_from_html_core/flutter_widget_from_html_core.dart';
 import 'package:go_router/go_router.dart';
+import 'package:masiro/data/repository/draft_repository.dart';
 import 'package:masiro/data/repository/masiro_repository.dart';
 import 'package:masiro/di/get_it.dart';
 import 'package:masiro/misc/context.dart';
@@ -44,6 +45,10 @@ class _ForumPostEditorScreenState extends State<ForumPostEditorScreen> {
   int _type = 1;
   bool _preview = false;
   final FocusNode _inputFocus = FocusNode();
+  final _drafts = DraftRepository();
+  Timer? _draftTimer;
+  var _draftDirty = false;
+  var _completed = false;
   bool _sending = false;
   String _error = '';
 
@@ -310,6 +315,16 @@ class _ForumPostEditorScreenState extends State<ForumPostEditorScreen> {
     _titleController = TextEditingController(text: widget.initialTitle);
     _contentController = TextEditingController(text: widget.initialContent);
     _inputFocus.addListener(_onInputFocusChanged);
+    for (final controller in [
+      _titleController,
+      _contentController,
+      _hbController,
+      _splitController,
+      _rateController,
+      _costController,
+    ]) {
+      controller.addListener(_onDraftChanged);
+    }
   }
 
   void _onInputFocusChanged() {
@@ -320,6 +335,20 @@ class _ForumPostEditorScreenState extends State<ForumPostEditorScreen> {
 
   @override
   void dispose() {
+    _draftTimer?.cancel();
+    for (final controller in [
+      _titleController,
+      _contentController,
+      _hbController,
+      _splitController,
+      _rateController,
+      _costController,
+    ]) {
+      controller.removeListener(_onDraftChanged);
+    }
+    if (!_completed && _draftDirty) {
+      unawaited(_saveDraft(_currentDraft()));
+    }
     _titleController.dispose();
     _contentController.dispose();
     _hbController.dispose();
@@ -328,6 +357,84 @@ class _ForumPostEditorScreenState extends State<ForumPostEditorScreen> {
     _costController.dispose();
     _inputFocus.dispose();
     super.dispose();
+  }
+
+  ForumPostDraft _currentDraft() => ForumPostDraft(
+        title: _titleController.text,
+        content: _contentController.text,
+        type: _type,
+        hb: _hbController.text,
+        splitNumber: _splitController.text,
+        rate: _rateController.text,
+        cost: _costController.text,
+      );
+
+  void _onDraftChanged() {
+    _draftDirty = true;
+    _draftTimer?.cancel();
+    _draftTimer = Timer(const Duration(milliseconds: 800), () {
+      _draftTimer = null;
+      unawaited(_saveDraft(_currentDraft()));
+    });
+  }
+
+  Future<void> _saveDraft(ForumPostDraft draft) {
+    return _drafts.saveForumPostDraft(
+      forumId: widget.forumId,
+      postId: widget.postId,
+      draft: draft,
+    );
+  }
+
+  Future<void> _restoreDraft() async {
+    final localizations = context.localizations();
+    final draft = await _drafts.loadForumPostDraft(
+      forumId: widget.forumId,
+      postId: widget.postId,
+    );
+    if (!mounted) {
+      return;
+    }
+    if (draft == null || draft.isEmpty) {
+      localizations.draftNoCache.toast();
+      return;
+    }
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(localizations.draftRestore),
+        content: Text(localizations.draftRestoreConfirm),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: Text(localizations.cancel),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: Text(localizations.confirm),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) {
+      return;
+    }
+    _titleController.text = draft.title;
+    _contentController.text = draft.content;
+    _titleController.selection = TextSelection.collapsed(
+      offset: _titleController.text.length,
+    );
+    _contentController.selection = TextSelection.collapsed(
+      offset: _contentController.text.length,
+    );
+    if (!_isEdit) {
+      setState(() => _type = draft.type);
+      _hbController.text = draft.hb;
+      _splitController.text = draft.splitNumber;
+      _rateController.text = draft.rate;
+      _costController.text = draft.cost;
+    }
+    setState(() {});
   }
 
   String get _selectionText {
@@ -603,6 +710,14 @@ class _ForumPostEditorScreenState extends State<ForumPostEditorScreen> {
           });
           return;
         }
+        _completed = true;
+        _draftTimer?.cancel();
+        await _drafts.clearForumPostDraft(
+          forumId: widget.forumId,
+        );
+        if (!mounted) {
+          return;
+        }
         final postId = result.postId;
         if (postId != null && postId > 0) {
           // 用新帖详情替换编辑页，返回时回到论坛详情。
@@ -662,6 +777,15 @@ class _ForumPostEditorScreenState extends State<ForumPostEditorScreen> {
         changed = true;
       }
       if (changed) {
+        _completed = true;
+        _draftTimer?.cancel();
+        await _drafts.clearForumPostDraft(
+          forumId: widget.forumId,
+          postId: postId,
+        );
+        if (!mounted) {
+          return;
+        }
         localizations.saved.toast();
       }
       context.pop(changed);
@@ -742,7 +866,10 @@ class _ForumPostEditorScreenState extends State<ForumPostEditorScreen> {
                             selected: _type == value,
                             onSelected: _sending
                                 ? null
-                                : (_) => setState(() => _type = value),
+                                : (_) {
+                                    setState(() => _type = value);
+                                    _onDraftChanged();
+                                  },
                           ),
                       ],
                     ),
@@ -882,19 +1009,30 @@ class _ForumPostEditorScreenState extends State<ForumPostEditorScreen> {
             ),
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
-              child: FilledButton(
-                onPressed: _sending ? null : _submit,
-                child: _sending
-                    ? const SizedBox(
-                        width: 18,
-                        height: 18,
-                        child: CircularProgressIndicator(strokeWidth: 2),
-                      )
-                    : Text(
-                        editing
-                            ? localizations.forumPostSave
-                            : localizations.forumPostPublish,
-                      ),
+              child: Row(
+                children: [
+                  OutlinedButton(
+                    onPressed: _sending ? null : _restoreDraft,
+                    child: Text(localizations.draftRestore),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: FilledButton(
+                      onPressed: _sending ? null : _submit,
+                      child: _sending
+                          ? const SizedBox(
+                              width: 18,
+                              height: 18,
+                              child: CircularProgressIndicator(strokeWidth: 2),
+                            )
+                          : Text(
+                              editing
+                                  ? localizations.forumPostSave
+                                  : localizations.forumPostPublish,
+                            ),
+                    ),
+                  ),
+                ],
               ),
             ),
           ],
