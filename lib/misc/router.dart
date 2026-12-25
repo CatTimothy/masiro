@@ -663,6 +663,7 @@ final _searchScreenRoute = GoRoute(
     return SearchScreen(
       initialKeyword: params['keyword'] as String? ?? '',
       initialFilter: params['filter'] as NovelFilter? ?? NovelFilter.none,
+      initialTagName: params['tagName'] as String?,
     );
   },
 );

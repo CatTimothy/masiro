@@ -1,8 +1,10 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:logger/logger.dart';
 import 'package:masiro/bloc/screen/search/search_screen_event.dart';
 import 'package:masiro/bloc/screen/search/search_screen_state.dart';
 import 'package:masiro/data/network/failure_mapper.dart';
 import 'package:masiro/data/repository/masiro_repository.dart';
+import 'package:masiro/data/repository/model/novel_filter.dart';
 import 'package:masiro/di/get_it.dart';
 
 class SearchScreenBloc extends Bloc<SearchScreenEvent, SearchScreenState> {
@@ -10,7 +12,30 @@ class SearchScreenBloc extends Bloc<SearchScreenEvent, SearchScreenState> {
 
   SearchScreenBloc() : super(SearchScreenLoadedState()) {
     on<SearchScreenSearched>(_onSearchScreenSearched);
+    on<SearchScreenTagSearched>(_onSearchScreenTagSearched);
     on<SearchScreenBottomReached>(_onSearchScreenBottomReached);
+  }
+
+  Future<void> _onSearchScreenTagSearched(
+    SearchScreenTagSearched event,
+    Emitter<SearchScreenState> emit,
+  ) async {
+    emit(SearchScreenLoadingState());
+    String? tagId;
+    try {
+      tagId = await masiroRepository.findTagIdByName(event.tagName);
+    } catch (e) {
+      // 拿不到筛选项（网络等）就退回关键字搜索，不阻断。
+      getIt<Logger>().w('search: tag lookup failed, fallback to keyword: $e');
+      tagId = null;
+    }
+    final searched = tagId == null
+        ? SearchScreenSearched(keyword: event.tagName)
+        : SearchScreenSearched(
+            keyword: '',
+            filter: NovelFilter(tags: {tagId}),
+          );
+    await _onSearchScreenSearched(searched, emit);
   }
 
   Future<void> _onSearchScreenSearched(
