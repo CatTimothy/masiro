@@ -591,6 +591,7 @@ class PreferencesRepository {
   static const _autoSignInKey = 'auto_sign_in';
   static const _autoCheckUpdateKey = 'auto_check_update';
   static const _doubleBackKey = 'double_back_to_exit';
+  static const _reduceMotionKey = 'reduce_motion';
   static const _homeTabIndexKey = 'home_tab_index';
   static const _homeTabIdKey = 'home_tab_id';
   static const _homeQuickMenuKey = 'home_quick_menu_v1';
@@ -600,6 +601,13 @@ class PreferencesRepository {
 
   Future<void> setDoubleBackToExit(bool value) async {
     await _setBool(_doubleBackKey, value);
+  }
+
+  /// 无动画模式：关闭页面转场、翻页、工具栏滑入等动画（默认关闭）。
+  bool get reduceMotion => _prefs.getBool(_reduceMotionKey) ?? false;
+
+  Future<void> setReduceMotion(bool value) async {
+    await _prefs.setBool(_reduceMotionKey, value);
   }
 
   /// 是否自动检查更新（默认开启）。

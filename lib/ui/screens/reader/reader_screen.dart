@@ -29,6 +29,7 @@ import 'package:masiro/misc/context.dart';
 import 'package:masiro/misc/debug_tools.dart';
 import 'package:masiro/misc/easy_refresh.dart';
 import 'package:masiro/misc/failure_message.dart';
+import 'package:masiro/misc/motion.dart';
 import 'package:masiro/misc/platform.dart';
 import 'package:masiro/misc/reader_font.dart';
 import 'package:masiro/misc/reader_paper.dart';
@@ -836,7 +837,10 @@ class _ReaderScreenState extends State<ReaderScreen>
         barrierDismissible: true,
         barrierLabel: 'reader-settings',
         barrierColor: Colors.black54,
-        transitionDuration: const Duration(milliseconds: 240),
+        transitionDuration: motionDuration(
+          context,
+          const Duration(milliseconds: 240),
+        ),
         pageBuilder: (dialogContext, animation, secondaryAnimation) {
           final theme = Theme.of(dialogContext);
           final bottomInset = MediaQuery.viewPaddingOf(dialogContext).bottom;
@@ -1045,7 +1049,10 @@ class _ReaderScreenState extends State<ReaderScreen>
           bottom: !state.readerSettings.direction.isHorizontal,
           child: SizedBox.expand(
           child: AnimatedSwitcher(
-            duration: const Duration(milliseconds: 260),
+            duration: motionDuration(
+              context,
+              const Duration(milliseconds: 260),
+            ),
             switchInCurve: Curves.easeOut,
             switchOutCurve: Curves.easeIn,
             // 过渡中的旧内容只负责淡出，绝对不能接收手势：
@@ -1097,7 +1104,10 @@ class _ReaderScreenState extends State<ReaderScreen>
         // 上下滚动模式：右侧中部进度条，随顶栏底栏一起出现。
         if (!state.readerSettings.direction.isHorizontal)
           AnimatedPositioned(
-            duration: const Duration(milliseconds: 300),
+            duration: motionDuration(
+              context,
+              const Duration(milliseconds: 300),
+            ),
             curve: Curves.easeOutCubic,
             right: isHudVisible ? 8 : -48,
             top: MediaQuery.sizeOf(context).height * 0.25,

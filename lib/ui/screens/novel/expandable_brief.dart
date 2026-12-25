@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:masiro/misc/context.dart';
+import 'package:masiro/misc/motion.dart';
 import 'package:masiro/misc/zh_conversion.dart';
 import 'package:masiro/ui/widgets/after_layout.dart';
 import 'package:masiro/ui/widgets/linkified_text.dart';
@@ -47,7 +48,7 @@ class _ExpandableBriefState extends State<ExpandableBrief> {
                 : _defaultMaxHeight + _maskHeight,
           ),
           height: isExpanded ? intrinsicHeight + _maskHeight : null,
-          duration: const Duration(milliseconds: 300),
+          duration: motionDuration(context, const Duration(milliseconds: 300)),
           curve: Curves.fastOutSlowIn,
           clipBehavior: Clip.hardEdge,
           decoration: const BoxDecoration(),

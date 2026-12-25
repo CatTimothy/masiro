@@ -1422,6 +1422,18 @@ abstract class AppLocalizations {
   /// **'暂未发布版本'**
   String get noReleaseYet;
 
+  /// No description provided for @reduceMotion.
+  ///
+  /// In zh, this message translates to:
+  /// **'无动画模式'**
+  String get reduceMotion;
+
+  /// No description provided for @reduceMotionDescription.
+  ///
+  /// In zh, this message translates to:
+  /// **'关闭页面转场、翻页与工具栏等动画，切换立即生效'**
+  String get reduceMotionDescription;
+
   /// No description provided for @doubleBackToExit.
   ///
   /// In zh, this message translates to:

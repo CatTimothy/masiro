@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:masiro/misc/context.dart';
+import 'package:masiro/misc/motion.dart';
 import 'package:masiro/ui/screens/reader/reader_progress.dart';
 
 const Duration _duration = Duration(milliseconds: 300);
@@ -74,7 +75,7 @@ class BottomBar extends StatelessWidget {
       bottom: isVisible
           ? 0.0
           : -(_contentHeight + bottomPadding + screenBottomInset + 8),
-      duration: _duration,
+      duration: motionDuration(context, _duration),
       curve: _curve,
       child: Material(
         // 用不透明 Material 保证滑动过程中不出现任何透明度变化。

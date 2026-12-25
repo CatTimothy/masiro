@@ -688,6 +688,12 @@ class AppLocalizationsZh extends AppLocalizations {
   String get noReleaseYet => '暂未发布版本';
 
   @override
+  String get reduceMotion => '无动画模式';
+
+  @override
+  String get reduceMotionDescription => '关闭页面转场、翻页与工具栏等动画，切换立即生效';
+
+  @override
   String get doubleBackToExit => '连按两次返回退出';
 
   @override
@@ -2783,6 +2789,12 @@ class AppLocalizationsZhHantHk extends AppLocalizationsZh {
 
   @override
   String get noReleaseYet => '暫未發布版本';
+
+  @override
+  String get reduceMotion => '無動畫模式';
+
+  @override
+  String get reduceMotionDescription => '關閉頁面轉場、翻頁與工具列等動畫，切換立即生效';
 
   @override
   String get doubleBackToExit => '連按兩次返回退出';
@@ -4881,6 +4893,12 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
 
   @override
   String get noReleaseYet => '暫未發布版本';
+
+  @override
+  String get reduceMotion => '無動畫模式';
+
+  @override
+  String get reduceMotionDescription => '關閉頁面轉場、翻頁與工具列等動畫，切換立即生效';
 
   @override
   String get doubleBackToExit => '連按兩次返回退出';

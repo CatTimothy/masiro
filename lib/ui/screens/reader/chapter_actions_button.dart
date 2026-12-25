@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:masiro/misc/motion.dart';
 
 /// 阅读页的悬浮操作按钮：呼出顶栏/底栏时出现，位置固定在底栏上方，不可拖动。
 /// 点开后向上展开 点赞 / 分享 / 打赏（文内搜索移到了顶栏）。
@@ -92,13 +93,16 @@ class _ChapterActionsButtonState extends State<ChapterActionsButton> {
         ignoring: !widget.visible,
         child: AnimatedOpacity(
           opacity: widget.visible ? 1 : 0,
-          duration: const Duration(milliseconds: 200),
+          duration: motionDuration(context, const Duration(milliseconds: 200)),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.end,
             children: [
               AnimatedSize(
-                duration: const Duration(milliseconds: 180),
+                duration: motionDuration(
+                  context,
+                  const Duration(milliseconds: 180),
+                ),
                 curve: Curves.easeOutCubic,
                 child: _expanded
                     ? Column(
@@ -120,7 +124,10 @@ class _ChapterActionsButtonState extends State<ChapterActionsButton> {
                     onTap: () => setState(() => _expanded = !_expanded),
                     child: AnimatedRotation(
                       turns: _expanded ? 0.125 : 0,
-                      duration: const Duration(milliseconds: 180),
+                      duration: motionDuration(
+                        context,
+                        const Duration(milliseconds: 180),
+                      ),
                       child: Icon(
                         Icons.add_rounded,
                         color: widget.foregroundColor,

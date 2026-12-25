@@ -6,6 +6,7 @@ import 'package:masiro/data/repository/model/chapter_detail.dart';
 import 'package:masiro/data/repository/model/read_position.dart';
 import 'package:masiro/di/get_it.dart';
 import 'package:masiro/misc/helper.dart';
+import 'package:masiro/misc/motion.dart';
 import 'package:masiro/misc/platform.dart';
 import 'package:masiro/misc/reader_font.dart';
 import 'package:masiro/misc/render.dart';
@@ -512,7 +513,8 @@ class ChapterContentScrollState extends State<ChapterContentScroll> {
       }
       _lastEmittedProgress = clamped;
       final max = listController.position.maxScrollExtent;
-      listController.animateTo(
+      listController.animateOrJumpTo(
+        context,
         max * clamped,
         duration: const Duration(milliseconds: 260),
         curve: Curves.easeOut,
@@ -524,6 +526,10 @@ class ChapterContentScrollState extends State<ChapterContentScroll> {
       return;
     }
     final index = (clamped * (total - 1)).round();
+    if (reduceMotionOf(context)) {
+      itemScrollController.jumpTo(index: index);
+      return;
+    }
     itemScrollController.scrollTo(
       index: index,
       alignment: 0,
@@ -856,7 +862,8 @@ class ChapterContentScrollState extends State<ChapterContentScroll> {
       final position = listController.position;
       final target = (position.pixels + (next ? delta : -delta))
           .clamp(position.minScrollExtent, position.maxScrollExtent);
-      listController.animateTo(
+      listController.animateOrJumpTo(
+        context,
         target,
         duration: const Duration(milliseconds: 220),
         curve: Curves.easeOut,
@@ -876,6 +883,10 @@ class ChapterContentScrollState extends State<ChapterContentScroll> {
       (a, b) => a.itemLeadingEdge < b.itemLeadingEdge ? a : b,
     );
     final alignment = anchor.itemLeadingEdge + (next ? -1 / 3 : 1 / 3);
+    if (reduceMotionOf(context)) {
+      itemScrollController.jumpTo(index: anchor.index, alignment: alignment);
+      return;
+    }
     itemScrollController.scrollTo(
       index: anchor.index,
       alignment: alignment,

@@ -19,6 +19,7 @@ import 'package:masiro/l10n/app_localizations.dart';
 import 'package:masiro/misc/context.dart';
 import 'package:masiro/misc/easy_refresh.dart';
 import 'package:masiro/misc/favorites_revisit_notifier.dart';
+import 'package:masiro/misc/motion.dart';
 import 'package:masiro/misc/responsive.dart';
 import 'package:masiro/misc/router.dart';
 import 'package:masiro/misc/scroll_reset_notifier.dart';
@@ -97,7 +98,8 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
       return;
     }
     if (_scrollController.hasClients && _scrollController.offset > 0) {
-      _scrollController.animateTo(
+      _scrollController.animateOrJumpTo(
+        context,
         0,
         duration: const Duration(milliseconds: 250),
         curve: Curves.easeOut,
