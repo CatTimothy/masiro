@@ -35,7 +35,7 @@ Future<String?> prepareShortcutIcon(String? rawUrl) async {
     final source = await cache.getSingleFile(url)
         .timeout(const Duration(seconds: 10));
     final bytes = await source.readAsBytes();
-    final png = await Isolate.run(() => _roundedIconPng(bytes));
+    final png = await Isolate.run(() => roundedShortcutIconPng(bytes));
     if (png == null) {
       return null;
     }
@@ -49,7 +49,7 @@ Future<String?> prepareShortcutIcon(String? rawUrl) async {
   }
 }
 
-Uint8List? _roundedIconPng(Uint8List bytes) {
+Uint8List? roundedShortcutIconPng(Uint8List bytes) {
   final decoded = img.decodeImage(bytes);
   if (decoded == null) {
     return null;
