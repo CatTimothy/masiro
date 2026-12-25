@@ -618,11 +618,11 @@ class _UserCenterScreenState extends State<UserCenterScreen>
   }
 
   Future<void> _openPost(UserCenterPost post) async {
-    await context.push(
+    final changed = await context.push<bool>(
       RoutePath.forumPost,
       extra: {'postId': post.id},
     );
-    if (!mounted) {
+    if (!mounted || !(changed ?? false)) {
       return;
     }
     // 帖子可能在原生详情页中被编辑或删除，返回后刷新列表。
