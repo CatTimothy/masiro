@@ -7,10 +7,10 @@ import 'package:masiro/di/get_it.dart';
 import 'package:masiro/l10n/app_localizations.dart';
 import 'package:masiro/misc/context.dart';
 import 'package:masiro/misc/profile_image_picker.dart';
+import 'package:masiro/misc/toast.dart';
 import 'package:masiro/misc/url.dart';
 import 'package:masiro/ui/screens/user/avatar_crop_screen.dart';
 import 'package:masiro/ui/widgets/cached_image.dart';
-import 'package:masiro/misc/toast.dart';
 
 /// 通用站点表单：阅读设置、发帖类申请、拍卖新增等页面都可复用。
 class SiteFormView extends StatefulWidget {
