@@ -22,6 +22,7 @@ import 'package:masiro/ui/screens/favorites/favorites_screen.dart';
 import 'package:masiro/ui/screens/favorites/favorites_search_screen.dart';
 import 'package:masiro/ui/screens/forum/forum_detail_screen.dart';
 import 'package:masiro/ui/screens/forum/forum_list_screen.dart';
+import 'package:masiro/ui/screens/forum/forum_post_editor_screen.dart';
 import 'package:masiro/ui/screens/forum/forum_post_screen.dart';
 import 'package:masiro/ui/screens/history/history_screen.dart';
 import 'package:masiro/ui/screens/home/home_screen.dart';
@@ -56,6 +57,7 @@ class RoutePath {
   static const String forum = '/forum';
   static const String forumDetail = '/forum-detail';
   static const String forumPost = '/forum-post';
+  static const String forumPostEditor = '/forum-post-editor';
   static const String favorites = '/favorites';
   static const String more = '/more';
   static const String webView = '/web-view';
@@ -276,6 +278,19 @@ GoRouter buildRouter({required String initialLocation}) => GoRouter(
         final params = state.extra as Map? ?? const {};
         final postId = int.tryParse('${params['postId'] ?? ''}') ?? 0;
         return ForumPostScreen(postId: postId);
+      },
+    ),
+    GoRoute(
+      path: RoutePath.forumPostEditor,
+      builder: (context, state) {
+        final params = state.extra as Map? ?? const {};
+        return ForumPostEditorScreen(
+          forumId: int.tryParse('${params['forumId'] ?? ''}') ?? 0,
+          csrfToken: params['csrfToken'] as String? ?? '',
+          postId: int.tryParse('${params['postId'] ?? ''}'),
+          initialTitle: params['initialTitle'] as String? ?? '',
+          initialContent: params['initialContent'] as String? ?? '',
+        );
       },
     ),
     GoRoute(

@@ -617,74 +617,16 @@ class _UserCenterScreenState extends State<UserCenterScreen>
     context.push('${RoutePath.userCenter}?user_id=$userId');
   }
 
-  void _openPost(UserCenterPost post) {
-    unawaited(
-      context.push(
-        RoutePath.webView,
-        extra: {
-          'url': 'https://masiro.me/admin/post?post_id=${post.id}',
-          'title': _localized(context, zh: '帖子', en: 'Post'),
-          'interceptNavigation': _handlePostNavigation,
-        },
-      ),
+  Future<void> _openPost(UserCenterPost post) async {
+    await context.push(
+      RoutePath.forumPost,
+      extra: {'postId': post.id},
     );
-  }
-
-  /// 帖子页面里点小说/章节/用户时改开原生页面；其他链接继续留在 WebView。
-  bool _handlePostNavigation(String url) {
-    final uri = Uri.tryParse(url);
-    if (uri == null || !uri.host.endsWith('masiro.me')) {
-      return false;
-    }
-    switch (uri.path) {
-      case '/admin/novelView':
-        final novelId = int.tryParse(uri.queryParameters['novel_id'] ?? '');
-        if (novelId != null && novelId > 0) {
-          context.push(RoutePath.novel, extra: {'novelId': novelId});
-          return true;
-        }
-        return false;
-      case '/admin/novelReading':
-        final chapterId = int.tryParse(uri.queryParameters['cid'] ?? '');
-        if (chapterId != null && chapterId > 0) {
-          unawaited(_openChapter(uri, chapterId));
-          return true;
-        }
-        return false;
-      case '/admin/userCenterShow':
-        final userId = int.tryParse(uri.queryParameters['user_id'] ?? '');
-        if (userId != null && userId > 0) {
-          _openUser(userId);
-        } else {
-          context.push(RoutePath.userCenter);
-        }
-        return true;
-    }
-    return false;
-  }
-
-  Future<void> _openChapter(Uri uri, int chapterId) async {
-    int? novelId = int.tryParse(uri.queryParameters['novel_id'] ?? '');
-    if (novelId == null) {
-      try {
-        novelId =
-            await getIt<MasiroRepository>().resolveNovelIdForChapter(chapterId);
-      } catch (_) {
-        novelId = null;
-      }
-    }
-    if (!mounted || novelId == null || novelId <= 0) {
+    if (!mounted) {
       return;
     }
-    unawaited(
-      context.push(
-        RoutePath.reader,
-        extra: {
-          'novelId': novelId,
-          'chapterId': chapterId,
-        },
-      ),
-    );
+    // 帖子可能在原生详情页中被编辑或删除，返回后刷新列表。
+    await _loadPosts(reset: true);
   }
 
   void _openBook(UserCenterBook book) {

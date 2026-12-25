@@ -223,11 +223,15 @@ class _ForumDetailScreenState extends State<ForumDetailScreen> {
   }
 
   Future<void> _openPost(int postId) async {
-    await context.push(
+    final changed = await context.push<bool>(
       RoutePath.forumPost,
       extra: {'postId': postId},
     );
     if (!mounted) {
+      return;
+    }
+    if (changed == true) {
+      await _load(showLoading: false);
       return;
     }
     _syncLikesFromLocal();
@@ -356,16 +360,15 @@ class _ForumDetailScreenState extends State<ForumDetailScreen> {
   }
 
   Future<void> _openNewPost() async {
-    final url = _detail?.postCreateUrl ?? '';
-    if (url.isEmpty) {
+    final detail = _detail;
+    if (detail == null) {
       return;
     }
     await context.push(
-      RoutePath.webView,
+      RoutePath.forumPostEditor,
       extra: {
-        'url': url,
-        'title': context.localizations().forumNewPost,
-        'recordHistory': false,
+        'forumId': detail.id,
+        'csrfToken': detail.csrfToken,
       },
     );
     if (mounted) {
@@ -677,10 +680,7 @@ class _ForumDetailScreenState extends State<ForumDetailScreen> {
             Text(localizations.forumPinned, style: theme.textTheme.labelLarge),
             for (final item in detail.pinnedPosts)
               InkWell(
-                onTap: () => context.push(
-                  RoutePath.forumPost,
-                  extra: {'postId': item.id},
-                ),
+                onTap: () => unawaited(_openPost(item.id)),
                 child: Padding(
                   padding: const EdgeInsets.symmetric(vertical: 7),
                   child: Row(
