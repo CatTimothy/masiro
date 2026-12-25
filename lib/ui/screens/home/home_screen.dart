@@ -35,7 +35,7 @@ import 'package:masiro/misc/toast.dart';
 import 'package:masiro/misc/url.dart';
 import 'package:masiro/misc/zh_conversion.dart';
 import 'package:masiro/ui/widgets/cached_image.dart';
-import 'package:masiro/ui/widgets/error_message.dart';
+import 'package:masiro/ui/widgets/refreshable_error_view.dart';
 import 'package:masiro/ui/widgets/sync_status_icon.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -414,19 +414,9 @@ class _HomeScreenState extends State<HomeScreen>
         children: [
           _buildHeader(context, localizations),
           Expanded(
-            child: EasyRefresh(
-              controller: _stateRefreshController,
-              header: classicHeader(context),
+            child: RefreshableErrorView(
               onRefresh: _refreshHome,
-              child: ListView(
-                physics: const AlwaysScrollableScrollPhysics(),
-                children: [
-                  SizedBox(
-                    height: MediaQuery.of(context).size.height * 0.6,
-                    child: ErrorMessage(failure: state.failure),
-                  ),
-                ],
-              ),
+              failure: state.failure,
             ),
           ),
         ],

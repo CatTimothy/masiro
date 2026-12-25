@@ -39,6 +39,7 @@ import 'package:masiro/data/repository/model/profile.dart';
 import 'package:masiro/data/repository/model/user_center.dart';
 import 'package:masiro/data/repository/novel_notice_store.dart';
 import 'package:masiro/data/repository/preferences_repository.dart';
+import 'package:masiro/data/repository/site_form_cache.dart';
 import 'package:masiro/di/get_it.dart';
 import 'package:masiro/misc/constant.dart';
 import 'package:masiro/misc/filter_form_dump.dart';
@@ -979,9 +980,28 @@ class MasiroRepository {
     return MasiroApi.chooseStyle(id: id, type: type);
   }
 
-  /// 拉取并解析站点普通表单。
-  Future<SiteFormPage?> loadSiteForm(String url) async {
-    final html = await MasiroApi.fetchSitePage(url);
+  /// 拉取并解析站点普通表单；accountId 大于 0 时同时写入本机缓存。
+  Future<SiteFormPage?> loadSiteForm(String url, {int accountId = 0}) async {
+    final html = await MasiroApi.fetchSitePage(
+      url,
+      timeout: const Duration(seconds: 15),
+    );
+    final form = parseSiteFormPage(html);
+    if (form != null && accountId > 0) {
+      await const SiteFormCacheStore().save(accountId, url, html);
+    }
+    return form;
+  }
+
+  /// 读取上次成功拉取的表单 HTML，用于首屏快速显示。
+  Future<SiteFormPage?> loadCachedSiteForm({
+    required String url,
+    required int accountId,
+  }) async {
+    final html = await const SiteFormCacheStore().load(accountId, url);
+    if (html == null) {
+      return null;
+    }
     return parseSiteFormPage(html);
   }
 
