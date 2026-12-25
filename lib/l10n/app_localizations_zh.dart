@@ -1867,6 +1867,87 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get draftNoCache => '没有缓存';
+
+  @override
+  String get readerSettingsLocal => '本地设置';
+
+  @override
+  String get readerSettingsOnline => '在线设置';
+
+  @override
+  String get readerSettingsOnlineHint => '在线设置保存到站点账号，不影响本地阅读设置。';
+
+  @override
+  String get save => '保存';
+
+  @override
+  String get submit => '提交';
+
+  @override
+  String get siteFormNoOptions => '暂无可选项';
+
+  @override
+  String get siteFormRequired => '请填写';
+
+  @override
+  String get add => '新增';
+
+  @override
+  String get search => '搜索';
+
+  @override
+  String get myItems => '我的物品';
+
+  @override
+  String get myItemsSort => '排序';
+
+  @override
+  String get myItemsQuantity => '数量';
+
+  @override
+  String get useAll => '全部使用';
+
+  @override
+  String get noItems => '暂无物品';
+
+  @override
+  String get myStyles => '我的样式';
+
+  @override
+  String get noStyles => '暂无样式';
+
+  @override
+  String get noRecords => '暂无记录';
+
+  @override
+  String get editPrice => '修改价格';
+
+  @override
+  String get price => '价格';
+
+  @override
+  String get itemAuction => '道具拍卖';
+
+  @override
+  String get styleAuction => '样式拍卖';
+
+  @override
+  String get authApply => '权限申请';
+
+  @override
+  String get novelApply => '小说申请';
+
+  @override
+  String get forumApply => '论坛申请';
+
+  @override
+  String get unsealApply => '解封申请';
+
+  @override
+  String get myReports => '我的举报';
+
+  @override
+  String get myApplications => '我的申请';
 }
 
 /// The translations for Chinese, as used in Hong Kong, using the Han script (`zh_Hant_HK`).
@@ -3732,6 +3813,87 @@ class AppLocalizationsZhHantHk extends AppLocalizationsZh {
 
   @override
   String get draftNoCache => '沒有快取';
+
+  @override
+  String get readerSettingsLocal => '本地設定';
+
+  @override
+  String get readerSettingsOnline => '線上設定';
+
+  @override
+  String get readerSettingsOnlineHint => '線上設定會儲存到站點帳號，不影響本地閱讀設定。';
+
+  @override
+  String get save => '儲存';
+
+  @override
+  String get submit => '提交';
+
+  @override
+  String get siteFormNoOptions => '暫無可選項';
+
+  @override
+  String get siteFormRequired => '請填寫';
+
+  @override
+  String get add => '新增';
+
+  @override
+  String get search => '搜尋';
+
+  @override
+  String get myItems => '我的物品';
+
+  @override
+  String get myItemsSort => '排序';
+
+  @override
+  String get myItemsQuantity => '數量';
+
+  @override
+  String get useAll => '全部使用';
+
+  @override
+  String get noItems => '暫無物品';
+
+  @override
+  String get myStyles => '我的樣式';
+
+  @override
+  String get noStyles => '暫無樣式';
+
+  @override
+  String get noRecords => '暫無記錄';
+
+  @override
+  String get editPrice => '修改價格';
+
+  @override
+  String get price => '價格';
+
+  @override
+  String get itemAuction => '道具拍賣';
+
+  @override
+  String get styleAuction => '樣式拍賣';
+
+  @override
+  String get authApply => '權限申請';
+
+  @override
+  String get novelApply => '小說申請';
+
+  @override
+  String get forumApply => '論壇申請';
+
+  @override
+  String get unsealApply => '解封申請';
+
+  @override
+  String get myReports => '我的檢舉';
+
+  @override
+  String get myApplications => '我的申請';
 }
 
 /// The translations for Chinese, as used in Taiwan, using the Han script (`zh_Hant_TW`).
@@ -5597,4 +5759,85 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
 
   @override
   String get draftNoCache => '沒有快取';
+
+  @override
+  String get readerSettingsLocal => '本地設定';
+
+  @override
+  String get readerSettingsOnline => '線上設定';
+
+  @override
+  String get readerSettingsOnlineHint => '線上設定會儲存到站點帳號，不影響本地閱讀設定。';
+
+  @override
+  String get save => '儲存';
+
+  @override
+  String get submit => '提交';
+
+  @override
+  String get siteFormNoOptions => '暫無可選項';
+
+  @override
+  String get siteFormRequired => '請填寫';
+
+  @override
+  String get add => '新增';
+
+  @override
+  String get search => '搜尋';
+
+  @override
+  String get myItems => '我的物品';
+
+  @override
+  String get myItemsSort => '排序';
+
+  @override
+  String get myItemsQuantity => '數量';
+
+  @override
+  String get useAll => '全部使用';
+
+  @override
+  String get noItems => '暫無物品';
+
+  @override
+  String get myStyles => '我的樣式';
+
+  @override
+  String get noStyles => '暫無樣式';
+
+  @override
+  String get noRecords => '暫無記錄';
+
+  @override
+  String get editPrice => '修改價格';
+
+  @override
+  String get price => '價格';
+
+  @override
+  String get itemAuction => '道具拍賣';
+
+  @override
+  String get styleAuction => '樣式拍賣';
+
+  @override
+  String get authApply => '權限申請';
+
+  @override
+  String get novelApply => '小說申請';
+
+  @override
+  String get forumApply => '論壇申請';
+
+  @override
+  String get unsealApply => '解封申請';
+
+  @override
+  String get myReports => '我的檢舉';
+
+  @override
+  String get myApplications => '我的申請';
 }
