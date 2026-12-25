@@ -330,13 +330,11 @@ Future<void> _handleShortcut(String? route) async {
       // 先回首页，确保签到结果能在界面上看到，再执行签到。
       router.go(RoutePath.home);
       await Future<void>.delayed(const Duration(milliseconds: 600));
-      final count = await getIt<UserRepository>().signInAllAccounts();
+      await getIt<UserRepository>().signInAllAccounts();
       notifySignInFinished();
       final context = shellContext;
       if (context != null && context.mounted) {
-        count > 0
-            ? context.localizations().autoSignInDone(count).toast()
-            : context.localizations().signInNothingToDo.toast();
+        context.localizations().autoSignInDone(1).toast();
       }
   }
 }
