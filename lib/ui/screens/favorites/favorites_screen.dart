@@ -47,7 +47,7 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
   void initState() {
     super.initState();
     _easyRefreshController = EasyRefreshController();
-    final initialPage = widget.initialPage.clamp(0, 2);
+    final initialPage = widget.initialPage.clamp(0, 2).toInt();
     _pageIndex = initialPage;
     _forumSubTab = initialPage > 0 ? initialPage - 1 : 0;
     _pageController = PageController(initialPage: initialPage);

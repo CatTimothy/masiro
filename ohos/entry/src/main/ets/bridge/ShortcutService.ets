@@ -18,7 +18,7 @@ export class ShortcutService {
 
   private ensureIcon(): string {
     const iconPath = `${this.context.filesDir}/shortcut_icon.png`;
-    if (this.iconReady && fileIo.accessSync(iconPath)) {
+    if (this.iconReady) {
       return iconPath;
     }
     const bytes = this.context.resourceManager.getMediaContentSync(
