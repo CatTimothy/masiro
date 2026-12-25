@@ -133,6 +133,8 @@ const List<String> deviceLocalPreferencePrefixes = <String>[
   // 收藏页/更多资料的本地快照；只在本机缓存并后台校验。
   'favorites_page_cache_v1_',
   'profile_page_cache_v1_',
+  // 站点表单 HTML（阅读设置、新增表单）的本机快速显示缓存。
+  'site_form_cache_v1_',
   'forum_list_page_cache_v1_',
   'forum_list_page_cache_v2_',
   // 论坛收藏（论坛/帖子）的本地快照。

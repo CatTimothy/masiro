@@ -857,12 +857,13 @@ class MasiroApi {
   }
 
   /// 通用站点页面抓取：用于阅读设置、个人中心列表和新增表单。
-  static Future<String> fetchSitePage(String url) {
+  static Future<String> fetchSitePage(String url, {Duration? timeout}) {
     final uri = Uri.tryParse(url);
     final path = uri != null && uri.hasScheme
         ? '${uri.path}${uri.hasQuery ? '?${uri.query}' : ''}'
         : url;
-    return fetchPlain(path, forceRefresh: true);
+    final request = fetchPlain(path, forceRefresh: true);
+    return timeout == null ? request : request.timeout(timeout);
   }
 
   /// 提交站点普通表单（`application/x-www-form-urlencoded`）。

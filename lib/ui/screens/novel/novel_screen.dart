@@ -27,7 +27,7 @@ import 'package:masiro/ui/screens/novel/download_chapter_sheet.dart';
 import 'package:masiro/ui/screens/novel/expandable_brief.dart';
 import 'package:masiro/ui/screens/novel/novel_header.dart';
 import 'package:masiro/ui/screens/novel/volume_list.dart';
-import 'package:masiro/ui/widgets/error_message.dart';
+import 'package:masiro/ui/widgets/refreshable_error_view.dart';
 
 class NovelScreen extends StatefulWidget {
   final int novelId;
@@ -72,19 +72,11 @@ class _NovelScreenState extends State<NovelScreen> {
     NovelScreenErrorState state,
   ) {
     final bloc = context.read<NovelScreenBloc>();
-    return EasyRefresh(
-      header: classicHeader(context),
+    return RefreshableErrorView(
       onRefresh: () async {
         bloc.add(NovelScreenRefreshed());
       },
-      child: ListView(
-        physics: const AlwaysScrollableScrollPhysics(),
-        padding: const EdgeInsets.all(20),
-        children: [
-          SizedBox(height: MediaQuery.sizeOf(context).height * 0.2),
-          ErrorMessage(failure: state.failure),
-        ],
-      ),
+      failure: state.failure,
     );
   }
 
