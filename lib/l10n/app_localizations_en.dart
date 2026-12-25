@@ -1912,4 +1912,14 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get forumPostCostPrompt => 'Paid amount';
+
+  @override
+  String get draftRestore => 'Recover draft';
+
+  @override
+  String get draftRestoreConfirm =>
+      'Overwrite current content with the saved draft?';
+
+  @override
+  String get draftNoCache => 'No saved draft';
 }

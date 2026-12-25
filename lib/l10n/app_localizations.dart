@@ -3701,6 +3701,24 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'付费积分'**
   String get forumPostCostPrompt;
+
+  /// No description provided for @draftRestore.
+  ///
+  /// In zh, this message translates to:
+  /// **'缓存救我'**
+  String get draftRestore;
+
+  /// No description provided for @draftRestoreConfirm.
+  ///
+  /// In zh, this message translates to:
+  /// **'确定要用缓存内容覆盖当前内容？'**
+  String get draftRestoreConfirm;
+
+  /// No description provided for @draftNoCache.
+  ///
+  /// In zh, this message translates to:
+  /// **'没有缓存'**
+  String get draftNoCache;
 }
 
 class _AppLocalizationsDelegate
