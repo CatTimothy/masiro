@@ -15,6 +15,8 @@ import 'package:masiro/misc/platform.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 
+const _shortcutIconVersion = 3;
+
 /// 下载封面/头像并生成带圆角的 PNG 快捷方式图标。
 ///
 /// 失败时返回 null；内容快捷方式此时应中止，不要用应用图标静默兜底。
@@ -26,7 +28,8 @@ Future<String?> prepareShortcutIcon(String? rawUrl) async {
   final url = absoluteMasiroUrl(value);
   try {
     final dir = await getTemporaryDirectory();
-    final name = 'masiro_shortcut_${sha1.convert(utf8.encode(url)).toString()}.png';
+    final digest = sha1.convert(utf8.encode(url)).toString();
+    final name = 'masiro_shortcut_v${_shortcutIconVersion}_$digest.png';
     final target = File(p.join(dir.path, name));
     if (await target.exists() && await target.length() > 0) {
       return target.path;

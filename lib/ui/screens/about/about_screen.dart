@@ -1,8 +1,11 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:masiro/misc/constant.dart';
 import 'package:masiro/misc/context.dart';
+import 'package:masiro/misc/haptic.dart';
 import 'package:masiro/misc/pubspec.dart';
 import 'package:masiro/misc/router.dart';
 import 'package:masiro/misc/toast.dart';
@@ -63,14 +66,20 @@ class _AboutScreenState extends State<AboutScreen> {
               title: Text(localizations.projectHomepage),
               subtitle: const Text(projectHomepage),
               onTap: () => _open(context, projectHomepage),
-              onLongPress: () => _copy(context, projectHomepage),
+              onLongPress: () {
+                triggerLongPressHaptic();
+                unawaited(_copy(context, projectHomepage));
+              },
             ),
             ListTile(
               leading: const Icon(Icons.home_work_outlined),
               title: Text(localizations.websiteHomepage),
               subtitle: const Text(MasiroUrl.baseUrlWithoutSlash),
               onTap: () => _open(context, MasiroUrl.baseUrlWithoutSlash),
-              onLongPress: () => _copy(context, MasiroUrl.baseUrlWithoutSlash),
+              onLongPress: () {
+                triggerLongPressHaptic();
+                unawaited(_copy(context, MasiroUrl.baseUrlWithoutSlash));
+              },
             ),
             ListTile(
               leading: const Icon(Icons.history_rounded),

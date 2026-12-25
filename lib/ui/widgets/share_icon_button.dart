@@ -1,10 +1,6 @@
-import 'dart:async';
-
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:masiro/misc/context.dart';
-import 'package:masiro/misc/desktop_shortcut.dart';
-import 'package:masiro/misc/platform.dart';
+import 'package:masiro/misc/haptic.dart';
 
 /// 顶栏分享图标：短按分享，长按加桌。
 ///
@@ -21,14 +17,7 @@ class ShareIconButton extends StatelessWidget {
   final VoidCallback onLongPress;
 
   void _handleLongPress() {
-    if (!isAndroid && !isOhos) {
-      return;
-    }
-    if (isOhos) {
-      unawaited(vibrateShortcutHaptic());
-    } else {
-      HapticFeedback.mediumImpact();
-    }
+    triggerLongPressHaptic();
     onLongPress();
   }
 

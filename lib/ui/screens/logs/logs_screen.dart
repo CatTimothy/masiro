@@ -15,6 +15,7 @@ import 'package:masiro/misc/cookie.dart';
 import 'package:masiro/misc/debug_tools.dart';
 import 'package:masiro/misc/desktop_save.dart';
 import 'package:masiro/misc/failure_message.dart';
+import 'package:masiro/misc/haptic.dart';
 import 'package:masiro/misc/log.dart';
 import 'package:masiro/misc/platform.dart';
 import 'package:masiro/misc/profile_probe.dart';
@@ -399,7 +400,10 @@ class _LogsScreenState extends State<LogsScreen>
               });
             }
           },
-          onLongPress: () => _toggleSelection(day.id),
+          onLongPress: () {
+            triggerLongPressHaptic();
+            _toggleSelection(day.id);
+          },
         );
       },
     );
