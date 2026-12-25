@@ -7,6 +7,7 @@ import 'package:masiro/data/repository/preferences_repository.dart';
 import 'package:masiro/misc/announcement_link.dart';
 import 'package:masiro/misc/context.dart';
 import 'package:masiro/misc/deep_link_handler.dart';
+import 'package:masiro/misc/masiro_link_target.dart';
 import 'package:masiro/misc/masiro_content_link.dart';
 import 'package:masiro/misc/router.dart';
 import 'package:masiro/ui/screens/search/search_filter_sheet.dart';
@@ -48,6 +49,12 @@ class _SearchInputScreenState extends State<SearchInputScreen> {
     final keyword = _controller.text.trim();
     final link = firstLinkInText(keyword);
     if (link != null) {
+      final target = masiroLinkTargetFromUrl(link);
+      if (target?.location == RoutePath.home && !widget.popWithResult) {
+        // 首页就在搜索页下面，直接回到已有页面，避免 go(home) 重建首页时闪一帧少一排。
+        Navigator.of(context).popUntil((route) => route.isFirst);
+        return;
+      }
       if (link.startsWith('masiro://')) {
         await handleMasiroDeepLink(link);
       } else {

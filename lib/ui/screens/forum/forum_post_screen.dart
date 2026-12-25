@@ -754,7 +754,8 @@ class _ForumPostScreenState extends State<ForumPostScreen> {
             ),
             _buildPostMenu(post, localizations),
             if (post.canManage) _buildOwnerMenu(post, localizations),
-            GestureDetector(
+            ShareIconButton(
+              onPressed: _share,
               onLongPress: () => pinDesktopShortcut(
                 context,
                 shortcutId: 'post-${post.id}',
@@ -763,10 +764,6 @@ class _ForumPostScreenState extends State<ForumPostScreen> {
                     : post.title,
                 route: 'masiro://post?post_id=${post.id}',
                 iconUrl: post.authorAvatar,
-              ),
-              child: IconButton(
-                onPressed: _share,
-                icon: const Icon(Icons.share_rounded),
               ),
             ),
           ],

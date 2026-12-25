@@ -308,7 +308,9 @@ Future<void> _handleShortcut(String? route) async {
     return;
   }
   getIt<Logger>().i('incoming shortcut route: $route');
-  if (route.startsWith('masiro://')) {
+  if (route.startsWith('masiro://') ||
+      route.startsWith('http://') ||
+      route.startsWith('https://')) {
     await _handle(route);
     return;
   }

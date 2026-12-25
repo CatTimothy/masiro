@@ -353,7 +353,7 @@ ForumDetail parseForumDetail(String html, {required int forumId}) {
   return ForumDetail(
     id: forumId,
     title: _clean(_text(document.querySelector('.forum-title'))),
-    coverUrl: _attr(document.querySelector('.cover img'), 'src'),
+    coverUrl: _imageSrc(document.querySelector('.cover img')),
     backgroundUrl: _clean(bgMatch?.group(1) ?? ''),
     followCount: _numberBefore(stats, '关注'),
     postCount: _numberBefore(stats, '帖子'),
@@ -565,6 +565,18 @@ String _text(Element? element) => element?.text ?? '';
 
 String _attr(Element? element, String name) =>
     element?.attributes[name]?.trim() ?? '';
+
+String _imageSrc(Element? element) {
+  final lazy = element?.attributes['data-src']?.trim() ?? '';
+  if (lazy.isNotEmpty) {
+    return lazy;
+  }
+  final original = element?.attributes['data-original']?.trim() ?? '';
+  if (original.isNotEmpty) {
+    return original;
+  }
+  return _attr(element, 'src');
+}
 
 String _clean(String value) => value.replaceAll(RegExp(r'\s+'), ' ').trim();
 
