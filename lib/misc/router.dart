@@ -545,18 +545,21 @@ final _applicationShellRoutes = ShellRoute(
     ),
     GoRoute(
       path: RoutePath.favorites,
-      builder: (context, state) =>
-          const SyncFailureHost(child: FavoritesScreen()),
-      redirect: (context, state) async {
+      builder: (context, state) {
+        final page = int.tryParse(state.uri.queryParameters['page'] ?? '');
+        return SyncFailureHost(
+          child: FavoritesScreen(initialPage: page ?? 0),
+        );
+      },
+      redirect: (context, _) async {
         final cookies = await getCookies();
         if (cookies.isEmpty) {
           markAuthExpired();
         }
         if (cookies.isEmpty) {
           return RoutePath.login;
-        } else {
-          return RoutePath.favorites;
         }
+        return null;
       },
     ),
     GoRoute(

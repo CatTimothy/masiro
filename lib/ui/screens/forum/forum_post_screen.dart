@@ -17,6 +17,7 @@ import 'package:masiro/di/get_it.dart';
 import 'package:masiro/l10n/app_localizations.dart';
 import 'package:masiro/misc/constant.dart';
 import 'package:masiro/misc/context.dart';
+import 'package:masiro/misc/desktop_shortcut.dart';
 import 'package:masiro/misc/easy_refresh.dart';
 import 'package:masiro/misc/failure_message.dart';
 import 'package:masiro/misc/html_linkify.dart';
@@ -753,9 +754,19 @@ class _ForumPostScreenState extends State<ForumPostScreen> {
             ),
             _buildPostMenu(post, localizations),
             if (post.canManage) _buildOwnerMenu(post, localizations),
-            IconButton(
-              onPressed: _share,
-              icon: const Icon(Icons.share_rounded),
+            GestureDetector(
+              onLongPress: () => pinDesktopShortcut(
+                context,
+                shortcutId: 'post-${post.id}',
+                label: post.title.isEmpty
+                    ? localizations.forumPost
+                    : post.title,
+                route: 'masiro://post?post_id=${post.id}',
+              ),
+              child: IconButton(
+                onPressed: _share,
+                icon: const Icon(Icons.share_rounded),
+              ),
             ),
           ],
         ],

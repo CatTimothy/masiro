@@ -3,9 +3,11 @@ import 'dart:convert';
 
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
+import 'package:masiro/data/repository/masiro_repository.dart';
 import 'package:masiro/data/repository/notice_notification_service.dart';
 import 'package:masiro/data/repository/user_repository.dart';
 import 'package:masiro/di/get_it.dart';
+import 'package:masiro/misc/announcement_link.dart';
 import 'package:masiro/misc/app_target.dart';
 import 'package:masiro/misc/back_exit_handler.dart';
 import 'package:masiro/misc/context.dart';
@@ -49,6 +51,8 @@ Future<void> registerDeepLinkHandler() async {
   }
 }
 
+Future<void> handleMasiroDeepLink(String? link) => _handle(link);
+
 Future<void> _handle(String? link) async {
   if (link == null || link.isEmpty) {
     return;
@@ -56,6 +60,10 @@ Future<void> _handle(String? link) async {
   final uri = Uri.tryParse(link);
   final router = deepLinkRouter;
   if (uri == null || router == null) {
+    return;
+  }
+  final isHttpLink = uri.scheme == 'http' || uri.scheme == 'https';
+  if (isHttpLink && !isMasiroInternalUrl(link)) {
     return;
   }
 
@@ -83,20 +91,46 @@ Future<void> _handle(String? link) async {
   // 统一先把首页建起来，等待 shell 挂载后再切到目标页，避免白屏。
   router.go(RoutePath.home);
   await Future<void>.delayed(const Duration(milliseconds: 800));
+  if (isHttpLink) {
+    await _handleMasiroHttp(router, link);
+    return;
+  }
 
   switch (uri.host) {
     case 'home':
       break;
     case 'history':
       unawaited(router.push(RoutePath.history));
-    case 'favorites':
-      router.go(RoutePath.favorites);
+    case 'favorites': {
+      final page = int.tryParse(uri.queryParameters['page'] ?? '');
+      router.go(
+        page == null ? RoutePath.favorites : '${RoutePath.favorites}?page=$page',
+      );
+    }
     case 'novel': {
       final novelId = int.tryParse(
         uri.queryParameters['novel_id'] ?? uri.queryParameters['novelId'] ?? '',
       );
       if (novelId != null && novelId > 0) {
         unawaited(router.push(RoutePath.novel, extra: {'novelId': novelId}));
+      }
+    }
+    case 'forum': {
+      final forumId = int.tryParse(
+        uri.queryParameters['forum_id'] ?? uri.queryParameters['forumId'] ?? '',
+      );
+      if (forumId != null && forumId > 0) {
+        unawaited(
+          router.push(RoutePath.forumDetail, extra: {'forumId': forumId}),
+        );
+      }
+    }
+    case 'post': {
+      final postId = int.tryParse(
+        uri.queryParameters['post_id'] ?? uri.queryParameters['postId'] ?? '',
+      );
+      if (postId != null && postId > 0) {
+        unawaited(router.push(RoutePath.forumPost, extra: {'postId': postId}));
       }
     }
     case 'reader': {
@@ -131,6 +165,69 @@ Future<void> _handle(String? link) async {
     default:
       break;
   }
+}
+
+Future<void> _handleMasiroHttp(GoRouter router, String link) async {
+  final announcementId = announcementIdFromUrl(link);
+  if (announcementId != null) {
+    unawaited(
+      router.push(
+        RoutePath.announcement,
+        extra: {'announcementId': announcementId},
+      ),
+    );
+    return;
+  }
+  if (isAnnouncementListUrl(link)) {
+    unawaited(router.push(RoutePath.announcements));
+    return;
+  }
+  final forumId = forumIdFromUrl(link);
+  if (forumId != null) {
+    unawaited(router.push(RoutePath.forumDetail, extra: {'forumId': forumId}));
+    return;
+  }
+  final postId = postIdFromUrl(link);
+  if (postId != null) {
+    unawaited(router.push(RoutePath.forumPost, extra: {'postId': postId}));
+    return;
+  }
+  final novelId = novelIdFromUrl(link);
+  if (novelId != null) {
+    unawaited(router.push(RoutePath.novel, extra: {'novelId': novelId}));
+    return;
+  }
+  final chapterId = chapterIdFromUrl(link);
+  if (chapterId != null) {
+    var novelIdForChapter = int.tryParse(
+      Uri.tryParse(link)?.queryParameters['novel_id'] ?? '',
+    );
+    if (novelIdForChapter == null || novelIdForChapter <= 0) {
+      try {
+        novelIdForChapter = await getIt<MasiroRepository>()
+            .resolveNovelIdForChapter(chapterId);
+      } catch (_) {
+        novelIdForChapter = null;
+      }
+    }
+    if (novelIdForChapter != null && novelIdForChapter > 0) {
+      unawaited(
+        router.push(
+          RoutePath.reader,
+          extra: {
+            'novelId': novelIdForChapter,
+            'chapterId': chapterId,
+          },
+        ),
+      );
+    } else {
+      unawaited(
+        router.push(RoutePath.webView, extra: {'url': link}),
+      );
+    }
+    return;
+  }
+  unawaited(router.push(RoutePath.webView, extra: {'url': link}));
 }
 
 /// 桌面原生通知点击时调用。

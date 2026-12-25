@@ -1,14 +1,20 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="home_widget_favorites_title">Favorites</string>
+    <string name="home_widget_favorites_title">Novel favorites</string>
     <string name="home_widget_updates_title">Recent updates</string>
     <string name="home_widget_reading_title">Recent reading</string>
+    <string name="home_widget_forum_favorites_title">Forum favorites · Forums</string>
+    <string name="home_widget_post_favorites_title">Forum favorites · Posts</string>
+    <string name="home_widget_forum_favorites_cover_name">Forum favorites · Forums · Covers</string>
+    <string name="home_widget_forum_favorites_list_name">Forum favorites · Forums · List</string>
+    <string name="home_widget_post_favorites_cover_name">Forum favorites · Posts · Covers</string>
+    <string name="home_widget_post_favorites_list_name">Forum favorites · Posts · List</string>
     <string name="home_widget_empty">Open Masiro to view</string>
     <string name="home_widget_continue">Continue reading</string>
     <string name="home_widget_chapter_progress">Chapter %1$d%% read</string>
-    <string name="home_widget_description">See favorites, recent updates and reading progress. Tap to open Masiro.</string>
-    <string name="home_widget_favorites_cover_name">Favorites · Covers</string>
-    <string name="home_widget_favorites_list_name">Favorites · List</string>
+    <string name="home_widget_description">See novel and forum favorites, recent updates and reading progress. Tap to open Masiro.</string>
+    <string name="home_widget_favorites_cover_name">Novel favorites · Covers</string>
+    <string name="home_widget_favorites_list_name">Novel favorites · List</string>
     <string name="home_widget_updates_cover_name">Updates · Covers</string>
     <string name="home_widget_updates_list_name">Updates · List</string>
     <string name="home_widget_reading_cover_name">Recent reading · Covers</string>

@@ -27,6 +27,10 @@ struct ReadingCard {
         return $r('app.string.reading_widget_updates');
       case 'reading':
         return $r('app.string.reading_widget_reading');
+      case 'forumFavorites':
+        return $r('app.string.reading_widget_forum_favorites');
+      case 'postFavorites':
+        return $r('app.string.reading_widget_post_favorites');
       default:
         return $r('app.string.reading_widget_favorites');
     }
@@ -38,6 +42,10 @@ struct ReadingCard {
         return $r('app.string.reading_widget_empty_updates');
       case 'reading':
         return $r('app.string.reading_widget_empty_reading');
+      case 'forumFavorites':
+        return $r('app.string.reading_widget_empty_forum_favorites');
+      case 'postFavorites':
+        return $r('app.string.reading_widget_empty_post_favorites');
       default:
         return $r('app.string.reading_widget_empty_favorites');
     }
@@ -49,6 +57,10 @@ struct ReadingCard {
         return $r('app.media.widget_updates');
       case 'reading':
         return $r('app.media.widget_reading');
+      case 'forumFavorites':
+        return $r('app.media.widget_forum');
+      case 'postFavorites':
+        return $r('app.media.widget_post');
       default:
         return $r('app.media.widget_favorites');
     }

@@ -17,6 +17,7 @@ import 'package:masiro/di/get_it.dart';
 import 'package:masiro/misc/chapter.dart';
 import 'package:masiro/misc/constant.dart';
 import 'package:masiro/misc/context.dart';
+import 'package:masiro/misc/desktop_shortcut.dart';
 import 'package:masiro/misc/easy_refresh.dart';
 import 'package:masiro/misc/offline_download.dart';
 import 'package:masiro/misc/router.dart';
@@ -138,9 +139,17 @@ class _NovelScreenState extends State<NovelScreen> {
           onPressed: () => _openDownloadDialog(context, novelDetail),
           icon: const Icon(Icons.download_rounded),
         ),
-        IconButton(
-          onPressed: () => _shareNovel(context),
-          icon: const Icon(Icons.share_rounded),
+        GestureDetector(
+          onLongPress: () => pinDesktopShortcut(
+            context,
+            shortcutId: 'novel-${widget.novelId}',
+            label: novelDetail.header.title,
+            route: 'masiro://novel?novel_id=${widget.novelId}',
+          ),
+          child: IconButton(
+            onPressed: () => _shareNovel(context),
+            icon: const Icon(Icons.share_rounded),
+          ),
         ),
         IconButton(
           onPressed: () {

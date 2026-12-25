@@ -102,6 +102,21 @@ import UserNotifications
     return true
   }
 
+  override func applicationDidBecomeActive(_ application: UIApplication) {
+    super.applicationDidBecomeActive(application)
+    consumePendingShare()
+  }
+
+  private func consumePendingShare() {
+    guard let defaults = UserDefaults(suiteName: "group.com.qingnovel.masiro"),
+          let link = defaults.string(forKey: "masiro_pending_share_link"),
+          !link.isEmpty else {
+      return
+    }
+    defaults.removeObject(forKey: "masiro_pending_share_link")
+    handleDeepLink(link)
+  }
+
   private func handleDeepLink(_ link: String) {
     guard !link.isEmpty else { return }
     if deepLinkReady, let channel = deepLinkChannel {

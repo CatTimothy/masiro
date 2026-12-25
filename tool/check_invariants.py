@@ -79,6 +79,10 @@ for p in [
     "android/app/src/main/res/drawable/ic_shortcut_signin.xml",
     "android/app/src/main/res/drawable/launch_background.xml",
     "android/app/src/main/res/values/colors_launch.xml",
+    "ios/MasiroShareExtension/ShareViewController.swift",
+    "ios/MasiroShareExtension/Info.plist",
+    "ios/MasiroShareExtension/MasiroShareExtension.entitlements",
+    "lib/misc/desktop_shortcut.dart",
 ]:
     check_file_exists(p, p)
 
@@ -136,6 +140,26 @@ check_contains(
     "android/app/src/main/AndroidManifest.xml",
     'android:scheme="masiro"',
     "Manifest 注册了 masiro scheme",
+)
+check_not_contains(
+    "android/app/src/main/AndroidManifest.xml",
+    'android:taskAffinity=""',
+    "不能把分享目标压进本应用任务栈",
+)
+check_contains(
+    "android/app/src/main/kotlin/com/qingnovel/masiro/MainActivity.kt",
+    "FLAG_ACTIVITY_NEW_TASK",
+    "Android 分享目标使用独立任务栈",
+)
+check_contains(
+    "android/app/src/main/AndroidManifest.xml",
+    "android:host=\"masiro.moe\"",
+    "Manifest 识别 masiro.moe",
+)
+check_contains(
+    "android/app/src/main/AndroidManifest.xml",
+    "android.intent.action.SEND",
+    "Android 支持从系统分享面板接收链接",
 )
 
 print("== 3. 防止改坏的关键约束 ==")

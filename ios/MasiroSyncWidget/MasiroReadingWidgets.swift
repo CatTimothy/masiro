@@ -292,11 +292,15 @@ private extension MasiroWidgetKind {
     var displayName: String {
         switch self {
         case .favorites:
-            return localizedText("收藏", "Favorites")
+            return localizedText("小说收藏", "Novel favorites")
         case .updates:
             return localizedText("最近更新", "Updates")
         case .reading:
             return localizedText("最近阅读", "Reading")
+        case .forumFavorites:
+            return localizedText("论坛收藏 · 论坛", "Forum favorites · Forums")
+        case .postFavorites:
+            return localizedText("论坛收藏 · 帖子", "Forum favorites · Posts")
         }
     }
 
@@ -317,6 +321,16 @@ private extension MasiroWidgetKind {
                 "从阅读记录继续上次的阅读。",
                 "Continue from your reading history."
             )
+        case .forumFavorites:
+            return localizedText(
+                "查看当前账号收藏的论坛。",
+                "Open forums from your current account’s favorites."
+            )
+        case .postFavorites:
+            return localizedText(
+                "查看当前账号收藏的帖子。",
+                "Open posts from your current account’s favorites."
+            )
         }
     }
 
@@ -328,6 +342,10 @@ private extension MasiroWidgetKind {
             return "sparkles"
         case .reading:
             return "book"
+        case .forumFavorites:
+            return "bubble.left.and.bubble.right"
+        case .postFavorites:
+            return "doc.text"
         }
     }
 }

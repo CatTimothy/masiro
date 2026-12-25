@@ -15,6 +15,7 @@ import 'package:masiro/di/get_it.dart';
 import 'package:masiro/l10n/app_localizations.dart';
 import 'package:masiro/misc/constant.dart';
 import 'package:masiro/misc/context.dart';
+import 'package:masiro/misc/desktop_shortcut.dart';
 import 'package:masiro/misc/easy_refresh.dart';
 import 'package:masiro/misc/failure_message.dart';
 import 'package:masiro/misc/router.dart';
@@ -423,9 +424,19 @@ class _ForumDetailScreenState extends State<ForumDetailScreen> {
               icon: const Icon(Icons.edit_note_rounded),
             ),
           if (detail != null)
-            IconButton(
-              onPressed: _share,
-              icon: const Icon(Icons.share_rounded),
+            GestureDetector(
+              onLongPress: () => pinDesktopShortcut(
+                context,
+                shortcutId: 'forum-${detail.id}',
+                label: detail.title.isEmpty
+                    ? localizations.forum
+                    : detail.title,
+                route: 'masiro://forum?forum_id=${detail.id}',
+              ),
+              child: IconButton(
+                onPressed: _share,
+                icon: const Icon(Icons.share_rounded),
+              ),
             ),
         ],
       ),

@@ -15,6 +15,9 @@ import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.EventChannel
 import io.flutter.plugin.common.MethodChannel
+import androidx.core.content.pm.ShortcutInfoCompat
+import androidx.core.content.pm.ShortcutManagerCompat
+import androidx.core.graphics.drawable.IconCompat
 
 class MainActivity : FlutterActivity() {
     private val channelName = "com.qingnovel.masiro/files"
@@ -22,6 +25,8 @@ class MainActivity : FlutterActivity() {
     private var backChannel: MethodChannel? = null
     private val deepLinkChannelName = "com.qingnovel.masiro/deeplink"
     private var deepLinkChannel: MethodChannel? = null
+    private val shareChannelName = "com.qingnovel.masiro/share"
+    private val shortcutChannelName = "com.qingnovel.masiro/shortcut"
     private val volumeChannelName = "com.qingnovel.masiro/volume"
     private var volumeChannel: EventChannel? = null
     /** Dart 侧订阅时置 true，退订置 false（与 VeneraX 的做法一致）。 */
@@ -50,8 +55,69 @@ class MainActivity : FlutterActivity() {
         backChannel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, backChannelName)
         deepLinkChannel =
             MethodChannel(flutterEngine.dartExecutor.binaryMessenger, deepLinkChannelName)
-        // 冷启动进来的快捷方式
-        pendingDeepLink = intent?.data?.toString()
+        MethodChannel(
+            flutterEngine.dartExecutor.binaryMessenger,
+            shareChannelName,
+        ).setMethodCallHandler { call, result ->
+            if (call.method != "shareText") {
+                result.notImplemented()
+                return@setMethodCallHandler
+            }
+            val text = call.argument<String>("text") ?: ""
+            if (text.isEmpty()) {
+                result.success(false)
+                return@setMethodCallHandler
+            }
+            try {
+                val send = Intent(Intent.ACTION_SEND).apply {
+                    type = "text/plain"
+                    putExtra(Intent.EXTRA_TEXT, text)
+                }
+                val chooser = Intent.createChooser(send, null).apply {
+                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                }
+                startActivity(chooser)
+                result.success(true)
+            } catch (error: Exception) {
+                result.error("share_error", error.message, null)
+            }
+        }
+        MethodChannel(
+            flutterEngine.dartExecutor.binaryMessenger,
+            shortcutChannelName,
+        ).setMethodCallHandler { call, result ->
+            if (call.method != "pinShortcut") {
+                result.notImplemented()
+                return@setMethodCallHandler
+            }
+            val shortcutId = call.argument<String>("shortcutId") ?: ""
+            val label = call.argument<String>("label") ?: ""
+            val route = call.argument<String>("route") ?: ""
+            if (shortcutId.isEmpty() || label.isEmpty() || route.isEmpty()) {
+                result.success(false)
+                return@setMethodCallHandler
+            }
+            try {
+                if (!ShortcutManagerCompat.isRequestPinShortcutSupported(this)) {
+                    result.success(false)
+                    return@setMethodCallHandler
+                }
+                val intent = Intent(Intent.ACTION_VIEW, Uri.parse(route)).apply {
+                    setClass(this@MainActivity, MainActivity::class.java)
+                }
+                val shortcut = ShortcutInfoCompat.Builder(this, shortcutId)
+                    .setShortLabel(label.take(80))
+                    .setLongLabel(label.take(120))
+                    .setIcon(IconCompat.createWithResource(this, R.mipmap.launcher_icon))
+                    .setIntent(intent)
+                    .build()
+                result.success(ShortcutManagerCompat.requestPinShortcut(this, shortcut, null))
+            } catch (error: Exception) {
+                result.error("shortcut_error", error.message, null)
+            }
+        }
+        // 冷启动进来的快捷方式、外部链接或系统分享。
+        pendingDeepLink = extractDeepLink(intent)
         deepLinkChannel?.setMethodCallHandler { call, result ->
             if (call.method == "getInitialLink") {
                 result.success(pendingDeepLink)
@@ -438,8 +504,24 @@ class MainActivity : FlutterActivity() {
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
-        val link = intent.data?.toString() ?: return
+        val link = extractDeepLink(intent) ?: return
         // 热启动：直接推给 Flutter 处理
         deepLinkChannel?.invokeMethod("onDeepLink", link)
+    }
+
+    private fun extractDeepLink(intent: Intent?): String? {
+        if (intent == null) {
+            return null
+        }
+        intent.data?.toString()?.takeIf { it.isNotBlank() }?.let { return it }
+        if (intent.action != Intent.ACTION_SEND) {
+            return null
+        }
+        val text = intent.getStringExtra(Intent.EXTRA_TEXT) ?: return null
+        return Regex("(?:https?://|masiro://)[^\\s<>\"']+")
+            .find(text)
+            ?.value
+            ?.replace(Regex("[),.;，。；）】]+$"), "")
+            ?.takeIf { it.isNotBlank() }
     }
 }

@@ -34,6 +34,17 @@ String absoluteMasiroUrl(String raw) {
   return 'https://masiro.me${url.startsWith('/') ? '' : '/'}$url';
 }
 
+bool _isMasiroHost(String host) {
+  return host == 'masiro.me' ||
+      host.endsWith('.masiro.me') ||
+      host == 'masiro.moe' ||
+      host.endsWith('.masiro.moe') ||
+      host == 'masi.ro' ||
+      host.endsWith('.masi.ro') ||
+      host == 'masiro.ro' ||
+      host.endsWith('.masiro.ro');
+}
+
 /// 从站内链接里取小说详情 ID。
 ///
 /// 支持 `/admin/novelView?novel_id=N` 以及 masi.ro / masiro.ro 的
@@ -44,53 +55,52 @@ int? novelIdFromUrl(String raw) {
     return null;
   }
   final host = uri.host.toLowerCase();
-  if (host == 'masiro.me' || host.endsWith('.masiro.me')) {
-    if (uri.path == '/admin/novelView') {
-      final id = int.tryParse(uri.queryParameters['novel_id'] ?? '');
-      return id != null && id > 0 ? id : null;
-    }
-    final match = RegExp(r'^/n(\d+)/?$').firstMatch(uri.path);
-    if (match != null) {
-      final id = int.tryParse(match.group(1)!);
-      return id != null && id > 0 ? id : null;
-    }
+  if (!_isMasiroHost(host)) {
+    return null;
   }
-  if (host == 'masi.ro' ||
-      host == 'masiro.ro' ||
-      host.endsWith('.masi.ro') ||
-      host.endsWith('.masiro.ro')) {
-    final match = RegExp(r'^/n(\d+)/?$').firstMatch(uri.path);
-    if (match != null) {
-      final id = int.tryParse(match.group(1)!);
-      return id != null && id > 0 ? id : null;
-    }
+  if (uri.path == '/admin/novelView') {
+    final id = int.tryParse(uri.queryParameters['novel_id'] ?? '');
+    return id != null && id > 0 ? id : null;
+  }
+  final match = RegExp(r'^/n(\d+)/?$').firstMatch(uri.path);
+  if (match != null) {
+    final id = int.tryParse(match.group(1)!);
+    return id != null && id > 0 ? id : null;
   }
   return null;
 }
 
 /// 从站内章节链接取章节 ID。
 ///
-/// 支持 `/admin/novelReading?cid=N`，以及 `?chapter_id=N` 的兼容写法。
+/// 支持 `/admin/novelReading?cid=N`、`?chapter_id=N` 的兼容写法，
+/// 以及 masi.ro / masiro.me 的 `/cN` 短链。
 int? chapterIdFromUrl(String raw) {
   final uri = Uri.tryParse(raw.trim());
-  if (uri == null || uri.path != '/admin/novelReading') {
+  if (uri == null) {
     return null;
   }
-  final id = int.tryParse(
-    uri.queryParameters['cid'] ?? uri.queryParameters['chapter_id'] ?? '',
-  );
-  return id != null && id > 0 ? id : null;
+  if (uri.path == '/admin/novelReading') {
+    final id = int.tryParse(
+      uri.queryParameters['cid'] ?? uri.queryParameters['chapter_id'] ?? '',
+    );
+    return id != null && id > 0 ? id : null;
+  }
+  final host = uri.host.toLowerCase();
+  if (!_isMasiroHost(host)) {
+    return null;
+  }
+  final match = RegExp(r'^/c(\d+)/?$').firstMatch(uri.path);
+  if (match != null) {
+    final id = int.tryParse(match.group(1)!);
+    return id != null && id > 0 ? id : null;
+  }
+  return null;
 }
 
 /// 是否属于真白萌站内域名。
 bool isMasiroInternalUrl(String raw) {
   final host = Uri.tryParse(raw.trim())?.host.toLowerCase() ?? '';
-  return host == 'masiro.me' ||
-      host.endsWith('.masiro.me') ||
-      host == 'masi.ro' ||
-      host == 'masiro.ro' ||
-      host.endsWith('.masi.ro') ||
-      host.endsWith('.masiro.ro');
+  return _isMasiroHost(host);
 }
 
 /// 从论坛链接取 forum_id。
@@ -104,10 +114,7 @@ int? forumIdFromUrl(String raw) {
     return id != null && id > 0 ? id : null;
   }
   final host = uri.host.toLowerCase();
-  if (host == 'masi.ro' ||
-      host == 'masiro.ro' ||
-      host == 'masiro.me' ||
-      host.endsWith('.masiro.me')) {
+  if (_isMasiroHost(host)) {
     final match = RegExp(r'^/f(\d+)/?$').firstMatch(uri.path);
     if (match != null) {
       final id = int.tryParse(match.group(1)!);
@@ -120,9 +127,34 @@ int? forumIdFromUrl(String raw) {
 /// 从帖子链接取 post_id。
 int? postIdFromUrl(String raw) {
   final uri = Uri.tryParse(raw.trim());
-  if (uri == null || uri.path != '/admin/post') {
+  if (uri == null) {
     return null;
   }
-  final id = int.tryParse(uri.queryParameters['post_id'] ?? '');
-  return id != null && id > 0 ? id : null;
+  if (uri.path == '/admin/post') {
+    final id = int.tryParse(uri.queryParameters['post_id'] ?? '');
+    return id != null && id > 0 ? id : null;
+  }
+  final host = uri.host.toLowerCase();
+  if (!_isMasiroHost(host)) {
+    return null;
+  }
+  final match = RegExp(r'^/p(\d+)/?$').firstMatch(uri.path);
+  if (match != null) {
+    final id = int.tryParse(match.group(1)!);
+    return id != null && id > 0 ? id : null;
+  }
+  return null;
+}
+
+
+/// 从任意文本里提取第一个 http(s) / masiro 链接。
+String? firstLinkInText(String raw) {
+  final match = RegExp(
+    r'(?:https?://|masiro://)[^\s<>"\']+',
+    caseSensitive: false,
+  ).firstMatch(raw);
+  if (match == null) {
+    return null;
+  }
+  return match.group(0)!.replaceFirst(RegExp(r'[),.;，。；）】]+$'), '');
 }
