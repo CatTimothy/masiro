@@ -34,6 +34,7 @@ import 'package:masiro/ui/screens/forum/forum_post_paywall_view.dart';
 import 'package:masiro/ui/screens/forum/forum_rate_dialog.dart';
 import 'package:masiro/ui/screens/reader/reward_dialog.dart';
 import 'package:masiro/ui/widgets/cached_image.dart';
+import 'package:masiro/ui/widgets/share_icon_button.dart';
 
 /// 原生帖子详情：主楼 + 只看楼主 + 评论区。
 class ForumPostScreen extends StatefulWidget {

@@ -24,8 +24,8 @@ import 'package:masiro/misc/toast.dart';
 import 'package:masiro/misc/url.dart';
 import 'package:masiro/misc/zh_conversion.dart';
 import 'package:masiro/ui/screens/forum/forum_widgets.dart';
-import 'package:masiro/ui/widgets/share_icon_button.dart';
 import 'package:masiro/ui/widgets/cached_image.dart';
+import 'package:masiro/ui/widgets/share_icon_button.dart';
 
 /// 原生论坛详情：论坛头、置顶、全部/精华、帖子列表和分页。
 class ForumDetailScreen extends StatefulWidget {
