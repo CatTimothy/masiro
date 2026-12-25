@@ -130,7 +130,7 @@ class _SiteTableScreenState extends State<SiteTableScreen> {
         'title': '${context.localizations().add} ${widget.title}',
       },
     );
-    if (changed == true && mounted) {
+    if ((changed ?? false) && mounted) {
       await _load();
     }
   }

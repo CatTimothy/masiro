@@ -170,7 +170,6 @@ class _MyItemsScreenState extends State<MyItemsScreen> {
         if (name.isEmpty || !mounted) {
           return;
         }
-        break;
       case 7:
       case 8:
       case 12:
@@ -179,13 +178,11 @@ class _MyItemsScreenState extends State<MyItemsScreen> {
         if (objId.isEmpty || !mounted) {
           return;
         }
-        break;
       case 11:
         objId = await _promptText(title: '购买小说ID', label: '小说 ID') ?? '';
         if (objId.isEmpty || !mounted) {
           return;
         }
-        break;
       case 14:
         final values = await _promptAnnouncement();
         objId = values.$1 ?? '';
@@ -193,13 +190,11 @@ class _MyItemsScreenState extends State<MyItemsScreen> {
         if (objId.isEmpty || notice.isEmpty || !mounted) {
           return;
         }
-        break;
       case 15:
         objId = await _promptText(title: '神秘的礼物箱', label: '用户 ID') ?? '';
         if (objId.isEmpty || !mounted) {
           return;
         }
-        break;
     }
     setState(() => _using = true);
     final result = await _repository.useItem(
