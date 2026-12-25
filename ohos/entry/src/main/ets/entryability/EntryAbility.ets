@@ -661,6 +661,8 @@ export default class EntryAbility extends FlutterAbility {
   configureFlutterEngine(flutterEngine: FlutterEngine) {
     super.configureFlutterEngine(flutterEngine)
     GeneratedPluginRegistrant.registerWith(flutterEngine)
+    // WebDAV 二维码：鸿蒙系统 ScanKit 扫码通道。
+    this.scanService = new ScanService(this.context, flutterEngine)
 
     // 升级后系统里可能仍保留旧的 formBindingData（例如缺少 compactProgress）。
     // 启动时把现有卡片按最新快照重新绑定一次；ReadingCard 自身也会用兜底，
