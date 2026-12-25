@@ -25,6 +25,9 @@ class SearchScreenLoadedState extends SearchScreenState {
   /// 当前筛选条件（翻页时沿用）。
   final NovelFilter filter;
 
+  /// 站点筛选项，用来把 [filter] 里的取值显示成名称。
+  final NovelFilterOptions filterOptions;
+
   /// Stores the search results of novels
   final List<Novel> novels;
 
@@ -41,6 +44,7 @@ class SearchScreenLoadedState extends SearchScreenState {
   SearchScreenLoadedState({
     this.keyword = '',
     this.filter = NovelFilter.none,
+    this.filterOptions = NovelFilterOptions.empty,
     this.novels = const [],
     this.page = 1,
     this.totalCount = 0,
@@ -51,6 +55,7 @@ class SearchScreenLoadedState extends SearchScreenState {
   SearchScreenLoadedState copyWith({
     String? keyword,
     NovelFilter? filter,
+    NovelFilterOptions? filterOptions,
     List<Novel>? novels,
     int? page,
     int? totalCount,
@@ -60,6 +65,7 @@ class SearchScreenLoadedState extends SearchScreenState {
     return SearchScreenLoadedState(
       keyword: keyword ?? this.keyword,
       filter: filter ?? this.filter,
+      filterOptions: filterOptions ?? this.filterOptions,
       novels: novels ?? this.novels,
       page: page ?? this.page,
       totalCount: totalCount ?? this.totalCount,
@@ -72,6 +78,7 @@ class SearchScreenLoadedState extends SearchScreenState {
   List<Object?> get props => [
         keyword,
         filter,
+        filterOptions,
         novels,
         page,
         totalCount,

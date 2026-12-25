@@ -8,6 +8,7 @@ import 'package:masiro/data/repository/model/novel_filter.dart';
 import 'package:masiro/data/repository/model/search_request.dart';
 import 'package:masiro/misc/context.dart';
 import 'package:masiro/misc/router.dart';
+import 'package:masiro/ui/screens/search/search_bar_filters.dart';
 import 'package:masiro/ui/screens/search/search_filter_sheet.dart';
 
 /// 首页顶部的「假搜索框」：点击进入全屏输入页，右侧按钮打开筛选面板。
@@ -57,11 +58,12 @@ class SearchTopBar extends StatelessWidget {
                 const Icon(Icons.search),
                 const SizedBox(width: 12),
                 Expanded(
-                  child: Text(
-                    keyword.isEmpty ? localizations.searchHint : keyword,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: textTheme.bodyLarge,
+                  child: SearchBarFilters(
+                    text: keyword.isEmpty ? localizations.searchHint : keyword,
+                    textStyle: textTheme.bodyLarge,
+                    labels: state is SearchScreenLoadedState
+                        ? _filterLabels(context, state)
+                        : const [],
                   ),
                 ),
                 IconButton(
@@ -80,6 +82,26 @@ class SearchTopBar extends StatelessWidget {
         ),
       ),
     );
+  }
+
+  /// 已选筛选项的名称；名称还没加载到的取值先不显示。
+  List<String> _filterLabels(
+    BuildContext context,
+    SearchScreenLoadedState state,
+  ) {
+    final localizations = context.localizations();
+    final filter = state.filter;
+    final options = state.filterOptions;
+    return [
+      if (filter.original case final original?)
+        original ? localizations.originalBook : localizations.translatedWork,
+      for (final option in options.statuses)
+        if (option.value == filter.status) option.label,
+      for (final option in options.orders)
+        if (option.value == filter.order) option.label,
+      for (final tag in options.tags)
+        if (filter.tags.contains(tag.id)) tag.name,
+    ];
   }
 
   /// 弹出筛选面板，选中后用同一关键词重新搜索。

@@ -67,7 +67,34 @@ class SearchScreenBloc extends Bloc<SearchScreenEvent, SearchScreenState> {
       );
     } catch (e) {
       emit(SearchScreenErrorState(failure: toFailure(e)));
+      return;
     }
+    await _loadFilterOptions(event.filter, emit);
+  }
+
+  /// 搜索结果先出来，再补筛选项名称；失败只是不显示名称。
+  Future<void> _loadFilterOptions(
+    NovelFilter filter,
+    Emitter<SearchScreenState> emit,
+  ) async {
+    if (filter.status == null && filter.order == null && filter.tags.isEmpty) {
+      return;
+    }
+    try {
+      final options = await masiroRepository.getFilterOptions();
+      final current = state;
+      if (current is SearchScreenLoadedState) {
+        emit(current.copyWith(filterOptions: options));
+      }
+    } catch (e) {
+      getIt<Logger>().w('search: load filter options failed: $e');
+    }
+  }
+
+  /// 翻页期间筛选项可能刚好到达，沿用最新的一份。
+  NovelFilterOptions? get _currentFilterOptions {
+    final current = state;
+    return current is SearchScreenLoadedState ? current.filterOptions : null;
   }
 
   Future<void> _onSearchScreenBottomReached(
@@ -105,6 +132,7 @@ class SearchScreenBloc extends Bloc<SearchScreenEvent, SearchScreenState> {
       final novels = loadedState.novels..addAll(result.data);
       emit(
         loadedState.copyWith(
+          filterOptions: _currentFilterOptions,
           novels: novels,
           page: nextPage,
           infiniteListStatus: InfiniteListStatus.success,
@@ -117,7 +145,10 @@ class SearchScreenBloc extends Bloc<SearchScreenEvent, SearchScreenState> {
       );
     } catch (e) {
       emit(
-        loadedState.copyWith(infiniteListStatus: InfiniteListStatus.failure),
+        loadedState.copyWith(
+          filterOptions: _currentFilterOptions,
+          infiniteListStatus: InfiniteListStatus.failure,
+        ),
       );
       completer?.complete(SearchLoadMoreResult.failed);
     }
