@@ -55,6 +55,9 @@ final ValueNotifier<int?> readerFontSizeNotifier = ValueNotifier<int?>(null);
 final ValueNotifier<ReaderPageTurn> readerPageTurnNotifier =
     ValueNotifier<ReaderPageTurn>(ReaderPageTurn.none);
 
+/// 默认行高倍数：与界面正文（Material 3 bodyMedium）一致，老用户排版不变。
+const double readerDefaultLineHeight = 1.43;
+
 /// 阅读设置：方向作用范围（全局 / 仅当前作品）+ 是否连续翻章。
 class ReaderSettings extends Equatable {
   final ReaderDirection direction;
@@ -63,6 +66,9 @@ class ReaderSettings extends Equatable {
   final bool perNovel;
 
   final bool autoNextChapter;
+
+  /// 正文行高（字号的倍数）。
+  final double lineHeight;
 
   /// 左右留白（像素），竖排/横排都生效。
   final double horizontalMargin;
@@ -92,6 +98,7 @@ class ReaderSettings extends Equatable {
     this.direction = ReaderDirection.vertical,
     this.perNovel = false,
     this.autoNextChapter = true,
+    this.lineHeight = readerDefaultLineHeight,
     this.horizontalMargin = 20,
     this.verticalMargin = 12,
     this.volumeKeysPageTurn = true,
@@ -106,6 +113,7 @@ class ReaderSettings extends Equatable {
     ReaderDirection? direction,
     bool? perNovel,
     bool? autoNextChapter,
+    double? lineHeight,
     double? horizontalMargin,
     double? verticalMargin,
     bool? volumeKeysPageTurn,
@@ -119,6 +127,7 @@ class ReaderSettings extends Equatable {
       direction: direction ?? this.direction,
       perNovel: perNovel ?? this.perNovel,
       autoNextChapter: autoNextChapter ?? this.autoNextChapter,
+      lineHeight: lineHeight ?? this.lineHeight,
       horizontalMargin: horizontalMargin ?? this.horizontalMargin,
       verticalMargin: verticalMargin ?? this.verticalMargin,
       volumeKeysPageTurn: volumeKeysPageTurn ?? this.volumeKeysPageTurn,
@@ -135,6 +144,7 @@ class ReaderSettings extends Equatable {
         direction,
         perNovel,
         autoNextChapter,
+        lineHeight,
         horizontalMargin,
         verticalMargin,
         volumeKeysPageTurn,

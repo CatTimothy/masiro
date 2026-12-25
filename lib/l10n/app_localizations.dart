@@ -651,7 +651,7 @@ abstract class AppLocalizations {
   /// No description provided for @fontSize.
   ///
   /// In zh, this message translates to:
-  /// **'字体大小'**
+  /// **'文字大小'**
   String get fontSize;
 
   /// No description provided for @switchAccounts.
@@ -669,7 +669,7 @@ abstract class AppLocalizations {
   /// No description provided for @readerPaper.
   ///
   /// In zh, this message translates to:
-  /// **'纸张'**
+  /// **'背景'**
   String get readerPaper;
 
   /// No description provided for @readerPaperTheme.
@@ -687,7 +687,7 @@ abstract class AppLocalizations {
   /// No description provided for @readerPaperBuiltin.
   ///
   /// In zh, this message translates to:
-  /// **'内置纸张'**
+  /// **'内置背景'**
   String get readerPaperBuiltin;
 
   /// No description provided for @readerPaperImage.
@@ -741,7 +741,7 @@ abstract class AppLocalizations {
   /// No description provided for @readerPaperDark.
   ///
   /// In zh, this message translates to:
-  /// **'深色纸张'**
+  /// **'深色背景'**
   String get readerPaperDark;
 
   /// No description provided for @readerPaperVineYellow.
@@ -753,7 +753,7 @@ abstract class AppLocalizations {
   /// No description provided for @readerTextColorAuto.
   ///
   /// In zh, this message translates to:
-  /// **'文字颜色跟随纸张'**
+  /// **'文字颜色跟随背景'**
   String get readerTextColorAuto;
 
   /// No description provided for @readerDirection.
@@ -2121,7 +2121,7 @@ abstract class AppLocalizations {
   /// No description provided for @webDavScopePaper.
   ///
   /// In zh, this message translates to:
-  /// **'自定义纸张图片'**
+  /// **'自定义背景图片'**
   String get webDavScopePaper;
 
   /// No description provided for @webDavLogs.
@@ -4205,6 +4205,42 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'已开启「无动画模式」，请在「更多 → 设置 → 无动画模式」中关闭'**
   String get readerPageTurnReduceMotionHint;
+
+  /// No description provided for @readerLineHeight.
+  ///
+  /// In zh, this message translates to:
+  /// **'行高'**
+  String get readerLineHeight;
+
+  /// No description provided for @readerFont.
+  ///
+  /// In zh, this message translates to:
+  /// **'字体'**
+  String get readerFont;
+
+  /// No description provided for @readerFontSystem.
+  ///
+  /// In zh, this message translates to:
+  /// **'系统默认'**
+  String get readerFontSystem;
+
+  /// No description provided for @readerFontCustom.
+  ///
+  /// In zh, this message translates to:
+  /// **'导入的字体'**
+  String get readerFontCustom;
+
+  /// No description provided for @readerFontImport.
+  ///
+  /// In zh, this message translates to:
+  /// **'导入字体文件（.ttf / .otf）'**
+  String get readerFontImport;
+
+  /// No description provided for @readerFontRemove.
+  ///
+  /// In zh, this message translates to:
+  /// **'删除已导入的字体'**
+  String get readerFontRemove;
 
   /// No description provided for @readerOther.
   ///

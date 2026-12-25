@@ -28,6 +28,14 @@ void main() {
     );
   });
 
+  test('改行高会让缓存的正文失效', () {
+    final settings = state.readerSettings.copyWith(lineHeight: 2);
+    expect(
+      readerBodyStateKey(state.copyWith(readerSettings: settings)),
+      isNot(readerBodyStateKey(state)),
+    );
+  });
+
   test('只切换顶栏底栏时继续复用正文', () {
     expect(
       readerBodyStateKey(state.copyWith(isHudVisible: true)),

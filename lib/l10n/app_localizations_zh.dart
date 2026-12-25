@@ -289,7 +289,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get copied => '已复制';
 
   @override
-  String get fontSize => '字体大小';
+  String get fontSize => '文字大小';
 
   @override
   String get switchAccounts => '切换账号';
@@ -298,7 +298,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get deleteAccount => '删除账号';
 
   @override
-  String get readerPaper => '纸张';
+  String get readerPaper => '背景';
 
   @override
   String get readerPaperTheme => '跟随主题';
@@ -307,7 +307,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get readerPaperColor => '纯色';
 
   @override
-  String get readerPaperBuiltin => '内置纸张';
+  String get readerPaperBuiltin => '内置背景';
 
   @override
   String get readerPaperImage => '自定义图片';
@@ -334,13 +334,13 @@ class AppLocalizationsZh extends AppLocalizations {
   String get readerPaperGrayscale => '黑白程度';
 
   @override
-  String get readerPaperDark => '深色纸张';
+  String get readerPaperDark => '深色背景';
 
   @override
   String get readerPaperVineYellow => '米黄羊皮纸';
 
   @override
-  String get readerTextColorAuto => '文字颜色跟随纸张';
+  String get readerTextColorAuto => '文字颜色跟随背景';
 
   @override
   String get readerDirection => '阅读方向';
@@ -1039,7 +1039,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get webDavScopeFonts => '自定义字体';
 
   @override
-  String get webDavScopePaper => '自定义纸张图片';
+  String get webDavScopePaper => '自定义背景图片';
 
   @override
   String get webDavLogs => '同步日志';
@@ -2114,6 +2114,24 @@ class AppLocalizationsZh extends AppLocalizations {
       '已开启「无动画模式」，请在「更多 → 设置 → 无动画模式」中关闭';
 
   @override
+  String get readerLineHeight => '行高';
+
+  @override
+  String get readerFont => '字体';
+
+  @override
+  String get readerFontSystem => '系统默认';
+
+  @override
+  String get readerFontCustom => '导入的字体';
+
+  @override
+  String get readerFontImport => '导入字体文件（.ttf / .otf）';
+
+  @override
+  String get readerFontRemove => '删除已导入的字体';
+
+  @override
   String get readerOther => '其他';
 }
 
@@ -2402,7 +2420,7 @@ class AppLocalizationsZhHantHk extends AppLocalizationsZh {
   String get copied => '已複製';
 
   @override
-  String get fontSize => '字型大小';
+  String get fontSize => '文字大小';
 
   @override
   String get switchAccounts => '切換帳號';
@@ -2411,7 +2429,7 @@ class AppLocalizationsZhHantHk extends AppLocalizationsZh {
   String get deleteAccount => '刪除帳號';
 
   @override
-  String get readerPaper => '紙張';
+  String get readerPaper => '背景';
 
   @override
   String get readerPaperTheme => '跟隨主題';
@@ -2420,7 +2438,7 @@ class AppLocalizationsZhHantHk extends AppLocalizationsZh {
   String get readerPaperColor => '純色';
 
   @override
-  String get readerPaperBuiltin => '內置紙張';
+  String get readerPaperBuiltin => '內置背景';
 
   @override
   String get readerPaperImage => '自定義圖片';
@@ -2447,13 +2465,13 @@ class AppLocalizationsZhHantHk extends AppLocalizationsZh {
   String get readerPaperGrayscale => '黑白程度';
 
   @override
-  String get readerPaperDark => '深色紙張';
+  String get readerPaperDark => '深色背景';
 
   @override
   String get readerPaperVineYellow => '米黃羊皮紙';
 
   @override
-  String get readerTextColorAuto => '文字顏色跟隨紙張';
+  String get readerTextColorAuto => '文字顏色跟隨背景';
 
   @override
   String get readerDirection => '閱讀方向';
@@ -3152,7 +3170,7 @@ class AppLocalizationsZhHantHk extends AppLocalizationsZh {
   String get webDavScopeFonts => '自訂字體';
 
   @override
-  String get webDavScopePaper => '自訂紙張圖片';
+  String get webDavScopePaper => '自訂背景圖片';
 
   @override
   String get webDavLogs => '同步日誌';
@@ -4228,6 +4246,24 @@ class AppLocalizationsZhHantHk extends AppLocalizationsZh {
       '已開啟「無動畫模式」，請在「更多 → 設定 → 無動畫模式」中關閉';
 
   @override
+  String get readerLineHeight => '行高';
+
+  @override
+  String get readerFont => '字體';
+
+  @override
+  String get readerFontSystem => '系統預設';
+
+  @override
+  String get readerFontCustom => '匯入的字體';
+
+  @override
+  String get readerFontImport => '匯入字體檔案（.ttf / .otf）';
+
+  @override
+  String get readerFontRemove => '刪除已匯入的字體';
+
+  @override
   String get readerOther => '其他';
 }
 
@@ -4516,7 +4552,7 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
   String get copied => '已複製';
 
   @override
-  String get fontSize => '字型大小';
+  String get fontSize => '文字大小';
 
   @override
   String get switchAccounts => '切換帳號';
@@ -4525,7 +4561,7 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
   String get deleteAccount => '刪除帳號';
 
   @override
-  String get readerPaper => '紙張';
+  String get readerPaper => '背景';
 
   @override
   String get readerPaperTheme => '跟隨主題';
@@ -4534,7 +4570,7 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
   String get readerPaperColor => '純色';
 
   @override
-  String get readerPaperBuiltin => '內置紙張';
+  String get readerPaperBuiltin => '內置背景';
 
   @override
   String get readerPaperImage => '自定義圖片';
@@ -4561,13 +4597,13 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
   String get readerPaperGrayscale => '黑白程度';
 
   @override
-  String get readerPaperDark => '深色紙張';
+  String get readerPaperDark => '深色背景';
 
   @override
   String get readerPaperVineYellow => '米黃羊皮紙';
 
   @override
-  String get readerTextColorAuto => '文字顏色跟隨紙張';
+  String get readerTextColorAuto => '文字顏色跟隨背景';
 
   @override
   String get readerDirection => '閱讀方向';
@@ -5266,7 +5302,7 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
   String get webDavScopeFonts => '自訂字體';
 
   @override
-  String get webDavScopePaper => '自訂紙張圖片';
+  String get webDavScopePaper => '自訂背景圖片';
 
   @override
   String get webDavLogs => '同步日誌';
@@ -6340,6 +6376,24 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
   @override
   String get readerPageTurnReduceMotionHint =>
       '已開啟「無動畫模式」，請在「更多 → 設定 → 無動畫模式」中關閉';
+
+  @override
+  String get readerLineHeight => '行高';
+
+  @override
+  String get readerFont => '字體';
+
+  @override
+  String get readerFontSystem => '系統預設';
+
+  @override
+  String get readerFontCustom => '匯入的字體';
+
+  @override
+  String get readerFontImport => '匯入字體檔案（.ttf / .otf）';
+
+  @override
+  String get readerFontRemove => '刪除已匯入的字體';
 
   @override
   String get readerOther => '其他';

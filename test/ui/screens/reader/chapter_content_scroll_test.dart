@@ -96,4 +96,52 @@ void main() {
     final after = sizeOf();
     expect(after, isNot(before));
   });
+
+  testWidgets('上下模式滚动后改字号/行高，视口顶端的内容不跳走', (tester) async {
+    final content = ChapterContent(
+      elements: <ChapterContentElement>[
+        for (var i = 0; i < 80; i++) TextContent(text: '第$i段。${'内容' * 80}'),
+      ],
+    );
+    Widget build(int size, double lineHeight) => MaterialApp(
+          home: Scaffold(
+            body: ChapterContentScroll(
+              content: content,
+              fontSize: size,
+              lineHeight: lineHeight,
+            ),
+          ),
+        );
+    // 视口顶端所在的段落。
+    String topParagraph() {
+      String? top;
+      var best = double.negativeInfinity;
+      for (final element in find.byType(RichText).evaluate()) {
+        final box = element.renderObject! as RenderBox;
+        final dy = box.localToGlobal(Offset.zero).dy;
+        final text = (element.widget as RichText).text.toPlainText();
+        if (dy <= 1 && dy > best && text.startsWith('第')) {
+          best = dy;
+          top = text.substring(0, text.indexOf('。'));
+        }
+      }
+      return top!;
+    }
+
+    await tester.pumpWidget(build(16, 1.4));
+    await tester.pumpAndSettle();
+    await tester.drag(
+      find.byType(ChapterContentScroll),
+      const Offset(0, -3000),
+    );
+    await tester.pumpAndSettle();
+    final before = topParagraph();
+    expect(before, isNot('第0段'));
+
+    for (final (size, lineHeight) in [(20, 1.4), (28, 1.4), (28, 2.2)]) {
+      await tester.pumpWidget(build(size, lineHeight));
+      await tester.pumpAndSettle();
+      expect(topParagraph(), before);
+    }
+  });
 }

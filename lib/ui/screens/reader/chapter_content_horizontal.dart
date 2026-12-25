@@ -29,6 +29,9 @@ class ChapterContentHorizontal extends StatefulWidget {
   final ReadPosition position;
   final ReaderDirection direction;
   final int fontSize;
+
+  /// 行高（字号的倍数）。
+  final double lineHeight;
   final ValueChanged<ReadPosition> onPositionChange;
   final ValueChanged<bool> onBoundary;
   final void Function(int current, int total)? onPageChanged;
@@ -82,6 +85,7 @@ class ChapterContentHorizontal extends StatefulWidget {
     required this.position,
     required this.direction,
     required this.fontSize,
+    this.lineHeight = readerDefaultLineHeight,
     required this.onPositionChange,
     required this.onBoundary,
     this.onPageChanged,
@@ -113,6 +117,7 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal>
   List<ReaderPage> _pages = const [];
   Size? _lastSize;
   double _lastFontSize = 0;
+  double _lastLineHeight = 0;
   String? _lastFontFamily;
   EdgeInsets? _lastPadding;
   int _currentPage = 0;
@@ -793,12 +798,12 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal>
             );
           }
         }
-        final effectiveFontSize =
-            effectiveReaderFontSize(context, _fontSize);
-        final style = DefaultTextStyle.of(context).style.copyWith(
-          fontSize: effectiveFontSize,
-          fontFamily: activeReaderFontFamily,
+        final style = readerTextStyle(
+          context,
+          fontSize: _fontSize,
+          lineHeight: widget.lineHeight,
         );
+        final effectiveFontSize = style.fontSize!;
         // 列宽取整：可用宽度裁到整数个汉字，零头左右平分 → 满行左右边界对齐。
         final column = cjkColumn(style, size.width - padding.horizontal);
         final contentWidth = column.width;
@@ -816,6 +821,7 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal>
         if (_pages.isEmpty ||
             _lastSize != size ||
             _lastFontSize != effectiveFontSize ||
+            _lastLineHeight != widget.lineHeight ||
             _lastFontFamily != activeReaderFontFamily ||
             _lastShowBlank != widget.showOriginalBlank ||
             _lastPadding != padding) {
@@ -841,6 +847,7 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal>
           _lastShowBlank = widget.showOriginalBlank;
           _lastSize = size;
           _lastFontSize = effectiveFontSize;
+          _lastLineHeight = widget.lineHeight;
           _lastFontFamily = activeReaderFontFamily;
           _lastPadding = padding;
           _pages = paginateChapter(

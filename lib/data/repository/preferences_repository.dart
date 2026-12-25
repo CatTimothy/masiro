@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
+import 'package:masiro/data/repository/model/reader_direction.dart';
 import 'package:masiro/data/sync/sync_events.dart';
 import 'package:masiro/misc/home_quick_menu_ids.dart';
 import 'package:masiro/misc/home_tab_notifier.dart';
@@ -126,6 +127,85 @@ class PreferencesRepository {
     } else {
       await _setString(key, value);
     }
+  }
+
+  /// 读取全部阅读设置；传 [novelId] 时优先用该作品单独设置的方向。
+  ReaderSettings loadReaderSettings({int? novelId}) {
+    final novelDirection =
+        novelId == null ? null : readerDirectionForNovel(novelId);
+    return ReaderSettings(
+      direction: ReaderDirection.fromName(novelDirection ?? readerDirection),
+      perNovel: novelDirection != null,
+      autoNextChapter: autoNextChapter,
+      lineHeight: readerLineHeight,
+      horizontalMargin: readerMarginH,
+      verticalMargin: readerMarginV,
+      volumeKeysPageTurn: volumeKeysPageTurn,
+      showOriginalBlank: showOriginalBlank,
+      firstLineIndent: firstLineIndent,
+      showChapterActions: showChapterActions,
+      allowTextSelection: allowTextSelection,
+      pageTurn: ReaderPageTurn.fromName(readerPageTurn),
+    );
+  }
+
+  /// 保存阅读设置，只写与 [previous] 不同的项（避免多余的同步任务）。
+  Future<void> saveReaderSettings(
+    ReaderSettings next, {
+    required ReaderSettings previous,
+    int? novelId,
+  }) async {
+    if (next.direction != previous.direction ||
+        next.perNovel != previous.perNovel) {
+      if (novelId != null && next.perNovel) {
+        await setReaderDirectionForNovel(novelId, next.direction.name);
+      } else {
+        if (novelId != null) {
+          await setReaderDirectionForNovel(novelId, null);
+        }
+        await setReaderDirection(next.direction.name);
+      }
+    }
+    if (next.lineHeight != previous.lineHeight) {
+      await setReaderLineHeight(next.lineHeight);
+    }
+    if (next.horizontalMargin != previous.horizontalMargin) {
+      await setReaderMarginH(next.horizontalMargin);
+    }
+    if (next.verticalMargin != previous.verticalMargin) {
+      await setReaderMarginV(next.verticalMargin);
+    }
+    if (next.pageTurn != previous.pageTurn) {
+      await setReaderPageTurn(next.pageTurn.name);
+    }
+    if (next.autoNextChapter != previous.autoNextChapter) {
+      await setAutoNextChapter(next.autoNextChapter);
+    }
+    if (next.volumeKeysPageTurn != previous.volumeKeysPageTurn) {
+      await setVolumeKeysPageTurn(next.volumeKeysPageTurn);
+    }
+    if (next.showOriginalBlank != previous.showOriginalBlank) {
+      await setShowOriginalBlank(next.showOriginalBlank);
+    }
+    if (next.firstLineIndent != previous.firstLineIndent) {
+      await setFirstLineIndent(next.firstLineIndent);
+    }
+    if (next.showChapterActions != previous.showChapterActions) {
+      await setShowChapterActions(next.showChapterActions);
+    }
+    if (next.allowTextSelection != previous.allowTextSelection) {
+      await setAllowTextSelection(next.allowTextSelection);
+    }
+  }
+
+  static const _readerLineHeightKey = 'reader_line_height';
+
+  /// 正文行高（字号的倍数）。
+  double get readerLineHeight =>
+      _prefs.getDouble(_readerLineHeightKey) ?? readerDefaultLineHeight;
+
+  Future<void> setReaderLineHeight(double value) async {
+    await _setDouble(_readerLineHeightKey, value);
   }
 
   static const _readerMarginHKey = 'reader_margin_h';
