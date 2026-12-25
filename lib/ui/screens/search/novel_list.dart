@@ -11,6 +11,7 @@ import 'package:masiro/data/repository/collection_store.dart';
 import 'package:masiro/data/repository/model/novel.dart';
 import 'package:masiro/misc/context.dart';
 import 'package:masiro/misc/easy_refresh.dart';
+import 'package:masiro/misc/haptic.dart';
 import 'package:masiro/misc/responsive.dart';
 import 'package:masiro/misc/router.dart';
 import 'package:masiro/misc/toast.dart';
@@ -102,7 +103,10 @@ class _NovelListState extends State<NovelList> {
           titleMaxLines: 1,
           isCollected: _store.contains(n.id),
           onCollectPressed: () => _toggleCollect(n.id),
-          onLongPress: () => _toggleCollect(n.id),
+          onLongPress: () {
+            triggerLongPressHaptic();
+            unawaited(_toggleCollect(n.id));
+          },
           onTap: () => context.push(RoutePath.novel, extra: {'novelId': n.id}),
         );
       },
