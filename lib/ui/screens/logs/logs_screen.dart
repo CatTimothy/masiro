@@ -846,9 +846,29 @@ class _LogsScreenState extends State<LogsScreen>
         url: 'https://masiro.me/admin/styleShop',
       ),
       (
+        section: '个人中心',
+        title: '道具拍卖-新增',
+        url: 'https://masiro.me/admin/shop/create',
+      ),
+      (
+        section: '个人中心',
+        title: '样式拍卖-新增',
+        url: 'https://masiro.me/admin/styleShop/create',
+      ),
+      (
+        section: '个人中心',
+        title: '样式商城',
+        url: 'https://masiro.me/admin/styleShopIndex',
+      ),
+      (
         section: '我的申请',
         title: '权限申请',
         url: 'https://masiro.me/admin/authApply',
+      ),
+      (
+        section: '我的申请',
+        title: '权限申请-新增（若存在）',
+        url: 'https://masiro.me/admin/authApply/create',
       ),
       (
         section: '我的申请',
@@ -857,13 +877,28 @@ class _LogsScreenState extends State<LogsScreen>
       ),
       (
         section: '我的申请',
+        title: '小说申请-新增',
+        url: 'https://masiro.me/admin/novelApply/create',
+      ),
+      (
+        section: '我的申请',
         title: '论坛申请',
         url: 'https://masiro.me/admin/forumApply',
       ),
       (
         section: '我的申请',
+        title: '论坛申请-新增（若存在）',
+        url: 'https://masiro.me/admin/forumApply/create',
+      ),
+      (
+        section: '我的申请',
         title: '解封申请',
         url: 'https://masiro.me/admin/unsealApply',
+      ),
+      (
+        section: '我的申请',
+        title: '解封申请-新增',
+        url: 'https://masiro.me/admin/unsealApply/create',
       ),
       (
         section: '我的申请',
@@ -929,9 +964,8 @@ class _LogsScreenState extends State<LogsScreen>
                   Padding(
                     padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
                     child: Text(
-                      '按顺序逐页抓取；每页操作后点返回，会回到本菜单。'
-                      '阅读设置请展开下拉选项并提交；物品/样式/拍卖/申请请把标签、'
-                      '筛选、使用、保存、加号、提交都点一遍。',
+                      '只需逐页打开，不用点页面里的按钮；返回会自动回到本菜单。'
+                      '新增表单、样式商城也已直接列出。',
                       style: Theme.of(sheetContext).textTheme.bodySmall,
                     ),
                   ),
@@ -972,7 +1006,7 @@ class _LogsScreenState extends State<LogsScreen>
       extra: {
         'url': url,
         'title': '抓取$title（调试）',
-        'script': profileProbeScript,
+        'script': pageCaptureProbeScript,
         'channel': 'MasiroDiag',
       },
     );
