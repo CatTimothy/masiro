@@ -1858,6 +1858,15 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get forumPostCostPrompt => '付费积分';
+
+  @override
+  String get draftRestore => '缓存救我';
+
+  @override
+  String get draftRestoreConfirm => '确定要用缓存内容覆盖当前内容？';
+
+  @override
+  String get draftNoCache => '没有缓存';
 }
 
 /// The translations for Chinese, as used in Hong Kong, using the Han script (`zh_Hant_HK`).
@@ -3714,6 +3723,15 @@ class AppLocalizationsZhHantHk extends AppLocalizationsZh {
 
   @override
   String get forumPostCostPrompt => '付費積分';
+
+  @override
+  String get draftRestore => '快取救我';
+
+  @override
+  String get draftRestoreConfirm => '確定要用快取內容覆蓋目前內容？';
+
+  @override
+  String get draftNoCache => '沒有快取';
 }
 
 /// The translations for Chinese, as used in Taiwan, using the Han script (`zh_Hant_TW`).
@@ -5570,4 +5588,13 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
 
   @override
   String get forumPostCostPrompt => '付費積分';
+
+  @override
+  String get draftRestore => '快取救我';
+
+  @override
+  String get draftRestoreConfirm => '確定要用快取內容覆蓋目前內容？';
+
+  @override
+  String get draftNoCache => '沒有快取';
 }

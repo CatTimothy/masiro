@@ -871,7 +871,10 @@ class _LogsScreenState extends State<LogsScreen>
         url: 'https://masiro.me/admin/tipOff',
       ),
     ];
-    while (mounted) {
+    while (true) {
+      if (!mounted) {
+        return;
+      }
       final task = await showModalBottomSheet<_CaptureTask>(
         context: context,
         isScrollControlled: true,
