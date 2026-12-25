@@ -5,6 +5,7 @@ import android.Manifest
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.graphics.BitmapFactory
 import android.net.Uri
 import android.os.Build
 import android.os.PowerManager
@@ -15,6 +16,8 @@ import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.EventChannel
 import io.flutter.plugin.common.MethodChannel
+import java.io.File
+import kotlin.text.RegexOption
 import androidx.core.content.pm.ShortcutInfoCompat
 import androidx.core.content.pm.ShortcutManagerCompat
 import androidx.core.graphics.drawable.IconCompat
@@ -93,6 +96,7 @@ class MainActivity : FlutterActivity() {
             val shortcutId = call.argument<String>("shortcutId") ?: ""
             val label = call.argument<String>("label") ?: ""
             val route = call.argument<String>("route") ?: ""
+            val iconPath = call.argument<String>("iconPath") ?: ""
             if (shortcutId.isEmpty() || label.isEmpty() || route.isEmpty()) {
                 result.success(false)
                 return@setMethodCallHandler
@@ -105,10 +109,13 @@ class MainActivity : FlutterActivity() {
                 val intent = Intent(Intent.ACTION_VIEW, Uri.parse(route)).apply {
                     setClass(this@MainActivity, MainActivity::class.java)
                 }
+                val customIcon = decodeShortcutIcon(iconPath)
+                val icon = customIcon?.let { IconCompat.createWithBitmap(it) }
+                    ?: IconCompat.createWithResource(this, R.mipmap.launcher_icon)
                 val shortcut = ShortcutInfoCompat.Builder(this, shortcutId)
                     .setShortLabel(label.take(80))
                     .setLongLabel(label.take(120))
-                    .setIcon(IconCompat.createWithResource(this, R.mipmap.launcher_icon))
+                    .setIcon(icon)
                     .setIntent(intent)
                     .build()
                 result.success(ShortcutManagerCompat.requestPinShortcut(this, shortcut, null))
@@ -509,6 +516,21 @@ class MainActivity : FlutterActivity() {
         deepLinkChannel?.invokeMethod("onDeepLink", link)
     }
 
+    private fun decodeShortcutIcon(path: String): android.graphics.Bitmap? {
+        if (path.isBlank()) {
+            return null
+        }
+        return try {
+            val file = File(path)
+            if (!file.isFile || file.length() <= 0 || file.length() > 100 * 1024) {
+                return null
+            }
+            BitmapFactory.decodeFile(file.absolutePath)
+        } catch (_: Exception) {
+            null
+        }
+    }
+
     private fun extractDeepLink(intent: Intent?): String? {
         if (intent == null) {
             return null
@@ -518,10 +540,22 @@ class MainActivity : FlutterActivity() {
             return null
         }
         val text = intent.getStringExtra(Intent.EXTRA_TEXT) ?: return null
-        return Regex("(?:https?://|masiro://)[^\\s<>\"']+")
-            .find(text)
+        val link = Regex(
+            "(?:https?://|masiro://)[^\\s<>\"']+|" +
+                "(?:www\\.)?(?:masiro\\.me|masiro\\.moe|masi\\.ro|masiro\\.ro)(?:/[^\\s<>\"']*)?",
+            RegexOption.IGNORE_CASE,
+        ).find(text)
             ?.value
             ?.replace(Regex("[),.;，。；）】]+$"), "")
             ?.takeIf { it.isNotBlank() }
+            ?: return null
+        return if (link.startsWith("http://") ||
+            link.startsWith("https://") ||
+            link.startsWith("masiro://")
+        ) {
+            link
+        } else {
+            "https://$link"
+        }
     }
 }
