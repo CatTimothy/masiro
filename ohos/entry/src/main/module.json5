@@ -49,6 +49,19 @@
             "uris": [{"scheme": "masiro"}]
           },
           {
+            "actions": ["ohos.want.action.viewData"],
+            "entities": ["entity.system.browsable"],
+            "uris": [
+              {"scheme": "https", "host": "masiro.me"},
+              {"scheme": "https", "host": "www.masiro.me"},
+              {"scheme": "https", "host": "masiro.moe"},
+              {"scheme": "https", "host": "www.masiro.moe"},
+              {"scheme": "https", "host": "masi.ro"},
+              {"scheme": "https", "host": "masiro.ro"}
+            ],
+            "domainVerify": true
+          },
+          {
             "actions": ["ohos.want.action.sendData"],
             "uris": [
               {"scheme": "file", "utd": "general.plain-text", "maxFileSupported": 8},
