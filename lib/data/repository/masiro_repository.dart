@@ -140,6 +140,18 @@ class MasiroRepository {
     return _filterOptionsCache ?? options;
   }
 
+  /// 按标签名找站点筛选用的标签 id；找不到返回 null。
+  Future<String?> findTagIdByName(String name) async {
+    final target = name.trim();
+    final options = await getFilterOptions();
+    for (final tag in options.tags) {
+      if (tag.name.trim() == target) {
+        return tag.id;
+      }
+    }
+    return null;
+  }
+
   Future<PagedData<Novel>> searchNovels({
     String? keyword,
     int? page,

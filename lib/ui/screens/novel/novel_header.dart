@@ -16,7 +16,11 @@ class NovelHeader extends StatefulWidget {
   /// 上次读到的章节名，为空时不显示。
   final String? lastReadChapterTitle;
 
-  const NovelHeader({super.key, required this.header, this.lastReadChapterTitle});
+  const NovelHeader({
+    super.key,
+    required this.header,
+    this.lastReadChapterTitle,
+  });
 
   @override
   State<NovelHeader> createState() => _NovelHeaderState();
@@ -104,8 +108,12 @@ class _NovelHeaderState extends State<NovelHeader> {
                 runSpacing: 6,
                 children: [
                   for (final tag in header.tags)
-                    Chip(
+                    ActionChip(
                       label: Text(zh(tag)),
+                      onPressed: () => context.push(
+                        RoutePath.search,
+                        extra: {'tagName': tag},
+                      ),
                       visualDensity: VisualDensity.compact,
                       materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
                       labelStyle: textTheme.bodySmall,
