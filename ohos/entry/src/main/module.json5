@@ -52,7 +52,6 @@
             "actions": ["ohos.want.action.sendData"],
             "uris": [
               {"scheme": "file", "utd": "general.plain-text", "maxFileSupported": 8},
-              {"scheme": "file", "utd": "general.text", "maxFileSupported": 8},
               {"scheme": "file", "utd": "general.hyperlink", "maxFileSupported": 8}
             ]
           }

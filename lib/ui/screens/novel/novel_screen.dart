@@ -145,7 +145,6 @@ class _NovelScreenState extends State<NovelScreen> {
             shortcutId: 'novel-${widget.novelId}',
             label: novelDetail.header.title,
             route: 'masiro://novel?novel_id=${widget.novelId}',
-            iconUrl: novelDetail.header.coverImg,
           ),
           child: IconButton(
             onPressed: () => _shareNovel(context),

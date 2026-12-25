@@ -1,10 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:logger/logger.dart';
-import 'package:masiro/di/get_it.dart';
 import 'package:masiro/misc/context.dart';
 import 'package:masiro/misc/platform.dart';
-import 'package:masiro/misc/shortcut_icon.dart';
 import 'package:masiro/misc/toast.dart';
 
 const _shortcutChannel = MethodChannel('com.qingnovel.masiro/shortcut');
@@ -14,7 +11,6 @@ Future<bool> tryPinDesktopShortcut({
   required String shortcutId,
   required String label,
   required String route,
-  String? iconPath,
 }) async {
   if (!isAndroid && !isOhos) {
     return false;
@@ -24,7 +20,6 @@ Future<bool> tryPinDesktopShortcut({
           'shortcutId': shortcutId,
           'label': label,
           'route': route,
-          'iconPath': iconPath ?? '',
         }) ??
         false;
   } on MissingPluginException {
@@ -40,21 +35,16 @@ Future<void> pinDesktopShortcut(
   required String shortcutId,
   required String label,
   required String route,
-  String? iconUrl,
 }) async {
   if (!isAndroid && !isOhos) {
     return;
   }
   await HapticFeedback.mediumImpact();
-  final iconPath = await prepareShortcutIcon(iconUrl);
-  getIt<Logger>().i('shortcut pin request: $shortcutId icon=${iconPath ?? ''}');
   final added = await tryPinDesktopShortcut(
     shortcutId: shortcutId,
     label: label,
     route: route,
-    iconPath: iconPath,
   );
-  getIt<Logger>().i('shortcut pin result: $shortcutId added=$added');
   if (!context.mounted) {
     return;
   }

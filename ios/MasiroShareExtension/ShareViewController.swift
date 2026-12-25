@@ -102,7 +102,7 @@ final class ShareViewController: UIViewController {
   }
 
   private static func firstLink(in text: String) -> String? {
-    let pattern = "(?:https?://|masiro://)[^\\s<>\"']+|(?:www\\.)?(?:masiro\\.me|masiro\\.moe|masi\\.ro|masiro\\.ro)(?:/[^\\s<>\"']*)?"
+    let pattern = "(?:https?://|masiro://)[^\\s<>\"']+"
     guard let regex = try? NSRegularExpression(pattern: pattern, options: [.caseInsensitive]) else {
       return nil
     }
@@ -117,10 +117,6 @@ final class ShareViewController: UIViewController {
     var result = ns.substring(with: match.range)
     while let last = result.last, ",.;，。；）】".contains(last) {
       result.removeLast()
-    }
-    if !result.isEmpty,
-       result.range(of: "^[a-zA-Z]+://", options: .regularExpression) == nil {
-      result = "https://" + result
     }
     return result.isEmpty ? nil : result
   }

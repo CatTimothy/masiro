@@ -611,17 +611,11 @@ export default class EntryAbility extends FlutterAbility {
   }
 
   private firstLinkInText(raw: string): string {
-    const match = raw.match(
-      /(?:https?:\/\/|masiro:\/\/)[^\s<>"']+|(?:www\.)?(?:masiro\.me|masiro\.moe|masi\.ro|masiro\.ro)(?:\/[^\s<>"']*)?/i,
-    );
+    const match = raw.match(/(?:https?:\/\/|masiro:\/\/)[^\s<>"']+/);
     if (!match || match.length === 0) {
       return '';
     }
-    let link = match[0].replace(/[),.;，。；）】]+$/, '');
-    if (!/^(?:https?|masiro):\/\//i.test(link)) {
-      link = `https://${link}`;
-    }
-    return link;
+    return match[0].replace(/[),.;，。；）】]+$/, '');
   }
 
   private routeFromWant(want: Want): string {
@@ -648,15 +642,6 @@ export default class EntryAbility extends FlutterAbility {
         if (link.length > 0) {
           return link;
         }
-      } else if (Array.isArray(value)) {
-        for (const item of value) {
-          if (typeof item === 'string') {
-            const link = this.firstLinkInText(item);
-            if (link.length > 0) {
-              return link;
-            }
-          }
-        }
       }
     }
     return '';
@@ -681,18 +666,15 @@ export default class EntryAbility extends FlutterAbility {
           }
         }
       }
-    } catch (error) {
+    } catch (_) {
       // 分享数据不可读时忽略，保持普通启动。
-      console.error(`MasiroShare read failed: ${error}`);
     }
-    console.info(`MasiroShare no link action=${want.action ?? ''}`);
     return '';
   }
 
   onCreate(want: Want, launchParam: AbilityConstant.LaunchParam): void {
     // 桌面长按快捷方式、外部链接或系统分享：把目标页面记下来，交给 Flutter 启动后跳转。
     const route = this.routeFromWant(want);
-    console.info(`MasiroIncoming cold action=${want.action ?? ''} route=${route}`);
     if (route.length > 0) {
       this.initialRoute = route;
     } else if (want.action === 'ohos.want.action.sendData') {
@@ -737,7 +719,6 @@ export default class EntryAbility extends FlutterAbility {
 
   onNewWant(want: Want, launchParam: AbilityConstant.LaunchParam): void {
     const route = this.routeFromWant(want);
-    console.info(`MasiroIncoming warm action=${want.action ?? ''} route=${route}`);
     if (route.length > 0) {
       // 应用已在运行时，直接把目标页面推给 Flutter，避免只把应用切到前台。
       this.shortcutChannel?.invokeMethod('onShortcut', route);
@@ -873,8 +854,7 @@ export default class EntryAbility extends FlutterAbility {
           const shortcutId = (call.argument('shortcutId') as string) ?? '';
           const label = (call.argument('label') as string) ?? '';
           const route = (call.argument('route') as string) ?? '';
-          const iconPath = (call.argument('iconPath') as string) ?? '';
-          this.shortcutService?.pin(shortcutId, label, route, iconPath)
+          this.shortcutService?.pin(shortcutId, label, route)
             .then((added: boolean) => result.success(added))
             .catch(() => result.success(false));
           return;
