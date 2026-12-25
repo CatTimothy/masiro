@@ -2105,6 +2105,16 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get homeWidgetEmptyPostFavorites => '还没有收藏帖子';
+
+  @override
+  String get readerSpacing => '间距';
+
+  @override
+  String get readerPageTurnReduceMotionHint =>
+      '已开启「无动画模式」，请在「更多 → 设置 → 无动画模式」中关闭';
+
+  @override
+  String get readerOther => '其他';
 }
 
 /// The translations for Chinese, as used in Hong Kong, using the Han script (`zh_Hant_HK`).
@@ -4209,6 +4219,16 @@ class AppLocalizationsZhHantHk extends AppLocalizationsZh {
 
   @override
   String get homeWidgetEmptyPostFavorites => '還沒有收藏帖子';
+
+  @override
+  String get readerSpacing => '間距';
+
+  @override
+  String get readerPageTurnReduceMotionHint =>
+      '已開啟「無動畫模式」，請在「更多 → 設定 → 無動畫模式」中關閉';
+
+  @override
+  String get readerOther => '其他';
 }
 
 /// The translations for Chinese, as used in Taiwan, using the Han script (`zh_Hant_TW`).
@@ -6313,4 +6333,14 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
 
   @override
   String get homeWidgetEmptyPostFavorites => '還沒有收藏帖子';
+
+  @override
+  String get readerSpacing => '間距';
+
+  @override
+  String get readerPageTurnReduceMotionHint =>
+      '已開啟「無動畫模式」，請在「更多 → 設定 → 無動畫模式」中關閉';
+
+  @override
+  String get readerOther => '其他';
 }

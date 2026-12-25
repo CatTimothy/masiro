@@ -2165,4 +2165,14 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get homeWidgetEmptyPostFavorites => 'No post favorites yet';
+
+  @override
+  String get readerSpacing => 'Spacing';
+
+  @override
+  String get readerPageTurnReduceMotionHint =>
+      'Reduce motion is on. Turn it off in More → Settings → Reduce motion';
+
+  @override
+  String get readerOther => 'Other';
 }

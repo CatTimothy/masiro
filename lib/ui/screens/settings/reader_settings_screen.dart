@@ -8,10 +8,13 @@ import 'package:masiro/data/repository/preferences_repository.dart';
 import 'package:masiro/di/get_it.dart';
 import 'package:masiro/misc/constant.dart';
 import 'package:masiro/misc/context.dart';
+import 'package:masiro/misc/motion.dart';
 import 'package:masiro/misc/reader_font.dart';
 import 'package:masiro/misc/reader_paper.dart';
 import 'package:masiro/ui/screens/settings/online_reading_settings.dart';
 import 'package:masiro/ui/screens/settings/reader_paper_settings.dart';
+import 'package:masiro/ui/widgets/loading_indicator.dart';
+import 'package:masiro/ui/widgets/settings_section.dart';
 
 /// 阅读设置页（更多 → 设置 → 阅读设置）。
 ///
@@ -123,6 +126,7 @@ class _ReaderSettingsScreenState extends State<ReaderSettingsScreen> {
   @override
   Widget build(BuildContext context) {
     final localizations = context.localizations();
+    final reduceMotion = reduceMotionOf(context);
     return DefaultTabController(
       length: 2,
       child: Scaffold(
@@ -148,230 +152,265 @@ class _ReaderSettingsScreenState extends State<ReaderSettingsScreen> {
                     ListView(
                       padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
                       children: [
-            Row(
+            SettingsSection(
+              id: 'reader-screen-font-size',
+              title: localizations.fontSize,
+              showDivider: false,
               children: [
-                Text(localizations.fontSize),
-                Expanded(
-                  // 字号存在数据库里，读完再显示滑块，避免先跳到最小值再回弹
-                  child: !_fontSizeLoaded
-                      ? const SizedBox(
-                          height: 48,
-                          child: Center(
-                            child: SizedBox(
-                              width: 16,
-                              height: 16,
-                              child: CircularProgressIndicator(strokeWidth: 2),
-                            ),
-                          ),
-                        )
-                      : Slider(
-                    value: _fontSize.toDouble(),
-                    min: readerMinFontSize.toDouble(),
-                    max: readerMaxFontSize.toDouble(),
-                    divisions: readerMaxFontSize - readerMinFontSize,
-                    label: _fontSize.toString(),
-                    onChanged: (value) {
-                      setState(() => _fontSize = value.toInt());
-                      _saveFontSize(value.toInt());
-                    },
-                  ),
+                Row(
+                  children: [
+                    Expanded(
+                      // 字号存在数据库里，读完再显示滑块，避免先跳到最小值再回弹
+                      child: !_fontSizeLoaded
+                          ? const SizedBox(
+                              height: 48,
+                              child: Center(
+                                child: SizedBox(
+                                  width: 16,
+                                  height: 16,
+                                  child: AppLoadingIndicator(strokeWidth: 2),
+                                ),
+                              ),
+                            )
+                          : Slider(
+                        value: _fontSize.toDouble(),
+                        min: readerMinFontSize.toDouble(),
+                        max: readerMaxFontSize.toDouble(),
+                        divisions: readerMaxFontSize - readerMinFontSize,
+                        label: _fontSize.toString(),
+                        onChanged: (value) {
+                          setState(() => _fontSize = value.toInt());
+                          _saveFontSize(value.toInt());
+                        },
+                      ),
+                    ),
+                  ],
                 ),
               ],
             ),
-            const Divider(),
-            Text(
-              '字体',
-              style: Theme.of(context).textTheme.titleSmall,
-            ),
-            ...const {
-              'system': '系统默认',
-              'custom': '导入的字体',
-            }.entries.map(
-              (entry) => RadioListTile<String>(
-                dense: true,
-                contentPadding: EdgeInsets.zero,
-                value: entry.key,
-                // ignore: deprecated_member_use
-                groupValue: _fontFamily,
-                title: Text(entry.value),
-                // ignore: deprecated_member_use
-                onChanged: (value) {
-                  if (value == null) {
-                    return;
-                  }
-                  setState(() => _fontFamily = value);
-                  _prefs.setReaderFontFamily(value);
-                  readerFontFamilyNotifier.value = value;
-                },
-              ),
-            ),
-            ListTile(
-              dense: true,
-              contentPadding: EdgeInsets.zero,
-              leading: const Icon(Icons.file_open_outlined),
-              title: const Text('导入字体文件（.ttf / .otf）'),
-              onTap: _importFont,
-            ),
-            if (_prefs.readerFontFilePath != null)
-              ListTile(
-                dense: true,
-                contentPadding: EdgeInsets.zero,
-                leading: const Icon(Icons.delete_outline),
-                title: const Text('删除已导入的字体'),
-                onTap: _removeFont,
-              ),
-            const Divider(),
-            Text(
-              localizations.readerDirection,
-              style: Theme.of(context).textTheme.titleSmall,
-            ),
-            ...ReaderDirection.values.map(
-              (direction) => RadioListTile<ReaderDirection>(
-                dense: true,
-                contentPadding: EdgeInsets.zero,
-                value: direction,
-                // ignore: deprecated_member_use
-                groupValue: _direction,
-                title: Text(_directionLabel(context, direction)),
-                // ignore: deprecated_member_use
-                onChanged: (value) {
-                  if (value == null) {
-                    return;
-                  }
-                  setState(() => _direction = value);
-                  _prefs.setReaderDirection(value.name);
-                },
-              ),
-            ),
-            if (_direction.isHorizontal) ...[
-              const Divider(),
-              Text(
-                localizations.readerPageTurn,
-                style: Theme.of(context).textTheme.titleSmall,
-              ),
-              ...ReaderPageTurn.values.map(
-                (pageTurn) => RadioListTile<ReaderPageTurn>(
+            SettingsSection(
+              id: 'reader-screen-font',
+              title: '字体',
+              children: [
+                ...const {
+                  'system': '系统默认',
+                  'custom': '导入的字体',
+                }.entries.map(
+                  (entry) => RadioListTile<String>(
+                    dense: true,
+                    contentPadding: EdgeInsets.zero,
+                    value: entry.key,
+                    // ignore: deprecated_member_use
+                    groupValue: _fontFamily,
+                    title: Text(entry.value),
+                    // ignore: deprecated_member_use
+                    onChanged: (value) {
+                      if (value == null) {
+                        return;
+                      }
+                      setState(() => _fontFamily = value);
+                      _prefs.setReaderFontFamily(value);
+                      readerFontFamilyNotifier.value = value;
+                    },
+                  ),
+                ),
+                ListTile(
                   dense: true,
                   contentPadding: EdgeInsets.zero,
-                  value: pageTurn,
-                  // ignore: deprecated_member_use
-                  groupValue: _pageTurn,
-                  title: Text(_pageTurnLabel(context, pageTurn)),
-                  // ignore: deprecated_member_use
-                  onChanged: (value) {
-                    if (value == null) {
-                      return;
-                    }
-                    setState(() => _pageTurn = value);
-                    readerPageTurnNotifier.value = value;
-                    _prefs.setReaderPageTurn(value.name);
+                  leading: const Icon(Icons.file_open_outlined),
+                  title: const Text('导入字体文件（.ttf / .otf）'),
+                  onTap: _importFont,
+                ),
+                if (_prefs.readerFontFilePath != null)
+                  ListTile(
+                    dense: true,
+                    contentPadding: EdgeInsets.zero,
+                    leading: const Icon(Icons.delete_outline),
+                    title: const Text('删除已导入的字体'),
+                    onTap: _removeFont,
+                  ),
+              ],
+            ),
+            SettingsSection(
+              id: 'reader-screen-direction',
+              title: localizations.readerDirection,
+              children: [
+                ...ReaderDirection.values.map(
+                  (direction) => RadioListTile<ReaderDirection>(
+                    dense: true,
+                    contentPadding: EdgeInsets.zero,
+                    value: direction,
+                    // ignore: deprecated_member_use
+                    groupValue: _direction,
+                    title: Text(_directionLabel(context, direction)),
+                    // ignore: deprecated_member_use
+                    onChanged: (value) {
+                      if (value == null) {
+                        return;
+                      }
+                      setState(() => _direction = value);
+                      _prefs.setReaderDirection(value.name);
+                    },
+                  ),
+                ),
+              ],
+            ),
+            if (_direction.isHorizontal)
+              SettingsSection(
+                id: 'reader-screen-page-turn',
+                title: localizations.readerPageTurn,
+                children: [
+                  if (reduceMotion)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 4),
+                      child: Text(
+                        localizations.readerPageTurnReduceMotionHint,
+                        style: Theme.of(context).textTheme.bodySmall,
+                      ),
+                    ),
+                  ...ReaderPageTurn.values.map(
+                    (pageTurn) => RadioListTile<ReaderPageTurn>(
+                      dense: true,
+                      contentPadding: EdgeInsets.zero,
+                      value: pageTurn,
+                      // ignore: deprecated_member_use
+                      groupValue: _pageTurn,
+                      title: Text(_pageTurnLabel(context, pageTurn)),
+                      // ignore: deprecated_member_use
+                      onChanged: reduceMotion
+                          ? null
+                          : (value) {
+                              if (value == null) {
+                                return;
+                              }
+                              setState(() => _pageTurn = value);
+                              readerPageTurnNotifier.value = value;
+                              _prefs.setReaderPageTurn(value.name);
+                            },
+                    ),
+                  ),
+                ],
+              ),
+            SettingsSection(
+              id: 'reader-screen-paper',
+              title: localizations.readerPaper,
+              children: [
+                ReaderPaperSettings(
+                  paper: _paper,
+                  onChanged: (next) {
+                    setState(() => _paper = next);
+                    next.save();
                   },
                 ),
-              ),
-            ],
-            const Divider(),
-            Row(
+              ],
+            ),
+            SettingsSection(
+              id: 'reader-screen-spacing',
+              title: localizations.readerSpacing,
               children: [
-                Text(localizations.readerMarginHorizontal),
-                Expanded(
-                  child: Slider(
-                    value: _marginH,
-                    min: 0,
-                    max: 80,
-                    divisions: 16,
-                    label: _marginH.round().toString(),
-                    onChanged: (value) {
-                      setState(() => _marginH = value);
-                      _prefs.setReaderMarginH(value);
-                    },
-                  ),
+                Row(
+                  children: [
+                    Text(localizations.readerMarginHorizontal),
+                    Expanded(
+                      child: Slider(
+                        value: _marginH,
+                        min: 0,
+                        max: 80,
+                        divisions: 16,
+                        label: _marginH.round().toString(),
+                        onChanged: (value) {
+                          setState(() => _marginH = value);
+                          _prefs.setReaderMarginH(value);
+                        },
+                      ),
+                    ),
+                  ],
+                ),
+                Row(
+                  children: [
+                    Text(localizations.readerMarginVertical),
+                    Expanded(
+                      child: Slider(
+                        value: _marginV,
+                        min: 0,
+                        max: 80,
+                        divisions: 16,
+                        label: _marginV.round().toString(),
+                        onChanged: (value) {
+                          setState(() => _marginV = value);
+                          _prefs.setReaderMarginV(value);
+                        },
+                      ),
+                    ),
+                  ],
                 ),
               ],
             ),
-            Row(
+            SettingsSection(
+              id: 'reader-screen-other',
+              title: localizations.readerOther,
               children: [
-                Text(localizations.readerMarginVertical),
-                Expanded(
-                  child: Slider(
-                    value: _marginV,
-                    min: 0,
-                    max: 80,
-                    divisions: 16,
-                    label: _marginV.round().toString(),
-                    onChanged: (value) {
-                      setState(() => _marginV = value);
-                      _prefs.setReaderMarginV(value);
-                    },
-                  ),
+                SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  value: _autoNextChapter,
+                  title: Text(localizations.autoNextChapter),
+                  subtitle: Text(localizations.autoNextChapterHint),
+                  onChanged: (value) {
+                    setState(() => _autoNextChapter = value);
+                    _prefs.setAutoNextChapter(value);
+                  },
+                ),
+                SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  value: _volumeKeys,
+                  title: Text(localizations.volumeKeysPageTurn),
+                  subtitle: Text(localizations.volumeKeysPageTurnHint),
+                  onChanged: (value) {
+                    setState(() => _volumeKeys = value);
+                    _prefs.setVolumeKeysPageTurn(value);
+                  },
+                ),
+                SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  value: _showChapterActions,
+                  title: Text(localizations.readerShowChapterActions),
+                  subtitle: Text(localizations.readerShowChapterActionsHint),
+                  onChanged: (value) {
+                    setState(() => _showChapterActions = value);
+                    _prefs.setShowChapterActions(value);
+                  },
+                ),
+                SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  value: _allowTextSelection,
+                  title: Text(localizations.readerAllowTextSelection),
+                  subtitle: Text(localizations.readerAllowTextSelectionHint),
+                  onChanged: (value) {
+                    setState(() => _allowTextSelection = value);
+                    _prefs.setAllowTextSelection(value);
+                  },
+                ),
+                SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  value: _firstLineIndent,
+                  title: Text(localizations.readerFirstLineIndent),
+                  subtitle: Text(localizations.readerFirstLineIndentHint),
+                  onChanged: (value) {
+                    setState(() => _firstLineIndent = value);
+                    _prefs.setFirstLineIndent(value);
+                  },
+                ),
+                SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  value: _showOriginalBlank,
+                  title: Text(localizations.readerShowOriginalBlank),
+                  subtitle: Text(localizations.readerShowOriginalBlankHint),
+                  onChanged: (value) {
+                    setState(() => _showOriginalBlank = value);
+                    _prefs.setShowOriginalBlank(value);
+                  },
                 ),
               ],
-            ),
-            SwitchListTile(
-              contentPadding: EdgeInsets.zero,
-              value: _autoNextChapter,
-              title: Text(localizations.autoNextChapter),
-              subtitle: Text(localizations.autoNextChapterHint),
-              onChanged: (value) {
-                setState(() => _autoNextChapter = value);
-                _prefs.setAutoNextChapter(value);
-              },
-            ),
-            SwitchListTile(
-              contentPadding: EdgeInsets.zero,
-              value: _volumeKeys,
-              title: Text(localizations.volumeKeysPageTurn),
-              subtitle: Text(localizations.volumeKeysPageTurnHint),
-              onChanged: (value) {
-                setState(() => _volumeKeys = value);
-                _prefs.setVolumeKeysPageTurn(value);
-              },
-            ),
-            SwitchListTile(
-              contentPadding: EdgeInsets.zero,
-              value: _showChapterActions,
-              title: Text(localizations.readerShowChapterActions),
-              subtitle: Text(localizations.readerShowChapterActionsHint),
-              onChanged: (value) {
-                setState(() => _showChapterActions = value);
-                _prefs.setShowChapterActions(value);
-              },
-            ),
-            SwitchListTile(
-              contentPadding: EdgeInsets.zero,
-              value: _allowTextSelection,
-              title: Text(localizations.readerAllowTextSelection),
-              subtitle: Text(localizations.readerAllowTextSelectionHint),
-              onChanged: (value) {
-                setState(() => _allowTextSelection = value);
-                _prefs.setAllowTextSelection(value);
-              },
-            ),
-            SwitchListTile(
-              contentPadding: EdgeInsets.zero,
-              value: _firstLineIndent,
-              title: Text(localizations.readerFirstLineIndent),
-              subtitle: Text(localizations.readerFirstLineIndentHint),
-              onChanged: (value) {
-                setState(() => _firstLineIndent = value);
-                _prefs.setFirstLineIndent(value);
-              },
-            ),
-            ReaderPaperSettings(
-              paper: _paper,
-              onChanged: (next) {
-                setState(() => _paper = next);
-                next.save();
-              },
-            ),
-            SwitchListTile(
-              contentPadding: EdgeInsets.zero,
-              value: _showOriginalBlank,
-              title: Text(localizations.readerShowOriginalBlank),
-              subtitle: Text(localizations.readerShowOriginalBlankHint),
-              onChanged: (value) {
-                setState(() => _showOriginalBlank = value);
-                _prefs.setShowOriginalBlank(value);
-              },
             ),
           ],
                     ),

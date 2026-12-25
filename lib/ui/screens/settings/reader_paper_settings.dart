@@ -72,9 +72,6 @@ class _ReaderPaperSettingsState extends State<ReaderPaperSettings> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Divider(),
-        Text(l.readerPaper, style: Theme.of(context).textTheme.titleSmall),
-        const SizedBox(height: 4),
         Wrap(
           spacing: 8,
           children: [

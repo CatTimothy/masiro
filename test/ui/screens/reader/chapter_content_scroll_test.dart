@@ -62,4 +62,38 @@ void main() {
         );
     expect(blankTexts, isNotEmpty);
   });
+
+  testWidgets('上下模式修改字号后正文立即使用新字号', (tester) async {
+    final content = ChapterContent(
+      elements: <ChapterContentElement>[TextContent(text: '第一段。')],
+    );
+    Widget build(int size) => MaterialApp(
+          home: Scaffold(
+            body: ChapterContentScroll(content: content, fontSize: size),
+          ),
+        );
+
+    Set<double?> sizeOf() {
+      final rich =
+          tester.widgetList<RichText>(find.byType(RichText)).firstWhere(
+                (text) => text.text.toPlainText().contains('第一段'),
+              );
+      final sizes = <double?>{};
+      rich.text.visitChildren((span) {
+        if (span != rich.text) {
+          sizes.add(span.style?.fontSize);
+        }
+        return true;
+      });
+      return sizes;
+    }
+
+    await tester.pumpWidget(build(16));
+    await tester.pump();
+    final before = sizeOf();
+    await tester.pumpWidget(build(30));
+    await tester.pump();
+    final after = sizeOf();
+    expect(after, isNot(before));
+  });
 }
