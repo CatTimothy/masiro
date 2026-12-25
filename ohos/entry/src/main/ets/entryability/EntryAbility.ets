@@ -662,13 +662,25 @@ export default class EntryAbility extends FlutterAbility {
     return '';
   }
 
+  private hasSharePayload(want: Want): boolean {
+    const params = want?.parameters as Record<string, Object> | undefined;
+    if (params === undefined) {
+      return false;
+    }
+    const keys = [
+      'ohos.want.params.TEXT',
+      'ohos.want.params.URI',
+      'text',
+      'TEXT',
+      'uri',
+    ];
+    return keys.some((key: string) => params[key] !== undefined);
+  }
+
   private async resolveShareRoute(want: Want): Promise<string> {
     const direct = this.routeFromWant(want);
     if (direct.length > 0) {
       return direct;
-    }
-    if (want.action !== 'ohos.want.action.sendData') {
-      return '';
     }
     try {
       const data = await systemShareKit.getSharedData(want);
@@ -695,7 +707,8 @@ export default class EntryAbility extends FlutterAbility {
     console.info(`MasiroIncoming cold action=${want.action ?? ''} route=${route}`);
     if (route.length > 0) {
       this.initialRoute = route;
-    } else if (want.action === 'ohos.want.action.sendData') {
+    } else if (want.action === 'ohos.want.action.sendData' ||
+      this.hasSharePayload(want)) {
       this.pendingShareWant = want;
     }
     try {
@@ -741,7 +754,8 @@ export default class EntryAbility extends FlutterAbility {
     if (route.length > 0) {
       // 应用已在运行时，直接把目标页面推给 Flutter，避免只把应用切到前台。
       this.shortcutChannel?.invokeMethod('onShortcut', route);
-    } else if (want.action === 'ohos.want.action.sendData') {
+    } else if (want.action === 'ohos.want.action.sendData' ||
+      this.hasSharePayload(want)) {
       this.resolveShareRoute(want).then((shareRoute: string) => {
         if (shareRoute.length > 0) {
           this.shortcutChannel?.invokeMethod('onShortcut', shareRoute);
