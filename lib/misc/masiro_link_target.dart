@@ -22,7 +22,7 @@ MasiroLinkTarget? masiroLinkTargetFromUrl(String raw) {
   if (path.isEmpty) {
     path = '/';
   }
-  // masi.ro/n83、masiro.ro/n83 等小说短链
+  // masi.ro/n83 等小说短链
   final shortNovelId = novelIdFromUrl(raw);
   if (shortNovelId != null) {
     return MasiroLinkTarget(

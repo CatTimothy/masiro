@@ -108,7 +108,6 @@ void main() {
       83,
     );
     expect(novelIdFromUrl('https://masi.ro/n83'), 83);
-    expect(novelIdFromUrl('https://masiro.ro/n83'), 83);
     expect(
       isMasiroInternalUrl('https://masiro.me/admin/forum?forum_id=1'),
       isTrue,

@@ -44,14 +44,12 @@ bool _isMasiroHost(String host) {
       host == 'masiro.moe' ||
       host.endsWith('.masiro.moe') ||
       host == 'masi.ro' ||
-      host.endsWith('.masi.ro') ||
-      host == 'masiro.ro' ||
-      host.endsWith('.masiro.ro');
+      host.endsWith('.masi.ro');
 }
 
 /// 从站内链接里取小说详情 ID。
 ///
-/// 支持 `/admin/novelView?novel_id=N` 以及 masi.ro / masiro.ro 的
+/// 支持 `/admin/novelView?novel_id=N` 以及 masi.ro 的
 /// `/nN` 短链。
 int? novelIdFromUrl(String raw) {
   final uri = Uri.tryParse(raw.trim());
@@ -154,7 +152,7 @@ int? postIdFromUrl(String raw) {
 /// 从任意文本里提取第一个 http(s) / masiro 链接。
 String? firstLinkInText(String raw) {
   final match = RegExp(
-    r'''(?:https?://|masiro://)[^\s<>"']+|(?:www\.)?(?:masiro\.me|masiro\.moe|masi\.ro|masiro\.ro)(?:/[^\s<>"']*)?''',
+    r'''(?:https?://|masiro://)[^\s<>"']+|(?:www\.)?(?:masiro\.me|masiro\.moe|masi\.ro)(?:/[^\s<>"']*)?''',
     caseSensitive: false,
   ).firstMatch(raw);
   if (match == null) {

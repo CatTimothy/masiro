@@ -56,8 +56,7 @@
               {"scheme": "https", "host": "www.masiro.me"},
               {"scheme": "https", "host": "masiro.moe"},
               {"scheme": "https", "host": "www.masiro.moe"},
-              {"scheme": "https", "host": "masi.ro"},
-              {"scheme": "https", "host": "masiro.ro"}
+              {"scheme": "https", "host": "masi.ro"}
             ],
             "domainVerify": true
           },
