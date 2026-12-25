@@ -2004,4 +2004,107 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get myApplications => 'My applications';
+
+  @override
+  String get forumPaywallTitle => 'Paid post';
+
+  @override
+  String get forumPaywallPostLabel => 'Post:';
+
+  @override
+  String get forumPaywallCostPrefix => 'Buying this post costs';
+
+  @override
+  String get autoCleanImage => 'Auto-clean images';
+
+  @override
+  String get autoCleanImageHint =>
+      'Images not viewed within the interval are removed';
+
+  @override
+  String get autoCleanImageInterval => 'Auto-clean interval';
+
+  @override
+  String get sixHours => '6 hours';
+
+  @override
+  String get twelveHours => '12 hours';
+
+  @override
+  String get oneDay => '1 day';
+
+  @override
+  String get threeDays => '3 days';
+
+  @override
+  String get sevenDays => '7 days';
+
+  @override
+  String get fifteenDays => '15 days';
+
+  @override
+  String get thirtyDays => '30 days';
+
+  @override
+  String get webDavQrImport => 'Scan to import';
+
+  @override
+  String get webDavQrExport => 'Export QR code';
+
+  @override
+  String get webDavQrTitle => 'WebDAV config QR';
+
+  @override
+  String get webDavQrPin => 'PIN';
+
+  @override
+  String get webDavQrWarning =>
+      'Contains your WebDAV address, username, password and sync password. Do not screenshot or share it; the other device needs the PIN above.';
+
+  @override
+  String get webDavQrScanTitle => 'Scan WebDAV QR';
+
+  @override
+  String get webDavQrScanHint =>
+      'Point the camera at the WebDAV config QR on the other device';
+
+  @override
+  String get webDavQrPinPrompt => 'Enter the 6-digit PIN';
+
+  @override
+  String get webDavQrPinHint => 'Enter the PIN shown on the other device';
+
+  @override
+  String get webDavQrInvalid => 'Not a valid WebDAV config QR';
+
+  @override
+  String get webDavQrWrongPin => 'Wrong PIN, or the QR code was altered';
+
+  @override
+  String get webDavQrUnsupported => 'This QR code needs a newer app version';
+
+  @override
+  String get webDavQrMalformed => 'The QR code is damaged or invalid';
+
+  @override
+  String get webDavQrCameraUnavailable => 'Camera unavailable';
+
+  @override
+  String get webDavQrImportConfirm => 'Import WebDAV config?';
+
+  @override
+  String get webDavQrImportConfirmHint =>
+      'This will use the address, username, password and sync password from the QR; other sync settings stay unchanged.';
+
+  @override
+  String get webDavQrImported => 'WebDAV config imported';
+
+  @override
+  String get webDavQrCopyPin => 'Copy PIN';
+
+  @override
+  String get webDavQrCopied => 'PIN copied';
+
+  @override
+  String get importAction => 'Import';
 }
