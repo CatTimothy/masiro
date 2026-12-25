@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 import 'dart:isolate';
+import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:crypto/crypto.dart';
@@ -9,12 +10,14 @@ import 'package:image/image.dart' as img;
 import 'package:logger/logger.dart';
 import 'package:masiro/di/get_it.dart';
 import 'package:masiro/misc/announcement_link.dart';
+import 'package:masiro/misc/image_cache.dart';
+import 'package:masiro/misc/platform.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 
 /// 下载封面/头像并生成带圆角的 PNG 快捷方式图标。
 ///
-/// 失败时返回 null，由原生端回退到应用图标。
+/// 失败时返回 null；内容快捷方式此时应中止，不要用应用图标静默兜底。
 Future<String?> prepareShortcutIcon(String? rawUrl) async {
   final value = (rawUrl ?? '').trim();
   if (value.isEmpty) {
@@ -28,8 +31,9 @@ Future<String?> prepareShortcutIcon(String? rawUrl) async {
     if (await target.exists() && await target.length() > 0) {
       return target.path;
     }
-    final source = await DefaultCacheManager().getSingleFile(url)
-        .timeout(const Duration(seconds: 4));
+    final cache = isOhos ? ohosImageCache : DefaultCacheManager();
+    final source = await cache.getSingleFile(url)
+        .timeout(const Duration(seconds: 10));
     final bytes = await source.readAsBytes();
     final png = await Isolate.run(() => _roundedIconPng(bytes));
     if (png == null) {
@@ -59,6 +63,18 @@ Uint8List? _roundedIconPng(Uint8List bytes) {
     );
     background.clear(img.ColorRgb8(255, 255, 255));
     rgba = img.compositeImage(background, rgba);
+  }
+  // image 4.2.0 对非正方形图片直接带 radius 缩放会抛 RangeError。
+  // 先裁成正方形，再走圆角缩放，避开这个 bug。
+  if (rgba.width != rgba.height) {
+    final side = math.min(rgba.width, rgba.height);
+    rgba = img.copyCrop(
+      rgba,
+      x: (rgba.width - side) ~/ 2,
+      y: (rgba.height - side) ~/ 2,
+      width: side,
+      height: side,
+    );
   }
   // HarmonyOS 桌面快捷方式图标上限 100KB。
   for (final size in const [192, 160, 128, 96]) {

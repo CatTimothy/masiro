@@ -9,6 +9,22 @@ import 'package:masiro/misc/toast.dart';
 
 const _shortcutChannel = MethodChannel('com.qingnovel.masiro/shortcut');
 
+/// 鸿蒙长按分享图标时调用原生震动。
+Future<void> vibrateShortcutHaptic() async {
+  if (!isOhos) {
+    return;
+  }
+  try {
+    await _shortcutChannel.invokeMethod<void>('vibrate');
+  } on MissingPluginException {
+    // 通道不存在时忽略。
+  } catch (error) {
+    if (getIt.isRegistered<Logger>()) {
+      getIt<Logger>().w('shortcut vibrate failed: $error');
+    }
+  }
+}
+
 /// 请求系统把当前小说/论坛/帖子添加到桌面（Android / HarmonyOS）。
 Future<bool> tryPinDesktopShortcut({
   required String shortcutId,
@@ -34,7 +50,7 @@ Future<bool> tryPinDesktopShortcut({
   }
 }
 
-/// 长按分享按钮时调用：轻震动并请求系统加桌。
+/// 长按分享按钮时调用：请求系统把当前内容添加到桌面。
 Future<void> pinDesktopShortcut(
   BuildContext context, {
   required String shortcutId,
@@ -49,6 +65,13 @@ Future<void> pinDesktopShortcut(
   getIt<Logger>().i(
     'shortcut pin request: $shortcutId icon=${iconPath ?? ''} url=${iconUrl ?? ''}',
   );
+  if (iconPath == null) {
+    getIt<Logger>().w('shortcut pin aborted: $shortcutId icon missing');
+    if (context.mounted) {
+      context.localizations().pinShortcutFailed.toast();
+    }
+    return;
+  }
   final added = await tryPinDesktopShortcut(
     shortcutId: shortcutId,
     label: label,
