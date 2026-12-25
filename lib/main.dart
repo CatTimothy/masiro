@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import 'package:logger/logger.dart';
 import 'package:masiro/data/database/migration/migration.dart';
 import 'package:masiro/data/repository/home_widget_service.dart';
+import 'package:masiro/data/repository/image_cache_cleaner.dart';
 import 'package:masiro/data/repository/notice_notification_service.dart';
 import 'package:masiro/data/repository/notice_push_navigation.dart';
 import 'package:masiro/data/repository/notice_push_runtime.dart';
@@ -122,6 +123,7 @@ Future<void> main() async {
   appRouter = router;
   deepLinkRouter = router;
   runApp(App(router: router));
+  ImageCacheCleaner.scheduleStartup();
   final noticeService = NoticeNotificationService.instance;
   noticeService.setPayloadHandler(NoticePushNavigation.handlePayload);
   // 插件初始化全部放到首帧之后：通知/后台服务启动失败或卡顿不能挡住界面。

@@ -558,6 +558,25 @@ class PreferencesRepository {
   static const _restoreHomeTabOnLaunchKey = 'restore_home_tab_on_launch';
   static const _lastAutoSignInKey = 'last_auto_sign_in';
   static const _historyKey = 'reading_history';
+  static const _autoCleanImageCacheKey = 'auto_clean_image_cache';
+  static const _autoCleanImageCacheSecondsKey =
+      'auto_clean_image_cache_seconds';
+
+  /// 自动清理图片缓存：默认开启，默认 7 天。
+  bool get autoCleanImageCache =>
+      _prefs.getBool(_autoCleanImageCacheKey) ?? true;
+
+  Future<void> setAutoCleanImageCache(bool value) async {
+    await _setBool(_autoCleanImageCacheKey, value);
+  }
+
+  int get autoCleanImageCacheSeconds =>
+      _prefs.getInt(_autoCleanImageCacheSecondsKey) ?? 7 * 24 * 60 * 60;
+
+  Future<void> setAutoCleanImageCacheSeconds(int value) async {
+    await _setInt(_autoCleanImageCacheSecondsKey, value);
+  }
+
   static const _autoSignInKey = 'auto_sign_in';
   static const _autoCheckUpdateKey = 'auto_check_update';
   static const _doubleBackKey = 'double_back_to_exit';

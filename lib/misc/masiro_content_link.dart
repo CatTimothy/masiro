@@ -1,10 +1,42 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_widget_from_html_core/flutter_widget_from_html_core.dart';
 import 'package:go_router/go_router.dart';
 import 'package:masiro/data/repository/masiro_repository.dart';
 import 'package:masiro/di/get_it.dart';
 import 'package:masiro/misc/announcement_link.dart';
 import 'package:masiro/misc/router.dart';
 import 'package:masiro/misc/web_link.dart';
+
+/// 打开帖子和评论正文里的图片：复用详情页/阅读页的全屏看图。
+void openMasiroHtmlImage(BuildContext context, ImageMetadata metadata) {
+  ImageSource? best;
+  for (final source in metadata.sources) {
+    final url = source.url.trim();
+    if (url.isEmpty) {
+      continue;
+    }
+    if (best == null) {
+      best = source;
+      continue;
+    }
+    final bestArea = (best.width ?? 0) * (best.height ?? 0);
+    final area = (source.width ?? 0) * (source.height ?? 0);
+    if (area > bestArea) {
+      best = source;
+    }
+  }
+  final raw = best?.url.trim();
+  if (raw == null || raw.isEmpty) {
+    return;
+  }
+  final url = absoluteMasiroUrl(raw);
+  if (context.mounted) {
+    context.push(
+      RoutePath.imageViewer,
+      extra: {'url': url},
+    );
+  }
+}
 
 /// 打开公告/论坛/帖子正文里的链接。
 ///

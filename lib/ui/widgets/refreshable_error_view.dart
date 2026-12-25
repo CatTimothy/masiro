@@ -12,12 +12,14 @@ class RefreshableErrorView extends StatelessWidget {
   const RefreshableErrorView({
     super.key,
     required this.onRefresh,
+    this.controller,
     this.failure,
     this.message,
     this.padding = const EdgeInsets.all(20),
   });
 
   final FutureOr<void> Function() onRefresh;
+  final EasyRefreshController? controller;
   final Failure? failure;
   final String? message;
   final EdgeInsetsGeometry padding;
@@ -31,6 +33,7 @@ class RefreshableErrorView extends StatelessWidget {
             ? math.max(0.0, constraints.maxHeight - resolved.vertical)
             : 0.0;
         return EasyRefresh(
+          controller: controller,
           header: classicHeader(context),
           onRefresh: onRefresh,
           child: ListView(

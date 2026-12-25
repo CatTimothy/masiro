@@ -2,21 +2,11 @@ import 'dart:io';
 
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_cache_manager/flutter_cache_manager.dart';
 import 'package:logger/logger.dart';
+import 'package:masiro/data/repository/image_cache_usage.dart';
 import 'package:masiro/di/get_it.dart';
+import 'package:masiro/misc/image_cache.dart';
 import 'package:masiro/misc/platform.dart';
-
-/// 鸿蒙没有 sqflite，flutter_cache_manager 默认的数据库实现不可用；
-/// 改用 JSON 文件记录缓存元数据，既能缓存图片，又不依赖原生数据库。
-final CacheManager ohosImageCache = CacheManager(
-  Config(
-    'masiroOhosImages',
-    stalePeriod: const Duration(days: 7),
-    maxNrOfCacheObjects: 300,
-    repo: JsonCacheInfoRepository(databaseName: 'masiro_images'),
-  ),
-);
 
 class CachedImage extends StatelessWidget {
   final String url;
@@ -65,19 +55,20 @@ class CachedImage extends StatelessWidget {
       height: height,
       imageUrl: url,
       fit: fit,
-      imageBuilder: onLoaded == null
-          ? null
-          : (context, imageProvider) {
-              WidgetsBinding.instance.addPostFrameCallback((_) {
-                onLoaded?.call();
-              });
-              return Image(
-                image: imageProvider,
-                width: width,
-                height: height,
-                fit: fit,
-              );
-            },
+      imageBuilder: (context, imageProvider) {
+        ImageCacheUsageTracker.touch(url);
+        if (onLoaded != null) {
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            onLoaded?.call();
+          });
+        }
+        return Image(
+          image: imageProvider,
+          width: width,
+          height: height,
+          fit: fit,
+        );
+      },
       progressIndicatorBuilder: (context, url, progress) {
         if (!showProgressIndicator) {
           return const SizedBox(width: 1, height: 1);

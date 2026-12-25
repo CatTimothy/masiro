@@ -3,8 +3,11 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_cache_manager/flutter_cache_manager.dart';
 import 'package:go_router/go_router.dart';
+import 'package:masiro/data/repository/image_cache_cleaner.dart';
 import 'package:masiro/data/repository/preferences_repository.dart';
 import 'package:masiro/misc/context.dart';
+import 'package:masiro/misc/image_cache.dart';
+import 'package:masiro/misc/platform.dart';
 import 'package:masiro/misc/offline_download.dart';
 import 'package:masiro/misc/reader_font.dart';
 import 'package:masiro/misc/toast.dart';
@@ -25,11 +28,75 @@ class CacheCleanScreen extends StatefulWidget {
 class _CacheCleanScreenState extends State<CacheCleanScreen> {
   var _loading = true;
   var _sizes = <String, int>{};
+  final _prefs = PreferencesRepository();
+  late bool _autoCleanImageCache;
+  late int _autoCleanImageSeconds;
+
+  static const _intervalOptions = <(int, String)>[
+    (6 * 60 * 60, 'sixHours'),
+    (12 * 60 * 60, 'twelveHours'),
+    (24 * 60 * 60, 'oneDay'),
+    (3 * 24 * 60 * 60, 'threeDays'),
+    (7 * 24 * 60 * 60, 'sevenDays'),
+    (15 * 24 * 60 * 60, 'fifteenDays'),
+    (30 * 24 * 60 * 60, 'thirtyDays'),
+  ];
 
   @override
   void initState() {
     super.initState();
+    _autoCleanImageCache = _prefs.autoCleanImageCache;
+    _autoCleanImageSeconds = _prefs.autoCleanImageCacheSeconds;
     _measure();
+  }
+
+  Future<void> _pickImageCacheInterval() async {
+    final localizations = context.localizations();
+    final selected = await showDialog<int>(
+      context: context,
+      builder: (dialogContext) => SimpleDialog(
+        title: Text(localizations.autoCleanImageInterval),
+        children: [
+          for (final (seconds, key) in _intervalOptions)
+            RadioListTile<int>(
+              value: seconds,
+              groupValue: _autoCleanImageSeconds,
+              onChanged: (value) =>
+                  Navigator.of(dialogContext).pop(value ?? _autoCleanImageSeconds),
+              title: Text(_intervalLabel(key)),
+            ),
+        ],
+      ),
+    );
+    if (selected == null || !mounted) {
+      return;
+    }
+    setState(() => _autoCleanImageSeconds = selected);
+    await _prefs.setAutoCleanImageCacheSeconds(selected);
+    await ImageCacheCleaner.runIfDue(force: true);
+  }
+
+  String _intervalLabel(String key) {
+    final localizations = context.localizations();
+    return switch (key) {
+      'sixHours' => localizations.sixHours,
+      'twelveHours' => localizations.twelveHours,
+      'oneDay' => localizations.oneDay,
+      'threeDays' => localizations.threeDays,
+      'sevenDays' => localizations.sevenDays,
+      'fifteenDays' => localizations.fifteenDays,
+      'thirtyDays' => localizations.thirtyDays,
+      _ => localizations.sevenDays,
+    };
+  }
+
+  String _intervalValue() {
+    for (final (seconds, key) in _intervalOptions) {
+      if (seconds == _autoCleanImageSeconds) {
+        return _intervalLabel(key);
+      }
+    }
+    return _intervalLabel('sevenDays');
   }
 
   Future<Directory> _support() => getApplicationSupportDirectory();
@@ -107,6 +174,10 @@ class _CacheCleanScreenState extends State<CacheCleanScreen> {
     switch (label) {
       case '图片缓存':
         await DefaultCacheManager().emptyCache();
+        if (isOhos) {
+          await ohosImageCache.emptyCache();
+        }
+        await ImageCacheCleaner.clearUsage();
         for (final entity in temp.listSync()) {
           try {
             entity.deleteSync(recursive: true);
@@ -173,14 +244,47 @@ class _CacheCleanScreenState extends State<CacheCleanScreen> {
                 for (final entry in _sizes.entries)
                   if (entry.key != '数据库')
                     Card(
-                      child: ListTile(
-                        title: Text(entry.key),
-                        subtitle: Text(_mb(entry.value)),
-                        trailing: TextButton(
-                          onPressed: () => _clear(entry.key),
-                          child: Text(localizations.clear),
-                        ),
-                      ),
+                      child: entry.key == '图片缓存'
+                          ? Column(
+                              children: [
+                                ListTile(
+                                  title: Text(entry.key),
+                                  subtitle: Text(_mb(entry.value)),
+                                  trailing: TextButton(
+                                    onPressed: () => _clear(entry.key),
+                                    child: Text(localizations.clear),
+                                  ),
+                                ),
+                                SwitchListTile(
+                                  title: Text(localizations.autoCleanImage),
+                                  subtitle: Text(localizations.autoCleanImageHint),
+                                  value: _autoCleanImageCache,
+                                  onChanged: (value) async {
+                                    setState(() => _autoCleanImageCache = value);
+                                    await _prefs.setAutoCleanImageCache(value);
+                                    if (value) {
+                                      await ImageCacheCleaner.runIfDue(force: true);
+                                    }
+                                  },
+                                ),
+                                ListTile(
+                                  enabled: _autoCleanImageCache,
+                                  title: Text(localizations.autoCleanImageInterval),
+                                  trailing: Text(_intervalValue()),
+                                  onTap: _autoCleanImageCache
+                                      ? _pickImageCacheInterval
+                                      : null,
+                                ),
+                              ],
+                            )
+                          : ListTile(
+                              title: Text(entry.key),
+                              subtitle: Text(_mb(entry.value)),
+                              trailing: TextButton(
+                                onPressed: () => _clear(entry.key),
+                                child: Text(localizations.clear),
+                              ),
+                            ),
                     ),
                 if (_sizes.containsKey('数据库'))
                   Card(

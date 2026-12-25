@@ -242,6 +242,35 @@ class ForumPostDetail {
   }
 }
 
+/// 付费帖的支付页数据。
+class ForumPostPaywall {
+  const ForumPostPaywall({
+    required this.postId,
+    required this.title,
+    required this.cost,
+    required this.type,
+    required this.objectId,
+    required this.csrfToken,
+    this.hint = '',
+  });
+
+  final int postId;
+  final String title;
+  final int cost;
+  final int type;
+  final int objectId;
+  final String csrfToken;
+  final String hint;
+}
+
+/// 帖子页解析结果：正常帖子或付费墙。
+class ForumPostAccess {
+  const ForumPostAccess({this.detail, this.paywall});
+
+  final ForumPostDetail? detail;
+  final ForumPostPaywall? paywall;
+}
+
 /// 解析 `/admin/forumList?type=2...`。
 ForumListPage parseForumListPage(String html, {int page = 1}) {
   final document = html_parser.parse(html);
@@ -466,6 +495,54 @@ ForumPostDetail? parseForumPostDetail(
     noticeClosed: noticeClosed,
     levelLimited: levelLimited,
     costLimited: costLimited,
+  );
+}
+
+/// 解析帖子页：正常帖子优先，否则识别付费墙。
+ForumPostAccess? parseForumPostAccess(String html, {required int postId}) {
+  final document = html_parser.parse(html);
+  final detail = parseForumPostDetail(html, postId: postId);
+  if (detail != null) {
+    return ForumPostAccess(detail: detail);
+  }
+  final payButton = document.querySelector('.hint-btn.pay');
+  final costInput = document.querySelector('input.cost');
+  final typeInput = document.querySelector('input.type');
+  final objectInput = document.querySelector('input.object_id');
+  if (payButton == null && costInput == null && objectInput == null) {
+    return null;
+  }
+  final hintElement = document.querySelector('.error-box .hint') ??
+      document.querySelector('.hint');
+  final anchor = hintElement?.querySelector('a');
+  var title = _clean(_text(anchor));
+  if (title.isEmpty) {
+    title = _clean(_text(hintElement));
+  }
+  final hint = _clean(_text(hintElement));
+  final cost = _int(costInput?.attributes['value']);
+  final type = _int(typeInput?.attributes['value']);
+  final objectId = _int(objectInput?.attributes['value']);
+  if (cost == null || type == null || objectId == null || objectId <= 0) {
+    return null;
+  }
+  final csrf = _clean(
+        document.querySelector('input.csrf')?.attributes['value'] ??
+            document
+                .querySelector('meta[name="csrf-token"]')
+                ?.attributes['content'] ??
+            '',
+      );
+  return ForumPostAccess(
+    paywall: ForumPostPaywall(
+      postId: postId,
+      title: title,
+      cost: cost,
+      type: type,
+      objectId: objectId,
+      csrfToken: csrf,
+      hint: hint,
+    ),
   );
 }
 

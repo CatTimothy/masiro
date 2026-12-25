@@ -677,21 +677,44 @@ class MasiroRepository {
     return parseForumPostsJson(json, forumId: forumId);
   }
 
-  /// 帖子主楼。
-  Future<ForumPostDetail> getForumPost(int postId) async {
+  /// 帖子页：正常帖子或付费墙。
+  Future<ForumPostAccess> getForumPostAccess(int postId) async {
     final html = await MasiroApi.fetchPlain(
       'https://masiro.me/admin/post?post_id=$postId&page=1',
       forceRefresh: true,
       headers: _announcementHeaders,
     );
-    final detail = parseForumPostDetail(html, postId: postId);
-    if (detail == null) {
+    final access = parseForumPostAccess(html, postId: postId);
+    if (access == null) {
       throw StateError('帖子详情解析失败');
     }
-    if (detail.csrfToken.isNotEmpty) {
+    final detail = access.detail;
+    if (detail != null && detail.csrfToken.isNotEmpty) {
       _csrfTokens['p$postId'] = detail.csrfToken;
     }
+    return access;
+  }
+
+  /// 帖子主楼（只返回正常帖子，供旧调用方使用）。
+  Future<ForumPostDetail> getForumPost(int postId) async {
+    final access = await getForumPostAccess(postId);
+    final detail = access.detail;
+    if (detail == null) {
+      throw StateError('帖子需要支付，无法直接返回主楼');
+    }
     return detail;
+  }
+
+  /// 支付付费帖子（与付费章节共用 /admin/pay，但使用帖子 Referer）。
+  Future<String> purchasePaidPost(ForumPostPaywall paywall) async {
+    final response = await MasiroApi.pay(
+      chapterId: paywall.objectId,
+      cost: paywall.cost,
+      type: paywall.type,
+      csrfToken: paywall.csrfToken,
+      referer: 'https://masiro.me/admin/post?post_id=${paywall.postId}',
+    );
+    return response.code == 1 ? response.msg : throw Exception(response.msg);
   }
 
   /// 点赞/取消点赞论坛帖子（type=3）。

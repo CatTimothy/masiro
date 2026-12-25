@@ -29,6 +29,7 @@ import 'package:masiro/misc/url.dart';
 import 'package:masiro/misc/zh_conversion.dart';
 import 'package:masiro/ui/screens/comments/comment_card.dart';
 import 'package:masiro/ui/screens/comments/comment_composer.dart';
+import 'package:masiro/ui/screens/forum/forum_post_paywall_view.dart';
 import 'package:masiro/ui/screens/forum/forum_rate_dialog.dart';
 import 'package:masiro/ui/screens/reader/reward_dialog.dart';
 import 'package:masiro/ui/widgets/cached_image.dart';
@@ -47,6 +48,7 @@ class _ForumPostScreenState extends State<ForumPostScreen> {
   late final MasiroRepository _repository;
   late final EasyRefreshController _refreshController;
   ForumPostDetail? _post;
+  ForumPostPaywall? _paywall;
   String? _error;
   bool _loading = true;
   bool _historyRecorded = false;
@@ -83,12 +85,25 @@ class _ForumPostScreenState extends State<ForumPostScreen> {
       });
     }
     try {
-      final post = await _repository.getForumPost(widget.postId);
+      final access = await _repository.getForumPostAccess(widget.postId);
       final accountId =
           (await getIt<UserRepository>().getCurrentUser())?.userId;
       if (!mounted) {
         return;
       }
+      final paywall = access.paywall;
+      if (paywall != null) {
+        setState(() {
+          _accountId = accountId;
+          _paywall = paywall;
+          _post = null;
+          _comments = const [];
+          _loading = false;
+          _error = null;
+        });
+        return;
+      }
+      final post = access.detail!;
       final prefs = PreferencesRepository();
       final localLiked =
           accountId == null ? null : prefs.forumPostLiked(accountId, post.id);
@@ -101,6 +116,7 @@ class _ForumPostScreenState extends State<ForumPostScreen> {
       );
       setState(() {
         _accountId = accountId;
+        _paywall = null;
         _post = normalized;
         _loading = false;
         _error = null;
@@ -703,6 +719,7 @@ class _ForumPostScreenState extends State<ForumPostScreen> {
   Widget build(BuildContext context) {
     final localizations = context.localizations();
     final post = _post;
+    final paywall = _paywall;
     return PopScope(
       canPop: false,
       onPopInvokedWithResult: (didPop, result) {
@@ -720,9 +737,11 @@ class _ForumPostScreenState extends State<ForumPostScreen> {
           icon: const Icon(Icons.arrow_back_rounded),
         ),
         title: Text(
-          post?.title.trim().isNotEmpty ?? false
-              ? ZhConversion.convert(post!.title)
-              : localizations.forumPost,
+          paywall != null
+              ? localizations.forumPaywallTitle
+              : (post?.title.trim().isNotEmpty ?? false
+                  ? ZhConversion.convert(post!.title)
+                  : localizations.forumPost),
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
         ),
@@ -742,11 +761,16 @@ class _ForumPostScreenState extends State<ForumPostScreen> {
         ],
       ),
       body: SafeArea(
-        child: _loading && post == null
+        child: _loading && post == null && paywall == null
             ? const Center(child: CircularProgressIndicator())
-            : post == null
-                ? _buildError(localizations)
-                : _buildBody(post),
+            : paywall != null
+                ? ForumPostPaywallView(
+                    paywall: paywall,
+                    onPaid: () => _load(showLoading: false),
+                  )
+                : post == null
+                    ? _buildError(localizations)
+                    : _buildBody(post),
       ),
       ),
     );
@@ -833,6 +857,7 @@ class _ForumPostScreenState extends State<ForumPostScreen> {
                         ZhConversion.convert(post.contentHtml),
                       ),
                       onTapUrl: (url) => openMasiroContentLink(context, url),
+                      onTapImage: (image) => openMasiroHtmlImage(context, image),
                     ),
                   ),
                   const SizedBox(height: 12),

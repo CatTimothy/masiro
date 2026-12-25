@@ -462,13 +462,15 @@ class MasiroApi {
     required int cost,
     required int type,
     required String csrfToken,
+    String? referer,
   }) async {
     final response = await _dio.post(
       MasiroUrl.pay,
       data: {'type': '$type', 'object_id': '$chapterId', 'cost': '$cost'},
       options: Options(
         headers: {
-          'Referer': 'https://masiro.me/admin/novelReading?cid=$chapterId',
+          'Referer':
+              referer ?? 'https://masiro.me/admin/novelReading?cid=$chapterId',
           'X-CSRF-TOKEN': csrfToken,
           'X-Requested-With': 'XMLHttpRequest',
         },
