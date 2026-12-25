@@ -642,7 +642,7 @@ class _UserCenterScreenState extends State<UserCenterScreen>
       },
     );
     if (route != null && mounted) {
-      context.push(route);
+      unawaited(context.push(route));
     }
   }
 
@@ -686,7 +686,7 @@ class _UserCenterScreenState extends State<UserCenterScreen>
       },
     );
     if (route != null && mounted) {
-      context.push(route);
+      unawaited(context.push(route));
     }
   }
 

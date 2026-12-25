@@ -81,7 +81,7 @@ MyItemsPage parseMyItemsPage(String html) {
       final rawId = card.attributes['data-id'] ??
           button?.attributes['data-id'] ??
           _idFromClass(card.attributes['class'] ?? '');
-      final id = int.tryParse('$rawId');
+      final id = int.tryParse(rawId ?? '');
       if (id == null || id <= 0) {
         continue;
       }

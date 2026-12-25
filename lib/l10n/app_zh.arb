@@ -615,7 +615,7 @@
   "save": "保存",
   "submit": "提交",
   "siteFormNoOptions": "暂无可选项",
-  "siteFormRequired": "请填写 {field}",
+  "siteFormRequired": "请填写",
   "add": "新增",
   "search": "搜索",
   "myItems": "我的物品",

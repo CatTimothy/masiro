@@ -136,8 +136,7 @@ class _SiteFormViewState extends State<SiteFormView> {
           final value = _controllers[field.key]?.text.trim() ?? '';
           if (field.required && value.isEmpty) {
             setState(() {
-              _error = localizations.siteFormRequired
-                  .replaceAll('{field}', field.label);
+              _error = '${field.label}: ${localizations.siteFormRequired}';
             });
             return;
           }
@@ -146,8 +145,7 @@ class _SiteFormViewState extends State<SiteFormView> {
           final value = _selectValues[field.key] ?? '';
           if (field.required && value.isEmpty) {
             setState(() {
-              _error = localizations.siteFormRequired
-                  .replaceAll('{field}', field.label);
+              _error = '${field.label}: ${localizations.siteFormRequired}';
             });
             return;
           }

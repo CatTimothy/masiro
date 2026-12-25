@@ -177,7 +177,7 @@ SiteFormPage? parseSiteFormPage(String html) {
       var current = '';
       for (final option in control.querySelectorAll('option')) {
         final value = (option.attributes['value'] ?? '').trim();
-        final text = (option.text).replaceAll(RegExp(r'\s+'), ' ').trim();
+        final text = option.text.replaceAll(RegExp(r'\s+'), ' ').trim();
         if (value.isEmpty && text.isEmpty) {
           continue;
         }

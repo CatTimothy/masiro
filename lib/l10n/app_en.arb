@@ -608,7 +608,7 @@
   "save": "Save",
   "submit": "Submit",
   "siteFormNoOptions": "No options available",
-  "siteFormRequired": "Please fill in {field}",
+  "siteFormRequired": "Required",
   "add": "Add",
   "search": "Search",
   "myItems": "My items",

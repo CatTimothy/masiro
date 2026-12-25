@@ -608,7 +608,7 @@
   "save": "儲存",
   "submit": "提交",
   "siteFormNoOptions": "暫無可選項",
-  "siteFormRequired": "請填寫 {field}",
+  "siteFormRequired": "請填寫",
   "add": "新增",
   "search": "搜尋",
   "myItems": "我的物品",
