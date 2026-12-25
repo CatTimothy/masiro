@@ -1765,6 +1765,99 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get forumNewPost => '发帖';
+
+  @override
+  String get forumPostSettings => '帖子设置';
+
+  @override
+  String get forumPostEdit => '编辑帖子';
+
+  @override
+  String get forumPostTitleHint => '请输入标题';
+
+  @override
+  String get forumPostBodyHint => '请输入正文';
+
+  @override
+  String get forumPostType => '分类';
+
+  @override
+  String get forumPostTypeChat => '杂谈';
+
+  @override
+  String get forumPostTypeWater => '水贴';
+
+  @override
+  String get forumPostTypeTranslation => '翻译';
+
+  @override
+  String get forumPostTypeGiveaway => '撒币';
+
+  @override
+  String get forumPostHb => '撒币总额';
+
+  @override
+  String get forumPostSplit => '分发人数';
+
+  @override
+  String get forumPostRate => '获得率';
+
+  @override
+  String get forumPostCost => '门票';
+
+  @override
+  String get forumPostPublish => '发布';
+
+  @override
+  String get forumPostSave => '保存';
+
+  @override
+  String get forumPostPublished => '发帖成功';
+
+  @override
+  String get forumPostTitleEmpty => '标题不能为空';
+
+  @override
+  String get forumPostBodyEmpty => '正文不能为空';
+
+  @override
+  String get forumPostCloseNotice => '关闭消息';
+
+  @override
+  String get forumPostOpenNotice => '打开消息';
+
+  @override
+  String get forumPostSetLevel => '设置等级限制';
+
+  @override
+  String get forumPostEditLevel => '修改等级限制';
+
+  @override
+  String get forumPostUnlimitLevel => '解除等级限制';
+
+  @override
+  String get forumPostSetCost => '设置付费限制';
+
+  @override
+  String get forumPostEditCost => '修改付费限制';
+
+  @override
+  String get forumPostUnlimitCost => '解除付费限制';
+
+  @override
+  String get forumPostDelete => '删除帖子';
+
+  @override
+  String get forumPostDeleteConfirm => '确定删除这个帖子吗？';
+
+  @override
+  String get forumPostDeleteSuccess => '帖子已删除';
+
+  @override
+  String get forumPostLevelPrompt => '限制等级（1~9）';
+
+  @override
+  String get forumPostCostPrompt => '付费积分';
 }
 
 /// The translations for Chinese, as used in Hong Kong, using the Han script (`zh_Hant_HK`).
@@ -3528,6 +3621,99 @@ class AppLocalizationsZhHantHk extends AppLocalizationsZh {
 
   @override
   String get forumNewPost => '發帖';
+
+  @override
+  String get forumPostSettings => '帖子設定';
+
+  @override
+  String get forumPostEdit => '編輯帖子';
+
+  @override
+  String get forumPostTitleHint => '請輸入標題';
+
+  @override
+  String get forumPostBodyHint => '請輸入正文';
+
+  @override
+  String get forumPostType => '分類';
+
+  @override
+  String get forumPostTypeChat => '雜談';
+
+  @override
+  String get forumPostTypeWater => '水帖';
+
+  @override
+  String get forumPostTypeTranslation => '翻譯';
+
+  @override
+  String get forumPostTypeGiveaway => '撒幣';
+
+  @override
+  String get forumPostHb => '撒幣總額';
+
+  @override
+  String get forumPostSplit => '分發人數';
+
+  @override
+  String get forumPostRate => '獲得率';
+
+  @override
+  String get forumPostCost => '門票';
+
+  @override
+  String get forumPostPublish => '發佈';
+
+  @override
+  String get forumPostSave => '儲存';
+
+  @override
+  String get forumPostPublished => '發帖成功';
+
+  @override
+  String get forumPostTitleEmpty => '標題不能為空';
+
+  @override
+  String get forumPostBodyEmpty => '正文不能為空';
+
+  @override
+  String get forumPostCloseNotice => '關閉訊息';
+
+  @override
+  String get forumPostOpenNotice => '開啟訊息';
+
+  @override
+  String get forumPostSetLevel => '設定等級限制';
+
+  @override
+  String get forumPostEditLevel => '修改等級限制';
+
+  @override
+  String get forumPostUnlimitLevel => '解除等級限制';
+
+  @override
+  String get forumPostSetCost => '設定付費限制';
+
+  @override
+  String get forumPostEditCost => '修改付費限制';
+
+  @override
+  String get forumPostUnlimitCost => '解除付費限制';
+
+  @override
+  String get forumPostDelete => '刪除帖子';
+
+  @override
+  String get forumPostDeleteConfirm => '確定刪除這個帖子嗎？';
+
+  @override
+  String get forumPostDeleteSuccess => '帖子已刪除';
+
+  @override
+  String get forumPostLevelPrompt => '限制等級（1~9）';
+
+  @override
+  String get forumPostCostPrompt => '付費積分';
 }
 
 /// The translations for Chinese, as used in Taiwan, using the Han script (`zh_Hant_TW`).
@@ -5291,4 +5477,97 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
 
   @override
   String get forumNewPost => '發帖';
+
+  @override
+  String get forumPostSettings => '帖子設定';
+
+  @override
+  String get forumPostEdit => '編輯帖子';
+
+  @override
+  String get forumPostTitleHint => '請輸入標題';
+
+  @override
+  String get forumPostBodyHint => '請輸入正文';
+
+  @override
+  String get forumPostType => '分類';
+
+  @override
+  String get forumPostTypeChat => '雜談';
+
+  @override
+  String get forumPostTypeWater => '水帖';
+
+  @override
+  String get forumPostTypeTranslation => '翻譯';
+
+  @override
+  String get forumPostTypeGiveaway => '撒幣';
+
+  @override
+  String get forumPostHb => '撒幣總額';
+
+  @override
+  String get forumPostSplit => '分發人數';
+
+  @override
+  String get forumPostRate => '獲得率';
+
+  @override
+  String get forumPostCost => '門票';
+
+  @override
+  String get forumPostPublish => '發佈';
+
+  @override
+  String get forumPostSave => '儲存';
+
+  @override
+  String get forumPostPublished => '發帖成功';
+
+  @override
+  String get forumPostTitleEmpty => '標題不能為空';
+
+  @override
+  String get forumPostBodyEmpty => '正文不能為空';
+
+  @override
+  String get forumPostCloseNotice => '關閉訊息';
+
+  @override
+  String get forumPostOpenNotice => '開啟訊息';
+
+  @override
+  String get forumPostSetLevel => '設定等級限制';
+
+  @override
+  String get forumPostEditLevel => '修改等級限制';
+
+  @override
+  String get forumPostUnlimitLevel => '解除等級限制';
+
+  @override
+  String get forumPostSetCost => '設定付費限制';
+
+  @override
+  String get forumPostEditCost => '修改付費限制';
+
+  @override
+  String get forumPostUnlimitCost => '解除付費限制';
+
+  @override
+  String get forumPostDelete => '刪除帖子';
+
+  @override
+  String get forumPostDeleteConfirm => '確定刪除這個帖子嗎？';
+
+  @override
+  String get forumPostDeleteSuccess => '帖子已刪除';
+
+  @override
+  String get forumPostLevelPrompt => '限制等級（1~9）';
+
+  @override
+  String get forumPostCostPrompt => '付費積分';
 }

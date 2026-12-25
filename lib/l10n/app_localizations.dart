@@ -3515,6 +3515,192 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'发帖'**
   String get forumNewPost;
+
+  /// No description provided for @forumPostSettings.
+  ///
+  /// In zh, this message translates to:
+  /// **'帖子设置'**
+  String get forumPostSettings;
+
+  /// No description provided for @forumPostEdit.
+  ///
+  /// In zh, this message translates to:
+  /// **'编辑帖子'**
+  String get forumPostEdit;
+
+  /// No description provided for @forumPostTitleHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'请输入标题'**
+  String get forumPostTitleHint;
+
+  /// No description provided for @forumPostBodyHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'请输入正文'**
+  String get forumPostBodyHint;
+
+  /// No description provided for @forumPostType.
+  ///
+  /// In zh, this message translates to:
+  /// **'分类'**
+  String get forumPostType;
+
+  /// No description provided for @forumPostTypeChat.
+  ///
+  /// In zh, this message translates to:
+  /// **'杂谈'**
+  String get forumPostTypeChat;
+
+  /// No description provided for @forumPostTypeWater.
+  ///
+  /// In zh, this message translates to:
+  /// **'水贴'**
+  String get forumPostTypeWater;
+
+  /// No description provided for @forumPostTypeTranslation.
+  ///
+  /// In zh, this message translates to:
+  /// **'翻译'**
+  String get forumPostTypeTranslation;
+
+  /// No description provided for @forumPostTypeGiveaway.
+  ///
+  /// In zh, this message translates to:
+  /// **'撒币'**
+  String get forumPostTypeGiveaway;
+
+  /// No description provided for @forumPostHb.
+  ///
+  /// In zh, this message translates to:
+  /// **'撒币总额'**
+  String get forumPostHb;
+
+  /// No description provided for @forumPostSplit.
+  ///
+  /// In zh, this message translates to:
+  /// **'分发人数'**
+  String get forumPostSplit;
+
+  /// No description provided for @forumPostRate.
+  ///
+  /// In zh, this message translates to:
+  /// **'获得率'**
+  String get forumPostRate;
+
+  /// No description provided for @forumPostCost.
+  ///
+  /// In zh, this message translates to:
+  /// **'门票'**
+  String get forumPostCost;
+
+  /// No description provided for @forumPostPublish.
+  ///
+  /// In zh, this message translates to:
+  /// **'发布'**
+  String get forumPostPublish;
+
+  /// No description provided for @forumPostSave.
+  ///
+  /// In zh, this message translates to:
+  /// **'保存'**
+  String get forumPostSave;
+
+  /// No description provided for @forumPostPublished.
+  ///
+  /// In zh, this message translates to:
+  /// **'发帖成功'**
+  String get forumPostPublished;
+
+  /// No description provided for @forumPostTitleEmpty.
+  ///
+  /// In zh, this message translates to:
+  /// **'标题不能为空'**
+  String get forumPostTitleEmpty;
+
+  /// No description provided for @forumPostBodyEmpty.
+  ///
+  /// In zh, this message translates to:
+  /// **'正文不能为空'**
+  String get forumPostBodyEmpty;
+
+  /// No description provided for @forumPostCloseNotice.
+  ///
+  /// In zh, this message translates to:
+  /// **'关闭消息'**
+  String get forumPostCloseNotice;
+
+  /// No description provided for @forumPostOpenNotice.
+  ///
+  /// In zh, this message translates to:
+  /// **'打开消息'**
+  String get forumPostOpenNotice;
+
+  /// No description provided for @forumPostSetLevel.
+  ///
+  /// In zh, this message translates to:
+  /// **'设置等级限制'**
+  String get forumPostSetLevel;
+
+  /// No description provided for @forumPostEditLevel.
+  ///
+  /// In zh, this message translates to:
+  /// **'修改等级限制'**
+  String get forumPostEditLevel;
+
+  /// No description provided for @forumPostUnlimitLevel.
+  ///
+  /// In zh, this message translates to:
+  /// **'解除等级限制'**
+  String get forumPostUnlimitLevel;
+
+  /// No description provided for @forumPostSetCost.
+  ///
+  /// In zh, this message translates to:
+  /// **'设置付费限制'**
+  String get forumPostSetCost;
+
+  /// No description provided for @forumPostEditCost.
+  ///
+  /// In zh, this message translates to:
+  /// **'修改付费限制'**
+  String get forumPostEditCost;
+
+  /// No description provided for @forumPostUnlimitCost.
+  ///
+  /// In zh, this message translates to:
+  /// **'解除付费限制'**
+  String get forumPostUnlimitCost;
+
+  /// No description provided for @forumPostDelete.
+  ///
+  /// In zh, this message translates to:
+  /// **'删除帖子'**
+  String get forumPostDelete;
+
+  /// No description provided for @forumPostDeleteConfirm.
+  ///
+  /// In zh, this message translates to:
+  /// **'确定删除这个帖子吗？'**
+  String get forumPostDeleteConfirm;
+
+  /// No description provided for @forumPostDeleteSuccess.
+  ///
+  /// In zh, this message translates to:
+  /// **'帖子已删除'**
+  String get forumPostDeleteSuccess;
+
+  /// No description provided for @forumPostLevelPrompt.
+  ///
+  /// In zh, this message translates to:
+  /// **'限制等级（1~9）'**
+  String get forumPostLevelPrompt;
+
+  /// No description provided for @forumPostCostPrompt.
+  ///
+  /// In zh, this message translates to:
+  /// **'付费积分'**
+  String get forumPostCostPrompt;
 }
 
 class _AppLocalizationsDelegate

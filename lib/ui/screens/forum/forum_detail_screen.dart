@@ -230,7 +230,7 @@ class _ForumDetailScreenState extends State<ForumDetailScreen> {
     if (!mounted) {
       return;
     }
-    if (changed == true) {
+    if (changed ?? false) {
       await _load(showLoading: false);
       return;
     }

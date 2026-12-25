@@ -1819,4 +1819,97 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get forumNewPost => 'New post';
+
+  @override
+  String get forumPostSettings => 'Post settings';
+
+  @override
+  String get forumPostEdit => 'Edit post';
+
+  @override
+  String get forumPostTitleHint => 'Enter a title';
+
+  @override
+  String get forumPostBodyHint => 'Enter post content';
+
+  @override
+  String get forumPostType => 'Category';
+
+  @override
+  String get forumPostTypeChat => 'Chat';
+
+  @override
+  String get forumPostTypeWater => 'Off-topic';
+
+  @override
+  String get forumPostTypeTranslation => 'Translation';
+
+  @override
+  String get forumPostTypeGiveaway => 'Giveaway';
+
+  @override
+  String get forumPostHb => 'Total coins';
+
+  @override
+  String get forumPostSplit => 'Recipients';
+
+  @override
+  String get forumPostRate => 'Rate';
+
+  @override
+  String get forumPostCost => 'Ticket cost';
+
+  @override
+  String get forumPostPublish => 'Publish';
+
+  @override
+  String get forumPostSave => 'Save';
+
+  @override
+  String get forumPostPublished => 'Post published';
+
+  @override
+  String get forumPostTitleEmpty => 'Title cannot be empty';
+
+  @override
+  String get forumPostBodyEmpty => 'Content cannot be empty';
+
+  @override
+  String get forumPostCloseNotice => 'Disable notifications';
+
+  @override
+  String get forumPostOpenNotice => 'Enable notifications';
+
+  @override
+  String get forumPostSetLevel => 'Set level limit';
+
+  @override
+  String get forumPostEditLevel => 'Change level limit';
+
+  @override
+  String get forumPostUnlimitLevel => 'Remove level limit';
+
+  @override
+  String get forumPostSetCost => 'Set paid limit';
+
+  @override
+  String get forumPostEditCost => 'Change paid limit';
+
+  @override
+  String get forumPostUnlimitCost => 'Remove paid limit';
+
+  @override
+  String get forumPostDelete => 'Delete post';
+
+  @override
+  String get forumPostDeleteConfirm => 'Delete this post?';
+
+  @override
+  String get forumPostDeleteSuccess => 'Post deleted';
+
+  @override
+  String get forumPostLevelPrompt => 'Level limit (1–9)';
+
+  @override
+  String get forumPostCostPrompt => 'Paid amount';
 }

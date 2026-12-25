@@ -20,6 +20,7 @@ import 'package:masiro/misc/context.dart';
 import 'package:masiro/misc/easy_refresh.dart';
 import 'package:masiro/misc/failure_message.dart';
 import 'package:masiro/misc/html_linkify.dart';
+import 'package:masiro/misc/router.dart';
 import 'package:masiro/misc/masiro_content_link.dart';
 import 'package:masiro/misc/share.dart';
 import 'package:masiro/misc/time_ago.dart';
@@ -388,7 +389,7 @@ class _ForumPostScreenState extends State<ForumPostScreen> {
         'csrfToken': post.csrfToken,
       },
     );
-    if (changed == true && mounted) {
+    if ((changed ?? false) && mounted) {
       _changed = true;
       await _load(showLoading: false);
     }
