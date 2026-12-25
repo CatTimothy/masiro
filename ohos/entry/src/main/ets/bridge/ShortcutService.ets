@@ -39,7 +39,48 @@ export class ShortcutService {
     return iconPath;
   }
 
-  async pin(shortcutId: string, label: string, route: string): Promise<boolean> {
+  private preferredIcon(shortcutId: string, iconPath: string): string {
+    if (iconPath.length > 0) {
+      try {
+        const stat = fileIo.statSync(iconPath);
+        if (stat.size > 0 && stat.size <= 100 * 1024) {
+          const safeId = shortcutId.replace(/[^a-zA-Z0-9_-]/g, '_');
+          const target = `${this.context.filesDir}/shortcut_${safeId}.png`;
+          if (iconPath !== target) {
+            fileIo.copyFileSync(iconPath, target);
+          }
+          return target;
+        }
+      } catch (_) {
+        // 封面不可用或复制失败时回退应用图标。
+      }
+    }
+    return this.ensureIcon();
+  }
+
+  private async requestPin(
+    shortcutId: string,
+    label: string,
+    want: Want,
+    iconPath: string,
+  ): Promise<void> {
+    const result = await productViewManager.checkPinShortcutPermitted(
+      this.context,
+      shortcutId,
+      want,
+      label.length > 120 ? label.substring(0, 120) : label,
+      iconPath,
+      '',
+    );
+    await productViewManager.requestNewPinShortcut(this.context, result.tid);
+  }
+
+  async pin(
+    shortcutId: string,
+    label: string,
+    route: string,
+    iconPath: string = '',
+  ): Promise<boolean> {
     if (!canIUse('SystemCapability.AppGalleryService.Distribution.Recommendations')) {
       return false;
     }
@@ -47,24 +88,33 @@ export class ShortcutService {
       return false;
     }
     try {
-      const iconPath = this.ensureIcon();
+      const fallbackIcon = this.ensureIcon();
       const want: Want = {
         bundleName: this.context.abilityInfo.bundleName,
+        moduleName: this.context.abilityInfo.moduleName,
         abilityName: this.context.abilityInfo.name,
         parameters: {
           masiroRoute: route,
         },
       };
-      const result = await productViewManager.checkPinShortcutPermitted(
-        this.context,
-        shortcutId,
-        want,
-        label.length > 120 ? label.substring(0, 120) : label,
-        iconPath,
-        '',
-      );
-      await productViewManager.requestNewPinShortcut(this.context, result.tid);
-      return true;
+      let selectedIcon = this.preferredIcon(shortcutId, iconPath);
+      try {
+        await this.requestPin(shortcutId, label, want, selectedIcon);
+        return true;
+      } catch (firstError) {
+        if (selectedIcon === fallbackIcon) {
+          console.error(`MasiroShortcut preferred icon failed: ${firstError}`);
+          return false;
+        }
+        selectedIcon = fallbackIcon;
+      }
+      try {
+        await this.requestPin(shortcutId, label, want, selectedIcon);
+        return true;
+      } catch (fallbackError) {
+        console.error(`MasiroShortcut pin failed: ${fallbackError}`);
+        return false;
+      }
     } catch (_) {
       return false;
     }
