@@ -55,11 +55,13 @@ class _SearchInputScreenState extends State<SearchInputScreen> {
       }
       return;
     }
-    unawaited(_preferences.addSearchHistory(keyword).then((_) {
-      if (mounted) {
-        setState(() => _history = _preferences.searchHistory);
-      }
-    }));
+    unawaited(
+      _preferences.addSearchHistory(keyword).then((_) {
+        if (mounted) {
+          setState(() => _history = _preferences.searchHistory);
+        }
+      }),
+    );
     if (keyword.isEmpty && _filter.isEmpty) {
       context.pop();
       return;
