@@ -48,6 +48,261 @@ class _ForumPostEditorScreenState extends State<ForumPostEditorScreen> {
 
   bool get _isEdit => widget.postId != null;
 
+  /// 发帖正文里 @ 的 uid，提交时随 `at` 一并发送。
+  final Set<int> _atUserIds = {};
+
+  static const List<int> _smileyIndexes = [
+    1, 2, 3, 4, 5, 6, 7, 8, 9, 10,
+    11, 12, 13, 14, 15, 16, 17, 18, 19,
+    21, 22, 23, 24, 25, 26, 27, 28, 29, 30,
+    31, 32, 33, 34, 35, 36, 43, 46, 47, 48,
+    49, 50,
+  ];
+
+  static const List<(String, String)> _sinaEmojis = [
+    (
+      '草泥马',
+      'http://img.t.sinajs.cn/t35/style/images/common/face/ext/normal/7a/shenshou_thumb.gif',
+    ),
+    (
+      '神马',
+      'http://img.t.sinajs.cn/t35/style/images/common/face/ext/normal/60/horse2_thumb.gif',
+    ),
+    (
+      '浮云',
+      'http://img.t.sinajs.cn/t35/style/images/common/face/ext/normal/bc/fuyun_thumb.gif',
+    ),
+  ];
+
+  static const List<String> _unicodeEmojis = [
+    '😀', '😄', '😁', '😆', '😅', '😂', '🙂', '😉', '😊', '😍',
+    '😘', '😜', '🤪', '🤔', '😐', '😑', '😶', '🙄', '😏', '😣',
+    '😥', '😮', '😯', '😪', '😫', '😴', '😌', '😔', '😢', '😭',
+    '😤', '😠', '😡', '🤬', '😱', '😨', '😰', '👍', '👎', '👏',
+    '🙏', '🤝', '💪', '🎉', '🔥', '💯', '❤️', '💔', '🌹', '☕',
+  ];
+
+  void _emojiCell(BuildContext context, Widget child, VoidCallback onTap) {
+    return InkWell(
+      onTap: () {
+        onTap();
+        Navigator.of(context).pop();
+      },
+      child: SizedBox(
+        width: 44,
+        height: 44,
+        child: Center(child: child),
+      ),
+    );
+  }
+
+  Future<void> _insertAtUser() async {
+    final localizations = context.localizations();
+    final searchController = TextEditingController();
+    var results = <({int id, String name, String? avatar})>[];
+    var loading = false;
+    var searched = false;
+    final picked = await showDialog<({int id, String name})>(
+      context: context,
+      builder: (dialogContext) {
+        return StatefulBuilder(
+          builder: (dialogContext, setDialogState) {
+            Future<void> search() async {
+              final keyword = searchController.text.trim();
+              if (keyword.isEmpty) {
+                return;
+              }
+              setDialogState(() => loading = true);
+              final users = await getIt<MasiroRepository>().searchUsers(keyword);
+              if (!dialogContext.mounted) {
+                return;
+              }
+              setDialogState(() {
+                loading = false;
+                searched = true;
+                results = users;
+              });
+            }
+
+            return AlertDialog(
+              title: Text(localizations.commentMention),
+              content: SizedBox(
+                width: 420,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    TextField(
+                      controller: searchController,
+                      autofocus: true,
+                      onSubmitted: (_) => search(),
+                      decoration: InputDecoration(
+                        hintText: localizations.commentMentionHint,
+                        suffixIcon: IconButton(
+                          onPressed: search,
+                          icon: const Icon(Icons.search_rounded),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    if (loading)
+                      const Padding(
+                        padding: EdgeInsets.all(12),
+                        child: CircularProgressIndicator(),
+                      )
+                    else if (searched && results.isEmpty)
+                      Padding(
+                        padding: const EdgeInsets.all(12),
+                        child: Text(localizations.commentMentionEmpty),
+                      )
+                    else
+                      SizedBox(
+                        height: 240,
+                        child: ListView(
+                          children: [
+                            for (final user in results)
+                              ListTile(
+                                dense: true,
+                                title: Text(user.name),
+                                subtitle: Text('uid ${user.id}'),
+                                onTap: () => Navigator.of(dialogContext)
+                                    .pop((id: user.id, name: user.name)),
+                              ),
+                          ],
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.of(dialogContext).pop(null),
+                  child: Text(localizations.cancel),
+                ),
+              ],
+            );
+          },
+        );
+      },
+    );
+    searchController.dispose();
+    if (picked == null) {
+      return;
+    }
+    _atUserIds.add(picked.id);
+    _insert(
+      '<span class="at-u" data-id="${picked.id}" '
+      'style="color:DarkTurquoise;">@${picked.name}</span>&nbsp;',
+    );
+  }
+
+  void _showEmojiPicker() {
+    var tab = 0;
+    unawaited(
+      showModalBottomSheet<void>(
+        context: context,
+        builder: (sheetContext) {
+          return StatefulBuilder(
+            builder: (sheetContext, setSheetState) {
+              final Widget grid;
+              if (tab == 0) {
+                grid = Wrap(
+                  children: [
+                    for (final index in _smileyIndexes)
+                      _emojiCell(
+                        sheetContext,
+                        Image.network(
+                          'https://masiro.me/smiley/$index.png',
+                          width: 28,
+                          height: 28,
+                          errorBuilder: (_, __, ___) =>
+                              const Icon(Icons.emoji_emotions_outlined),
+                        ),
+                        () => _insert(
+                          '<img src="https://masiro.me/smiley/$index.png" '
+                          'alt="[表情]" data-w-e="1">',
+                        ),
+                      ),
+                  ],
+                );
+              } else if (tab == 1) {
+                grid = Wrap(
+                  children: [
+                    for (final (name, url) in _sinaEmojis)
+                      _emojiCell(
+                        sheetContext,
+                        Image.network(
+                          url,
+                          width: 28,
+                          height: 28,
+                          errorBuilder: (_, __, ___) =>
+                              const Icon(Icons.emoji_emotions_outlined),
+                        ),
+                        () => _insert(
+                          '<img src="$url" alt="[$name]" data-w-e="1">',
+                        ),
+                      ),
+                  ],
+                );
+              } else {
+                grid = Wrap(
+                  children: [
+                    for (final emoji in _unicodeEmojis)
+                      _emojiCell(
+                        sheetContext,
+                        Text(emoji, style: const TextStyle(fontSize: 22)),
+                        () => _insert(emoji),
+                      ),
+                  ],
+                );
+              }
+              return SafeArea(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Row(
+                      children: [
+                        for (final (index, label) in const [
+                          (0, '贴吧'),
+                          (1, '新浪'),
+                          (2, 'emoji'),
+                        ])
+                          Expanded(
+                            child: TextButton(
+                              onPressed: () =>
+                                  setSheetState(() => tab = index),
+                              child: Text(
+                                label,
+                                style: TextStyle(
+                                  fontWeight: tab == index
+                                      ? FontWeight.w700
+                                      : FontWeight.w400,
+                                ),
+                              ),
+                            ),
+                          ),
+                        IconButton(
+                          onPressed: () => Navigator.of(sheetContext).pop(),
+                          icon: const Icon(Icons.close_rounded, size: 18),
+                        ),
+                      ],
+                    ),
+                    const Divider(height: 1),
+                    Flexible(
+                      child: SingleChildScrollView(
+                        padding: const EdgeInsets.all(12),
+                        child: grid,
+                      ),
+                    ),
+                  ],
+                ),
+              );
+            },
+          );
+        },
+      ),
+    );
+  }
+
   @override
   void initState() {
     super.initState();
@@ -324,6 +579,7 @@ class _ForumPostEditorScreenState extends State<ForumPostEditorScreen> {
           splitNumber: _splitController.text.trim(),
           rate: _rateController.text.trim(),
           cost: _costController.text.trim(),
+          atUserIds: _atUserIds.toList(),
         );
         if (!mounted) {
           return;
@@ -521,7 +777,8 @@ class _ForumPostEditorScreenState extends State<ForumPostEditorScreen> {
                     ],
                   ],
                   const SizedBox(height: 14),
-                  Row(
+                  Wrap(
+                    crossAxisAlignment: WrapCrossAlignment.center,
                     children: [
                       _toolButton(
                         icon: Icons.format_bold,
@@ -544,7 +801,14 @@ class _ForumPostEditorScreenState extends State<ForumPostEditorScreen> {
                         icon: Icons.image_outlined,
                         onPressed: () => unawaited(_pickImageAction()),
                       ),
-                      const Spacer(),
+                      _toolButton(
+                        icon: Icons.emoji_emotions_outlined,
+                        onPressed: _showEmojiPicker,
+                      ),
+                      _toolButton(
+                        icon: Icons.alternate_email,
+                        onPressed: () => unawaited(_insertAtUser()),
+                      ),
                       TextButton.icon(
                         onPressed: () => setState(() => _preview = !_preview),
                         icon: Icon(
