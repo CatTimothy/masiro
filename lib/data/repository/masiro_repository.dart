@@ -912,6 +912,89 @@ class MasiroRepository {
     );
   }
 
+  Future<MyItemsPage> loadMyItemsPage() async {
+    final html = await MasiroApi.fetchSitePage(
+      'https://masiro.me/admin/myItemBox',
+    );
+    return parseMyItemsPage(html);
+  }
+
+  Future<MyStylesPage> loadMyStylesPage() async {
+    final html = await MasiroApi.fetchSitePage(
+      'https://masiro.me/admin/myStyle',
+    );
+    return parseMyStylesPage(html);
+  }
+
+  Future<SiteTablePage> loadSiteTablePage({
+    required String url,
+    required String fallbackTitle,
+  }) async {
+    final html = await MasiroApi.fetchSitePage(url);
+    return parseSiteTablePage(html, fallbackTitle: fallbackTitle);
+  }
+
+  Future<
+      ({
+        bool ok,
+        String? msg,
+        int? num,
+        int? result,
+        String? html,
+      })> useItem({
+    required int id,
+    required int type,
+    required String csrfToken,
+    String name = '',
+    String objId = '',
+    String notice = '',
+  }) {
+    return MasiroApi.useItem(
+      id: id,
+      type: type,
+      csrfToken: csrfToken,
+      name: name,
+      objId: objId,
+      notice: notice,
+    );
+  }
+
+  Future<({bool ok, String? msg})> editAuctionPrice({
+    required int id,
+    required int price,
+    required String csrfToken,
+  }) {
+    return MasiroApi.editAuctionPrice(
+      id: id,
+      price: price,
+      csrfToken: csrfToken,
+    );
+  }
+
+  Future<bool> chooseStyle({required int id, required int type}) {
+    return MasiroApi.chooseStyle(id: id, type: type);
+  }
+
+  /// 拉取并解析站点普通表单。
+  Future<SiteFormPage?> loadSiteForm(String url) async {
+    final html = await MasiroApi.fetchSitePage(url);
+    return parseSiteFormPage(html);
+  }
+
+  /// 提交站点普通表单。返回值中的 msg 为站点校验信息。
+  Future<({bool ok, String? msg})> submitSiteForm({
+    required SiteFormPage form,
+    required Map<String, String> values,
+    String referer = 'https://masiro.me/admin',
+  }) {
+    final fields = <String, String>{...form.hiddenValues, ...values};
+    return MasiroApi.submitSiteForm(
+      action: form.action,
+      fields: fields,
+      referer: referer,
+    );
+  }
+
   /// 删除自己的帖子评论。
   Future<({bool ok, String? msg})> deletePostComment({
     required int postId,

@@ -6,6 +6,7 @@ import 'package:masiro/data/repository/model/notice_center.dart';
 import 'package:masiro/data/repository/model/novel_filter.dart';
 import 'package:masiro/di/get_it.dart';
 import 'package:masiro/misc/auth_expired.dart';
+import 'package:masiro/misc/context.dart';
 import 'package:masiro/misc/cookie.dart';
 import 'package:masiro/misc/debug_tools.dart';
 import 'package:masiro/misc/platform.dart';
@@ -46,6 +47,10 @@ import 'package:masiro/ui/screens/settings/theme_screen.dart';
 import 'package:masiro/ui/screens/settings/webdav_sync_screen.dart';
 import 'package:masiro/ui/screens/sync/sync_logs_screen.dart';
 import 'package:masiro/ui/screens/sync/sync_tasks_screen.dart';
+import 'package:masiro/ui/screens/user/my_items_screen.dart';
+import 'package:masiro/ui/screens/user/my_style_screen.dart';
+import 'package:masiro/ui/screens/user/site_form_screen.dart';
+import 'package:masiro/ui/screens/user/site_table_screen.dart';
 import 'package:masiro/ui/screens/user/user_center_screen.dart';
 import 'package:masiro/ui/screens/user/user_settings_screen.dart';
 import 'package:masiro/ui/screens/web_view/web_view_screen.dart';
@@ -73,6 +78,16 @@ class RoutePath {
   static const String noticePush = '/settings/notifications';
   static const String userCenter = '/user';
   static const String userSettings = '/user/settings';
+  static const String myItems = '/user/my-items';
+  static const String myStyles = '/user/my-styles';
+  static const String itemAuction = '/user/item-auction';
+  static const String styleAuction = '/user/style-auction';
+  static const String authApply = '/user/auth-apply';
+  static const String novelApply = '/user/novel-apply';
+  static const String forumApply = '/user/forum-apply';
+  static const String unsealApply = '/user/unseal-apply';
+  static const String myReports = '/user/my-reports';
+  static const String siteForm = '/site-form';
   static const String login = '/login';
   static const String novel = '/novel';
   static const String reader = '/reader';
@@ -247,6 +262,76 @@ GoRouter buildRouter({required String initialLocation}) => GoRouter(
     GoRoute(
       path: RoutePath.userSettings,
       builder: (context, state) => const UserSettingsScreen(),
+    ),
+    GoRoute(
+      path: RoutePath.myItems,
+      builder: (context, state) => const MyItemsScreen(),
+    ),
+    GoRoute(
+      path: RoutePath.myStyles,
+      builder: (context, state) => const MyStyleScreen(),
+    ),
+    GoRoute(
+      path: RoutePath.itemAuction,
+      builder: (context, state) => SiteTableScreen(
+        url: 'https://masiro.me/admin/shop',
+        title: context.localizations().itemAuction,
+        enablePriceEdit: true,
+      ),
+    ),
+    GoRoute(
+      path: RoutePath.styleAuction,
+      builder: (context, state) => SiteTableScreen(
+        url: 'https://masiro.me/admin/styleShop',
+        title: context.localizations().styleAuction,
+        enablePriceEdit: true,
+      ),
+    ),
+    GoRoute(
+      path: RoutePath.authApply,
+      builder: (context, state) => SiteTableScreen(
+        url: 'https://masiro.me/admin/authApply',
+        title: context.localizations().authApply,
+      ),
+    ),
+    GoRoute(
+      path: RoutePath.novelApply,
+      builder: (context, state) => SiteTableScreen(
+        url: 'https://masiro.me/admin/novelApply',
+        title: context.localizations().novelApply,
+      ),
+    ),
+    GoRoute(
+      path: RoutePath.forumApply,
+      builder: (context, state) => SiteTableScreen(
+        url: 'https://masiro.me/admin/forumApply',
+        title: context.localizations().forumApply,
+        createUrlOverride: 'https://masiro.me/admin/forumApply/create',
+      ),
+    ),
+    GoRoute(
+      path: RoutePath.unsealApply,
+      builder: (context, state) => SiteTableScreen(
+        url: 'https://masiro.me/admin/unsealApply',
+        title: context.localizations().unsealApply,
+      ),
+    ),
+    GoRoute(
+      path: RoutePath.myReports,
+      builder: (context, state) => SiteTableScreen(
+        url: 'https://masiro.me/admin/tipOff',
+        title: context.localizations().myReports,
+      ),
+    ),
+    GoRoute(
+      path: RoutePath.siteForm,
+      builder: (context, state) {
+        final params = state.extra as Map? ?? const {};
+        return SiteFormScreen(
+          url: params['url'] as String? ?? '',
+          title: params['title'] as String? ?? '',
+        );
+      },
     ),
     GoRoute(
       path: RoutePath.webDavSync,

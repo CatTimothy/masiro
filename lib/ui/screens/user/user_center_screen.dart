@@ -606,6 +606,90 @@ class _UserCenterScreenState extends State<UserCenterScreen>
     );
   }
 
+  Future<void> _openMyCenterMenu() async {
+    final route = await showModalBottomSheet<String>(
+      context: context,
+      builder: (sheetContext) {
+        final localizations = sheetContext.localizations();
+        return SafeArea(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              ListTile(
+                leading: const Icon(Icons.inventory_2_outlined),
+                title: Text(localizations.myItems),
+                onTap: () => Navigator.of(sheetContext).pop(RoutePath.myItems),
+              ),
+              ListTile(
+                leading: const Icon(Icons.palette_outlined),
+                title: Text(localizations.myStyles),
+                onTap: () => Navigator.of(sheetContext).pop(RoutePath.myStyles),
+              ),
+              ListTile(
+                leading: const Icon(Icons.sell_outlined),
+                title: Text(localizations.itemAuction),
+                onTap: () => Navigator.of(sheetContext).pop(RoutePath.itemAuction),
+              ),
+              ListTile(
+                leading: const Icon(Icons.brush_outlined),
+                title: Text(localizations.styleAuction),
+                onTap: () =>
+                    Navigator.of(sheetContext).pop(RoutePath.styleAuction),
+              ),
+            ],
+          ),
+        );
+      },
+    );
+    if (route != null && mounted) {
+      context.push(route);
+    }
+  }
+
+  Future<void> _openApplicationsMenu() async {
+    final route = await showModalBottomSheet<String>(
+      context: context,
+      builder: (sheetContext) {
+        final localizations = sheetContext.localizations();
+        return SafeArea(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              ListTile(
+                leading: const Icon(Icons.admin_panel_settings_outlined),
+                title: Text(localizations.authApply),
+                onTap: () => Navigator.of(sheetContext).pop(RoutePath.authApply),
+              ),
+              ListTile(
+                leading: const Icon(Icons.menu_book_outlined),
+                title: Text(localizations.novelApply),
+                onTap: () => Navigator.of(sheetContext).pop(RoutePath.novelApply),
+              ),
+              ListTile(
+                leading: const Icon(Icons.forum_outlined),
+                title: Text(localizations.forumApply),
+                onTap: () => Navigator.of(sheetContext).pop(RoutePath.forumApply),
+              ),
+              ListTile(
+                leading: const Icon(Icons.lock_open_outlined),
+                title: Text(localizations.unsealApply),
+                onTap: () => Navigator.of(sheetContext).pop(RoutePath.unsealApply),
+              ),
+              ListTile(
+                leading: const Icon(Icons.report_outlined),
+                title: Text(localizations.myReports),
+                onTap: () => Navigator.of(sheetContext).pop(RoutePath.myReports),
+              ),
+            ],
+          ),
+        );
+      },
+    );
+    if (route != null && mounted) {
+      context.push(route);
+    }
+  }
+
   Future<void> _openSettings() async {
     final changed = await context.push<bool>(RoutePath.userSettings);
     if ((changed ?? false) && mounted) {
@@ -1171,12 +1255,23 @@ class _UserCenterScreenState extends State<UserCenterScreen>
                     )
                   : const Icon(Icons.refresh_rounded),
             ),
-          if (profile?.isSelf ?? false)
+          if (profile?.isSelf ?? false) ...[
+            IconButton(
+              tooltip: context.localizations().myItems,
+              onPressed: _openMyCenterMenu,
+              icon: const Icon(Icons.inventory_2_outlined),
+            ),
+            IconButton(
+              tooltip: context.localizations().myApplications,
+              onPressed: _openApplicationsMenu,
+              icon: const Icon(Icons.assignment_outlined),
+            ),
             IconButton(
               tooltip: _localized(context, zh: '个人设置', en: 'Profile settings'),
               onPressed: _openSettings,
               icon: const Icon(Icons.settings_outlined),
             ),
+          ],
         ],
       ),
       body: SafeArea(
