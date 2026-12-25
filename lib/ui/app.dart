@@ -154,6 +154,29 @@ class _AppState extends State<App>
     windowManager.hide();
   }
 
+  /// 从托盘恢复窗口。
+  ///
+  /// Linux(GTK) 下窗口被 hide 后再 show，Flutter 视图不会自动重绘，
+  /// 会一直黑屏；这里先恢复最小化状态，再微调一次窗口尺寸并强制排一帧，
+  /// 促使引擎重新渲染。
+  Future<void> _showWindow() async {
+    if (await windowManager.isMinimized()) {
+      await windowManager.restore();
+    }
+    await windowManager.show();
+    await windowManager.focus();
+
+    if (Platform.isLinux) {
+      // show() 返回时 GTK 窗口可能尚未完成 map，此时调整尺寸不会触发重绘，
+      // 表现为需要点两次才能显示；等待窗口 map 完成后再调整。
+      await Future<void>.delayed(const Duration(milliseconds: 150));
+      final size = await windowManager.getSize();
+      await windowManager.setSize(Size(size.width + 1, size.height));
+      await windowManager.setSize(size);
+    }
+    WidgetsBinding.instance.scheduleForcedFrame();
+  }
+
   @override
   void onTrayIconMouseDown() {
     trayManager.popUpContextMenu();
@@ -163,7 +186,7 @@ class _AppState extends State<App>
   void onTrayMenuItemClick(MenuItem menuItem) {
     switch (menuItem.key) {
       case MenuItemKey.show:
-        windowManager.show();
+        _showWindow();
       case MenuItemKey.hide:
         windowManager.hide();
       case MenuItemKey.exit:
