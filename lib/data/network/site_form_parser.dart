@@ -24,7 +24,7 @@ class SiteFormField {
   final String key;
   final String label;
 
-  /// select / text / textarea / switch
+  /// select / text / textarea / switch / image
   final String type;
   final String value;
   final List<SiteFormOption> options;
@@ -105,6 +105,24 @@ SiteFormPage? parseSiteFormPage(String html) {
   for (final group in selected.querySelectorAll('.form-group')) {
     final labelElement = group.querySelector('label');
     var label = siteFormCleanLabel(labelElement?.text ?? '');
+    final imageInput = group.querySelector('input.cropper-val');
+    if (imageInput != null) {
+      final name = siteFormName(imageInput.attributes['name'] ?? '');
+      if (name.isEmpty) {
+        continue;
+      }
+      fields.add(
+        SiteFormField(
+          key: name,
+          label: label.isEmpty ? name : label,
+          type: 'image',
+          value: imageInput.attributes['value'] ?? '',
+        ),
+      );
+      used.add(name);
+      hidden.remove(name);
+      continue;
+    }
     Element? control;
     String type = 'text';
     final select = group.querySelector('select');

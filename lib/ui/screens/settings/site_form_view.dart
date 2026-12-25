@@ -6,6 +6,10 @@ import 'package:masiro/data/repository/masiro_repository.dart';
 import 'package:masiro/di/get_it.dart';
 import 'package:masiro/l10n/app_localizations.dart';
 import 'package:masiro/misc/context.dart';
+import 'package:masiro/misc/profile_image_picker.dart';
+import 'package:masiro/misc/url.dart';
+import 'package:masiro/ui/screens/user/avatar_crop_screen.dart';
+import 'package:masiro/ui/widgets/cached_image.dart';
 import 'package:masiro/misc/toast.dart';
 
 /// 通用站点表单：阅读设置、发帖类申请、拍卖新增等页面都可复用。
@@ -35,10 +39,12 @@ class _SiteFormViewState extends State<SiteFormView> {
   final _controllers = <String, TextEditingController>{};
   final _selectValues = <String, String>{};
   final _switches = <String, bool>{};
+  final _imageUrls = <String, String>{};
   SiteFormPage? _form;
   String? _error;
   var _loading = true;
   var _saving = false;
+  var _uploading = false;
 
   @override
   void initState() {
@@ -59,6 +65,7 @@ class _SiteFormViewState extends State<SiteFormView> {
     _controllers.clear();
     _selectValues.clear();
     _switches.clear();
+    _imageUrls.clear();
   }
 
   Future<void> _load() async {
@@ -93,6 +100,10 @@ class _SiteFormViewState extends State<SiteFormView> {
                 : (field.options.isEmpty ? '' : field.options.first.value);
           case 'switch':
             _switches[field.key] = field.value == 'on';
+          case 'image':
+            if (field.value.isNotEmpty) {
+              _imageUrls[field.key] = field.value;
+            }
         }
       }
       setState(() {
@@ -111,6 +122,49 @@ class _SiteFormViewState extends State<SiteFormView> {
     }
   }
 
+  Future<void> _pickImage(SiteFormField field) async {
+    final form = _form;
+    if (form == null || _uploading || _saving) {
+      return;
+    }
+    final bytes = await pickProfileImageBytes();
+    if (bytes == null || !mounted) {
+      return;
+    }
+    final cropped = await Navigator.of(context).push<CroppedAvatarImage>(
+      MaterialPageRoute<CroppedAvatarImage>(
+        builder: (_) => AvatarCropScreen(imageBytes: bytes),
+      ),
+    );
+    if (cropped == null || !mounted) {
+      return;
+    }
+    setState(() {
+      _uploading = true;
+      _error = null;
+    });
+    final result = await getIt<MasiroRepository>().uploadSiteImage(
+      bytes: cropped.bytes,
+      width: cropped.width,
+      height: cropped.height,
+      csrfToken: form.csrfToken,
+    );
+    if (!mounted) {
+      return;
+    }
+    setState(() {
+      _uploading = false;
+      if (result.ok && result.url != null && result.url!.isNotEmpty) {
+        _imageUrls[field.key] = result.url!;
+      } else {
+        final msg = result.msg;
+        _error = (msg == null || msg.isEmpty || msg.contains('Exception'))
+            ? context.localizations().commentImageUploadFailed
+            : msg;
+      }
+    });
+  }
+
   bool _isNumeric(SiteFormField field) {
     return const {
       'font_size',
@@ -124,7 +178,7 @@ class _SiteFormViewState extends State<SiteFormView> {
 
   Future<void> _submit() async {
     final form = _form;
-    if (form == null || _saving) {
+    if (form == null || _saving || _uploading) {
       return;
     }
     final localizations = context.localizations();
@@ -152,6 +206,8 @@ class _SiteFormViewState extends State<SiteFormView> {
           values[field.key] = value;
         case 'switch':
           values[field.key] = (_switches[field.key] ?? false) ? 'on' : 'off';
+        case 'image':
+          values[field.key] = _imageUrls[field.key] ?? '';
       }
     }
     setState(() {
@@ -236,6 +292,49 @@ class _SiteFormViewState extends State<SiteFormView> {
                             },
                     ),
                   ),
+          ),
+        );
+      case 'image':
+        final url = _imageUrls[field.key] ?? '';
+        return Padding(
+          padding: const EdgeInsets.only(bottom: 14),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                field.label,
+                style: Theme.of(context).textTheme.labelLarge,
+              ),
+              const SizedBox(height: 6),
+              if (url.isNotEmpty)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 8),
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(8),
+                    child: SizedBox(
+                      height: 160,
+                      width: double.infinity,
+                      child: CachedImage(
+                        url: url.startsWith('/') ? url.toUrl() : url,
+                        fit: BoxFit.contain,
+                      ),
+                    ),
+                  ),
+                ),
+              OutlinedButton.icon(
+                onPressed: (_saving || _uploading)
+                    ? null
+                    : () => unawaited(_pickImage(field)),
+                icon: _uploading
+                    ? const SizedBox(
+                        width: 16,
+                        height: 16,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : const Icon(Icons.image_outlined),
+                label: Text(localizations.commentImageUpload),
+              ),
+            ],
           ),
         );
       case 'textarea':

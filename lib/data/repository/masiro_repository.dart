@@ -2101,6 +2101,22 @@ class MasiroRepository {
     return userSettingsResponseToSettings(response);
   }
 
+  Future<({bool ok, String? url, String? msg})> uploadSiteImage({
+    required List<int> bytes,
+    required int width,
+    required int height,
+    required String csrfToken,
+    String type = 'apply',
+  }) {
+    return MasiroApi.uploadSiteImage(
+      bytes: bytes,
+      width: width,
+      height: height,
+      csrfToken: csrfToken,
+      type: type,
+    );
+  }
+
   Future<({bool ok, String? url, String? msg})> uploadUserAvatar({
     required List<int> bytes,
     required int width,
