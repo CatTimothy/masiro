@@ -191,7 +191,10 @@ const String profileProbeScript = r'''
   function dumpPage(reason) {
     try {
       summarize();
-      var html = redact(document.documentElement.outerHTML || '');
+      var root = window.__masiroProbeBodyOnly
+        ? (document.body ? document.body.outerHTML : '')
+        : (document.documentElement.outerHTML || '');
+      var html = redact(root);
       var step = 1500;
       log(
         'page-html-begin reason=' + reason + ' url=' + location.href +
@@ -207,6 +210,7 @@ const String profileProbeScript = r'''
   }
 
   function addCaptureButton() {
+    if (window.__masiroProbeBodyOnly) return;
     if (document.getElementById('masiro-capture-btn')) return;
     var btn = document.createElement('button');
     btn.id = 'masiro-capture-btn';
@@ -247,3 +251,8 @@ const String profileProbeScript = r'''
   }
 })();
 ''';
+
+/// 抓包中心使用的轻量模式：只导出 body、不添加浮动“抓取当前页”按钮。
+/// 表单、链接、脚本地址、XHR 仍会正常记录，主要减少重复导出和日志体积。
+const String pageCaptureProbeScript =
+    'window.__masiroProbeBodyOnly = true;\n$profileProbeScript';
