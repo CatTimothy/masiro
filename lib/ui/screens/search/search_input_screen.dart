@@ -7,8 +7,8 @@ import 'package:masiro/data/repository/preferences_repository.dart';
 import 'package:masiro/misc/announcement_link.dart';
 import 'package:masiro/misc/context.dart';
 import 'package:masiro/misc/deep_link_handler.dart';
-import 'package:masiro/misc/masiro_link_target.dart';
 import 'package:masiro/misc/masiro_content_link.dart';
+import 'package:masiro/misc/masiro_link_target.dart';
 import 'package:masiro/misc/router.dart';
 import 'package:masiro/ui/screens/search/search_filter_sheet.dart';
 
