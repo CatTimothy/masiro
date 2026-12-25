@@ -135,6 +135,9 @@ const List<String> deviceLocalPreferencePrefixes = <String>[
   'profile_page_cache_v1_',
   // 站点表单 HTML（阅读设置、新增表单）的本机快速显示缓存。
   'site_form_cache_v1_',
+  // 图片缓存最后查看时间与上次自动清理时间；只在本机有效。
+  'image_cache_usage_v1',
+  'image_cache_last_clean_v1',
   'forum_list_page_cache_v1_',
   'forum_list_page_cache_v2_',
   // 论坛收藏（论坛/帖子）的本地快照。

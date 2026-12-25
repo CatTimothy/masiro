@@ -8,6 +8,9 @@ import 'package:masiro/misc/context.dart';
 import 'package:masiro/misc/router.dart';
 import 'package:masiro/misc/sync_l10n.dart';
 import 'package:masiro/misc/toast.dart';
+import 'package:masiro/misc/webdav_qr_scanner.dart';
+import 'package:masiro/misc/webdav_qr_transfer.dart';
+import 'package:masiro/ui/screens/settings/webdav_qr_dialog.dart';
 
 enum _WebDavQuickResult { saved, more }
 
@@ -129,6 +132,37 @@ class _WebDavConfigDialogState extends State<_WebDavConfigDialog> {
     );
   }
 
+  Future<void> _exportQr() async {
+    if (!_validate()) {
+      return;
+    }
+    await showWebDavQrDialog(
+      context,
+      WebDavQrPayload(
+        url: _urlController.text.trim(),
+        username: _usernameController.text,
+        password: _passwordController.text,
+        syncPassword: _syncPasswordController.text,
+      ),
+    );
+  }
+
+  Future<void> _importQr() async {
+    if (_busy) {
+      return;
+    }
+    final payload = await scanAndConfirmWebDavQr(context);
+    if (payload == null || !mounted) {
+      return;
+    }
+    _urlController.text = payload.url;
+    _usernameController.text = payload.username;
+    _passwordController.text = payload.password;
+    _syncPasswordController.text = payload.syncPassword;
+    setState(() {});
+    await _save();
+  }
+
   @override
   Widget build(BuildContext context) {
     final localizations = context.localizations();
@@ -209,6 +243,23 @@ class _WebDavConfigDialogState extends State<_WebDavConfigDialog> {
                 ),
               ],
               const SizedBox(height: 8),
+              Wrap(
+                spacing: 8,
+                runSpacing: 4,
+                children: [
+                  if (canScanWebDavQr)
+                    TextButton.icon(
+                      onPressed: _busy ? null : _importQr,
+                      icon: const Icon(Icons.qr_code_scanner_rounded),
+                      label: Text(localizations.webDavQrImport),
+                    ),
+                  TextButton.icon(
+                    onPressed: _busy ? null : _exportQr,
+                    icon: const Icon(Icons.qr_code_2_rounded),
+                    label: Text(localizations.webDavQrExport),
+                  ),
+                ],
+              ),
               Align(
                 alignment: Alignment.centerLeft,
                 child: TextButton(

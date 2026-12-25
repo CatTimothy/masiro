@@ -133,6 +133,8 @@ class _CommentCardState extends State<CommentCard> {
                       comment.content,
                       onTapUrl: (url) =>
                           openMasiroContentLink(context, url),
+                      onTapImage: (image) =>
+                          openMasiroHtmlImage(context, image),
                       customStylesBuilder: (element) {
                         if (element.localName == 'blockquote') {
                           final primary = colorScheme.primary;

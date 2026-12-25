@@ -415,6 +415,7 @@ class _HomeScreenState extends State<HomeScreen>
           _buildHeader(context, localizations),
           Expanded(
             child: RefreshableErrorView(
+              controller: _stateRefreshController,
               onRefresh: _refreshHome,
               failure: state.failure,
             ),

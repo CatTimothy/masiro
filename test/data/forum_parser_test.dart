@@ -223,6 +223,34 @@ void main() {
     expect(postCommentReadParam(onlyAuthor: true), 2);
   });
 
+  test('付费帖没有主楼时解析为付费墙', () {
+    const html = '''
+<div class="error-box">
+  <div class="hint">
+    <p>名称：<a href="/admin/post?post_id=16299">想问下怎么样才能设定进帖的费用？</a></p>
+    <p>有2%概率获得50金币，剩余1份</p>
+  </div>
+  <img src="/images/打钱.png">
+  <p class="hint-btn pay">立即打钱</p>
+</div>
+<input class="cost" type="hidden" value="20">
+<input class="type" type="hidden" value="4">
+<input class="object_id" type="hidden" value="16299">
+<input class="csrf" type="hidden" value="token">
+''';
+    final access = parseForumPostAccess(html, postId: 16299);
+    expect(access, isNotNull);
+    expect(access!.detail, isNull);
+    final paywall = access.paywall!;
+    expect(paywall.postId, 16299);
+    expect(paywall.title, '想问下怎么样才能设定进帖的费用？');
+    expect(paywall.cost, 20);
+    expect(paywall.type, 4);
+    expect(paywall.objectId, 16299);
+    expect(paywall.csrfToken, 'token');
+    expect(paywall.hint, contains('剩余1份'));
+  });
+
   test('论坛/帖子链接识别', () {
     expect(forumIdFromUrl('/admin/forum?forum_id=38'), 38);
     expect(forumIdFromUrl('https://masi.ro/f38'), 38);

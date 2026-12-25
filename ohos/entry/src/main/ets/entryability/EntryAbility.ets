@@ -33,6 +33,7 @@ import systemShare from '@hms.collaboration.systemShare';
 import { GeneratedPluginRegistrant } from '../plugins/GeneratedPluginRegistrant';
 import { ReadingWidgetService } from '../widget/ReadingWidgetService';
 import { ReadingWidgetStore } from '../widget/ReadingWidgetStore';
+import { ScanService } from '../bridge/ScanService';
 
 /**
  * 鸿蒙侧补充的两个通道：
@@ -147,6 +148,7 @@ export default class EntryAbility extends FlutterAbility {
   }
 
   private shortcutChannel: MethodChannel | null = null;
+  private scanService?: ScanService;
 
   private enqueueTransfer(work: () => Promise<void>): Promise<void> {
     const next = this.transferQueue.then(work);
@@ -642,6 +644,8 @@ export default class EntryAbility extends FlutterAbility {
     } catch (_) {
       // Ability 销毁时忽略监听移除失败。
     }
+    this.scanService?.dispose();
+    this.scanService = undefined;
     super.onDestroy();
   }
 

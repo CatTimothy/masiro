@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_cache_manager/flutter_cache_manager.dart';
 import 'package:go_router/go_router.dart';
+import 'package:masiro/data/repository/image_cache_usage.dart';
 import 'package:masiro/di/get_it.dart';
 import 'package:masiro/misc/context.dart';
 import 'package:masiro/misc/desktop_save.dart';
@@ -29,6 +30,9 @@ class ImageViewerScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final localPath = _localPath(url);
+    if (localPath == null) {
+      ImageCacheUsageTracker.touch(url);
+    }
     final Widget image;
     if (localPath != null) {
       image = Image.file(
@@ -60,6 +64,10 @@ class ImageViewerScreen extends StatelessWidget {
         imageUrl: url,
         cacheManager: _imageViewerCache,
         fit: BoxFit.contain,
+        imageBuilder: (context, imageProvider) => Image(
+          image: imageProvider,
+          fit: BoxFit.contain,
+        ),
         placeholder: (context, url) => const Center(
           child: CircularProgressIndicator(color: Colors.white),
         ),
