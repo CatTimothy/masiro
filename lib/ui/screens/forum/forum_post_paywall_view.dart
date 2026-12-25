@@ -33,7 +33,7 @@ class _ForumPostPaywallViewState extends State<ForumPostPaywallView> {
     final localizations = context.localizations();
     final paywall = widget.paywall;
     final title = paywall.title.trim().isEmpty
-        ? '#' + paywall.postId
+        ? '#${paywall.postId}'
         : ZhConversion.convert(paywall.title.trim());
     return SingleChildScrollView(
       padding: const EdgeInsets.fromLTRB(20, 18, 20, 32),

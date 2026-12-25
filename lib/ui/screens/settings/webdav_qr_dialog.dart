@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:qr_flutter/qr_flutter.dart';
 import 'package:masiro/misc/context.dart';
 import 'package:masiro/misc/toast.dart';
 import 'package:masiro/misc/webdav_qr_transfer.dart';
+import 'package:qr_flutter/qr_flutter.dart';
 
 /// 生成并展示 WebDAV 配置二维码；PIN 与二维码一起显示，但不会写进二维码明文。
 Future<void> showWebDavQrDialog(

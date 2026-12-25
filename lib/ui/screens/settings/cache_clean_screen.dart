@@ -7,8 +7,8 @@ import 'package:masiro/data/repository/image_cache_cleaner.dart';
 import 'package:masiro/data/repository/preferences_repository.dart';
 import 'package:masiro/misc/context.dart';
 import 'package:masiro/misc/image_cache.dart';
-import 'package:masiro/misc/platform.dart';
 import 'package:masiro/misc/offline_download.dart';
+import 'package:masiro/misc/platform.dart';
 import 'package:masiro/misc/reader_font.dart';
 import 'package:masiro/misc/toast.dart';
 import 'package:path/path.dart' as p;
@@ -58,12 +58,15 @@ class _CacheCleanScreenState extends State<CacheCleanScreen> {
         title: Text(localizations.autoCleanImageInterval),
         children: [
           for (final (seconds, key) in _intervalOptions)
-            RadioListTile<int>(
-              value: seconds,
-              groupValue: _autoCleanImageSeconds,
-              onChanged: (value) =>
-                  Navigator.of(dialogContext).pop(value ?? _autoCleanImageSeconds),
-              title: Text(_intervalLabel(key)),
+            SimpleDialogOption(
+              onPressed: () => Navigator.of(dialogContext).pop(seconds),
+              child: Row(
+                children: [
+                  Expanded(child: Text(_intervalLabel(key))),
+                  if (seconds == _autoCleanImageSeconds)
+                    const Icon(Icons.check_rounded),
+                ],
+              ),
             ),
         ],
       ),
