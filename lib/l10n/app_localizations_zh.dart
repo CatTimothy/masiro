@@ -1948,6 +1948,106 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get myApplications => '我的申请';
+
+  @override
+  String get forumPaywallTitle => '付费帖子';
+
+  @override
+  String get forumPaywallPostLabel => '帖子：';
+
+  @override
+  String get forumPaywallCostPrefix => '购买本帖将消耗';
+
+  @override
+  String get autoCleanImage => '自动清理图片';
+
+  @override
+  String get autoCleanImageHint => '超过设定时间未查看的图片缓存会自动删除';
+
+  @override
+  String get autoCleanImageInterval => '自动清理间隔';
+
+  @override
+  String get sixHours => '6 小时';
+
+  @override
+  String get twelveHours => '12 小时';
+
+  @override
+  String get oneDay => '1 天';
+
+  @override
+  String get threeDays => '3 天';
+
+  @override
+  String get sevenDays => '7 天';
+
+  @override
+  String get fifteenDays => '15 天';
+
+  @override
+  String get thirtyDays => '30 天';
+
+  @override
+  String get webDavQrImport => '扫码导入';
+
+  @override
+  String get webDavQrExport => '导出二维码';
+
+  @override
+  String get webDavQrTitle => 'WebDAV 配置二维码';
+
+  @override
+  String get webDavQrPin => '验证码';
+
+  @override
+  String get webDavQrWarning =>
+      '包含 WebDAV 地址、用户名、密码和同步密码，请勿截图或分享；另一台设备扫描后需要输入上方验证码。';
+
+  @override
+  String get webDavQrScanTitle => '扫描 WebDAV 二维码';
+
+  @override
+  String get webDavQrScanHint => '将摄像头对准另一台设备上的 WebDAV 配置二维码';
+
+  @override
+  String get webDavQrPinPrompt => '输入 6 位验证码';
+
+  @override
+  String get webDavQrPinHint => '请输入另一台设备显示的验证码';
+
+  @override
+  String get webDavQrInvalid => '不是有效的 WebDAV 配置二维码';
+
+  @override
+  String get webDavQrWrongPin => '验证码错误，或二维码已损坏';
+
+  @override
+  String get webDavQrUnsupported => '二维码版本过新，请更新应用';
+
+  @override
+  String get webDavQrMalformed => '二维码内容损坏';
+
+  @override
+  String get webDavQrCameraUnavailable => '摄像头不可用';
+
+  @override
+  String get webDavQrImportConfirm => '导入 WebDAV 配置？';
+
+  @override
+  String get webDavQrImportConfirmHint => '将使用二维码中的地址、用户名、密码和同步密码；其他同步设置保持不变。';
+
+  @override
+  String get webDavQrImported => '已导入 WebDAV 配置';
+
+  @override
+  String get webDavQrCopyPin => '复制验证码';
+
+  @override
+  String get webDavQrCopied => '已复制验证码';
+
+  @override
+  String get importAction => '导入';
 }
 
 /// The translations for Chinese, as used in Hong Kong, using the Han script (`zh_Hant_HK`).
@@ -3894,6 +3994,107 @@ class AppLocalizationsZhHantHk extends AppLocalizationsZh {
 
   @override
   String get myApplications => '我的申請';
+
+  @override
+  String get forumPaywallTitle => '付費貼文';
+
+  @override
+  String get forumPaywallPostLabel => '貼文：';
+
+  @override
+  String get forumPaywallCostPrefix => '購買本帖將消耗';
+
+  @override
+  String get autoCleanImage => '自動清理圖片';
+
+  @override
+  String get autoCleanImageHint => '超過設定時間未查看的圖片快取會自動刪除';
+
+  @override
+  String get autoCleanImageInterval => '自動清理間隔';
+
+  @override
+  String get sixHours => '6 小時';
+
+  @override
+  String get twelveHours => '12 小時';
+
+  @override
+  String get oneDay => '1 天';
+
+  @override
+  String get threeDays => '3 天';
+
+  @override
+  String get sevenDays => '7 天';
+
+  @override
+  String get fifteenDays => '15 天';
+
+  @override
+  String get thirtyDays => '30 天';
+
+  @override
+  String get webDavQrImport => '掃碼匯入';
+
+  @override
+  String get webDavQrExport => '匯出二維碼';
+
+  @override
+  String get webDavQrTitle => 'WebDAV 設定二維碼';
+
+  @override
+  String get webDavQrPin => '驗證碼';
+
+  @override
+  String get webDavQrWarning =>
+      '包含 WebDAV 位址、使用者名稱、密碼和同步密碼，請勿截圖或分享；另一台裝置掃描後需要輸入上方驗證碼。';
+
+  @override
+  String get webDavQrScanTitle => '掃描 WebDAV 二維碼';
+
+  @override
+  String get webDavQrScanHint => '將相機對準另一台裝置上的 WebDAV 設定二維碼';
+
+  @override
+  String get webDavQrPinPrompt => '輸入 6 位驗證碼';
+
+  @override
+  String get webDavQrPinHint => '請輸入另一台裝置顯示的驗證碼';
+
+  @override
+  String get webDavQrInvalid => '不是有效的 WebDAV 設定二維碼';
+
+  @override
+  String get webDavQrWrongPin => '驗證碼錯誤，或二維碼已損壞';
+
+  @override
+  String get webDavQrUnsupported => '二維碼版本過新，請更新應用';
+
+  @override
+  String get webDavQrMalformed => '二維碼內容損壞';
+
+  @override
+  String get webDavQrCameraUnavailable => '相機不可用';
+
+  @override
+  String get webDavQrImportConfirm => '匯入 WebDAV 設定？';
+
+  @override
+  String get webDavQrImportConfirmHint =>
+      '將使用二維碼中的位址、使用者名稱、密碼和同步密碼；其他同步設定保持不變。';
+
+  @override
+  String get webDavQrImported => '已匯入 WebDAV 設定';
+
+  @override
+  String get webDavQrCopyPin => '複製驗證碼';
+
+  @override
+  String get webDavQrCopied => '已複製驗證碼';
+
+  @override
+  String get importAction => '匯入';
 }
 
 /// The translations for Chinese, as used in Taiwan, using the Han script (`zh_Hant_TW`).
@@ -5840,4 +6041,105 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
 
   @override
   String get myApplications => '我的申請';
+
+  @override
+  String get forumPaywallTitle => '付費貼文';
+
+  @override
+  String get forumPaywallPostLabel => '貼文：';
+
+  @override
+  String get forumPaywallCostPrefix => '購買本帖將消耗';
+
+  @override
+  String get autoCleanImage => '自動清理圖片';
+
+  @override
+  String get autoCleanImageHint => '超過設定時間未查看的圖片快取會自動刪除';
+
+  @override
+  String get autoCleanImageInterval => '自動清理間隔';
+
+  @override
+  String get sixHours => '6 小時';
+
+  @override
+  String get twelveHours => '12 小時';
+
+  @override
+  String get oneDay => '1 天';
+
+  @override
+  String get threeDays => '3 天';
+
+  @override
+  String get sevenDays => '7 天';
+
+  @override
+  String get fifteenDays => '15 天';
+
+  @override
+  String get thirtyDays => '30 天';
+
+  @override
+  String get webDavQrImport => '掃碼匯入';
+
+  @override
+  String get webDavQrExport => '匯出二維碼';
+
+  @override
+  String get webDavQrTitle => 'WebDAV 設定二維碼';
+
+  @override
+  String get webDavQrPin => '驗證碼';
+
+  @override
+  String get webDavQrWarning =>
+      '包含 WebDAV 位址、使用者名稱、密碼和同步密碼，請勿截圖或分享；另一台裝置掃描後需要輸入上方驗證碼。';
+
+  @override
+  String get webDavQrScanTitle => '掃描 WebDAV 二維碼';
+
+  @override
+  String get webDavQrScanHint => '將相機對準另一台裝置上的 WebDAV 設定二維碼';
+
+  @override
+  String get webDavQrPinPrompt => '輸入 6 位驗證碼';
+
+  @override
+  String get webDavQrPinHint => '請輸入另一台裝置顯示的驗證碼';
+
+  @override
+  String get webDavQrInvalid => '不是有效的 WebDAV 設定二維碼';
+
+  @override
+  String get webDavQrWrongPin => '驗證碼錯誤，或二維碼已損壞';
+
+  @override
+  String get webDavQrUnsupported => '二維碼版本過新，請更新應用';
+
+  @override
+  String get webDavQrMalformed => '二維碼內容損壞';
+
+  @override
+  String get webDavQrCameraUnavailable => '相機不可用';
+
+  @override
+  String get webDavQrImportConfirm => '匯入 WebDAV 設定？';
+
+  @override
+  String get webDavQrImportConfirmHint =>
+      '將使用二維碼中的位址、使用者名稱、密碼和同步密碼；其他同步設定保持不變。';
+
+  @override
+  String get webDavQrImported => '已匯入 WebDAV 設定';
+
+  @override
+  String get webDavQrCopyPin => '複製驗證碼';
+
+  @override
+  String get webDavQrCopied => '已複製驗證碼';
+
+  @override
+  String get importAction => '匯入';
 }

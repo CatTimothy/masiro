@@ -3881,6 +3881,204 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'我的申请'**
   String get myApplications;
+
+  /// No description provided for @forumPaywallTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'付费帖子'**
+  String get forumPaywallTitle;
+
+  /// No description provided for @forumPaywallPostLabel.
+  ///
+  /// In zh, this message translates to:
+  /// **'帖子：'**
+  String get forumPaywallPostLabel;
+
+  /// No description provided for @forumPaywallCostPrefix.
+  ///
+  /// In zh, this message translates to:
+  /// **'购买本帖将消耗'**
+  String get forumPaywallCostPrefix;
+
+  /// No description provided for @autoCleanImage.
+  ///
+  /// In zh, this message translates to:
+  /// **'自动清理图片'**
+  String get autoCleanImage;
+
+  /// No description provided for @autoCleanImageHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'超过设定时间未查看的图片缓存会自动删除'**
+  String get autoCleanImageHint;
+
+  /// No description provided for @autoCleanImageInterval.
+  ///
+  /// In zh, this message translates to:
+  /// **'自动清理间隔'**
+  String get autoCleanImageInterval;
+
+  /// No description provided for @sixHours.
+  ///
+  /// In zh, this message translates to:
+  /// **'6 小时'**
+  String get sixHours;
+
+  /// No description provided for @twelveHours.
+  ///
+  /// In zh, this message translates to:
+  /// **'12 小时'**
+  String get twelveHours;
+
+  /// No description provided for @oneDay.
+  ///
+  /// In zh, this message translates to:
+  /// **'1 天'**
+  String get oneDay;
+
+  /// No description provided for @threeDays.
+  ///
+  /// In zh, this message translates to:
+  /// **'3 天'**
+  String get threeDays;
+
+  /// No description provided for @sevenDays.
+  ///
+  /// In zh, this message translates to:
+  /// **'7 天'**
+  String get sevenDays;
+
+  /// No description provided for @fifteenDays.
+  ///
+  /// In zh, this message translates to:
+  /// **'15 天'**
+  String get fifteenDays;
+
+  /// No description provided for @thirtyDays.
+  ///
+  /// In zh, this message translates to:
+  /// **'30 天'**
+  String get thirtyDays;
+
+  /// No description provided for @webDavQrImport.
+  ///
+  /// In zh, this message translates to:
+  /// **'扫码导入'**
+  String get webDavQrImport;
+
+  /// No description provided for @webDavQrExport.
+  ///
+  /// In zh, this message translates to:
+  /// **'导出二维码'**
+  String get webDavQrExport;
+
+  /// No description provided for @webDavQrTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'WebDAV 配置二维码'**
+  String get webDavQrTitle;
+
+  /// No description provided for @webDavQrPin.
+  ///
+  /// In zh, this message translates to:
+  /// **'验证码'**
+  String get webDavQrPin;
+
+  /// No description provided for @webDavQrWarning.
+  ///
+  /// In zh, this message translates to:
+  /// **'包含 WebDAV 地址、用户名、密码和同步密码，请勿截图或分享；另一台设备扫描后需要输入上方验证码。'**
+  String get webDavQrWarning;
+
+  /// No description provided for @webDavQrScanTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'扫描 WebDAV 二维码'**
+  String get webDavQrScanTitle;
+
+  /// No description provided for @webDavQrScanHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'将摄像头对准另一台设备上的 WebDAV 配置二维码'**
+  String get webDavQrScanHint;
+
+  /// No description provided for @webDavQrPinPrompt.
+  ///
+  /// In zh, this message translates to:
+  /// **'输入 6 位验证码'**
+  String get webDavQrPinPrompt;
+
+  /// No description provided for @webDavQrPinHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'请输入另一台设备显示的验证码'**
+  String get webDavQrPinHint;
+
+  /// No description provided for @webDavQrInvalid.
+  ///
+  /// In zh, this message translates to:
+  /// **'不是有效的 WebDAV 配置二维码'**
+  String get webDavQrInvalid;
+
+  /// No description provided for @webDavQrWrongPin.
+  ///
+  /// In zh, this message translates to:
+  /// **'验证码错误，或二维码已损坏'**
+  String get webDavQrWrongPin;
+
+  /// No description provided for @webDavQrUnsupported.
+  ///
+  /// In zh, this message translates to:
+  /// **'二维码版本过新，请更新应用'**
+  String get webDavQrUnsupported;
+
+  /// No description provided for @webDavQrMalformed.
+  ///
+  /// In zh, this message translates to:
+  /// **'二维码内容损坏'**
+  String get webDavQrMalformed;
+
+  /// No description provided for @webDavQrCameraUnavailable.
+  ///
+  /// In zh, this message translates to:
+  /// **'摄像头不可用'**
+  String get webDavQrCameraUnavailable;
+
+  /// No description provided for @webDavQrImportConfirm.
+  ///
+  /// In zh, this message translates to:
+  /// **'导入 WebDAV 配置？'**
+  String get webDavQrImportConfirm;
+
+  /// No description provided for @webDavQrImportConfirmHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'将使用二维码中的地址、用户名、密码和同步密码；其他同步设置保持不变。'**
+  String get webDavQrImportConfirmHint;
+
+  /// No description provided for @webDavQrImported.
+  ///
+  /// In zh, this message translates to:
+  /// **'已导入 WebDAV 配置'**
+  String get webDavQrImported;
+
+  /// No description provided for @webDavQrCopyPin.
+  ///
+  /// In zh, this message translates to:
+  /// **'复制验证码'**
+  String get webDavQrCopyPin;
+
+  /// No description provided for @webDavQrCopied.
+  ///
+  /// In zh, this message translates to:
+  /// **'已复制验证码'**
+  String get webDavQrCopied;
+
+  /// No description provided for @importAction.
+  ///
+  /// In zh, this message translates to:
+  /// **'导入'**
+  String get importAction;
 }
 
 class _AppLocalizationsDelegate
