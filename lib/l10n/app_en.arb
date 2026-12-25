@@ -689,5 +689,7 @@
   "readerFontCustom": "Imported font",
   "readerFontImport": "Import font file (.ttf / .otf)",
   "readerFontRemove": "Delete imported font",
+  "readerAutoDownload": "Auto-download read chapters",
+  "readerAutoDownloadHint": "Save chapters to Downloads when opened, so they can be reread offline",
   "readerOther": "Other"
 }

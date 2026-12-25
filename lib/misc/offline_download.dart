@@ -4,6 +4,7 @@ import 'dart:io';
 import 'dart:math';
 
 import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:logger/logger.dart';
@@ -37,11 +38,12 @@ class OfflineDownloadTask {
     required this.chapterModes,
     required this.chapterTitles,
     required this.completedChapterIds,
+    Set<int>? autoChapterIds,
     this.status = OfflineDownloadStatus.paused,
     this.currentChapterId,
     this.currentChapterTitle,
     this.error,
-  });
+  }) : autoChapterIds = autoChapterIds ?? <int>{};
 
   final int novelId;
   String title;
@@ -58,6 +60,11 @@ class OfflineDownloadTask {
 
   /// 已经写完离线文件的章节。
   final Set<int> completedChapterIds;
+
+  /// 阅读时自动存下的章节（用户没有手动选过下载）。
+  ///
+  /// 有网络时仍以站点内容为准，离线文件只在加载失败时使用。
+  final Set<int> autoChapterIds;
 
   OfflineDownloadStatus status;
   int? currentChapterId;
@@ -87,6 +94,7 @@ class OfflineDownloadTask {
             '${entry.key}': entry.value,
         },
         'completedChapterIds': completedChapterIds.toList(),
+        'autoChapterIds': autoChapterIds.toList(),
         'status': status.name,
         'currentChapterId': currentChapterId,
         'currentChapterTitle': currentChapterTitle,
@@ -134,6 +142,16 @@ class OfflineDownloadTask {
         }
       }
     }
+    final auto = <int>{};
+    final rawAuto = json['autoChapterIds'];
+    if (rawAuto is List) {
+      for (final value in rawAuto) {
+        final id = value is int ? value : int.tryParse('$value');
+        if (id != null) {
+          auto.add(id);
+        }
+      }
+    }
     final statusName = '${json['status']}';
     final status = OfflineDownloadStatus.values.firstWhere(
       (value) => value.name == statusName,
@@ -149,6 +167,7 @@ class OfflineDownloadTask {
       chapterModes: chapterModes,
       chapterTitles: chapterTitles,
       completedChapterIds: completed,
+      autoChapterIds: auto,
       status: status,
       currentChapterId: json['currentChapterId'] is int
           ? json['currentChapterId'] as int
@@ -971,6 +990,8 @@ class OfflineDownloadManager extends ChangeNotifier
         await _deleteChapterFiles(novelId, chapterId);
       }
       task.chapterModes[chapterId] = includeImages;
+      // 手动选过的章节按「优先读本地」处理。
+      task.autoChapterIds.remove(chapterId);
       task.chapterTitles[chapterId] =
           chapterById[chapterId]!.title;
     }
@@ -998,6 +1019,155 @@ class OfflineDownloadManager extends ChangeNotifier
       unawaited(_runTask(task));
     }
     return started;
+  }
+
+  /// 本章是否只是阅读时自动存下的（见 [OfflineDownloadTask.autoChapterIds]）。
+  bool isAutoSaved(int novelId, int chapterId) =>
+      taskForNovel(novelId)?.autoChapterIds.contains(chapterId) ?? false;
+
+  Future<void> _readSaveQueue = Future<void>.value();
+
+  /// 把阅读页刚加载好的章节存成离线章节（文字 + 图），不再请求章节页。
+  ///
+  /// 付费墙、等级限制和空正文不保存。[loadMeta] 只在这本书还没有下载记录时
+  /// 调用，用来取书名和封面。失败只记日志，不影响阅读。
+  Future<void> saveReadChapter({
+    required int novelId,
+    required ChapterDetail detail,
+    required Future<({String title, String coverUrl})> Function() loadMeta,
+  }) {
+    // 串行执行：连续翻章时不会给同一本书建出两个任务。
+    return _readSaveQueue = _readSaveQueue.then((_) async {
+      try {
+        await _saveReadChapter(novelId, detail, loadMeta);
+      } catch (error, stackTrace) {
+        _logger?.w(
+          'offline auto save failed: novel=$novelId '
+          'chapter=${detail.chapterId}',
+          error: error,
+          stackTrace: stackTrace,
+        );
+      }
+    });
+  }
+
+  Future<void> _saveReadChapter(
+    int novelId,
+    ChapterDetail detail,
+    Future<({String title, String coverUrl})> Function() loadMeta,
+  ) async {
+    final chapterId = detail.chapterId;
+    if (detail.paymentInfo != null ||
+        detail.levelLimited ||
+        !detail.content.elements.any((element) => element is! HeadingContent)) {
+      return;
+    }
+    await ensureLoaded();
+    var task = taskForNovel(novelId);
+    if (task != null && task.completedChapterIds.contains(chapterId)) {
+      if (!task.autoChapterIds.contains(chapterId)) {
+        return;
+      }
+      // 内容没有变化就不重写，也不重新下载图片。
+      final saved = await readChapter(novelId, chapterId);
+      if (saved != null &&
+          saved.textContent == detail.textContent &&
+          saved.updatedAt == detail.updatedAt) {
+        return;
+      }
+    }
+    if (task == null) {
+      final meta = await loadMeta();
+      // 等书名期间用户可能手动加了下载，重新取一次。
+      task = taskForNovel(novelId);
+      if (task == null) {
+        task = OfflineDownloadTask(
+          novelId: novelId,
+          title: meta.title,
+          coverUrl: _absoluteImageUrl(meta.coverUrl),
+          chapterIds: <int>[],
+          chapterModes: <int, bool>{},
+          chapterTitles: <int, String>{},
+          completedChapterIds: <int>{},
+          status: OfflineDownloadStatus.completed,
+        );
+        // 先登记再写文件：保存途中清空缓存/删除任务时能及时停下。
+        _tasks.add(task);
+      }
+    }
+
+    // 已在手动下载队列里的章节沿用用户选的模式。
+    final queuedMode = task.autoChapterIds.contains(chapterId)
+        ? null
+        : task.chapterModes[chapterId];
+    final includeImages = queuedMode ?? true;
+    try {
+      await _saveChapter(task, detail, includeImages: includeImages);
+      if (task.deleted) {
+        return;
+      }
+      await _writeReadMeta(task, detail.volumes);
+    } catch (_) {
+      if (task.chapterIds.isEmpty) {
+        _tasks.remove(task);
+      }
+      rethrow;
+    }
+    // 保存期间用户手动选了本章：交给下载队列处理。
+    if (task.deleted ||
+        (queuedMode == null &&
+            task.chapterModes.containsKey(chapterId) &&
+            !task.autoChapterIds.contains(chapterId))) {
+      return;
+    }
+
+    if (!task.chapterIds.contains(chapterId)) {
+      task.chapterIds.add(chapterId);
+      final order = <int, int>{};
+      for (final volume in detail.volumes) {
+        for (final chapter in volume.chapters) {
+          order[chapter.id] = order.length;
+        }
+      }
+      task.chapterIds.sort(
+        (a, b) => (order[a] ?? (1 << 30)).compareTo(order[b] ?? (1 << 30)),
+      );
+    }
+    task.chapterModes[chapterId] = includeImages;
+    task.chapterTitles[chapterId] = detail.title;
+    task.completedChapterIds.add(chapterId);
+    if (queuedMode == null) {
+      task.autoChapterIds.add(chapterId);
+    }
+    // 正在下载的任务由下载循环自己收尾。
+    if (task.status != OfflineDownloadStatus.downloading &&
+        _nextPending(task) == null) {
+      task.status = OfflineDownloadStatus.completed;
+      task.error = null;
+    }
+    await _saveTasks();
+    notifyListeners();
+  }
+
+  /// 更新离线目录用的卷结构；章节页没带目录时保留原来的。
+  Future<void> _writeReadMeta(
+    OfflineDownloadTask task,
+    List<Volume> volumes,
+  ) async {
+    final existing = await readMeta(task.novelId);
+    if (existing != null &&
+        (volumes.isEmpty || listEquals(existing.volumes, volumes))) {
+      return;
+    }
+    final meta = OfflineNovelMeta(
+      novelId: task.novelId,
+      title: task.title,
+      coverUrl: task.coverUrl,
+      volumes: volumes,
+    );
+    final dir = await _novelDir(task.novelId);
+    await _writeJson(File(p.join(dir.path, 'meta.json')), meta.toJson());
+    _metaCache[task.novelId] = meta;
   }
 
   /// 继续未完成的下载。

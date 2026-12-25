@@ -696,5 +696,7 @@
   "readerFontCustom": "导入的字体",
   "readerFontImport": "导入字体文件（.ttf / .otf）",
   "readerFontRemove": "删除已导入的字体",
+  "readerAutoDownload": "自动下载读过的章节",
+  "readerAutoDownloadHint": "打开章节时保存到「下载」，没有网络也能重看",
   "readerOther": "其他"
 }

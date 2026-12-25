@@ -2192,5 +2192,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get readerFontRemove => 'Delete imported font';
 
   @override
+  String get readerAutoDownload => 'Auto-download read chapters';
+
+  @override
+  String get readerAutoDownloadHint =>
+      'Save chapters to Downloads when opened, so they can be reread offline';
+
+  @override
   String get readerOther => 'Other';
 }

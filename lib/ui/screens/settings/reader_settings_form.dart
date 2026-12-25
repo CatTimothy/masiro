@@ -275,6 +275,12 @@ class _ReaderSettingsFormState extends State<ReaderSettingsForm> {
         update: (value) => _settings.copyWith(autoNextChapter: value),
       ),
       _switch(
+        title: l.readerAutoDownload,
+        hint: l.readerAutoDownloadHint,
+        value: _settings.autoDownloadRead,
+        update: (value) => _settings.copyWith(autoDownloadRead: value),
+      ),
+      _switch(
         title: l.readerShowChapterActions,
         hint: l.readerShowChapterActionsHint,
         value: _settings.showChapterActions,

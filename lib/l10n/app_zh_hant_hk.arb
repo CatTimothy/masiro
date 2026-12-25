@@ -689,5 +689,7 @@
   "readerFontCustom": "匯入的字體",
   "readerFontImport": "匯入字體檔案（.ttf / .otf）",
   "readerFontRemove": "刪除已匯入的字體",
+  "readerAutoDownload": "自動下載讀過的章節",
+  "readerAutoDownloadHint": "打開章節時儲存到「下載」，沒有網絡也能重看",
   "readerOther": "其他"
 }
