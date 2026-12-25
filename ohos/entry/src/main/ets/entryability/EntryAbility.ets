@@ -649,7 +649,8 @@ export default class EntryAbility extends FlutterAbility {
           return link;
         }
       } else if (Array.isArray(value)) {
-        for (const item of value) {
+        const items = value as Array<Object>;
+        for (const item of items) {
           if (typeof item === 'string') {
             const link = this.firstLinkInText(item);
             if (link.length > 0) {
