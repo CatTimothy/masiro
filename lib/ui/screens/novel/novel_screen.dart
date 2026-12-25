@@ -16,6 +16,7 @@ import 'package:masiro/data/repository/model/volume.dart';
 import 'package:masiro/data/repository/novel_blacklist_store.dart';
 import 'package:masiro/data/repository/user_repository.dart';
 import 'package:masiro/di/get_it.dart';
+import 'package:masiro/misc/announcement_link.dart';
 import 'package:masiro/misc/chapter.dart';
 import 'package:masiro/misc/constant.dart';
 import 'package:masiro/misc/context.dart';
@@ -276,14 +277,14 @@ class _NovelScreenState extends State<NovelScreen> {
     }
   }
 
-  /// 分享作品：手机走系统分享，桌面复制短链。
+  /// 分享作品：手机走系统分享，桌面复制链接。
   Future<void> _shareNovel(BuildContext context) async {
     final bloc = context.read<NovelScreenBloc>();
     final state = bloc.state;
     final title = state is NovelScreenLoadedState
         ? state.novelDetail.header.title
         : '';
-    final link = 'https://masiro.ro/n${widget.novelId}';
+    final link = novelShareLink(widget.novelId);
     final text = title.isEmpty ? link : '$title $link';
     final shared = await trySystemShare(text);
     if (shared || !context.mounted) {
