@@ -82,7 +82,7 @@ class _ForumPostEditorScreenState extends State<ForumPostEditorScreen> {
     '🙏', '🤝', '💪', '🎉', '🔥', '💯', '❤️', '💔', '🌹', '☕',
   ];
 
-  void _emojiCell(BuildContext context, Widget child, VoidCallback onTap) {
+  Widget _emojiCell(BuildContext context, Widget child, VoidCallback onTap) {
     return InkWell(
       onTap: () {
         onTap();
