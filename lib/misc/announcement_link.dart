@@ -16,6 +16,10 @@ bool isAnnouncementListUrl(String raw) {
 String announcementShareLink(int id) =>
     'https://masiro.me/admin/announcementPage?ann_id=$id';
 
+/// 作品详情的分享链接。
+String novelShareLink(int novelId) =>
+    'https://masiro.me/admin/novelView?novel_id=$novelId';
+
 String announcementShareText({required int id, String title = ''}) {
   final link = announcementShareLink(id);
   final cleanTitle = title.trim();

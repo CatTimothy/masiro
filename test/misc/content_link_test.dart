@@ -2,6 +2,14 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:masiro/misc/announcement_link.dart';
 
 void main() {
+  test('作品分享链接使用 masiro.me 详情页地址', () {
+    expect(
+      novelShareLink(1325),
+      'https://masiro.me/admin/novelView?novel_id=1325',
+    );
+    expect(novelIdFromUrl(novelShareLink(1325)), 1325);
+  });
+
   test('章节链接支持 cid 和 chapter_id', () {
     expect(
       chapterIdFromUrl('https://masiro.me/admin/novelReading?cid=22611'),
