@@ -762,6 +762,7 @@ class _ForumPostScreenState extends State<ForumPostScreen> {
                     ? localizations.forumPost
                     : post.title,
                 route: 'masiro://post?post_id=${post.id}',
+                iconUrl: post.authorAvatar,
               ),
               child: IconButton(
                 onPressed: _share,

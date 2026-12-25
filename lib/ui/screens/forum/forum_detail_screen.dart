@@ -432,6 +432,7 @@ class _ForumDetailScreenState extends State<ForumDetailScreen> {
                     ? localizations.forum
                     : detail.title,
                 route: 'masiro://forum?forum_id=${detail.id}',
+                iconUrl: detail.coverUrl,
               ),
               child: IconButton(
                 onPressed: _share,
