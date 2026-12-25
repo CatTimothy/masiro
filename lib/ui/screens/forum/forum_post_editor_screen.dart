@@ -1,0 +1,625 @@
+import 'dart:async';
+
+import 'package:file_selector/file_selector.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_widget_from_html_core/flutter_widget_from_html_core.dart';
+import 'package:go_router/go_router.dart';
+import 'package:masiro/data/repository/masiro_repository.dart';
+import 'package:masiro/di/get_it.dart';
+import 'package:masiro/l10n/app_localizations.dart';
+import 'package:masiro/misc/context.dart';
+import 'package:masiro/misc/router.dart';
+import 'package:masiro/misc/toast.dart';
+
+/// 原生论坛发帖 / 编辑帖子页。
+///
+/// 发帖使用站点 /admin/post；编辑使用 /admin/postEdit 和 /admin/postTitleEdit。
+class ForumPostEditorScreen extends StatefulWidget {
+  const ForumPostEditorScreen({
+    super.key,
+    required this.forumId,
+    required this.csrfToken,
+    this.postId,
+    this.initialTitle = '',
+    this.initialContent = '',
+  });
+
+  final int forumId;
+  final String csrfToken;
+  final int? postId;
+  final String initialTitle;
+  final String initialContent;
+
+  @override
+  State<ForumPostEditorScreen> createState() => _ForumPostEditorScreenState();
+}
+
+class _ForumPostEditorScreenState extends State<ForumPostEditorScreen> {
+  late final TextEditingController _titleController;
+  late final TextEditingController _contentController;
+  final _hbController = TextEditingController();
+  final _splitController = TextEditingController();
+  final _rateController = TextEditingController();
+  final _costController = TextEditingController();
+
+  int _type = 1;
+  bool _preview = false;
+  bool _sending = false;
+  String _error = '';
+
+  bool get _isEdit => widget.postId != null;
+
+  @override
+  void initState() {
+    super.initState();
+    _titleController = TextEditingController(text: widget.initialTitle);
+    _contentController = TextEditingController(text: widget.initialContent);
+  }
+
+  @override
+  void dispose() {
+    _titleController.dispose();
+    _contentController.dispose();
+    _hbController.dispose();
+    _splitController.dispose();
+    _rateController.dispose();
+    _costController.dispose();
+    super.dispose();
+  }
+
+  String get _selectionText {
+    final selection = _contentController.selection;
+    final text = _contentController.text;
+    if (!selection.isValid || selection.isCollapsed) {
+      return '';
+    }
+    return text.substring(selection.start, selection.end);
+  }
+
+  void _wrap(String before, String after, {String placeholder = '文字'}) {
+    final controller = _contentController;
+    final text = controller.text;
+    final selection = controller.selection;
+    final selected = _selectionText;
+    final inner = selected.isEmpty ? placeholder : selected;
+    final inserted = '$before$inner$after';
+    if (selection.isValid) {
+      final next = text.replaceRange(selection.start, selection.end, inserted);
+      controller.value = TextEditingValue(
+        text: next,
+        selection: TextSelection(
+          baseOffset: selection.start + before.length,
+          extentOffset: selection.start + before.length + inner.length,
+        ),
+      );
+    } else {
+      controller.text = text + inserted;
+      controller.selection =
+          TextSelection.collapsed(offset: controller.text.length);
+    }
+    setState(() {});
+  }
+
+  void _insert(String value) {
+    final controller = _contentController;
+    final selection = controller.selection;
+    final offset = selection.isValid ? selection.start : controller.text.length;
+    final next = controller.text.replaceRange(
+      offset,
+      selection.isValid ? selection.end : offset,
+      value,
+    );
+    controller.value = TextEditingValue(
+      text: next,
+      selection: TextSelection.collapsed(offset: offset + value.length),
+    );
+    setState(() {});
+  }
+
+  Future<void> _insertLink() async {
+    final urlController = TextEditingController();
+    final textController = TextEditingController(text: _selectionText);
+    final result = await showDialog<(String, String)?>(
+      context: context,
+      builder: (context) {
+        final localizations = context.localizations();
+        return AlertDialog(
+          title: Text(localizations.commentLink),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TextField(
+                controller: textController,
+                autofocus: true,
+                decoration: InputDecoration(
+                  labelText: localizations.commentLinkText,
+                ),
+              ),
+              const SizedBox(height: 8),
+              TextField(
+                controller: urlController,
+                keyboardType: TextInputType.url,
+                decoration: const InputDecoration(hintText: 'https://…'),
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(null),
+              child: Text(localizations.cancel),
+            ),
+            FilledButton(
+              onPressed: () {
+                final url = urlController.text.trim();
+                if (url.isEmpty) {
+                  return;
+                }
+                Navigator.of(context).pop((url, textController.text.trim()));
+              },
+              child: Text(localizations.commentLinkInsert),
+            ),
+          ],
+        );
+      },
+    );
+    urlController.dispose();
+    textController.dispose();
+    if (result == null) {
+      return;
+    }
+    final (url, label) = result;
+    final inner = label.isEmpty ? url : label;
+    _wrap('<a href="$url">', '</a>', placeholder: inner);
+  }
+
+  Future<void> _insertImageByUrl() async {
+    final urlController = TextEditingController();
+    final url = await showDialog<String>(
+      context: context,
+      builder: (context) {
+        final localizations = context.localizations();
+        return AlertDialog(
+          title: Text(localizations.commentImage),
+          content: TextField(
+            controller: urlController,
+            autofocus: true,
+            keyboardType: TextInputType.url,
+            decoration: InputDecoration(
+              hintText: localizations.commentImageHint,
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(null),
+              child: Text(localizations.cancel),
+            ),
+            FilledButton(
+              onPressed: () =>
+                  Navigator.of(context).pop(urlController.text.trim()),
+              child: Text(localizations.commentLinkInsert),
+            ),
+          ],
+        );
+      },
+    );
+    urlController.dispose();
+    if (url == null || url.isEmpty) {
+      return;
+    }
+    _insert('<img src="$url" alt="[图片]" data-w-e="1" style="max-width:300px;">');
+  }
+
+  Future<void> _pickImageAction() async {
+    final localizations = context.localizations();
+    final action = await showModalBottomSheet<String>(
+      context: context,
+      builder: (sheetContext) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ListTile(
+              leading: const Icon(Icons.link_rounded),
+              title: Text(localizations.commentImageByUrl),
+              onTap: () => Navigator.of(sheetContext).pop('url'),
+            ),
+            ListTile(
+              leading: const Icon(Icons.upload_file_rounded),
+              title: Text(localizations.commentImageUpload),
+              subtitle: Text(localizations.commentImageUploadHint),
+              onTap: () => Navigator.of(sheetContext).pop('upload'),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (!mounted) {
+      return;
+    }
+    if (action == 'url') {
+      await _insertImageByUrl();
+    } else if (action == 'upload') {
+      await _uploadImage();
+    }
+  }
+
+  Future<void> _uploadImage() async {
+    final localizations = context.localizations();
+    final file = await openFile(
+      acceptedTypeGroups: const [
+        XTypeGroup(
+          label: 'images',
+          extensions: ['png', 'jpg', 'jpeg', 'gif', 'webp'],
+        ),
+      ],
+    );
+    if (file == null || !mounted) {
+      return;
+    }
+    setState(() {
+      _sending = true;
+      _error = '';
+    });
+    final result = await getIt<MasiroRepository>().uploadForumPostImage(
+      filePath: file.path,
+      csrfToken: widget.csrfToken,
+    );
+    if (!mounted) {
+      return;
+    }
+    setState(() => _sending = false);
+    final url = result.url;
+    if (result.ok && url != null && url.isNotEmpty) {
+      _insert('<img src="$url" alt="[图片]" data-w-e="1" style="max-width:300px;">');
+      return;
+    }
+    setState(() {
+      _error = result.msg ?? localizations.commentImageUploadFailed;
+    });
+  }
+
+  String _toHtml(String text) {
+    final trimmed = text.trim();
+    if (trimmed.isEmpty) {
+      return '';
+    }
+    if (RegExp(r'<[a-zA-Z][^>]*>').hasMatch(trimmed)) {
+      return trimmed;
+    }
+    final lines = trimmed
+        .split('\n')
+        .map((line) => line.trim())
+        .where((line) => line.isNotEmpty);
+    return lines.map((line) => '<p>$line</p>').join();
+  }
+
+  Future<void> _submit() async {
+    if (_sending) {
+      return;
+    }
+    final localizations = context.localizations();
+    final title = _titleController.text.trim();
+    final contentText = _contentController.text.trim();
+    if (title.isEmpty) {
+      setState(() => _error = localizations.forumPostTitleEmpty);
+      return;
+    }
+    if (contentText.isEmpty) {
+      setState(() => _error = localizations.forumPostBodyEmpty);
+      return;
+    }
+    final content = _toHtml(contentText);
+    setState(() {
+      _sending = true;
+      _error = '';
+    });
+    try {
+      final repository = getIt<MasiroRepository>();
+      if (!_isEdit) {
+        final result = await repository.createForumPost(
+          forumId: widget.forumId,
+          type: _type,
+          title: title,
+          content: content,
+          csrfToken: widget.csrfToken,
+          hb: _hbController.text.trim(),
+          splitNumber: _splitController.text.trim(),
+          rate: _rateController.text.trim(),
+          cost: _costController.text.trim(),
+        );
+        if (!mounted) {
+          return;
+        }
+        if (!result.ok) {
+          setState(() {
+            _sending = false;
+            final msg = result.msg;
+            _error = (msg == null || msg.isEmpty || msg.contains('Exception'))
+                ? localizations.operationFailed
+                : msg;
+          });
+          return;
+        }
+        final postId = result.postId;
+        if (postId != null && postId > 0) {
+          // 用新帖详情替换编辑页，返回时回到论坛详情。
+          context.pushReplacement(
+            RoutePath.forumPost,
+            extra: {'postId': postId},
+          );
+        } else {
+          localizations.forumPostPublished.toast();
+          context.pop(true);
+        }
+        return;
+      }
+
+      final postId = widget.postId!;
+      var changed = false;
+      if (title != widget.initialTitle) {
+        final titleResult = await repository.editForumPostTitle(
+          postId: postId,
+          title: title,
+        );
+        if (!mounted) {
+          return;
+        }
+        if (!titleResult.ok) {
+          setState(() {
+            _sending = false;
+            final msg = titleResult.msg;
+            _error = (msg == null || msg.isEmpty || msg.contains('Exception'))
+                ? localizations.operationFailed
+                : msg;
+          });
+          return;
+        }
+        changed = true;
+      }
+      if (content != widget.initialContent) {
+        final contentResult = await repository.editForumPost(
+          postId: postId,
+          forumId: widget.forumId,
+          content: content,
+          csrfToken: widget.csrfToken,
+        );
+        if (!mounted) {
+          return;
+        }
+        if (!contentResult.ok) {
+          setState(() {
+            _sending = false;
+            final msg = contentResult.msg;
+            _error = (msg == null || msg.isEmpty || msg.contains('Exception'))
+                ? localizations.operationFailed
+                : msg;
+          });
+          return;
+        }
+        changed = true;
+      }
+      if (changed) {
+        localizations.saved.toast();
+      }
+      context.pop(changed);
+    } catch (_) {
+      if (mounted) {
+        setState(() {
+          _sending = false;
+          _error = localizations.operationFailed;
+        });
+      }
+    }
+  }
+
+  Widget _numberField(TextEditingController controller, String label) {
+    return TextField(
+      controller: controller,
+      keyboardType: TextInputType.number,
+      decoration: InputDecoration(labelText: label),
+    );
+  }
+
+  Widget _toolButton({
+    required IconData icon,
+    required VoidCallback onPressed,
+  }) {
+    return IconButton(
+      onPressed: _sending ? null : onPressed,
+      icon: Icon(icon),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final localizations = context.localizations();
+    final editing = _isEdit;
+    return Scaffold(
+      appBar: AppBar(
+        scrolledUnderElevation: 0,
+        surfaceTintColor: Colors.transparent,
+        title: Text(
+          editing ? localizations.forumPostEdit : localizations.forumNewPost,
+        ),
+      ),
+      body: SafeArea(
+        child: Column(
+          children: [
+            Expanded(
+              child: ListView(
+                padding: const EdgeInsets.fromLTRB(16, 12, 16, 20),
+                children: [
+                  TextField(
+                    controller: _titleController,
+                    textInputAction: TextInputAction.next,
+                    decoration: InputDecoration(
+                      labelText: localizations.forumPostTitleHint,
+                      border: const OutlineInputBorder(),
+                    ),
+                  ),
+                  if (!editing) ...[
+                    const SizedBox(height: 14),
+                    Text(
+                      localizations.forumPostType,
+                      style: Theme.of(context).textTheme.labelLarge,
+                    ),
+                    const SizedBox(height: 6),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 6,
+                      children: [
+                        for (final (value, label) in [
+                          (1, localizations.forumPostTypeChat),
+                          (2, localizations.forumPostTypeWater),
+                          (3, localizations.forumPostTypeTranslation),
+                          (4, localizations.forumPostTypeGiveaway),
+                        ])
+                          ChoiceChip(
+                            label: Text(label),
+                            selected: _type == value,
+                            onSelected: _sending
+                                ? null
+                                : (_) => setState(() => _type = value),
+                          ),
+                      ],
+                    ),
+                    if (_type == 4) ...[
+                      const SizedBox(height: 12),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: _numberField(
+                              _hbController,
+                              localizations.forumPostHb,
+                            ),
+                          ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: _numberField(
+                              _splitController,
+                              localizations.forumPostSplit,
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 8),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: _numberField(
+                              _rateController,
+                              localizations.forumPostRate,
+                            ),
+                          ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: _numberField(
+                              _costController,
+                              localizations.forumPostCost,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ],
+                  const SizedBox(height: 14),
+                  Row(
+                    children: [
+                      _toolButton(
+                        icon: Icons.format_bold,
+                        onPressed: () => _wrap('<b>', '</b>'),
+                      ),
+                      _toolButton(
+                        icon: Icons.strikethrough_s,
+                        onPressed: () => _wrap('<s>', '</s>'),
+                      ),
+                      _toolButton(
+                        icon: Icons.format_quote,
+                        onPressed: () =>
+                            _wrap('<blockquote>', '</blockquote>'),
+                      ),
+                      _toolButton(
+                        icon: Icons.link,
+                        onPressed: () => unawaited(_insertLink()),
+                      ),
+                      _toolButton(
+                        icon: Icons.image_outlined,
+                        onPressed: () => unawaited(_pickImageAction()),
+                      ),
+                      const Spacer(),
+                      TextButton.icon(
+                        onPressed: () => setState(() => _preview = !_preview),
+                        icon: Icon(
+                          _preview
+                              ? Icons.visibility_off_outlined
+                              : Icons.visibility_outlined,
+                        ),
+                        label: Text(localizations.commentPreview),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 4),
+                  if (_preview)
+                    Container(
+                      constraints: const BoxConstraints(minHeight: 160),
+                      padding: const EdgeInsets.all(12),
+                      decoration: BoxDecoration(
+                        border: Border.all(
+                          color: Theme.of(context).colorScheme.outlineVariant,
+                        ),
+                        borderRadius: BorderRadius.circular(4),
+                      ),
+                      child: _contentController.text.trim().isEmpty
+                          ? Text(localizations.forumPostBodyHint)
+                          : HtmlWidget(
+                              _toHtml(_contentController.text),
+                              textStyle: Theme.of(context).textTheme.bodyMedium,
+                            ),
+                    )
+                  else
+                    TextField(
+                      controller: _contentController,
+                      keyboardType: TextInputType.multiline,
+                      minLines: 12,
+                      maxLines: null,
+                      decoration: InputDecoration(
+                        labelText: localizations.forumPostBodyHint,
+                        alignLabelWithHint: true,
+                        border: const OutlineInputBorder(),
+                      ),
+                    ),
+                  if (_error.isNotEmpty) ...[
+                    const SizedBox(height: 10),
+                    Text(
+                      _error,
+                      style: TextStyle(
+                        color: Theme.of(context).colorScheme.error,
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+              child: FilledButton(
+                onPressed: _sending ? null : _submit,
+                child: _sending
+                    ? const SizedBox(
+                        width: 18,
+                        height: 18,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : Text(
+                        editing
+                            ? localizations.forumPostSave
+                            : localizations.forumPostPublish,
+                      ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}

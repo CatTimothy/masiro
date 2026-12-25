@@ -815,6 +815,103 @@ class MasiroRepository {
     return result;
   }
 
+  Future<({bool ok, int? postId, String? msg})> createForumPost({
+    required int forumId,
+    required int type,
+    required String title,
+    required String content,
+    required String csrfToken,
+    String hb = '',
+    String splitNumber = '',
+    String rate = '',
+    String cost = '',
+    List<int> atUserIds = const [],
+  }) {
+    return MasiroApi.createForumPost(
+      forumId: forumId,
+      type: type,
+      title: title,
+      content: content,
+      csrfToken: csrfToken,
+      hb: hb,
+      splitNumber: splitNumber,
+      rate: rate,
+      cost: cost,
+      atUserIds: atUserIds,
+    );
+  }
+
+  Future<({bool ok, String? msg})> editForumPost({
+    required int postId,
+    required int forumId,
+    required String content,
+    required String csrfToken,
+  }) {
+    return MasiroApi.editForumPost(
+      postId: postId,
+      forumId: forumId,
+      content: content,
+      csrfToken: csrfToken,
+    );
+  }
+
+  Future<({bool ok, String? msg})> editForumPostTitle({
+    required int postId,
+    required String title,
+  }) {
+    return MasiroApi.editForumPostTitle(postId: postId, title: title);
+  }
+
+  Future<({bool ok, String? msg})> setForumPostNotice({
+    required int postId,
+    required bool closed,
+  }) {
+    return MasiroApi.setForumPostNotice(postId: postId, closed: closed);
+  }
+
+  Future<({bool ok, String? msg})> setForumPostLevelLimit({
+    required int postId,
+    required int level,
+  }) {
+    return MasiroApi.setForumPostLevelLimit(postId: postId, level: level);
+  }
+
+  Future<({bool ok, String? msg})> unlimitForumPostLevel({
+    required int postId,
+  }) {
+    return MasiroApi.unlimitForumPostLevel(postId: postId);
+  }
+
+  Future<({bool ok, String? msg})> setForumPostCost({
+    required int postId,
+    required int cost,
+  }) {
+    return MasiroApi.setForumPostCost(postId: postId, cost: cost);
+  }
+
+  Future<({bool ok, String? msg})> unlimitForumPostCost({
+    required int postId,
+  }) {
+    return MasiroApi.unlimitForumPostCost(postId: postId);
+  }
+
+  Future<({bool ok, String? msg})> deleteForumPost({
+    required int postId,
+  }) {
+    return MasiroApi.deleteForumPost(postId: postId);
+  }
+
+  Future<({bool ok, String? url, String? msg})> uploadForumPostImage({
+    required String filePath,
+    required String csrfToken,
+  }) {
+    return MasiroApi.uploadCommentImage(
+      filePath: filePath,
+      csrfToken: csrfToken,
+      fileName: filePath.split('/').last,
+    );
+  }
+
   /// 删除自己的帖子评论。
   Future<({bool ok, String? msg})> deletePostComment({
     required int postId,

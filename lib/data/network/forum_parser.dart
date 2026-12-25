@@ -187,6 +187,10 @@ class ForumPostDetail {
     this.collected = false,
     this.canRate = false,
     this.shareUrl = '',
+    this.canManage = false,
+    this.noticeClosed = false,
+    this.levelLimited = false,
+    this.costLimited = false,
   });
 
   final int id;
@@ -203,6 +207,12 @@ class ForumPostDetail {
   final bool collected;
   final bool canRate;
   final String shareUrl;
+
+  /// 当前账号可管理本帖（编辑/设置/删除）。
+  final bool canManage;
+  final bool noticeClosed;
+  final bool levelLimited;
+  final bool costLimited;
 
   ForumPostDetail copyWith({
     int? likeCount,
@@ -224,6 +234,10 @@ class ForumPostDetail {
       collected: collected ?? this.collected,
       canRate: canRate,
       shareUrl: shareUrl,
+      canManage: canManage,
+      noticeClosed: noticeClosed,
+      levelLimited: levelLimited,
+      costLimited: costLimited,
     );
   }
 }
@@ -411,6 +425,11 @@ ForumPostDetail? parseForumPostDetail(
   final thumb = top.querySelector('.u-thumb-button');
   final uncollect = document.querySelector('.uncollect');
   final collect = document.querySelector('.collect');
+  final canManage = document.querySelector('.tag-list') != null ||
+      document.querySelector('.delete-post') != null;
+  final noticeClosed = !_isHidden(document.querySelector('.open_notice'));
+  final levelLimited = !_isHidden(document.querySelector('.unlimit_lv'));
+  final costLimited = !_isHidden(document.querySelector('.uncost'));
   final collected = uncollect != null
       ? !_isHidden(uncollect)
       : (collect != null && _isHidden(collect));
@@ -443,6 +462,10 @@ ForumPostDetail? parseForumPostDetail(
     shareUrl: _clean(
       document.querySelector('.share-hide')?.attributes['value'] ?? '',
     ),
+    canManage: canManage,
+    noticeClosed: noticeClosed,
+    levelLimited: levelLimited,
+    costLimited: costLimited,
   );
 }
 

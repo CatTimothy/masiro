@@ -856,6 +856,301 @@ class MasiroApi {
     return _asJsonMap(response.data) ?? const <String, dynamic>{};
   }
 
+  /// 发新帖。站点表单：type/title/hb/split_number/rate/cost/forum_id/_token/content。
+  static Future<({bool ok, int? postId, String? msg})> createForumPost({
+    required int forumId,
+    required int type,
+    required String title,
+    required String content,
+    required String csrfToken,
+    String hb = '',
+    String splitNumber = '',
+    String rate = '',
+    String cost = '',
+    List<int> atUserIds = const [],
+  }) async {
+    try {
+      final response = await _dio
+          .post<dynamic>(
+            'admin/post',
+            data: {
+              'type': '$type',
+              'title': title,
+              'hb': hb,
+              'split_number': splitNumber,
+              'rate': rate,
+              'cost': cost,
+              'forum_id': '$forumId',
+              '_token': csrfToken,
+              'content': content,
+              'at': jsonEncode(atUserIds),
+            },
+            options: Options(
+              headers: {
+                'Referer': 'https://masiro.me/admin/forum?forum_id=$forumId',
+                'X-CSRF-TOKEN': csrfToken,
+                'X-Requested-With': 'XMLHttpRequest',
+                'Content-Type':
+                    'application/x-www-form-urlencoded; charset=UTF-8',
+                'Accept': 'application/json, text/javascript, */*; q=0.01',
+              },
+              validateStatus: (status) => status != null,
+              responseType: ResponseType.plain,
+              followRedirects: false,
+            ),
+          )
+          .timeout(const Duration(seconds: 20));
+      final status = response.statusCode ?? 0;
+      final raw = response.data?.toString() ?? '';
+      getIt<Logger>().i(
+        'forum-create-post status=$status body=${raw.length > 500 ? raw.substring(0, 500) : raw}',
+      );
+      if (status == 419) {
+        return (ok: false, postId: null, msg: 'csrf');
+      }
+      if (status < 200 || status >= 300) {
+        return (ok: false, postId: null, msg: 'HTTP $status');
+      }
+      final decoded = _tryDecodeJson(raw);
+      if (decoded != null) {
+        final code = decoded['code'];
+        final id = decoded['data_id'];
+        return (
+          ok: code == 1 || code == '1',
+          postId: id == null ? null : int.tryParse('$id'),
+          msg: decoded['msg']?.toString(),
+        );
+      }
+      return (
+        ok: false,
+        postId: null,
+        msg: raw.isEmpty ? null : raw.substring(0, 120),
+      );
+    } catch (error) {
+      getIt<Logger>().i('forum-create-post failed: $error');
+      return (ok: false, postId: null, msg: null);
+    }
+  }
+
+  /// 编辑帖子正文。
+  static Future<({bool ok, String? msg})> editForumPost({
+    required int postId,
+    required int forumId,
+    required String content,
+    required String csrfToken,
+  }) async {
+    try {
+      final response = await _dio
+          .post<dynamic>(
+            'admin/postEdit',
+            data: {
+              'post_id': '$postId',
+              'forum_id': '$forumId',
+              'parent_id': '0',
+              'top_id': '0',
+              'reply_user': '',
+              'read': '1',
+              'page': '1',
+              '_token': csrfToken,
+              'content': content,
+            },
+            options: Options(
+              headers: {
+                'Referer': 'https://masiro.me/admin/post?post_id=$postId',
+                'X-CSRF-TOKEN': csrfToken,
+                'X-Requested-With': 'XMLHttpRequest',
+                'Content-Type':
+                    'application/x-www-form-urlencoded; charset=UTF-8',
+                'Accept': 'application/json, text/javascript, */*; q=0.01',
+              },
+              validateStatus: (status) => status != null,
+              responseType: ResponseType.plain,
+              followRedirects: false,
+            ),
+          )
+          .timeout(const Duration(seconds: 20));
+      return _forumPostJsonResult(
+        response,
+        logName: 'forum-edit-post',
+      );
+    } catch (error) {
+      getIt<Logger>().i('forum-edit-post failed: $error');
+      return (ok: false, msg: null);
+    }
+  }
+
+  /// 编辑帖子标题。
+  static Future<({bool ok, String? msg})> editForumPostTitle({
+    required int postId,
+    required String title,
+  }) async {
+    try {
+      final response = await _dio
+          .post<dynamic>(
+            'admin/postTitleEdit',
+            data: {'post_id': '$postId', 'title': title},
+            options: Options(
+              headers: {
+                'Referer': 'https://masiro.me/admin/post?post_id=$postId',
+                'X-Requested-With': 'XMLHttpRequest',
+                'Content-Type':
+                    'application/x-www-form-urlencoded; charset=UTF-8',
+                'Accept': 'application/json, text/javascript, */*; q=0.01',
+              },
+              validateStatus: (status) => status != null,
+              responseType: ResponseType.plain,
+              followRedirects: false,
+            ),
+          )
+          .timeout(const Duration(seconds: 20));
+      return _forumPostJsonResult(
+        response,
+        logName: 'forum-edit-post-title',
+      );
+    } catch (error) {
+      getIt<Logger>().i('forum-edit-post-title failed: $error');
+      return (ok: false, msg: null);
+    }
+  }
+
+  /// 帖子设置：关闭 / 打开消息。
+  static Future<({bool ok, String? msg})> setForumPostNotice({
+    required int postId,
+    required bool closed,
+  }) {
+    return _forumPostGetAction(
+      closed ? 'admin/closeNotice' : 'admin/openNotice',
+      {'post_id': '$postId'},
+      logName: 'forum-post-notice',
+    );
+  }
+
+  /// 帖子设置：设置等级限制（1~9）。
+  static Future<({bool ok, String? msg})> setForumPostLevelLimit({
+    required int postId,
+    required int level,
+  }) {
+    return _forumPostGetAction(
+      'admin/limitLv',
+      {'post_id': '$postId', 'limit_lv': '$level'},
+      logName: 'forum-post-limit-lv',
+    );
+  }
+
+  static Future<({bool ok, String? msg})> unlimitForumPostLevel({
+    required int postId,
+  }) {
+    return _forumPostGetAction(
+      'admin/unlimitLv',
+      {'post_id': '$postId'},
+      logName: 'forum-post-unlimit-lv',
+    );
+  }
+
+  /// 帖子设置：设置付费限制。
+  static Future<({bool ok, String? msg})> setForumPostCost({
+    required int postId,
+    required int cost,
+  }) {
+    return _forumPostGetAction(
+      'admin/cost',
+      {'post_id': '$postId', 'cost': '$cost'},
+      logName: 'forum-post-cost',
+    );
+  }
+
+  static Future<({bool ok, String? msg})> unlimitForumPostCost({
+    required int postId,
+  }) {
+    return _forumPostGetAction(
+      'admin/uncost',
+      {'post_id': '$postId'},
+      logName: 'forum-post-uncost',
+    );
+  }
+
+  /// 删除自己的帖子。
+  static Future<({bool ok, String? msg})> deleteForumPost({
+    required int postId,
+  }) async {
+    try {
+      final response = await _dio
+          .post<dynamic>(
+            'admin/deletePost',
+            data: {'post_id': '$postId'},
+            options: Options(
+              headers: {
+                'Referer': 'https://masiro.me/admin/post?post_id=$postId',
+                'X-Requested-With': 'XMLHttpRequest',
+                'Content-Type':
+                    'application/x-www-form-urlencoded; charset=UTF-8',
+                'Accept': 'application/json, text/javascript, */*; q=0.01',
+              },
+              validateStatus: (status) => status != null,
+              responseType: ResponseType.plain,
+              followRedirects: false,
+            ),
+          )
+          .timeout(const Duration(seconds: 20));
+      return _forumPostJsonResult(
+        response,
+        logName: 'forum-delete-post',
+      );
+    } catch (error) {
+      getIt<Logger>().i('forum-delete-post failed: $error');
+      return (ok: false, msg: null);
+    }
+  }
+
+  static Future<({bool ok, String? msg})> _forumPostGetAction(
+    String path,
+    Map<String, String> query, {
+    required String logName,
+  }) async {
+    try {
+      final response = await _dio
+          .get<dynamic>(
+            path,
+            queryParameters: query,
+            options: Options(
+              headers: {
+                'Referer': 'https://masiro.me/admin/post',
+                'X-Requested-With': 'XMLHttpRequest',
+                'Accept': 'application/json, text/javascript, */*; q=0.01',
+              },
+              validateStatus: (status) => status != null,
+              responseType: ResponseType.plain,
+              followRedirects: false,
+            ),
+          )
+          .timeout(const Duration(seconds: 15));
+      return _forumPostJsonResult(response, logName: logName);
+    } catch (error) {
+      getIt<Logger>().i('$logName failed: $error');
+      return (ok: false, msg: null);
+    }
+  }
+
+  static ({bool ok, String? msg}) _forumPostJsonResult(
+    Response<dynamic> response, {
+    required String logName,
+  }) {
+    final status = response.statusCode ?? 0;
+    final raw = response.data?.toString() ?? '';
+    getIt<Logger>().i(
+      '$logName status=$status body=${raw.length > 300 ? raw.substring(0, 300) : raw}',
+    );
+    if (status < 200 || status >= 300) {
+      return (ok: false, msg: 'HTTP $status');
+    }
+    final decoded = _tryDecodeJson(raw);
+    if (decoded != null) {
+      final code = decoded['code'];
+      return (ok: code == 1 || code == '1', msg: decoded['msg']?.toString());
+    }
+    return (ok: false, msg: raw.isEmpty ? null : raw.substring(0, 120));
+  }
+
   /// 帖子评论分页；`read=1` 只看楼主，`read=2` 全部。
   static Future<PagedCommentResponse> getPostComments({
     required int postId,

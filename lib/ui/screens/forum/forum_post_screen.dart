@@ -57,6 +57,8 @@ class _ForumPostScreenState extends State<ForumPostScreen> {
   bool _onlyAuthor = false;
   String? _commentsError;
   int? _accountId;
+  bool _postActionBusy = false;
+  bool _changed = false;
 
   @override
   void initState() {
@@ -371,6 +373,292 @@ class _ForumPostScreenState extends State<ForumPostScreen> {
     await _loadComments(page: 1);
   }
 
+  Future<void> _openPostEditor() async {
+    final post = _post;
+    if (post == null) {
+      return;
+    }
+    final changed = await context.push<bool>(
+      RoutePath.forumPostEditor,
+      extra: {
+        'forumId': post.forumId,
+        'postId': post.id,
+        'initialTitle': post.title,
+        'initialContent': post.contentHtml,
+        'csrfToken': post.csrfToken,
+      },
+    );
+    if (changed == true && mounted) {
+      _changed = true;
+      await _load(showLoading: false);
+    }
+  }
+
+  Future<void> _applyPostAction(
+    Future<({bool ok, String? msg})> Function() action,
+  ) async {
+    if (_postActionBusy) {
+      return;
+    }
+    _postActionBusy = true;
+    try {
+      final result = await action();
+      if (!mounted) {
+        return;
+      }
+      final localizations = context.localizations();
+      if (result.ok) {
+        _changed = true;
+        localizations.saved.toast();
+        await _load(showLoading: false);
+      } else {
+        final msg = result.msg;
+        (msg == null || msg.isEmpty || msg.contains('Exception'))
+            ? localizations.operationFailed.toast()
+            : msg.toast();
+      }
+    } finally {
+      _postActionBusy = false;
+    }
+  }
+
+  Future<int?> _promptPostNumber({
+    required String label,
+    required int min,
+    required int max,
+  }) async {
+    final localizations = context.localizations();
+    final controller = TextEditingController();
+    final value = await showDialog<String>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(label),
+        content: TextField(
+          controller: controller,
+          autofocus: true,
+          keyboardType: TextInputType.number,
+          decoration: InputDecoration(labelText: label),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(),
+            child: Text(localizations.cancel),
+          ),
+          FilledButton(
+            onPressed: () =>
+                Navigator.of(dialogContext).pop(controller.text.trim()),
+            child: Text(localizations.confirm),
+          ),
+        ],
+      ),
+    );
+    controller.dispose();
+    if (value == null) {
+      return null;
+    }
+    final number = int.tryParse(value);
+    if (number == null || number < min || number > max) {
+      localizations.operationFailed.toast();
+      return null;
+    }
+    return number;
+  }
+
+  Future<void> _editPostLevel() async {
+    final post = _post;
+    if (post == null) {
+      return;
+    }
+    final localizations = context.localizations();
+    final level = await _promptPostNumber(
+      label: localizations.forumPostLevelPrompt,
+      min: 1,
+      max: 9,
+    );
+    if (level == null || !mounted) {
+      return;
+    }
+    await _applyPostAction(
+      () => _repository.setForumPostLevelLimit(
+        postId: post.id,
+        level: level,
+      ),
+    );
+  }
+
+  Future<void> _unlimitPostLevel() async {
+    final post = _post;
+    if (post == null) {
+      return;
+    }
+    await _applyPostAction(
+      () => _repository.unlimitForumPostLevel(postId: post.id),
+    );
+  }
+
+  Future<void> _editPostCost() async {
+    final post = _post;
+    if (post == null) {
+      return;
+    }
+    final localizations = context.localizations();
+    final cost = await _promptPostNumber(
+      label: localizations.forumPostCostPrompt,
+      min: 1,
+      max: 9999999999,
+    );
+    if (cost == null || !mounted) {
+      return;
+    }
+    await _applyPostAction(
+      () => _repository.setForumPostCost(postId: post.id, cost: cost),
+    );
+  }
+
+  Future<void> _unlimitPostCost() async {
+    final post = _post;
+    if (post == null) {
+      return;
+    }
+    await _applyPostAction(
+      () => _repository.unlimitForumPostCost(postId: post.id),
+    );
+  }
+
+  Future<void> _deletePost() async {
+    final post = _post;
+    if (post == null) {
+      return;
+    }
+    final localizations = context.localizations();
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(localizations.forumPostDelete),
+        content: Text(localizations.forumPostDeleteConfirm),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: Text(localizations.cancel),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: Text(localizations.confirm),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) {
+      return;
+    }
+    final result = await _repository.deleteForumPost(postId: post.id);
+    if (!mounted) {
+      return;
+    }
+    if (result.ok) {
+      localizations.forumPostDeleteSuccess.toast();
+      context.pop(true);
+    } else {
+      (result.msg ?? localizations.operationFailed).toast();
+    }
+  }
+
+  void _onOwnerMenu(String action) {
+    final post = _post;
+    if (post == null) {
+      return;
+    }
+    switch (action) {
+      case 'edit':
+        unawaited(_openPostEditor());
+      case 'notice':
+        unawaited(
+          _applyPostAction(
+            () => _repository.setForumPostNotice(
+              postId: post.id,
+              closed: !post.noticeClosed,
+            ),
+          ),
+        );
+      case 'level':
+        unawaited(_editPostLevel());
+      case 'unlimitLevel':
+        unawaited(_unlimitPostLevel());
+      case 'cost':
+        unawaited(_editPostCost());
+      case 'unlimitCost':
+        unawaited(_unlimitPostCost());
+      case 'delete':
+        unawaited(_deletePost());
+    }
+  }
+
+  Widget _buildOwnerMenu(
+    ForumPostDetail post,
+    AppLocalizations localizations,
+  ) {
+    return PopupMenuButton<String>(
+      tooltip: localizations.forumPostSettings,
+      icon: const Icon(Icons.tune_rounded),
+      onSelected: _onOwnerMenu,
+      itemBuilder: (context) => [
+        PopupMenuItem(
+          value: 'edit',
+          child: _menuRow(Icons.edit_rounded, localizations.forumPostEdit),
+        ),
+        PopupMenuItem(
+          value: 'notice',
+          child: _menuRow(
+            post.noticeClosed
+                ? Icons.notifications_active_outlined
+                : Icons.notifications_off_outlined,
+            post.noticeClosed
+                ? localizations.forumPostOpenNotice
+                : localizations.forumPostCloseNotice,
+          ),
+        ),
+        PopupMenuItem(
+          value: 'level',
+          child: _menuRow(
+            Icons.lock_outline_rounded,
+            post.levelLimited
+                ? localizations.forumPostEditLevel
+                : localizations.forumPostSetLevel,
+          ),
+        ),
+        if (post.levelLimited)
+          PopupMenuItem(
+            value: 'unlimitLevel',
+            child: _menuRow(
+              Icons.lock_open_rounded,
+              localizations.forumPostUnlimitLevel,
+            ),
+          ),
+        PopupMenuItem(
+          value: 'cost',
+          child: _menuRow(
+            Icons.toll_outlined,
+            post.costLimited
+                ? localizations.forumPostEditCost
+                : localizations.forumPostSetCost,
+          ),
+        ),
+        if (post.costLimited)
+          PopupMenuItem(
+            value: 'unlimitCost',
+            child: _menuRow(
+              Icons.money_off_rounded,
+              localizations.forumPostUnlimitCost,
+            ),
+          ),
+        PopupMenuItem(
+          value: 'delete',
+          child: _menuRow(Icons.delete_outline_rounded, localizations.forumPostDelete),
+        ),
+      ],
+    );
+  }
+
   Future<void> _openComposer() async {
     final post = _post;
     if (post == null) {
@@ -414,12 +702,20 @@ class _ForumPostScreenState extends State<ForumPostScreen> {
   Widget build(BuildContext context) {
     final localizations = context.localizations();
     final post = _post;
-    return Scaffold(
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, result) {
+        if (didPop) {
+          return;
+        }
+        context.pop(_changed);
+      },
+      child: Scaffold(
       appBar: AppBar(
         scrolledUnderElevation: 0,
         surfaceTintColor: Colors.transparent,
         leading: IconButton(
-          onPressed: () => context.pop(),
+          onPressed: () => context.pop(_changed),
           icon: const Icon(Icons.arrow_back_rounded),
         ),
         title: Text(
@@ -436,6 +732,7 @@ class _ForumPostScreenState extends State<ForumPostScreen> {
               icon: const Icon(Icons.add_comment_rounded),
             ),
             _buildPostMenu(post, localizations),
+            if (post.canManage) _buildOwnerMenu(post, localizations),
             IconButton(
               onPressed: _share,
               icon: const Icon(Icons.share_rounded),
@@ -449,6 +746,7 @@ class _ForumPostScreenState extends State<ForumPostScreen> {
             : post == null
                 ? _buildError(localizations)
                 : _buildBody(post),
+      ),
       ),
     );
   }

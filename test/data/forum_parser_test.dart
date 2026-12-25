@@ -111,6 +111,29 @@ void main() {
     expect(posts.single.createdAt!.year, 2024);
   });
 
+  test('帖子设置状态解析：消息/等级/付费限制', () {
+    const html = '''
+<div class="tag-list"><ul>
+  <li data-id="31719" class="close_notice">关闭消息</li>
+  <li data-id="31719" class="open_notice" style="display: none;">打开消息</li>
+  <li data-id="31719" class="limit_lv">限制等级</li>
+  <li data-id="31719" class="unlimit_lv" style="display: none;">解除限制</li>
+  <li data-id="31719" class="cost">付费限制</li>
+  <li data-id="31719" class="uncost" style="display: none;">解除付费</li>
+</ul></div>
+<div class="u-comment top-comment" data-id="31719" data-uid="1" data-name="作者" data-time-str="2026-12-25 08:26:50">
+  <h4 class="top-title">标题</h4>
+  <div class="u-comment-content"><p>正文</p></div>
+</div>
+''';
+    final post = parseForumPostDetail(html, postId: 31719);
+    expect(post, isNotNull);
+    expect(post!.canManage, isTrue);
+    expect(post.noticeClosed, isFalse);
+    expect(post.levelLimited, isFalse);
+    expect(post.costLimited, isFalse);
+  });
+
   test('帖子主楼解析', () {
     const html = '''
 <meta name="csrf-token" content="token-2">
