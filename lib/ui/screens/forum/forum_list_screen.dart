@@ -7,6 +7,7 @@ import 'package:go_router/go_router.dart';
 import 'package:masiro/bloc/global/user/user_bloc.dart';
 import 'package:masiro/bloc/global/user/user_state.dart';
 import 'package:masiro/data/network/failure_mapper.dart';
+import 'package:masiro/data/network/forum_list_merge.dart';
 import 'package:masiro/data/network/forum_parser.dart';
 import 'package:masiro/data/repository/forum_list_page_cache.dart';
 import 'package:masiro/data/repository/masiro_repository.dart';
@@ -48,6 +49,7 @@ class _ForumListScreenState extends State<ForumListScreen> {
   bool _hasUnreadNotices = false;
   bool _loadingUnreadNotices = false;
   bool _reloadUnreadAfterCurrent = false;
+  bool _loadingMore = false;
 
   @override
   void initState() {
@@ -78,9 +80,10 @@ class _ForumListScreenState extends State<ForumListScreen> {
       return;
     }
     if (cached != null && cached.isNotEmpty && _keyword.isEmpty) {
-      final merged = _mergePages(cached);
+      final deduped = dedupeForumListPages(cached);
+      final merged = _mergePages(deduped);
       setState(() {
-        _pages = cached;
+        _pages = deduped;
         _data = merged;
         _page = merged.page;
         _loading = false;
@@ -140,14 +143,7 @@ class _ForumListScreenState extends State<ForumListScreen> {
   }
 
   ForumListPage _mergePages(List<ForumListPage> pages) {
-    final sorted = [...pages]..sort((a, b) => a.page.compareTo(b.page));
-    return ForumListPage(
-      forums: [
-        for (final page in sorted) ...page.forums,
-      ],
-      page: sorted.last.page,
-      totalPages: sorted.last.totalPages,
-    );
+    return mergeForumListPages(pages);
   }
 
   /// 打开论坛页时后台核对全部页；全部未变就不重绘。
@@ -180,12 +176,13 @@ class _ForumListScreenState extends State<ForumListScreen> {
           totalPages = next.totalPages;
         }
       }
-      final merged = _mergePages(pages);
+      final deduped = dedupeForumListPages(pages);
+      final merged = _mergePages(deduped);
       if (_data != null && _sameForumPage(_data!, merged)) {
         return;
       }
       setState(() {
-        _pages = pages;
+        _pages = deduped;
         _data = merged;
         _page = merged.page;
         _error = null;
@@ -309,10 +306,14 @@ class _ForumListScreenState extends State<ForumListScreen> {
   }
 
   Future<IndicatorResult> _loadMore() async {
+    if (_loadingMore) {
+      return IndicatorResult.none;
+    }
     final data = _data;
     if (data == null || data.page >= data.totalPages) {
       return IndicatorResult.noMore;
     }
+    _loadingMore = true;
     try {
       final next = await _repository.getForumList(
         page: data.page + 1,
@@ -321,7 +322,10 @@ class _ForumListScreenState extends State<ForumListScreen> {
       if (!mounted) {
         return IndicatorResult.fail;
       }
-      final nextPages = [..._pages, next];
+      final nextPages = dedupeForumListPages([
+        ..._pages.where((page) => page.page != next.page),
+        next,
+      ]);
       setState(() {
         _pages = nextPages;
         _page = next.page;
@@ -337,6 +341,8 @@ class _ForumListScreenState extends State<ForumListScreen> {
       }
       toFailure(error).localizedMessage(context.localizations()).toast();
       return IndicatorResult.fail;
+    } finally {
+      _loadingMore = false;
     }
   }
 

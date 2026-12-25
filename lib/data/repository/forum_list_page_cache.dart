@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:masiro/data/network/forum_list_merge.dart';
 import 'package:masiro/data/network/forum_parser.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -69,7 +70,7 @@ class ForumListPageCacheStore {
                   ),
             ]..sort((a, b) => a.page.compareTo(b.page));
             if (pages.isNotEmpty) {
-              return pages;
+              return dedupeForumListPages(pages);
             }
           }
         }
@@ -85,7 +86,7 @@ class ForumListPageCacheStore {
     if (accountId <= 0 || pages.isEmpty) {
       return;
     }
-    final sorted = [...pages]..sort((a, b) => a.page.compareTo(b.page));
+    final sorted = dedupeForumListPages(pages);
     final totalPages = sorted.last.totalPages;
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString(

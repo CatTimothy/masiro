@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:masiro/data/network/forum_list_merge.dart';
 import 'package:masiro/data/network/forum_parser.dart';
 import 'package:masiro/data/network/post_collection_parser.dart';
 import 'package:masiro/data/repository/favorites_page_cache.dart';
@@ -104,6 +105,54 @@ void main() {
     expect(loaded[1].page, 2);
     expect(loaded[1].forums.single.id, 39);
     expect(await store.loadAll(8), isNull);
+  });
+
+  test('论坛列表重复页快照会被去重保存和读取', () async {
+    SharedPreferences.setMockInitialValues({});
+    const store = ForumListPageCacheStore();
+    const page1 = ForumListPage(
+      forums: [
+        ForumListItem(id: 38, title: '香格里拉', brief: '简介', coverUrl: ''),
+      ],
+      page: 1,
+      totalPages: 2,
+    );
+    const page2 = ForumListPage(
+      forums: [
+        ForumListItem(id: 39, title: '第二页', brief: '简介', coverUrl: ''),
+      ],
+      page: 2,
+      totalPages: 2,
+    );
+    await store.saveAll(7, const [page1, page2, page2]);
+    final loaded = await store.loadAll(7);
+    expect(loaded, isNotNull);
+    expect(loaded, hasLength(2));
+    expect(loaded!.map((page) => page.page), [1, 2]);
+    expect(loaded[1].forums.single.id, 39);
+  });
+
+  test('论坛列表合并按页和论坛 ID 去重', () {
+    const page1 = ForumListPage(
+      forums: [
+        ForumListItem(id: 38, title: '香格里拉', brief: '简介', coverUrl: ''),
+      ],
+      page: 1,
+      totalPages: 2,
+    );
+    const page2 = ForumListPage(
+      forums: [
+        ForumListItem(id: 39, title: '第二页', brief: '简介', coverUrl: ''),
+        ForumListItem(id: 38, title: '香格里拉', brief: '简介', coverUrl: ''),
+      ],
+      page: 2,
+      totalPages: 2,
+    );
+    final merged = mergeForumListPages(const [page1, page2, page2]);
+    expect(merged.forums.map((forum) => forum.id), [38, 39]);
+    expect(merged.page, 2);
+    expect(merged.totalPages, 2);
+    expect(dedupeForumListPages(const [page2, page2]).length, 1);
   });
 
   test('旧版第一页论坛快照仍能回退读取', () async {

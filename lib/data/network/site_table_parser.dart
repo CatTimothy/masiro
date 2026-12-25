@@ -79,6 +79,11 @@ SiteTablePage parseSiteTablePage(String html, {required String fallbackTitle}) {
       if (cells.isEmpty) {
         continue;
       }
+      final rawTexts = [for (final cell in cells) _clean(cell.text)];
+      if (rawTexts.every((text) => text.isEmpty) ||
+          (cells.length == 1 && headers.length > 1)) {
+        continue;
+      }
       final map = <String, String>{};
       for (var i = 0; i < headers.length && i < cells.length; i++) {
         map[headers[i]] = _clean(cells[i].text);
