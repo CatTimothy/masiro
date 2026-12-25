@@ -24,6 +24,7 @@ import 'package:masiro/misc/toast.dart';
 import 'package:masiro/misc/url.dart';
 import 'package:masiro/misc/zh_conversion.dart';
 import 'package:masiro/ui/screens/forum/forum_widgets.dart';
+import 'package:masiro/ui/widgets/share_icon_button.dart';
 import 'package:masiro/ui/widgets/cached_image.dart';
 
 /// 原生论坛详情：论坛头、置顶、全部/精华、帖子列表和分页。
@@ -424,7 +425,8 @@ class _ForumDetailScreenState extends State<ForumDetailScreen> {
               icon: const Icon(Icons.edit_note_rounded),
             ),
           if (detail != null)
-            GestureDetector(
+            ShareIconButton(
+              onPressed: _share,
               onLongPress: () => pinDesktopShortcut(
                 context,
                 shortcutId: 'forum-${detail.id}',
@@ -432,11 +434,9 @@ class _ForumDetailScreenState extends State<ForumDetailScreen> {
                     ? localizations.forum
                     : detail.title,
                 route: 'masiro://forum?forum_id=${detail.id}',
-                iconUrl: detail.coverUrl,
-              ),
-              child: IconButton(
-                onPressed: _share,
-                icon: const Icon(Icons.share_rounded),
+                iconUrl: detail.coverUrl.isNotEmpty
+                    ? detail.coverUrl
+                    : detail.backgroundUrl,
               ),
             ),
         ],

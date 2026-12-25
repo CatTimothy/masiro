@@ -45,9 +45,10 @@ Future<void> pinDesktopShortcut(
   if (!isAndroid && !isOhos) {
     return;
   }
-  await HapticFeedback.mediumImpact();
   final iconPath = await prepareShortcutIcon(iconUrl);
-  getIt<Logger>().i('shortcut pin request: $shortcutId icon=${iconPath ?? ''}');
+  getIt<Logger>().i(
+    'shortcut pin request: $shortcutId icon=${iconPath ?? ''} url=${iconUrl ?? ''}',
+  );
   final added = await tryPinDesktopShortcut(
     shortcutId: shortcutId,
     label: label,

@@ -29,6 +29,7 @@ import 'package:masiro/ui/screens/novel/expandable_brief.dart';
 import 'package:masiro/ui/screens/novel/novel_header.dart';
 import 'package:masiro/ui/screens/novel/volume_list.dart';
 import 'package:masiro/ui/widgets/refreshable_error_view.dart';
+import 'package:masiro/ui/widgets/share_icon_button.dart';
 
 class NovelScreen extends StatefulWidget {
   final int novelId;
@@ -139,17 +140,14 @@ class _NovelScreenState extends State<NovelScreen> {
           onPressed: () => _openDownloadDialog(context, novelDetail),
           icon: const Icon(Icons.download_rounded),
         ),
-        GestureDetector(
+        ShareIconButton(
+          onPressed: () => _shareNovel(context),
           onLongPress: () => pinDesktopShortcut(
             context,
             shortcutId: 'novel-${widget.novelId}',
             label: novelDetail.header.title,
             route: 'masiro://novel?novel_id=${widget.novelId}',
             iconUrl: novelDetail.header.coverImg,
-          ),
-          child: IconButton(
-            onPressed: () => _shareNovel(context),
-            icon: const Icon(Icons.share_rounded),
           ),
         ),
         IconButton(

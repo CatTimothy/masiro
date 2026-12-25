@@ -6,6 +6,8 @@ import 'dart:typed_data';
 import 'package:crypto/crypto.dart';
 import 'package:flutter_cache_manager/flutter_cache_manager.dart';
 import 'package:image/image.dart' as img;
+import 'package:logger/logger.dart';
+import 'package:masiro/di/get_it.dart';
 import 'package:masiro/misc/announcement_link.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
@@ -35,7 +37,10 @@ Future<String?> prepareShortcutIcon(String? rawUrl) async {
     }
     await target.writeAsBytes(png, flush: true);
     return target.path;
-  } catch (_) {
+  } catch (error) {
+    if (getIt.isRegistered<Logger>()) {
+      getIt<Logger>().w('shortcut icon failed: $url -> $error');
+    }
     return null;
   }
 }
@@ -45,7 +50,16 @@ Uint8List? _roundedIconPng(Uint8List bytes) {
   if (decoded == null) {
     return null;
   }
-  final rgba = decoded.convert(numChannels: 4);
+  var rgba = decoded.convert(numChannels: 4);
+  if (rgba.hasAlpha) {
+    final background = img.Image(
+      width: rgba.width,
+      height: rgba.height,
+      numChannels: 4,
+    );
+    background.clear(img.ColorRgb8(255, 255, 255));
+    rgba = img.compositeImage(background, rgba);
+  }
   // HarmonyOS 桌面快捷方式图标上限 100KB。
   for (final size in const [192, 160, 128, 96]) {
     final rounded = img.copyResizeCropSquare(
