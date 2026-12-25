@@ -1,6 +1,7 @@
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:masiro/ui/widgets/loading_indicator.dart';
 
 /// 更新日志：直接读 GitHub Releases（版本号 / 发布日期 / 说明）。
 class ChangelogScreen extends StatefulWidget {
@@ -69,7 +70,7 @@ class _ChangelogScreenState extends State<ChangelogScreen> {
           future: _future,
           builder: (context, snapshot) {
             if (snapshot.connectionState != ConnectionState.done) {
-              return const Center(child: CircularProgressIndicator());
+              return const Center(child: AppLoadingIndicator());
             }
             if (snapshot.hasError || snapshot.data == null) {
               return Center(
@@ -105,7 +106,9 @@ class _ChangelogScreenState extends State<ChangelogScreen> {
                     SizedBox(
                       width: double.infinity,
                       child: SelectableText(
-                        r.notes.isEmpty ? (zh ? '（无说明）' : '(no notes)') : r.notes,
+                        r.notes.isEmpty
+                            ? (zh ? '（无说明）' : '(no notes)')
+                            : r.notes,
                       ),
                     ),
                   ],

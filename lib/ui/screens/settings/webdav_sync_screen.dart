@@ -16,6 +16,7 @@ import 'package:masiro/misc/toast.dart';
 import 'package:masiro/misc/webdav_qr_scanner.dart';
 import 'package:masiro/misc/webdav_qr_transfer.dart';
 import 'package:masiro/ui/screens/settings/webdav_qr_dialog.dart';
+import 'package:masiro/ui/widgets/loading_indicator.dart';
 
 /// 设置页里的完整 WebDAV 同步配置与操作页。
 class WebDavSyncScreen extends StatefulWidget {
@@ -342,7 +343,7 @@ class _WebDavSyncScreenState extends State<WebDavSyncScreen> {
         },
           builder: (context, state) {
             if (!_seeded) {
-              return const Center(child: CircularProgressIndicator());
+              return const Center(child: AppLoadingIndicator());
             }
             return ListView(
               padding: const EdgeInsets.all(20),

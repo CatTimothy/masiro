@@ -9,6 +9,7 @@ import 'package:masiro/misc/context.dart';
 import 'package:masiro/misc/haptic.dart';
 import 'package:masiro/misc/router.dart';
 import 'package:masiro/misc/sync_l10n.dart';
+import 'package:masiro/ui/widgets/loading_indicator.dart';
 
 /// 首页/收藏页右上角的同步状态入口。短按同步，长按打开任务页。
 class SyncStatusIcon extends StatelessWidget {
@@ -32,7 +33,7 @@ class SyncStatusIcon extends StatelessWidget {
             child: Stack(
               alignment: Alignment.center,
               children: [
-                CircularProgressIndicator(
+                AppLoadingIndicator(
                   strokeWidth: 2,
                   color: scheme.primary,
                 ),

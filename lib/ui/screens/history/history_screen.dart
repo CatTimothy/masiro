@@ -16,6 +16,7 @@ import 'package:masiro/misc/context.dart';
 import 'package:masiro/misc/easy_refresh.dart';
 import 'package:masiro/misc/router.dart';
 import 'package:masiro/ui/widgets/cached_image.dart';
+import 'package:masiro/ui/widgets/loading_indicator.dart';
 
 /// 本地历史：打开记录（小说/公告/帖子）与阅读记录。
 class HistoryScreen extends StatefulWidget {
@@ -248,7 +249,7 @@ class _HistoryScreenState extends State<HistoryScreen>
           ),
           Expanded(
             child: _loading
-                ? const Center(child: CircularProgressIndicator())
+                ? const Center(child: AppLoadingIndicator())
                 : _failed
                     ? _buildError(context)
                     : TabBarView(

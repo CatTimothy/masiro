@@ -21,6 +21,7 @@ import 'package:masiro/ui/screens/reader/corner_peel.dart';
 import 'package:masiro/ui/screens/reader/page_edge_shadow.dart';
 import 'package:masiro/ui/screens/reader/ruby_text.dart';
 import 'package:masiro/ui/widgets/cached_image.dart';
+import 'package:masiro/ui/widgets/loading_indicator.dart';
 
 class ChapterContentHorizontal extends StatefulWidget {
   final ChapterContent content;
@@ -1507,7 +1508,7 @@ class _ReaderImagePageState extends State<_ReaderImagePage> {
             child: SizedBox(
               width: 36,
               height: 36,
-              child: CircularProgressIndicator(strokeWidth: 2.5),
+              child: AppLoadingIndicator(strokeWidth: 2.5),
             ),
           ),
         if (_failed)

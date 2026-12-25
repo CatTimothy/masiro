@@ -50,6 +50,7 @@ import 'package:masiro/ui/screens/reader/reader_progress.dart';
 import 'package:masiro/ui/screens/reader/reward_dialog.dart';
 import 'package:masiro/ui/screens/reader/settings_sheet.dart';
 import 'package:masiro/ui/screens/reader/top_bar.dart';
+import 'package:masiro/ui/widgets/loading_indicator.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 const _filesChannel = MethodChannel('com.qingnovel.masiro/files');
@@ -77,7 +78,7 @@ class _ReaderLoadingPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return const Scaffold(
-      body: Center(child: CircularProgressIndicator()),
+      body: Center(child: AppLoadingIndicator()),
     );
   }
 }
@@ -793,7 +794,7 @@ class _ReaderScreenState extends State<ReaderScreen>
                 _blocTick++;
                 switch (state) {
                   case ReaderScreenInitialState():
-                    return const Center(child: CircularProgressIndicator());
+                    return const Center(child: AppLoadingIndicator());
                   case ReaderScreenErrorState():
                     return buildReaderError(context, state);
                   case ReaderScreenLoadedState():
@@ -1573,7 +1574,7 @@ Color _actionsItemForegroundColorFor(BuildContext context, ReaderPaper paper) {
         child: SizedBox(
           width: 40,
           height: 40,
-          child: CircularProgressIndicator(),
+          child: AppLoadingIndicator(),
         ),
       );
     }

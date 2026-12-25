@@ -26,6 +26,7 @@ import 'package:masiro/misc/scroll_reset_notifier.dart';
 import 'package:masiro/misc/toast.dart';
 import 'package:masiro/ui/screens/favorites/forum_collection_view.dart';
 import 'package:masiro/ui/widgets/error_message.dart';
+import 'package:masiro/ui/widgets/loading_indicator.dart';
 import 'package:masiro/ui/widgets/message.dart';
 import 'package:masiro/ui/widgets/novel_summary_card.dart';
 import 'package:masiro/ui/widgets/sync_status_icon.dart';
@@ -381,7 +382,7 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
   }
 
   Widget buildLoadingBody(BuildContext context) {
-    return const Center(child: CircularProgressIndicator());
+    return const Center(child: AppLoadingIndicator());
   }
 
   Widget _buildHeader(BuildContext context, AppLocalizations localizations) {

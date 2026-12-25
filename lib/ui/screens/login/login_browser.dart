@@ -7,6 +7,7 @@ import 'package:masiro/misc/constant.dart';
 import 'package:masiro/misc/platform.dart';
 import 'package:masiro/misc/url.dart';
 import 'package:masiro/misc/webview_cookies.dart';
+import 'package:masiro/ui/widgets/loading_indicator.dart';
 import 'package:webview_cef/webview_cef.dart' as cef;
 import 'package:webview_flutter/webview_flutter.dart' as wf;
 
@@ -185,7 +186,7 @@ class _DesktopLoginBrowser implements LoginBrowser {
   static Future<_DesktopLoginBrowser> create() async {
     await _ensureCefInitialized();
     final controller = cef.WebviewManager().createWebView(
-      loading: const Center(child: CircularProgressIndicator()),
+      loading: const Center(child: AppLoadingIndicator()),
     );
     return _DesktopLoginBrowser(controller);
   }

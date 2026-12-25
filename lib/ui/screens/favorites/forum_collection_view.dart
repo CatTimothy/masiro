@@ -24,6 +24,7 @@ import 'package:masiro/misc/toast.dart';
 import 'package:masiro/misc/url.dart';
 import 'package:masiro/misc/zh_conversion.dart';
 import 'package:masiro/ui/widgets/cached_image.dart';
+import 'package:masiro/ui/widgets/loading_indicator.dart';
 import 'package:masiro/ui/widgets/message.dart';
 
 /// 收藏页「论坛收藏」子页：论坛/帖子两个胶囊子标签。
@@ -312,7 +313,7 @@ class ForumCollectionViewState extends State<ForumCollectionView> {
   Widget _buildContent(BuildContext context) {
     final localizations = context.localizations();
     if (_loading && _data == null) {
-      return const Center(child: CircularProgressIndicator());
+      return const Center(child: AppLoadingIndicator());
     }
     if (_data == null) {
       return Center(

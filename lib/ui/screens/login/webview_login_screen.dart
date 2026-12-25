@@ -10,6 +10,7 @@ import 'package:masiro/misc/router.dart';
 import 'package:masiro/ui/screens/login/login_browser.dart';
 import 'package:masiro/ui/screens/login/login_import.dart';
 import 'package:masiro/ui/screens/login/webdav_login_button.dart';
+import 'package:masiro/ui/widgets/loading_indicator.dart';
 
 bool _isChinese(BuildContext context) =>
     Localizations.localeOf(context).languageCode.startsWith('zh');
@@ -170,7 +171,7 @@ class _WebViewLoginScreenState extends State<WebViewLoginScreen> {
                 ? const SizedBox(
                     width: 20,
                     height: 20,
-                    child: CircularProgressIndicator(strokeWidth: 2.5),
+                    child: AppLoadingIndicator(strokeWidth: 2.5),
                   )
                 : const Icon(Icons.check_rounded),
             onPressed: _saving ? null : _saveCookies,
@@ -184,7 +185,7 @@ class _WebViewLoginScreenState extends State<WebViewLoginScreen> {
           if (_loading)
             const ColoredBox(
               color: Colors.white,
-              child: Center(child: CircularProgressIndicator()),
+              child: Center(child: AppLoadingIndicator()),
             ),
           if (_error != null)
             Positioned(

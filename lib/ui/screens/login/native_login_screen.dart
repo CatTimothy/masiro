@@ -17,6 +17,7 @@ import 'package:masiro/ui/screens/login/login_browser.dart';
 import 'package:masiro/ui/screens/login/login_import.dart';
 import 'package:masiro/ui/screens/login/webdav_login_button.dart';
 import 'package:masiro/ui/screens/login/webview_login_screen.dart';
+import 'package:masiro/ui/widgets/loading_indicator.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 
@@ -1276,7 +1277,7 @@ class _NativeLoginScreenState extends State<NativeLoginScreen> {
                 ? const SizedBox(
                     width: 18,
                     height: 18,
-                    child: CircularProgressIndicator(strokeWidth: 2.5),
+                    child: AppLoadingIndicator(strokeWidth: 2.5),
                   )
                 : Text(
                     waitSeconds > 0
@@ -1479,7 +1480,7 @@ class _NativeLoginScreenState extends State<NativeLoginScreen> {
       return const SizedBox(
         width: 18,
         height: 18,
-        child: CircularProgressIndicator(strokeWidth: 2.5),
+        child: AppLoadingIndicator(strokeWidth: 2.5),
       );
     }
 

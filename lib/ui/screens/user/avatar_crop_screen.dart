@@ -3,6 +3,7 @@ import 'dart:typed_data';
 import 'package:crop_your_image/crop_your_image.dart';
 import 'package:flutter/material.dart';
 import 'package:image/image.dart' as img;
+import 'package:masiro/ui/widgets/loading_indicator.dart';
 
 class CroppedAvatarImage {
   final Uint8List bytes;
@@ -193,7 +194,7 @@ class _AvatarCropScreenState extends State<AvatarCropScreen> {
                             ],
                           )
                         : _displayBytes == null
-                            ? const CircularProgressIndicator()
+                            ? const AppLoadingIndicator()
                             : Stack(
                                 alignment: Alignment.center,
                                 children: [
@@ -209,12 +210,12 @@ class _AvatarCropScreenState extends State<AvatarCropScreen> {
                                     maskColor: Colors.black.withAlpha(140),
                                     baseColor: Colors.black,
                                     progressIndicator:
-                                        const CircularProgressIndicator(),
+                                        const AppLoadingIndicator(),
                                   ),
                                   if (_cropping)
                                     const Positioned(
                                       bottom: 12,
-                                      child: CircularProgressIndicator(),
+                                      child: AppLoadingIndicator(),
                                     ),
                                 ],
                               ),

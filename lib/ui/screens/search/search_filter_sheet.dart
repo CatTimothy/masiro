@@ -3,6 +3,7 @@ import 'package:masiro/data/repository/masiro_repository.dart';
 import 'package:masiro/data/repository/model/novel_filter.dart';
 import 'package:masiro/di/get_it.dart';
 import 'package:masiro/misc/context.dart';
+import 'package:masiro/ui/widgets/loading_indicator.dart';
 
 /// 搜索筛选面板：状态 / 排序 / 原创翻译 / 标签。
 ///
@@ -73,7 +74,7 @@ class _SearchFilterSheetState extends State<SearchFilterSheet> {
                   if (snapshot.connectionState != ConnectionState.done) {
                     return const Padding(
                       padding: EdgeInsets.all(40),
-                      child: Center(child: CircularProgressIndicator()),
+                      child: Center(child: AppLoadingIndicator()),
                     );
                   }
                   final options = snapshot.data ?? NovelFilterOptions.empty;

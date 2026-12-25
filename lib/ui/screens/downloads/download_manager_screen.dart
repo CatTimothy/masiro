@@ -6,6 +6,7 @@ import 'package:masiro/data/repository/novel_blacklist_store.dart';
 import 'package:masiro/misc/offline_download.dart';
 import 'package:masiro/misc/router.dart';
 import 'package:masiro/ui/widgets/cached_image.dart';
+import 'package:masiro/ui/widgets/loading_indicator.dart';
 
 /// 下载管理页：正在下载 / 已下载。
 class DownloadManagerScreen extends StatefulWidget {
@@ -74,7 +75,7 @@ class _DownloadManagerScreenState extends State<DownloadManagerScreen> {
 
   Widget _buildActive(BuildContext context) {
     if (!_manager.loaded) {
-      return const Center(child: CircularProgressIndicator());
+      return const Center(child: AppLoadingIndicator());
     }
     final tasks = _manager.activeTasks
         .where((task) => !NovelBlacklistStore.instance.contains(task.novelId))
@@ -95,7 +96,7 @@ class _DownloadManagerScreenState extends State<DownloadManagerScreen> {
 
   Widget _buildCompleted(BuildContext context) {
     if (!_manager.loaded) {
-      return const Center(child: CircularProgressIndicator());
+      return const Center(child: AppLoadingIndicator());
     }
     final tasks = _manager.completedTasks
         .where((task) => !NovelBlacklistStore.instance.contains(task.novelId))

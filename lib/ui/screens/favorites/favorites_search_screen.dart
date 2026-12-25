@@ -11,6 +11,7 @@ import 'package:masiro/misc/context.dart';
 import 'package:masiro/misc/responsive.dart';
 import 'package:masiro/misc/router.dart';
 import 'package:masiro/ui/widgets/error_message.dart';
+import 'package:masiro/ui/widgets/loading_indicator.dart';
 import 'package:masiro/ui/widgets/novel_summary_card.dart';
 
 /// 收藏页搜索结果：直接展示筛选后的收藏，避免闪回收藏列表。
@@ -77,7 +78,7 @@ class FavoritesSearchScreen extends StatelessWidget {
           builder: (context, state) {
             switch (state) {
               case FavoritesScreenInitialState():
-                return const Center(child: CircularProgressIndicator());
+                return const Center(child: AppLoadingIndicator());
               case FavoritesScreenErrorState():
                 return ErrorMessage(failure: state.failure);
               case FavoritesScreenLoadedState():

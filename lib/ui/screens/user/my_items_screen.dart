@@ -8,6 +8,7 @@ import 'package:masiro/di/get_it.dart';
 import 'package:masiro/l10n/app_localizations.dart';
 import 'package:masiro/misc/context.dart';
 import 'package:masiro/misc/toast.dart';
+import 'package:masiro/ui/widgets/loading_indicator.dart';
 
 class MyItemsScreen extends StatefulWidget {
   const MyItemsScreen({super.key});
@@ -316,7 +317,7 @@ class _MyItemsScreenState extends State<MyItemsScreen> {
         ),
         body: SafeArea(
           child: _loading && page == null
-              ? const Center(child: CircularProgressIndicator())
+              ? const Center(child: AppLoadingIndicator())
               : page == null
                   ? Center(
                       child: Column(

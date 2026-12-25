@@ -30,6 +30,7 @@ import 'package:masiro/ui/screens/novel/download_chapter_sheet.dart';
 import 'package:masiro/ui/screens/novel/expandable_brief.dart';
 import 'package:masiro/ui/screens/novel/novel_header.dart';
 import 'package:masiro/ui/screens/novel/volume_list.dart';
+import 'package:masiro/ui/widgets/loading_indicator.dart';
 import 'package:masiro/ui/widgets/refreshable_error_view.dart';
 import 'package:masiro/ui/widgets/share_icon_button.dart';
 
@@ -89,7 +90,7 @@ class _NovelScreenState extends State<NovelScreen> {
             builder: (context, state) {
               switch (state) {
                 case NovelScreenInitialState():
-                  return const Center(child: CircularProgressIndicator());
+                  return const Center(child: AppLoadingIndicator());
                 case NovelScreenErrorState():
                   return buildErrorScreen(context, state);
                 case NovelScreenLoadedState():

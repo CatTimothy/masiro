@@ -15,6 +15,7 @@ import 'package:masiro/misc/toast.dart';
 import 'package:masiro/misc/url.dart';
 import 'package:masiro/ui/screens/reader/reward_dialog.dart';
 import 'package:masiro/ui/widgets/cached_image.dart';
+import 'package:masiro/ui/widgets/loading_indicator.dart';
 
 bool _isChinese(BuildContext context) =>
     Localizations.localeOf(context).languageCode.startsWith('zh');
@@ -542,7 +543,7 @@ class _UserCenterScreenState extends State<UserCenterScreen>
       return const SizedBox.shrink();
     }
     if (_badgesLoading && _badgeDefinitions.isEmpty) {
-      return const Center(child: CircularProgressIndicator());
+      return const Center(child: AppLoadingIndicator());
     }
     if (_badgesError != null && _badgeDefinitions.isEmpty) {
       return _buildError(_badgesError!, _loadBadges);
@@ -939,7 +940,7 @@ class _UserCenterScreenState extends State<UserCenterScreen>
 
   Widget _buildPostsTab() {
     if (_postsLoading && _posts.isEmpty) {
-      return const Center(child: CircularProgressIndicator());
+      return const Center(child: AppLoadingIndicator());
     }
     if (_postsError != null && _posts.isEmpty) {
       return _buildError(_postsError!, () => _loadPosts(reset: true));
@@ -968,7 +969,7 @@ class _UserCenterScreenState extends State<UserCenterScreen>
     if (_postsLoading) {
       return const Padding(
         padding: EdgeInsets.all(16),
-        child: Center(child: CircularProgressIndicator()),
+        child: Center(child: AppLoadingIndicator()),
       );
     }
     if (_postsError != null) {
@@ -1121,7 +1122,7 @@ class _UserCenterScreenState extends State<UserCenterScreen>
     required VoidCallback onRetry,
   }) {
     if (loading && users.isEmpty) {
-      return const Center(child: CircularProgressIndicator());
+      return const Center(child: AppLoadingIndicator());
     }
     if (error != null && users.isEmpty) {
       return _buildError(error, onRetry);
@@ -1158,7 +1159,7 @@ class _UserCenterScreenState extends State<UserCenterScreen>
 
   Widget _buildBooksTab() {
     if (_booksLoading && _books == null) {
-      return const Center(child: CircularProgressIndicator());
+      return const Center(child: AppLoadingIndicator());
     }
     if (_booksError != null && _books == null) {
       return _buildError(_booksError!, _loadBooks);
@@ -1267,7 +1268,7 @@ class _UserCenterScreenState extends State<UserCenterScreen>
                   ? const SizedBox(
                       width: 20,
                       height: 20,
-                      child: CircularProgressIndicator(strokeWidth: 2.5),
+                      child: AppLoadingIndicator(strokeWidth: 2.5),
                     )
                   : const Icon(Icons.refresh_rounded),
             ),
@@ -1293,7 +1294,7 @@ class _UserCenterScreenState extends State<UserCenterScreen>
       body: SafeArea(
         child: profile == null
             ? (_loading
-                ? const Center(child: CircularProgressIndicator())
+                ? const Center(child: AppLoadingIndicator())
                 : _buildError(
                     _error ??
                         _localized(context, zh: '加载失败', en: 'Load failed'),

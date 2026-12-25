@@ -6,6 +6,7 @@ import 'package:masiro/data/repository/preferences_repository.dart';
 import 'package:masiro/misc/app_version.dart';
 import 'package:masiro/misc/context.dart';
 import 'package:masiro/misc/toast.dart';
+import 'package:masiro/ui/widgets/loading_indicator.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 /// 检查更新 + 自动检查开关。
@@ -93,9 +94,8 @@ class _UpdateCardState extends State<UpdateCard> {
         ListTile(
           leading: const Icon(Icons.system_update_alt_rounded),
           title: Text(localizations.checkUpdate),
-          subtitle: _checking
-              ? const LinearProgressIndicator(minHeight: 2)
-              : null,
+          subtitle:
+              _checking ? const AppLinearLoadingIndicator(minHeight: 2) : null,
           trailing: const Icon(Icons.chevron_right_rounded),
           onTap: _checking ? null : () => _check(),
         ),

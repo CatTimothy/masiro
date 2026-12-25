@@ -10,6 +10,7 @@ import 'package:masiro/misc/choice_dialog.dart';
 import 'package:masiro/misc/context.dart';
 import 'package:masiro/misc/platform.dart';
 import 'package:masiro/misc/toast.dart';
+import 'package:masiro/ui/widgets/loading_indicator.dart';
 
 /// 消息推送、系统通知权限、后台保活与自启动引导。
 class NoticePushScreen extends StatefulWidget {
@@ -224,7 +225,7 @@ class _NoticePushScreenState extends State<NoticePushScreen> {
         title: Text(localizations.noticePushSettings),
       ),
       body: _loading
-          ? const Center(child: CircularProgressIndicator())
+          ? const Center(child: AppLoadingIndicator())
           : ListView(
               padding: const EdgeInsets.all(20),
               children: [
