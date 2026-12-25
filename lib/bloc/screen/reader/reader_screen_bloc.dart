@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:isar/isar.dart';
 import 'package:logger/logger.dart';
@@ -6,6 +8,7 @@ import 'package:masiro/bloc/screen/reader/reader_screen_state.dart';
 import 'package:masiro/bloc/util/event_transformer.dart';
 import 'package:masiro/data/network/failure_mapper.dart';
 import 'package:masiro/data/repository/app_configuration_repository.dart';
+import 'package:masiro/data/repository/history_repository.dart';
 import 'package:masiro/data/repository/masiro_repository.dart';
 import 'package:masiro/data/repository/model/chapter_detail.dart';
 import 'package:masiro/data/repository/model/chapter_record.dart';
@@ -58,14 +61,7 @@ class ReaderScreenBloc extends Bloc<ReaderScreenEvent, ReaderScreenState> {
     _lastRequestedChapterId = event.chapterId;
     try {
       final chapterId = event.chapterId;
-      // 本地有离线章节就优先读本地，没有才走网络。
-      final offlineDetail =
-          await OfflineDownloadManager.instance.readChapter(novelId, chapterId);
-      final chapterDetail =
-          offlineDetail ?? await masiroRepository.getChapterDetail(
-            novelId,
-            chapterId,
-          );
+      final (chapterDetail, fromNetwork) = await _loadChapter(chapterId);
       final currentUser = await userRepository.getCurrentUser();
       // 只有阅读页真正加载章节时才更新「本机上次读到」；
       // 离线下载走仓库/下载队列，不经过这里，不会误改进度。
@@ -100,6 +96,9 @@ class ReaderScreenBloc extends Bloc<ReaderScreenEvent, ReaderScreenState> {
       final appConfig = await appConfigurationRepository.getAppConfiguration();
       final settings =
           PreferencesRepository().loadReaderSettings(novelId: novelId);
+      if (fromNetwork && settings.autoDownloadRead) {
+        unawaited(_saveForOffline(userId, chapterDetail));
+      }
       readerPageTurnNotifier.value = settings.pageTurn;
       readerFontSizeNotifier.value = appConfig.fontSize;
       emit(
@@ -116,6 +115,42 @@ class ReaderScreenBloc extends Bloc<ReaderScreenEvent, ReaderScreenState> {
       getIt<Logger>().e('阅读页加载失败', error: e, stackTrace: stackTrace);
       emit(ReaderScreenErrorState(failure: toFailure(e)));
     }
+  }
+
+  /// 手动下载的章节优先读本地；阅读时自动存下的章节先走网络（保证看到
+  /// 作者的最新修订），加载失败才用本地。返回值第二项表示是否来自网络。
+  Future<(ChapterDetail, bool)> _loadChapter(int chapterId) async {
+    final manager = OfflineDownloadManager.instance;
+    final offline = await manager.readChapter(novelId, chapterId);
+    if (offline != null && !manager.isAutoSaved(novelId, chapterId)) {
+      return (offline, false);
+    }
+    try {
+      final online =
+          await masiroRepository.getChapterDetail(novelId, chapterId);
+      return (online, true);
+    } catch (error) {
+      if (offline == null) {
+        rethrow;
+      }
+      getIt<Logger>().w('章节加载失败，改用离线内容: $error');
+      return (offline, false);
+    }
+  }
+
+  Future<void> _saveForOffline(int userId, ChapterDetail detail) {
+    return OfflineDownloadManager.instance.saveReadChapter(
+      novelId: novelId,
+      detail: detail,
+      loadMeta: () async {
+        final meta = await HistoryRepository().loadNovelMeta(userId, novelId);
+        if (meta != null && meta.title.isNotEmpty) {
+          return (title: meta.title, coverUrl: meta.coverUrl);
+        }
+        final novel = await masiroRepository.getNovelDetail(novelId);
+        return (title: novel.header.title, coverUrl: novel.header.coverImg);
+      },
+    );
   }
 
   void _onToggleReaderScreenHud(

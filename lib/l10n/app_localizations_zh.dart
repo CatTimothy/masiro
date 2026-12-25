@@ -2132,6 +2132,12 @@ class AppLocalizationsZh extends AppLocalizations {
   String get readerFontRemove => '删除已导入的字体';
 
   @override
+  String get readerAutoDownload => '自动下载读过的章节';
+
+  @override
+  String get readerAutoDownloadHint => '打开章节时保存到「下载」，没有网络也能重看';
+
+  @override
   String get readerOther => '其他';
 }
 
@@ -4264,6 +4270,12 @@ class AppLocalizationsZhHantHk extends AppLocalizationsZh {
   String get readerFontRemove => '刪除已匯入的字體';
 
   @override
+  String get readerAutoDownload => '自動下載讀過的章節';
+
+  @override
+  String get readerAutoDownloadHint => '打開章節時儲存到「下載」，沒有網絡也能重看';
+
+  @override
   String get readerOther => '其他';
 }
 
@@ -6394,6 +6406,12 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
 
   @override
   String get readerFontRemove => '刪除已匯入的字體';
+
+  @override
+  String get readerAutoDownload => '自動下載讀過的章節';
+
+  @override
+  String get readerAutoDownloadHint => '開啟章節時儲存到「下載」，沒有網路也能重看';
 
   @override
   String get readerOther => '其他';

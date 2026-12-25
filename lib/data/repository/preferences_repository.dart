@@ -137,6 +137,7 @@ class PreferencesRepository {
       direction: ReaderDirection.fromName(novelDirection ?? readerDirection),
       perNovel: novelDirection != null,
       autoNextChapter: autoNextChapter,
+      autoDownloadRead: autoDownloadRead,
       lineHeight: readerLineHeight,
       horizontalMargin: readerMarginH,
       verticalMargin: readerMarginV,
@@ -165,6 +166,9 @@ class PreferencesRepository {
         }
         await setReaderDirection(next.direction.name);
       }
+    }
+    if (next.autoDownloadRead != previous.autoDownloadRead) {
+      await setAutoDownloadRead(next.autoDownloadRead);
     }
     if (next.lineHeight != previous.lineHeight) {
       await setReaderLineHeight(next.lineHeight);
@@ -196,6 +200,15 @@ class PreferencesRepository {
     if (next.allowTextSelection != previous.allowTextSelection) {
       await setAllowTextSelection(next.allowTextSelection);
     }
+  }
+
+  static const _autoDownloadReadKey = 'reader_auto_download_read';
+
+  /// 打开章节时自动存成离线章节：默认开启。
+  bool get autoDownloadRead => _prefs.getBool(_autoDownloadReadKey) ?? true;
+
+  Future<void> setAutoDownloadRead(bool value) async {
+    await _setBool(_autoDownloadReadKey, value);
   }
 
   static const _readerLineHeightKey = 'reader_line_height';

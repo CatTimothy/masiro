@@ -4242,6 +4242,18 @@ abstract class AppLocalizations {
   /// **'删除已导入的字体'**
   String get readerFontRemove;
 
+  /// No description provided for @readerAutoDownload.
+  ///
+  /// In zh, this message translates to:
+  /// **'自动下载读过的章节'**
+  String get readerAutoDownload;
+
+  /// No description provided for @readerAutoDownloadHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'打开章节时保存到「下载」，没有网络也能重看'**
+  String get readerAutoDownloadHint;
+
   /// No description provided for @readerOther.
   ///
   /// In zh, this message translates to:
