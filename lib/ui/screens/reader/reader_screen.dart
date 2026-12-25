@@ -107,6 +107,25 @@ class _ChapterSearchHighlight {
   final Map<int, List<TextSearchRange>> ranges;
 }
 
+/// 阅读状态里会影响正文排版的部分：任何一项变化都要重建缓存的正文。
+///
+/// 漏掉某一项时，上下滚动模式会一直显示旧正文（字号曾因此无法调整）。
+@visibleForTesting
+int readerBodyStateKey(ReaderScreenLoadedState state) {
+  final settings = state.readerSettings;
+  return Object.hash(
+    state.chapterDetail.chapterId,
+    state.chapterDetail.content,
+    state.fontSize,
+    settings.direction,
+    settings.allowTextSelection,
+    settings.horizontalMargin,
+    settings.verticalMargin,
+    settings.firstLineIndent,
+    settings.showOriginalBlank,
+  );
+}
+
 class ReaderScreen extends StatefulWidget {
   final int novelId;
   final int chapterId;
@@ -1839,14 +1858,7 @@ Color _actionsItemForegroundColorFor(BuildContext context, ReaderPaper paper) {
     // 只有真正影响阅读的输入变化时才重建正文，否则复用上次的 widget，
     // 避免安卓键盘动画期间每帧重建（收起键盘卡顿的主因）。
     final bodyKey = Object.hashAll(<Object?>[
-      chapterId,
-      state.readerSettings.direction,
-      state.readerSettings.allowTextSelection,
-      state.readerSettings.horizontalMargin,
-      state.readerSettings.verticalMargin,
-      state.readerSettings.firstLineIndent,
-      state.readerSettings.showOriginalBlank,
-      state.chapterDetail.content,
+      readerBodyStateKey(state),
       paymentDetail,
       _selectionKey,
       _restoreToken,
