@@ -13,6 +13,12 @@ analyzer:
   # third_party/ 是打补丁的第三方包（鸿蒙兼容用），保持上游风格，不参与本仓库 lint。
   exclude:
     - third_party/**
+    - build/**
+    - android/**
+    - ios/**
+    - windows/**
+    - macos/**
+    - linux/**
 
 linter:
   # The lint rules applied to this project can be customized in the
