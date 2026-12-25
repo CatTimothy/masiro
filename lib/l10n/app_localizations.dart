@@ -4079,6 +4079,48 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'导入'**
   String get importAction;
+
+  /// No description provided for @pinShortcutAction.
+  ///
+  /// In zh, this message translates to:
+  /// **'添加到桌面'**
+  String get pinShortcutAction;
+
+  /// No description provided for @pinShortcutSent.
+  ///
+  /// In zh, this message translates to:
+  /// **'已请求添加到桌面'**
+  String get pinShortcutSent;
+
+  /// No description provided for @pinShortcutFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'无法添加桌面快捷方式'**
+  String get pinShortcutFailed;
+
+  /// No description provided for @homeWidgetForumFavorites.
+  ///
+  /// In zh, this message translates to:
+  /// **'论坛收藏 · 论坛'**
+  String get homeWidgetForumFavorites;
+
+  /// No description provided for @homeWidgetPostFavorites.
+  ///
+  /// In zh, this message translates to:
+  /// **'论坛收藏 · 帖子'**
+  String get homeWidgetPostFavorites;
+
+  /// No description provided for @homeWidgetEmptyForumFavorites.
+  ///
+  /// In zh, this message translates to:
+  /// **'还没有收藏论坛'**
+  String get homeWidgetEmptyForumFavorites;
+
+  /// No description provided for @homeWidgetEmptyPostFavorites.
+  ///
+  /// In zh, this message translates to:
+  /// **'还没有收藏帖子'**
+  String get homeWidgetEmptyPostFavorites;
 }
 
 class _AppLocalizationsDelegate

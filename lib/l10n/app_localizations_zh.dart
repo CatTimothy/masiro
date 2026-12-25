@@ -2048,6 +2048,27 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get importAction => '导入';
+
+  @override
+  String get pinShortcutAction => '添加到桌面';
+
+  @override
+  String get pinShortcutSent => '已请求添加到桌面';
+
+  @override
+  String get pinShortcutFailed => '无法添加桌面快捷方式';
+
+  @override
+  String get homeWidgetForumFavorites => '论坛收藏 · 论坛';
+
+  @override
+  String get homeWidgetPostFavorites => '论坛收藏 · 帖子';
+
+  @override
+  String get homeWidgetEmptyForumFavorites => '还没有收藏论坛';
+
+  @override
+  String get homeWidgetEmptyPostFavorites => '还没有收藏帖子';
 }
 
 /// The translations for Chinese, as used in Hong Kong, using the Han script (`zh_Hant_HK`).
@@ -4095,6 +4116,27 @@ class AppLocalizationsZhHantHk extends AppLocalizationsZh {
 
   @override
   String get importAction => '匯入';
+
+  @override
+  String get pinShortcutAction => '加到桌面';
+
+  @override
+  String get pinShortcutSent => '已請求加到桌面';
+
+  @override
+  String get pinShortcutFailed => '無法加入桌面捷徑';
+
+  @override
+  String get homeWidgetForumFavorites => '論壇收藏 · 論壇';
+
+  @override
+  String get homeWidgetPostFavorites => '論壇收藏 · 帖子';
+
+  @override
+  String get homeWidgetEmptyForumFavorites => '還沒有收藏論壇';
+
+  @override
+  String get homeWidgetEmptyPostFavorites => '還沒有收藏帖子';
 }
 
 /// The translations for Chinese, as used in Taiwan, using the Han script (`zh_Hant_TW`).
@@ -6142,4 +6184,25 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
 
   @override
   String get importAction => '匯入';
+
+  @override
+  String get pinShortcutAction => '加到桌面';
+
+  @override
+  String get pinShortcutSent => '已請求加到桌面';
+
+  @override
+  String get pinShortcutFailed => '無法加入桌面捷徑';
+
+  @override
+  String get homeWidgetForumFavorites => '論壇收藏 · 論壇';
+
+  @override
+  String get homeWidgetPostFavorites => '論壇收藏 · 帖子';
+
+  @override
+  String get homeWidgetEmptyForumFavorites => '還沒有收藏論壇';
+
+  @override
+  String get homeWidgetEmptyPostFavorites => '還沒有收藏帖子';
 }

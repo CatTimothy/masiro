@@ -31,7 +31,7 @@ export class ShortcutService {
         fileIo.OpenMode.TRUNC,
     );
     try {
-      fileIo.writeSync(file.fd, bytes.buffer);
+      fileIo.writeSync(file.fd, bytes.buffer as ArrayBuffer);
     } finally {
       fileIo.closeSync(file);
     }

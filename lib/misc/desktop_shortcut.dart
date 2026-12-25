@@ -36,7 +36,10 @@ Future<void> pinDesktopShortcut(
   required String label,
   required String route,
 }) async {
-  HapticFeedback.mediumImpact();
+  if (!isAndroid && !isOhos) {
+    return;
+  }
+  await HapticFeedback.mediumImpact();
   final added = await tryPinDesktopShortcut(
     shortcutId: shortcutId,
     label: label,

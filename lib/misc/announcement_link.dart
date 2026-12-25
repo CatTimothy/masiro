@@ -150,7 +150,7 @@ int? postIdFromUrl(String raw) {
 /// 从任意文本里提取第一个 http(s) / masiro 链接。
 String? firstLinkInText(String raw) {
   final match = RegExp(
-    r'(?:https?://|masiro://)[^\s<>"\']+',
+    r'''(?:https?://|masiro://)[^\s<>"']+''',
     caseSensitive: false,
   ).firstMatch(raw);
   if (match == null) {
