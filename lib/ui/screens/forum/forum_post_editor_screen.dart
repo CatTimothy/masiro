@@ -43,6 +43,7 @@ class _ForumPostEditorScreenState extends State<ForumPostEditorScreen> {
 
   int _type = 1;
   bool _preview = false;
+  final FocusNode _inputFocus = FocusNode();
   bool _sending = false;
   String _error = '';
 
@@ -308,6 +309,13 @@ class _ForumPostEditorScreenState extends State<ForumPostEditorScreen> {
     super.initState();
     _titleController = TextEditingController(text: widget.initialTitle);
     _contentController = TextEditingController(text: widget.initialContent);
+    _inputFocus.addListener(_onInputFocusChanged);
+  }
+
+  void _onInputFocusChanged() {
+    if (mounted) {
+      setState(() {});
+    }
   }
 
   @override
@@ -318,6 +326,7 @@ class _ForumPostEditorScreenState extends State<ForumPostEditorScreen> {
     _splitController.dispose();
     _rateController.dispose();
     _costController.dispose();
+    _inputFocus.dispose();
     super.dispose();
   }
 
@@ -810,10 +819,15 @@ class _ForumPostEditorScreenState extends State<ForumPostEditorScreen> {
                         onPressed: () => unawaited(_insertAtUser()),
                       ),
                       TextButton.icon(
-                        onPressed: () => setState(() => _preview = !_preview),
+                        onPressed: () => setState(() {
+                          _preview = !_preview;
+                          if (_preview) {
+                            _inputFocus.unfocus();
+                          }
+                        }),
                         icon: Icon(
                           _preview
-                              ? Icons.visibility_off_outlined
+                              ? Icons.edit_note_rounded
                               : Icons.visibility_outlined,
                         ),
                         label: Text(localizations.commentPreview),
@@ -821,33 +835,37 @@ class _ForumPostEditorScreenState extends State<ForumPostEditorScreen> {
                     ],
                   ),
                   const SizedBox(height: 4),
-                  if (_preview)
+                  TextField(
+                    controller: _contentController,
+                    focusNode: _inputFocus,
+                    keyboardType: TextInputType.multiline,
+                    minLines: 12,
+                    maxLines: null,
+                    onChanged: (_) => setState(() {}),
+                    decoration: InputDecoration(
+                      labelText: localizations.forumPostBodyHint,
+                      alignLabelWithHint: true,
+                      border: const OutlineInputBorder(),
+                    ),
+                  ),
+                  // 与评论编辑器一致：输入框保留，预览额外显示在下方；
+                  // 输入聚焦时不渲染，避免键盘动画中反复重排。
+                  if (_preview && !_inputFocus.hasFocus)
                     Container(
-                      constraints: const BoxConstraints(minHeight: 160),
-                      padding: const EdgeInsets.all(12),
+                      width: double.infinity,
+                      margin: const EdgeInsets.only(top: 8),
+                      padding: const EdgeInsets.all(8),
                       decoration: BoxDecoration(
                         border: Border.all(
                           color: Theme.of(context).colorScheme.outlineVariant,
                         ),
-                        borderRadius: BorderRadius.circular(4),
+                        borderRadius: BorderRadius.circular(8),
                       ),
-                      child: _contentController.text.trim().isEmpty
-                          ? Text(localizations.forumPostBodyHint)
-                          : HtmlWidget(
-                              _toHtml(_contentController.text),
-                              textStyle: Theme.of(context).textTheme.bodyMedium,
-                            ),
-                    )
-                  else
-                    TextField(
-                      controller: _contentController,
-                      keyboardType: TextInputType.multiline,
-                      minLines: 12,
-                      maxLines: null,
-                      decoration: InputDecoration(
-                        labelText: localizations.forumPostBodyHint,
-                        alignLabelWithHint: true,
-                        border: const OutlineInputBorder(),
+                      child: HtmlWidget(
+                        _toHtml(_contentController.text).isEmpty
+                            ? '<p></p>'
+                            : _toHtml(_contentController.text),
+                        textStyle: Theme.of(context).textTheme.bodyMedium,
                       ),
                     ),
                   if (_error.isNotEmpty) ...[
