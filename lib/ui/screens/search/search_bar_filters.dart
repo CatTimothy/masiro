@@ -64,7 +64,8 @@ class SearchBarFilters extends StatelessWidget {
         ];
         return Row(
           children: [
-            Flexible(child: label),
+            // 关键词占满剩余宽度，筛选项靠右贴着筛选图标。
+            Expanded(child: label),
             for (final value in shown)
               Container(
                 margin: const EdgeInsets.only(left: _gap),

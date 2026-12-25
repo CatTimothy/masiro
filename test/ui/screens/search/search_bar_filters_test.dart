@@ -27,6 +27,9 @@ void main() {
     expect(find.text('连载中'), findsOneWidget);
     expect(find.text('异世界'), findsOneWidget);
     expect(find.textContaining('+'), findsNothing);
+    // 筛选项靠右：最后一项贴着右边缘（只剩 8 的内边距）。
+    final bar = tester.getRect(find.byType(SearchBarFilters));
+    expect(tester.getRect(find.text('异世界')).right, bar.right - 8);
   });
 
   testWidgets('放不下的收成 +N，且不溢出', (tester) async {
