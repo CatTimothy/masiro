@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:masiro/data/repository/model/novel_filter.dart';
 import 'package:masiro/data/repository/preferences_repository.dart';
@@ -49,6 +50,13 @@ class _SearchInputScreenState extends State<SearchInputScreen> {
     final keyword = _controller.text.trim();
     final link = firstLinkInText(keyword);
     if (link != null) {
+      FocusManager.instance.primaryFocus?.unfocus();
+      await SystemChannels.textInput.invokeMethod<void>('TextInput.hide');
+      // 等键盘收起后再回首页，避免首页首帧被键盘压掉一排封面。
+      await Future<void>.delayed(const Duration(milliseconds: 150));
+      if (!mounted) {
+        return;
+      }
       final target = masiroLinkTargetFromUrl(link);
       if (target?.location == RoutePath.home && !widget.popWithResult) {
         // 首页就在搜索页下面，直接回到已有页面，避免 go(home) 重建首页时闪一帧少一排。

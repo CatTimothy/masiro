@@ -28,6 +28,7 @@ import { BusinessError } from '@ohos.base';
 import { fileIo, picker, fileUri } from '@kit.CoreFileKit';
 import { window } from '@kit.ArkUI';
 import { geoLocationManager } from '@kit.LocationKit';
+import { vibrator } from '@kit.SensorServiceKit';
 import { PipManager } from './PipManager';
 import systemShare from '@hms.collaboration.systemShare';
 import { systemShare as systemShareKit } from '@kit.ShareKit';
@@ -882,6 +883,24 @@ export default class EntryAbility extends FlutterAbility {
             return;
           }
           result.success('');
+          return;
+        }
+        if (call.method === 'vibrate') {
+          try {
+            vibrator.startVibration(
+              { type: 'time', duration: 30 },
+              { id: 0, usage: 'touch' },
+            ).then(() => {
+              result.success(true);
+            }).catch((error: BusinessError) => {
+              console.error(`MasiroVibrate failed: ${error.code} ${error.message}`);
+              result.success(false);
+            });
+          } catch (error) {
+            const e = error as BusinessError;
+            console.error(`MasiroVibrate threw: ${e.code} ${e.message}`);
+            result.success(false);
+          }
           return;
         }
         if (call.method === 'pinShortcut') {
