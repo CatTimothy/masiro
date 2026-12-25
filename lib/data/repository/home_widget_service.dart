@@ -11,7 +11,6 @@ import 'package:flutter_cache_manager/flutter_cache_manager.dart';
 import 'package:image/image.dart' as img;
 import 'package:logger/logger.dart';
 import 'package:masiro/data/network/account_http_client.dart';
-import 'package:masiro/data/network/post_collection_parser.dart';
 import 'package:masiro/data/repository/history_repository.dart';
 import 'package:masiro/data/repository/masiro_repository.dart';
 import 'package:masiro/data/repository/model/notice_center.dart';

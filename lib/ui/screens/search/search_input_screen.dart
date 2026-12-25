@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:masiro/data/repository/model/novel_filter.dart';
@@ -53,11 +55,11 @@ class _SearchInputScreenState extends State<SearchInputScreen> {
       }
       return;
     }
-    _preferences.addSearchHistory(keyword).then((_) {
+    unawaited(_preferences.addSearchHistory(keyword).then((_) {
       if (mounted) {
         setState(() => _history = _preferences.searchHistory);
       }
-    });
+    }));
     if (keyword.isEmpty && _filter.isEmpty) {
       context.pop();
       return;
@@ -83,7 +85,7 @@ class _SearchInputScreenState extends State<SearchInputScreen> {
     setState(() => _filter = selected);
     // 选完筛选直接出结果，不用再点一次搜索
     if (!selected.isEmpty) {
-      _submit();
+      unawaited(_submit());
     }
   }
 

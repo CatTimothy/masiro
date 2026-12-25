@@ -2107,4 +2107,25 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get importAction => 'Import';
+
+  @override
+  String get pinShortcutAction => 'Add to home screen';
+
+  @override
+  String get pinShortcutSent => 'Shortcut request sent';
+
+  @override
+  String get pinShortcutFailed => 'Unable to add home screen shortcut';
+
+  @override
+  String get homeWidgetForumFavorites => 'Forum favorites · Forums';
+
+  @override
+  String get homeWidgetPostFavorites => 'Forum favorites · Posts';
+
+  @override
+  String get homeWidgetEmptyForumFavorites => 'No forum favorites yet';
+
+  @override
+  String get homeWidgetEmptyPostFavorites => 'No post favorites yet';
 }
