@@ -1,7 +1,7 @@
 /// 把 HTML 文本节点里的裸 URL 补成可点击的 `<a>`。
 ///
 /// 只处理文本节点，不碰标签/属性；已有的 `<a>` 内部也不会重复包裹。
-/// 同时识别真白萌几个站点的裸域名短链（如 `masiro.ro/n83`）。
+/// 同时识别真白萌几个站点的裸域名短链（如 `masi.ro/n83`）。
 String linkifyHtmlUrls(String html) {
   if (html.isEmpty) {
     return html;
@@ -61,6 +61,6 @@ final RegExp _anchorClose = RegExp(r'^<\s*/\s*a\s*>', caseSensitive: false);
 final RegExp _hasScheme = RegExp(r'^https?://', caseSensitive: false);
 final RegExp _urlPattern = RegExp(
   r'''https?://[^\s<>"\'，。；、）】」』：？！“”‘’]+|'''
-  r'''(?:masiro\.me|masi\.ro|masiro\.ro)/[^\s<>"\'，。；、）】」』：？！“”‘’]+''',
+  r'''(?:masiro\.me|masi\.ro)/[^\s<>"\'，。；、）】」』：？！“”‘’]+''',
   caseSensitive: false,
 );
