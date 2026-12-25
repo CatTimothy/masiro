@@ -3,9 +3,15 @@
 #
 
 list(APPEND FLUTTER_PLUGIN_LIST
+  file_selector_windows
+  flutter_desktop_notifications
   isar_flutter_libs
+  permission_handler_windows
   screen_retriever
+  share_plus
   tray_manager
+  url_launcher_windows
+  webview_cef
   window_manager
 )
 
