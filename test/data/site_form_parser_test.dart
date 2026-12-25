@@ -45,4 +45,28 @@ void main() {
     expect(form.hiddenValues['_method'], 'PUT');
     expect(form.hiddenValues.containsKey('auto_thumb_up'), isFalse);
   });
+
+  test('站点表单识别裁剪图片字段', () {
+    const html = '''
+<form action="/admin/novelApply" method="post">
+  <input type="hidden" name="_token" value="token">
+  <div class="form-group">
+    <label>书名</label>
+    <div><input name="title" value=""></div>
+  </div>
+  <div class="cropper-box">
+    <div class="form-group">
+      <label>搬运征得同意截图(仅搬运需填)</label>
+      <div><div class="cropper-view"><input class="cropper-val" type="hidden" name="carry_img" value=""></div></div>
+    </div>
+  </div>
+</form>
+''';
+    final form = parseSiteFormPage(html);
+    expect(form, isNotNull);
+    expect(form!.fields.length, 2);
+    expect(form.fields.last.key, 'carry_img');
+    expect(form.fields.last.type, 'image');
+    expect(form.hiddenValues.containsKey('carry_img'), isFalse);
+  });
 }

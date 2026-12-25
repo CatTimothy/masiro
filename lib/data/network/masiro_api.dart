@@ -2078,6 +2078,75 @@ class MasiroApi {
     return UserSettingsResponse.fromHtml(response.data?.toString() ?? '');
   }
 
+  /// 上传站点表单图片（如小说申请的搬运截图），使用 /img/croper。
+  static Future<({bool ok, String? url, String? msg})> uploadSiteImage({
+    required List<int> bytes,
+    required int width,
+    required int height,
+    required String csrfToken,
+    String type = 'apply',
+    String referer = 'https://masiro.me/admin/novelApply/create',
+  }) async {
+    try {
+      final form = FormData()
+        ..fields.add(MapEntry('_token', csrfToken))
+        ..fields.add(MapEntry('type', type))
+        ..fields.add(const MapEntry('cropper_src', ''))
+        ..fields.add(
+          MapEntry(
+            'cropper_data',
+            jsonEncode({
+              'x': 0,
+              'y': 0,
+              'width': width,
+              'height': height,
+              'rotate': 0,
+            }),
+          ),
+        )
+        ..files.add(
+          MapEntry(
+            'cropper_file',
+            MultipartFile.fromBytes(bytes, filename: 'up.png'),
+          ),
+        );
+      final response = await _dio
+          .post<dynamic>(
+            'img/croper',
+            data: form,
+            options: Options(
+              headers: {
+                'Referer': referer,
+                'X-CSRF-TOKEN': csrfToken,
+                'X-Requested-With': 'XMLHttpRequest',
+                'Accept': 'application/json, text/javascript, */*; q=0.01',
+              },
+              validateStatus: (status) => status != null,
+              responseType: ResponseType.plain,
+            ),
+          )
+          .timeout(const Duration(seconds: 60));
+      final raw = response.data?.toString() ?? '';
+      getIt<Logger>().i(
+        'site-image-upload type=$type status=${response.statusCode} body=${raw.length > 400 ? raw.substring(0, 400) : raw}',
+      );
+      final decoded = _tryDecodeJson(raw);
+      final state = decoded?['state'];
+      final result = decoded?['result']?.toString();
+      if (state?.toString() == '200' && result != null && result.isNotEmpty) {
+        return (ok: true, url: result, msg: null);
+      }
+      return (
+        ok: false,
+        url: null,
+        msg: decoded?['message']?.toString() ?? decoded?['msg']?.toString(),
+      );
+    } catch (error) {
+      getIt<Logger>().i('site-image-upload failed: $error');
+      return (ok: false, url: null, msg: null);
+    }
+  }
+
   /// 上传已裁剪的头像（站点接口 /img/croper）。
   ///
   /// 站点原生流程是用 Cropper.js 得到 cropper_data，再把图片发给服务端裁剪。
