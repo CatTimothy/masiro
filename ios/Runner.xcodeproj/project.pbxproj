@@ -23,6 +23,8 @@
 		BB1000000000000000000002 /* MasiroWidgetData.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA1000000000000000000001 /* MasiroWidgetData.swift */; };
 		BB1000000000000000000003 /* MasiroReadingWidgets.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA1000000000000000000002 /* MasiroReadingWidgets.swift */; };
 		BB1000000000000000000004 /* MasiroWidgetBridge.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA1000000000000000000003 /* MasiroWidgetBridge.swift */; };
+		EE1000000000000000000001 /* ShareViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = EE1000000000000000000003 /* ShareViewController.swift */; };
+		EE1000000000000000000002 /* MasiroShareExtension.appex in Embed App Extensions */ = {isa = PBXBuildFile; fileRef = EE1000000000000000000006 /* MasiroShareExtension.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -39,6 +41,13 @@
 			proxyType = 1;
 			remoteGlobalIDString = 5DC23360DE3BBCFD7F1B6D7F;
 			remoteInfo = MasiroSyncWidget;
+		};
+		EE1000000000000000000010 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 97C146E61CF9000F007C117D /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = EE1000000000000000000008;
+			remoteInfo = MasiroShareExtension;
 		};
 /* End PBXContainerItemProxy section */
 
@@ -60,6 +69,7 @@
 			dstSubfolderSpec = 13;
 			files = (
 				75B77C8AB5755BAC31140025 /* MasiroSyncWidget.appex in Embed App Extensions */,
+				EE1000000000000000000002 /* MasiroShareExtension.appex in Embed App Extensions */,
 			);
 			name = "Embed App Extensions";
 			runOnlyForDeploymentPostprocessing = 0;
@@ -94,6 +104,10 @@
 		AA1000000000000000000003 /* MasiroWidgetBridge.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MasiroWidgetBridge.swift; sourceTree = "<group>"; };
 		AA1000000000000000000004 /* Runner.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = Runner.entitlements; sourceTree = "<group>"; };
 		AA1000000000000000000005 /* MasiroSyncWidget.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = MasiroSyncWidget.entitlements; sourceTree = "<group>"; };
+		EE1000000000000000000003 /* ShareViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShareViewController.swift; sourceTree = "<group>"; };
+		EE1000000000000000000004 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		EE1000000000000000000005 /* MasiroShareExtension.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = MasiroShareExtension.entitlements; sourceTree = "<group>"; };
+		EE1000000000000000000006 /* MasiroShareExtension.appex */ = {isa = PBXFileReference; explicitFileType = wrapper.app-extension; includeInIndex = 0; path = MasiroShareExtension.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -105,6 +119,13 @@
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 		43AFED3B97096D2E5E7FF0F1 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		EE100000000000000000000A /* Frameworks */ = {
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -140,6 +161,7 @@
 				97C146F01CF9000F007C117D /* Runner */,
 				F262D99333C08977AB064CD0 /* Shared */,
 				C1C1F8FAC3041195A7A64808 /* MasiroSyncWidget */,
+				EE1000000000000000000007 /* MasiroShareExtension */,
 				97C146EF1CF9000F007C117D /* Products */,
 				331C8082294A63A400263BE5 /* RunnerTests */,
 			);
@@ -151,6 +173,7 @@
 				97C146EE1CF9000F007C117D /* Runner.app */,
 				331C8081294A63A400263BE5 /* RunnerTests.xctest */,
 				736879F8BC7997FF598D08B9 /* MasiroSyncWidget.appex */,
+				EE1000000000000000000006 /* MasiroShareExtension.appex */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -195,6 +218,16 @@
 			path = MasiroSyncWidget;
 			sourceTree = "<group>";
 		};
+		EE1000000000000000000007 /* MasiroShareExtension */ = {
+			isa = PBXGroup;
+			children = (
+				EE1000000000000000000003 /* ShareViewController.swift */,
+				EE1000000000000000000004 /* Info.plist */,
+				EE1000000000000000000005 /* MasiroShareExtension.entitlements */,
+			);
+			path = MasiroShareExtension;
+			sourceTree = "<group>";
+		};
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
@@ -231,6 +264,7 @@
 			);
 			dependencies = (
 				B59C04025F79B6A6575AE1B1 /* PBXTargetDependency */,
+				EE1000000000000000000011 /* PBXTargetDependency */,
 			);
 			name = Runner;
 			productName = Runner;
@@ -254,6 +288,23 @@
 			productReference = 736879F8BC7997FF598D08B9 /* MasiroSyncWidget.appex */;
 			productType = "com.apple.product-type.app-extension";
 		};
+		EE1000000000000000000008 /* MasiroShareExtension */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = EE100000000000000000000C /* Build configuration list for PBXNativeTarget "MasiroShareExtension" */;
+			buildPhases = (
+				EE1000000000000000000009 /* Sources */,
+				EE100000000000000000000A /* Frameworks */,
+				EE100000000000000000000B /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = MasiroShareExtension;
+			productName = MasiroShareExtension;
+			productReference = EE1000000000000000000006 /* MasiroShareExtension.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -275,6 +326,9 @@
 					5DC23360DE3BBCFD7F1B6D7F = {
 						CreatedOnToolsVersion = 15.0;
 					};
+					EE1000000000000000000008 = {
+						CreatedOnToolsVersion = 15.0;
+					};
 				};
 			};
 			buildConfigurationList = 97C146E91CF9000F007C117D /* Build configuration list for PBXProject "Runner" */;
@@ -293,6 +347,7 @@
 				97C146ED1CF9000F007C117D /* Runner */,
 				331C8080294A63A400263BE5 /* RunnerTests */,
 				5DC23360DE3BBCFD7F1B6D7F /* MasiroSyncWidget */,
+				EE1000000000000000000008 /* MasiroShareExtension */,
 			);
 		};
 /* End PBXProject section */
@@ -317,6 +372,13 @@
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 		E9E5FE50A368BC7D6D5A373B /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		EE100000000000000000000B /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -392,6 +454,14 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		EE1000000000000000000009 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				EE1000000000000000000001 /* ShareViewController.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
@@ -404,6 +474,11 @@
 			isa = PBXTargetDependency;
 			target = 5DC23360DE3BBCFD7F1B6D7F /* MasiroSyncWidget */;
 			targetProxy = B25C7422FE4D9E3CD13E447A /* PBXContainerItemProxy */;
+		};
+		EE1000000000000000000011 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = EE1000000000000000000008 /* MasiroShareExtension */;
+			targetProxy = EE1000000000000000000010 /* PBXContainerItemProxy */;
 		};
 /* End PBXTargetDependency section */
 
@@ -781,6 +856,83 @@
 			};
 			name = Profile;
 		};
+		EE100000000000000000000D /* Debug */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = 47709D2FD4344D6C99C024D4 /* Debug.xcconfig */;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = "$(FLUTTER_BUILD_NUMBER)";
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = MasiroShareExtension/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 16.1;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = "$(FLUTTER_BUILD_NAME)";
+				CODE_SIGN_ENTITLEMENTS = MasiroShareExtension/MasiroShareExtension.entitlements;
+				PRODUCT_BUNDLE_IDENTIFIER = com.qingnovel.masiro.ShareExtension;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		EE100000000000000000000E /* Release */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = 779F07B77020930119998FD7 /* Release.xcconfig */;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = "$(FLUTTER_BUILD_NUMBER)";
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = MasiroShareExtension/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 16.1;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = "$(FLUTTER_BUILD_NAME)";
+				CODE_SIGN_ENTITLEMENTS = MasiroShareExtension/MasiroShareExtension.entitlements;
+				PRODUCT_BUNDLE_IDENTIFIER = com.qingnovel.masiro.ShareExtension;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+		EE100000000000000000000F /* Profile */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = 779F07B77020930119998FD7 /* Release.xcconfig */;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = "$(FLUTTER_BUILD_NUMBER)";
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = MasiroShareExtension/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 16.1;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = "$(FLUTTER_BUILD_NAME)";
+				CODE_SIGN_ENTITLEMENTS = MasiroShareExtension/MasiroShareExtension.entitlements;
+				PRODUCT_BUNDLE_IDENTIFIER = com.qingnovel.masiro.ShareExtension;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Profile;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -820,6 +972,16 @@
 				D37E24BED938E1274DD1E08F /* Debug */,
 				F91FD048D64A9B87FAA9D455 /* Release */,
 				3BCD2B15982378D393628AE3 /* Profile */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		EE100000000000000000000C /* Build configuration list for PBXNativeTarget "MasiroShareExtension" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				EE100000000000000000000D /* Debug */,
+				EE100000000000000000000E /* Release */,
+				EE100000000000000000000F /* Profile */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;

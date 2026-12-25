@@ -11,6 +11,7 @@ import 'package:flutter_cache_manager/flutter_cache_manager.dart';
 import 'package:image/image.dart' as img;
 import 'package:logger/logger.dart';
 import 'package:masiro/data/network/account_http_client.dart';
+import 'package:masiro/data/network/post_collection_parser.dart';
 import 'package:masiro/data/repository/history_repository.dart';
 import 'package:masiro/data/repository/masiro_repository.dart';
 import 'package:masiro/data/repository/model/notice_center.dart';
@@ -38,7 +39,13 @@ class HomeWidgetService {
   static const MethodChannel _channel = MethodChannel(
     'com.qingnovel.masiro/widgets',
   );
-  static const List<String> _kinds = <String>['favorites', 'updates', 'reading'];
+  static const List<String> _kinds = <String>[
+    'favorites',
+    'updates',
+    'reading',
+    'forumFavorites',
+    'postFavorites',
+  ];
   static const String _coverDirName = 'reading_widget_covers';
   static const String _coverIndexName = 'reading_widget_cover_index.json';
   static const int _maxItems = 6;
@@ -139,10 +146,14 @@ class HomeWidgetService {
         installed.contains('favorites') || installed.contains('updates');
     final needNotices = installed.contains('updates');
     final needReading = installed.contains('reading');
+    final needForumFavorites = installed.contains('forumFavorites');
+    final needPostFavorites = installed.contains('postFavorites');
     final accountDio = await createAccountDio(userId);
     final favorites = <_WidgetItem>[];
     final updates = <_WidgetItem>[];
     final reading = <_WidgetItem>[];
+    final forumFavorites = <_WidgetItem>[];
+    final postFavorites = <_WidgetItem>[];
     var favoriteNovels = const <Novel>[];
     var favoritesLoaded = false;
 
@@ -224,6 +235,54 @@ class HomeWidgetService {
       }
     }
 
+    if (needForumFavorites || needPostFavorites) {
+      try {
+        final postCollection =
+            await getIt<MasiroRepository>().getPostCollection();
+        if (needForumFavorites) {
+          for (final forum in postCollection.forums) {
+            forumFavorites.add(
+              _WidgetItem(
+                id: '${forum.id}',
+                type: 0,
+                title: ZhConversion.convert(forum.title),
+                progress: l10n.forum,
+                coverUrl: _mediaUrl(forum.coverUrl),
+                coverKey: '$userId|forumFavorites|${forum.id}',
+              ),
+            );
+            if (forumFavorites.length >= _maxItems) {
+              break;
+            }
+          }
+        }
+        if (needPostFavorites) {
+          for (final post in postCollection.posts) {
+            final firstImage = _firstImageFromHtml(post.contentHtml);
+            final cover = firstImage.isNotEmpty
+                ? firstImage
+                : post.authorAvatar;
+            postFavorites.add(
+              _WidgetItem(
+                id: '${post.id}',
+                type: 0,
+                title: ZhConversion.convert(post.title),
+                progress: post.tag.isNotEmpty ? post.tag : l10n.forumPost,
+                coverUrl: _mediaUrl(cover),
+                sourceName: ZhConversion.convert(post.authorName),
+                coverKey: '$userId|postFavorites|${post.id}',
+              ),
+            );
+            if (postFavorites.length >= _maxItems) {
+              break;
+            }
+          }
+        }
+      } catch (error) {
+        _log('load forum/post collections for widget failed: $error');
+      }
+    }
+
     if (needReading) {
       try {
         final entries =
@@ -284,7 +343,13 @@ class HomeWidgetService {
 
     final coverIndex = await _loadCoverIndex();
     final covers = <String, String>{};
-    final allItems = <_WidgetItem>[...favorites, ...updates, ...reading];
+    final allItems = <_WidgetItem>[
+      ...favorites,
+      ...updates,
+      ...reading,
+      ...forumFavorites,
+      ...postFavorites,
+    ];
     for (final item in allItems) {
       final path = await _cachedCoverPath(item, coverIndex);
       if (path != null) {
@@ -296,6 +361,8 @@ class HomeWidgetService {
       'favorites': favorites,
       'updates': updates,
       'reading': reading,
+      'forumFavorites': forumFavorites,
+      'postFavorites': postFavorites,
     };
     Map<String, dynamic> snapshotOf(String kind) {
       return _snapshot(
@@ -388,7 +455,9 @@ class HomeWidgetService {
     return switch (kind) {
       'updates' => l10n.lastUpdated,
       'reading' => l10n.homeWidgetRecentReading,
-      _ => l10n.favorites,
+      'forumFavorites' => l10n.homeWidgetForumFavorites,
+      'postFavorites' => l10n.homeWidgetPostFavorites,
+      _ => l10n.novelFavorites,
     };
   }
 
@@ -396,6 +465,8 @@ class HomeWidgetService {
     return switch (kind) {
       'updates' => l10n.homeWidgetEmptyUpdates,
       'reading' => l10n.homeWidgetEmptyReading,
+      'forumFavorites' => l10n.homeWidgetEmptyForumFavorites,
+      'postFavorites' => l10n.homeWidgetEmptyPostFavorites,
       _ => l10n.homeWidgetEmptyFavorites,
     };
   }
@@ -611,6 +682,17 @@ class HomeWidgetService {
     } catch (_) {
       // 忽略清理失败。
     }
+  }
+
+  String _firstImageFromHtml(String html) {
+    if (html.isEmpty) {
+      return '';
+    }
+    final match = RegExp(
+      r'''<img[^>]+src=["']([^"']+)["']''',
+      caseSensitive: false,
+    ).firstMatch(html);
+    return match?.group(1)?.trim() ?? '';
   }
 
   static int _compareNoticeDesc(NoticeItem left, NoticeItem right) {

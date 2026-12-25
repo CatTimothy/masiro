@@ -661,5 +661,12 @@
   "webDavQrImported": "WebDAV config imported",
   "webDavQrCopyPin": "Copy PIN",
   "webDavQrCopied": "PIN copied",
-  "importAction": "Import"
+  "importAction": "Import",
+  "pinShortcutAction": "Add to home screen",
+  "pinShortcutSent": "Shortcut request sent",
+  "pinShortcutFailed": "Unable to add home screen shortcut",
+  "homeWidgetForumFavorites": "Forum favorites · Forums",
+  "homeWidgetPostFavorites": "Forum favorites · Posts",
+  "homeWidgetEmptyForumFavorites": "No forum favorites yet",
+  "homeWidgetEmptyPostFavorites": "No post favorites yet"
 }

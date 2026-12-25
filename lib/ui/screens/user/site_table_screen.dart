@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'package:masiro/data/network/site_table_parser.dart';
 import 'package:masiro/data/repository/masiro_repository.dart';
 import 'package:masiro/di/get_it.dart';
+import 'package:masiro/l10n/app_localizations.dart';
 import 'package:masiro/misc/context.dart';
 import 'package:masiro/misc/router.dart';
 import 'package:masiro/misc/toast.dart';
@@ -193,6 +194,86 @@ class _SiteTableScreenState extends State<SiteTableScreen> {
     }
   }
 
+  Widget _buildFilterBar(
+    SiteTablePage page,
+    AppLocalizations localizations,
+  ) {
+    Widget fieldInput(SiteFilterField field) {
+      return TextField(
+        controller: _filterControllers[field.name],
+        textInputAction: TextInputAction.search,
+        onSubmitted: (_) => unawaited(_applyFilter()),
+        decoration: InputDecoration(
+          labelText: field.label.isEmpty ? field.placeholder : field.label,
+          isDense: true,
+          prefixIcon: const Icon(Icons.search_rounded),
+          border: const OutlineInputBorder(),
+        ),
+      );
+    }
+
+    Widget searchButton() => FilledButton(
+          onPressed: () => unawaited(_applyFilter()),
+          child: Text(localizations.search),
+        );
+
+    Widget resetButton() => OutlinedButton(
+          onPressed: () {
+            for (final field in page.filterFields) {
+              _filterControllers[field.name]?.clear();
+            }
+            unawaited(_applyFilter());
+          },
+          child: Text(localizations.reset),
+        );
+
+    final fields = page.filterFields;
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        if (fields.length == 1) {
+          return Row(
+            children: [
+              Expanded(child: fieldInput(fields.single)),
+              const SizedBox(width: 8),
+              searchButton(),
+              const SizedBox(width: 8),
+              resetButton(),
+            ],
+          );
+        }
+        if (constraints.maxWidth >= 600) {
+          return Row(
+            children: [
+              for (var i = 0; i < fields.length; i++) ...[
+                Expanded(child: fieldInput(fields[i])),
+                const SizedBox(width: 8),
+              ],
+              searchButton(),
+              const SizedBox(width: 8),
+              resetButton(),
+            ],
+          );
+        }
+        return Column(
+          children: [
+            for (final field in fields) ...[
+              fieldInput(field),
+              const SizedBox(height: 8),
+            ],
+            Row(
+              mainAxisAlignment: MainAxisAlignment.end,
+              children: [
+                searchButton(),
+                const SizedBox(width: 8),
+                resetButton(),
+              ],
+            ),
+          ],
+        );
+      },
+    );
+  }
+
   Widget _buildCard(SiteTableRow row, SiteTablePage page) {
     return Card(
       child: Padding(
@@ -275,43 +356,9 @@ class _SiteTableScreenState extends State<SiteTableScreen> {
                       if (page.filterFields.isNotEmpty)
                         Padding(
                           padding: const EdgeInsets.fromLTRB(12, 8, 12, 4),
-                          child: Wrap(
-                            spacing: 8,
-                            runSpacing: 8,
-                            children: [
-                              for (final field in page.filterFields)
-                                SizedBox(
-                                  width: 190,
-                                  child: TextField(
-                                    controller: _filterControllers[field.name],
-                                    textInputAction: TextInputAction.search,
-                                    onSubmitted: (_) => unawaited(_applyFilter()),
-                                    decoration: InputDecoration(
-                                      labelText: field.label.isEmpty
-                                          ? field.placeholder
-                                          : field.label,
-                                      isDense: true,
-                                      prefixIcon: const Icon(
-                                        Icons.search_rounded,
-                                      ),
-                                      border: const OutlineInputBorder(),
-                                    ),
-                                  ),
-                                ),
-                              FilledButton(
-                                onPressed: () => unawaited(_applyFilter()),
-                                child: Text(localizations.search),
-                              ),
-                              OutlinedButton(
-                                onPressed: () {
-                                  for (final field in page.filterFields) {
-                                    _filterControllers[field.name]?.clear();
-                                  }
-                                  unawaited(_applyFilter());
-                                },
-                                child: Text(localizations.reset),
-                              ),
-                            ],
+                          child: _buildFilterBar(
+                            page,
+                            localizations,
                           ),
                         ),
                       Expanded(

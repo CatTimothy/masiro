@@ -53,6 +53,18 @@ enum class HomeWidgetKind(
         R.string.home_widget_reading_title,
         R.drawable.home_widget_icon_reading,
         Uri.parse("masiro://history"),
+    ),
+    FORUM_FAVORITES(
+        "forumFavorites",
+        R.string.home_widget_forum_favorites_title,
+        R.drawable.home_widget_icon_forum,
+        Uri.parse("masiro://favorites?page=1"),
+    ),
+    POST_FAVORITES(
+        "postFavorites",
+        R.string.home_widget_post_favorites_title,
+        R.drawable.home_widget_icon_post,
+        Uri.parse("masiro://favorites?page=2"),
     );
 
     fun itemUri(item: HomeWidgetItem): Uri = when (this) {
@@ -67,6 +79,18 @@ enum class HomeWidgetKind(
             .authority("reader")
             .appendQueryParameter("novel_id", item.id)
             .appendQueryParameter("chapter_id", item.type.toString())
+            .build()
+
+        FORUM_FAVORITES -> Uri.Builder()
+            .scheme("masiro")
+            .authority("forum")
+            .appendQueryParameter("forum_id", item.id)
+            .build()
+
+        POST_FAVORITES -> Uri.Builder()
+            .scheme("masiro")
+            .authority("post")
+            .appendQueryParameter("post_id", item.id)
             .build()
     }
 }
@@ -98,6 +122,10 @@ class UpdatesCoverWidget : HomeWidgetProvider(HomeWidgetKind.UPDATES, true)
 class UpdatesListWidget : HomeWidgetProvider(HomeWidgetKind.UPDATES, false)
 class ReadingCoverWidget : HomeWidgetProvider(HomeWidgetKind.READING, true)
 class ReadingListWidget : HomeWidgetProvider(HomeWidgetKind.READING, false)
+class ForumFavoritesCoverWidget : HomeWidgetProvider(HomeWidgetKind.FORUM_FAVORITES, true)
+class ForumFavoritesListWidget : HomeWidgetProvider(HomeWidgetKind.FORUM_FAVORITES, false)
+class PostFavoritesCoverWidget : HomeWidgetProvider(HomeWidgetKind.POST_FAVORITES, true)
+class PostFavoritesListWidget : HomeWidgetProvider(HomeWidgetKind.POST_FAVORITES, false)
 
 open class HomeWidgetProvider(
     private val kind: HomeWidgetKind,
@@ -228,6 +256,10 @@ object HomeWidgets {
             Triple(HomeWidgetKind.UPDATES, false, UpdatesListWidget::class.java),
             Triple(HomeWidgetKind.READING, true, ReadingCoverWidget::class.java),
             Triple(HomeWidgetKind.READING, false, ReadingListWidget::class.java),
+            Triple(HomeWidgetKind.FORUM_FAVORITES, true, ForumFavoritesCoverWidget::class.java),
+            Triple(HomeWidgetKind.FORUM_FAVORITES, false, ForumFavoritesListWidget::class.java),
+            Triple(HomeWidgetKind.POST_FAVORITES, true, PostFavoritesCoverWidget::class.java),
+            Triple(HomeWidgetKind.POST_FAVORITES, false, PostFavoritesListWidget::class.java),
         ).map { (kind, covers, type) ->
             Triple(kind, covers, manager.getAppWidgetIds(ComponentName(context, type)))
         }

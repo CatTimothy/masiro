@@ -24,7 +24,10 @@ import 'package:masiro/ui/widgets/novel_summary_card.dart';
 import 'package:masiro/ui/widgets/sync_status_icon.dart';
 
 class FavoritesScreen extends StatefulWidget {
-  const FavoritesScreen({super.key});
+  const FavoritesScreen({super.key, this.initialPage = 0});
+
+  /// 0=小说收藏，1=论坛收藏，2=帖子收藏。
+  final int initialPage;
 
   @override
   State<FavoritesScreen> createState() => _FavoritesScreenState();
@@ -44,7 +47,10 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
   void initState() {
     super.initState();
     _easyRefreshController = EasyRefreshController();
-    _pageController = PageController();
+    final initialPage = widget.initialPage.clamp(0, 2);
+    _pageIndex = initialPage;
+    _forumSubTab = initialPage > 0 ? initialPage - 1 : 0;
+    _pageController = PageController(initialPage: initialPage);
     ScrollResetNotifier.instance.register('favorites', _onDoubleTap);
   }
 

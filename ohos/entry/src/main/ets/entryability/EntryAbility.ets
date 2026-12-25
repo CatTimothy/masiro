@@ -30,10 +30,12 @@ import { window } from '@kit.ArkUI';
 import { geoLocationManager } from '@kit.LocationKit';
 import { PipManager } from './PipManager';
 import systemShare from '@hms.collaboration.systemShare';
+import { systemShare as systemShareKit } from '@kit.ShareKit';
 import { GeneratedPluginRegistrant } from '../plugins/GeneratedPluginRegistrant';
 import { ReadingWidgetService } from '../widget/ReadingWidgetService';
 import { ReadingWidgetStore } from '../widget/ReadingWidgetStore';
 import { ScanService } from '../bridge/ScanService';
+import { ShortcutService } from '../bridge/ShortcutService';
 
 /**
  * 鸿蒙侧补充的两个通道：
@@ -42,6 +44,7 @@ import { ScanService } from '../bridge/ScanService';
  */
 export default class EntryAbility extends FlutterAbility {
   private initialRoute: string = '';
+  private pendingShareWant?: Want;
   private mainWindowStage?: window.WindowStage;
   // 通知渠道只确保一次，避免每条通知都重建渠道、覆盖用户的渠道设置。
   private notificationSlotsReady: boolean = false;
@@ -148,6 +151,7 @@ export default class EntryAbility extends FlutterAbility {
   }
 
   private shortcutChannel: MethodChannel | null = null;
+  private shortcutService?: ShortcutService;
   private scanService?: ScanService;
 
   private enqueueTransfer(work: () => Promise<void>): Promise<void> {
@@ -606,11 +610,75 @@ export default class EntryAbility extends FlutterAbility {
     });
   }
 
+  private firstLinkInText(raw: string): string {
+    const match = raw.match(/(?:https?:\/\/|masiro:\/\/)[^\s<>"']+/);
+    if (!match || match.length === 0) {
+      return '';
+    }
+    return match[0].replace(/[),.;，。；）】]+$/, '');
+  }
+
+  private routeFromWant(want: Want): string {
+    const shortcutRoute = want?.parameters?.['masiroRoute'];
+    if (typeof shortcutRoute === 'string' && shortcutRoute.length > 0) {
+      return shortcutRoute;
+    }
+    const uri = want?.uri;
+    if (typeof uri === 'string' && /^(?:masiro|https?):\/\//.test(uri)) {
+      return uri;
+    }
+    const params = want?.parameters as Record<string, Object> | undefined;
+    const keys = [
+      'ohos.want.params.TEXT',
+      'ohos.want.params.URI',
+      'text',
+      'TEXT',
+      'uri',
+    ];
+    for (const key of keys) {
+      const value = params?.[key];
+      if (typeof value === 'string') {
+        const link = this.firstLinkInText(value);
+        if (link.length > 0) {
+          return link;
+        }
+      }
+    }
+    return '';
+  }
+
+  private async resolveShareRoute(want: Want): Promise<string> {
+    const direct = this.routeFromWant(want);
+    if (direct.length > 0) {
+      return direct;
+    }
+    if (want.action !== 'ohos.want.action.sendData') {
+      return '';
+    }
+    try {
+      const data = await systemShareKit.getSharedData(want);
+      const records = data.getRecords();
+      for (const record of records) {
+        if (record && typeof record.content === 'string') {
+          const link = this.firstLinkInText(record.content);
+          if (link.length > 0) {
+            return link;
+          }
+        }
+      }
+    } catch (_) {
+      // 分享数据不可读时忽略，保持普通启动。
+    }
+    return '';
+  }
+
   onCreate(want: Want, launchParam: AbilityConstant.LaunchParam): void {
-    // 桌面长按快捷方式：把目标页面记下来，交给 Flutter 启动后跳转。
-    const route = want?.parameters?.['masiroRoute'] ?? want?.uri;
-    if (typeof route === 'string') {
+    // 桌面长按快捷方式、外部链接或系统分享：把目标页面记下来，交给 Flutter 启动后跳转。
+    const route = this.routeFromWant(want);
+    if (route.length > 0) {
       this.initialRoute = route;
+    } else if (want.action === 'ohos.want.action.sendData') {
+      this.pendingShareWant = want;
     }
     try {
       backgroundTaskManager.on('continuousTaskCancel', this.transferCancellation);
@@ -650,10 +718,16 @@ export default class EntryAbility extends FlutterAbility {
   }
 
   onNewWant(want: Want, launchParam: AbilityConstant.LaunchParam): void {
-    const route = want?.parameters?.['masiroRoute'] ?? want?.uri;
-    if (typeof route === 'string') {
+    const route = this.routeFromWant(want);
+    if (route.length > 0) {
       // 应用已在运行时，直接把目标页面推给 Flutter，避免只把应用切到前台。
       this.shortcutChannel?.invokeMethod('onShortcut', route);
+    } else if (want.action === 'ohos.want.action.sendData') {
+      this.resolveShareRoute(want).then((shareRoute: string) => {
+        if (shareRoute.length > 0) {
+          this.shortcutChannel?.invokeMethod('onShortcut', shareRoute);
+        }
+      }).catch(() => {});
     }
     super.onNewWant(want, launchParam);
   }
@@ -756,10 +830,33 @@ export default class EntryAbility extends FlutterAbility {
       'com.qingnovel.masiro/shortcut',
     );
     this.shortcutChannel = shortcut;
+    this.shortcutService = new ShortcutService(this.context);
     shortcut.setMethodCallHandler({
       onMethodCall: (call: MethodCall, result: MethodResult) => {
         if (call.method === 'getInitialRoute') {
-          result.success(this.initialRoute);
+          if (this.initialRoute.length > 0) {
+            result.success(this.initialRoute);
+            this.initialRoute = '';
+            return;
+          }
+          const shareWant = this.pendingShareWant;
+          if (shareWant !== undefined) {
+            this.pendingShareWant = undefined;
+            this.resolveShareRoute(shareWant).then((route: string) => {
+              result.success(route);
+            }).catch(() => result.success(''));
+            return;
+          }
+          result.success('');
+          return;
+        }
+        if (call.method === 'pinShortcut') {
+          const shortcutId = (call.argument('shortcutId') as string) ?? '';
+          const label = (call.argument('label') as string) ?? '';
+          const route = (call.argument('route') as string) ?? '';
+          this.shortcutService?.pin(shortcutId, label, route)
+            .then((added: boolean) => result.success(added))
+            .catch(() => result.success(false));
           return;
         }
         result.notImplemented();

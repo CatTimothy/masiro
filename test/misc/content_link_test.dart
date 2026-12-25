@@ -31,4 +31,30 @@ void main() {
       1237,
     );
   });
+
+  test('短链 p/c 与 masiro.moe 域名', () {
+    expect(postIdFromUrl('https://masi.ro/p21339'), 21339);
+    expect(postIdFromUrl('https://masiro.moe/p21339'), 21339);
+    expect(
+      postIdFromUrl('https://masiro.me/admin/post?post_id=21339'),
+      21339,
+    );
+    expect(chapterIdFromUrl('https://masi.ro/c2529'), 2529);
+    expect(chapterIdFromUrl('https://masiro.moe/admin/novelReading?cid=22611'), 22611);
+    expect(isMasiroInternalUrl('https://masiro.moe/n123'), isTrue);
+    expect(novelIdFromUrl('https://masiro.moe/n123'), 123);
+    expect(forumIdFromUrl('https://masiro.moe/f38'), 38);
+  });
+
+  test('从分享文本中提取第一个链接', () {
+    expect(
+      firstLinkInText('标题\nhttps://masi.ro/c2529，'),
+      'https://masi.ro/c2529',
+    );
+    expect(
+      firstLinkInText('masiro://post?post_id=1'),
+      'masiro://post?post_id=1',
+    );
+    expect(firstLinkInText('没有链接'), isNull);
+  });
 }

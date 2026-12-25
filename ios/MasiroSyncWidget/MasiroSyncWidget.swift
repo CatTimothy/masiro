@@ -98,5 +98,7 @@ struct MasiroSyncWidgetBundle: WidgetBundle {
         MasiroReadingWidget(kind: .favorites)
         MasiroReadingWidget(kind: .updates)
         MasiroReadingWidget(kind: .reading)
+        MasiroReadingWidget(kind: .forumFavorites)
+        MasiroReadingWidget(kind: .postFavorites)
     }
 }

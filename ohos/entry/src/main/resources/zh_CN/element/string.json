@@ -22,7 +22,7 @@
     },
     {
       "name": "reading_widget_favorites",
-      "value": "收藏"
+      "value": "小说收藏"
     },
     {
       "name": "reading_widget_updates",
@@ -34,7 +34,7 @@
     },
     {
       "name": "reading_widget_description",
-      "value": "在桌面查看收藏、更新与阅读进度。"
+      "value": "在桌面查看小说收藏、论坛收藏、更新与阅读进度。"
     },
     {
       "name": "reading_widget_empty_favorites",
@@ -47,6 +47,22 @@
     {
       "name": "reading_widget_empty_reading",
       "value": "暂无阅读记录"
+    },
+    {
+      "name": "reading_widget_forum_favorites",
+      "value": "论坛收藏 · 论坛"
+    },
+    {
+      "name": "reading_widget_post_favorites",
+      "value": "论坛收藏 · 帖子"
+    },
+    {
+      "name": "reading_widget_empty_forum_favorites",
+      "value": "暂无收藏论坛"
+    },
+    {
+      "name": "reading_widget_empty_post_favorites",
+      "value": "暂无收藏帖子"
     }
   ]
 }

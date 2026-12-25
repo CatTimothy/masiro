@@ -2,7 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:masiro/data/repository/model/novel_filter.dart';
 import 'package:masiro/data/repository/preferences_repository.dart';
+import 'package:masiro/misc/announcement_link.dart';
 import 'package:masiro/misc/context.dart';
+import 'package:masiro/misc/deep_link_handler.dart';
+import 'package:masiro/misc/masiro_content_link.dart';
 import 'package:masiro/misc/router.dart';
 import 'package:masiro/ui/screens/search/search_filter_sheet.dart';
 
@@ -39,8 +42,17 @@ class _SearchInputScreenState extends State<SearchInputScreen> {
     super.dispose();
   }
 
-  void _submit() {
+  Future<void> _submit() async {
     final keyword = _controller.text.trim();
+    final link = firstLinkInText(keyword);
+    if (link != null) {
+      if (link.startsWith('masiro://')) {
+        await handleMasiroDeepLink(link);
+      } else {
+        await openMasiroContentLink(context, link);
+      }
+      return;
+    }
     _preferences.addSearchHistory(keyword).then((_) {
       if (mounted) {
         setState(() => _history = _preferences.searchHistory);

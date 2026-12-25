@@ -24,7 +24,6 @@
             android:name=".MainActivity"
             android:exported="true"
             android:launchMode="singleTop"
-            android:taskAffinity=""
             android:theme="@style/LaunchTheme"
             android:configChanges="orientation|keyboardHidden|keyboard|screenSize|smallestScreenSize|locale|layoutDirection|fontScale|screenLayout|density|uiMode"
             android:hardwareAccelerated="true"
@@ -55,6 +54,24 @@
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data android:scheme="masiro" />
+            </intent-filter>
+            <!-- 站点 https 链接：站点未部署 assetlinks.json，因此不启用
+                 autoVerify，交给系统弹出“打开方式”选择。 -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="https" android:host="masiro.me" />
+                <data android:scheme="https" android:host="www.masiro.me" />
+                <data android:scheme="https" android:host="masiro.moe" />
+                <data android:scheme="https" android:host="www.masiro.moe" />
+                <data android:scheme="https" android:host="masi.ro" />
+                <data android:scheme="https" android:host="masiro.ro" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="text/plain" />
             </intent-filter>
 </activity>
         <receiver
@@ -155,6 +172,50 @@
         <meta-data
             android:name="flutterEmbedding"
             android:value="2" />
+        <receiver
+            android:name=".ForumFavoritesCoverWidget"
+            android:exported="false"
+            android:label="@string/home_widget_forum_favorites_cover_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/home_widget_cover" />
+        </receiver>
+        <receiver
+            android:name=".ForumFavoritesListWidget"
+            android:exported="false"
+            android:label="@string/home_widget_forum_favorites_list_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/home_widget_list" />
+        </receiver>
+        <receiver
+            android:name=".PostFavoritesCoverWidget"
+            android:exported="false"
+            android:label="@string/home_widget_post_favorites_cover_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/home_widget_cover" />
+        </receiver>
+        <receiver
+            android:name=".PostFavoritesListWidget"
+            android:exported="false"
+            android:label="@string/home_widget_post_favorites_list_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/home_widget_list" />
+        </receiver>
     </application>
     <!-- Required to query activities that can process text, see:
          https://developer.android.com/training/package-visibility and

@@ -25,7 +25,8 @@ export class ReadingWidgetData {
 }
 
 export function isReadingWidgetKind(kind: string): boolean {
-  return kind === 'favorites' || kind === 'updates' || kind === 'reading';
+  return kind === 'favorites' || kind === 'updates' || kind === 'reading' ||
+    kind === 'forumFavorites' || kind === 'postFavorites';
 }
 
 export function readingWidgetHeaderUri(kind: string): string {
@@ -34,6 +35,10 @@ export function readingWidgetHeaderUri(kind: string): string {
       return 'masiro://home';
     case 'reading':
       return 'masiro://history';
+    case 'forumFavorites':
+      return 'masiro://favorites?page=1';
+    case 'postFavorites':
+      return 'masiro://favorites?page=2';
     default:
       return 'masiro://favorites';
   }
@@ -43,6 +48,12 @@ export function readingWidgetItemUri(kind: string, id: string, type: number): st
   const novelId = encodeURIComponent(id);
   if (kind === 'reading') {
     return `masiro://reader?novel_id=${novelId}&chapter_id=${type}`;
+  }
+  if (kind === 'forumFavorites') {
+    return `masiro://forum?forum_id=${novelId}`;
+  }
+  if (kind === 'postFavorites') {
+    return `masiro://post?post_id=${novelId}`;
   }
   return `masiro://novel?novel_id=${novelId}`;
 }

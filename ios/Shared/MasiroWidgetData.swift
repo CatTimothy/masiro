@@ -1,7 +1,7 @@
 import Foundation
 
 enum MasiroWidgetKind: String, Codable, CaseIterable {
-    case favorites, updates, reading
+    case favorites, updates, reading, forumFavorites, postFavorites
 
     var headerURL: URL {
         switch self {
@@ -11,6 +11,10 @@ enum MasiroWidgetKind: String, Codable, CaseIterable {
             return URL(string: "masiro://home")!
         case .reading:
             return URL(string: "masiro://history")!
+        case .forumFavorites:
+            return URL(string: "masiro://favorites?page=1")!
+        case .postFavorites:
+            return URL(string: "masiro://favorites?page=2")!
         }
     }
 
@@ -18,13 +22,24 @@ enum MasiroWidgetKind: String, Codable, CaseIterable {
         guard !item.id.isEmpty else { return nil }
         var components = URLComponents()
         components.scheme = "masiro"
-        if self == .reading {
+        switch self {
+        case .reading:
             components.host = "reader"
             components.queryItems = [
                 URLQueryItem(name: "novel_id", value: item.id),
                 URLQueryItem(name: "chapter_id", value: String(item.type))
             ]
-        } else {
+        case .forumFavorites:
+            components.host = "forum"
+            components.queryItems = [
+                URLQueryItem(name: "forum_id", value: item.id)
+            ]
+        case .postFavorites:
+            components.host = "post"
+            components.queryItems = [
+                URLQueryItem(name: "post_id", value: item.id)
+            ]
+        default:
             components.host = "novel"
             components.queryItems = [
                 URLQueryItem(name: "novel_id", value: item.id)

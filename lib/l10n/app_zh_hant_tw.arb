@@ -661,5 +661,12 @@
   "webDavQrImported": "已匯入 WebDAV 設定",
   "webDavQrCopyPin": "複製驗證碼",
   "webDavQrCopied": "已複製驗證碼",
-  "importAction": "匯入"
+  "importAction": "匯入",
+  "pinShortcutAction": "加到桌面",
+  "pinShortcutSent": "已請求加到桌面",
+  "pinShortcutFailed": "無法加入桌面捷徑",
+  "homeWidgetForumFavorites": "論壇收藏 · 論壇",
+  "homeWidgetPostFavorites": "論壇收藏 · 帖子",
+  "homeWidgetEmptyForumFavorites": "還沒有收藏論壇",
+  "homeWidgetEmptyPostFavorites": "還沒有收藏帖子"
 }
