@@ -61,7 +61,7 @@ Uint8List? roundedShortcutIconPng(Uint8List bytes) {
       height: rgba.height,
       numChannels: 4,
     );
-    background.clear(img.ColorRgb8(255, 255, 255));
+    background.clear(img.ColorRgba8(255, 255, 255, 255));
     rgba = img.compositeImage(background, rgba);
   }
   // image 4.2.0 对非正方形图片直接带 radius 缩放会抛 RangeError。
