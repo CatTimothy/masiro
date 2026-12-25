@@ -2,11 +2,11 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:mobile_scanner/mobile_scanner.dart';
 import 'package:masiro/misc/context.dart';
 import 'package:masiro/misc/platform.dart';
 import 'package:masiro/misc/toast.dart';
 import 'package:masiro/misc/webdav_qr_transfer.dart';
+import 'package:mobile_scanner/mobile_scanner.dart';
 
 const _scanChannel = MethodChannel('com.qingnovel.masiro/scan');
 
@@ -120,7 +120,7 @@ Future<WebDavQrPayload?> scanAndConfirmWebDavQr(BuildContext context) async {
       ],
     ),
   );
-  return confirmed == true ? payload : null;
+  return (confirmed ?? false) ? payload : null;
 }
 
 Future<String?> _promptPin(BuildContext context) async {

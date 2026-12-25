@@ -10,7 +10,7 @@ class ImageCacheUsageTracker {
   ImageCacheUsageTracker._();
 
   static const String key = 'image_cache_usage_v1';
-  static Map<String, int> _usage = <String, int>{};
+  static final Map<String, int> _usage = <String, int>{};
   static bool _loaded = false;
   static Timer? _flushTimer;
   static Future<void>? _flushFuture;
