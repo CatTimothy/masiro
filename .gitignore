@@ -46,3 +46,6 @@ android/app/.cxx/
 
 # 交接包里的构建产物（APK/桌面包），不入库，避免仓库膨胀
 /artifacts/
+
+# FVM Version Cache
+.fvm/
