@@ -4,7 +4,6 @@ import 'package:go_router/go_router.dart';
 import 'package:masiro/data/repository/masiro_repository.dart';
 import 'package:masiro/di/get_it.dart';
 import 'package:masiro/misc/announcement_link.dart';
-import 'package:masiro/misc/masiro_link_target.dart';
 import 'package:masiro/misc/router.dart';
 import 'package:masiro/misc/web_link.dart';
 
@@ -49,13 +48,40 @@ Future<bool> openMasiroContentLink(BuildContext context, String raw) async {
     return false;
   }
   final absolute = absoluteMasiroUrl(url);
-  final target = masiroLinkTargetFromUrl(absolute);
-  if (target != null && context.mounted) {
-    if (target.location == RoutePath.home) {
-      context.go(target.location);
-    } else {
-      await context.push(target.location, extra: target.extra);
-    }
+  final announcementId = announcementIdFromUrl(absolute);
+  if (announcementId != null && context.mounted) {
+    await context.push(
+      RoutePath.announcement,
+      extra: {'announcementId': announcementId},
+    );
+    return true;
+  }
+  if (isAnnouncementListUrl(absolute) && context.mounted) {
+    await context.push(RoutePath.announcements);
+    return true;
+  }
+  final forumId = forumIdFromUrl(absolute);
+  if (forumId != null && context.mounted) {
+    await context.push(
+      RoutePath.forumDetail,
+      extra: {'forumId': forumId},
+    );
+    return true;
+  }
+  final postId = postIdFromUrl(absolute);
+  if (postId != null && context.mounted) {
+    await context.push(
+      RoutePath.forumPost,
+      extra: {'postId': postId},
+    );
+    return true;
+  }
+  final novelId = novelIdFromUrl(absolute);
+  if (novelId != null && context.mounted) {
+    await context.push(
+      RoutePath.novel,
+      extra: {'novelId': novelId},
+    );
     return true;
   }
   final chapterId = chapterIdFromUrl(absolute);

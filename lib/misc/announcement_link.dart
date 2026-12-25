@@ -150,15 +150,11 @@ int? postIdFromUrl(String raw) {
 /// 从任意文本里提取第一个 http(s) / masiro 链接。
 String? firstLinkInText(String raw) {
   final match = RegExp(
-    r'''(?:https?://|masiro://)[^\s<>"']+|(?:www\.)?(?:masiro\.me|masiro\.moe|masi\.ro|masiro\.ro)(?:/[^\s<>"']*)?''',
+    r'''(?:https?://|masiro://)[^\s<>"']+''',
     caseSensitive: false,
   ).firstMatch(raw);
   if (match == null) {
     return null;
   }
-  var link = match.group(0)!.replaceFirst(RegExp(r'[),.;，。；）】]+$'), '');
-  if (!RegExp(r'^[a-z]+://', caseSensitive: false).hasMatch(link)) {
-    link = 'https://$link';
-  }
-  return link;
+  return match.group(0)!.replaceFirst(RegExp(r'[),.;，。；）】]+$'), '');
 }

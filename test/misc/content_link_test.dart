@@ -56,7 +56,5 @@ void main() {
       'masiro://post?post_id=1',
     );
     expect(firstLinkInText('没有链接'), isNull);
-    expect(firstLinkInText('masiro.me/p21339'), 'https://masiro.me/p21339');
-    expect(firstLinkInText('masi.ro/c2529'), 'https://masi.ro/c2529');
   });
 }

@@ -3,7 +3,6 @@ import 'dart:convert';
 
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
-import 'package:logger/logger.dart';
 import 'package:masiro/data/repository/masiro_repository.dart';
 import 'package:masiro/data/repository/notice_notification_service.dart';
 import 'package:masiro/data/repository/user_repository.dart';
@@ -13,7 +12,6 @@ import 'package:masiro/misc/app_target.dart';
 import 'package:masiro/misc/back_exit_handler.dart';
 import 'package:masiro/misc/context.dart';
 import 'package:masiro/misc/desktop_notification_service.dart';
-import 'package:masiro/misc/masiro_link_target.dart';
 import 'package:masiro/misc/platform.dart';
 import 'package:masiro/misc/router.dart';
 import 'package:masiro/misc/sign_in_notifier.dart';
@@ -59,7 +57,6 @@ Future<void> _handle(String? link) async {
   if (link == null || link.isEmpty) {
     return;
   }
-  getIt<Logger>().i('incoming link: $link');
   final uri = Uri.tryParse(link);
   final router = deepLinkRouter;
   if (uri == null || router == null) {
@@ -171,12 +168,33 @@ Future<void> _handle(String? link) async {
 }
 
 Future<void> _handleMasiroHttp(GoRouter router, String link) async {
-  final target = masiroLinkTargetFromUrl(link);
-  if (target != null) {
-    if (target.location == RoutePath.home) {
-      return;
-    }
-    unawaited(router.push(target.location, extra: target.extra));
+  final announcementId = announcementIdFromUrl(link);
+  if (announcementId != null) {
+    unawaited(
+      router.push(
+        RoutePath.announcement,
+        extra: {'announcementId': announcementId},
+      ),
+    );
+    return;
+  }
+  if (isAnnouncementListUrl(link)) {
+    unawaited(router.push(RoutePath.announcements));
+    return;
+  }
+  final forumId = forumIdFromUrl(link);
+  if (forumId != null) {
+    unawaited(router.push(RoutePath.forumDetail, extra: {'forumId': forumId}));
+    return;
+  }
+  final postId = postIdFromUrl(link);
+  if (postId != null) {
+    unawaited(router.push(RoutePath.forumPost, extra: {'postId': postId}));
+    return;
+  }
+  final novelId = novelIdFromUrl(link);
+  if (novelId != null) {
+    unawaited(router.push(RoutePath.novel, extra: {'novelId': novelId}));
     return;
   }
   final chapterId = chapterIdFromUrl(link);
@@ -295,7 +313,6 @@ Future<void> _applyOhosShortcut() async {
     final route = await _shortcutChannel.invokeMethod<String>(
       'getInitialRoute',
     );
-    getIt<Logger>().i('initial ohos route: ${route ?? ''}');
     await _handleShortcut(route);
   } on MissingPluginException {
     // 通道不存在时忽略。
@@ -307,7 +324,6 @@ Future<void> _handleShortcut(String? route) async {
   if (route == null || route.isEmpty || router == null) {
     return;
   }
-  getIt<Logger>().i('incoming shortcut route: $route');
   if (route.startsWith('masiro://')) {
     await _handle(route);
     return;
