@@ -2,10 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:masiro/data/network/forum_parser.dart';
 import 'package:masiro/misc/context.dart';
 import 'package:masiro/misc/html_text.dart';
+import 'package:masiro/misc/image_cache.dart';
 import 'package:masiro/misc/time_ago.dart';
 import 'package:masiro/misc/url.dart';
 import 'package:masiro/misc/zh_conversion.dart';
-import 'package:masiro/misc/image_cache.dart';
 import 'package:masiro/ui/widgets/cached_image.dart';
 
 String forumPostTypeLabel(BuildContext context, int type) {

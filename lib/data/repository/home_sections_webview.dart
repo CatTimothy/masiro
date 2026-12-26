@@ -295,6 +295,23 @@ class HomeSectionsWebView {
     if (decoded is! Map) {
       return null;
     }
+    final banners = <HomeBanner>[];
+    for (final value in (decoded['banners'] as List? ?? const [])) {
+      if (value is! Map) {
+        continue;
+      }
+      final imageUrl = _text(value['imageUrl']);
+      if (imageUrl.isEmpty) {
+        continue;
+      }
+      banners.add(
+        HomeBanner(
+          imageUrl: imageUrl,
+          url: _relativeUrl(_text(value['url'])),
+          title: _text(value['title']),
+        ),
+      );
+    }
     final announcements = <Announcement>[];
     for (final value in (decoded['announcements'] as List? ?? const [])) {
       if (value is! Map) {
