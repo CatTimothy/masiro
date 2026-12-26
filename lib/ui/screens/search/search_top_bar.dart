@@ -19,7 +19,8 @@ class SearchTopBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final localizations = context.localizations();
-    final bloc = context.read<SearchScreenBloc>();
+    // 自己监听状态：const 实例不会随父级重建。
+    final bloc = context.watch<SearchScreenBloc>();
     final colorScheme = context.colorScheme();
     final textTheme = context.textTheme();
     final state = bloc.state;
