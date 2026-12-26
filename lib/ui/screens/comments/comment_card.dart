@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:masiro/data/repository/masiro_repository.dart';
 import 'package:masiro/data/repository/model/comment.dart';
 import 'package:masiro/di/get_it.dart';
+import 'package:masiro/misc/body_text.dart';
 import 'package:masiro/misc/color_compat.dart';
 import 'package:masiro/misc/context.dart';
 import 'package:masiro/misc/image_cache.dart';
@@ -133,6 +134,8 @@ class _CommentCardState extends State<CommentCard> {
                   SelectionArea(
                     child: HtmlWidget(
                       comment.content,
+                      textStyle:
+                          Theme.of(context).textTheme.bodyMedium?.enlarged,
                       onTapUrl: (url) =>
                           openMasiroContentLink(context, url),
                       onTapImage: (image) =>

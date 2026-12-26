@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:masiro/misc/body_text.dart';
 import 'package:masiro/misc/context.dart';
 import 'package:masiro/misc/motion.dart';
 import 'package:masiro/misc/zh_conversion.dart';
@@ -63,7 +64,7 @@ class _ExpandableBriefState extends State<ExpandableBrief> {
             child: SelectionArea(
               child: LinkifiedText(
                 ZhConversion.convert(widget.brief),
-                style: textTheme.bodyLarge,
+                style: textTheme.bodyLarge?.enlarged,
               ),
             ),
           ),
