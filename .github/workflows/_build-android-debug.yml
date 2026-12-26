@@ -93,21 +93,31 @@ jobs:
         run: |
           # Maven Central 限量时 3.29 的 Kotlin 插件解析会 429；给所有 settings
           # （包括 Flutter 自带的 gradle included build）优先加阿里云镜像。
+          # com.android.* 走阿里云曾返回 502，Android 工具链统一交给 google()。
           mkdir -p ~/.gradle/init.d
           cat > ~/.gradle/init.d/mirror.gradle <<'GRADLE'
           gradle.beforeSettings { settings ->
               settings.pluginManagement.repositories {
                   maven {
                       url = 'https://maven.aliyun.com/repository/gradle-plugin'
-                      content { excludeGroup 'io.flutter' }
+                      content {
+                          excludeGroup 'io.flutter'
+                          excludeGroupByRegex 'com\\.android\\..*'
+                      }
                   }
                   maven {
                       url = 'https://maven.aliyun.com/repository/public'
-                      content { excludeGroup 'io.flutter' }
+                      content {
+                          excludeGroup 'io.flutter'
+                          excludeGroupByRegex 'com\\.android\\..*'
+                      }
                   }
                   maven {
                       url = 'https://maven.aliyun.com/repository/central'
-                      content { excludeGroup 'io.flutter' }
+                      content {
+                          excludeGroup 'io.flutter'
+                          excludeGroupByRegex 'com\\.android\\..*'
+                      }
                   }
                   google()
                   mavenCentral()
@@ -117,15 +127,24 @@ jobs:
                   maven { url = 'https://storage.googleapis.com/download.flutter.io' }
                   maven {
                       url = 'https://maven.aliyun.com/repository/public'
-                      content { excludeGroup 'io.flutter' }
+                      content {
+                          excludeGroup 'io.flutter'
+                          excludeGroupByRegex 'com\\.android\\..*'
+                      }
                   }
                   maven {
                       url = 'https://maven.aliyun.com/repository/central'
-                      content { excludeGroup 'io.flutter' }
+                      content {
+                          excludeGroup 'io.flutter'
+                          excludeGroupByRegex 'com\\.android\\..*'
+                      }
                   }
                   maven {
                       url = 'https://maven.aliyun.com/repository/google'
-                      content { excludeGroup 'io.flutter' }
+                      content {
+                          excludeGroup 'io.flutter'
+                          excludeGroupByRegex 'com\\.android\\..*'
+                      }
                   }
                   google()
                   mavenCentral()

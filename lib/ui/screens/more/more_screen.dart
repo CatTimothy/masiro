@@ -285,71 +285,75 @@ class SiteFeaturesRow extends StatelessWidget {
     return Row(
       children: [
         Expanded(
-          child: Card(
-            clipBehavior: Clip.hardEdge,
-            child: Stack(
-              children: [
-                ListTile(
-                  contentPadding: const EdgeInsets.only(left: 16, right: 16),
-                  minLeadingWidth: 40,
-                  horizontalTitleGap: 16,
-                  leading: const Icon(Icons.emoji_events_outlined),
-                  title: const Text(
-                    '排行榜',
-                    maxLines: 1,
-                    softWrap: false,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                  onTap: () => _showRankingMenu(context),
-                ),
-                const Positioned(
-                  right: 16,
-                  top: 0,
-                  bottom: 0,
-                  child: IgnorePointer(
-                    child: Center(
-                      child: Icon(Icons.chevron_right_rounded),
-                    ),
-                  ),
-                ),
-              ],
-            ),
+          child: _SiteFeatureRowCard(
+            icon: Icons.emoji_events_outlined,
+            label: '排行榜',
+            onTap: () => _showRankingMenu(context),
           ),
         ),
         const SizedBox(width: 12),
         Expanded(
-          child: Card(
-            clipBehavior: Clip.hardEdge,
-            child: Stack(
+          child: _SiteFeatureRowCard(
+            icon: Icons.casino_outlined,
+            label: '扭蛋',
+            onTap: () => _showGachaMenu(context),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// 按 Material 3 单行 ListTile 的几何尺寸显式排版：
+/// 左 16、图标 24、间距 16、标题、箭头 24、右 24。
+class _SiteFeatureRowCard extends StatelessWidget {
+  const _SiteFeatureRowCard({
+    required this.icon,
+    required this.label,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final String label;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final iconColor = Theme.of(context).colorScheme.onSurfaceVariant;
+    return Card(
+      clipBehavior: Clip.hardEdge,
+      child: InkWell(
+        onTap: onTap,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 56),
+          child: Padding(
+            padding: const EdgeInsets.only(left: 16, right: 24),
+            child: Row(
               children: [
-                ListTile(
-                  contentPadding: const EdgeInsets.only(left: 16, right: 16),
-                  minLeadingWidth: 40,
-                  horizontalTitleGap: 16,
-                  leading: const Icon(Icons.casino_outlined),
-                  title: const Text(
-                    '扭蛋',
+                SizedBox(
+                  width: 24,
+                  child: Icon(icon, size: 24, color: iconColor),
+                ),
+                const SizedBox(width: 16),
+                Expanded(
+                  child: Text(
+                    label,
                     maxLines: 1,
                     softWrap: false,
                     overflow: TextOverflow.ellipsis,
+                    style: Theme.of(context).textTheme.bodyLarge,
                   ),
-                  onTap: () => _showGachaMenu(context),
                 ),
-                const Positioned(
-                  right: 16,
-                  top: 0,
-                  bottom: 0,
-                  child: IgnorePointer(
-                    child: Center(
-                      child: Icon(Icons.chevron_right_rounded),
-                    ),
-                  ),
+                Icon(
+                  Icons.chevron_right_rounded,
+                  size: 24,
+                  color: iconColor,
                 ),
               ],
             ),
           ),
         ),
-      ],
+      ),
     );
   }
 }
