@@ -217,6 +217,7 @@
   "updateAvailable": "發現新版本",
   "newVersion": "新版本",
   "download": "下載",
+  "chapterDownloaded": "已下載",
   "latestVersion": "已是最新版本",
   "noReleaseYet": "暫未發布版本",
   "reduceMotion": "無動畫模式",

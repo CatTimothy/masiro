@@ -254,7 +254,10 @@ class _NovelScreenState extends State<NovelScreen> {
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
-      builder: (context) => DownloadChapterSheet(novel: novelDetail),
+      builder: (context) => DownloadChapterSheet(
+        novelId: widget.novelId,
+        novel: novelDetail,
+      ),
     );
     if (selection == null || !context.mounted) {
       return;

@@ -217,6 +217,7 @@
   "updateAvailable": "Update available",
   "newVersion": "New version",
   "download": "Download",
+  "chapterDownloaded": "Downloaded",
   "latestVersion": "You are on the latest version",
   "noReleaseYet": "No release published yet",
   "reduceMotion": "Reduce motion",

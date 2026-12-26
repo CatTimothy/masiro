@@ -1,6 +1,10 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:masiro/data/repository/model/novel_detail.dart';
 import 'package:masiro/data/repository/model/volume.dart';
+import 'package:masiro/misc/context.dart';
+import 'package:masiro/misc/offline_download.dart';
 
 /// 详情页下载弹窗的选择结果。
 class DownloadChapterSelection {
@@ -15,9 +19,14 @@ class DownloadChapterSelection {
 
 /// 章节选择弹窗：全选/单选 + 文字+图/仅文字。
 class DownloadChapterSheet extends StatefulWidget {
+  final int novelId;
   final NovelDetail novel;
 
-  const DownloadChapterSheet({super.key, required this.novel});
+  const DownloadChapterSheet({
+    super.key,
+    required this.novelId,
+    required this.novel,
+  });
 
   @override
   State<DownloadChapterSheet> createState() => _DownloadChapterSheetState();
@@ -25,6 +34,7 @@ class DownloadChapterSheet extends StatefulWidget {
 
 class _DownloadChapterSheetState extends State<DownloadChapterSheet> {
   late final List<_DownloadNode> _nodes;
+  final _manager = OfflineDownloadManager.instance;
   final Set<int> _selected = <int>{};
   bool _includeImages = true;
 
@@ -39,6 +49,26 @@ class _DownloadChapterSheetState extends State<DownloadChapterSheet> {
       }
     }
     _nodes = nodes;
+    // 下载进行中时，刚下完的章节也会即时标出来。
+    _manager.addListener(_onDownloadsChanged);
+    unawaited(_loadDownloads());
+  }
+
+  @override
+  void dispose() {
+    _manager.removeListener(_onDownloadsChanged);
+    super.dispose();
+  }
+
+  Future<void> _loadDownloads() async {
+    await _manager.ensureLoaded();
+    _onDownloadsChanged();
+  }
+
+  void _onDownloadsChanged() {
+    if (mounted) {
+      setState(() {});
+    }
   }
 
   Iterable<Chapter> get _allChapters =>
@@ -78,6 +108,9 @@ class _DownloadChapterSheetState extends State<DownloadChapterSheet> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final downloaded =
+        _manager.taskForNovel(widget.novelId)?.completedChapterIds ??
+            const <int>{};
     return SafeArea(
       top: false,
       child: SizedBox(
@@ -171,6 +204,14 @@ class _DownloadChapterSheetState extends State<DownloadChapterSheet> {
                             maxLines: 2,
                             overflow: TextOverflow.ellipsis,
                           ),
+                          secondary: downloaded.contains(chapter.id)
+                              ? Text(
+                                  context.localizations().chapterDownloaded,
+                                  style: theme.textTheme.bodySmall?.copyWith(
+                                    color: theme.colorScheme.primary,
+                                  ),
+                                )
+                              : null,
                           controlAffinity: ListTileControlAffinity.leading,
                           dense: true,
                         );
