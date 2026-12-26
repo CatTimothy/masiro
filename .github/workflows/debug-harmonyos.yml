@@ -3,7 +3,15 @@ name: Debug · HarmonyOS
 # 单独打一个平台的调试包（带日志页调试菜单），不发布 Release。
 on:
   workflow_dispatch:
+    inputs:
+      enable_debug_tools:
+        description: '是否带调试菜单（false = 与正式版一致）'
+        required: false
+        type: boolean
+        default: true
 
 jobs:
   build:
     uses: ./.github/workflows/_build-harmonyos-debug.yml
+    with:
+      enable_debug_tools: ${{ inputs.enable_debug_tools }}
