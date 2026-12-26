@@ -255,6 +255,10 @@ GoRouter buildRouter({required String initialLocation}) => GoRouter(
         final params = extra is Map ? extra : const {};
         return SearchInputScreen(
           popWithResult: params['popWithResult'] as bool? ?? false,
+          editing: params['editing'] as bool? ?? false,
+          initialKeyword: params['keyword'] as String? ?? '',
+          initialFilter:
+              params['filter'] as NovelFilter? ?? NovelFilter.none,
         );
       },
     ),

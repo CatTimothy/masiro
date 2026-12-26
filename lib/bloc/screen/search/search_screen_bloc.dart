@@ -10,7 +10,7 @@ import 'package:masiro/di/get_it.dart';
 class SearchScreenBloc extends Bloc<SearchScreenEvent, SearchScreenState> {
   final masiroRepository = getIt<MasiroRepository>();
 
-  SearchScreenBloc() : super(SearchScreenLoadedState()) {
+  SearchScreenBloc() : super(const SearchScreenLoadedState()) {
     on<SearchScreenSearched>(_onSearchScreenSearched);
     on<SearchScreenTagSearched>(_onSearchScreenTagSearched);
     on<SearchScreenBottomReached>(_onSearchScreenBottomReached);
@@ -20,7 +20,7 @@ class SearchScreenBloc extends Bloc<SearchScreenEvent, SearchScreenState> {
     SearchScreenTagSearched event,
     Emitter<SearchScreenState> emit,
   ) async {
-    emit(SearchScreenLoadingState());
+    emit(SearchScreenLoadingState(keyword: event.tagName));
     String? tagId;
     try {
       tagId = await masiroRepository.findTagIdByName(event.tagName);
@@ -43,7 +43,12 @@ class SearchScreenBloc extends Bloc<SearchScreenEvent, SearchScreenState> {
     Emitter<SearchScreenState> emit,
   ) async {
     try {
-      emit(SearchScreenLoadingState());
+      emit(
+        SearchScreenLoadingState(
+          keyword: event.keyword,
+          filter: event.filter,
+        ),
+      );
       final keyword = event.keyword;
       final filter = event.filter;
       final result = await masiroRepository.searchNovels(
@@ -66,7 +71,13 @@ class SearchScreenBloc extends Bloc<SearchScreenEvent, SearchScreenState> {
         ),
       );
     } catch (e) {
-      emit(SearchScreenErrorState(failure: toFailure(e)));
+      emit(
+        SearchScreenErrorState(
+          failure: toFailure(e),
+          keyword: event.keyword,
+          filter: event.filter,
+        ),
+      );
       return;
     }
     await _loadFilterOptions(event.filter, emit);

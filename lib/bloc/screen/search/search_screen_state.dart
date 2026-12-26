@@ -4,27 +4,31 @@ import 'package:masiro/data/repository/model/novel.dart';
 import 'package:masiro/data/repository/model/novel_filter.dart';
 
 sealed class SearchScreenState extends Equatable {
+  const SearchScreenState({this.keyword = '', this.filter = NovelFilter.none});
+
+  final String keyword;
+
+  /// 当前筛选条件（翻页、修改条件时沿用）。
+  final NovelFilter filter;
+
   @override
-  List<Object?> get props => [];
+  List<Object?> get props => [keyword, filter];
 }
 
-class SearchScreenLoadingState extends SearchScreenState {}
+class SearchScreenLoadingState extends SearchScreenState {
+  const SearchScreenLoadingState({super.keyword, super.filter});
+}
 
 class SearchScreenErrorState extends SearchScreenState {
   final Failure? failure;
 
-  SearchScreenErrorState({this.failure});
+  const SearchScreenErrorState({this.failure, super.keyword, super.filter});
 
   @override
-  List<Object?> get props => [failure];
+  List<Object?> get props => [failure, keyword, filter];
 }
 
 class SearchScreenLoadedState extends SearchScreenState {
-  final String keyword;
-
-  /// 当前筛选条件（翻页时沿用）。
-  final NovelFilter filter;
-
   /// 站点筛选项，用来把 [filter] 里的取值显示成名称。
   final NovelFilterOptions filterOptions;
 
@@ -41,9 +45,9 @@ class SearchScreenLoadedState extends SearchScreenState {
   /// Indicates the loading status of the infinitely scrollable list of novels
   final InfiniteListStatus infiniteListStatus;
 
-  SearchScreenLoadedState({
-    this.keyword = '',
-    this.filter = NovelFilter.none,
+  const SearchScreenLoadedState({
+    super.keyword,
+    super.filter,
     this.filterOptions = NovelFilterOptions.empty,
     this.novels = const [],
     this.page = 1,

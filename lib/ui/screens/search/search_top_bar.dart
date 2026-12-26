@@ -4,21 +4,17 @@ import 'package:go_router/go_router.dart';
 import 'package:masiro/bloc/screen/search/search_screen_bloc.dart';
 import 'package:masiro/bloc/screen/search/search_screen_event.dart';
 import 'package:masiro/bloc/screen/search/search_screen_state.dart';
-import 'package:masiro/data/repository/model/novel_filter.dart';
 import 'package:masiro/data/repository/model/search_request.dart';
 import 'package:masiro/misc/context.dart';
 import 'package:masiro/misc/router.dart';
 import 'package:masiro/ui/screens/search/search_bar_filters.dart';
 import 'package:masiro/ui/screens/search/search_filter_sheet.dart';
 
-/// 首页顶部的「假搜索框」：点击进入全屏输入页，右侧按钮打开筛选面板。
+/// 搜索结果页顶部的「假搜索框」：点击带着当前条件进入全屏输入页，右侧按钮打开筛选面板。
 ///
 /// 不用 `SearchBar`/`SearchAnchor`，避免它在宽屏下把搜索视图停靠成半屏。
 class SearchTopBar extends StatelessWidget {
-  const SearchTopBar({super.key, this.keyword = ''});
-
-  /// 当前搜索关键词，空时显示提示文案。
-  final String keyword;
+  const SearchTopBar({super.key});
 
   @override
   Widget build(BuildContext context) {
@@ -27,8 +23,8 @@ class SearchTopBar extends StatelessWidget {
     final colorScheme = context.colorScheme();
     final textTheme = context.textTheme();
     final state = bloc.state;
-    final activeCount =
-        state is SearchScreenLoadedState ? state.filter.activeCount : 0;
+    final keyword = state.keyword;
+    final activeCount = state.filter.activeCount;
 
     return Padding(
       padding: const EdgeInsets.fromLTRB(4, 8, 12, 8),
@@ -40,6 +36,11 @@ class SearchTopBar extends StatelessWidget {
           onTap: () async {
             final request = await context.push<SearchRequest>(
               RoutePath.searchInput,
+              extra: {
+                'editing': true,
+                'keyword': bloc.state.keyword,
+                'filter': bloc.state.filter,
+              },
             );
             if (request != null) {
               bloc.add(
@@ -106,12 +107,9 @@ class SearchTopBar extends StatelessWidget {
 
   /// 弹出筛选面板，选中后用同一关键词重新搜索。
   Future<void> _pickFilter(BuildContext context, SearchScreenBloc bloc) async {
-    final state = bloc.state;
-    final current =
-        state is SearchScreenLoadedState ? state.filter : NovelFilter.none;
-    final keyword = state is SearchScreenLoadedState ? state.keyword : '';
-
-    final selected = await SearchFilterSheet.show(context, current);
+    final keyword = bloc.state.keyword;
+    final selected =
+        await SearchFilterSheet.show(context, bloc.state.filter);
     if (selected == null) {
       return;
     }
