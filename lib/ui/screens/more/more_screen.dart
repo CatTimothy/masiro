@@ -287,19 +287,32 @@ class SiteFeaturesRow extends StatelessWidget {
         Expanded(
           child: Card(
             clipBehavior: Clip.hardEdge,
-            child: ListTile(
-              contentPadding: const EdgeInsets.symmetric(horizontal: 12),
-              minLeadingWidth: 24,
-              horizontalTitleGap: 8,
-              leading: const Icon(Icons.emoji_events_outlined),
-              title: const Text(
-                '排行榜',
-                maxLines: 1,
-                softWrap: false,
-                overflow: TextOverflow.ellipsis,
-              ),
-              trailing: const Icon(Icons.chevron_right_rounded),
-              onTap: () => _showRankingMenu(context),
+            child: Stack(
+              children: [
+                ListTile(
+                  contentPadding: const EdgeInsets.only(left: 16, right: 16),
+                  minLeadingWidth: 40,
+                  horizontalTitleGap: 16,
+                  leading: const Icon(Icons.emoji_events_outlined),
+                  title: const Text(
+                    '排行榜',
+                    maxLines: 1,
+                    softWrap: false,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  onTap: () => _showRankingMenu(context),
+                ),
+                const Positioned(
+                  right: 16,
+                  top: 0,
+                  bottom: 0,
+                  child: IgnorePointer(
+                    child: Center(
+                      child: Icon(Icons.chevron_right_rounded),
+                    ),
+                  ),
+                ),
+              ],
             ),
           ),
         ),
@@ -307,19 +320,32 @@ class SiteFeaturesRow extends StatelessWidget {
         Expanded(
           child: Card(
             clipBehavior: Clip.hardEdge,
-            child: ListTile(
-              contentPadding: const EdgeInsets.symmetric(horizontal: 12),
-              minLeadingWidth: 24,
-              horizontalTitleGap: 8,
-              leading: const Icon(Icons.casino_outlined),
-              title: const Text(
-                '扭蛋',
-                maxLines: 1,
-                softWrap: false,
-                overflow: TextOverflow.ellipsis,
-              ),
-              trailing: const Icon(Icons.chevron_right_rounded),
-              onTap: () => _showGachaMenu(context),
+            child: Stack(
+              children: [
+                ListTile(
+                  contentPadding: const EdgeInsets.only(left: 16, right: 16),
+                  minLeadingWidth: 40,
+                  horizontalTitleGap: 16,
+                  leading: const Icon(Icons.casino_outlined),
+                  title: const Text(
+                    '扭蛋',
+                    maxLines: 1,
+                    softWrap: false,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  onTap: () => _showGachaMenu(context),
+                ),
+                const Positioned(
+                  right: 16,
+                  top: 0,
+                  bottom: 0,
+                  child: IgnorePointer(
+                    child: Center(
+                      child: Icon(Icons.chevron_right_rounded),
+                    ),
+                  ),
+                ),
+              ],
             ),
           ),
         ),
