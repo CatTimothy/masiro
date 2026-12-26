@@ -108,6 +108,66 @@ abstract class AppLocalizations {
   /// **'首页'**
   String get home;
 
+  /// No description provided for @otherImageCache.
+  ///
+  /// In zh, this message translates to:
+  /// **'其他图片缓存'**
+  String get otherImageCache;
+
+  /// No description provided for @avatarCache.
+  ///
+  /// In zh, this message translates to:
+  /// **'头像缓存'**
+  String get avatarCache;
+
+  /// No description provided for @keepAvatarCache.
+  ///
+  /// In zh, this message translates to:
+  /// **'头像缓存不受自动清理影响'**
+  String get keepAvatarCache;
+
+  /// No description provided for @discover.
+  ///
+  /// In zh, this message translates to:
+  /// **'发现'**
+  String get discover;
+
+  /// No description provided for @quickMenu.
+  ///
+  /// In zh, this message translates to:
+  /// **'快捷菜单'**
+  String get quickMenu;
+
+  /// No description provided for @customize.
+  ///
+  /// In zh, this message translates to:
+  /// **'自定义'**
+  String get customize;
+
+  /// No description provided for @quickMenuCustomize.
+  ///
+  /// In zh, this message translates to:
+  /// **'自定义快捷菜单'**
+  String get quickMenuCustomize;
+
+  /// No description provided for @quickMenuEmpty.
+  ///
+  /// In zh, this message translates to:
+  /// **'还没有选择快捷入口'**
+  String get quickMenuEmpty;
+
+  /// No description provided for @quickMenuPickerHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'选择要显示在「发现」页的入口'**
+  String get quickMenuPickerHint;
+
+  /// No description provided for @restoreDefault.
+  ///
+  /// In zh, this message translates to:
+  /// **'恢复默认'**
+  String get restoreDefault;
+
   /// No description provided for @favorites.
   ///
   /// In zh, this message translates to:

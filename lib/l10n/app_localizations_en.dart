@@ -12,6 +12,36 @@ class AppLocalizationsEn extends AppLocalizations {
   String get home => 'Home';
 
   @override
+  String get otherImageCache => 'Other image cache';
+
+  @override
+  String get avatarCache => 'Avatar cache';
+
+  @override
+  String get keepAvatarCache => 'Exclude avatar cache from automatic cleanup';
+
+  @override
+  String get discover => 'Discover';
+
+  @override
+  String get quickMenu => 'Quick menu';
+
+  @override
+  String get customize => 'Customize';
+
+  @override
+  String get quickMenuCustomize => 'Customize quick menu';
+
+  @override
+  String get quickMenuEmpty => 'No quick entries selected yet';
+
+  @override
+  String get quickMenuPickerHint => 'Choose the entries to show on Discover';
+
+  @override
+  String get restoreDefault => 'Restore defaults';
+
+  @override
   String get favorites => 'Favorites';
 
   @override
