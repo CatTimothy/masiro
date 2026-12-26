@@ -7,6 +7,7 @@ import 'package:masiro/data/network/masiro_api.dart';
 import 'package:masiro/data/repository/masiro_repository.dart';
 import 'package:masiro/data/repository/model/notice_center.dart';
 import 'package:masiro/data/repository/notice_push_store.dart';
+import 'package:masiro/data/repository/novel_blacklist_store.dart';
 import 'package:masiro/di/get_it.dart';
 
 /// 一条准备弹出系统通知的消息。内容只存在于进程内，通知 payload 只带目标。
@@ -189,10 +190,15 @@ class NoticePushEngine {
     );
     final seen = state.novelIds.toSet();
     final previousInitialized = state.novelInitialized;
+    final blockedIds = await NovelBlacklistStore.blockedIdsForUser(
+      user.userId,
+    );
     final events = <NoticePushEvent>[];
     if (previousInitialized && settings.novelEnabled) {
       for (final item in items) {
-        if (item.isRead || seen.contains(item.id)) {
+        if (item.isRead ||
+            seen.contains(item.id) ||
+            blockedIds.contains(item.novelId)) {
           continue;
         }
         events.add(NoticePushEvent.fromItem(item, item.id));
