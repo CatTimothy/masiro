@@ -198,7 +198,9 @@ class _GachaScreenState extends State<GachaScreen>
     final controller = _tabController;
     return Scaffold(
       appBar: AppBar(title: const Text('蛋池')),
-      body: _loading
+      body: SafeArea(
+        top: false,
+        child: _loading
           ? const Center(child: CircularProgressIndicator())
           : page == null || controller == null
               ? _RetryView(
@@ -235,7 +237,7 @@ class _GachaScreenState extends State<GachaScreen>
                       ),
                     ),
                   ],
-                ),
+                )),
     );
   }
 }
@@ -460,7 +462,9 @@ class _HtmlRecordsScreenState extends State<HtmlRecordsScreen> {
           widget is WishingRecordsScreen ? '祈愿记录' : '扭蛋记录',
         ),
       ),
-      body: _loading
+      body: SafeArea(
+        top: false,
+        child: _loading
           ? const Center(child: CircularProgressIndicator())
           : data == null
               ? _RetryView(
@@ -499,7 +503,7 @@ class _HtmlRecordsScreenState extends State<HtmlRecordsScreen> {
                         ),
                     ],
                   ),
-                ),
+                )),
     );
   }
 }
@@ -661,7 +665,9 @@ class _WishingScreenState extends State<WishingScreen> {
     final page = _page;
     return Scaffold(
       appBar: AppBar(title: const Text('祈愿池')),
-      body: _loading
+      body: SafeArea(
+        top: false,
+        child: _loading
           ? const Center(child: CircularProgressIndicator())
           : page == null
               ? _RetryView(
@@ -722,7 +728,7 @@ class _WishingScreenState extends State<WishingScreen> {
                       ),
                     ],
                   ),
-                ),
+                )),
     );
   }
 }
@@ -953,7 +959,9 @@ class _ShopScreenState extends State<ShopScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(title: Text(widget.kind.label)),
-      body: _loading && _items.isEmpty
+      body: SafeArea(
+        top: false,
+        child: _loading && _items.isEmpty
           ? const Center(child: CircularProgressIndicator())
           : _error != null && _items.isEmpty
               ? _RetryView(
@@ -993,7 +1001,7 @@ class _ShopScreenState extends State<ShopScreen> {
                         ),
                     ],
                   ),
-                ),
+                )),
     );
   }
 

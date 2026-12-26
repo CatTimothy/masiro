@@ -5,6 +5,7 @@ import 'package:masiro/data/repository/collection_store.dart';
 import 'package:masiro/data/repository/home_widget_service.dart';
 import 'package:masiro/data/repository/novel_blacklist_store.dart';
 import 'package:masiro/misc/haptic.dart';
+import 'package:masiro/misc/toast.dart';
 
 /// 小说卡片长按菜单：收藏 / 屏蔽。
 Future<void> showNovelActionMenu(
@@ -69,9 +70,7 @@ Future<void> showNovelActionMenu(
       if (!context.mounted) {
         return;
       }
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(ok ? (collected ? '已取消收藏' : '已收藏') : '操作失败')),
-      );
+      (ok ? (collected ? '已取消收藏' : '已收藏') : '操作失败').toast();
     case _NovelAction.block:
       final ok = await NovelBlacklistStore.instance.block(
         novelId: novelId,
@@ -83,26 +82,16 @@ Future<void> showNovelActionMenu(
         return;
       }
       if (!ok) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('屏蔽失败')),
-        );
+        '屏蔽失败'.toast();
         return;
       }
       HomeWidgetService.instance.scheduleUpdate();
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('已屏蔽《$title》'),
-          action: SnackBarAction(
-            label: '撤销',
-            onPressed: () {
-              unawaited(
-                NovelBlacklistStore.instance.unblock(novelId).then((_) {
-                  HomeWidgetService.instance.scheduleUpdate();
-                }),
-              );
-            },
-          ),
-        ),
+      await showUndoToast(
+        message: '已屏蔽《$title》',
+        onUndo: () async {
+          await NovelBlacklistStore.instance.unblock(novelId);
+          HomeWidgetService.instance.scheduleUpdate();
+        },
       );
   }
 }

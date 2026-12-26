@@ -9,6 +9,9 @@ final class FavoritesScreenRequested extends FavoritesScreenEvent {}
 
 final class FavoritesScreenRefreshed extends FavoritesScreenEvent {}
 
+final class FavoritesScreenRevalidationRequested
+    extends FavoritesScreenEvent {}
+
 final class FavoritesScreenSearched extends FavoritesScreenEvent {
   FavoritesScreenSearched({this.keyword = ''});
 

@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:masiro/data/repository/home_widget_service.dart';
 import 'package:masiro/data/repository/novel_blacklist_store.dart';
+import 'package:masiro/misc/toast.dart';
 import 'package:masiro/misc/url.dart';
 import 'package:masiro/ui/widgets/cached_image.dart';
 
@@ -88,19 +89,13 @@ class _BlockedNovelsScreenState extends State<BlockedNovelsScreen> {
   }
 
   void _showUndo(List<NovelBlacklistEntry> removed) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text('已取消屏蔽 ${removed.length} 本小说'),
-        action: SnackBarAction(
-          label: '撤销',
-          onPressed: () {
-            unawaited(
-              _store.restore(removed).then((_) {
-                HomeWidgetService.instance.scheduleUpdate();
-              }),
-            );
-          },
-        ),
+    unawaited(
+      showUndoToast(
+        message: '已取消屏蔽 ${removed.length} 本小说',
+        onUndo: () async {
+          await _store.restore(removed);
+          HomeWidgetService.instance.scheduleUpdate();
+        },
       ),
     );
   }
