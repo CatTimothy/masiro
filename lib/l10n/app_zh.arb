@@ -703,5 +703,11 @@
   "appLinksDisabledHint": "未开启：点击进入系统设置，打开「打开支持的链接」，再在「添加链接」里勾选全部网址",
   "appLinksUnknownHint": "在其他应用点击 masiro.me、masi.ro 链接时可选择本应用；点击进入系统设置",
   "appLinksOpenFailed": "无法打开系统设置",
+  "settingsGroupAppearance": "外观与语言",
+  "settingsGroupReading": "阅读",
+  "settingsGroupNavigation": "首页与导航",
+  "settingsGroupLinks": "链接",
+  "settingsGroupAccount": "账号与通知",
+  "settingsGroupData": "数据与维护",
   "readerOther": "其他"
 }

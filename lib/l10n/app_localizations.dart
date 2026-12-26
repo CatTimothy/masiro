@@ -4284,6 +4284,42 @@ abstract class AppLocalizations {
   /// **'无法打开系统设置'**
   String get appLinksOpenFailed;
 
+  /// No description provided for @settingsGroupAppearance.
+  ///
+  /// In zh, this message translates to:
+  /// **'外观与语言'**
+  String get settingsGroupAppearance;
+
+  /// No description provided for @settingsGroupReading.
+  ///
+  /// In zh, this message translates to:
+  /// **'阅读'**
+  String get settingsGroupReading;
+
+  /// No description provided for @settingsGroupNavigation.
+  ///
+  /// In zh, this message translates to:
+  /// **'首页与导航'**
+  String get settingsGroupNavigation;
+
+  /// No description provided for @settingsGroupLinks.
+  ///
+  /// In zh, this message translates to:
+  /// **'链接'**
+  String get settingsGroupLinks;
+
+  /// No description provided for @settingsGroupAccount.
+  ///
+  /// In zh, this message translates to:
+  /// **'账号与通知'**
+  String get settingsGroupAccount;
+
+  /// No description provided for @settingsGroupData.
+  ///
+  /// In zh, this message translates to:
+  /// **'数据与维护'**
+  String get settingsGroupData;
+
   /// No description provided for @readerOther.
   ///
   /// In zh, this message translates to:
