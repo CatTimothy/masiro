@@ -119,47 +119,50 @@ class _RankingScreenState extends State<RankingScreen>
     final controller = _tabController;
     return Scaffold(
       appBar: AppBar(title: Text(widget.category.label)),
-      body: _loading
-          ? const Center(child: CircularProgressIndicator())
-          : page == null || controller == null
-              ? _ErrorView(
-                  message: _error?.toString() ?? '排行榜加载失败',
-                  onRetry: () {
-                    setState(() {
-                      _loading = true;
-                      _error = null;
-                    });
-                    unawaited(_load());
-                  },
-                )
-              : Column(
-                  children: [
-                    TabBar(
-                      controller: controller,
-                      isScrollable: true,
-                      tabAlignment: TabAlignment.start,
-                      dividerColor: Colors.transparent,
-                      tabs: [
-                        for (final tab in page.tabs) Tab(text: tab.title),
-                      ],
-                    ),
-                    Expanded(
-                      child: TabBarView(
+      body: SafeArea(
+        top: false,
+        child: _loading
+            ? const Center(child: CircularProgressIndicator())
+            : page == null || controller == null
+                ? _ErrorView(
+                    message: _error?.toString() ?? '排行榜加载失败',
+                    onRetry: () {
+                      setState(() {
+                        _loading = true;
+                        _error = null;
+                      });
+                      unawaited(_load());
+                    },
+                  )
+                : Column(
+                    children: [
+                      TabBar(
                         controller: controller,
-                        children: [
-                          for (final tab in page.tabs)
-                            _RankingTabView(
-                              key: PageStorageKey<String>(
-                                'ranking-${widget.category.name}-${tab.title}',
-                              ),
-                              tab: tab,
-                              onRefresh: _load,
-                            ),
+                        isScrollable: true,
+                        tabAlignment: TabAlignment.start,
+                        dividerColor: Colors.transparent,
+                        tabs: [
+                          for (final tab in page.tabs) Tab(text: tab.title),
                         ],
                       ),
-                    ),
-                  ],
-                ),
+                      Expanded(
+                        child: TabBarView(
+                          controller: controller,
+                          children: [
+                            for (final tab in page.tabs)
+                              _RankingTabView(
+                                key: PageStorageKey<String>(
+                                  'ranking-${widget.category.name}-${tab.title}',
+                                ),
+                                tab: tab,
+                                onRefresh: _load,
+                              ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+      ),
     );
   }
 }

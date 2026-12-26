@@ -11,10 +11,13 @@ typedef _FavoritesScreenBloc = Bloc<FavoritesScreenEvent, FavoritesScreenState>;
 class FavoritesScreenBloc extends _FavoritesScreenBloc {
   final _favoritesRepository = getIt<FavoritesRepository>();
   final Set<int> _removedNovelIds = <int>{};
+  bool _revalidating = false;
+  bool _revalidateQueued = false;
 
   FavoritesScreenBloc() : super(FavoritesScreenInitialState()) {
     on<FavoritesScreenRequested>(_onRequestFavoritesScreen);
     on<FavoritesScreenRefreshed>(_onRefreshFavoritesScreen);
+    on<FavoritesScreenRevalidationRequested>(_onRevalidationRequested);
     on<FavoritesScreenSearched>(_onSearch);
     on<FavoritesScreenNovelRemoved>(_onNovelRemoved);
   }
@@ -46,6 +49,37 @@ class FavoritesScreenBloc extends _FavoritesScreenBloc {
       emit(FavoritesScreenLoadedState(novels: _filterRemoved(favorites)));
     } catch (e) {
       emit(FavoritesScreenErrorState(failure: toFailure(e)));
+    }
+  }
+
+  Future<void> _onRevalidationRequested(
+    FavoritesScreenRevalidationRequested event,
+    Emitter<FavoritesScreenState> emit,
+  ) async {
+    if (_revalidating) {
+      _revalidateQueued = true;
+      return;
+    }
+    if (state is! FavoritesScreenLoadedState) {
+      return;
+    }
+    _revalidating = true;
+    try {
+      do {
+        _revalidateQueued = false;
+        final changed = await _favoritesRepository.revalidateFavorites();
+        if (changed && state is FavoritesScreenLoadedState) {
+          final latest = await _favoritesRepository.loadCachedFavorites();
+          if (latest != null && state is FavoritesScreenLoadedState) {
+            final filtered = _filterRemoved(latest);
+            emit(FavoritesScreenLoadedState(novels: filtered));
+          }
+        }
+      } while (_revalidateQueued);
+    } catch (_) {
+      // 后台核对失败保留当前列表。
+    } finally {
+      _revalidating = false;
     }
   }
 

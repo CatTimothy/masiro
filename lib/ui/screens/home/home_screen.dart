@@ -417,14 +417,17 @@ class _HomeScreenState extends State<HomeScreen>
               controller: _stateRefreshController,
               header: classicHeader(context),
               onRefresh: _refreshHome,
-              child: ListView(
-                physics: const AlwaysScrollableScrollPhysics(),
-                children: [
-                  SizedBox(
-                    height: MediaQuery.of(context).size.height * 0.6,
-                    child: const Center(child: CircularProgressIndicator()),
+              child: LayoutBuilder(
+                builder: (context, constraints) => SingleChildScrollView(
+                  physics: const AlwaysScrollableScrollPhysics(),
+                  child: SizedBox(
+                    width: double.infinity,
+                    height: constraints.maxHeight,
+                    child: const Center(
+                      child: CircularProgressIndicator(),
+                    ),
                   ),
-                ],
+                ),
               ),
             ),
           ),

@@ -19,6 +19,8 @@ class FavoritesRepository {
   List<Novel>? _cachedFavorites;
 
   bool _needsRefresh = false;
+
+  bool get needsRefresh => _needsRefresh;
   int _cacheRevision = 0;
 
   int? _ownerUserId;

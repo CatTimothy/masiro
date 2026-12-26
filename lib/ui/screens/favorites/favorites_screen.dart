@@ -10,12 +10,15 @@ import 'package:masiro/bloc/screen/favorites/favorites_screen_bloc.dart';
 import 'package:masiro/bloc/screen/favorites/favorites_screen_event.dart';
 import 'package:masiro/bloc/screen/favorites/favorites_screen_state.dart';
 import 'package:masiro/data/repository/collection_store.dart';
+import 'package:masiro/data/repository/favorites_repository.dart';
 import 'package:masiro/data/repository/model/novel.dart';
 import 'package:masiro/data/repository/model/search_request.dart';
 import 'package:masiro/data/repository/novel_blacklist_store.dart';
+import 'package:masiro/di/get_it.dart';
 import 'package:masiro/l10n/app_localizations.dart';
 import 'package:masiro/misc/context.dart';
 import 'package:masiro/misc/easy_refresh.dart';
+import 'package:masiro/misc/favorites_revisit_notifier.dart';
 import 'package:masiro/misc/responsive.dart';
 import 'package:masiro/misc/router.dart';
 import 'package:masiro/misc/scroll_reset_notifier.dart';
@@ -45,6 +48,8 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
   int _pageIndex = 0;
   int _forumSubTab = 0;
   final Set<int> _removingNovelIds = <int>{};
+  final _favoritesRepository = getIt<FavoritesRepository>();
+  FavoritesScreenBloc? _favoritesBloc;
 
   @override
   void initState() {
@@ -56,6 +61,8 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
     _pageController = PageController(initialPage: initialPage);
     ScrollResetNotifier.instance.register('favorites', _onDoubleTap);
     NovelBlacklistStore.instance.addListener(_onBlacklistChanged);
+    CollectionStore.instance.addListener(_onCollectionChanged);
+    favoritesRevisit.addListener(_onFavoritesRevisit);
     unawaited(NovelBlacklistStore.instance.ensureLoaded());
   }
 
@@ -63,6 +70,20 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
     if (mounted) {
       setState(() {});
     }
+  }
+
+  void _onCollectionChanged() {
+    if (!mounted || !_favoritesRepository.needsRefresh) {
+      return;
+    }
+    _favoritesBloc?.add(FavoritesScreenRevalidationRequested());
+  }
+
+  void _onFavoritesRevisit() {
+    if (!mounted) {
+      return;
+    }
+    _favoritesBloc?.add(FavoritesScreenRevalidationRequested());
   }
 
   /// 双击收藏 tab：不在顶部回顶部，已在顶部刷新。
@@ -90,6 +111,8 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
   void dispose() {
     ScrollResetNotifier.instance.unregister('favorites');
     NovelBlacklistStore.instance.removeListener(_onBlacklistChanged);
+    CollectionStore.instance.removeListener(_onCollectionChanged);
+    favoritesRevisit.removeListener(_onFavoritesRevisit);
     _scrollController.dispose();
     _easyRefreshController.dispose();
     _pageController.dispose();
@@ -104,6 +127,7 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
         child: BlocProvider(
           create: (_) {
             final bloc = FavoritesScreenBloc()..add(FavoritesScreenRequested());
+            _favoritesBloc = bloc;
             return bloc;
           },
           child: BlocListener<UserBloc, UserState>(
