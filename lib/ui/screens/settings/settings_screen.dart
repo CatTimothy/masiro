@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:masiro/misc/context.dart';
 import 'package:masiro/ui/screens/settings/auto_sign_in_card.dart';
+import 'package:masiro/ui/screens/settings/blocked_novels_card.dart';
 import 'package:masiro/ui/screens/settings/back_exit_card.dart';
 import 'package:masiro/ui/screens/settings/backup_card.dart';
 import 'package:masiro/ui/screens/settings/brief_link_card.dart';
@@ -51,6 +52,7 @@ class SettingsScreen extends StatelessWidget {
             RestoreHomeTabCard(),
             // 开关类（集中放置）
             HideR17Card(),
+            BlockedNovelsCard(),
             BriefLinkCard(),
             NoticePushCard(),
             ZhVariantCard(),

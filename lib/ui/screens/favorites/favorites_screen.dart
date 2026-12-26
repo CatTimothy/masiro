@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:easy_refresh/easy_refresh.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -9,6 +11,7 @@ import 'package:masiro/bloc/screen/favorites/favorites_screen_event.dart';
 import 'package:masiro/bloc/screen/favorites/favorites_screen_state.dart';
 import 'package:masiro/data/repository/collection_store.dart';
 import 'package:masiro/data/repository/model/novel.dart';
+import 'package:masiro/data/repository/novel_blacklist_store.dart';
 import 'package:masiro/data/repository/model/search_request.dart';
 import 'package:masiro/l10n/app_localizations.dart';
 import 'package:masiro/misc/context.dart';
@@ -52,6 +55,14 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
     _forumSubTab = initialPage > 0 ? initialPage - 1 : 0;
     _pageController = PageController(initialPage: initialPage);
     ScrollResetNotifier.instance.register('favorites', _onDoubleTap);
+    NovelBlacklistStore.instance.addListener(_onBlacklistChanged);
+    unawaited(NovelBlacklistStore.instance.ensureLoaded());
+  }
+
+  void _onBlacklistChanged() {
+    if (mounted) {
+      setState(() {});
+    }
   }
 
   /// 双击收藏 tab：不在顶部回顶部，已在顶部刷新。
@@ -78,6 +89,7 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
   @override
   void dispose() {
     ScrollResetNotifier.instance.unregister('favorites');
+    NovelBlacklistStore.instance.removeListener(_onBlacklistChanged);
     _scrollController.dispose();
     _easyRefreshController.dispose();
     _pageController.dispose();
@@ -391,7 +403,9 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
   }
 
   Widget buildBody(BuildContext context, FavoritesScreenLoadedState state) {
-    final novels = state.novels;
+    final novels = state.novels
+        .where((novel) => !NovelBlacklistStore.instance.contains(novel.id))
+        .toList();
     return _buildList(context, state, novels);
   }
 

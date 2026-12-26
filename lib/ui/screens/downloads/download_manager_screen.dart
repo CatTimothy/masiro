@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:masiro/data/repository/novel_blacklist_store.dart';
 import 'package:masiro/misc/offline_download.dart';
 import 'package:masiro/misc/router.dart';
 import 'package:masiro/ui/widgets/cached_image.dart';
@@ -20,7 +21,21 @@ class _DownloadManagerScreenState extends State<DownloadManagerScreen> {
   @override
   void initState() {
     super.initState();
+    NovelBlacklistStore.instance.addListener(_onBlacklistChanged);
+    unawaited(NovelBlacklistStore.instance.ensureLoaded());
     unawaited(_manager.ensureLoaded());
+  }
+
+  void _onBlacklistChanged() {
+    if (mounted) {
+      setState(() {});
+    }
+  }
+
+  @override
+  void dispose() {
+    NovelBlacklistStore.instance.removeListener(_onBlacklistChanged);
+    super.dispose();
   }
 
   @override
@@ -61,7 +76,9 @@ class _DownloadManagerScreenState extends State<DownloadManagerScreen> {
     if (!_manager.loaded) {
       return const Center(child: CircularProgressIndicator());
     }
-    final tasks = _manager.activeTasks;
+    final tasks = _manager.activeTasks
+        .where((task) => !NovelBlacklistStore.instance.contains(task.novelId))
+        .toList();
     if (tasks.isEmpty) {
       return _empty(
         icon: Icons.cloud_download_outlined,
@@ -80,7 +97,9 @@ class _DownloadManagerScreenState extends State<DownloadManagerScreen> {
     if (!_manager.loaded) {
       return const Center(child: CircularProgressIndicator());
     }
-    final tasks = _manager.completedTasks;
+    final tasks = _manager.completedTasks
+        .where((task) => !NovelBlacklistStore.instance.contains(task.novelId))
+        .toList();
     if (tasks.isEmpty) {
       return _empty(
         icon: Icons.download_done_rounded,

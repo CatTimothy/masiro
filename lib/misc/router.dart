@@ -43,6 +43,7 @@ import 'package:masiro/ui/screens/reader/reader_screen.dart';
 import 'package:masiro/ui/screens/search/search_input_screen.dart';
 import 'package:masiro/ui/screens/search/search_screen.dart';
 import 'package:masiro/ui/screens/settings/backup_screen.dart';
+import 'package:masiro/ui/screens/settings/blocked_novels_screen.dart';
 import 'package:masiro/ui/screens/settings/cache_clean_screen.dart';
 import 'package:masiro/ui/screens/settings/notice_push_screen.dart';
 import 'package:masiro/ui/screens/settings/reader_settings_screen.dart';
@@ -111,6 +112,7 @@ class RoutePath {
   static const String webDavSync = '/webdav-sync';
   static const String syncTasks = '/sync-tasks';
   static const String syncLogs = '/sync-logs';
+  static const String blockedNovels = '/settings/blocked-novels';
   static const String ranking = '/ranking';
   static const String gacha = '/gacha';
   static const String gachaRecords = '/gacha/records';
@@ -289,6 +291,10 @@ GoRouter buildRouter({required String initialLocation}) => GoRouter(
           kind: type == 'style' ? ShopKind.style : ShopKind.item,
         );
       },
+    ),
+    GoRoute(
+      path: RoutePath.blockedNovels,
+      builder: (context, state) => const BlockedNovelsScreen(),
     ),
     GoRoute(
       path: RoutePath.settings,
