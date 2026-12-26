@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:masiro/data/repository/home_widget_service.dart';
 import 'package:masiro/data/repository/novel_blacklist_store.dart';
 import 'package:masiro/misc/url.dart';
 import 'package:masiro/ui/widgets/cached_image.dart';
@@ -64,6 +65,7 @@ class _BlockedNovelsScreenState extends State<BlockedNovelsScreen> {
     if (!mounted || removed.isEmpty) {
       return;
     }
+    HomeWidgetService.instance.scheduleUpdate();
     _showUndo(removed);
   }
 
@@ -80,6 +82,7 @@ class _BlockedNovelsScreenState extends State<BlockedNovelsScreen> {
       _managing = false;
     });
     if (removed.isNotEmpty) {
+      HomeWidgetService.instance.scheduleUpdate();
       _showUndo(removed);
     }
   }
@@ -90,7 +93,13 @@ class _BlockedNovelsScreenState extends State<BlockedNovelsScreen> {
         content: Text('已取消屏蔽 ${removed.length} 本小说'),
         action: SnackBarAction(
           label: '撤销',
-          onPressed: () => unawaited(_store.restore(removed)),
+          onPressed: () {
+            unawaited(
+              _store.restore(removed).then((_) {
+                HomeWidgetService.instance.scheduleUpdate();
+              }),
+            );
+          },
         ),
       ),
     );

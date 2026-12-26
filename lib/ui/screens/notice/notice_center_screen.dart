@@ -8,6 +8,7 @@ import 'package:masiro/data/network/failure_mapper.dart';
 import 'package:masiro/data/repository/masiro_repository.dart';
 import 'package:masiro/data/repository/model/notice_center.dart';
 import 'package:masiro/data/repository/notice_unread_store.dart';
+import 'package:masiro/data/repository/novel_blacklist_store.dart';
 import 'package:masiro/data/repository/user_repository.dart';
 import 'package:masiro/di/get_it.dart';
 import 'package:masiro/misc/context.dart';
@@ -235,13 +236,19 @@ class _NoticeCenterScreenState extends State<NoticeCenterScreen>
           userId: currentUser.userId,
           backfillHistory: true,
         );
+        await NovelBlacklistStore.instance.ensureLoaded();
+        final visible = items
+            .where(
+              (item) => !NovelBlacklistStore.instance.contains(item.novelId),
+            )
+            .toList();
         if (!mounted) {
           return;
         }
         setState(() {
           data.items
             ..clear()
-            ..addAll(items);
+            ..addAll(visible);
           data.page = 1;
           data.hasMore = false;
           data.loaded = true;

@@ -35,6 +35,8 @@ class NovelList extends StatefulWidget {
 
 class _NovelListState extends State<NovelList> {
   final _store = CollectionStore.instance;
+  bool _autoLoading = false;
+  bool _autoLoadFailed = false;
 
   late final ScrollController _scrollController;
 
@@ -82,6 +84,27 @@ class _NovelListState extends State<NovelList> {
         .toList();
 
     if (novels.isEmpty) {
+      final state = context.read<SearchScreenBloc>().state;
+      if (!_autoLoading &&
+          !_autoLoadFailed &&
+          state is SearchScreenLoadedState &&
+          state.page < state.totalPages) {
+        _autoLoading = true;
+        WidgetsBinding.instance.addPostFrameCallback((_) async {
+          if (!mounted) {
+            return;
+          }
+          final result = await _loadMore();
+          if (!mounted) {
+            return;
+          }
+          setState(() {
+            _autoLoading = false;
+            _autoLoadFailed = result == IndicatorResult.fail;
+          });
+        });
+        return const Center(child: CircularProgressIndicator());
+      }
       return Message(message: localizations.noContentMessage);
     }
 
