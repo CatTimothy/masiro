@@ -37,6 +37,8 @@ Future<void> showUndoToast({
     SmartDialog.show<void>(
       tag: _actionToastTag,
       alignment: Alignment.bottomCenter,
+      animationType: SmartAnimationType.fade,
+      animationTime: const Duration(milliseconds: 200),
       maskColor: Colors.transparent,
       usePenetrate: true,
       clickMaskDismiss: false,
@@ -64,6 +66,7 @@ class _UndoToast extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
     return Padding(
       padding: const EdgeInsets.fromLTRB(24, 0, 24, 88),
       child: ConstrainedBox(
@@ -93,7 +96,7 @@ class _UndoToast extends StatelessWidget {
                 TextButton(
                   onPressed: onUndo,
                   style: TextButton.styleFrom(
-                    foregroundColor: Colors.white,
+                    foregroundColor: colorScheme.inversePrimary,
                     minimumSize: const Size(52, 36),
                     padding: const EdgeInsets.symmetric(horizontal: 10),
                     tapTargetSize: MaterialTapTargetSize.shrinkWrap,

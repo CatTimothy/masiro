@@ -245,6 +245,7 @@ class _SiteFeaturesCardState extends State<SiteFeaturesCard> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           ListTile(
+            leading: const Icon(Icons.widgets_outlined),
             title: const Text('站点功能'),
             trailing: Icon(
               _expanded
@@ -287,8 +288,16 @@ class SiteFeaturesRow extends StatelessWidget {
           child: Card(
             clipBehavior: Clip.hardEdge,
             child: ListTile(
+              contentPadding: const EdgeInsets.symmetric(horizontal: 12),
+              minLeadingWidth: 24,
+              horizontalTitleGap: 8,
               leading: const Icon(Icons.emoji_events_outlined),
-              title: const Text('排行榜'),
+              title: const Text(
+                '排行榜',
+                maxLines: 1,
+                softWrap: false,
+                overflow: TextOverflow.ellipsis,
+              ),
               trailing: const Icon(Icons.chevron_right_rounded),
               onTap: () => _showRankingMenu(context),
             ),
@@ -299,8 +308,16 @@ class SiteFeaturesRow extends StatelessWidget {
           child: Card(
             clipBehavior: Clip.hardEdge,
             child: ListTile(
+              contentPadding: const EdgeInsets.symmetric(horizontal: 12),
+              minLeadingWidth: 24,
+              horizontalTitleGap: 8,
               leading: const Icon(Icons.casino_outlined),
-              title: const Text('扭蛋'),
+              title: const Text(
+                '扭蛋',
+                maxLines: 1,
+                softWrap: false,
+                overflow: TextOverflow.ellipsis,
+              ),
               trailing: const Icon(Icons.chevron_right_rounded),
               onTap: () => _showGachaMenu(context),
             ),

@@ -72,16 +72,33 @@ class _AccountsDialogState extends State<_AccountsDialog> {
                 color: colorScheme.primary,
               );
               return ListTile(
-                title: Text(user.userName),
+                contentPadding: const EdgeInsets.symmetric(horizontal: 4),
+                title: Text(
+                  user.userName,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
                 subtitle: Text(user.userId.toString()),
-                trailing: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    if (isActive) activeIcon,
-                    IconButton(
-                      tooltip: localizations.deleteAccount,
-                      icon: const Icon(Icons.delete_outline_rounded),
-                      onPressed: () async {
+                trailing: SizedBox(
+                  width: 60,
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.end,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      SizedBox(
+                        width: 24,
+                        child: isActive ? Center(child: activeIcon) : null,
+                      ),
+                      IconButton(
+                        constraints: const BoxConstraints.tightFor(
+                          width: 36,
+                          height: 36,
+                        ),
+                        padding: EdgeInsets.zero,
+                        visualDensity: VisualDensity.compact,
+                        tooltip: localizations.deleteAccount,
+                        icon: const Icon(Icons.delete_outline_rounded),
+                        onPressed: () async {
                         final confirmed = await showDialog<bool>(
                           context: context,
                           builder: (dialogContext) => AlertDialog(
@@ -108,8 +125,9 @@ class _AccountsDialogState extends State<_AccountsDialog> {
                         settingsScreenBloc
                             .add(SettingsScreenProfileRequested());
                       },
-                    ),
-                  ],
+                      ),
+                    ],
+                  ),
                 ),
                 onTap: () async {
                   await userBloc.switchCurrentUser(user.userId);
