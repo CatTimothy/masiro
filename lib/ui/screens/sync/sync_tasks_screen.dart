@@ -22,6 +22,11 @@ class SyncTasksScreen extends StatelessWidget {
             onPressed: () => context.push(RoutePath.syncLogs),
             icon: const Icon(Icons.receipt_long_rounded),
           ),
+          IconButton(
+            tooltip: localizations.settings,
+            onPressed: () => context.push(RoutePath.webDavSync),
+            icon: const Icon(Icons.settings_rounded),
+          ),
         ],
       ),
       body: SafeArea(
