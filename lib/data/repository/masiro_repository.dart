@@ -691,7 +691,23 @@ class MasiroRepository {
     for (final page in pages) {
       logger.i('${page.label} => ${page.url}');
     }
+    for (final anchor in document.querySelectorAll('a')) {
+      final text = anchor.text.replaceAll(RegExp(r'\s+'), ' ').trim();
+      final href = (anchor.attributes['href'] ?? '').trim();
+      if (text.isEmpty || href.isEmpty || !href.contains('/admin')) {
+        continue;
+      }
+      if (text.length > 80 || href.length > 240) {
+        continue;
+      }
+      logger.i('admin-link: $text => $href');
+    }
     logger.i('===== END SITE FEATURE LINKS =====');
+    if (pages.isEmpty) {
+      logger.i('===== SITE ADMIN HTML (no feature links found) =====');
+      _logDebugHtml(logger, 'site-admin', adminHtml);
+      logger.i('===== END SITE ADMIN HTML =====');
+    }
     var capturedPages = 0;
     for (final page in pages) {
       try {
