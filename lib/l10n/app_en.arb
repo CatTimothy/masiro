@@ -691,5 +691,10 @@
   "readerFontRemove": "Delete imported font",
   "readerAutoDownload": "Auto-download read chapters",
   "readerAutoDownloadHint": "Save chapters to Downloads when opened, so they can be reread offline",
+  "appLinks": "Open Masiro links in this app",
+  "appLinksEnabledHint": "On: masiro.me and masi.ro links in other apps open here",
+  "appLinksDisabledHint": "Off: tap to open system settings, turn on \"Open supported links\", then select every address under \"Add link\"",
+  "appLinksUnknownHint": "You can choose this app when tapping masiro.me or masi.ro links; tap to open system settings",
+  "appLinksOpenFailed": "Could not open system settings",
   "readerOther": "Other"
 }

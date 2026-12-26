@@ -691,5 +691,10 @@
   "readerFontRemove": "刪除已匯入的字體",
   "readerAutoDownload": "自動下載讀過的章節",
   "readerAutoDownloadHint": "打開章節時儲存到「下載」，沒有網絡也能重看",
+  "appLinks": "用本應用程式開啟真白萌連結",
+  "appLinksEnabledHint": "已開啟：在其他應用程式點按 masiro.me、masi.ro 連結會直接進入本應用程式",
+  "appLinksDisabledHint": "未開啟：點按進入系統設定，開啟「開啟支援的連結」，再於「新增連結」勾選全部網址",
+  "appLinksUnknownHint": "在其他應用程式點按 masiro.me、masi.ro 連結時可選擇本應用程式；點按進入系統設定",
+  "appLinksOpenFailed": "無法開啟系統設定",
   "readerOther": "其他"
 }

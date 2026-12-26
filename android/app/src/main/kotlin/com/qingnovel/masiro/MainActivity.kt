@@ -5,6 +5,8 @@ import android.Manifest
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.content.pm.verify.domain.DomainVerificationManager
+import android.content.pm.verify.domain.DomainVerificationUserState
 import android.graphics.BitmapFactory
 import android.net.Uri
 import android.os.Build
@@ -191,6 +193,12 @@ class MainActivity : FlutterActivity() {
                         }
                         saveWithPicker(name, bytes, mimeType, result)
                     }
+                    "appLinksEnabled" -> {
+                        result.success(appLinksEnabled())
+                    }
+                    "openAppLinksSettings" -> {
+                        result.success(openAppLinksSettings())
+                    }
                     "sideInsets" -> {
                         // 两侧安全区（刘海/挖孔/手势区），单位 px
                         result.success(sideInsetsPx())
@@ -229,6 +237,47 @@ class MainActivity : FlutterActivity() {
                     else -> result.notImplemented()
                 }
             }
+    }
+
+    /**
+     * 站点链接是否已允许由本应用打开。Android 12 以下由系统弹「打开方式」，
+     * 查不到状态，返回 null。
+     */
+    private fun appLinksEnabled(): Boolean? {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) {
+            return null
+        }
+        return try {
+            val state = getSystemService(DomainVerificationManager::class.java)
+                .getDomainVerificationUserState(packageName) ?: return null
+            state.isLinkHandlingAllowed && listOf("masiro.me", "masi.ro").all { host ->
+                val value = state.hostToStateMap[host]
+                value != null && value != DomainVerificationUserState.DOMAIN_STATE_NONE
+            }
+        } catch (error: Exception) {
+            Log.w("MasiroLinks", "query link state failed", error)
+            null
+        }
+    }
+
+    /** 打开「默认打开」设置页；系统没有该页面时退回应用信息页。 */
+    private fun openAppLinksSettings(): Boolean {
+        val uri = Uri.parse("package:$packageName")
+        val actions = buildList {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                add(Settings.ACTION_APP_OPEN_BY_DEFAULT_SETTINGS)
+            }
+            add(Settings.ACTION_APPLICATION_DETAILS_SETTINGS)
+        }
+        return actions.any { action ->
+            try {
+                startActivity(Intent(action, uri))
+                true
+            } catch (error: Exception) {
+                Log.w("MasiroLinks", "open $action failed", error)
+                false
+            }
+        }
     }
 
     private fun startSyncForegroundService() {

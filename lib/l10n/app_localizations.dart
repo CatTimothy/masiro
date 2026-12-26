@@ -4254,6 +4254,36 @@ abstract class AppLocalizations {
   /// **'打开章节时保存到「下载」，没有网络也能重看'**
   String get readerAutoDownloadHint;
 
+  /// No description provided for @appLinks.
+  ///
+  /// In zh, this message translates to:
+  /// **'用本应用打开真白萌链接'**
+  String get appLinks;
+
+  /// No description provided for @appLinksEnabledHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'已开启：在其他应用点击 masiro.me、masi.ro 链接会直接进入本应用'**
+  String get appLinksEnabledHint;
+
+  /// No description provided for @appLinksDisabledHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'未开启：点击进入系统设置，打开「打开支持的链接」，再在「添加链接」里勾选全部网址'**
+  String get appLinksDisabledHint;
+
+  /// No description provided for @appLinksUnknownHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'在其他应用点击 masiro.me、masi.ro 链接时可选择本应用；点击进入系统设置'**
+  String get appLinksUnknownHint;
+
+  /// No description provided for @appLinksOpenFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'无法打开系统设置'**
+  String get appLinksOpenFailed;
+
   /// No description provided for @readerOther.
   ///
   /// In zh, this message translates to:
