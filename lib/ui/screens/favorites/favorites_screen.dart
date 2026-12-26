@@ -42,7 +42,7 @@ class FavoritesScreen extends StatefulWidget {
   State<FavoritesScreen> createState() => _FavoritesScreenState();
 }
 
-class _FavoritesScreenState extends State<FavoritesScreen> with RouteAware {
+class _FavoritesScreenState extends State<FavoritesScreen> {
   late final EasyRefreshController _easyRefreshController;
   final _scrollController = ScrollController();
   final _forumForumKey = GlobalKey<ForumCollectionViewState>();
@@ -53,7 +53,6 @@ class _FavoritesScreenState extends State<FavoritesScreen> with RouteAware {
   final Set<int> _removingNovelIds = <int>{};
   final _favoritesRepository = getIt<FavoritesRepository>();
   FavoritesScreenBloc? _favoritesBloc;
-  ModalRoute<void>? _route;
 
   /// 论坛 / 帖子收藏的数量，加载完才有值。
   final List<int?> _forumCounts = [null, null];
@@ -71,25 +70,6 @@ class _FavoritesScreenState extends State<FavoritesScreen> with RouteAware {
     CollectionStore.instance.addListener(_onCollectionChanged);
     favoritesRevisit.addListener(_onFavoritesRevisit);
     unawaited(NovelBlacklistStore.instance.ensureLoaded());
-  }
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    final route = ModalRoute.of<void>(context);
-    if (route == _route) {
-      return;
-    }
-    appRouteObserver.unsubscribe(this);
-    _route = route;
-    if (route != null) {
-      appRouteObserver.subscribe(this, route);
-    }
-  }
-
-  @override
-  void didPopNext() {
-    _favoritesBloc?.add(FavoritesScreenHistoryChanged());
   }
 
   void _onBlacklistChanged() {
@@ -137,7 +117,6 @@ class _FavoritesScreenState extends State<FavoritesScreen> with RouteAware {
 
   @override
   void dispose() {
-    appRouteObserver.unsubscribe(this);
     ScrollResetNotifier.instance.unregister('favorites');
     NovelBlacklistStore.instance.removeListener(_onBlacklistChanged);
     CollectionStore.instance.removeListener(_onCollectionChanged);

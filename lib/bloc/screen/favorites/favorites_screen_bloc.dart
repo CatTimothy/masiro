@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:logger/logger.dart';
 import 'package:masiro/bloc/screen/favorites/favorites_screen_event.dart';
@@ -17,6 +19,7 @@ class FavoritesScreenBloc extends _FavoritesScreenBloc {
   final _favoritesRepository = getIt<FavoritesRepository>();
   final _preferences = PreferencesRepository();
   final _history = HistoryRepository();
+  late final StreamSubscription<void> _readingSubscription;
   final Set<int> _removedNovelIds = <int>{};
   bool _revalidating = false;
   bool _revalidateQueued = false;
@@ -29,6 +32,15 @@ class FavoritesScreenBloc extends _FavoritesScreenBloc {
     on<FavoritesScreenNovelRemoved>(_onNovelRemoved);
     on<FavoritesScreenOrderChanged>(_onOrderChanged);
     on<FavoritesScreenHistoryChanged>(_onHistoryChanged);
+    _readingSubscription = HistoryRepository.readingChanges.listen(
+      (_) => add(FavoritesScreenHistoryChanged()),
+    );
+  }
+
+  @override
+  Future<void> close() async {
+    await _readingSubscription.cancel();
+    return super.close();
   }
 
   Future<void> _onRequestFavoritesScreen(
@@ -151,7 +163,7 @@ class FavoritesScreenBloc extends _FavoritesScreenBloc {
     }
   }
 
-  /// 从阅读页回来后更新「最近阅读」顺序。
+  /// 阅读记录变化后立即更新「最近阅读」顺序。
   Future<void> _onHistoryChanged(
     FavoritesScreenHistoryChanged event,
     Emitter<FavoritesScreenState> emit,
