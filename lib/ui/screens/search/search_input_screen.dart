@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:masiro/data/repository/model/novel_filter.dart';
+import 'package:masiro/data/repository/model/search_request.dart';
 import 'package:masiro/data/repository/preferences_repository.dart';
 import 'package:masiro/misc/announcement_link.dart';
 import 'package:masiro/misc/context.dart';
@@ -19,10 +20,23 @@ import 'package:masiro/ui/screens/search/search_filter_sheet.dart';
 /// 成半屏侧栏，内部 AppBar 的分隔线也不遵守安全区。自建页面可以完全控制
 /// 布局与边距，输入框也能做成和首页一致的胶囊样式。
 class SearchInputScreen extends StatefulWidget {
-  const SearchInputScreen({super.key, this.popWithResult = false});
+  const SearchInputScreen({
+    super.key,
+    this.popWithResult = false,
+    this.editing = false,
+    this.initialKeyword = '',
+    this.initialFilter = NovelFilter.none,
+  });
 
-  /// true 时把 `SearchRequest` 回传调用方，false 时直接跳到搜索结果页。
+  /// true 时提交后进入收藏搜索结果，false 时进入全站搜索结果。
   final bool popWithResult;
+
+  /// 从搜索结果页回来修改条件：提交后把 [SearchRequest] 交还给原页面，
+  /// 不再打开新的结果页。
+  final bool editing;
+
+  final String initialKeyword;
+  final NovelFilter initialFilter;
 
   @override
   State<SearchInputScreen> createState() => _SearchInputScreenState();
@@ -30,14 +44,14 @@ class SearchInputScreen extends StatefulWidget {
 
 class _SearchInputScreenState extends State<SearchInputScreen> {
   late final TextEditingController _controller;
-  NovelFilter _filter = NovelFilter.none;
+  late NovelFilter _filter = widget.initialFilter;
   final _preferences = PreferencesRepository();
   late List<String> _history = _preferences.searchHistory;
 
   @override
   void initState() {
     super.initState();
-    _controller = TextEditingController();
+    _controller = TextEditingController(text: widget.initialKeyword);
   }
 
   @override
@@ -77,8 +91,8 @@ class _SearchInputScreenState extends State<SearchInputScreen> {
         }
       }),
     );
-    if (keyword.isEmpty && _filter.isEmpty) {
-      context.pop();
+    if (widget.editing) {
+      context.pop(SearchRequest(keyword: keyword, filter: _filter));
       return;
     }
     if (widget.popWithResult) {
