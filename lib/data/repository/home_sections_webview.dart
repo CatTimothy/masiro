@@ -251,7 +251,9 @@ class HomeSectionsWebView {
         last = current;
         final signature = jsonEncode(<String, Object>{
           'banners': current.banners
-              .map((item) => '${item.title}\u0000${item.url}\u0000${item.imageUrl}')
+              .map((item) =>
+                  '${item.title}\u0000${item.url}\u0000'
+                  '${item.imageUrl}\u0000${item.aspectRatio}')
               .toList(),
           'announcements': current.announcements
               .map((item) => '${item.title}\u0000${item.url}')
@@ -390,6 +392,20 @@ class HomeSectionsWebView {
 
 String _text(Object? value) =>
     (value?.toString() ?? '').replaceAll(RegExp(r'\s+'), ' ').trim();
+
+String _bannerUrl(String value) {
+  final raw = value.trim();
+  if (raw.isEmpty) {
+    return '';
+  }
+  if (raw.startsWith('http://') || raw.startsWith('https://')) {
+    return raw;
+  }
+  if (raw.startsWith('//')) {
+    return 'https:$raw';
+  }
+  return _relativeUrl(raw);
+}
 
 String _relativeUrl(String value) {
   if (!value.startsWith('http')) {
@@ -631,7 +647,20 @@ const String _extractScript = r'''
         }
       }
     }
-    return a ? hrefOf(a) : '';
+    if (!a) return '';
+    var raw = a.getAttribute('href') || '';
+    if (!raw) return '';
+    try {
+      var base = new URL(location.href);
+      if (base.pathname.endsWith('/admin')) {
+        base.pathname += '/';
+      }
+      var u = new URL(raw, base);
+      if (u.host === location.host) return u.pathname + u.search;
+      return u.href;
+    } catch (e) {
+      return hrefOf(a);
+    }
   }
   function bannerImageOf(img) {
     if (!img) return '';
@@ -681,11 +710,20 @@ const String _extractScript = r'''
           imageUrl: imageUrl,
           url: bannerHrefOf(slide),
           title: norm(img.getAttribute('alt') || '') || norm(img.parentElement ? img.parentElement.innerText : ''),
+          aspectRatio: img.naturalWidth > 0 && img.naturalHeight > 0
+            ? img.naturalWidth / img.naturalHeight : 0,
         });
       }
       items = uniqueBanners(items);
       if (items.length === 0) continue;
       var rect = node.getBoundingClientRect();
+      var nodeRatio = rect.width > 0 && rect.height > 0
+        ? rect.width / rect.height : 0;
+      if (nodeRatio > 0) {
+        for (var k = 0; k < items.length; k++) {
+          items[k].aspectRatio = nodeRatio;
+        }
+      }
       var score = items.length * 10 - rect.top / 40;
       if (node.querySelector('.swiper-pagination,.swiper-pagination-bullets')) score += 1000;
       if (node.querySelector('.swiper-button-next,.swiper-button-prev')) score += 100;

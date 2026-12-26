@@ -56,6 +56,7 @@ class HomeBanner {
     required this.imageUrl,
     required this.url,
     required this.title,
+    this.aspectRatio = 0,
   });
 
   factory HomeBanner.fromJson(Map<String, dynamic> json) {
@@ -63,6 +64,7 @@ class HomeBanner {
       imageUrl: json['imageUrl'] as String? ?? '',
       url: json['url'] as String? ?? '',
       title: json['title'] as String? ?? '',
+      aspectRatio: (json['aspectRatio'] as num?)?.toDouble() ?? 0,
     );
   }
 
@@ -70,10 +72,14 @@ class HomeBanner {
   final String url;
   final String title;
 
+  /// 轮播容器宽高比；旧缓存或静态解析时为 0。
+  final double aspectRatio;
+
   Map<String, Object?> toJson() => <String, Object?>{
         'imageUrl': imageUrl,
         'url': url,
         'title': title,
+        'aspectRatio': aspectRatio,
       };
 }
 
