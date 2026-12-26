@@ -4,6 +4,8 @@ import 'package:go_router/go_router.dart';
 import 'package:logger/logger.dart';
 import 'package:masiro/data/repository/model/notice_center.dart';
 import 'package:masiro/data/repository/model/novel_filter.dart';
+import 'package:masiro/data/repository/model/ranking_category.dart';
+import 'package:masiro/data/repository/model/shop_kind.dart';
 import 'package:masiro/di/get_it.dart';
 import 'package:masiro/misc/auth_expired.dart';
 import 'package:masiro/misc/context.dart';
@@ -25,6 +27,7 @@ import 'package:masiro/ui/screens/forum/forum_detail_screen.dart';
 import 'package:masiro/ui/screens/forum/forum_list_screen.dart';
 import 'package:masiro/ui/screens/forum/forum_post_editor_screen.dart';
 import 'package:masiro/ui/screens/forum/forum_post_screen.dart';
+import 'package:masiro/ui/screens/gacha/gacha_screen.dart';
 import 'package:masiro/ui/screens/history/history_screen.dart';
 import 'package:masiro/ui/screens/home/home_screen.dart';
 import 'package:masiro/ui/screens/license/license_screen.dart';
@@ -35,6 +38,7 @@ import 'package:masiro/ui/screens/more/more_screen.dart';
 import 'package:masiro/ui/screens/notice/notice_center_screen.dart';
 import 'package:masiro/ui/screens/novel/image_viewer_screen.dart';
 import 'package:masiro/ui/screens/novel/novel_screen.dart';
+import 'package:masiro/ui/screens/ranking/ranking_screen.dart';
 import 'package:masiro/ui/screens/reader/reader_screen.dart';
 import 'package:masiro/ui/screens/search/search_input_screen.dart';
 import 'package:masiro/ui/screens/search/search_screen.dart';
@@ -107,6 +111,12 @@ class RoutePath {
   static const String webDavSync = '/webdav-sync';
   static const String syncTasks = '/sync-tasks';
   static const String syncLogs = '/sync-logs';
+  static const String ranking = '/ranking';
+  static const String gacha = '/gacha';
+  static const String gachaRecords = '/gacha/records';
+  static const String wishing = '/wishing';
+  static const String wishingRecords = '/wishing/records';
+  static const String shop = '/shop';
 }
 
 final GlobalKey<NavigatorState> _rootNavigatorKey =
@@ -235,6 +245,48 @@ GoRouter buildRouter({required String initialLocation}) => GoRouter(
         final params = extra is Map ? extra : const {};
         return SearchInputScreen(
           popWithResult: params['popWithResult'] as bool? ?? false,
+        );
+      },
+    ),
+    GoRoute(
+      path: RoutePath.ranking,
+      builder: (context, state) {
+        final query = state.uri.queryParameters;
+        final type = query['type'] ?? '';
+        final category = RankingCategory.values.firstWhere(
+          (item) => item.name == type,
+          orElse: () => RankingCategory.novel,
+        );
+        return RankingScreen(
+          category: category,
+          initialTab: query['tab'],
+        );
+      },
+    ),
+    GoRoute(
+      path: RoutePath.gacha,
+      builder: (context, state) => GachaScreen(
+        initialTab: state.uri.queryParameters['tab'],
+      ),
+    ),
+    GoRoute(
+      path: RoutePath.gachaRecords,
+      builder: (context, state) => const GachaRecordsScreen(),
+    ),
+    GoRoute(
+      path: RoutePath.wishing,
+      builder: (context, state) => const WishingScreen(),
+    ),
+    GoRoute(
+      path: RoutePath.wishingRecords,
+      builder: (context, state) => const WishingRecordsScreen(),
+    ),
+    GoRoute(
+      path: RoutePath.shop,
+      builder: (context, state) {
+        final type = state.uri.queryParameters['type'];
+        return ShopScreen(
+          kind: type == 'style' ? ShopKind.style : ShopKind.item,
         );
       },
     ),

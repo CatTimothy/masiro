@@ -83,8 +83,31 @@ MasiroLinkTarget? masiroLinkTargetFromUrl(String raw) {
         ? const MasiroLinkTarget('${RoutePath.favorites}?page=0')
         : const MasiroLinkTarget(RoutePath.home);
   }
-  if (path == '/admin/novelRank') {
-    return const MasiroLinkTarget(RoutePath.home);
+  const rankingPaths = <String, String>{
+    '/admin/novelRank': 'novel',
+    '/admin/forumRank': 'forum',
+    '/admin/translatorRank': 'translator',
+    '/admin/authorRank': 'author',
+    '/admin/aidoruRank': 'idol',
+    '/admin/tuhaoRank': 'tycoon',
+    '/admin/fuhaoRank': 'negative',
+    '/admin/guguRank': 'battle',
+  };
+  final rankingType = rankingPaths[path];
+  if (rankingType != null) {
+    return MasiroLinkTarget('${RoutePath.ranking}?type=$rankingType');
+  }
+  const gachaPaths = <String, String>{
+    '/admin/gachiyaIndex': RoutePath.gacha,
+    '/admin/gachiyaRecords': RoutePath.gachaRecords,
+    '/admin/wishingPondIndex': RoutePath.wishing,
+    '/admin/wishingPondRecords': RoutePath.wishingRecords,
+    '/admin/itemShopIndex': '${RoutePath.shop}?type=item',
+    '/admin/styleShopIndex': '${RoutePath.shop}?type=style',
+  };
+  final gachaTarget = gachaPaths[path];
+  if (gachaTarget != null) {
+    return MasiroLinkTarget(gachaTarget);
   }
   if (path == '/admin/postCollection') {
     return const MasiroLinkTarget('${RoutePath.favorites}?page=1');
@@ -98,7 +121,7 @@ MasiroLinkTarget? masiroLinkTargetFromUrl(String raw) {
   if (path == '/admin/shop') {
     return const MasiroLinkTarget(RoutePath.itemAuction);
   }
-  if (path == '/admin/styleShop' || path == '/admin/styleShopIndex') {
+  if (path == '/admin/styleShop') {
     return const MasiroLinkTarget(RoutePath.styleAuction);
   }
   if (path == '/admin/authApply') {

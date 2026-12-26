@@ -125,6 +125,7 @@ class _MoreScreenState extends State<MoreScreen> {
                             const SizedBox(height: spacing),
                             const SignInCard(),
                             const AccountsCard(),
+                            const SiteFeaturesCard(),
                             const SettingsEntryCard(),
                             const AboutCard(),
                             const SizedBox(height: 20),
@@ -177,6 +178,8 @@ class _MoreScreenState extends State<MoreScreen> {
                                           ],
                                         ),
                                         SizedBox(height: 12),
+                                        const SiteFeaturesCard(),
+                                        SizedBox(height: 12),
                                         Row(
                                           children: [
                                             Expanded(
@@ -212,6 +215,7 @@ class _MoreScreenState extends State<MoreScreen> {
                 const SizedBox(height: spacing),
                 const SignInCard(),
                 const AccountsCard(),
+                const SiteFeaturesCard(),
                 const SettingsEntryCard(),
                 const AboutCard(),
                 const SizedBox(height: 20),
@@ -220,6 +224,114 @@ class _MoreScreenState extends State<MoreScreen> {
             ),
     );
   }
+}
+
+/// 站点功能：排行榜 / 扭蛋。
+class SiteFeaturesCard extends StatelessWidget {
+  const SiteFeaturesCard({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Card(
+      clipBehavior: Clip.hardEdge,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+            child: Text(
+              '站点功能',
+              style: theme.textTheme.titleSmall?.copyWith(
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ),
+          ListTile(
+            leading: const Icon(Icons.emoji_events_outlined),
+            title: const Text('排行榜'),
+            trailing: const Icon(Icons.chevron_right_rounded),
+            onTap: () => _showRankingMenu(context),
+          ),
+          const Divider(height: 1),
+          ListTile(
+            leading: const Icon(Icons.casino_outlined),
+            title: const Text('扭蛋'),
+            trailing: const Icon(Icons.chevron_right_rounded),
+            onTap: () => _showGachaMenu(context),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _showRankingMenu(BuildContext context) async {
+    const items = <_SiteFeatureItem>[
+      _SiteFeatureItem('小说排行', '${RoutePath.ranking}?type=novel'),
+      _SiteFeatureItem('论坛排行', '${RoutePath.ranking}?type=forum'),
+      _SiteFeatureItem('翻译排行', '${RoutePath.ranking}?type=translator'),
+      _SiteFeatureItem('作者排行', '${RoutePath.ranking}?type=author'),
+      _SiteFeatureItem('爱抖露榜', '${RoutePath.ranking}?type=idol'),
+      _SiteFeatureItem('土豪榜', '${RoutePath.ranking}?type=tycoon'),
+      _SiteFeatureItem('负豪榜', '${RoutePath.ranking}?type=negative'),
+      _SiteFeatureItem('战斗榜', '${RoutePath.ranking}?type=battle'),
+    ];
+    await _showMenu(context, title: '排行榜', items: items);
+  }
+
+  Future<void> _showGachaMenu(BuildContext context) async {
+    const items = <_SiteFeatureItem>[
+      _SiteFeatureItem('蛋池', RoutePath.gacha),
+      _SiteFeatureItem('扭蛋记录', RoutePath.gachaRecords),
+      _SiteFeatureItem('祈愿池', RoutePath.wishing),
+      _SiteFeatureItem('祈愿记录', RoutePath.wishingRecords),
+      _SiteFeatureItem('道具商城', '${RoutePath.shop}?type=item'),
+      _SiteFeatureItem('样式商城', '${RoutePath.shop}?type=style'),
+    ];
+    await _showMenu(context, title: '扭蛋', items: items);
+  }
+
+  Future<void> _showMenu(
+    BuildContext context, {
+    required String title,
+    required List<_SiteFeatureItem> items,
+  }) async {
+    final selected = await showModalBottomSheet<_SiteFeatureItem>(
+      context: context,
+      showDragHandle: true,
+      builder: (sheetContext) {
+        return SafeArea(
+          child: ListView(
+            shrinkWrap: true,
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 8, 20, 8),
+                child: Text(
+                  title,
+                  style: Theme.of(sheetContext).textTheme.titleLarge,
+                ),
+              ),
+              for (final item in items)
+                ListTile(
+                  title: Text(item.label),
+                  onTap: () => Navigator.of(sheetContext).pop(item),
+                ),
+            ],
+          ),
+        );
+      },
+    );
+    if (selected != null && context.mounted) {
+      await context.push(selected.target);
+    }
+  }
+}
+
+class _SiteFeatureItem {
+  const _SiteFeatureItem(this.label, this.target);
+
+  final String label;
+  final String target;
 }
 
 /// 通往设置页的入口。
