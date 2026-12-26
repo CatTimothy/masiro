@@ -237,7 +237,7 @@ class _GachaScreenState extends State<GachaScreen>
                       ),
                     ),
                   ],
-                )),
+                ),),
     );
   }
 }
@@ -503,7 +503,7 @@ class _HtmlRecordsScreenState extends State<HtmlRecordsScreen> {
                         ),
                     ],
                   ),
-                )),
+                ),),
     );
   }
 }
@@ -728,7 +728,7 @@ class _WishingScreenState extends State<WishingScreen> {
                       ),
                     ],
                   ),
-                )),
+                ),),
     );
   }
 }
@@ -1001,7 +1001,7 @@ class _ShopScreenState extends State<ShopScreen> {
                         ),
                     ],
                   ),
-                )),
+                ),),
     );
   }
 
