@@ -21,6 +21,7 @@ import 'package:masiro/data/repository/model/reader_direction.dart';
 import 'package:masiro/data/repository/preferences_repository.dart';
 import 'package:masiro/data/repository/user_repository.dart';
 import 'package:masiro/di/get_it.dart';
+import 'package:masiro/misc/announcement_link.dart';
 import 'package:masiro/misc/chapter.dart';
 import 'package:masiro/misc/chapter_search.dart';
 import 'package:masiro/misc/color_compat.dart';
@@ -2210,7 +2211,7 @@ Color _actionsItemForegroundColorFor(BuildContext context, ReaderPaper paper) {
     BuildContext context,
     ChapterDetail detail,
   ) async {
-    final link = detail.shareUrl ?? 'https://masi.ro/c${detail.chapterId}';
+    final link = chapterShareLink(detail.chapterId);
     final text = '${detail.title} $link';
 
     // 鸿蒙：走原生分享通道（和日志分享同一个方法）。

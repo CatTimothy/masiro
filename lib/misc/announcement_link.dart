@@ -16,9 +16,17 @@ bool isAnnouncementListUrl(String raw) {
 String announcementShareLink(int id) =>
     'https://masiro.me/admin/announcementPage?ann_id=$id';
 
-/// 作品详情的分享链接。
-String novelShareLink(int novelId) =>
-    'https://masiro.me/admin/novelView?novel_id=$novelId';
+/// 作品的分享短链。
+String novelShareLink(int novelId) => 'https://masi.ro/n$novelId';
+
+/// 章节的分享短链。
+String chapterShareLink(int chapterId) => 'https://masi.ro/c$chapterId';
+
+/// 论坛板块的分享短链。
+String forumShareLink(int forumId) => 'https://masi.ro/f$forumId';
+
+/// 帖子的分享短链。
+String postShareLink(int postId) => 'https://masi.ro/p$postId';
 
 String announcementShareText({required int id, String title = ''}) {
   final link = announcementShareLink(id);

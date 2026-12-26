@@ -13,6 +13,7 @@ import 'package:masiro/data/repository/preferences_repository.dart';
 import 'package:masiro/data/repository/user_repository.dart';
 import 'package:masiro/di/get_it.dart';
 import 'package:masiro/l10n/app_localizations.dart';
+import 'package:masiro/misc/announcement_link.dart';
 import 'package:masiro/misc/constant.dart';
 import 'package:masiro/misc/context.dart';
 import 'package:masiro/misc/desktop_shortcut.dart';
@@ -384,9 +385,7 @@ class _ForumDetailScreenState extends State<ForumDetailScreen> {
     if (detail == null) {
       return;
     }
-    final link = detail.shareUrl.isNotEmpty
-        ? detail.shareUrl
-        : 'https://masiro.me/admin/forum?forum_id=${detail.id}';
+    final link = forumShareLink(detail.id);
     final text = detail.title.isEmpty ? link : '${detail.title} $link';
     final shared = await trySystemShare(text);
     if (shared || !mounted) {
