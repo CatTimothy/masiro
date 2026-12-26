@@ -2217,5 +2217,23 @@ class AppLocalizationsEn extends AppLocalizations {
   String get appLinksOpenFailed => 'Could not open system settings';
 
   @override
+  String get settingsGroupAppearance => 'Appearance & language';
+
+  @override
+  String get settingsGroupReading => 'Reading';
+
+  @override
+  String get settingsGroupNavigation => 'Home & navigation';
+
+  @override
+  String get settingsGroupLinks => 'Links';
+
+  @override
+  String get settingsGroupAccount => 'Account & notifications';
+
+  @override
+  String get settingsGroupData => 'Data & maintenance';
+
+  @override
   String get readerOther => 'Other';
 }

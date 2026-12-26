@@ -2154,6 +2154,24 @@ class AppLocalizationsZh extends AppLocalizations {
   String get appLinksOpenFailed => '无法打开系统设置';
 
   @override
+  String get settingsGroupAppearance => '外观与语言';
+
+  @override
+  String get settingsGroupReading => '阅读';
+
+  @override
+  String get settingsGroupNavigation => '首页与导航';
+
+  @override
+  String get settingsGroupLinks => '链接';
+
+  @override
+  String get settingsGroupAccount => '账号与通知';
+
+  @override
+  String get settingsGroupData => '数据与维护';
+
+  @override
   String get readerOther => '其他';
 }
 
@@ -4309,6 +4327,24 @@ class AppLocalizationsZhHantHk extends AppLocalizationsZh {
   String get appLinksOpenFailed => '無法開啟系統設定';
 
   @override
+  String get settingsGroupAppearance => '外觀與語言';
+
+  @override
+  String get settingsGroupReading => '閱讀';
+
+  @override
+  String get settingsGroupNavigation => '首頁與導覽';
+
+  @override
+  String get settingsGroupLinks => '連結';
+
+  @override
+  String get settingsGroupAccount => '帳戶與通知';
+
+  @override
+  String get settingsGroupData => '資料與維護';
+
+  @override
   String get readerOther => '其他';
 }
 
@@ -6462,6 +6498,24 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
 
   @override
   String get appLinksOpenFailed => '無法開啟系統設定';
+
+  @override
+  String get settingsGroupAppearance => '外觀與語言';
+
+  @override
+  String get settingsGroupReading => '閱讀';
+
+  @override
+  String get settingsGroupNavigation => '首頁與導覽';
+
+  @override
+  String get settingsGroupLinks => '連結';
+
+  @override
+  String get settingsGroupAccount => '帳號與通知';
+
+  @override
+  String get settingsGroupData => '資料與維護';
 
   @override
   String get readerOther => '其他';
