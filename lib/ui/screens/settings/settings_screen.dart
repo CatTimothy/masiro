@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:masiro/misc/context.dart';
+import 'package:masiro/misc/platform.dart';
+import 'package:masiro/ui/screens/settings/app_links_card.dart';
 import 'package:masiro/ui/screens/settings/auto_sign_in_card.dart';
 import 'package:masiro/ui/screens/settings/back_exit_card.dart';
 import 'package:masiro/ui/screens/settings/backup_card.dart';
@@ -40,31 +42,32 @@ class SettingsScreen extends StatelessWidget {
       body: SafeArea(
         child: ListView(
           padding: const EdgeInsets.all(20),
-          children: const [
+          children: [
             // 外观
-            ThemeCard(),
-            ReduceMotionCard(),
+            const ThemeCard(),
+            const ReduceMotionCard(),
             // 阅读
-            ReaderSettingsCard(),
+            const ReaderSettingsCard(),
             // 首页 / 导航
-            InitialRouteCard(),
-            HomeRefreshCard(),
-            LanguageCard(),
-            RememberHomeTabCard(),
-            RestoreHomeTabCard(),
+            const InitialRouteCard(),
+            const HomeRefreshCard(),
+            const LanguageCard(),
+            const RememberHomeTabCard(),
+            const RestoreHomeTabCard(),
             // 开关类（集中放置）
-            HideR17Card(),
-            BlockedNovelsCard(),
-            BriefLinkCard(),
-            NoticePushCard(),
-            ZhVariantCard(),
-            AutoSignInCard(),
-            BackExitCard(),
+            const HideR17Card(),
+            const BlockedNovelsCard(),
+            const BriefLinkCard(),
+            if (isAndroid) const AppLinksCard(),
+            const NoticePushCard(),
+            const ZhVariantCard(),
+            const AutoSignInCard(),
+            const BackExitCard(),
             // 数据
-            BackupCard(),
-            WebDavSyncCard(),
-            CacheCard(),
-            LogsCard(),
+            const BackupCard(),
+            const WebDavSyncCard(),
+            const CacheCard(),
+            const LogsCard(),
           ],
         ),
       ),

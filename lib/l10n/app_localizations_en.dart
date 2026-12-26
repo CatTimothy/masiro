@@ -2199,5 +2199,23 @@ class AppLocalizationsEn extends AppLocalizations {
       'Save chapters to Downloads when opened, so they can be reread offline';
 
   @override
+  String get appLinks => 'Open Masiro links in this app';
+
+  @override
+  String get appLinksEnabledHint =>
+      'On: masiro.me and masi.ro links in other apps open here';
+
+  @override
+  String get appLinksDisabledHint =>
+      'Off: tap to open system settings, turn on \"Open supported links\", then select every address under \"Add link\"';
+
+  @override
+  String get appLinksUnknownHint =>
+      'You can choose this app when tapping masiro.me or masi.ro links; tap to open system settings';
+
+  @override
+  String get appLinksOpenFailed => 'Could not open system settings';
+
+  @override
   String get readerOther => 'Other';
 }

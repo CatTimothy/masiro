@@ -2138,6 +2138,22 @@ class AppLocalizationsZh extends AppLocalizations {
   String get readerAutoDownloadHint => '打开章节时保存到「下载」，没有网络也能重看';
 
   @override
+  String get appLinks => '用本应用打开真白萌链接';
+
+  @override
+  String get appLinksEnabledHint => '已开启：在其他应用点击 masiro.me、masi.ro 链接会直接进入本应用';
+
+  @override
+  String get appLinksDisabledHint => '未开启：点击进入系统设置，打开「打开支持的链接」，再在「添加链接」里勾选全部网址';
+
+  @override
+  String get appLinksUnknownHint =>
+      '在其他应用点击 masiro.me、masi.ro 链接时可选择本应用；点击进入系统设置';
+
+  @override
+  String get appLinksOpenFailed => '无法打开系统设置';
+
+  @override
   String get readerOther => '其他';
 }
 
@@ -4276,6 +4292,23 @@ class AppLocalizationsZhHantHk extends AppLocalizationsZh {
   String get readerAutoDownloadHint => '打開章節時儲存到「下載」，沒有網絡也能重看';
 
   @override
+  String get appLinks => '用本應用程式開啟真白萌連結';
+
+  @override
+  String get appLinksEnabledHint =>
+      '已開啟：在其他應用程式點按 masiro.me、masi.ro 連結會直接進入本應用程式';
+
+  @override
+  String get appLinksDisabledHint => '未開啟：點按進入系統設定，開啟「開啟支援的連結」，再於「新增連結」勾選全部網址';
+
+  @override
+  String get appLinksUnknownHint =>
+      '在其他應用程式點按 masiro.me、masi.ro 連結時可選擇本應用程式；點按進入系統設定';
+
+  @override
+  String get appLinksOpenFailed => '無法開啟系統設定';
+
+  @override
   String get readerOther => '其他';
 }
 
@@ -6412,6 +6445,23 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
 
   @override
   String get readerAutoDownloadHint => '開啟章節時儲存到「下載」，沒有網路也能重看';
+
+  @override
+  String get appLinks => '用本應用程式開啟真白萌連結';
+
+  @override
+  String get appLinksEnabledHint =>
+      '已開啟：在其他應用程式點選 masiro.me、masi.ro 連結會直接進入本應用程式';
+
+  @override
+  String get appLinksDisabledHint => '未開啟：點選進入系統設定，開啟「開啟支援的連結」，再於「新增連結」勾選全部網址';
+
+  @override
+  String get appLinksUnknownHint =>
+      '在其他應用程式點選 masiro.me、masi.ro 連結時可選擇本應用程式；點選進入系統設定';
+
+  @override
+  String get appLinksOpenFailed => '無法開啟系統設定';
 
   @override
   String get readerOther => '其他';

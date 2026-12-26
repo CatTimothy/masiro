@@ -698,5 +698,10 @@
   "readerFontRemove": "删除已导入的字体",
   "readerAutoDownload": "自动下载读过的章节",
   "readerAutoDownloadHint": "打开章节时保存到「下载」，没有网络也能重看",
+  "appLinks": "用本应用打开真白萌链接",
+  "appLinksEnabledHint": "已开启：在其他应用点击 masiro.me、masi.ro 链接会直接进入本应用",
+  "appLinksDisabledHint": "未开启：点击进入系统设置，打开「打开支持的链接」，再在「添加链接」里勾选全部网址",
+  "appLinksUnknownHint": "在其他应用点击 masiro.me、masi.ro 链接时可选择本应用；点击进入系统设置",
+  "appLinksOpenFailed": "无法打开系统设置",
   "readerOther": "其他"
 }
