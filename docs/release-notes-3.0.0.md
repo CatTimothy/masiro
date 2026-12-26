@@ -96,8 +96,11 @@
 | `masiro-v3.0.0-android-universal-flutter327.apk` | 兼容包（Flutter 3.27），登录卡在安全验证时改用这个 |
 | `masiro-v3.0.0-harmonyos-unsigned.hap` | HarmonyOS NEXT，需用 DevEco 签名后安装 |
 | `masiro-v3.0.0-windows-x64-setup.exe` | Windows 64 位安装器 |
+| `masiro-v3.0.0-windows-x64.zip` | Windows 64 位免安装 ZIP |
 | `masiro-v3.0.0-linux-amd64.deb` | Linux x64 安装包 |
+| `masiro-v3.0.0-linux-x64.zip` | Linux x64 免安装 ZIP |
 | `masiro-v3.0.0-macos-unsigned.dmg` | macOS 未签名包，首次需在隐私与安全性中放行 |
+| `masiro-v3.0.0-macos-unsigned.zip` | macOS 未签名 ZIP |
 | `masiro-v3.0.0-ios-unsigned.zip` | iOS 未签名包，需自备证书重签后安装 |
 
 > 32 位 x86 已被 Flutter 官方移除 release 引擎，无法出包。
