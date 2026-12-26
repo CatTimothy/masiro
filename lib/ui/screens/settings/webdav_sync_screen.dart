@@ -110,14 +110,20 @@ class _WebDavSyncScreenState extends State<WebDavSyncScreen> {
       _testSuccess = false;
       _testFailure = null;
     });
-    final failure = await context.read<SyncCubit>().testConnection(
-          _formConfig(),
-        );
+    SyncFailure? failure;
+    try {
+      failure = await context.read<SyncCubit>().testConnection(
+            _formConfig(),
+          );
+    } finally {
+      if (mounted) {
+        setState(() => _busy = false);
+      }
+    }
     if (!mounted) {
       return;
     }
     setState(() {
-      _busy = false;
       _testFailure = failure;
       _testSuccess = failure == null;
     });
@@ -138,13 +144,58 @@ class _WebDavSyncScreenState extends State<WebDavSyncScreen> {
       _testFailure = null;
       _testSuccess = false;
     });
-    await context.read<SyncCubit>().saveConfig(_formConfig());
+    try {
+      await context.read<SyncCubit>().saveConfig(_formConfig());
+    } finally {
+      if (mounted) {
+        setState(() => _busy = false);
+      }
+    }
     if (!mounted) {
       return;
     }
-    setState(() => _busy = false);
     _seeded = true;
     context.localizations().webDavConfigSaved.toast();
+  }
+
+  /// 立即同步：如果表单有未保存修改，先保存当前配置，再按当前配置同步。
+  Future<void> _syncNow() async {
+    if (_busy) {
+      return;
+    }
+    if (!_validateForm()) {
+      return;
+    }
+    final cubit = context.read<SyncCubit>();
+    final localizations = context.localizations();
+    final form = _formConfig();
+    final dirty = !form.sameAs(cubit.state.config);
+    if (dirty) {
+      setState(() => _busy = true);
+      try {
+        await cubit.saveConfig(form);
+      } finally {
+        if (mounted) {
+          setState(() => _busy = false);
+        }
+      }
+      if (!mounted) {
+        return;
+      }
+      _seeded = true;
+    }
+    final wasSyncing = cubit.state.indicator == SyncIndicator.syncing;
+    localizations.webDavSyncing.toast();
+    await cubit.syncNow();
+    if (!mounted || wasSyncing) {
+      return;
+    }
+    final tasks = cubit.state.tasks;
+    if (tasks.isNotEmpty &&
+        tasks.first.trigger == 'manual' &&
+        tasks.first.phase == 'upToDate') {
+      localizations.syncPhaseUpToDate.toast();
+    }
   }
 
   Future<void> _forceUpload() async {
@@ -339,9 +390,7 @@ class _WebDavSyncScreenState extends State<WebDavSyncScreen> {
                 '${state.localState.lastSyncAt!.toLocal().toString().substring(0, 16)}',
               ),
         trailing: FilledButton.tonal(
-          onPressed: _busy || !state.isConfigured
-              ? null
-              : () => context.read<SyncCubit>().syncNow(),
+          onPressed: _busy || !state.isConfigured ? null : _syncNow,
           child: Text(localizations.webDavSyncNow),
         ),
       ),
@@ -706,9 +755,7 @@ class _WebDavSyncScreenState extends State<WebDavSyncScreen> {
             leading: const Icon(Icons.sync_rounded),
             title: Text(localizations.webDavSyncNow),
             enabled: enabled,
-            onTap: enabled
-                ? () => context.read<SyncCubit>().syncNow()
-                : null,
+            onTap: enabled ? _syncNow : null,
           ),
           ListTile(
             leading: const Icon(Icons.cloud_upload_rounded),
