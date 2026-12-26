@@ -70,7 +70,7 @@ RankingPage parseRankingPage(String html) {
       if (node is Element && node.classes.contains('card')) {
         break;
       }
-      final text = _clean(node.text);
+      final text = _clean(node.text ?? '');
       if (text.isNotEmpty && tabNote.isEmpty) {
         tabNote = text;
       }

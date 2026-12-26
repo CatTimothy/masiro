@@ -178,7 +178,7 @@ class _MoreScreenState extends State<MoreScreen> {
                                           ],
                                         ),
                                         SizedBox(height: 12),
-                                        const SiteFeaturesCard(),
+                                        SiteFeaturesCard(),
                                         SizedBox(height: 12),
                                         Row(
                                           children: [
