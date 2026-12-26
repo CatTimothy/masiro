@@ -369,6 +369,17 @@ class _HomeScreenState extends State<HomeScreen>
     _triggerRefresh();
   }
 
+  bool _isBlockedNovelUrl(String url, NovelBlacklistStore blacklist) {
+    final uri = Uri.tryParse(url);
+    if (uri == null) {
+      return false;
+    }
+    final id = int.tryParse(
+      uri.queryParameters['novel_id'] ?? uri.queryParameters['novelId'] ?? '',
+    );
+    return id != null && blacklist.contains(id);
+  }
+
   void _onBlacklistChanged() {
     if (mounted) {
       setState(() {});
@@ -436,8 +447,15 @@ class _HomeScreenState extends State<HomeScreen>
     }
 
     final loaded = state as HomeScreenLoadedState;
-    final sections = loaded.sections;
+    final rawSections = loaded.sections;
     final blacklist = NovelBlacklistStore.instance;
+    final sections = HomeSections(
+      announcements: rawSections.announcements,
+      recommendations: rawSections.recommendations
+          .where((item) => !_isBlockedNovelUrl(item.url, blacklist))
+          .toList(),
+      forums: rawSections.forums,
+    );
     final groups = [
       for (final group in loaded.groups)
         group.where((item) => !blacklist.contains(item.novelId)).toList(),
