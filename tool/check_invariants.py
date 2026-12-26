@@ -260,7 +260,7 @@ check_contains(
 )
 check_contains(
     "lib/ui/screens/home/home_screen.dart",
-    "_sessionTabIndex",
+    "_sessionTabId",
     "首页分页有会话内记忆（切走再回来保持）",
 )
 check_contains(
