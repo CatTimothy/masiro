@@ -127,21 +127,16 @@ List<RankingEntry> _entries(Element card) {
       continue;
     }
     final metric = _metricFor(anchor, card);
-    if (metric == null) {
+    final metricText = _clean(metric?.text ?? '');
+    if (!seen.add('$href|$name|$metricText')) {
       continue;
     }
-    if (!seen.add('$href|$name|${metric.text}')) {
-      continue;
-    }
-    final parsed = _splitMetric(_clean(metric.text));
-    if (parsed == null) {
-      continue;
-    }
+    final parsed = metricText.isEmpty ? null : _splitMetric(metricText);
     entries.add(
       RankingEntry(
         name: name,
-        metricLabel: parsed.$1,
-        metricValue: parsed.$2,
+        metricLabel: parsed?.$1 ?? '',
+        metricValue: parsed?.$2 ?? '',
         href: href,
       ),
     );
