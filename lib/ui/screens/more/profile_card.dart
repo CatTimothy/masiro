@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:masiro/data/repository/model/profile.dart';
 import 'package:masiro/misc/context.dart';
 import 'package:masiro/misc/url.dart';
+import 'package:masiro/misc/image_cache.dart';
 import 'package:masiro/ui/widgets/cached_image.dart';
 
 const _placeholder = '-';
@@ -46,6 +47,7 @@ class ProfileCard extends StatelessWidget {
                     width: avatarSize,
                     height: avatarSize,
                     url: avatar.toUrl(),
+                  cacheKind: ImageCacheKind.avatar,
                     fit: BoxFit.cover,
                   ),
                 ),

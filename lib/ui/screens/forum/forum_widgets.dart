@@ -5,6 +5,7 @@ import 'package:masiro/misc/html_text.dart';
 import 'package:masiro/misc/time_ago.dart';
 import 'package:masiro/misc/url.dart';
 import 'package:masiro/misc/zh_conversion.dart';
+import 'package:masiro/misc/image_cache.dart';
 import 'package:masiro/ui/widgets/cached_image.dart';
 
 String forumPostTypeLabel(BuildContext context, int type) {
@@ -54,6 +55,7 @@ class ForumPostCard extends StatelessWidget {
                     ClipOval(
                       child: CachedImage(
                         url: post.authorAvatar.toUrl(),
+              cacheKind: ImageCacheKind.avatar,
                         width: 30,
                         height: 30,
                       ),

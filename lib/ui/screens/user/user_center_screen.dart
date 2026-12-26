@@ -13,6 +13,7 @@ import 'package:masiro/misc/router.dart';
 import 'package:masiro/misc/toast.dart';
 import 'package:masiro/misc/url.dart';
 import 'package:masiro/ui/screens/reader/reward_dialog.dart';
+import 'package:masiro/misc/image_cache.dart';
 import 'package:masiro/ui/widgets/cached_image.dart';
 
 bool _isChinese(BuildContext context) =>
@@ -808,6 +809,7 @@ class _UserCenterScreenState extends State<UserCenterScreen>
                       width: 88,
                       height: 88,
                       url: avatar,
+                      cacheKind: ImageCacheKind.avatar,
                       fit: BoxFit.cover,
                     ),
                   ),
@@ -1143,6 +1145,7 @@ class _UserCenterScreenState extends State<UserCenterScreen>
                       : user.avatar)
                   .toUrl(),
               fit: BoxFit.cover,
+              cacheKind: ImageCacheKind.avatar,
             ),
           ),
           title: Text(user.name.isEmpty ? '-' : user.name),

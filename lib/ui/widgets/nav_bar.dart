@@ -14,6 +14,7 @@ import 'package:masiro/misc/router.dart';
 import 'package:masiro/misc/scroll_reset_notifier.dart';
 import 'package:masiro/misc/sign_in_notifier.dart';
 import 'package:masiro/misc/url.dart';
+import 'package:masiro/misc/image_cache.dart';
 import 'package:masiro/ui/widgets/cached_image.dart';
 
 class NavBar extends StatefulWidget {
@@ -254,6 +255,7 @@ class _NavProfileAvatarState extends State<_NavProfileAvatar> {
             width: 40,
             height: 40,
             url: avatar,
+                  cacheKind: ImageCacheKind.avatar,
             fit: BoxFit.cover,
           ),
         ),

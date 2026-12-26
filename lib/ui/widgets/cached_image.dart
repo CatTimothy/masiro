@@ -17,6 +17,7 @@ class CachedImage extends StatelessWidget {
   final bool showErrorPlaceholder;
   final VoidCallback? onLoaded;
   final VoidCallback? onError;
+  final ImageCacheKind cacheKind;
 
   const CachedImage({
     super.key,
@@ -28,6 +29,7 @@ class CachedImage extends StatelessWidget {
     this.showErrorPlaceholder = true,
     this.onLoaded,
     this.onError,
+    this.cacheKind = ImageCacheKind.other,
   });
 
   bool get _isRemote => url.startsWith('http://') || url.startsWith('https://');
@@ -50,13 +52,13 @@ class CachedImage extends StatelessWidget {
       );
     }
     return CachedNetworkImage(
-      cacheManager: isOhos ? ohosImageCache : null,
+      cacheManager: imageCacheManagerFor(cacheKind),
       width: width,
       height: height,
       imageUrl: url,
       fit: fit,
       imageBuilder: (context, imageProvider) {
-        ImageCacheUsageTracker.touch(url);
+        ImageCacheUsageTracker.touch(url, kind: cacheKind);
         if (onLoaded != null) {
           WidgetsBinding.instance.addPostFrameCallback((_) {
             onLoaded?.call();

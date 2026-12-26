@@ -33,6 +33,7 @@ import 'package:masiro/ui/screens/comments/comment_composer.dart';
 import 'package:masiro/ui/screens/forum/forum_post_paywall_view.dart';
 import 'package:masiro/ui/screens/forum/forum_rate_dialog.dart';
 import 'package:masiro/ui/screens/reader/reward_dialog.dart';
+import 'package:masiro/misc/image_cache.dart';
 import 'package:masiro/ui/widgets/cached_image.dart';
 import 'package:masiro/ui/widgets/share_icon_button.dart';
 
@@ -832,6 +833,7 @@ class _ForumPostScreenState extends State<ForumPostScreen> {
                         ClipOval(
                           child: CachedImage(
                             url: post.authorAvatar.toUrl(),
+              cacheKind: ImageCacheKind.avatar,
                             width: 36,
                             height: 36,
                           ),

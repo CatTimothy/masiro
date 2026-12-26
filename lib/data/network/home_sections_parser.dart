@@ -1,5 +1,6 @@
 import 'package:html/parser.dart' as html_parser;
 import 'package:masiro/misc/html_text.dart';
+import 'package:masiro/misc/url.dart';
 
 /// 首页「公告」条目。
 class Announcement {
@@ -48,9 +49,38 @@ class RecommendedItem {
       };
 }
 
+
+/// 站点首页轮播图。
+class HomeBanner {
+  const HomeBanner({
+    required this.imageUrl,
+    required this.url,
+    required this.title,
+  });
+
+  factory HomeBanner.fromJson(Map<String, dynamic> json) {
+    return HomeBanner(
+      imageUrl: json['imageUrl'] as String? ?? '',
+      url: json['url'] as String? ?? '',
+      title: json['title'] as String? ?? '',
+    );
+  }
+
+  final String imageUrl;
+  final String url;
+  final String title;
+
+  Map<String, Object?> toJson() => <String, Object?>{
+        'imageUrl': imageUrl,
+        'url': url,
+        'title': title,
+      };
+}
+
 /// `/admin` 首页里除「最近更新」外的几个板块。
 class HomeSections {
   const HomeSections({
+    this.banners = const [],
     this.announcements = const [],
     this.recommendations = const [],
     this.forums = const [],
@@ -77,16 +107,27 @@ class HomeSections {
       ];
     }
 
+    final banners = <HomeBanner>[
+      if (json['banners'] is List)
+        for (final value in json['banners'] as List)
+          if (value is Map)
+            HomeBanner.fromJson(Map<String, dynamic>.from(value)),
+    ];
+
     return HomeSections(
+      banners: banners,
       announcements: parseAnnouncements(json['announcements']),
       recommendations: parseItems(json['recommendations']),
       forums: parseItems(json['forums']),
     );
   }
 
+  final List<HomeBanner> banners;
   final List<Announcement> announcements;
   final List<RecommendedItem> recommendations;
   final List<RecommendedItem> forums;
+
+  bool get hasAny => !isEmpty || banners.isNotEmpty;
 
   bool get isEmpty =>
       announcements.isEmpty && recommendations.isEmpty && forums.isEmpty;
@@ -94,6 +135,7 @@ class HomeSections {
   bool get isNotEmpty => !isEmpty;
 
   Map<String, Object?> toJson() => <String, Object?>{
+        'banners': [for (final item in banners) item.toJson()],
         'announcements': [
           for (final item in announcements) item.toJson(),
         ],
@@ -110,6 +152,7 @@ class HomeSections {
 /// [fallback] 补齐，避免 WebView 只定位到公告时把推荐/论坛整个清空。
 HomeSections mergeHomeSections(HomeSections primary, HomeSections fallback) {
   return HomeSections(
+    banners: primary.banners.isNotEmpty ? primary.banners : fallback.banners,
     announcements: primary.announcements.isNotEmpty
         ? primary.announcements
         : fallback.announcements,
@@ -194,7 +237,45 @@ HomeSections parseHomeSections(String html) {
     ];
   }
 
+  final banners = <HomeBanner>[];
+  for (final slide in document.querySelectorAll('.swiper-slide')) {
+    final image = slide.querySelector('img');
+    if (image == null) {
+      continue;
+    }
+    var imageUrl = image.attributes['data-src'] ??
+        image.attributes['data-original'] ??
+        image.attributes['src'] ??
+        '';
+    if (imageUrl.isEmpty) {
+      continue;
+    }
+    if (imageUrl.startsWith('//')) {
+      imageUrl = 'https:$imageUrl';
+    } else if (!imageUrl.startsWith('http')) {
+      imageUrl = '${MasiroUrl.baseUrlWithoutSlash}'
+          '${imageUrl.startsWith('/') ? '' : '/'}$imageUrl';
+    }
+    final anchor = slide.querySelector('a[href]');
+    final url = anchor?.attributes['href'] ?? '';
+    final title = image.attributes['alt'] ?? anchor?.text ?? '';
+    if (banners.any((item) => item.imageUrl == imageUrl)) {
+      continue;
+    }
+    banners.add(
+      HomeBanner(
+        imageUrl: imageUrl,
+        url: url,
+        title: title.trim(),
+      ),
+    );
+    if (banners.length >= 10) {
+      break;
+    }
+  }
+
   return HomeSections(
+    banners: banners,
     announcements: announcements,
     recommendations: parseBlock('recommends'),
     forums: forums,

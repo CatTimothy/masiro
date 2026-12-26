@@ -69,7 +69,7 @@ class HomeScreenBloc extends Bloc<HomeScreenEvent, HomeScreenState> {
           .timeout(const Duration(seconds: 15));
       final sectionsRefreshFuture = _refreshSections();
       final cache = await _repository.loadHomePageCache();
-      final sectionsFuture = cache.sections.isNotEmpty
+      final sectionsFuture = cache.sections.hasAny
           ? Future<HomeSections>.value(cache.sections)
           : _loadStaticSections();
       final randomFuture = _loadRandom(cache.randomItems);

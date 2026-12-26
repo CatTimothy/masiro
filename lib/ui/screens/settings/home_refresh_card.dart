@@ -139,7 +139,7 @@ class _RestoreHomeTabCardState extends State<RestoreHomeTabCard> {
           await prefs.setRestoreHomeTabOnLaunch(value);
           if (value) {
             // 开启时以"当前分页"为基线，避免读取开关打开前的旧记录。
-            await prefs.setHomeTabIndex(currentHomeTabIndex);
+            await prefs.setHomeTabId(currentHomeTabId);
           }
           if (!mounted) {
             return;

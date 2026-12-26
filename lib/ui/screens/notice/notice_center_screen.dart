@@ -18,6 +18,7 @@ import 'package:masiro/misc/router.dart';
 import 'package:masiro/misc/time_ago.dart';
 import 'package:masiro/misc/toast.dart';
 import 'package:masiro/misc/url.dart';
+import 'package:masiro/misc/image_cache.dart';
 import 'package:masiro/ui/widgets/cached_image.dart';
 
 bool _isChinese(BuildContext context) =>
@@ -851,6 +852,7 @@ class _NoticeCenterScreenState extends State<NoticeCenterScreen>
               width: 44,
               height: 44,
               url: avatar,
+                  cacheKind: ImageCacheKind.avatar,
               fit: BoxFit.cover,
             ),
           ),

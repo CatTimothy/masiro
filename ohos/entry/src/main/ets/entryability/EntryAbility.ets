@@ -887,10 +887,30 @@ export default class EntryAbility extends FlutterAbility {
         }
         if (call.method === 'vibrate') {
           try {
-            vibrator.startVibration(
-              { type: 'time', duration: 30 },
-              { id: 0, usage: 'touch' },
-            ).then(() => {
+            // 优先使用系统预置长按触感，和默认应用保持同一套振感；
+            // 只有设备不支持时，才回退到较长的普通振动。
+            let effectId = '';
+            const presets = ['haptic.long_press_medium', 'haptic.effect.hard'];
+            for (const preset of presets) {
+              try {
+                if (vibrator.isSupportEffectSync(preset)) {
+                  effectId = preset;
+                  break;
+                }
+              } catch (_) {
+                // 某个预置效果不可用时继续尝试下一个。
+              }
+            }
+            const vibration = effectId.length > 0
+              ? vibrator.startVibration(
+                  { type: 'preset', effectId: effectId, count: 1 },
+                  { id: 0, usage: 'touch' },
+                )
+              : vibrator.startVibration(
+                  { type: 'time', duration: 60 },
+                  { id: 0, usage: 'touch' },
+                );
+            vibration.then(() => {
               result.success(true);
             }).catch((error: BusinessError) => {
               console.error(`MasiroVibrate failed: ${error.code} ${error.message}`);

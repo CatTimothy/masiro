@@ -1,10 +1,8 @@
 import 'dart:async';
 
-import 'package:flutter_cache_manager/flutter_cache_manager.dart';
 import 'package:masiro/data/repository/image_cache_usage.dart';
 import 'package:masiro/data/repository/preferences_repository.dart';
 import 'package:masiro/misc/image_cache.dart';
-import 'package:masiro/misc/platform.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// 按“最后一次查看时间”清理图片缓存。
@@ -40,44 +38,57 @@ class ImageCacheCleaner {
           now - last < minRunInterval.inMilliseconds) {
         return;
       }
-      await run(maxAge: Duration(seconds: prefs.autoCleanImageCacheSeconds));
+      await run(
+        maxAge: Duration(seconds: prefs.autoCleanImageCacheSeconds),
+        includeAvatars: !prefs.keepAvatarCacheOnAutoClean,
+      );
       await store.setInt(_lastRunKey, now);
     } catch (_) {
       // 清理失败不影响启动和正常图片显示。
     }
   }
 
-  static Future<void> run({required Duration maxAge}) async {
+  static Future<void> run({
+    required Duration maxAge,
+    bool includeAvatars = true,
+  }) async {
     final cutoff = DateTime.now().subtract(maxAge);
-    final usage = await ImageCacheUsageTracker.snapshot();
-    final managers = <CacheManager>[
-      DefaultCacheManager(),
-      if (isOhos) ohosImageCache,
+    final kinds = <ImageCacheKind>[
+      ImageCacheKind.other,
+      if (includeAvatars) ImageCacheKind.avatar,
     ];
-    final removed = <String>[];
-    for (final entry in usage.entries) {
-      if (entry.value >= cutoff.millisecondsSinceEpoch) {
-        continue;
-      }
-      var deleted = false;
-      for (final manager in managers) {
+    for (final kind in kinds) {
+      final usage = await ImageCacheUsageTracker.snapshot(kind: kind);
+      final manager = imageCacheManagerFor(kind);
+      final removed = <String>[];
+      for (final entry in usage.entries) {
+        if (entry.value >= cutoff.millisecondsSinceEpoch) {
+          continue;
+        }
+        var deleted = false;
         try {
           await manager.removeFile(entry.key);
           deleted = true;
         } catch (_) {
-          // 某个平台的缓存管理器不存在该文件时继续。
+          // 缓存里没有这个文件时继续。
+        }
+        if (deleted) {
+          removed.add(entry.key);
         }
       }
-      if (deleted) {
-        removed.add(entry.key);
-      }
+      await ImageCacheUsageTracker.removeUrls(removed, kind: kind);
     }
-    await ImageCacheUsageTracker.removeUrls(removed);
   }
 
   /// 手动清除图片缓存时调用。
-  static Future<void> clearUsage() async {
-    await ImageCacheUsageTracker.clear();
+  static Future<void> clearUsage({
+    ImageCacheKind? kind,
+    bool clearRunMarker = true,
+  }) async {
+    await ImageCacheUsageTracker.clear(kind: kind);
+    if (!clearRunMarker) {
+      return;
+    }
     try {
       final store = await SharedPreferences.getInstance();
       await store.remove(_lastRunKey);

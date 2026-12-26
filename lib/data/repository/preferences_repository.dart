@@ -2,6 +2,8 @@ import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
 import 'package:masiro/data/sync/sync_events.dart';
+import 'package:masiro/misc/home_quick_menu_ids.dart';
+import 'package:masiro/misc/home_tab_notifier.dart';
 import 'package:masiro/misc/reader_paper.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -561,6 +563,7 @@ class PreferencesRepository {
   static const _autoCleanImageCacheKey = 'auto_clean_image_cache';
   static const _autoCleanImageCacheSecondsKey =
       'auto_clean_image_cache_seconds';
+  static const _keepAvatarCacheKey = 'keep_avatar_cache_on_auto_clean';
 
   /// 自动清理图片缓存：默认开启，默认 7 天。
   bool get autoCleanImageCache =>
@@ -577,10 +580,20 @@ class PreferencesRepository {
     await _setInt(_autoCleanImageCacheSecondsKey, value);
   }
 
+  /// 自动清理图片缓存时是否保留头像缓存（默认保留，头像单独清理）。
+  bool get keepAvatarCacheOnAutoClean =>
+      _prefs.getBool(_keepAvatarCacheKey) ?? true;
+
+  Future<void> setKeepAvatarCacheOnAutoClean(bool value) async {
+    await _setBool(_keepAvatarCacheKey, value);
+  }
+
   static const _autoSignInKey = 'auto_sign_in';
   static const _autoCheckUpdateKey = 'auto_check_update';
   static const _doubleBackKey = 'double_back_to_exit';
   static const _homeTabIndexKey = 'home_tab_index';
+  static const _homeTabIdKey = 'home_tab_id';
+  static const _homeQuickMenuKey = 'home_quick_menu_v1';
 
   /// 是否「连按两次返回才退出」（默认开启）。
   bool get doubleBackToExit => _prefs.getBool(_doubleBackKey) ?? true;
@@ -725,6 +738,32 @@ class PreferencesRepository {
 
   Future<void> setHomeTabIndex(int index) async {
     await _setInt(_homeTabIndexKey, index);
+  }
+
+  /// 首页当前分页的稳定标识；没有新标识时从旧下标迁移。
+  String get homeTabId =>
+      _prefs.getString(_homeTabIdKey) ??
+      HomeTabId.fromLegacyIndex(homeTabIndex);
+
+  Future<void> setHomeTabId(String id) async {
+    await _setString(_homeTabIdKey, id);
+  }
+
+  /// 首页「发现」页快捷菜单选中的入口 ID，按显示顺序保存。
+  List<String> get homeQuickMenuIds {
+    final known = homeQuickMenuActionIds.toSet();
+    final stored = _prefs.getStringList(_homeQuickMenuKey);
+    if (stored == null) {
+      return List<String>.of(defaultHomeQuickMenuIds);
+    }
+    return <String>[
+      for (final id in stored)
+        if (known.contains(id)) id,
+    ];
+  }
+
+  Future<void> setHomeQuickMenuIds(List<String> ids) async {
+    await _setStringList(_homeQuickMenuKey, ids);
   }
 
   /// 首页刷新间隔档位：-1 不刷新，0 每次都刷新，其它为分钟数。

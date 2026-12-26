@@ -13,6 +13,7 @@ import 'package:masiro/misc/url.dart';
 import 'package:masiro/ui/screens/comments/comment_card_header.dart';
 import 'package:masiro/ui/screens/comments/comment_card_reply_list.dart';
 import 'package:masiro/ui/screens/comments/comment_composer.dart';
+import 'package:masiro/misc/image_cache.dart';
 import 'package:masiro/ui/widgets/cached_image.dart';
 
 class CommentCard extends StatefulWidget {
@@ -65,6 +66,7 @@ class _CommentCardState extends State<CommentCard> {
       child: ClipOval(
         child: CachedImage(
           url: comment.avatar.toUrl(),
+              cacheKind: ImageCacheKind.avatar,
           width: 40,
           height: 40,
         ),

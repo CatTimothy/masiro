@@ -202,6 +202,7 @@ class HomeSectionsWebView {
       if (sections != null) {
         _log(
           'home sections from webview: '
+          'banners=${sections.banners.length} '
           'announcements=${sections.announcements.length} '
           'recommendations=${sections.recommendations.length} '
           'forums=${sections.forums.length} '
@@ -249,6 +250,9 @@ class HomeSectionsWebView {
       if (current != null) {
         last = current;
         final signature = jsonEncode(<String, Object>{
+          'banners': current.banners
+              .map((item) => '${item.title}\u0000${item.url}\u0000${item.imageUrl}')
+              .toList(),
           'announcements': current.announcements
               .map((item) => '${item.title}\u0000${item.url}')
               .toList(),
@@ -345,10 +349,14 @@ class HomeSectionsWebView {
         _log('home webview empty sections debug=${jsonEncode(debug)}');
       }
     }
-    if (announcements.isEmpty && recommendations.isEmpty && forums.isEmpty) {
+    if (banners.isEmpty &&
+        announcements.isEmpty &&
+        recommendations.isEmpty &&
+        forums.isEmpty) {
       return null;
     }
     return HomeSections(
+      banners: banners,
       announcements: announcements,
       recommendations: recommendations,
       forums: forums,
@@ -595,6 +603,83 @@ const String _extractScript = r'''
   var forumByClass = sectionByClass('forum', isForum);
   var forumByTitle = recAnchors(isForum);
   var forums = pick([forumById, forumByMore, forumByHeading, forumByClass, forumByTitle]);
+  function bannerHrefOf(el) {
+    var a = el.tagName === 'A' ? el : el.querySelector('a[href]');
+    if (!a) {
+      var p = el.parentElement;
+      for (var d = 0; d < 4 && p; d++, p = p.parentElement) {
+        if (p.tagName === 'A' && p.getAttribute('href')) {
+          a = p;
+          break;
+        }
+      }
+    }
+    return a ? hrefOf(a) : '';
+  }
+  function bannerImageOf(img) {
+    if (!img) return '';
+    var src = img.getAttribute('data-src') ||
+      img.getAttribute('data-original') ||
+      img.getAttribute('data-lazy-src') ||
+      img.currentSrc || img.src || '';
+    if (!src) {
+      var parent = img.parentElement;
+      var bg = parent ? window.getComputedStyle(parent).backgroundImage : '';
+      var match = (bg || '').match(/url\(["']?([^"')]+)["']?\)/i);
+      if (match) src = match[1];
+    }
+    return src || '';
+  }
+  function uniqueBanners(list) {
+    var seen = {};
+    var out = [];
+    for (var i = 0; i < list.length; i++) {
+      var item = list[i];
+      if (!item || !item.imageUrl) continue;
+      var key = item.imageUrl + '|' + item.url;
+      if (seen[key]) continue;
+      seen[key] = true;
+      out.push(item);
+    }
+    return out;
+  }
+  function extractBanners() {
+    var nodes = document.querySelectorAll(
+      '.swiper-container,.swiper,[class*="swiper-container"],[class*="banner"],[id*="banner"],[class*="carousel"]');
+    var best = [];
+    var bestScore = -1;
+    for (var i = 0; i < nodes.length; i++) {
+      var node = nodes[i];
+      if (!visible(node)) continue;
+      var slides = node.querySelectorAll('.swiper-slide');
+      if (slides.length === 0) slides = node.querySelectorAll('img');
+      var items = [];
+      for (var j = 0; j < slides.length; j++) {
+        var slide = slides[j];
+        var img = slide.tagName === 'IMG' ? slide : slide.querySelector('img');
+        if (!img) continue;
+        var imageUrl = bannerImageOf(img);
+        if (!imageUrl) continue;
+        items.push({
+          imageUrl: imageUrl,
+          url: bannerHrefOf(slide),
+          title: norm(img.getAttribute('alt') || '') || norm(img.parentElement ? img.parentElement.innerText : ''),
+        });
+      }
+      items = uniqueBanners(items);
+      if (items.length === 0) continue;
+      var rect = node.getBoundingClientRect();
+      var score = items.length * 10 - rect.top / 40;
+      if (node.querySelector('.swiper-pagination,.swiper-pagination-bullets')) score += 1000;
+      if (node.querySelector('.swiper-button-next,.swiper-button-prev')) score += 100;
+      if (score > bestScore) {
+        best = items;
+        bestScore = score;
+      }
+    }
+    return best;
+  }
+  var banners = extractBanners();
   var more = [];
   var moreAnchors = document.querySelectorAll('a[href]');
   for (var i = 0; i < moreAnchors.length; i++) {
@@ -608,6 +693,7 @@ const String _extractScript = r'''
   return JSON.stringify({
     url: location.href,
     title: document.title,
+    banners: banners,
     announcements: unique(announcements),
     recommendations: recommendations,
     forums: forums,
