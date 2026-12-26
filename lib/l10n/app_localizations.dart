@@ -4337,6 +4337,54 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'点击和滑动都直接换页。要关闭全部动画，请到「更多 → 设置 → 无动画模式」'**
   String get readerPageTurnInstantHint;
+
+  /// No description provided for @favoritesSortRecentRead.
+  ///
+  /// In zh, this message translates to:
+  /// **'按阅读记录'**
+  String get favoritesSortRecentRead;
+
+  /// No description provided for @favoritesSortUpdated.
+  ///
+  /// In zh, this message translates to:
+  /// **'按更新时间'**
+  String get favoritesSortUpdated;
+
+  /// No description provided for @favoritesSortTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'按书名'**
+  String get favoritesSortTitle;
+
+  /// No description provided for @favoritesSortSite.
+  ///
+  /// In zh, this message translates to:
+  /// **'站点顺序'**
+  String get favoritesSortSite;
+
+  /// No description provided for @favoritesFilterAll.
+  ///
+  /// In zh, this message translates to:
+  /// **'全部'**
+  String get favoritesFilterAll;
+
+  /// No description provided for @favoritesFilterRead.
+  ///
+  /// In zh, this message translates to:
+  /// **'读过'**
+  String get favoritesFilterRead;
+
+  /// No description provided for @favoritesFilterUnread.
+  ///
+  /// In zh, this message translates to:
+  /// **'没读过'**
+  String get favoritesFilterUnread;
+
+  /// No description provided for @favoritesCount.
+  ///
+  /// In zh, this message translates to:
+  /// **'共 {count}'**
+  String favoritesCount(int count);
 }
 
 class _AppLocalizationsDelegate

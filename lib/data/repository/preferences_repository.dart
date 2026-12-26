@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
+import 'package:masiro/data/repository/model/favorites_order.dart';
 import 'package:masiro/data/repository/model/reader_direction.dart';
 import 'package:masiro/data/sync/sync_events.dart';
 import 'package:masiro/misc/home_quick_menu_ids.dart';
@@ -510,6 +511,24 @@ class PreferencesRepository {
 
   Future<void> setBriefLinkInApp(bool value) async {
     await _setBool(_briefLinkInAppKey, value);
+  }
+
+  static const _favoritesSortKey = 'favorites_sort';
+  static const _favoritesFilterKey = 'favorites_filter';
+
+  /// 小说收藏的排序方式：默认按阅读记录。
+  FavoritesSort get favoritesSort =>
+      FavoritesSort.fromName(_prefs.getString(_favoritesSortKey));
+
+  Future<void> setFavoritesSort(FavoritesSort value) async {
+    await _setString(_favoritesSortKey, value.name);
+  }
+
+  FavoritesFilter get favoritesFilter =>
+      FavoritesFilter.fromName(_prefs.getString(_favoritesFilterKey));
+
+  Future<void> setFavoritesFilter(FavoritesFilter value) async {
+    await _setString(_favoritesFilterKey, value.name);
   }
 
   static const _hideR17Key = 'hide_r17';
