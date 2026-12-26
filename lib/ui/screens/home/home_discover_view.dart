@@ -509,9 +509,9 @@ class _HomeDiscoverViewState extends State<HomeDiscoverView>
               Positioned(
                 left: 0,
                 right: 0,
-                top: _pullOffset < _pullThreshold
-                    ? -(_pullThreshold - _pullOffset) / 2
-                    : 0,
+                // 刷新头始终位于内容上方，内容顶部以左侧轮播图顶部为基准；
+                // 不再使用居中公式，避免下拉不足时刷新头伸进快捷菜单标题。
+                top: _contentOffset - _pullThreshold - _contentGap,
                 height: _pullThreshold,
                 child: _buildRefreshHeader(context),
               ),
