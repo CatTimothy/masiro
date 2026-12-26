@@ -704,5 +704,20 @@
   "settingsGroupData": "Data & maintenance",
   "readerOther": "Other",
   "readerPageTurnInstant": "No animation",
-  "readerPageTurnInstantHint": "Taps and swipes switch pages instantly. To turn off all animations, go to More → Settings → Reduce motion"
+  "readerPageTurnInstantHint": "Taps and swipes switch pages instantly. To turn off all animations, go to More → Settings → Reduce motion",
+  "favoritesSortRecentRead": "Recently read",
+  "favoritesSortUpdated": "Recently updated",
+  "favoritesSortTitle": "Title",
+  "favoritesSortSite": "Site order",
+  "favoritesFilterAll": "All",
+  "favoritesFilterRead": "Read",
+  "favoritesFilterUnread": "Unread",
+  "favoritesCount": "{count} total",
+  "@favoritesCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  }
 }

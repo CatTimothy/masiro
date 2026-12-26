@@ -2180,6 +2180,32 @@ class AppLocalizationsZh extends AppLocalizations {
   @override
   String get readerPageTurnInstantHint =>
       '点击和滑动都直接换页。要关闭全部动画，请到「更多 → 设置 → 无动画模式」';
+
+  @override
+  String get favoritesSortRecentRead => '按阅读记录';
+
+  @override
+  String get favoritesSortUpdated => '按更新时间';
+
+  @override
+  String get favoritesSortTitle => '按书名';
+
+  @override
+  String get favoritesSortSite => '站点顺序';
+
+  @override
+  String get favoritesFilterAll => '全部';
+
+  @override
+  String get favoritesFilterRead => '读过';
+
+  @override
+  String get favoritesFilterUnread => '没读过';
+
+  @override
+  String favoritesCount(int count) {
+    return '共 $count';
+  }
 }
 
 /// The translations for Chinese, as used in Hong Kong, using the Han script (`zh_Hant_HK`).
@@ -4360,6 +4386,32 @@ class AppLocalizationsZhHantHk extends AppLocalizationsZh {
   @override
   String get readerPageTurnInstantHint =>
       '點擊和滑動都直接換頁。要關閉全部動畫，請到「更多 → 設定 → 無動畫模式」';
+
+  @override
+  String get favoritesSortRecentRead => '依閱讀紀錄';
+
+  @override
+  String get favoritesSortUpdated => '依更新時間';
+
+  @override
+  String get favoritesSortTitle => '依書名';
+
+  @override
+  String get favoritesSortSite => '網站順序';
+
+  @override
+  String get favoritesFilterAll => '全部';
+
+  @override
+  String get favoritesFilterRead => '讀過';
+
+  @override
+  String get favoritesFilterUnread => '沒讀過';
+
+  @override
+  String favoritesCount(int count) {
+    return '共 $count';
+  }
 }
 
 /// The translations for Chinese, as used in Taiwan, using the Han script (`zh_Hant_TW`).
@@ -6540,4 +6592,30 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
   @override
   String get readerPageTurnInstantHint =>
       '點擊和滑動都直接換頁。要關閉全部動畫，請到「更多 → 設定 → 無動畫模式」';
+
+  @override
+  String get favoritesSortRecentRead => '依閱讀紀錄';
+
+  @override
+  String get favoritesSortUpdated => '依更新時間';
+
+  @override
+  String get favoritesSortTitle => '依書名';
+
+  @override
+  String get favoritesSortSite => '網站順序';
+
+  @override
+  String get favoritesFilterAll => '全部';
+
+  @override
+  String get favoritesFilterRead => '讀過';
+
+  @override
+  String get favoritesFilterUnread => '沒讀過';
+
+  @override
+  String favoritesCount(int count) {
+    return '共 $count';
+  }
 }

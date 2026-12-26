@@ -704,5 +704,20 @@
   "settingsGroupData": "資料與維護",
   "readerOther": "其他",
   "readerPageTurnInstant": "無動畫",
-  "readerPageTurnInstantHint": "點擊和滑動都直接換頁。要關閉全部動畫，請到「更多 → 設定 → 無動畫模式」"
+  "readerPageTurnInstantHint": "點擊和滑動都直接換頁。要關閉全部動畫，請到「更多 → 設定 → 無動畫模式」",
+  "favoritesSortRecentRead": "依閱讀紀錄",
+  "favoritesSortUpdated": "依更新時間",
+  "favoritesSortTitle": "依書名",
+  "favoritesSortSite": "網站順序",
+  "favoritesFilterAll": "全部",
+  "favoritesFilterRead": "讀過",
+  "favoritesFilterUnread": "沒讀過",
+  "favoritesCount": "共 {count}",
+  "@favoritesCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  }
 }

@@ -1,8 +1,9 @@
 import 'package:equatable/equatable.dart';
+import 'package:masiro/data/repository/model/favorites_order.dart';
 
 sealed class FavoritesScreenEvent extends Equatable {
   @override
-  List<Object> get props => [];
+  List<Object?> get props => [];
 }
 
 final class FavoritesScreenRequested extends FavoritesScreenEvent {}
@@ -18,7 +19,7 @@ final class FavoritesScreenSearched extends FavoritesScreenEvent {
   final String keyword;
 
   @override
-  List<Object> get props => [keyword];
+  List<Object?> get props => [keyword];
 }
 
 final class FavoritesScreenNovelRemoved extends FavoritesScreenEvent {
@@ -27,5 +28,18 @@ final class FavoritesScreenNovelRemoved extends FavoritesScreenEvent {
   final int novelId;
 
   @override
-  List<Object> get props => [novelId];
+  List<Object?> get props => [novelId];
 }
+
+/// 修改排序或筛选；未传的一项保持不变。
+final class FavoritesScreenOrderChanged extends FavoritesScreenEvent {
+  FavoritesScreenOrderChanged({this.sort, this.filter});
+
+  final FavoritesSort? sort;
+  final FavoritesFilter? filter;
+
+  @override
+  List<Object?> get props => [sort, filter];
+}
+
+final class FavoritesScreenHistoryChanged extends FavoritesScreenEvent {}

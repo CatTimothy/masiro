@@ -2243,4 +2243,30 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get readerPageTurnInstantHint =>
       'Taps and swipes switch pages instantly. To turn off all animations, go to More → Settings → Reduce motion';
+
+  @override
+  String get favoritesSortRecentRead => 'Recently read';
+
+  @override
+  String get favoritesSortUpdated => 'Recently updated';
+
+  @override
+  String get favoritesSortTitle => 'Title';
+
+  @override
+  String get favoritesSortSite => 'Site order';
+
+  @override
+  String get favoritesFilterAll => 'All';
+
+  @override
+  String get favoritesFilterRead => 'Read';
+
+  @override
+  String get favoritesFilterUnread => 'Unread';
+
+  @override
+  String favoritesCount(int count) {
+    return '$count total';
+  }
 }

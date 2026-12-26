@@ -711,5 +711,20 @@
   "settingsGroupData": "数据与维护",
   "readerOther": "其他",
   "readerPageTurnInstant": "无动画",
-  "readerPageTurnInstantHint": "点击和滑动都直接换页。要关闭全部动画，请到「更多 → 设置 → 无动画模式」"
+  "readerPageTurnInstantHint": "点击和滑动都直接换页。要关闭全部动画，请到「更多 → 设置 → 无动画模式」",
+  "favoritesSortRecentRead": "按阅读记录",
+  "favoritesSortUpdated": "按更新时间",
+  "favoritesSortTitle": "按书名",
+  "favoritesSortSite": "站点顺序",
+  "favoritesFilterAll": "全部",
+  "favoritesFilterRead": "读过",
+  "favoritesFilterUnread": "没读过",
+  "favoritesCount": "共 {count}",
+  "@favoritesCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  }
 }

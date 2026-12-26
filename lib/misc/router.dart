@@ -417,7 +417,14 @@ GoRouter buildRouter({required String initialLocation}) => GoRouter(
     ),
     GoRoute(
       path: RoutePath.history,
-      builder: (context, state) => const HistoryScreen(),
+      builder: (context, state) {
+        final extra = state.extra;
+        final params = extra is Map ? extra : const {};
+        return HistoryScreen(
+          initialTab: params['tab'] as int? ?? 0,
+          forumOnly: params['forumOnly'] as bool? ?? false,
+        );
+      },
     ),
     GoRoute(
       path: RoutePath.forumDetail,
