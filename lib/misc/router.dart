@@ -15,6 +15,7 @@ import 'package:masiro/misc/platform.dart';
 import 'package:masiro/misc/reader_paper.dart';
 import 'package:masiro/ui/screens/about/about_screen.dart';
 import 'package:masiro/ui/screens/about/changelog_screen.dart';
+import 'package:masiro/ui/screens/about/usage_guide_screen.dart';
 import 'package:masiro/ui/screens/announcement/announcement_detail_screen.dart';
 import 'package:masiro/ui/screens/announcement/announcement_list_screen.dart';
 import 'package:masiro/ui/screens/comments/comments_screen.dart';
@@ -100,6 +101,7 @@ class RoutePath {
   static const String search = '/search';
   static const String searchInput = '/searchInput';
   static const String licenses = '/licenses';
+  static const String usageGuide = '/about/usage';
   static const String changelog = '/about/changelog';
   static const String license = '/license';
   static const String about = '/about';
@@ -238,6 +240,12 @@ GoRouter buildRouter({required String initialLocation}) => GoRouter(
       path: RoutePath.about,
       builder: (context, state) {
         return const AboutScreen();
+      },
+    ),
+    GoRoute(
+      path: RoutePath.usageGuide,
+      builder: (context, state) {
+        return const UsageGuideScreen();
       },
     ),
     GoRoute(

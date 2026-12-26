@@ -57,6 +57,37 @@ class SyncConfig {
   bool isCategoryEnabled(SyncCategory category) =>
       enabledCategories.contains(category);
 
+  /// 比较表单配置与已保存配置；用于“立即同步”前判断是否需要自动保存。
+  bool sameAs(SyncConfig other) {
+    if (url != other.url ||
+        username != other.username ||
+        password != other.password ||
+        syncPassword != other.syncPassword ||
+        mode != other.mode ||
+        retentionMode != other.retentionMode ||
+        retentionAll != other.retentionAll ||
+        restoreLoginCookies != other.restoreLoginCookies) {
+      return false;
+    }
+    if (retentionPerPlatform.length != other.retentionPerPlatform.length) {
+      return false;
+    }
+    for (final entry in retentionPerPlatform.entries) {
+      if (other.retentionPerPlatform[entry.key] != entry.value) {
+        return false;
+      }
+    }
+    if (enabledCategories.length != other.enabledCategories.length) {
+      return false;
+    }
+    for (final category in enabledCategories) {
+      if (!other.enabledCategories.contains(category)) {
+        return false;
+      }
+    }
+    return true;
+  }
+
   SyncConfig copyWith({
     String? url,
     String? username,

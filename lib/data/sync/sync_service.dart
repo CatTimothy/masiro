@@ -45,6 +45,7 @@ class SyncService extends ChangeNotifier {
   bool _initialized = false;
   Future<void>? _initializing;
   bool _isSyncing = false;
+  bool _queuedManualSync = false;
   bool _isApplyingRemote = false;
   bool _cancelRequested = false;
   WebDavClient? _activeClient;
@@ -385,7 +386,14 @@ class SyncService extends ChangeNotifier {
     String trigger = 'manual',
   }) async {
     await initialize();
-    if (!_config.isConfigured || _isSyncing) {
+    if (!_config.isConfigured) {
+      return;
+    }
+    if (_isSyncing) {
+      // 用户在同步中再次点“立即同步”时，排队一次，避免静默丢弃。
+      if (trigger == 'manual') {
+        _queuedManualSync = true;
+      }
       return;
     }
     _isSyncing = true;
@@ -451,6 +459,10 @@ class SyncService extends ChangeNotifier {
       _endTask();
       await _messageCard.stop();
       notifyListeners();
+      if (_queuedManualSync) {
+        _queuedManualSync = false;
+        unawaited(syncNow(trigger: 'manual'));
+      }
     }
   }
 
@@ -1537,12 +1549,15 @@ class SyncService extends ChangeNotifier {
     if (!current.isRunning) {
       return;
     }
+    final upToDate = current.phase == 'upToDate';
     _tasks[index] = current.copyWith(
       status: current.error == null
           ? SyncTaskStatus.completed
           : SyncTaskStatus.failed,
       finishedAt: DateTime.now(),
-      phase: current.error == null ? 'completed' : 'failed',
+      phase: current.error == null
+          ? (upToDate ? 'upToDate' : 'completed')
+          : 'failed',
     );
     notifyListeners();
   }

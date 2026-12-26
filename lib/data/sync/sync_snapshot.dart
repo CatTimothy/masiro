@@ -122,9 +122,12 @@ class SyncSnapshotCodec {
               ? gzip.encode(bytes)
               : null;
           final useGzip = gzipped != null && gzipped.length < bytes.length;
+          final stored = useGzip ? gzipped : bytes;
           item['assetGzip'] = useGzip;
-          item['assetBytes'] = bytes.length;
-          assets.add(useGzip ? gzipped : bytes);
+          // 必须是实际写入资源区的字节数（gzip 时为压缩后的长度），
+          // 否则解码端会按原始文件大小越界读取，报“快照资源数据损坏”。
+          item['assetBytes'] = stored.length;
+          assets.add(stored);
         }
         nextFiles.add(item);
       }

@@ -295,6 +295,40 @@ void main() {
       expect(base64Decode(meta['bytes'] as String), raw);
     });
 
+    test('大文件经 gzip 后资源长度按压缩后大小计算，可正常解码', () {
+      final directory = Directory.systemTemp.createTempSync('masiro-sync-test-');
+      addTearDown(() => directory.deleteSync(recursive: true));
+      final raw = Uint8List.fromList(
+        List<int>.filled(200 * 1024, 65),
+      );
+      final file = File('${directory.path}/font.ttf')
+        ..writeAsBytesSync(raw);
+      final snapshot = <String, dynamic>{
+        'app': 'masiro',
+        'format': SyncSnapshotCodec.formatName,
+        'schema': SyncSnapshotCodec.schemaVersion,
+        'version': 7,
+        'files': <Map<String, dynamic>>[
+          <String, dynamic>{
+            'key': 'reader_font_file',
+            'directory': 'reader_fonts',
+            'name': 'font.ttf',
+            'localPath': file.path,
+          },
+        ],
+      };
+      final binary = SyncSnapshotCodec.encodeBinaryFromLocalFiles(
+        snapshot,
+        'secret',
+      );
+      final decoded = SyncSnapshotCodec.decodeBytes(binary, 'secret');
+      final meta = (decoded['files'] as List).single as Map;
+      expect(meta['assetGzip'], isTrue);
+      final stored = base64Decode(meta['bytesGzip'] as String);
+      expect((meta['assetBytes'] as num).toInt(), stored.length);
+      expect(gzip.decode(stored), raw);
+    });
+
     test('错误同步密码不能解密', () {
       final encrypted = SyncSnapshotCodec.encode(
         <String, dynamic>{
