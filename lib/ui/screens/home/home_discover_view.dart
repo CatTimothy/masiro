@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:easy_refresh/easy_refresh.dart';
 import 'package:flutter/material.dart';
@@ -19,7 +20,24 @@ import 'package:masiro/misc/masiro_content_link.dart';
 import 'package:masiro/misc/router.dart';
 import 'package:masiro/misc/sign_in_notifier.dart';
 import 'package:masiro/misc/toast.dart';
+import 'package:masiro/misc/url.dart';
 import 'package:masiro/ui/widgets/cached_image.dart';
+
+String _resolveBannerUrl(String raw) {
+  final value = raw.trim();
+  if (value.isEmpty) {
+    return '';
+  }
+  if (value.startsWith('http://') || value.startsWith('https://')) {
+    return value;
+  }
+  if (value.startsWith('//')) {
+    return 'https:$value';
+  }
+  return Uri.parse('${MasiroUrl.baseUrlWithoutSlash}/admin/')
+      .resolve(value)
+      .toString();
+}
 
 /// 首页最左侧的「发现」页：站点轮播图 + 本地快捷菜单。
 class HomeDiscoverView extends StatefulWidget {
@@ -148,12 +166,85 @@ class _HomeDiscoverViewState extends State<HomeDiscoverView> {
 
   @override
   Widget build(BuildContext context) {
-    final localizations = context.localizations();
     final selected = <HomeQuickMenuAction>[
       for (final action in homeQuickMenuActions)
         if (_selectedIds.contains(action.id)) action,
     ];
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final isLandscape = constraints.maxWidth > constraints.maxHeight &&
+            constraints.maxWidth >= 600 &&
+            widget.banners.isNotEmpty;
+        if (!isLandscape) {
+          return _buildPortrait(context, selected);
+        }
+        return _buildLandscape(context, constraints, selected);
+      },
+    );
+  }
 
+  double get _bannerAspectRatio {
+    if (widget.banners.isEmpty) {
+      return 1.2;
+    }
+    final ratio = widget.banners.first.aspectRatio;
+    if (ratio.isFinite && ratio > 0.3 && ratio < 8) {
+      return ratio;
+    }
+    // 旧缓存/静态兜底没有容器比例时，使用接近站点竖屏轮播的默认比例。
+    return 1.2;
+  }
+
+  Widget _menuHeader(BuildContext context) {
+    final localizations = context.localizations();
+    return Row(
+      children: [
+        Expanded(
+          child: Text(
+            localizations.quickMenu,
+            style: Theme.of(context).textTheme.titleMedium,
+          ),
+        ),
+        TextButton.icon(
+          onPressed: _openCustomize,
+          icon: const Icon(Icons.edit_outlined, size: 18),
+          label: Text(localizations.customize),
+        ),
+      ],
+    );
+  }
+
+  Widget _menuEntries(
+    BuildContext context,
+    List<HomeQuickMenuAction> selected,
+  ) {
+    final localizations = context.localizations();
+    if (selected.isEmpty) {
+      return Padding(
+        padding: const EdgeInsets.symmetric(vertical: 20),
+        child: Text(
+          localizations.quickMenuEmpty,
+          style: Theme.of(context).textTheme.bodyMedium,
+        ),
+      );
+    }
+    return Wrap(
+      spacing: 8,
+      runSpacing: 8,
+      children: [
+        for (final action in selected)
+          _QuickMenuChip(
+            label: action.label,
+            onTap: () => _runQuickAction(context, action),
+          ),
+      ],
+    );
+  }
+
+  Widget _buildPortrait(
+    BuildContext context,
+    List<HomeQuickMenuAction> selected,
+  ) {
     return EasyRefresh(
       controller: widget.headerRefreshController,
       header: classicHeader(context),
@@ -164,46 +255,86 @@ class _HomeDiscoverViewState extends State<HomeDiscoverView> {
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
         children: [
           if (widget.banners.isNotEmpty)
-            _BannerCarousel(banners: widget.banners),
-          if (widget.banners.isNotEmpty) const SizedBox(height: 16),
-          Row(
-            children: [
-              Expanded(
-                child: Text(
-                  localizations.quickMenu,
-                  style: Theme.of(context).textTheme.titleMedium,
-                ),
-              ),
-              TextButton.icon(
-                onPressed: _openCustomize,
-                icon: const Icon(Icons.edit_outlined, size: 18),
-                label: Text(localizations.customize),
-              ),
-            ],
-          ),
-          const SizedBox(height: 4),
-          if (selected.isEmpty)
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: 20),
-              child: Text(
-                localizations.quickMenuEmpty,
-                style: Theme.of(context).textTheme.bodyMedium,
-              ),
-            )
-          else
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: [
-                for (final action in selected)
-                  _QuickMenuChip(
-                    label: action.label,
-                    onTap: () => _runQuickAction(context, action),
-                  ),
-              ],
+            AspectRatio(
+              aspectRatio: _bannerAspectRatio,
+              child: _BannerCarousel(banners: widget.banners),
             ),
+          if (widget.banners.isNotEmpty) const SizedBox(height: 16),
+          _menuHeader(context),
+          const SizedBox(height: 4),
+          _menuEntries(context, selected),
         ],
       ),
+    );
+  }
+
+  Widget _buildLandscape(
+    BuildContext context,
+    BoxConstraints constraints,
+    List<HomeQuickMenuAction> selected,
+  ) {
+    const horizontal = 16.0;
+    const top = 8.0;
+    const bottom = 16.0;
+    const gap = 16.0;
+    const menuMinWidth = 220.0;
+    final height = constraints.maxHeight - top - bottom;
+    final width = constraints.maxWidth - horizontal * 2;
+    if (height <= 80 || width <= 420) {
+      return _buildPortrait(context, selected);
+    }
+    final maxByMenu = width - gap - menuMinWidth;
+    final maxByShare = width * 0.58;
+    final maxLeft = math.min(maxByMenu, maxByShare);
+    if (maxLeft <= 80) {
+      return _buildPortrait(context, selected);
+    }
+    var leftWidth = height * _bannerAspectRatio;
+    if (leftWidth > maxLeft) {
+      leftWidth = maxLeft;
+    }
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(horizontal, top, horizontal, bottom),
+      child: SizedBox(
+        height: height,
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            SizedBox(
+              width: leftWidth,
+              child: _BannerCarousel(banners: widget.banners),
+            ),
+            const SizedBox(width: gap),
+            Expanded(child: _buildLandscapeMenu(context, selected)),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildLandscapeMenu(
+    BuildContext context,
+    List<HomeQuickMenuAction> selected,
+  ) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _menuHeader(context),
+        const SizedBox(height: 4),
+        Expanded(
+          child: EasyRefresh(
+            controller: widget.headerRefreshController,
+            header: classicHeader(context),
+            onRefresh: () => context.read<HomeScreenBloc>().refresh(),
+            child: ListView(
+              controller: widget.controller,
+              physics: const AlwaysScrollableScrollPhysics(),
+              padding: EdgeInsets.zero,
+              children: [_menuEntries(context, selected)],
+            ),
+          ),
+        ),
+      ],
     );
   }
 }
@@ -295,9 +426,7 @@ class _BannerCarouselState extends State<_BannerCarousel> {
 
   @override
   Widget build(BuildContext context) {
-    return AspectRatio(
-      aspectRatio: 2.0,
-      child: ClipRRect(
+    return ClipRRect(
         borderRadius: BorderRadius.circular(12),
         child: Stack(
           fit: StackFit.expand,
@@ -309,10 +438,13 @@ class _BannerCarouselState extends State<_BannerCarousel> {
               itemBuilder: (context, index) {
                 final banner = widget.banners[index];
                 return GestureDetector(
-                  onTap: banner.url.isEmpty
+                  onTap: _resolveBannerUrl(banner.url).isEmpty
                       ? null
                       : () async {
-                          await openMasiroContentLink(context, banner.url);
+                          await openMasiroContentLink(
+                            context,
+                            _resolveBannerUrl(banner.url),
+                          );
                         },
                   child: CachedImage(
                     url: banner.imageUrl,
@@ -362,7 +494,6 @@ class _BannerCarouselState extends State<_BannerCarousel> {
               ),
           ],
         ),
-      ),
     );
   }
 }
