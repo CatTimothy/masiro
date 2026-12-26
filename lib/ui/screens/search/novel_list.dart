@@ -8,8 +8,8 @@ import 'package:masiro/bloc/screen/search/search_screen_bloc.dart';
 import 'package:masiro/bloc/screen/search/search_screen_event.dart';
 import 'package:masiro/bloc/screen/search/search_screen_state.dart';
 import 'package:masiro/data/repository/collection_store.dart';
-import 'package:masiro/data/repository/novel_blacklist_store.dart';
 import 'package:masiro/data/repository/model/novel.dart';
+import 'package:masiro/data/repository/novel_blacklist_store.dart';
 import 'package:masiro/misc/context.dart';
 import 'package:masiro/misc/easy_refresh.dart';
 import 'package:masiro/misc/responsive.dart';
@@ -115,7 +115,7 @@ class _NovelListState extends State<NovelList> {
               novelId: n.id,
               title: n.title,
               coverUrl: n.coverImg,
-              author: n.author,
+              author: n.author ?? '',
             ),
           ),
           onTap: () => context.push(RoutePath.novel, extra: {'novelId': n.id}),
