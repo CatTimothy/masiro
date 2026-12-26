@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="home_widget_surface">#1E2128</color>
+    <color name="home_widget_primary">#F0F3F8</color>
+    <color name="home_widget_secondary">#B4BCCB</color>
+    <color name="home_widget_placeholder_surface">#333A45</color>
+    <color name="home_widget_accent">#8FB2F5</color>
+    <color name="home_widget_on_accent">#101722</color>
+    <color name="home_widget_accent_surface">#2C3A52</color>
+    <color name="home_widget_track">#434B58</color>
+    <color name="home_widget_pressed">#248FB2F5</color>
+</resources>

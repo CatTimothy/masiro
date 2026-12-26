@@ -2,21 +2,33 @@ import 'package:flutter/material.dart';
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:go_router/go_router.dart';
 import 'package:logger/logger.dart';
+import 'package:masiro/data/repository/model/notice_center.dart';
 import 'package:masiro/data/repository/model/novel_filter.dart';
+import 'package:masiro/data/repository/model/ranking_category.dart';
+import 'package:masiro/data/repository/model/shop_kind.dart';
 import 'package:masiro/di/get_it.dart';
 import 'package:masiro/misc/auth_expired.dart';
+import 'package:masiro/misc/context.dart';
 import 'package:masiro/misc/cookie.dart';
 import 'package:masiro/misc/debug_tools.dart';
 import 'package:masiro/misc/platform.dart';
 import 'package:masiro/misc/reader_paper.dart';
 import 'package:masiro/ui/screens/about/about_screen.dart';
 import 'package:masiro/ui/screens/about/changelog_screen.dart';
+import 'package:masiro/ui/screens/about/usage_guide_screen.dart';
+import 'package:masiro/ui/screens/announcement/announcement_detail_screen.dart';
+import 'package:masiro/ui/screens/announcement/announcement_list_screen.dart';
 import 'package:masiro/ui/screens/comments/comments_screen.dart';
 import 'package:masiro/ui/screens/downloads/download_manager_screen.dart';
 import 'package:masiro/ui/screens/downloads/downloaded_novel_screen.dart';
 import 'package:masiro/ui/screens/error/error_screen.dart';
 import 'package:masiro/ui/screens/favorites/favorites_screen.dart';
 import 'package:masiro/ui/screens/favorites/favorites_search_screen.dart';
+import 'package:masiro/ui/screens/forum/forum_detail_screen.dart';
+import 'package:masiro/ui/screens/forum/forum_list_screen.dart';
+import 'package:masiro/ui/screens/forum/forum_post_editor_screen.dart';
+import 'package:masiro/ui/screens/forum/forum_post_screen.dart';
+import 'package:masiro/ui/screens/gacha/gacha_screen.dart';
 import 'package:masiro/ui/screens/history/history_screen.dart';
 import 'package:masiro/ui/screens/home/home_screen.dart';
 import 'package:masiro/ui/screens/license/license_screen.dart';
@@ -24,21 +36,39 @@ import 'package:masiro/ui/screens/licenses/licenses_screen.dart';
 import 'package:masiro/ui/screens/login/login_screen.dart';
 import 'package:masiro/ui/screens/logs/logs_screen.dart';
 import 'package:masiro/ui/screens/more/more_screen.dart';
+import 'package:masiro/ui/screens/notice/notice_center_screen.dart';
 import 'package:masiro/ui/screens/novel/image_viewer_screen.dart';
 import 'package:masiro/ui/screens/novel/novel_screen.dart';
+import 'package:masiro/ui/screens/ranking/ranking_screen.dart';
 import 'package:masiro/ui/screens/reader/reader_screen.dart';
 import 'package:masiro/ui/screens/search/search_input_screen.dart';
 import 'package:masiro/ui/screens/search/search_screen.dart';
 import 'package:masiro/ui/screens/settings/backup_screen.dart';
+import 'package:masiro/ui/screens/settings/blocked_novels_screen.dart';
 import 'package:masiro/ui/screens/settings/cache_clean_screen.dart';
+import 'package:masiro/ui/screens/settings/notice_push_screen.dart';
 import 'package:masiro/ui/screens/settings/reader_settings_screen.dart';
 import 'package:masiro/ui/screens/settings/settings_screen.dart';
 import 'package:masiro/ui/screens/settings/theme_screen.dart';
+import 'package:masiro/ui/screens/settings/webdav_sync_screen.dart';
+import 'package:masiro/ui/screens/sync/sync_logs_screen.dart';
+import 'package:masiro/ui/screens/sync/sync_tasks_screen.dart';
+import 'package:masiro/ui/screens/user/my_items_screen.dart';
+import 'package:masiro/ui/screens/user/my_style_screen.dart';
+import 'package:masiro/ui/screens/user/site_form_screen.dart';
+import 'package:masiro/ui/screens/user/site_table_screen.dart';
+import 'package:masiro/ui/screens/user/user_center_screen.dart';
+import 'package:masiro/ui/screens/user/user_settings_screen.dart';
 import 'package:masiro/ui/screens/web_view/web_view_screen.dart';
 import 'package:masiro/ui/widgets/router_outlet_with_nav_bar.dart';
+import 'package:masiro/ui/widgets/sync_failure_host.dart';
 
 class RoutePath {
   static const String home = '/home';
+  static const String forum = '/forum';
+  static const String forumDetail = '/forum-detail';
+  static const String forumPost = '/forum-post';
+  static const String forumPostEditor = '/forum-post-editor';
   static const String favorites = '/favorites';
   static const String more = '/more';
   static const String webView = '/web-view';
@@ -47,7 +77,23 @@ class RoutePath {
   static const String downloadedNovel = '/downloads/novel';
   static const String imageViewer = '/image-viewer';
   static const String history = '/history';
+  static const String notices = '/notices';
+  static const String announcements = '/announcements';
+  static const String announcement = '/announcement';
   static const String settings = '/settings';
+  static const String noticePush = '/settings/notifications';
+  static const String userCenter = '/user';
+  static const String userSettings = '/user/settings';
+  static const String myItems = '/user/my-items';
+  static const String myStyles = '/user/my-styles';
+  static const String itemAuction = '/user/item-auction';
+  static const String styleAuction = '/user/style-auction';
+  static const String authApply = '/user/auth-apply';
+  static const String novelApply = '/user/novel-apply';
+  static const String forumApply = '/user/forum-apply';
+  static const String unsealApply = '/user/unseal-apply';
+  static const String myReports = '/user/my-reports';
+  static const String siteForm = '/site-form';
   static const String login = '/login';
   static const String novel = '/novel';
   static const String reader = '/reader';
@@ -55,6 +101,7 @@ class RoutePath {
   static const String search = '/search';
   static const String searchInput = '/searchInput';
   static const String licenses = '/licenses';
+  static const String usageGuide = '/about/usage';
   static const String changelog = '/about/changelog';
   static const String license = '/license';
   static const String about = '/about';
@@ -64,10 +111,24 @@ class RoutePath {
   static const String theme = '/theme';
   static const String readerSettings = '/reader-settings';
   static const String backup = '/backup';
+  static const String webDavSync = '/webdav-sync';
+  static const String syncTasks = '/sync-tasks';
+  static const String syncLogs = '/sync-logs';
+  static const String blockedNovels = '/settings/blocked-novels';
+  static const String ranking = '/ranking';
+  static const String gacha = '/gacha';
+  static const String gachaRecords = '/gacha/records';
+  static const String wishing = '/wishing';
+  static const String wishingRecords = '/wishing/records';
+  static const String shop = '/shop';
 }
 
 final GlobalKey<NavigatorState> _rootNavigatorKey =
     GlobalKey<NavigatorState>(debugLabel: 'root');
+
+/// 历史页等页面在返回时感知时间线刷新；与 GoRouter 共用同一组 NavigatorObserver。
+final RouteObserver<ModalRoute<void>> appRouteObserver =
+    RouteObserver<ModalRoute<void>>();
 final GlobalKey<NavigatorState> _shellNavigatorKey =
     GlobalKey<NavigatorState>(debugLabel: 'shell');
 
@@ -83,7 +144,7 @@ GoRouter buildRouter({required String initialLocation}) => GoRouter(
     return null;
   },
   debugLogDiagnostics: true,
-  observers: [FlutterSmartDialog.observer],
+  observers: [FlutterSmartDialog.observer, appRouteObserver],
   errorBuilder: (context, state) => ErrorScreen(message: state.error?.message),
   routes: [
     _applicationShellRoutes,
@@ -138,7 +199,12 @@ GoRouter buildRouter({required String initialLocation}) => GoRouter(
                       // 只保留一层纸张底：ReaderScreen 自己还有一层背景。
                       // 之前路由里套了两层完全相同的 ReaderBackground，进页多建两次图片。
                       ReaderBackground(paper: ReaderPaper.load()),
-                      ReaderScreen(novelId: novelId, chapterId: chapterId),
+                      ReaderScreen(
+                        novelId: novelId,
+                        chapterId: chapterId,
+                        novelTitle: params['novelTitle'] as String?,
+                        coverUrl: params['coverUrl'] as String?,
+                      ),
                     ],
                   ),
                 ),
@@ -177,6 +243,12 @@ GoRouter buildRouter({required String initialLocation}) => GoRouter(
       },
     ),
     GoRoute(
+      path: RoutePath.usageGuide,
+      builder: (context, state) {
+        return const UsageGuideScreen();
+      },
+    ),
+    GoRoute(
       path: RoutePath.searchInput,
       builder: (context, state) {
         final extra = state.extra;
@@ -187,14 +259,221 @@ GoRouter buildRouter({required String initialLocation}) => GoRouter(
       },
     ),
     GoRoute(
+      path: RoutePath.ranking,
+      builder: (context, state) {
+        final query = state.uri.queryParameters;
+        final type = query['type'] ?? '';
+        final category = RankingCategory.values.firstWhere(
+          (item) => item.name == type,
+          orElse: () => RankingCategory.novel,
+        );
+        return RankingScreen(
+          category: category,
+          initialTab: query['tab'],
+        );
+      },
+    ),
+    GoRoute(
+      path: RoutePath.gacha,
+      builder: (context, state) => GachaScreen(
+        initialTab: state.uri.queryParameters['tab'],
+      ),
+    ),
+    GoRoute(
+      path: RoutePath.gachaRecords,
+      builder: (context, state) => const GachaRecordsScreen(),
+    ),
+    GoRoute(
+      path: RoutePath.wishing,
+      builder: (context, state) => const WishingScreen(),
+    ),
+    GoRoute(
+      path: RoutePath.wishingRecords,
+      builder: (context, state) => const WishingRecordsScreen(),
+    ),
+    GoRoute(
+      path: RoutePath.shop,
+      builder: (context, state) {
+        final type = state.uri.queryParameters['type'];
+        return ShopScreen(
+          kind: type == 'style' ? ShopKind.style : ShopKind.item,
+        );
+      },
+    ),
+    GoRoute(
+      path: RoutePath.blockedNovels,
+      builder: (context, state) => const BlockedNovelsScreen(),
+    ),
+    GoRoute(
       path: RoutePath.settings,
       builder: (context, state) {
         return const SettingsScreen();
       },
     ),
     GoRoute(
+      path: RoutePath.noticePush,
+      builder: (context, state) {
+        return const NoticePushScreen();
+      },
+    ),
+    GoRoute(
+      path: RoutePath.userCenter,
+      builder: (context, state) {
+        final userId = int.tryParse(
+          state.uri.queryParameters['user_id'] ?? '',
+        );
+        return UserCenterScreen(userId: userId);
+      },
+    ),
+    GoRoute(
+      path: RoutePath.userSettings,
+      builder: (context, state) => const UserSettingsScreen(),
+    ),
+    GoRoute(
+      path: RoutePath.myItems,
+      builder: (context, state) => const MyItemsScreen(),
+    ),
+    GoRoute(
+      path: RoutePath.myStyles,
+      builder: (context, state) => const MyStyleScreen(),
+    ),
+    GoRoute(
+      path: RoutePath.itemAuction,
+      builder: (context, state) => SiteTableScreen(
+        url: 'https://masiro.me/admin/shop',
+        title: context.localizations().itemAuction,
+        enablePriceEdit: true,
+      ),
+    ),
+    GoRoute(
+      path: RoutePath.styleAuction,
+      builder: (context, state) => SiteTableScreen(
+        url: 'https://masiro.me/admin/styleShop',
+        title: context.localizations().styleAuction,
+        enablePriceEdit: true,
+      ),
+    ),
+    GoRoute(
+      path: RoutePath.authApply,
+      builder: (context, state) => SiteTableScreen(
+        url: 'https://masiro.me/admin/authApply',
+        title: context.localizations().authApply,
+      ),
+    ),
+    GoRoute(
+      path: RoutePath.novelApply,
+      builder: (context, state) => SiteTableScreen(
+        url: 'https://masiro.me/admin/novelApply',
+        title: context.localizations().novelApply,
+      ),
+    ),
+    GoRoute(
+      path: RoutePath.forumApply,
+      builder: (context, state) => SiteTableScreen(
+        url: 'https://masiro.me/admin/forumApply',
+        title: context.localizations().forumApply,
+        createUrlOverride: 'https://masiro.me/admin/forumApply/create',
+      ),
+    ),
+    GoRoute(
+      path: RoutePath.unsealApply,
+      builder: (context, state) => SiteTableScreen(
+        url: 'https://masiro.me/admin/unsealApply',
+        title: context.localizations().unsealApply,
+      ),
+    ),
+    GoRoute(
+      path: RoutePath.myReports,
+      builder: (context, state) => SiteTableScreen(
+        url: 'https://masiro.me/admin/tipOff',
+        title: context.localizations().myReports,
+      ),
+    ),
+    GoRoute(
+      path: RoutePath.siteForm,
+      builder: (context, state) {
+        final params = state.extra as Map? ?? const {};
+        return SiteFormScreen(
+          url: params['url'] as String? ?? '',
+          title: params['title'] as String? ?? '',
+        );
+      },
+    ),
+    GoRoute(
+      path: RoutePath.webDavSync,
+      builder: (context, state) => const WebDavSyncScreen(),
+    ),
+    GoRoute(
+      path: RoutePath.syncTasks,
+      builder: (context, state) => const SyncTasksScreen(),
+    ),
+    GoRoute(
+      path: RoutePath.syncLogs,
+      builder: (context, state) => const SyncLogsScreen(),
+    ),
+    GoRoute(
       path: RoutePath.history,
       builder: (context, state) => const HistoryScreen(),
+    ),
+    GoRoute(
+      path: RoutePath.forumDetail,
+      builder: (context, state) {
+        final params = state.extra as Map? ?? const {};
+        final forumId = int.tryParse('${params['forumId'] ?? ''}') ?? 0;
+        return ForumDetailScreen(forumId: forumId);
+      },
+    ),
+    GoRoute(
+      path: RoutePath.forumPost,
+      builder: (context, state) {
+        final params = state.extra as Map? ?? const {};
+        final postId = int.tryParse('${params['postId'] ?? ''}') ?? 0;
+        return ForumPostScreen(postId: postId);
+      },
+    ),
+    GoRoute(
+      path: RoutePath.forumPostEditor,
+      builder: (context, state) {
+        final params = state.extra as Map? ?? const {};
+        return ForumPostEditorScreen(
+          forumId: int.tryParse('${params['forumId'] ?? ''}') ?? 0,
+          csrfToken: params['csrfToken'] as String? ?? '',
+          postId: int.tryParse('${params['postId'] ?? ''}'),
+          initialTitle: params['initialTitle'] as String? ?? '',
+          initialContent: params['initialContent'] as String? ?? '',
+        );
+      },
+    ),
+    GoRoute(
+      path: RoutePath.announcements,
+      builder: (context, state) => const AnnouncementListScreen(),
+    ),
+    GoRoute(
+      path: RoutePath.announcement,
+      builder: (context, state) {
+        final params = state.extra as Map? ?? const {};
+        final announcementId = int.tryParse(
+              '${params['announcementId'] ?? ''}',
+            ) ??
+            0;
+        return AnnouncementDetailScreen(announcementId: announcementId);
+      },
+    ),
+    GoRoute(
+      path: RoutePath.notices,
+      builder: (context, state) {
+        final params = state.extra as Map? ?? const {};
+        final raw = params['initialTab'];
+        final tab = raw is NoticeTab
+            ? raw
+            : switch ('$raw') {
+                'novelUpdate' => NoticeTab.novelUpdate,
+                'system' => NoticeTab.system,
+                'reply' => NoticeTab.reply,
+                _ => NoticeTab.novelUpdate,
+              };
+        return NoticeCenterScreen(initialTab: tab);
+      },
     ),
     GoRoute(
       path: RoutePath.downloads,
@@ -234,6 +513,9 @@ GoRouter buildRouter({required String initialLocation}) => GoRouter(
           scriptAfterLoad: params['script'] as String?,
           popAfterScript: params['popAfterScript'] as bool? ?? false,
           javascriptChannelName: params['channel'] as String?,
+          interceptNavigation:
+              params['interceptNavigation'] as bool Function(String)?,
+          recordHistory: params['recordHistory'] as bool? ?? true,
         );
       },
     ),
@@ -269,6 +551,8 @@ GoRouter buildRouter({required String initialLocation}) => GoRouter(
         final params = state.extra as Map;
         final chapterId = params['chapterId'];
         final novelId = params['novelId'];
+        final targetCommentId = params['targetCommentId'] as int?;
+        final topCommentId = params['topCommentId'] as int?;
         // 键盘 insets 只影响输入弹窗，不该让整页评论列表重建；
         // 但 MediaQuery 必须每次重算（旋转后安全区才正确）。
         return Builder(
@@ -277,7 +561,12 @@ GoRouter buildRouter({required String initialLocation}) => GoRouter(
             removeBottom: true,
             child: _PageHost(
               builder: (context) =>
-                  CommentsScreen(novelId: novelId, chapterId: chapterId),
+                  CommentsScreen(
+                    novelId: novelId,
+                    chapterId: chapterId,
+                    targetCommentId: targetCommentId,
+                    topCommentId: topCommentId,
+                  ),
             ),
           ),
         );
@@ -298,7 +587,8 @@ final _applicationShellRoutes = ShellRoute(
   routes: <RouteBase>[
     GoRoute(
       path: RoutePath.home,
-      builder: (context, state) => const HomeScreen(),
+      builder: (context, state) =>
+          const SyncFailureHost(child: HomeScreen()),
       redirect: (context, state) async {
         // 未登录时统一回到登录页，避免首页以游客身份请求出现"未知错误"。
         final cookies = await getCookies();
@@ -309,18 +599,33 @@ final _applicationShellRoutes = ShellRoute(
       },
     ),
     GoRoute(
-      path: RoutePath.favorites,
-      builder: (context, state) => const FavoritesScreen(),
+      path: RoutePath.forum,
+      builder: (context, state) => const ForumListScreen(),
       redirect: (context, state) async {
+        final cookies = await getCookies();
+        if (cookies.isEmpty) {
+          markAuthExpired();
+        }
+        return cookies.isEmpty ? RoutePath.login : null;
+      },
+    ),
+    GoRoute(
+      path: RoutePath.favorites,
+      builder: (context, state) {
+        final page = int.tryParse(state.uri.queryParameters['page'] ?? '');
+        return SyncFailureHost(
+          child: FavoritesScreen(initialPage: page ?? 0),
+        );
+      },
+      redirect: (context, _) async {
         final cookies = await getCookies();
         if (cookies.isEmpty) {
           markAuthExpired();
         }
         if (cookies.isEmpty) {
           return RoutePath.login;
-        } else {
-          return RoutePath.favorites;
         }
+        return null;
       },
     ),
     GoRoute(

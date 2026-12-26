@@ -1,9 +1,14 @@
 name: Debug · Windows
 
-# 单独打一个平台的调试包（带日志页调试菜单），不发布 Release。
+# 单独打 Windows 调试包（ZIP，不构建安装程序），不发布 Release。
 on:
   workflow_dispatch:
 
 jobs:
   build:
     uses: ./.github/workflows/_build-windows-debug.yml
+  build_no_webview:
+    uses: ./.github/workflows/_build-windows-debug.yml
+    with:
+      no_webview: true
+      artifact_name: masiro-debug-windows-no-webview

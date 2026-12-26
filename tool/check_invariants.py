@@ -79,6 +79,10 @@ for p in [
     "android/app/src/main/res/drawable/ic_shortcut_signin.xml",
     "android/app/src/main/res/drawable/launch_background.xml",
     "android/app/src/main/res/values/colors_launch.xml",
+    "ios/MasiroShareExtension/ShareViewController.swift",
+    "ios/MasiroShareExtension/Info.plist",
+    "ios/MasiroShareExtension/MasiroShareExtension.entitlements",
+    "lib/misc/desktop_shortcut.dart",
 ]:
     check_file_exists(p, p)
 
@@ -136,6 +140,26 @@ check_contains(
     "android/app/src/main/AndroidManifest.xml",
     'android:scheme="masiro"',
     "Manifest 注册了 masiro scheme",
+)
+check_not_contains(
+    "android/app/src/main/AndroidManifest.xml",
+    'android:taskAffinity=""',
+    "不能把分享目标压进本应用任务栈",
+)
+check_contains(
+    "android/app/src/main/kotlin/com/qingnovel/masiro/MainActivity.kt",
+    "FLAG_ACTIVITY_NEW_TASK",
+    "Android 分享目标使用独立任务栈",
+)
+check_contains(
+    "android/app/src/main/AndroidManifest.xml",
+    "android:host=\"masiro.moe\"",
+    "Manifest 识别 masiro.moe",
+)
+check_contains(
+    "android/app/src/main/AndroidManifest.xml",
+    "android.intent.action.SEND",
+    "Android 支持从系统分享面板接收链接",
 )
 
 print("== 3. 防止改坏的关键约束 ==")
@@ -236,7 +260,7 @@ check_contains(
 )
 check_contains(
     "lib/ui/screens/home/home_screen.dart",
-    "_sessionTabIndex",
+    "_sessionTabId",
     "首页分页有会话内记忆（切走再回来保持）",
 )
 check_contains(
@@ -413,7 +437,35 @@ check_contains(
     "脚本包含 path_provider_ohos",
 )
 
-print("== 4. 版本一致性 ==")
+print("== 4. 调试门禁 ==")
+check_contains("lib/misc/debug_tools.dart", "kDebugMode", "调试工具默认只在 debug 构建开启")
+check_contains(
+    "lib/misc/debug_tools.dart",
+    "MASIRO_DEBUG_TOOLS",
+    "仅显式传入调试 define 才允许测试包开启调试工具",
+)
+check_contains(
+    "lib/ui/screens/logs/logs_screen.dart",
+    "if (showDebugTools) ...[",
+    "日志页调试菜单统一受 showDebugTools 控制",
+)
+check_contains(
+    "lib/ui/screens/logs/logs_screen.dart",
+    "showDebugTools && value == 'dumpAnnouncement'",
+    "日志页调试动作也受 showDebugTools 控制",
+)
+for release_workflow in [
+    ".github/workflows/release.yaml",
+    ".github/workflows/release-selected.yml",
+    ".github/workflows/package-desktop.yml",
+]:
+    check_not_contains(
+        release_workflow,
+        "MASIRO_DEBUG_TOOLS",
+        f"{release_workflow} 不得给 release 包注入调试工具",
+    )
+
+print("== 5. 版本一致性 ==")
 pubspec = read("pubspec.yaml")
 m = re.search(r"^version:\s*([0-9]+\.[0-9]+\.[0-9]+)\+(\d+)", pubspec, re.M)
 app_ver = read("lib/misc/app_version.dart")

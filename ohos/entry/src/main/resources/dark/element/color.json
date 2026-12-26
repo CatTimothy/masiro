@@ -3,6 +3,30 @@
     {
       "name": "start_window_background",
       "value": "#121212"
+    },
+    {
+      "name": "reading_widget_background",
+      "value": "#1A1D24"
+    },
+    {
+      "name": "reading_widget_text",
+      "value": "#F3F4F6"
+    },
+    {
+      "name": "reading_widget_secondary",
+      "value": "#B8BECC"
+    },
+    {
+      "name": "reading_widget_placeholder",
+      "value": "#2B3140"
+    },
+    {
+      "name": "reading_widget_accent",
+      "value": "#8AA4F0"
+    },
+    {
+      "name": "reading_widget_badge",
+      "value": "#FBBF24"
     }
   ]
 }

@@ -31,6 +31,19 @@ class SettingsScreenBloc extends _SettingsScreenBloc {
     SettingsScreenProfileRequested event,
     Emitter<SettingsScreenState> emit,
   ) async {
+    final cached = await profileRepository.getCachedProfile();
+    if (cached != null) {
+      emit(state.copyWith(profile: cached));
+      try {
+        final refreshed = await profileRepository.refreshProfile();
+        if (refreshed != state.profile) {
+          emit(state.copyWith(profile: refreshed));
+        }
+      } catch (_) {
+        // 有快照时后台校对失败不清空资料；下次进入会再试。
+      }
+      return;
+    }
     final profile = await profileRepository.getProfile();
     emit(state.copyWith(profile: profile));
   }
@@ -40,6 +53,9 @@ class SettingsScreenBloc extends _SettingsScreenBloc {
     Emitter<SettingsScreenState> emit,
   ) async {
     final profile = await profileRepository.refreshProfile();
+    if (profile == state.profile) {
+      return;
+    }
     emit(state.copyWith(profile: profile));
   }
 }

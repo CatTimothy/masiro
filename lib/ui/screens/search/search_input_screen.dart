@@ -1,8 +1,15 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:masiro/data/repository/model/novel_filter.dart';
 import 'package:masiro/data/repository/preferences_repository.dart';
+import 'package:masiro/misc/announcement_link.dart';
 import 'package:masiro/misc/context.dart';
+import 'package:masiro/misc/deep_link_handler.dart';
+import 'package:masiro/misc/masiro_content_link.dart';
+import 'package:masiro/misc/masiro_link_target.dart';
 import 'package:masiro/misc/router.dart';
 import 'package:masiro/ui/screens/search/search_filter_sheet.dart';
 
@@ -39,13 +46,37 @@ class _SearchInputScreenState extends State<SearchInputScreen> {
     super.dispose();
   }
 
-  void _submit() {
+  Future<void> _submit() async {
     final keyword = _controller.text.trim();
-    _preferences.addSearchHistory(keyword).then((_) {
-      if (mounted) {
-        setState(() => _history = _preferences.searchHistory);
+    final link = firstLinkInText(keyword);
+    if (link != null) {
+      FocusManager.instance.primaryFocus?.unfocus();
+      await SystemChannels.textInput.invokeMethod<void>('TextInput.hide');
+      // 等键盘收起后再回首页，避免首页首帧被键盘压掉一排封面。
+      await Future<void>.delayed(const Duration(milliseconds: 150));
+      if (!mounted) {
+        return;
       }
-    });
+      final target = masiroLinkTargetFromUrl(link);
+      if (target?.location == RoutePath.home && !widget.popWithResult) {
+        // 首页就在搜索页下面，直接回到已有页面，避免 go(home) 重建首页时闪一帧少一排。
+        Navigator.of(context).popUntil((route) => route.isFirst);
+        return;
+      }
+      if (link.startsWith('masiro://')) {
+        await handleMasiroDeepLink(link);
+      } else {
+        await openMasiroContentLink(context, link);
+      }
+      return;
+    }
+    unawaited(
+      _preferences.addSearchHistory(keyword).then((_) {
+        if (mounted) {
+          setState(() => _history = _preferences.searchHistory);
+        }
+      }),
+    );
     if (keyword.isEmpty && _filter.isEmpty) {
       context.pop();
       return;
@@ -71,7 +102,7 @@ class _SearchInputScreenState extends State<SearchInputScreen> {
     setState(() => _filter = selected);
     // 选完筛选直接出结果，不用再点一次搜索
     if (!selected.isEmpty) {
-      _submit();
+      unawaited(_submit());
     }
   }
 

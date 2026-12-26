@@ -1,0 +1,25 @@
+import 'dart:io';
+
+/// 无 WebView 版没有需要清理的 WebView Cookie。
+Future<void> clearWebViewCookiesForLogin() async {}
+
+/// 无 WebView 版没有可同步的 WebView Cookie。
+Future<void> setWebViewCookies(
+  List<Cookie> cookies, {
+  required String origin,
+}) async {}
+
+/// 无 WebView 版不使用该方法；保留签名，避免公共代码引用失败。
+Future<List<Cookie>> readWebViewCookies({
+  required String url,
+  required Future<Object> Function(String javaScript) runJavaScript,
+}) async =>
+    const [];
+
+bool isCloudflareCookieName(String name) {
+  final lower = name.toLowerCase();
+  return lower == 'cf_clearance' ||
+      lower.startsWith('cf_') ||
+      lower.startsWith('__cf') ||
+      lower.startsWith('_cf');
+}

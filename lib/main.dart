@@ -5,6 +5,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:logger/logger.dart';
 import 'package:masiro/data/database/migration/migration.dart';
+import 'package:masiro/data/repository/home_widget_service.dart';
+import 'package:masiro/data/repository/image_cache_cleaner.dart';
+import 'package:masiro/data/repository/notice_notification_service.dart';
+import 'package:masiro/data/repository/notice_push_navigation.dart';
+import 'package:masiro/data/repository/notice_push_runtime.dart';
 import 'package:masiro/data/repository/preferences_repository.dart';
 import 'package:masiro/di/get_it.dart';
 import 'package:masiro/misc/back_exit_handler.dart';
@@ -118,7 +123,33 @@ Future<void> main() async {
   appRouter = router;
   deepLinkRouter = router;
   runApp(App(router: router));
-
+  ImageCacheCleaner.scheduleStartup();
+  final noticeService = NoticeNotificationService.instance;
+  noticeService.setPayloadHandler(NoticePushNavigation.handlePayload);
+  // 插件初始化全部放到首帧之后：通知/后台服务启动失败或卡顿不能挡住界面。
+  WidgetsBinding.instance.addPostFrameCallback((_) async {
+    try {
+      await NoticePushRuntime.instance.initialize();
+    } catch (error, stackTrace) {
+      getIt<Logger>().e(
+        'notification runtime init failed',
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+    try {
+      await noticeService.bindLaunchPayload();
+    } catch (error, stackTrace) {
+      getIt<Logger>().e(
+        'bind notification launch failed',
+        error: error,
+        stackTrace: stackTrace,
+      );
+    }
+    HomeWidgetService.instance.scheduleUpdate(
+      delay: const Duration(seconds: 4),
+    );
+  });
 }
 
 /// Routes uncaught errors to the logger so that they end up in the log file.

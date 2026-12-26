@@ -1,11 +1,14 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_widget_from_html_core/flutter_widget_from_html_core.dart';
+import 'package:go_router/go_router.dart';
 import 'package:masiro/data/repository/masiro_repository.dart';
 import 'package:masiro/data/repository/model/comment.dart';
 import 'package:masiro/di/get_it.dart';
 import 'package:masiro/misc/color_compat.dart';
 import 'package:masiro/misc/context.dart';
+import 'package:masiro/misc/image_cache.dart';
+import 'package:masiro/misc/masiro_content_link.dart';
+import 'package:masiro/misc/router.dart';
 import 'package:masiro/misc/toast.dart';
 import 'package:masiro/misc/url.dart';
 import 'package:masiro/ui/screens/comments/comment_card_header.dart';
@@ -24,6 +27,11 @@ class CommentCard extends StatefulWidget {
   /// 当前展示的页码（删除评论时提交给站点）。
   final int page;
 
+  /// 从消息跳转时要定位的回复评论。
+  final int? targetCommentId;
+  final GlobalKey? targetCommentKey;
+  final bool onlyAuthor;
+
   const CommentCard({
     super.key,
     required this.comment,
@@ -31,6 +39,9 @@ class CommentCard extends StatefulWidget {
     this.replyIndex,
     this.onPosted,
     this.page = 1,
+    this.targetCommentId,
+    this.targetCommentKey,
+    this.onlyAuthor = false,
   });
 
   @override
@@ -49,11 +60,16 @@ class _CommentCardState extends State<CommentCard> {
 
     const spacing = SizedBox(height: 10);
 
-    final avatar = ClipOval(
-      child: CachedImage(
-        url: comment.avatar.toUrl(),
-        width: 40,
-        height: 40,
+    final avatar = InkWell(
+      customBorder: const CircleBorder(),
+      onTap: () => _openUser(context),
+      child: ClipOval(
+        child: CachedImage(
+          url: comment.avatar.toUrl(),
+              cacheKind: ImageCacheKind.avatar,
+          width: 40,
+          height: 40,
+        ),
       ),
     );
 
@@ -80,6 +96,7 @@ class _CommentCardState extends State<CommentCard> {
                           comment: comment,
                           parentComment: parentComment,
                           replyIndex: widget.replyIndex,
+                          onUserTap: () => _openUser(context),
                         ),
                       ),
                       PopupMenuButton<String>(
@@ -116,10 +133,10 @@ class _CommentCardState extends State<CommentCard> {
                   SelectionArea(
                     child: HtmlWidget(
                       comment.content,
-                      onTapUrl: (url) async {
-                        await _copy(context, url);
-                        return true;
-                      },
+                      onTapUrl: (url) =>
+                          openMasiroContentLink(context, url),
+                      onTapImage: (image) =>
+                          openMasiroHtmlImage(context, image),
                       customStylesBuilder: (element) {
                         if (element.localName == 'blockquote') {
                           final primary = colorScheme.primary;
@@ -161,6 +178,9 @@ class _CommentCardState extends State<CommentCard> {
                       replies: replies,
                       onPosted: widget.onPosted,
                       page: widget.page,
+                      onlyAuthor: widget.onlyAuthor,
+                      targetCommentId: widget.targetCommentId,
+                      targetCommentKey: widget.targetCommentKey,
                     ),
                 ],
               ),
@@ -170,6 +190,16 @@ class _CommentCardState extends State<CommentCard> {
       ),
     );
   }
+
+  void _openUser(BuildContext context) {
+    final userId = widget.comment.userId;
+    if (userId <= 0) {
+      return;
+    }
+    context.push('${RoutePath.userCenter}?user_id=$userId');
+  }
+
+  bool get _isForumPost => widget.comment.postId > 0;
 
   bool get _isMine {
     final myId = getIt<MasiroRepository>().myUserId;
@@ -241,7 +271,11 @@ class _CommentCardState extends State<CommentCard> {
       commentId: comment.id,
       tipOffUser: comment.userId,
       // 1 = 作品评论，2 = 章节评论
-      commentType: comment.chapterId > 0 ? 2 : 1,
+      commentType: _isForumPost
+          ? 3
+          : comment.chapterId > 0
+              ? 2
+              : 1,
       reason: reason,
     );
     sending = false;
@@ -280,12 +314,19 @@ class _CommentCardState extends State<CommentCard> {
       return;
     }
     final comment = widget.comment;
-    final result = await getIt<MasiroRepository>().deleteComment(
-      chapterId: comment.chapterId > 0 ? comment.chapterId : null,
-      novelId: comment.chapterId > 0 ? null : comment.novelId,
-      commentId: comment.id,
-      page: widget.page,
-    );
+    final repository = getIt<MasiroRepository>();
+    final result = _isForumPost
+        ? await repository.deletePostComment(
+            postId: comment.postId,
+            commentId: comment.id,
+            page: widget.page,
+          )
+        : await repository.deleteComment(
+            chapterId: comment.chapterId > 0 ? comment.chapterId : null,
+            novelId: comment.chapterId > 0 ? null : comment.novelId,
+            commentId: comment.id,
+            page: widget.page,
+          );
     if (!context.mounted) {
       return;
     }
@@ -305,6 +346,10 @@ class _CommentCardState extends State<CommentCard> {
           ? widget.comment.chapterId
           : null,
       novelId: widget.comment.chapterId > 0 ? null : widget.comment.novelId,
+      postId: _isForumPost ? widget.comment.postId : null,
+      forumId: _isForumPost ? widget.comment.forumId : null,
+      page: widget.page,
+      onlyAuthor: widget.onlyAuthor,
       replyTo: widget.comment,
     );
     if (posted) {
@@ -312,11 +357,4 @@ class _CommentCardState extends State<CommentCard> {
     }
   }
 
-  Future<void> _copy(BuildContext context, String value) async {
-    await Clipboard.setData(ClipboardData(text: value));
-    if (!context.mounted) {
-      return;
-    }
-    context.localizations().copied.toast();
-  }
 }

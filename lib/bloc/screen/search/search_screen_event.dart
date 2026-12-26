@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:equatable/equatable.dart';
 import 'package:masiro/data/repository/model/novel_filter.dart';
 
@@ -18,4 +20,10 @@ final class SearchScreenSearched extends SearchScreenEvent {
   List<Object?> get props => [keyword, filter];
 }
 
-final class SearchScreenBottomReached extends SearchScreenEvent {}
+enum SearchLoadMoreResult { success, noMore, failed }
+
+final class SearchScreenBottomReached extends SearchScreenEvent {
+  SearchScreenBottomReached({this.completer});
+
+  final Completer<SearchLoadMoreResult>? completer;
+}

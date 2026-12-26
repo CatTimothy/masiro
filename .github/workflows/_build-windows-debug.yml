@@ -7,6 +7,10 @@ on:
         required: false
         type: string
         default: masiro-debug-windows
+      no_webview:
+        required: false
+        type: boolean
+        default: false
 
 env:
   FLUTTER_VERSION: '3.29.0'
@@ -17,6 +21,11 @@ jobs:
     runs-on: windows-2022
     steps:
       - uses: actions/checkout@v4
+      - name: 裁成无 WebView 版本
+        if: inputs.no_webview
+        run: |
+          python3 tool/prepare_no_webview.py
+          Add-Content -Path $env:GITHUB_ENV -Value 'MASIRO_NO_WEBVIEW=1'
       - name: 安装 VS2019 C++ 生成器
         run: choco install -y visualstudio2019buildtools --package-parameters "--add Microsoft.VisualStudio.Workload.VCTools --includeRecommended --quiet --wait --norestart"
         timeout-minutes: 40
@@ -28,20 +37,23 @@ jobs:
       - run: flutter pub get
       - run: flutter gen-l10n
       - run: flutter build windows --release ${{ env.DEBUG_DEFINE }}
-      - name: Install Inno Setup
-        run: choco install innosetup -y --no-progress
-      - name: Build installer
+      - name: Package ZIP
         shell: pwsh
+        env:
+          NO_WEBVIEW: ${{ inputs.no_webview }}
         run: |
+          New-Item -ItemType Directory -Force out | Out-Null
+          $suffix = if ($env:NO_WEBVIEW -eq 'true') { 'no-webview-' } else { '' }
           $version = (Select-String -Path pubspec.yaml -Pattern '^version:\s*([^+\s]+)').Matches[0].Groups[1].Value
-          $name = "masiro-debug-windows-x64-setup"
+          $name = "masiro-debug-windows-${suffix}x64-setup"
           pwsh -NoProfile -File windows/installer/build.ps1 -AppVersion $version -OutputName $name
-          Compress-Archive -Path build/windows/x64/runner/Release/* `
-            -DestinationPath "$env:RUNNER_TEMP/masiro-debug-windows.zip"
+          $zip = "out\masiro-debug-windows-${suffix}x64.zip"
+          Compress-Archive -Path 'build\windows\x64\runner\Release\*' -DestinationPath $zip -Force
+          Get-ChildItem out
       - uses: actions/upload-artifact@v4
         with:
           name: ${{ inputs.artifact_name }}
           path: |
             out/*.exe
-            ${{ runner.temp }}/masiro-debug-windows.zip
+            out/*.zip
           retention-days: 14

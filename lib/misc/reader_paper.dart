@@ -201,6 +201,9 @@ class ReaderPaper {
 
   final ReaderPaperFit fit;
 
+  /// 翻页时固定背景图案：true 保持整屏图案不动；false 新页图案随页覆盖旧页。
+  final bool fixedTurnBackground;
+
   /// 深色纸张：在图片上叠一层暗色，文字自动转浅色。
   final bool dark;
 
@@ -231,6 +234,7 @@ class ReaderPaper {
     this.builtin = 'vine_yellow',
     this.imagePath,
     this.fit = ReaderPaperFit.crop,
+    this.fixedTurnBackground = false,
     this.dark = false,
     this.autoTextColor = true,
     this.textColor = const Color(0xFF1F1F1F),
@@ -399,6 +403,7 @@ class ReaderPaper {
     String? builtin,
     String? imagePath,
     ReaderPaperFit? fit,
+    bool? fixedTurnBackground,
     bool? dark,
     bool? autoTextColor,
     Color? textColor,
@@ -414,6 +419,7 @@ class ReaderPaper {
       builtin: builtin ?? this.builtin,
       imagePath: imagePath ?? this.imagePath,
       fit: fit ?? this.fit,
+      fixedTurnBackground: fixedTurnBackground ?? this.fixedTurnBackground,
       dark: dark ?? this.dark,
       autoTextColor: autoTextColor ?? this.autoTextColor,
       textColor: textColor ?? this.textColor,
@@ -434,6 +440,7 @@ class ReaderPaper {
       builtin: prefs.readerPaperBuiltin,
       imagePath: prefs.readerPaperImage,
       fit: ReaderPaperFit.fromName(prefs.readerPaperFit),
+      fixedTurnBackground: prefs.readerPaperFixedTurnBackground,
       dark: prefs.readerPaperDark,
       autoTextColor: prefs.readerTextAutoColor,
       textColor: Color(prefs.readerTextColor),
@@ -453,6 +460,7 @@ class ReaderPaper {
     await prefs.setReaderPaperBuiltin(builtin);
     await prefs.setReaderPaperImage(imagePath);
     await prefs.setReaderPaperFit(fit.name);
+    await prefs.setReaderPaperFixedTurnBackground(fixedTurnBackground);
     await prefs.setReaderPaperDark(dark);
     await prefs.setReaderPaperLetterbox(colorToArgb32(letterboxColor));
     await prefs.setReaderPaperBlur(blurSigma);

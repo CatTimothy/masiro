@@ -20,18 +20,33 @@ class PagedCommentResponse {
   factory PagedCommentResponse.fromJson(Map<String, dynamic> json) {
     final rawTotal = json['total'];
     final total = rawTotal is String ? int.parse(rawTotal) : rawTotal;
+    final rawComments = json['comments'];
+    final rawReplies = json['replys'];
+    final rawRating = json['rating'];
     return PagedCommentResponse(
-      code: json['code'],
-      msg: json['msg'],
-      comments: List<CommentResponse>.from(
-        json['comments'].map((x) => CommentResponse.fromJson(x)),
-      ),
-      replies: List<CommentResponse>.from(
-        json['replys'].map((x) => CommentResponse.fromJson(x)),
-      ),
-      total: total,
-      hasAuth: json['has_auth'],
-      rating: List<dynamic>.from(json['rating'].map((x) => x)),
+      code: json['code'] is num
+          ? (json['code'] as num).toInt()
+          : int.tryParse('${json['code'] ?? 1}') ?? 1,
+      msg: '${json['msg'] ?? ''}',
+      comments: <CommentResponse>[
+        if (rawComments is List)
+          for (final item in rawComments)
+            if (item is Map)
+              CommentResponse.fromJson(Map<String, dynamic>.from(item)),
+      ],
+      replies: <CommentResponse>[
+        if (rawReplies is List)
+          for (final item in rawReplies)
+            if (item is Map)
+              CommentResponse.fromJson(Map<String, dynamic>.from(item)),
+      ],
+      total: total is num ? total.toInt() : 0,
+      hasAuth: json['has_auth'] is num
+          ? (json['has_auth'] as num).toInt()
+          : int.tryParse('${json['has_auth'] ?? '0'}') ?? 0,
+      rating: <dynamic>[
+        if (rawRating is List) ...rawRating,
+      ],
     );
   }
 }
@@ -47,6 +62,8 @@ class CommentResponse {
   int topId;
   int replyUser;
   int chapterId;
+  int forumId;
+  int postId;
   dynamic type;
   int floor;
   int thumbUp;
@@ -66,6 +83,8 @@ class CommentResponse {
     required this.topId,
     required this.replyUser,
     required this.chapterId,
+    required this.forumId,
+    required this.postId,
     required this.type,
     required this.floor,
     required this.thumbUp,
@@ -78,7 +97,7 @@ class CommentResponse {
   factory CommentResponse.fromJson(Map<String, dynamic> json) =>
       CommentResponse(
         id: json['id'],
-        novelId: json['novel_id'],
+        novelId: json['novel_id'] ?? 0,
         userId: json['user_id'],
         parentId: json['parent_id'],
         content: json['content'],
@@ -86,7 +105,9 @@ class CommentResponse {
         createdAt: DateTime.parse(json['created_at']),
         topId: json['top_id'],
         replyUser: json['reply_user'],
-        chapterId: json['chapter_id'],
+        chapterId: json['chapter_id'] ?? 0,
+        forumId: json['forum_id'] ?? 0,
+        postId: json['post_id'] ?? 0,
         type: json['type'],
         floor: json['floor'],
         thumbUp: json['thumb_up'],

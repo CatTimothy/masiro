@@ -1,12 +1,23 @@
+import 'dart:async';
+
+import 'package:easy_refresh/easy_refresh.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
-import 'package:masiro/data/repository/preferences_repository.dart';
+import 'package:logger/logger.dart';
+import 'package:masiro/bloc/global/user/user_bloc.dart';
+import 'package:masiro/bloc/global/user/user_state.dart';
+import 'package:masiro/data/repository/history_repository.dart';
+import 'package:masiro/data/repository/novel_blacklist_store.dart';
+import 'package:masiro/data/repository/user_repository.dart';
+import 'package:masiro/di/get_it.dart';
+import 'package:masiro/misc/constant.dart';
 import 'package:masiro/misc/context.dart';
+import 'package:masiro/misc/easy_refresh.dart';
 import 'package:masiro/misc/router.dart';
-import 'package:masiro/misc/toast.dart';
 import 'package:masiro/ui/widgets/cached_image.dart';
 
-/// 本地阅读历史：只记录打开过的作品，便于快速回到详情页。
+/// 本地历史：打开记录（小说/公告/帖子）与阅读记录。
 class HistoryScreen extends StatefulWidget {
   const HistoryScreen({super.key});
 
@@ -14,133 +25,624 @@ class HistoryScreen extends StatefulWidget {
   State<HistoryScreen> createState() => _HistoryScreenState();
 }
 
-class _HistoryScreenState extends State<HistoryScreen> {
-  final _prefs = PreferencesRepository();
-  late List<Map<String, dynamic>> _items;
+class _HistoryScreenState extends State<HistoryScreen>
+    with SingleTickerProviderStateMixin, RouteAware {
+  final _history = HistoryRepository();
+  late final TabController _tabController;
+  bool _loading = true;
+  bool _failed = false;
+  bool _fetching = false;
+  bool _reloadQueued = false;
+  ModalRoute<void>? _route;
+  int _userId = defaultUserId;
+  List<OpenHistoryEntry> _openEntries = <OpenHistoryEntry>[];
+  List<ReadingHistoryEntry> _readingEntries = <ReadingHistoryEntry>[];
 
   @override
   void initState() {
     super.initState();
-    _items = _prefs.readingHistory;
+    _tabController = TabController(length: 2, vsync: this)
+      ..addListener(() {
+        if (!_tabController.indexIsChanging && mounted) {
+          setState(() {});
+        }
+      });
+    NovelBlacklistStore.instance.addListener(_onBlacklistChanged);
+    unawaited(NovelBlacklistStore.instance.ensureLoaded());
+    unawaited(_load());
+  }
+
+  void _onBlacklistChanged() {
+    if (mounted) {
+      setState(() {});
+    }
+  }
+
+  List<OpenHistoryEntry> get _visibleOpenEntries => _openEntries
+      .where(
+        (entry) =>
+            entry.kind != OpenHistoryKind.novel ||
+            entry.novelId == null ||
+            !NovelBlacklistStore.instance.contains(entry.novelId!),
+      )
+      .toList();
+
+  List<ReadingHistoryEntry> get _visibleReadingEntries => _readingEntries
+      .where(
+        (entry) => !NovelBlacklistStore.instance.contains(entry.novelId),
+      )
+      .toList();
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final route = ModalRoute.of<void>(context);
+    if (route == _route) {
+      return;
+    }
+    if (_route != null) {
+      appRouteObserver.unsubscribe(this);
+    }
+    _route = route;
+    if (route != null) {
+      appRouteObserver.subscribe(this, route);
+    }
+  }
+
+  @override
+  void didPopNext() {
+    unawaited(_load(showLoading: false));
+  }
+
+  @override
+  void dispose() {
+    appRouteObserver.unsubscribe(this);
+    NovelBlacklistStore.instance.removeListener(_onBlacklistChanged);
+    _tabController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _load({
+    bool showLoading = true,
+    bool force = false,
+  }) async {
+    if (_fetching) {
+      if (force) {
+        _reloadQueued = true;
+      }
+      return;
+    }
+    _fetching = true;
+    if (showLoading) {
+      setState(() {
+        _loading = true;
+        _failed = false;
+      });
+    }
+    try {
+      final user = await getIt<UserRepository>().getCurrentUser();
+      final userId = user?.userId ?? defaultUserId;
+      final openEntries = await _history.loadOpenHistory(userId);
+      final readingEntries = await _history.loadReadingHistory(userId);
+      if (!mounted) {
+        return;
+      }
+      final currentUserId =
+          (await getIt<UserRepository>().getCurrentUser())?.userId ??
+              defaultUserId;
+      if (currentUserId != userId) {
+        _reloadQueued = true;
+        return;
+      }
+      setState(() {
+        _userId = userId;
+        _openEntries = openEntries;
+        _readingEntries = readingEntries;
+        _loading = false;
+        _failed = false;
+      });
+    } catch (error) {
+      if (getIt.isRegistered<Logger>()) {
+        getIt<Logger>().w('load history failed: $error');
+      }
+      if (mounted && (showLoading || _openEntries.isEmpty && _readingEntries.isEmpty)) {
+        setState(() {
+          _loading = false;
+          _failed = true;
+        });
+      }
+    } finally {
+      _fetching = false;
+      if (_reloadQueued && mounted) {
+        _reloadQueued = false;
+        unawaited(_load(showLoading: false));
+      }
+    }
+  }
+
+  Future<void> _refresh() => _load(showLoading: false);
+
+  Future<void> _clearCurrentTab() async {
+    if (_loading || _failed) {
+      return;
+    }
+    if (_tabController.index == 0) {
+      await _history.clearOpenHistory(_userId);
+      if (!mounted) {
+        return;
+      }
+      setState(() => _openEntries = <OpenHistoryEntry>[]);
+    } else {
+      await _history.clearReadingHistory(_userId);
+      if (!mounted) {
+        return;
+      }
+      setState(() => _readingEntries = <ReadingHistoryEntry>[]);
+    }
+  }
+
+  Future<void> _removeOpen(OpenHistoryEntry entry) async {
+    await _history.removeOpenHistory(_userId, entry.storageKey);
+    if (!mounted) {
+      return;
+    }
+    setState(() {
+      _openEntries = _openEntries
+          .where((item) => item.storageKey != entry.storageKey)
+          .toList();
+    });
+  }
+
+  Future<void> _removeReading(ReadingHistoryEntry entry) async {
+    await _history.removeReadingHistory(_userId, entry.novelId);
+    if (!mounted) {
+      return;
+    }
+    setState(() {
+      _readingEntries = _readingEntries
+          .where((item) => item.novelId != entry.novelId)
+          .toList();
+    });
   }
 
   @override
   Widget build(BuildContext context) {
     final localizations = context.localizations();
-    return Scaffold(
+    final hasCurrentItems = _tabController.index == 0
+        ? _visibleOpenEntries.isNotEmpty
+        : _visibleReadingEntries.isNotEmpty;
+    return BlocListener<UserBloc, UserState>(
+      listenWhen: (previous, current) =>
+          previous.currentUser?.userId != current.currentUser?.userId,
+      listener: (context, _) {
+        unawaited(_load(showLoading: false, force: true));
+      },
+      child: Scaffold(
       appBar: AppBar(
         title: Text(localizations.history),
         actions: [
-          if (_items.isNotEmpty)
+          IconButton(
+            tooltip: localizations.refresh,
+            onPressed: _fetching ? null : _refresh,
+            icon: const Icon(Icons.refresh_rounded),
+          ),
+          if (!_loading && !_failed && hasCurrentItems)
             IconButton(
               tooltip: localizations.clearHistory,
-              onPressed: () async {
-                await _prefs.clearReadingHistory();
-                if (mounted) {
-                  setState(() => _items = const []);
-                }
-              },
+              onPressed: _clearCurrentTab,
               icon: const Icon(Icons.delete_outline_rounded),
             ),
         ],
       ),
-      body: _items.isEmpty
-          ? Center(child: Text(localizations.noContentMessage))
+      body: Column(
+        children: [
+          TabBar(
+            controller: _tabController,
+            isScrollable: true,
+            tabAlignment: TabAlignment.start,
+            dividerColor: Colors.transparent,
+            tabs: [
+              Tab(text: localizations.historyOpenRecords),
+              Tab(text: localizations.historyReadingRecords),
+            ],
+          ),
+          Expanded(
+            child: _loading
+                ? const Center(child: CircularProgressIndicator())
+                : _failed
+                    ? _buildError(context)
+                    : TabBarView(
+                        controller: _tabController,
+                        children: [
+                          _buildOpenList(context),
+                          _buildReadingList(context),
+                        ],
+                      ),
+          ),
+        ],
+      ),
+      ),
+    );
+  }
+
+  Widget _buildError(BuildContext context) {
+    final localizations = context.localizations();
+    return Center(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(localizations.errorUnknown),
+          const SizedBox(height: 12),
+          TextButton(
+            onPressed: () => unawaited(_load()),
+            child: Text(localizations.webDavRetry),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildOpenList(BuildContext context) {
+    final localizations = context.localizations();
+    final entries = _visibleOpenEntries;
+    return EasyRefresh(
+      header: classicHeader(context),
+      onRefresh: _refresh,
+      child: entries.isEmpty
+          ? _emptyList(localizations.historyNoOpenRecords)
           : ListView.separated(
+              physics: const AlwaysScrollableScrollPhysics(),
               padding: const EdgeInsets.all(12),
-              itemCount: _items.length,
+              itemCount: entries.length,
               separatorBuilder: (_, __) => const SizedBox(height: 8),
               itemBuilder: (context, index) {
-                final item = _items[index];
-                final rawNovelId = item['novelId'];
-                final itemNovelId = rawNovelId is int
-                    ? rawNovelId
-                    : int.tryParse('$rawNovelId');
-                return Dismissible(
-                  key: ValueKey('history-${itemNovelId ?? index}'),
-                  direction: DismissDirection.endToStart,
-                  background: Container(
-                    alignment: Alignment.centerRight,
-                    padding: const EdgeInsets.only(right: 20),
-                    color: Theme.of(context).colorScheme.errorContainer,
-                    child: Icon(
-                      Icons.delete_outline_rounded,
-                      color: Theme.of(context).colorScheme.onErrorContainer,
-                    ),
-                  ),
-                  onDismissed: (_) async {
-                    if (itemNovelId != null) {
-                      await _prefs.removeReadingHistory(itemNovelId);
-                    }
-                    if (mounted) {
-                      setState(() {
-                        _items = List<Map<String, dynamic>>.from(_items)
-                          ..removeWhere((e) => e['novelId'] == item['novelId']);
-                      });
-                    }
-                  },
-                  child: Card(
-                  child: ListTile(
-                    leading: ClipRRect(
-                      borderRadius: BorderRadius.circular(4),
-                      child: CachedImage(
-                        url: item['coverUrl'] as String? ?? '',
-                        width: 42,
-                        height: 56,
-                        fit: BoxFit.cover,
-                      ),
-                    ),
-                    title: Text(
-                      item['title'] as String? ?? '',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                    trailing: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        IconButton(
-                          tooltip: localizations.clearHistory,
-                          icon: const Icon(Icons.delete_outline_rounded),
-                          onPressed: () async {
-                            if (itemNovelId != null) {
-                              await _prefs.removeReadingHistory(itemNovelId);
-                            }
-                            if (!mounted) {
-                              return;
-                            }
-                            setState(() {
-                              _items =
-                                  List<Map<String, dynamic>>.from(_items)
-                                    ..removeWhere(
-                                      (e) => e['novelId'] == item['novelId'],
-                                    );
-                            });
-                          },
-                        ),
-                        const Icon(Icons.chevron_right_rounded),
-                      ],
-                    ),
-                    onTap: () {
-                      // 历史里的 novelId 来自 JSON，可能是 int 也可能被序列化成字符串，
-                      // 统一转成 int，避免详情页拿到非法 id 后渲染空白。
-                      final rawId = item['novelId'];
-                      final novelId = rawId is int
-                          ? rawId
-                          : int.tryParse('$rawId');
-                      if (novelId == null) {
-                        context.localizations().errorUnknown.toast();
-                        return;
-                      }
-                      context.push(
-                        RoutePath.novel,
-                        extra: {'novelId': novelId},
-                      );
-                    },
-                  ),
-                ),
-                );
+                final entry = entries[index];
+                return _buildOpenCard(context, entry);
               },
             ),
     );
+  }
+
+  Widget _buildOpenCard(BuildContext context, OpenHistoryEntry entry) {
+    final localizations = context.localizations();
+    final theme = Theme.of(context);
+    final kindLabel = switch (entry.kind) {
+      OpenHistoryKind.novel => localizations.historyKindNovel,
+      OpenHistoryKind.post => localizations.historyKindPost,
+      OpenHistoryKind.web => localizations.historyKindWeb,
+      OpenHistoryKind.announcement => localizations.historyKindAnnouncement,
+      OpenHistoryKind.forum => localizations.historyKindForum,
+    };
+    return Card(
+      margin: EdgeInsets.zero,
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: () {
+          if (entry.kind == OpenHistoryKind.forum) {
+            final forumId = entry.forumId ?? int.tryParse(entry.id);
+            if (forumId != null && forumId > 0) {
+              context.push(
+                RoutePath.forumDetail,
+                extra: {'forumId': forumId},
+              );
+              return;
+            }
+          }
+          if (entry.kind == OpenHistoryKind.post) {
+            final postId = entry.postId ?? int.tryParse(entry.id);
+            if (postId != null && postId > 0) {
+              context.push(
+                RoutePath.forumPost,
+                extra: {'postId': postId},
+              );
+              return;
+            }
+          }
+          if (entry.kind == OpenHistoryKind.announcement) {
+            final announcementId =
+                entry.announcementId ?? int.tryParse(entry.id);
+            if (announcementId != null && announcementId > 0) {
+              context.push(
+                RoutePath.announcement,
+                extra: {'announcementId': announcementId},
+              );
+              return;
+            }
+          }
+          if (entry.kind == OpenHistoryKind.novel) {
+            final novelId = entry.novelId;
+            if (novelId == null) {
+              return;
+            }
+            context.push(
+              RoutePath.novel,
+              extra: {'novelId': novelId},
+            );
+          } else if (entry.url.isNotEmpty) {
+            context.push(
+              RoutePath.webView,
+              extra: {
+                'url': entry.url,
+                'title': entry.title,
+              },
+            );
+          }
+        },
+        child: Padding(
+          padding: const EdgeInsets.all(12),
+          child: SizedBox(
+            height: 96,
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                _buildCover(
+                  context,
+                  url: entry.coverUrl,
+                  kind: entry.kind,
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              entry.title,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: theme.textTheme.titleMedium,
+                            ),
+                          ),
+                          _buildDeleteButton(
+                            context,
+                            onPressed: () => _removeOpen(entry),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 4),
+                      Row(
+                        children: [
+                          _buildKindBadge(context, kindLabel),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Text(
+                              _formatTime(context, entry.openedAt),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: theme.textTheme.bodySmall,
+                            ),
+                          ),
+                        ],
+                      ),
+                      if (entry.subtitle.isNotEmpty) ...[
+                        const Spacer(),
+                        Text(
+                          entry.subtitle,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: theme.textTheme.bodySmall,
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildReadingList(BuildContext context) {
+    final localizations = context.localizations();
+    final entries = _visibleReadingEntries;
+    return EasyRefresh(
+      header: classicHeader(context),
+      onRefresh: _refresh,
+      child: entries.isEmpty
+          ? _emptyList(localizations.historyNoReadingRecords)
+          : ListView.separated(
+              physics: const AlwaysScrollableScrollPhysics(),
+              padding: const EdgeInsets.all(12),
+              itemCount: entries.length,
+              separatorBuilder: (_, __) => const SizedBox(height: 8),
+              itemBuilder: (context, index) {
+                final entry = entries[index];
+                return _buildReadingCard(context, entry);
+              },
+            ),
+    );
+  }
+
+  Widget _emptyList(String text) {
+    return ListView(
+      physics: const AlwaysScrollableScrollPhysics(),
+      children: [
+        SizedBox(
+          height: 240,
+          child: Center(child: Text(text)),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildReadingCard(
+    BuildContext context,
+    ReadingHistoryEntry entry,
+  ) {
+    final localizations = context.localizations();
+    final theme = Theme.of(context);
+    final title = entry.novelTitle.trim().isEmpty
+        ? localizations.historyUntitledNovel(entry.novelId)
+        : entry.novelTitle;
+    final progress = entry.progress.clamp(0.0, 1.0).toDouble();
+    final pageText = entry.pageCount > 0 && entry.page > 0
+        ? localizations.historyPageOf(entry.page, entry.pageCount)
+        : localizations.historyScrollProgress((progress * 100).round());
+    return Card(
+      margin: EdgeInsets.zero,
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: () {
+          context.push(
+            RoutePath.reader,
+            extra: {
+              'novelId': entry.novelId,
+              'chapterId': entry.chapterId,
+              'novelTitle': title,
+              'coverUrl': entry.coverUrl,
+            },
+          );
+        },
+        child: Padding(
+          padding: const EdgeInsets.all(12),
+          child: SizedBox(
+            height: 96,
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                _buildCover(
+                  context,
+                  url: entry.coverUrl,
+                  kind: OpenHistoryKind.novel,
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              title,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: theme.textTheme.titleMedium,
+                            ),
+                          ),
+                          _buildDeleteButton(
+                            context,
+                            onPressed: () => _removeReading(entry),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        entry.chapterTitle,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: theme.textTheme.bodyMedium,
+                      ),
+                      const Spacer(),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              pageText,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: theme.textTheme.bodySmall,
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 4),
+                      ClipRRect(
+                        borderRadius: BorderRadius.circular(2),
+                        child: LinearProgressIndicator(
+                          value: progress,
+                          minHeight: 4,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildCover(
+    BuildContext context, {
+    required String url,
+    required OpenHistoryKind kind,
+  }) {
+    final theme = Theme.of(context);
+    final icon = switch (kind) {
+      OpenHistoryKind.novel => Icons.menu_book_rounded,
+      OpenHistoryKind.post => Icons.forum_rounded,
+      OpenHistoryKind.web => Icons.language_rounded,
+      OpenHistoryKind.announcement => Icons.campaign_rounded,
+      OpenHistoryKind.forum => Icons.forum_rounded,
+    };
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(6),
+      child: SizedBox(
+        width: 72,
+        child: url.isEmpty
+            ? ColoredBox(
+                color: theme.colorScheme.surfaceContainerHighest,
+                child: Icon(
+                  icon,
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
+              )
+            : CachedImage(
+                url: url,
+                fit: BoxFit.cover,
+              ),
+      ),
+    );
+  }
+
+  Widget _buildKindBadge(BuildContext context, String label) {
+    final theme = Theme.of(context);
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: theme.colorScheme.secondaryContainer,
+        borderRadius: BorderRadius.circular(5),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+        child: Text(
+          label,
+          style: theme.textTheme.labelSmall?.copyWith(
+            color: theme.colorScheme.onSecondaryContainer,
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildDeleteButton(
+    BuildContext context, {
+    required VoidCallback onPressed,
+  }) {
+    return IconButton(
+      tooltip: context.localizations().deleteLogs,
+      visualDensity: VisualDensity.compact,
+      constraints: const BoxConstraints.tightFor(width: 32, height: 32),
+      padding: EdgeInsets.zero,
+      iconSize: 18,
+      onPressed: onPressed,
+      icon: const Icon(Icons.delete_outline_rounded),
+    );
+  }
+
+  String _formatTime(BuildContext context, DateTime time) {
+    final localizations = MaterialLocalizations.of(context);
+    final date = localizations.formatShortDate(time);
+    final timeOfDay = localizations.formatTimeOfDay(
+      TimeOfDay.fromDateTime(time),
+      alwaysUse24HourFormat: MediaQuery.alwaysUse24HourFormatOf(context),
+    );
+    return '$date $timeOfDay';
   }
 }

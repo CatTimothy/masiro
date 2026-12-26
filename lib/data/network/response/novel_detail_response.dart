@@ -96,8 +96,12 @@ class NovelDetailHeaderResponse {
             .containsValue('display: none;') ??
         false;
     final csrfToken = querySelector('input.csrf')?.attributes['value'] ?? '';
-    final coverImg =
-        querySelector('.img-thumbnail')?.attributes['data-src'] ?? '';
+    final coverElement = querySelector('.img-thumbnail');
+    final coverImg = (coverElement?.attributes['data-src'] ??
+            coverElement?.attributes['data-original'] ??
+            coverElement?.attributes['src'] ??
+            '')
+        .trim();
     final tags = querySelectorAll('.tags .label')
         .map((e) => e.text.trim())
         .where((e) => e.isNotEmpty)

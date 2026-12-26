@@ -2,8 +2,8 @@
   "app": {
     "bundleName": "com.qingnovel.masiro.harmony",
     "vendor": "example",
-    "versionCode": 1000000,
-    "versionName": "1.0.0",
+    "versionCode": 3000001,
+    "versionName": "3.0.0",
     "icon": "$media:icon_default",
     "label": "$string:app_name"
   }

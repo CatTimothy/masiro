@@ -31,7 +31,8 @@
         "startWindowBackground": "$color:start_window_background",
         "exported": true,
         "backgroundModes": [
-          "dataTransfer"
+          "dataTransfer",
+          "location"
         ],
         "skills": [
           {
@@ -41,13 +42,78 @@
             "actions": [
               "action.system.home"
             ]
+          },
+          {
+            "actions": ["ohos.want.action.viewData"],
+            "entities": ["entity.system.browsable"],
+            "uris": [{"scheme": "masiro"}]
+          },
+          {
+            "actions": ["ohos.want.action.viewData"],
+            "entities": ["entity.system.browsable"],
+            "uris": [
+              {"scheme": "https", "host": "masiro.me"},
+              {"scheme": "https", "host": "www.masiro.me"},
+              {"scheme": "https", "host": "masiro.moe"},
+              {"scheme": "https", "host": "www.masiro.moe"},
+              {"scheme": "https", "host": "masi.ro"},
+              {"scheme": "https", "host": "masiro.ro"}
+            ],
+            "domainVerify": true
+          },
+          {
+            "actions": ["ohos.want.action.sendData"],
+            "uris": [
+              {"scheme": "file", "utd": "general.plain-text", "maxFileSupported": 8},
+              {"scheme": "file", "utd": "general.text", "maxFileSupported": 8},
+              {"scheme": "file", "utd": "general.hyperlink", "maxFileSupported": 8}
+            ]
+          }
+        ]
+      }
+    ],
+    "extensionAbilities": [
+      {
+        "name": "ReadingFormAbility",
+        "srcEntry": "./ets/widget/ReadingFormAbility.ets",
+        "type": "form",
+        "exported": true,
+        "metadata": [
+          {
+            "name": "ohos.extension.form",
+            "resource": "$profile:reading_form"
           }
         ]
       }
     ],
     "requestPermissions": [
       {"name" :  "ohos.permission.INTERNET"},
-      {"name" :  "ohos.permission.KEEP_BACKGROUND_RUNNING"}
+      {"name" :  "ohos.permission.KEEP_BACKGROUND_RUNNING"},
+      {"name" :  "ohos.permission.VIBRATE"},
+      {
+        "name": "ohos.permission.LOCATION",
+        "reason": "$string:permission_reason_location",
+        "usedScene": {
+          "abilities": ["EntryAbility"],
+          "when": "inuse"
+        }
+      },
+      {
+        "name": "ohos.permission.APPROXIMATELY_LOCATION",
+        "reason": "$string:permission_reason_location",
+        "usedScene": {
+          "abilities": ["EntryAbility"],
+          "when": "inuse"
+        }
+      },
+      {
+        "name": "ohos.permission.LOCATION_IN_BACKGROUND",
+        "reason": "$string:permission_reason_location",
+        "usedScene": {
+          "abilities": ["EntryAbility"],
+          "when": "inuse"
+        }
+      }
     ]
   }
 }

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:easy_refresh/easy_refresh.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -10,13 +12,16 @@ import 'package:masiro/bloc/screen/home/home_screen_state.dart';
 import 'package:masiro/data/network/home_sections_parser.dart';
 import 'package:masiro/data/network/response/recent_updates_response.dart';
 import 'package:masiro/data/network/update_checker.dart';
+import 'package:masiro/data/repository/masiro_repository.dart';
 import 'package:masiro/data/repository/model/novel_filter.dart';
 import 'package:masiro/data/repository/model/search_request.dart';
+import 'package:masiro/data/repository/novel_blacklist_store.dart';
 import 'package:masiro/data/repository/preferences_repository.dart';
 import 'package:masiro/data/repository/profile_repository.dart';
 import 'package:masiro/data/repository/user_repository.dart';
 import 'package:masiro/di/get_it.dart';
 import 'package:masiro/l10n/app_localizations.dart';
+import 'package:masiro/misc/announcement_link.dart';
 import 'package:masiro/misc/back_exit_handler.dart';
 import 'package:masiro/misc/context.dart';
 import 'package:masiro/misc/easy_refresh.dart';
@@ -30,8 +35,11 @@ import 'package:masiro/misc/time_ago.dart';
 import 'package:masiro/misc/toast.dart';
 import 'package:masiro/misc/url.dart';
 import 'package:masiro/misc/zh_conversion.dart';
+import 'package:masiro/ui/screens/home/home_discover_view.dart';
 import 'package:masiro/ui/widgets/cached_image.dart';
-import 'package:masiro/ui/widgets/error_message.dart';
+import 'package:masiro/ui/widgets/novel_action_menu.dart';
+import 'package:masiro/ui/widgets/refreshable_error_view.dart';
+import 'package:masiro/ui/widgets/sync_status_icon.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 /// 首页：最近更新（翻译/原创）+ 公告 + 小说推荐 + 论坛推荐，横向可滑。
@@ -43,7 +51,7 @@ class HomeScreen extends StatefulWidget {
 }
 
 class _HomeScreenState extends State<HomeScreen>
-    with SingleTickerProviderStateMixin {
+    with SingleTickerProviderStateMixin, WidgetsBindingObserver {
   /// 本次运行是否已经检查过签到（避免每次回首页都触发）。
   static bool _signInChecked = false;
 
@@ -52,21 +60,48 @@ class _HomeScreenState extends State<HomeScreen>
 
   TabController? _tabController;
 
-  /// 本次运行中的首页分页下标（切到其它页面再回来时用它恢复）。
-  static int? _sessionTabIndex;
-  int _tabIndex = 0;
+  /// 本次运行中的首页分页标识（切到其它页面再回来时用它恢复）。
+  static String? _sessionTabId;
+  String _tabId = HomeTabId.translated;
+  int _tabIndex = 1;
+  List<String> _tabIds = const [];
+  bool _hasUnreadNotices = false;
+  bool _loadingUnreadNotices = false;
+  bool _reloadUnreadAfterCurrent = false;
   final _refreshControllers = <int, EasyRefreshController>{};
+  final _scrollControllers = <int, ScrollController>{};
+  final _stateRefreshController = EasyRefreshController();
+  Timer? _autoRefreshTimer;
 
   EasyRefreshController _controllerFor(int index) =>
       _refreshControllers.putIfAbsent(index, EasyRefreshController.new);
-  final _updateController = ScrollController();
-  final _randomController = ScrollController();
+  ScrollController _scrollFor(int index) =>
+      _scrollControllers.putIfAbsent(index, ScrollController.new);
 
   @override
   void initState() {
     super.initState();
     ScrollResetNotifier.instance.register('home', _onDoubleTap);
+    NovelBlacklistStore.instance.addListener(_onBlacklistChanged);
+    unawaited(NovelBlacklistStore.instance.ensureLoaded());
     homeRevisit.addListener(_onHomeRevisited);
+    homeAccountSwitched.addListener(_onHomeAccountSwitched);
+    WidgetsBinding.instance.addObserver(this);
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      try {
+        final current = await getIt<UserRepository>().getCurrentUser();
+        final loaded = _sharedBloc.state;
+        if (loaded is HomeScreenLoadedState &&
+            loaded.accountId != current?.userId) {
+          if (mounted) {
+            await _refreshHome();
+          }
+        }
+      } catch (_) {
+        // 首页账号校验失败不阻塞启动。
+      }
+    });
+    unawaited(_loadUnreadNotices());
     // 先让首页把内容拉出来，再在后台跑签到 / 检查更新，避免首屏卡白。
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       await Future<void>.delayed(const Duration(seconds: 6));
@@ -78,31 +113,157 @@ class _HomeScreenState extends State<HomeScreen>
         await _autoCheckUpdate();
       }
     });
+    _autoRefreshTimer = Timer.periodic(
+      const Duration(minutes: 1),
+      (_) => _autoRefreshIfDue(),
+    );
     homeReady = false;
     final prefs = PreferencesRepository();
     // 1) 本次运行内：切到收藏/更多再回来，保持离开时的分页。
-    if (prefs.rememberHomeTab && _sessionTabIndex != null) {
-      _tabIndex = _sessionTabIndex!;
+    if (prefs.rememberHomeTab && _sessionTabId != null) {
+      _tabId = _sessionTabId!;
     } else if (prefs.restoreHomeTabOnLaunch) {
       // 2) 冷启动：由独立开关决定是否恢复上次关闭前的分页。
-      _tabIndex = prefs.homeTabIndex;
+      _tabId = prefs.homeTabId;
+    } else {
+      // 未开启「启动时恢复上次分页」时，首页默认展示翻译。
+      _tabId = HomeTabId.translated;
     }
   }
 
-  /// 切回首页：刷新频率设为「立刻刷新」时主动拉一次。
-  void _onHomeRevisited() {
-    if (PreferencesRepository().homeRefreshMinutes == 0) {
-      _controllerFor(0).callRefresh();
+  Future<void> _loadUnreadNotices() async {
+    if (_loadingUnreadNotices) {
+      _reloadUnreadAfterCurrent = true;
+      return;
     }
+    _loadingUnreadNotices = true;
+    try {
+      final current = await getIt<UserRepository>().getCurrentUser();
+      final userId = current?.userId ?? 0;
+      final unread =
+          await getIt<MasiroRepository>().hasUnreadNotices(userId: userId);
+      if (!mounted) {
+        return;
+      }
+      final after = await getIt<UserRepository>().getCurrentUser();
+      if (after?.userId != current?.userId) {
+        return;
+      }
+      setState(() => _hasUnreadNotices = unread);
+    } catch (_) {
+      // 未读数量失败不影响首页。
+    } finally {
+      _loadingUnreadNotices = false;
+      if (_reloadUnreadAfterCurrent) {
+        _reloadUnreadAfterCurrent = false;
+        unawaited(_loadUnreadNotices());
+      }
+    }
+  }
+
+  void _onHomeAccountSwitched() {
+    unawaited(_refreshHome());
+  }
+
+  /// 切回首页：按首页刷新频率决定是否重新拉取；公告/推荐板块使用同一频率。
+  void _onHomeRevisited() {
+    unawaited(_loadUnreadNotices());
+    final minutes = PreferencesRepository().homeRefreshMinutes;
+    if (minutes < 0) {
+      return;
+    }
+    final loaded = _sharedBloc.state;
+    if (loaded is! HomeScreenLoadedState) {
+      return;
+    }
+    final at = loaded.fetchedAt;
+    if (minutes == 0 ||
+        at == null ||
+        DateTime.now().difference(at) >= Duration(minutes: minutes)) {
+      _triggerRefresh();
+    }
+  }
+
+  void _autoRefreshIfDue() {
+    if (!mounted) {
+      return;
+    }
+    final minutes = PreferencesRepository().homeRefreshMinutes;
+    if (minutes <= 0) {
+      return;
+    }
+    if (WidgetsBinding.instance.lifecycleState != AppLifecycleState.resumed) {
+      return;
+    }
+    final route = ModalRoute.of(context);
+    if (route != null && !route.isCurrent) {
+      return;
+    }
+    final loaded = _sharedBloc.state;
+    if (loaded is! HomeScreenLoadedState) {
+      return;
+    }
+    final at = loaded.fetchedAt;
+    if (at == null ||
+        DateTime.now().difference(at) >= Duration(minutes: minutes)) {
+      _triggerRefresh();
+    }
+  }
+
+  /// 统一的刷新入口：已加载时触发当前 tab 的 EasyRefresh，首次加载/错误页
+  /// 触发状态页的 EasyRefresh。这样双击底栏和下拉刷新使用同一套顶部样式。
+  void _triggerRefresh() {
+    final loaded = _sharedBloc.state is HomeScreenLoadedState;
+    final tabController = _tabController;
+    if (loaded && tabController != null) {
+      if (_tabId == HomeTabId.discover) {
+        requestHomeDiscoverRefresh();
+        return;
+      }
+      unawaited(_controllerFor(tabController.index).callRefresh());
+      return;
+    }
+    unawaited(_stateRefreshController.callRefresh());
+  }
+
+  Future<void> _refreshHome() async {
+    if (!mounted) {
+      return;
+    }
+    await _sharedBloc.refresh();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state != AppLifecycleState.resumed) {
+      return;
+    }
+    if (PreferencesRepository().homeRefreshMinutes < 0) {
+      return;
+    }
+    final route = ModalRoute.of(context);
+    if (route != null && !route.isCurrent) {
+      return;
+    }
+    unawaited(_refreshHome());
   }
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _tabController?.dispose();
     homeRevisit.removeListener(_onHomeRevisited);
+    homeAccountSwitched.removeListener(_onHomeAccountSwitched);
     ScrollResetNotifier.instance.unregister('home');
-    _updateController.dispose();
-    _randomController.dispose();
+    NovelBlacklistStore.instance.removeListener(_onBlacklistChanged);
+    for (final controller in _refreshControllers.values) {
+      controller.dispose();
+    }
+    for (final controller in _scrollControllers.values) {
+      controller.dispose();
+    }
+    _autoRefreshTimer?.cancel();
+    _stateRefreshController.dispose();
     super.dispose();
   }
 
@@ -202,9 +363,11 @@ class _HomeScreenState extends State<HomeScreen>
     );
   }
 
-  /// 双击首页 tab：不在顶部回顶部，已在顶部刷新。
+  /// 双击首页 tab：当前 tab 不在顶部先回顶部，否则直接刷新。
+  /// 首次加载/错误页没有滚动控制器时也直接刷新，不依赖控制器挂载。
   void _onDoubleTap() {
-    final controller = _updateController;
+    final tabIndex = _tabController?.index ?? _tabIndex;
+    final controller = _scrollFor(tabIndex);
     if (controller.hasClients && controller.offset > 0) {
       controller.animateTo(
         0,
@@ -213,7 +376,24 @@ class _HomeScreenState extends State<HomeScreen>
       );
       return;
     }
-    _controllerFor(_tabIndex).callRefresh();
+    _triggerRefresh();
+  }
+
+  bool _isBlockedNovelUrl(String url, NovelBlacklistStore blacklist) {
+    final uri = Uri.tryParse(url);
+    if (uri == null) {
+      return false;
+    }
+    final id = int.tryParse(
+      uri.queryParameters['novel_id'] ?? uri.queryParameters['novelId'] ?? '',
+    );
+    return id != null && blacklist.contains(id);
+  }
+
+  void _onBlacklistChanged() {
+    if (mounted) {
+      setState(() {});
+    }
   }
 
   @override
@@ -236,45 +416,98 @@ class _HomeScreenState extends State<HomeScreen>
       homeReady = true;
     }
     final localizations = context.localizations();
-    final bloc = context.read<HomeScreenBloc>();
 
     if (state is HomeScreenInitialState) {
       // 首屏加载时保留标题与搜索入口，和收藏页保持一致。
       return Column(
         children: [
           _buildHeader(context, localizations),
-          const Expanded(child: Center(child: CircularProgressIndicator())),
+          Expanded(
+            child: EasyRefresh(
+              controller: _stateRefreshController,
+              header: classicHeader(context),
+              onRefresh: _refreshHome,
+              child: LayoutBuilder(
+                builder: (context, constraints) => SingleChildScrollView(
+                  physics: const AlwaysScrollableScrollPhysics(),
+                  child: SizedBox(
+                    width: double.infinity,
+                    height: constraints.maxHeight,
+                    child: const Center(
+                      child: CircularProgressIndicator(),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
         ],
       );
     }
     if (state is HomeScreenErrorState) {
-      return EasyRefresh(
-        header: classicHeader(context),
-        onRefresh: () async => bloc.add(HomeScreenRefreshed()),
-        child: ListView(
-          children: [
-            SizedBox(
-              height: MediaQuery.of(context).size.height * 0.6,
-              child: ErrorMessage(failure: state.failure),
+      return Column(
+        children: [
+          _buildHeader(context, localizations),
+          Expanded(
+            child: RefreshableErrorView(
+              controller: _stateRefreshController,
+              onRefresh: _refreshHome,
+              failure: state.failure,
             ),
-          ],
-        ),
+          ),
+        ],
       );
     }
 
     final loaded = state as HomeScreenLoadedState;
-    final sections = loaded.sections;
+    final rawSections = loaded.sections;
+    final blacklist = NovelBlacklistStore.instance;
+    final sections = HomeSections(
+      banners: rawSections.banners,
+      announcements: rawSections.announcements,
+      recommendations: rawSections.recommendations
+          .where((item) => !_isBlockedNovelUrl(item.url, blacklist))
+          .toList(),
+      forums: rawSections.forums,
+    );
+    final groups = [
+      for (final group in loaded.groups)
+        group.where((item) => !blacklist.contains(item.novelId)).toList(),
+    ];
+    final randomItems = loaded.randomItems
+        .where((item) => !blacklist.contains(item.novelId))
+        .toList();
 
+    final tabIds = <String>[
+      HomeTabId.discover,
+      HomeTabId.translated,
+      HomeTabId.original,
+      if (sections.announcements.isNotEmpty) HomeTabId.announcement,
+      if (sections.recommendations.isNotEmpty)
+        HomeTabId.novelRecommendation,
+      if (sections.forums.isNotEmpty) HomeTabId.forumRecommendation,
+      if (randomItems.isNotEmpty) HomeTabId.random,
+    ];
     final tabs = <String>[
+      localizations.discover,
       localizations.translatedWork,
       localizations.originalBook,
       if (sections.announcements.isNotEmpty) localizations.announcement,
       if (sections.recommendations.isNotEmpty) localizations.novelRecommendation,
       if (sections.forums.isNotEmpty) localizations.forumRecommendation,
-      if (loaded.randomItems.isNotEmpty) localizations.randomRecommendation,
+      if (randomItems.isNotEmpty) localizations.randomRecommendation,
     ];
+    _tabIds = tabIds;
 
-    final initialIndex = _tabIndex.clamp(0, tabs.length - 1);
+    var initialIndex = tabIds.indexOf(_tabId);
+    if (initialIndex < 0) {
+      initialIndex = tabIds.indexOf(HomeTabId.translated);
+    }
+    if (initialIndex < 0) {
+      initialIndex = 0;
+    }
+    _tabId = tabIds[initialIndex];
+    _tabIndex = initialIndex;
 
     // 自己管理 TabController：这样滑动切换也能被监听并记忆，
     // 而不是只有点 TabBar 才保存。
@@ -293,16 +526,150 @@ class _HomeScreenState extends State<HomeScreen>
         if (index == _tabIndex) {
           return;
         }
-        setState(() => _tabIndex = index);
-        _sessionTabIndex = index;
+        final nextId = index >= 0 && index < _tabIds.length
+            ? _tabIds[index]
+            : HomeTabId.translated;
+        setState(() {
+          _tabIndex = index;
+          _tabId = nextId;
+        });
+        _sessionTabId = nextId;
+        currentHomeTabId = nextId;
         currentHomeTabIndex = index;
-        PreferencesRepository().setHomeTabIndex(index);
+        unawaited(PreferencesRepository().setHomeTabId(nextId));
       });
       _tabController = controller;
     }
 
+    currentHomeTabId = _tabId;
     currentHomeTabIndex = _tabIndex;
     final tabController = _tabController!;
+    final children = <Widget>[];
+    var childIndex = 0;
+    children.add(
+      HomeDiscoverView(
+        banners: sections.banners,
+        controller: _scrollFor(childIndex),
+        headerRefreshController: _controllerFor(childIndex),
+      ),
+    );
+    childIndex++;
+    children.add(
+      _UpdateGrid(
+        items: groups.isEmpty ? const [] : groups[0],
+        original: false,
+        controller: _scrollFor(childIndex),
+        headerRefreshController: _controllerFor(childIndex),
+        showTitle: true,
+      ),
+    );
+    childIndex++;
+    children.add(
+      _UpdateGrid(
+        items: groups.length > 1 ? groups[1] : const [],
+        original: true,
+        controller: _scrollFor(childIndex),
+        headerRefreshController: _controllerFor(childIndex),
+        showTitle: true,
+      ),
+    );
+    childIndex++;
+    if (sections.announcements.isNotEmpty) {
+      final index = childIndex++;
+      children.add(
+        _SectionList(
+          controller: _scrollFor(index),
+          headerRefreshController: _controllerFor(index),
+          children: [
+            for (final item in sections.announcements)
+              _LinkRow(
+                title: ZhConversion.convert(item.title),
+                onTap: () async {
+                  final announcementId = announcementIdFromUrl(item.url);
+                  if (announcementId != null) {
+                    await context.push(
+                      RoutePath.announcement,
+                      extra: {'announcementId': announcementId},
+                    );
+                    return;
+                  }
+                  await context.push(
+                    RoutePath.webView,
+                    extra: {
+                      'url': 'https://masiro.me${item.url}',
+                      'title': localizations.announcement,
+                    },
+                  );
+                  if (mounted) {
+                    await _refreshHome();
+                  }
+                },
+              ),
+            _SeeMoreButton(
+              url: 'https://masiro.me/admin/announcementListShow',
+              title: localizations.announcement,
+              onReturn: () => unawaited(_refreshHome()),
+            ),
+          ],
+        ),
+      );
+    }
+    if (sections.recommendations.isNotEmpty) {
+      final index = childIndex++;
+      children.add(
+        _SectionList(
+          controller: _scrollFor(index),
+          headerRefreshController: _controllerFor(index),
+          children: [
+            for (final item in sections.recommendations)
+              _RecommendRow(
+                item: item,
+                onReturn: () => unawaited(_refreshHome()),
+              ),
+            _SeeMoreButton(
+              url: 'https://masiro.me/admin/novels',
+              title: localizations.novelRecommendation,
+              onReturn: () => unawaited(_refreshHome()),
+            ),
+          ],
+        ),
+      );
+    }
+    if (sections.forums.isNotEmpty) {
+      final index = childIndex++;
+      children.add(
+        _SectionList(
+          controller: _scrollFor(index),
+          headerRefreshController: _controllerFor(index),
+          children: [
+            for (final item in sections.forums)
+              _RecommendRow(
+                item: item,
+                onReturn: () => unawaited(_refreshHome()),
+              ),
+            _SeeMoreButton(
+              url: 'https://masiro.me/admin/forumList?type=2',
+              title: localizations.forumRecommendation,
+              onReturn: () => unawaited(_refreshHome()),
+            ),
+          ],
+        ),
+      );
+    }
+    if (randomItems.isNotEmpty) {
+      final index = childIndex++;
+      children.add(
+        _UpdateGrid(
+          items: randomItems,
+          original: false,
+          showSeeMore: false,
+          showRefresh: true,
+          showTitle: true,
+          controller: _scrollFor(index),
+          headerRefreshController: _controllerFor(index),
+        ),
+      );
+    }
     return Column(
       children: [
         _buildHeader(context, localizations),
@@ -316,74 +683,7 @@ class _HomeScreenState extends State<HomeScreen>
         Expanded(
           child: TabBarView(
             controller: tabController,
-            children: [
-                _UpdateGrid(
-                  items: loaded.groups.isEmpty ? const [] : loaded.groups[0],
-                  original: false,
-                  controller: _updateController,
-                  headerRefreshController: _controllerFor(0),
-                  showTitle: true,
-                ),
-                _UpdateGrid(
-                  items: loaded.groups.length > 1 ? loaded.groups[1] : const [],
-                  original: true,
-                  controller: _updateController,
-                  headerRefreshController: _controllerFor(1),
-                  showTitle: true,
-                ),
-                if (sections.announcements.isNotEmpty)
-                  _SectionList(
-                    children: [
-                      for (final item in sections.announcements)
-                        _LinkRow(
-                          title: ZhConversion.convert(item.title),
-                          onTap: () => context.push(
-                            RoutePath.webView,
-                            extra: {
-                              'url': 'https://masiro.me${item.url}',
-                              'title': localizations.announcement,
-                            },
-                          ),
-                        ),
-                      _SeeMoreButton(
-                        url: 'https://masiro.me/admin/announcementListShow',
-                        title: localizations.announcement,
-                      ),
-                    ],
-                  ),
-                if (sections.recommendations.isNotEmpty)
-                  _SectionList(
-                    children: [
-                      for (final item in sections.recommendations)
-                        _RecommendRow(item: item),
-                      _SeeMoreButton(
-                        url: 'https://masiro.me/admin/novels',
-                        title: localizations.novelRecommendation,
-                      ),
-                    ],
-                  ),
-                if (sections.forums.isNotEmpty)
-                  _SectionList(
-                    children: [
-                      for (final item in sections.forums) _RecommendRow(item: item),
-                      _SeeMoreButton(
-                        url: 'https://masiro.me/admin/forumList?type=2',
-                        title: localizations.forumRecommendation,
-                      ),
-                    ],
-                  ),
-                if (loaded.randomItems.isNotEmpty)
-                  _UpdateGrid(
-                    items: loaded.randomItems,
-                    original: false,
-                    showSeeMore: false,
-                    showRefresh: true,
-                    showTitle: true,
-                    controller: _randomController,
-                    headerRefreshController:
-                        _controllerFor(tabs.length - 1),
-                  ),
-            ],
+            children: children,
           ),
         ),
       ],
@@ -399,10 +699,26 @@ class _HomeScreenState extends State<HomeScreen>
           children: [
             Expanded(
               child: Text(
-                localizations.lastUpdated,
+                localizations.home,
                 style: Theme.of(context).textTheme.titleLarge,
               ),
             ),
+            IconButton(
+              tooltip: Localizations.localeOf(context)
+                      .languageCode
+                      .startsWith('zh')
+                  ? '消息'
+                  : 'Messages',
+              onPressed: _openNotices,
+              icon: _hasUnreadNotices
+                  ? Badge(
+                      smallSize: 8,
+                      backgroundColor: Theme.of(context).colorScheme.error,
+                      child: const Icon(Icons.notifications_none_rounded),
+                    )
+                  : const Icon(Icons.notifications_none_rounded),
+            ),
+            const SyncStatusIcon(),
             IconButton(
               tooltip: localizations.history,
               onPressed: () => context.push(RoutePath.history),
@@ -417,6 +733,14 @@ class _HomeScreenState extends State<HomeScreen>
         ),
       ),
     );
+  }
+
+  Future<void> _openNotices() async {
+    await context.push(RoutePath.notices);
+    if (!mounted) {
+      return;
+    }
+    unawaited(_loadUnreadNotices());
   }
 
   Future<void> _openSearch(BuildContext context) async {
@@ -457,13 +781,13 @@ class _UpdateGrid extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final bloc = context.read<HomeScreenBloc>();
     return EasyRefresh(
       controller: headerRefreshController,
       header: classicHeader(context),
-      onRefresh: () async => bloc.add(HomeScreenRefreshed()),
+      onRefresh: () => context.read<HomeScreenBloc>().refresh(),
       child: items.isEmpty
           ? ListView(
+              physics: const AlwaysScrollableScrollPhysics(),
               children: [
                 SizedBox(
                   height: 300,
@@ -500,10 +824,9 @@ class _UpdateGrid extends StatelessWidget {
                     child: Padding(
                       padding: const EdgeInsets.fromLTRB(12, 4, 12, 24),
                       child: OutlinedButton.icon(
-                        onPressed: () =>
-                            context.read<HomeScreenBloc>().add(
-                              HomeScreenRefreshed(),
-                            ),
+                        onPressed: () => unawaited(
+                          context.read<HomeScreenBloc>().refresh(),
+                        ),
                         icon: const Icon(Icons.refresh),
                         label: Text(context.localizations().refresh),
                       ),
@@ -549,6 +872,14 @@ class _UpdateTile extends StatelessWidget {
       onTap: () => context.push(
         RoutePath.novel,
         extra: {'novelId': item.novelId},
+      ),
+      onLongPress: () => unawaited(
+        showNovelActionMenu(
+          context,
+          novelId: item.novelId,
+          title: item.title,
+          coverUrl: item.coverImage,
+        ),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -600,15 +931,28 @@ class _UpdateTile extends StatelessWidget {
 }
 
 class _SectionList extends StatelessWidget {
-  const _SectionList({required this.children});
+  const _SectionList({
+    required this.children,
+    this.controller,
+    this.headerRefreshController,
+  });
 
   final List<Widget> children;
+  final ScrollController? controller;
+  final EasyRefreshController? headerRefreshController;
 
   @override
   Widget build(BuildContext context) {
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
-      children: children,
+    return EasyRefresh(
+      controller: headerRefreshController,
+      header: classicHeader(context),
+      onRefresh: () => context.read<HomeScreenBloc>().refresh(),
+      child: ListView(
+        controller: controller,
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+        children: children,
+      ),
     );
   }
 }
@@ -632,29 +976,63 @@ class _LinkRow extends StatelessWidget {
 }
 
 class _RecommendRow extends StatelessWidget {
-  const _RecommendRow({required this.item});
+  const _RecommendRow({required this.item, this.onReturn});
 
   final RecommendedItem item;
+  final VoidCallback? onReturn;
 
   @override
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
     return InkWell(
-      onTap: () => context.push(
-        RoutePath.webView,
-        extra: {'url': 'https://masiro.me${item.url}', 'title': item.title},
-      ),
+      onTap: () async {
+        final absolute = item.url.startsWith('http')
+            ? item.url
+            : 'https://masiro.me${item.url}';
+        final uri = Uri.tryParse(absolute);
+        if (uri != null &&
+            uri.host.endsWith('masiro.me') &&
+            uri.path == '/admin/novelView') {
+          final novelId = int.tryParse(uri.queryParameters['novel_id'] ?? '');
+          if (novelId != null && novelId > 0) {
+            await context.push(
+              RoutePath.novel,
+              extra: {'novelId': novelId},
+            );
+            return;
+          }
+        }
+        final forumId = forumIdFromUrl(absolute);
+        if (forumId != null) {
+          await context.push(
+            RoutePath.forumDetail,
+            extra: {'forumId': forumId},
+          );
+          return;
+        }
+        await context.push(
+          RoutePath.webView,
+          extra: {
+            'url': absolute,
+            'title': ZhConversion.convert(item.title),
+          },
+        );
+        onReturn?.call();
+      },
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: 8),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(item.title, style: textTheme.titleSmall),
+            Text(
+              ZhConversion.convert(item.title),
+              style: textTheme.titleSmall,
+            ),
             if (item.brief.isNotEmpty)
               Padding(
                 padding: const EdgeInsets.only(top: 2),
                 child: Text(
-                  item.brief,
+                  ZhConversion.convert(item.brief),
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                   style: textTheme.bodySmall,
@@ -668,20 +1046,47 @@ class _RecommendRow extends StatelessWidget {
 }
 
 class _SeeMoreButton extends StatelessWidget {
-  const _SeeMoreButton({required this.url, required this.title});
+  const _SeeMoreButton({
+    required this.url,
+    required this.title,
+    this.onReturn,
+  });
 
   final String url;
   final String title;
+  final VoidCallback? onReturn;
 
   @override
   Widget build(BuildContext context) {
     return Padding(
       padding: const EdgeInsets.only(top: 12),
       child: OutlinedButton(
-        onPressed: () => context.push(
-          RoutePath.webView,
-          extra: {'url': url, 'title': title},
-        ),
+        onPressed: () async {
+          if (isAnnouncementListUrl(url)) {
+            await context.push(RoutePath.announcements);
+            return;
+          }
+          final uri = Uri.tryParse(url);
+          if (uri != null && uri.path == '/admin/forumList') {
+            context.go(RoutePath.forum);
+            return;
+          }
+          if (uri != null && uri.path == '/admin/novels') {
+            await context.push(
+              RoutePath.search,
+              extra: {
+                'keyword': '',
+                'filter': NovelFilter.none,
+              },
+            );
+            return;
+          }
+          await context.push(
+            RoutePath.webView,
+            extra: {'url': url, 'title': title},
+          );
+          onReturn?.call();
+        },
         child: Text(context.localizations().seeMore),
       ),
     );

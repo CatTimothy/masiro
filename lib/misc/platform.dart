@@ -5,6 +5,7 @@ import 'dart:io';
 bool get isOhos => Platform.operatingSystem == 'ohos';
 
 bool get isAndroid => Platform.isAndroid;
+bool get isIOS => Platform.isIOS;
 
 bool isDesktop = Platform.isMacOS || Platform.isLinux || Platform.isWindows;
 

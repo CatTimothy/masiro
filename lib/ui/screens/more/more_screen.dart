@@ -36,10 +36,8 @@ class _MoreScreenState extends State<MoreScreen> {
   void initState() {
     super.initState();
     ScrollResetNotifier.instance.register('more', _onDoubleTap);
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      _bloc?.add(SettingsScreenProfileRefreshed());
-    });
     signInVersion.addListener(_onSignInFinished);
+    profileVersion.addListener(_onSignInFinished);
   }
 
   void _onSignInFinished() {
@@ -49,6 +47,7 @@ class _MoreScreenState extends State<MoreScreen> {
   @override
   void dispose() {
     signInVersion.removeListener(_onSignInFinished);
+    profileVersion.removeListener(_onSignInFinished);
     ScrollResetNotifier.instance.unregister('more');
     _refreshController.dispose();
     _scrollController.dispose();
@@ -118,10 +117,15 @@ class _MoreScreenState extends State<MoreScreen> {
                         child: Column(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            ProfileCard(profile: state.profile),
+                            ProfileCard(
+                              profile: state.profile,
+                              onAvatarTap: () =>
+                                  context.push(RoutePath.userCenter),
+                            ),
                             const SizedBox(height: spacing),
                             const SignInCard(),
                             const AccountsCard(),
+                            const SiteFeaturesCard(),
                             const SettingsEntryCard(),
                             const AboutCard(),
                             const SizedBox(height: 20),
@@ -151,7 +155,11 @@ class _MoreScreenState extends State<MoreScreen> {
                             children: [
                               Expanded(
                                 flex: 4,
-                                child: ProfileCard(profile: state.profile),
+                                child: ProfileCard(
+                                  profile: state.profile,
+                                  onAvatarTap: () =>
+                                      context.push(RoutePath.userCenter),
+                                ),
                               ),
                               const SizedBox(width: 20),
                               const Expanded(
@@ -169,6 +177,8 @@ class _MoreScreenState extends State<MoreScreen> {
                                             Expanded(child: AccountsCard()),
                                           ],
                                         ),
+                                        SizedBox(height: 12),
+                                        SiteFeaturesRow(),
                                         SizedBox(height: 12),
                                         Row(
                                           children: [
@@ -198,10 +208,14 @@ class _MoreScreenState extends State<MoreScreen> {
               controller: _scrollController,
               padding: const EdgeInsets.all(20),
               children: [
-                ProfileCard(profile: state.profile),
+                ProfileCard(
+                  profile: state.profile,
+                  onAvatarTap: () => context.push(RoutePath.userCenter),
+                ),
                 const SizedBox(height: spacing),
                 const SignInCard(),
                 const AccountsCard(),
+                const SiteFeaturesCard(),
                 const SettingsEntryCard(),
                 const AboutCard(),
                 const SizedBox(height: 20),
@@ -210,6 +224,211 @@ class _MoreScreenState extends State<MoreScreen> {
             ),
     );
   }
+}
+
+/// 竖屏/大屏竖向：折叠的站点功能入口。
+class SiteFeaturesCard extends StatefulWidget {
+  const SiteFeaturesCard({super.key});
+
+  @override
+  State<SiteFeaturesCard> createState() => _SiteFeaturesCardState();
+}
+
+class _SiteFeaturesCardState extends State<SiteFeaturesCard> {
+  bool _expanded = false;
+
+  @override
+  Widget build(BuildContext context) {
+    return Card(
+      clipBehavior: Clip.hardEdge,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          ListTile(
+            leading: const Icon(Icons.widgets_outlined),
+            title: const Text('站点功能'),
+            trailing: Icon(
+              _expanded
+                  ? Icons.expand_less_rounded
+                  : Icons.expand_more_rounded,
+            ),
+            onTap: () => setState(() => _expanded = !_expanded),
+          ),
+          if (_expanded) ...[
+            const Divider(height: 1),
+            ListTile(
+              leading: const Icon(Icons.emoji_events_outlined),
+              title: const Text('排行榜'),
+              trailing: const Icon(Icons.chevron_right_rounded),
+              onTap: () => _showRankingMenu(context),
+            ),
+            const Divider(height: 1, indent: 20, endIndent: 20),
+            ListTile(
+              leading: const Icon(Icons.casino_outlined),
+              title: const Text('扭蛋'),
+              trailing: const Icon(Icons.chevron_right_rounded),
+              onTap: () => _showGachaMenu(context),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+/// 手机横屏分支：两张独立入口卡片，和设置/关于保持同一卡片风格。
+class SiteFeaturesRow extends StatelessWidget {
+  const SiteFeaturesRow({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        Expanded(
+          child: _SiteFeatureRowCard(
+            icon: Icons.emoji_events_outlined,
+            label: '排行榜',
+            onTap: () => _showRankingMenu(context),
+          ),
+        ),
+        const SizedBox(width: 12),
+        Expanded(
+          child: _SiteFeatureRowCard(
+            icon: Icons.casino_outlined,
+            label: '扭蛋',
+            onTap: () => _showGachaMenu(context),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// 按 Material 3 单行 ListTile 的几何尺寸显式排版：
+/// 左 16、图标 24、间距 16、标题、箭头 24、右 24。
+class _SiteFeatureRowCard extends StatelessWidget {
+  const _SiteFeatureRowCard({
+    required this.icon,
+    required this.label,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final String label;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final iconColor = Theme.of(context).colorScheme.onSurfaceVariant;
+    return Card(
+      clipBehavior: Clip.hardEdge,
+      child: InkWell(
+        onTap: onTap,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 56),
+          child: Padding(
+            padding: const EdgeInsets.only(left: 16, right: 24),
+            child: Row(
+              children: [
+                SizedBox(
+                  width: 24,
+                  child: Icon(icon, size: 24, color: iconColor),
+                ),
+                const SizedBox(width: 16),
+                Expanded(
+                  child: Text(
+                    label,
+                    maxLines: 1,
+                    softWrap: false,
+                    overflow: TextOverflow.ellipsis,
+                    style: Theme.of(context).textTheme.bodyLarge,
+                  ),
+                ),
+                Icon(
+                  Icons.chevron_right_rounded,
+                  size: 24,
+                  color: iconColor,
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+Future<void> _showRankingMenu(BuildContext context) async {
+  const items = <_SiteFeatureItem>[
+    _SiteFeatureItem('小说排行', '${RoutePath.ranking}?type=novel'),
+    _SiteFeatureItem('论坛排行', '${RoutePath.ranking}?type=forum'),
+    _SiteFeatureItem('翻译排行', '${RoutePath.ranking}?type=translator'),
+    _SiteFeatureItem('作者排行', '${RoutePath.ranking}?type=author'),
+    _SiteFeatureItem('爱抖露榜', '${RoutePath.ranking}?type=idol'),
+    _SiteFeatureItem('土豪榜', '${RoutePath.ranking}?type=tycoon'),
+    _SiteFeatureItem('负豪榜', '${RoutePath.ranking}?type=negative'),
+    _SiteFeatureItem('战斗榜', '${RoutePath.ranking}?type=battle'),
+  ];
+  await _showSiteFeatureMenu(context, title: '排行榜', items: items);
+}
+
+Future<void> _showGachaMenu(BuildContext context) async {
+  const items = <_SiteFeatureItem>[
+    _SiteFeatureItem('蛋池', RoutePath.gacha),
+    _SiteFeatureItem('扭蛋记录', RoutePath.gachaRecords),
+    _SiteFeatureItem('祈愿池', RoutePath.wishing),
+    _SiteFeatureItem('祈愿记录', RoutePath.wishingRecords),
+    _SiteFeatureItem('道具商城', '${RoutePath.shop}?type=item'),
+    _SiteFeatureItem('样式商城', '${RoutePath.shop}?type=style'),
+  ];
+  await _showSiteFeatureMenu(context, title: '扭蛋', items: items);
+}
+
+Future<void> _showSiteFeatureMenu(
+  BuildContext context, {
+  required String title,
+  required List<_SiteFeatureItem> items,
+}) async {
+  final selected = await showModalBottomSheet<_SiteFeatureItem>(
+    context: context,
+    isScrollControlled: true,
+    useRootNavigator: true,
+    showDragHandle: true,
+    builder: (sheetContext) {
+      return SafeArea(
+        top: false,
+        child: ListView(
+          shrinkWrap: true,
+          padding: const EdgeInsets.only(bottom: 8),
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 8, 20, 8),
+              child: Text(
+                title,
+                style: Theme.of(sheetContext).textTheme.titleLarge,
+              ),
+            ),
+            for (final item in items)
+              ListTile(
+                contentPadding: const EdgeInsets.symmetric(horizontal: 20),
+                title: Text(item.label),
+                onTap: () => Navigator.of(sheetContext).pop(item),
+              ),
+          ],
+        ),
+      );
+    },
+  );
+  if (selected != null && context.mounted) {
+    await context.push(selected.target);
+  }
+}
+
+class _SiteFeatureItem {
+  const _SiteFeatureItem(this.label, this.target);
+
+  final String label;
+  final String target;
 }
 
 /// 通往设置页的入口。
