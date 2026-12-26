@@ -422,7 +422,7 @@ class _QuickMenuPickerState extends State<_QuickMenuPicker> {
                     title: Text(action.label),
                     onChanged: (value) {
                       setState(() {
-                        if (value == true) {
+                        if (value ?? false) {
                           _selected.add(action.id);
                         } else {
                           _selected.remove(action.id);

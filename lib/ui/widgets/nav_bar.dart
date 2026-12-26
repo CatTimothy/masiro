@@ -8,13 +8,13 @@ import 'package:masiro/data/repository/profile_repository.dart';
 import 'package:masiro/di/get_it.dart';
 import 'package:masiro/misc/context.dart';
 import 'package:masiro/misc/home_revisit_notifier.dart';
+import 'package:masiro/misc/image_cache.dart';
 import 'package:masiro/misc/platform.dart';
 import 'package:masiro/misc/responsive.dart';
 import 'package:masiro/misc/router.dart';
 import 'package:masiro/misc/scroll_reset_notifier.dart';
 import 'package:masiro/misc/sign_in_notifier.dart';
 import 'package:masiro/misc/url.dart';
-import 'package:masiro/misc/image_cache.dart';
 import 'package:masiro/ui/widgets/cached_image.dart';
 
 class NavBar extends StatefulWidget {

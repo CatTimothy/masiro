@@ -6,11 +6,11 @@ import 'package:masiro/data/repository/profile_repository.dart';
 import 'package:masiro/di/get_it.dart';
 import 'package:masiro/misc/context.dart';
 import 'package:masiro/misc/failure_message.dart';
+import 'package:masiro/misc/image_cache.dart';
 import 'package:masiro/misc/profile_image_picker.dart';
 import 'package:masiro/misc/sign_in_notifier.dart';
 import 'package:masiro/misc/url.dart';
 import 'package:masiro/ui/screens/user/avatar_crop_screen.dart';
-import 'package:masiro/misc/image_cache.dart';
 import 'package:masiro/ui/widgets/cached_image.dart';
 
 bool _isChinese(BuildContext context) =>

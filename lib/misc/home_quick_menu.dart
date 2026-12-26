@@ -1,5 +1,4 @@
 import 'package:masiro/data/repository/model/novel_filter.dart';
-import 'package:masiro/misc/home_quick_menu_ids.dart';
 import 'package:masiro/misc/router.dart';
 
 export 'package:masiro/misc/home_quick_menu_ids.dart';
