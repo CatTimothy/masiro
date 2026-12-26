@@ -220,7 +220,7 @@
   "latestVersion": "You are on the latest version",
   "noReleaseYet": "No release published yet",
   "reduceMotion": "Reduce motion",
-  "reduceMotionDescription": "Turn off page transitions, page-turn and toolbar animations. Takes effect immediately",
+  "reduceMotionDescription": "Turn off page transitions, page-turn and toolbar animations, and switch reading to left-to-right pages",
   "doubleBackToExit": "Double back to exit",
   "doubleBackToExitDescription": "Press back twice quickly to exit the app",
   "pressAgainToExit": "Press back again to exit",
@@ -702,5 +702,7 @@
   "settingsGroupLinks": "Links",
   "settingsGroupAccount": "Account & notifications",
   "settingsGroupData": "Data & maintenance",
-  "readerOther": "Other"
+  "readerOther": "Other",
+  "readerPageTurnInstant": "No animation",
+  "readerPageTurnInstantHint": "Taps and swipes switch pages instantly. To turn off all animations, go to More → Settings → Reduce motion"
 }

@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:io';
+import 'dart:math' as math;
 
 import 'package:easy_refresh/easy_refresh.dart';
 import 'package:flutter/gestures.dart';
@@ -1133,7 +1134,15 @@ class _ReaderScreenState extends State<ReaderScreen>
             curve: Curves.easeOutCubic,
             right: isHudVisible ? 8 : -48,
             top: MediaQuery.sizeOf(context).height * 0.25,
-            bottom: MediaQuery.sizeOf(context).height * 0.25,
+            // 横屏较矮时让开右下角的悬浮按钮。
+            bottom: math.max(
+              MediaQuery.sizeOf(context).height * 0.25,
+              state.readerSettings.showChapterActions
+                  ? _actionsBottomOffset(context, state) +
+                      ChapterActionsButton.buttonSize +
+                      8
+                  : 0,
+            ),
             child: _VerticalScrubber(
               visible: isHudVisible,
               backgroundColor: barColor,
@@ -1633,6 +1642,11 @@ Color _actionsItemForegroundColorFor(BuildContext context, ReaderPaper paper) {
       searchHighlights: searchHighlights,
       searchHighlightColor: searchHighlightColor,
       physics: _vPullPhysics,
+      onStepBoundary: (next) => _vPull.startTap(
+        next,
+        canSwitch: _canSwitchVertical(next),
+        animate: false,
+      ),
       onPositionChange: (value) {
         _lastPosition = value;
         bloc.add(ReaderScreenPositionChanged(position: value));
@@ -1704,7 +1718,7 @@ Color _actionsItemForegroundColorFor(BuildContext context, ReaderPaper paper) {
         },
         // 中间区域永远切换顶/底栏；左右两侧由翻页组件自己处理
         onCenterTap: () => _toggleHud(context),
-        onImageTap: (url) => context.push(
+        onImageLongPress: (url) => context.push(
           RoutePath.imageViewer,
           extra: {'url': url},
         ),
@@ -1911,6 +1925,10 @@ Color _actionsItemForegroundColorFor(BuildContext context, ReaderPaper paper) {
                   livePaper,
                 ),
                 bottomOffset: _actionsBottomOffset(context, state),
+                // 上下模式右侧有进度条：按钮改成向左展开，互不遮挡。
+                expandAxis: state.readerSettings.direction.isHorizontal
+                    ? Axis.vertical
+                    : Axis.horizontal,
               );
             },
           ),

@@ -707,7 +707,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get reduceMotionDescription =>
-      'Turn off page transitions, page-turn and toolbar animations. Takes effect immediately';
+      'Turn off page transitions, page-turn and toolbar animations, and switch reading to left-to-right pages';
 
   @override
   String get doubleBackToExit => 'Double back to exit';
@@ -2236,4 +2236,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get readerOther => 'Other';
+
+  @override
+  String get readerPageTurnInstant => 'No animation';
+
+  @override
+  String get readerPageTurnInstantHint =>
+      'Taps and swipes switch pages instantly. To turn off all animations, go to More → Settings → Reduce motion';
 }

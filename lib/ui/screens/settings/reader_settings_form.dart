@@ -213,6 +213,7 @@ class _ReaderSettingsFormState extends State<ReaderSettingsForm> {
         selected: _settings.pageTurn,
         labelOf: (pageTurn) => switch (pageTurn) {
           ReaderPageTurn.none => l.readerPageTurnNone,
+          ReaderPageTurn.instant => l.readerPageTurnInstant,
           ReaderPageTurn.cover => l.readerPageTurnCover,
           ReaderPageTurn.coverFade => l.readerPageTurnCoverFade,
           ReaderPageTurn.curl => l.readerPageTurnCurl,
@@ -225,6 +226,14 @@ class _ReaderSettingsFormState extends State<ReaderSettingsForm> {
                   _settings.copyWith(pageTurn: pageTurn),
                 ),
       ),
+      if (!reduceMotion && _settings.pageTurn == ReaderPageTurn.instant)
+        Padding(
+          padding: const EdgeInsets.only(top: 8),
+          child: Text(
+            l.readerPageTurnInstantHint,
+            style: Theme.of(context).textTheme.bodySmall,
+          ),
+        ),
     ];
   }
 

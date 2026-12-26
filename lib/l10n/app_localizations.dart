@@ -1431,7 +1431,7 @@ abstract class AppLocalizations {
   /// No description provided for @reduceMotionDescription.
   ///
   /// In zh, this message translates to:
-  /// **'关闭页面转场、翻页与工具栏等动画，切换立即生效'**
+  /// **'关闭页面转场、翻页与工具栏等动画，并把阅读方向改为左右翻页（从左往右）'**
   String get reduceMotionDescription;
 
   /// No description provided for @doubleBackToExit.
@@ -4325,6 +4325,18 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'其他'**
   String get readerOther;
+
+  /// No description provided for @readerPageTurnInstant.
+  ///
+  /// In zh, this message translates to:
+  /// **'无动画'**
+  String get readerPageTurnInstant;
+
+  /// No description provided for @readerPageTurnInstantHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'点击和滑动都直接换页。要关闭全部动画，请到「更多 → 设置 → 无动画模式」'**
+  String get readerPageTurnInstantHint;
 }
 
 class _AppLocalizationsDelegate

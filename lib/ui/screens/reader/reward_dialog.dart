@@ -17,6 +17,18 @@ class _RewardDialogState extends State<RewardDialog> {
   );
   String? _error;
 
+  /// 常用金额（G），点一下填入输入框。
+  static const _quickAmounts = [1, 5, 10, 20, 50, 100];
+
+  void _pick(int amount) {
+    final text = '$amount';
+    _controller.value = TextEditingValue(
+      text: text,
+      selection: TextSelection.collapsed(offset: text.length),
+    );
+    setState(() => _error = null);
+  }
+
   @override
   void dispose() {
     _controller.dispose();
@@ -47,6 +59,7 @@ class _RewardDialogState extends State<RewardDialog> {
           ),
         ],
       ),
+      scrollable: true,
       content: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -118,6 +131,17 @@ class _RewardDialogState extends State<RewardDialog> {
               isDense: true,
             ),
             onSubmitted: (_) => _submit(),
+          ),
+          const SizedBox(height: 12),
+          Wrap(
+            spacing: 8,
+            children: [
+              for (final amount in _quickAmounts)
+                ActionChip(
+                  label: Text('$amount G'),
+                  onPressed: () => _pick(amount),
+                ),
+            ],
           ),
         ],
       ),

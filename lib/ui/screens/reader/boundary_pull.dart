@@ -178,8 +178,8 @@ class ChapterBoundaryPull extends ChangeNotifier {
     }
   }
 
-  /// 点击章节边界：先动画让位再切章（不可打断）。
-  void startTap(bool value, {required bool canSwitch}) {
+  /// 点击章节边界：先动画让位再切章（不可打断）；[animate] 为 false 时直接切章。
+  void startTap(bool value, {required bool canSwitch, bool animate = true}) {
     if (_disposed || phase != BoundaryPullPhase.idle) {
       return;
     }
@@ -188,6 +188,13 @@ class ChapterBoundaryPull extends ChangeNotifier {
       return;
     }
     next = value;
+    if (!animate) {
+      travel = tapTravel;
+      phase = BoundaryPullPhase.committed;
+      notifyListeners();
+      onCommitted(value);
+      return;
+    }
     _animateTo(
       tapTravel,
       newPhase: BoundaryPullPhase.tap,
