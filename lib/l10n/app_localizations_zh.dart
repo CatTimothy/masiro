@@ -66,8 +66,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get mobilePhoneLoginTip => '请在网页中登录，登录成功后点击右上角按钮关闭当前页面';
 
   @override
-  String get desktopLoginTip =>
-      '点击下面按钮将打开本地安装的 Chrome 或 Chromium 浏览器，请手动输入帐号密码进行登录，本软件在检测到登录成功后会自动关闭浏览器';
+  String get desktopLoginTip => '点击下面按钮将打开本地安装的 Chrome 或 Chromium 浏览器，请手动输入帐号密码进行登录，本软件在检测到登录成功后会自动关闭浏览器';
 
   @override
   String get chromePath => 'Chrome 或 Chromium 安装位置:';
@@ -682,6 +681,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get download => '下载';
 
   @override
+  String get chapterDownloaded => '已下载';
+
+  @override
   String get latestVersion => '已是最新版本';
 
   @override
@@ -762,8 +764,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get backupSaved => '备份已保存';
 
   @override
-  String get backupNotice =>
-      '备份文件是压缩包，内含账号 cookie、阅读进度、自定义背景图和 WebDAV 配置，请妥善保管；导入后建议重启 App 让账号生效。';
+  String get backupNotice => '备份文件是压缩包，内含账号 cookie、阅读进度、自定义背景图和 WebDAV 配置，请妥善保管；导入后建议重启 App 让账号生效。';
 
   @override
   String get probeCommentEditor => '抓取评论编辑器（表情/@/图片）（调试）';
@@ -1302,8 +1303,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get syncPhaseFailed => '失败';
 
   @override
-  String get syncLogPrivacyNote =>
-      '日志不记录 WebDAV 地址、账号、密码、同步密码、Cookie 或账号列表；失败只记录错误类别。';
+  String get syncLogPrivacyNote => '日志不记录 WebDAV 地址、账号、密码、同步密码、Cookie 或账号列表；失败只记录错误类别。';
 
   @override
   String get syncLogActionConfig => '连接配置';
@@ -1564,8 +1564,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get webDavRestoreLoginCookies => '还原登录 Cookie';
 
   @override
-  String get webDavRestoreLoginCookiesHint =>
-      '备份始终包含登录 Cookie；还原时本机已有可用登录的账号不会被覆盖。关闭后还原时完全不动本机登录 Cookie。';
+  String get webDavRestoreLoginCookiesHint => '备份始终包含登录 Cookie；还原时本机已有可用登录的账号不会被覆盖。关闭后还原时完全不动本机登录 Cookie。';
 
   @override
   String get webDavRestoreLoginProtected => '本机已有可用登录的账号会保留，不会被快照里的 Cookie 覆盖。';
@@ -1577,8 +1576,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get readerPaperFixedTurnBackground => '翻页时固定背景图案';
 
   @override
-  String get readerPaperFixedTurnBackgroundHint =>
-      '仅覆盖、景深、平移生效。关闭：新页背景图案随翻页覆盖旧页；开启：背景图案固定不动（原样式）。';
+  String get readerPaperFixedTurnBackgroundHint => '仅覆盖、景深、平移生效。关闭：新页背景图案随翻页覆盖旧页；开启：背景图案固定不动（原样式）。';
 
   @override
   String get syncErrorCanceled => '同步已取消';
@@ -1590,15 +1588,13 @@ class AppLocalizationsZh extends AppLocalizations {
   String get ohosBackgroundProtection => '后台保护（鸿蒙实验性）';
 
   @override
-  String get ohosBackgroundHint =>
-      '数据长时任务与画中画会增加耗电；常驻通知不能保证进程存活。下载与定位互斥，其他方式可叠加。';
+  String get ohosBackgroundHint => '数据长时任务与画中画会增加耗电；常驻通知不能保证进程存活。下载与定位互斥，其他方式可叠加。';
 
   @override
   String get ohosBackgroundDownload => '模拟下载';
 
   @override
-  String get ohosBackgroundDownloadHint =>
-      '复用系统数据传输长时任务，与真实下载/同步共用任务；会显示后台运行卡。';
+  String get ohosBackgroundDownloadHint => '复用系统数据传输长时任务，与真实下载/同步共用任务；会显示后台运行卡。';
 
   @override
   String get ohosBackgroundLocation => '模拟定位';
@@ -2037,8 +2033,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get webDavQrPin => '验证码';
 
   @override
-  String get webDavQrWarning =>
-      '包含 WebDAV 地址、用户名、密码和同步密码，请勿截图或分享；另一台设备扫描后需要输入上方验证码。';
+  String get webDavQrWarning => '包含 WebDAV 地址、用户名、密码和同步密码，请勿截图或分享；另一台设备扫描后需要输入上方验证码。';
 
   @override
   String get webDavQrScanTitle => '扫描 WebDAV 二维码';
@@ -2110,8 +2105,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get readerSpacing => '间距';
 
   @override
-  String get readerPageTurnReduceMotionHint =>
-      '已开启「无动画模式」，请在「更多 → 设置 → 无动画模式」中关闭';
+  String get readerPageTurnReduceMotionHint => '已开启「无动画模式」，请在「更多 → 设置 → 无动画模式」中关闭';
 
   @override
   String get readerLineHeight => '行高';
@@ -2147,8 +2141,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get appLinksDisabledHint => '未开启：点击进入系统设置，打开「打开支持的链接」，再在「添加链接」里勾选全部网址';
 
   @override
-  String get appLinksUnknownHint =>
-      '在其他应用点击 masiro.me、masi.ro 链接时可选择本应用；点击进入系统设置';
+  String get appLinksUnknownHint => '在其他应用点击 masiro.me、masi.ro 链接时可选择本应用；点击进入系统设置';
 
   @override
   String get appLinksOpenFailed => '无法打开系统设置';
@@ -2178,8 +2171,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get readerPageTurnInstant => '无动画';
 
   @override
-  String get readerPageTurnInstantHint =>
-      '点击和滑动都直接换页。要关闭全部动画，请到「更多 → 设置 → 无动画模式」';
+  String get readerPageTurnInstantHint => '点击和滑动都直接换页。要关闭全部动画，请到「更多 → 设置 → 无动画模式」';
 
   @override
   String get favoritesSortRecentRead => '按阅读记录';
@@ -2210,7 +2202,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
 /// The translations for Chinese, as used in Hong Kong, using the Han script (`zh_Hant_HK`).
 class AppLocalizationsZhHantHk extends AppLocalizationsZh {
-  AppLocalizationsZhHantHk() : super('zh_Hant_HK');
+  AppLocalizationsZhHantHk(): super('zh_Hant_HK');
 
   @override
   String get home => '首頁';
@@ -2270,8 +2262,7 @@ class AppLocalizationsZhHantHk extends AppLocalizationsZh {
   String get mobilePhoneLoginTip => '請在網頁中登入，登入成功後點擊右上角按鈕關閉目前頁面';
 
   @override
-  String get desktopLoginTip =>
-      '點擊下方按鈕會開啟本機安裝的 Chrome 或 Chromium，請手動輸入帳號密碼登入，本軟體偵測到登入成功後會自動關閉瀏覽器';
+  String get desktopLoginTip => '點擊下方按鈕會開啟本機安裝的 Chrome 或 Chromium，請手動輸入帳號密碼登入，本軟體偵測到登入成功後會自動關閉瀏覽器';
 
   @override
   String get chromePath => 'Chrome 或 Chromium 安裝位置:';
@@ -2886,6 +2877,9 @@ class AppLocalizationsZhHantHk extends AppLocalizationsZh {
   String get download => '下載';
 
   @override
+  String get chapterDownloaded => '已下載';
+
+  @override
   String get latestVersion => '已是最新版本';
 
   @override
@@ -2966,8 +2960,7 @@ class AppLocalizationsZhHantHk extends AppLocalizationsZh {
   String get backupSaved => '備份已保存';
 
   @override
-  String get backupNotice =>
-      '備份檔案是壓縮包，內含帳號 cookie、閱讀進度、自訂背景圖和 WebDAV 設定，請妥善保管；匯入後建議重啟 App 讓帳號生效。';
+  String get backupNotice => '備份檔案是壓縮包，內含帳號 cookie、閱讀進度、自訂背景圖和 WebDAV 設定，請妥善保管；匯入後建議重啟 App 讓帳號生效。';
 
   @override
   String get probeCommentEditor => '抓取評論編輯器（表情/@/圖片）（除錯）';
@@ -3506,8 +3499,7 @@ class AppLocalizationsZhHantHk extends AppLocalizationsZh {
   String get syncPhaseFailed => '失敗';
 
   @override
-  String get syncLogPrivacyNote =>
-      '日誌不會記錄 WebDAV 位址、帳號、密碼、同步密碼、Cookie 或帳號列表；失敗只記錄錯誤類別。';
+  String get syncLogPrivacyNote => '日誌不會記錄 WebDAV 位址、帳號、密碼、同步密碼、Cookie 或帳號列表；失敗只記錄錯誤類別。';
 
   @override
   String get syncLogActionConfig => '連線設定';
@@ -3768,8 +3760,7 @@ class AppLocalizationsZhHantHk extends AppLocalizationsZh {
   String get webDavRestoreLoginCookies => '還原登入 Cookie';
 
   @override
-  String get webDavRestoreLoginCookiesHint =>
-      '備份始終包含登入 Cookie；還原時本機已有可用登入的帳號不會被覆蓋。關閉後還原時完全不動本機登入 Cookie。';
+  String get webDavRestoreLoginCookiesHint => '備份始終包含登入 Cookie；還原時本機已有可用登入的帳號不會被覆蓋。關閉後還原時完全不動本機登入 Cookie。';
 
   @override
   String get webDavRestoreLoginProtected => '本機已有可用登入的帳號會保留，不會被快照裏的 Cookie 覆蓋。';
@@ -3781,8 +3772,7 @@ class AppLocalizationsZhHantHk extends AppLocalizationsZh {
   String get readerPaperFixedTurnBackground => '翻頁時固定背景圖案';
 
   @override
-  String get readerPaperFixedTurnBackgroundHint =>
-      '僅覆蓋、景深、平移生效。關閉：新頁背景圖案隨翻頁覆蓋舊頁；開啟：背景圖案固定不動（原樣式）。';
+  String get readerPaperFixedTurnBackgroundHint => '僅覆蓋、景深、平移生效。關閉：新頁背景圖案隨翻頁覆蓋舊頁；開啟：背景圖案固定不動（原樣式）。';
 
   @override
   String get syncErrorCanceled => '同步已取消';
@@ -3794,15 +3784,13 @@ class AppLocalizationsZhHantHk extends AppLocalizationsZh {
   String get ohosBackgroundProtection => '後台保護（鴻蒙實驗性）';
 
   @override
-  String get ohosBackgroundHint =>
-      '資料長時任務與畫中畫會增加耗電；常駐通知不能保證進程存活。下載與定位互斥，其他方式可疊加。';
+  String get ohosBackgroundHint => '資料長時任務與畫中畫會增加耗電；常駐通知不能保證進程存活。下載與定位互斥，其他方式可疊加。';
 
   @override
   String get ohosBackgroundDownload => '模擬下載';
 
   @override
-  String get ohosBackgroundDownloadHint =>
-      '重複使用系統資料傳輸長時任務，與真實下載/同步共用任務；會顯示後台運行卡。';
+  String get ohosBackgroundDownloadHint => '重複使用系統資料傳輸長時任務，與真實下載/同步共用任務；會顯示後台運行卡。';
 
   @override
   String get ohosBackgroundLocation => '模擬定位';
@@ -4241,8 +4229,7 @@ class AppLocalizationsZhHantHk extends AppLocalizationsZh {
   String get webDavQrPin => '驗證碼';
 
   @override
-  String get webDavQrWarning =>
-      '包含 WebDAV 位址、使用者名稱、密碼和同步密碼，請勿截圖或分享；另一台裝置掃描後需要輸入上方驗證碼。';
+  String get webDavQrWarning => '包含 WebDAV 位址、使用者名稱、密碼和同步密碼，請勿截圖或分享；另一台裝置掃描後需要輸入上方驗證碼。';
 
   @override
   String get webDavQrScanTitle => '掃描 WebDAV 二維碼';
@@ -4275,8 +4262,7 @@ class AppLocalizationsZhHantHk extends AppLocalizationsZh {
   String get webDavQrImportConfirm => '匯入 WebDAV 設定？';
 
   @override
-  String get webDavQrImportConfirmHint =>
-      '將使用二維碼中的位址、使用者名稱、密碼和同步密碼；其他同步設定保持不變。';
+  String get webDavQrImportConfirmHint => '將使用二維碼中的位址、使用者名稱、密碼和同步密碼；其他同步設定保持不變。';
 
   @override
   String get webDavQrImported => '已匯入 WebDAV 設定';
@@ -4315,8 +4301,7 @@ class AppLocalizationsZhHantHk extends AppLocalizationsZh {
   String get readerSpacing => '間距';
 
   @override
-  String get readerPageTurnReduceMotionHint =>
-      '已開啟「無動畫模式」，請在「更多 → 設定 → 無動畫模式」中關閉';
+  String get readerPageTurnReduceMotionHint => '已開啟「無動畫模式」，請在「更多 → 設定 → 無動畫模式」中關閉';
 
   @override
   String get readerLineHeight => '行高';
@@ -4346,15 +4331,13 @@ class AppLocalizationsZhHantHk extends AppLocalizationsZh {
   String get appLinks => '用本應用程式開啟真白萌連結';
 
   @override
-  String get appLinksEnabledHint =>
-      '已開啟：在其他應用程式點按 masiro.me、masi.ro 連結會直接進入本應用程式';
+  String get appLinksEnabledHint => '已開啟：在其他應用程式點按 masiro.me、masi.ro 連結會直接進入本應用程式';
 
   @override
   String get appLinksDisabledHint => '未開啟：點按進入系統設定，開啟「開啟支援的連結」，再於「新增連結」勾選全部網址';
 
   @override
-  String get appLinksUnknownHint =>
-      '在其他應用程式點按 masiro.me、masi.ro 連結時可選擇本應用程式；點按進入系統設定';
+  String get appLinksUnknownHint => '在其他應用程式點按 masiro.me、masi.ro 連結時可選擇本應用程式；點按進入系統設定';
 
   @override
   String get appLinksOpenFailed => '無法開啟系統設定';
@@ -4384,8 +4367,7 @@ class AppLocalizationsZhHantHk extends AppLocalizationsZh {
   String get readerPageTurnInstant => '無動畫';
 
   @override
-  String get readerPageTurnInstantHint =>
-      '點擊和滑動都直接換頁。要關閉全部動畫，請到「更多 → 設定 → 無動畫模式」';
+  String get readerPageTurnInstantHint => '點擊和滑動都直接換頁。要關閉全部動畫，請到「更多 → 設定 → 無動畫模式」';
 
   @override
   String get favoritesSortRecentRead => '依閱讀紀錄';
@@ -4416,7 +4398,7 @@ class AppLocalizationsZhHantHk extends AppLocalizationsZh {
 
 /// The translations for Chinese, as used in Taiwan, using the Han script (`zh_Hant_TW`).
 class AppLocalizationsZhHantTw extends AppLocalizationsZh {
-  AppLocalizationsZhHantTw() : super('zh_Hant_TW');
+  AppLocalizationsZhHantTw(): super('zh_Hant_TW');
 
   @override
   String get home => '首頁';
@@ -4476,8 +4458,7 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
   String get mobilePhoneLoginTip => '請在網頁中登入，登入成功後點擊右上角按鈕關閉目前頁面';
 
   @override
-  String get desktopLoginTip =>
-      '點擊下方按鈕會開啟本機安裝的 Chrome 或 Chromium，請手動輸入帳號密碼登入，本軟體偵測到登入成功後會自動關閉瀏覽器';
+  String get desktopLoginTip => '點擊下方按鈕會開啟本機安裝的 Chrome 或 Chromium，請手動輸入帳號密碼登入，本軟體偵測到登入成功後會自動關閉瀏覽器';
 
   @override
   String get chromePath => 'Chrome 或 Chromium 安裝位置:';
@@ -5092,6 +5073,9 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
   String get download => '下載';
 
   @override
+  String get chapterDownloaded => '已下載';
+
+  @override
   String get latestVersion => '已是最新版本';
 
   @override
@@ -5172,8 +5156,7 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
   String get backupSaved => '備份已保存';
 
   @override
-  String get backupNotice =>
-      '備份檔案是壓縮包，內含帳號 cookie、閱讀進度、自訂背景圖和 WebDAV 設定，請妥善保管；匯入後建議重啟 App 讓帳號生效。';
+  String get backupNotice => '備份檔案是壓縮包，內含帳號 cookie、閱讀進度、自訂背景圖和 WebDAV 設定，請妥善保管；匯入後建議重啟 App 讓帳號生效。';
 
   @override
   String get probeCommentEditor => '抓取評論編輯器（表情/@/圖片）（除錯）';
@@ -5712,8 +5695,7 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
   String get syncPhaseFailed => '失敗';
 
   @override
-  String get syncLogPrivacyNote =>
-      '日誌不會記錄 WebDAV 位址、帳號、密碼、同步密碼、Cookie 或帳號清單；失敗只記錄錯誤類別。';
+  String get syncLogPrivacyNote => '日誌不會記錄 WebDAV 位址、帳號、密碼、同步密碼、Cookie 或帳號清單；失敗只記錄錯誤類別。';
 
   @override
   String get syncLogActionConfig => '連線設定';
@@ -5974,8 +5956,7 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
   String get webDavRestoreLoginCookies => '還原登入 Cookie';
 
   @override
-  String get webDavRestoreLoginCookiesHint =>
-      '備份始終包含登入 Cookie；還原時本機已有可用登入的帳號不會被覆蓋。關閉後還原時完全不動本機登入 Cookie。';
+  String get webDavRestoreLoginCookiesHint => '備份始終包含登入 Cookie；還原時本機已有可用登入的帳號不會被覆蓋。關閉後還原時完全不動本機登入 Cookie。';
 
   @override
   String get webDavRestoreLoginProtected => '本機已有可用登入的帳號會保留，不會被快照裡的 Cookie 覆蓋。';
@@ -5987,8 +5968,7 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
   String get readerPaperFixedTurnBackground => '翻頁時固定背景圖案';
 
   @override
-  String get readerPaperFixedTurnBackgroundHint =>
-      '僅覆蓋、景深、平移生效。關閉：新頁背景圖案隨翻頁覆蓋舊頁；開啟：背景圖案固定不動（原樣式）。';
+  String get readerPaperFixedTurnBackgroundHint => '僅覆蓋、景深、平移生效。關閉：新頁背景圖案隨翻頁覆蓋舊頁；開啟：背景圖案固定不動（原樣式）。';
 
   @override
   String get syncErrorCanceled => '同步已取消';
@@ -6000,15 +5980,13 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
   String get ohosBackgroundProtection => '後台保護（鴻蒙實驗性）';
 
   @override
-  String get ohosBackgroundHint =>
-      '資料長時任務與畫中畫會增加耗電；常駐通知不能保證程序存活。下載與定位互斥，其他方式可疊加。';
+  String get ohosBackgroundHint => '資料長時任務與畫中畫會增加耗電；常駐通知不能保證程序存活。下載與定位互斥，其他方式可疊加。';
 
   @override
   String get ohosBackgroundDownload => '模擬下載';
 
   @override
-  String get ohosBackgroundDownloadHint =>
-      '重複使用系統資料傳輸長時任務，與真實下載/同步共用任務；會顯示後台運行卡。';
+  String get ohosBackgroundDownloadHint => '重複使用系統資料傳輸長時任務，與真實下載/同步共用任務；會顯示後台運行卡。';
 
   @override
   String get ohosBackgroundLocation => '模擬定位';
@@ -6447,8 +6425,7 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
   String get webDavQrPin => '驗證碼';
 
   @override
-  String get webDavQrWarning =>
-      '包含 WebDAV 位址、使用者名稱、密碼和同步密碼，請勿截圖或分享；另一台裝置掃描後需要輸入上方驗證碼。';
+  String get webDavQrWarning => '包含 WebDAV 位址、使用者名稱、密碼和同步密碼，請勿截圖或分享；另一台裝置掃描後需要輸入上方驗證碼。';
 
   @override
   String get webDavQrScanTitle => '掃描 WebDAV 二維碼';
@@ -6481,8 +6458,7 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
   String get webDavQrImportConfirm => '匯入 WebDAV 設定？';
 
   @override
-  String get webDavQrImportConfirmHint =>
-      '將使用二維碼中的位址、使用者名稱、密碼和同步密碼；其他同步設定保持不變。';
+  String get webDavQrImportConfirmHint => '將使用二維碼中的位址、使用者名稱、密碼和同步密碼；其他同步設定保持不變。';
 
   @override
   String get webDavQrImported => '已匯入 WebDAV 設定';
@@ -6521,8 +6497,7 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
   String get readerSpacing => '間距';
 
   @override
-  String get readerPageTurnReduceMotionHint =>
-      '已開啟「無動畫模式」，請在「更多 → 設定 → 無動畫模式」中關閉';
+  String get readerPageTurnReduceMotionHint => '已開啟「無動畫模式」，請在「更多 → 設定 → 無動畫模式」中關閉';
 
   @override
   String get readerLineHeight => '行高';
@@ -6552,15 +6527,13 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
   String get appLinks => '用本應用程式開啟真白萌連結';
 
   @override
-  String get appLinksEnabledHint =>
-      '已開啟：在其他應用程式點選 masiro.me、masi.ro 連結會直接進入本應用程式';
+  String get appLinksEnabledHint => '已開啟：在其他應用程式點選 masiro.me、masi.ro 連結會直接進入本應用程式';
 
   @override
   String get appLinksDisabledHint => '未開啟：點選進入系統設定，開啟「開啟支援的連結」，再於「新增連結」勾選全部網址';
 
   @override
-  String get appLinksUnknownHint =>
-      '在其他應用程式點選 masiro.me、masi.ro 連結時可選擇本應用程式；點選進入系統設定';
+  String get appLinksUnknownHint => '在其他應用程式點選 masiro.me、masi.ro 連結時可選擇本應用程式；點選進入系統設定';
 
   @override
   String get appLinksOpenFailed => '無法開啟系統設定';
@@ -6590,8 +6563,7 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
   String get readerPageTurnInstant => '無動畫';
 
   @override
-  String get readerPageTurnInstantHint =>
-      '點擊和滑動都直接換頁。要關閉全部動畫，請到「更多 → 設定 → 無動畫模式」';
+  String get readerPageTurnInstantHint => '點擊和滑動都直接換頁。要關閉全部動畫，請到「更多 → 設定 → 無動畫模式」';
 
   @override
   String get favoritesSortRecentRead => '依閱讀紀錄';
