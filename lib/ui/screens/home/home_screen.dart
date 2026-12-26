@@ -13,6 +13,7 @@ import 'package:masiro/data/network/home_sections_parser.dart';
 import 'package:masiro/data/network/response/recent_updates_response.dart';
 import 'package:masiro/data/network/update_checker.dart';
 import 'package:masiro/data/repository/masiro_repository.dart';
+import 'package:masiro/data/repository/novel_blacklist_store.dart';
 import 'package:masiro/data/repository/model/novel_filter.dart';
 import 'package:masiro/data/repository/model/search_request.dart';
 import 'package:masiro/data/repository/preferences_repository.dart';
@@ -35,6 +36,7 @@ import 'package:masiro/misc/toast.dart';
 import 'package:masiro/misc/url.dart';
 import 'package:masiro/misc/zh_conversion.dart';
 import 'package:masiro/ui/widgets/cached_image.dart';
+import 'package:masiro/ui/widgets/novel_action_menu.dart';
 import 'package:masiro/ui/widgets/refreshable_error_view.dart';
 import 'package:masiro/ui/widgets/sync_status_icon.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -77,6 +79,8 @@ class _HomeScreenState extends State<HomeScreen>
   void initState() {
     super.initState();
     ScrollResetNotifier.instance.register('home', _onDoubleTap);
+    NovelBlacklistStore.instance.addListener(_onBlacklistChanged);
+    unawaited(NovelBlacklistStore.instance.ensureLoaded());
     homeRevisit.addListener(_onHomeRevisited);
     homeAccountSwitched.addListener(_onHomeAccountSwitched);
     WidgetsBinding.instance.addObserver(this);
@@ -241,6 +245,7 @@ class _HomeScreenState extends State<HomeScreen>
     homeRevisit.removeListener(_onHomeRevisited);
     homeAccountSwitched.removeListener(_onHomeAccountSwitched);
     ScrollResetNotifier.instance.unregister('home');
+    NovelBlacklistStore.instance.removeListener(_onBlacklistChanged);
     for (final controller in _refreshControllers.values) {
       controller.dispose();
     }
@@ -364,6 +369,12 @@ class _HomeScreenState extends State<HomeScreen>
     _triggerRefresh();
   }
 
+  void _onBlacklistChanged() {
+    if (mounted) {
+      setState(() {});
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return Material(
@@ -426,6 +437,14 @@ class _HomeScreenState extends State<HomeScreen>
 
     final loaded = state as HomeScreenLoadedState;
     final sections = loaded.sections;
+    final blacklist = NovelBlacklistStore.instance;
+    final groups = [
+      for (final group in loaded.groups)
+        group.where((item) => !blacklist.contains(item.novelId)).toList(),
+    ];
+    final randomItems = loaded.randomItems
+        .where((item) => !blacklist.contains(item.novelId))
+        .toList();
 
     final tabs = <String>[
       localizations.translatedWork,
@@ -433,7 +452,7 @@ class _HomeScreenState extends State<HomeScreen>
       if (sections.announcements.isNotEmpty) localizations.announcement,
       if (sections.recommendations.isNotEmpty) localizations.novelRecommendation,
       if (sections.forums.isNotEmpty) localizations.forumRecommendation,
-      if (loaded.randomItems.isNotEmpty) localizations.randomRecommendation,
+      if (randomItems.isNotEmpty) localizations.randomRecommendation,
     ];
 
     final initialIndex = _tabIndex.clamp(0, tabs.length - 1);
@@ -470,7 +489,7 @@ class _HomeScreenState extends State<HomeScreen>
     var childIndex = 0;
     children.add(
       _UpdateGrid(
-        items: loaded.groups.isEmpty ? const [] : loaded.groups[0],
+        items: groups.isEmpty ? const [] : groups[0],
         original: false,
         controller: _scrollFor(childIndex),
         headerRefreshController: _controllerFor(childIndex),
@@ -480,7 +499,7 @@ class _HomeScreenState extends State<HomeScreen>
     childIndex++;
     children.add(
       _UpdateGrid(
-        items: loaded.groups.length > 1 ? loaded.groups[1] : const [],
+        items: groups.length > 1 ? groups[1] : const [],
         original: true,
         controller: _scrollFor(childIndex),
         headerRefreshController: _controllerFor(childIndex),
@@ -570,11 +589,11 @@ class _HomeScreenState extends State<HomeScreen>
         ),
       );
     }
-    if (loaded.randomItems.isNotEmpty) {
+    if (randomItems.isNotEmpty) {
       final index = childIndex++;
       children.add(
         _UpdateGrid(
-          items: loaded.randomItems,
+          items: randomItems,
           original: false,
           showSeeMore: false,
           showRefresh: true,
@@ -786,6 +805,14 @@ class _UpdateTile extends StatelessWidget {
       onTap: () => context.push(
         RoutePath.novel,
         extra: {'novelId': item.novelId},
+      ),
+      onLongPress: () => unawaited(
+        showNovelActionMenu(
+          context,
+          novelId: item.novelId,
+          title: item.title,
+          coverUrl: item.coverImage,
+        ),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,

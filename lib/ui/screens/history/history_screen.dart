@@ -8,6 +8,7 @@ import 'package:logger/logger.dart';
 import 'package:masiro/bloc/global/user/user_bloc.dart';
 import 'package:masiro/bloc/global/user/user_state.dart';
 import 'package:masiro/data/repository/history_repository.dart';
+import 'package:masiro/data/repository/novel_blacklist_store.dart';
 import 'package:masiro/data/repository/user_repository.dart';
 import 'package:masiro/di/get_it.dart';
 import 'package:masiro/misc/constant.dart';
@@ -46,8 +47,31 @@ class _HistoryScreenState extends State<HistoryScreen>
           setState(() {});
         }
       });
+    NovelBlacklistStore.instance.addListener(_onBlacklistChanged);
+    unawaited(NovelBlacklistStore.instance.ensureLoaded());
     unawaited(_load());
   }
+
+  void _onBlacklistChanged() {
+    if (mounted) {
+      setState(() {});
+    }
+  }
+
+  List<OpenHistoryEntry> get _visibleOpenEntries => _openEntries
+      .where(
+        (entry) =>
+            entry.kind != OpenHistoryKind.novel ||
+            entry.novelId == null ||
+            !NovelBlacklistStore.instance.contains(entry.novelId!),
+      )
+      .toList();
+
+  List<ReadingHistoryEntry> get _visibleReadingEntries => _readingEntries
+      .where(
+        (entry) => !NovelBlacklistStore.instance.contains(entry.novelId),
+      )
+      .toList();
 
   @override
   void didChangeDependencies() {
@@ -73,6 +97,7 @@ class _HistoryScreenState extends State<HistoryScreen>
   @override
   void dispose() {
     appRouteObserver.unsubscribe(this);
+    NovelBlacklistStore.instance.removeListener(_onBlacklistChanged);
     _tabController.dispose();
     super.dispose();
   }
@@ -184,8 +209,8 @@ class _HistoryScreenState extends State<HistoryScreen>
   Widget build(BuildContext context) {
     final localizations = context.localizations();
     final hasCurrentItems = _tabController.index == 0
-        ? _openEntries.isNotEmpty
-        : _readingEntries.isNotEmpty;
+        ? _visibleOpenEntries.isNotEmpty
+        : _visibleReadingEntries.isNotEmpty;
     return BlocListener<UserBloc, UserState>(
       listenWhen: (previous, current) =>
           previous.currentUser?.userId != current.currentUser?.userId,
@@ -259,18 +284,19 @@ class _HistoryScreenState extends State<HistoryScreen>
 
   Widget _buildOpenList(BuildContext context) {
     final localizations = context.localizations();
+    final entries = _visibleOpenEntries;
     return EasyRefresh(
       header: classicHeader(context),
       onRefresh: _refresh,
-      child: _openEntries.isEmpty
+      child: entries.isEmpty
           ? _emptyList(localizations.historyNoOpenRecords)
           : ListView.separated(
               physics: const AlwaysScrollableScrollPhysics(),
               padding: const EdgeInsets.all(12),
-              itemCount: _openEntries.length,
+              itemCount: entries.length,
               separatorBuilder: (_, __) => const SizedBox(height: 8),
               itemBuilder: (context, index) {
-                final entry = _openEntries[index];
+                final entry = entries[index];
                 return _buildOpenCard(context, entry);
               },
             ),
@@ -412,18 +438,19 @@ class _HistoryScreenState extends State<HistoryScreen>
 
   Widget _buildReadingList(BuildContext context) {
     final localizations = context.localizations();
+    final entries = _visibleReadingEntries;
     return EasyRefresh(
       header: classicHeader(context),
       onRefresh: _refresh,
-      child: _readingEntries.isEmpty
+      child: entries.isEmpty
           ? _emptyList(localizations.historyNoReadingRecords)
           : ListView.separated(
               physics: const AlwaysScrollableScrollPhysics(),
               padding: const EdgeInsets.all(12),
-              itemCount: _readingEntries.length,
+              itemCount: entries.length,
               separatorBuilder: (_, __) => const SizedBox(height: 8),
               itemBuilder: (context, index) {
-                final entry = _readingEntries[index];
+                final entry = entries[index];
                 return _buildReadingCard(context, entry);
               },
             ),

@@ -8,14 +8,15 @@ import 'package:masiro/bloc/screen/search/search_screen_bloc.dart';
 import 'package:masiro/bloc/screen/search/search_screen_event.dart';
 import 'package:masiro/bloc/screen/search/search_screen_state.dart';
 import 'package:masiro/data/repository/collection_store.dart';
+import 'package:masiro/data/repository/novel_blacklist_store.dart';
 import 'package:masiro/data/repository/model/novel.dart';
 import 'package:masiro/misc/context.dart';
 import 'package:masiro/misc/easy_refresh.dart';
-import 'package:masiro/misc/haptic.dart';
 import 'package:masiro/misc/responsive.dart';
 import 'package:masiro/misc/router.dart';
 import 'package:masiro/misc/toast.dart';
 import 'package:masiro/ui/widgets/message.dart';
+import 'package:masiro/ui/widgets/novel_action_menu.dart';
 import 'package:masiro/ui/widgets/novel_summary_card.dart';
 
 class NovelList extends StatefulWidget {
@@ -43,6 +44,8 @@ class _NovelListState extends State<NovelList> {
     _scrollController = ScrollController();
     _store.addListener(_onStoreChanged);
     _store.ensureLoaded();
+    NovelBlacklistStore.instance.addListener(_onStoreChanged);
+    unawaited(NovelBlacklistStore.instance.ensureLoaded());
   }
 
   Future<void> _toggleCollect(int novelId) async {
@@ -66,6 +69,7 @@ class _NovelListState extends State<NovelList> {
   @override
   void dispose() {
     _store.removeListener(_onStoreChanged);
+    NovelBlacklistStore.instance.removeListener(_onStoreChanged);
     _scrollController.dispose();
     super.dispose();
   }
@@ -73,7 +77,9 @@ class _NovelListState extends State<NovelList> {
   @override
   Widget build(BuildContext context) {
     final localizations = context.localizations();
-    final novels = widget.novels;
+    final novels = widget.novels
+        .where((novel) => !NovelBlacklistStore.instance.contains(novel.id))
+        .toList();
 
     if (novels.isEmpty) {
       return Message(message: localizations.noContentMessage);
@@ -103,10 +109,15 @@ class _NovelListState extends State<NovelList> {
           titleMaxLines: 1,
           isCollected: _store.contains(n.id),
           onCollectPressed: () => _toggleCollect(n.id),
-          onLongPress: () {
-            triggerLongPressHaptic();
-            unawaited(_toggleCollect(n.id));
-          },
+          onLongPress: () => unawaited(
+            showNovelActionMenu(
+              context,
+              novelId: n.id,
+              title: n.title,
+              coverUrl: n.coverImg,
+              author: n.author,
+            ),
+          ),
           onTap: () => context.push(RoutePath.novel, extra: {'novelId': n.id}),
         );
       },

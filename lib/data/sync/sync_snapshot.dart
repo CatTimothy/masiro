@@ -11,6 +11,7 @@ import 'package:masiro/data/database/entity/chapter_record_entity.dart';
 import 'package:masiro/data/database/entity/current_cookie_entity.dart';
 import 'package:masiro/data/database/entity/user_entity.dart';
 import 'package:masiro/data/repository/model/reader_direction.dart';
+import 'package:masiro/data/repository/novel_blacklist_store.dart';
 import 'package:masiro/data/repository/preferences_repository.dart';
 import 'package:masiro/data/repository/profile_repository.dart';
 import 'package:masiro/data/repository/user_repository.dart';
@@ -402,7 +403,16 @@ class SyncSnapshotService {
         }
         final value = entry.value;
         if (value is Map) {
-          await _restorePref(prefs, key, Map<String, dynamic>.from(value));
+          if (key.startsWith(NovelBlacklistStore.keyPrefix)) {
+            final remote = value['v'];
+            final local = prefs.getString(key);
+            await prefs.setString(
+              key,
+              NovelBlacklistStore.mergeRaw(local, '$remote'),
+            );
+          } else {
+            await _restorePref(prefs, key, Map<String, dynamic>.from(value));
+          }
         }
       }
     }
