@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:masiro/data/repository/collection_store.dart';
+import 'package:masiro/data/repository/home_widget_service.dart';
 import 'package:masiro/data/repository/novel_blacklist_store.dart';
 import 'package:masiro/misc/haptic.dart';
 
@@ -87,13 +88,18 @@ Future<void> showNovelActionMenu(
         );
         return;
       }
+      HomeWidgetService.instance.scheduleUpdate();
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text('已屏蔽《$title》'),
           action: SnackBarAction(
             label: '撤销',
             onPressed: () {
-              unawaited(NovelBlacklistStore.instance.unblock(novelId));
+              unawaited(
+                NovelBlacklistStore.instance.unblock(novelId).then((_) {
+                  HomeWidgetService.instance.scheduleUpdate();
+                }),
+              );
             },
           ),
         ),

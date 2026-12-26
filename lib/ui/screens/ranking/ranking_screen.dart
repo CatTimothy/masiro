@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import 'package:masiro/data/network/ranking_parser.dart';
 import 'package:masiro/data/repository/masiro_repository.dart';
 import 'package:masiro/data/repository/model/ranking_category.dart';
+import 'package:masiro/data/repository/novel_blacklist_store.dart';
 import 'package:masiro/di/get_it.dart';
 import 'package:masiro/misc/easy_refresh.dart';
 import 'package:masiro/misc/router.dart';
@@ -37,13 +38,22 @@ class _RankingScreenState extends State<RankingScreen>
   @override
   void initState() {
     super.initState();
+    NovelBlacklistStore.instance.addListener(_onBlacklistChanged);
+    unawaited(NovelBlacklistStore.instance.ensureLoaded());
     unawaited(_load());
   }
 
   @override
   void dispose() {
+    NovelBlacklistStore.instance.removeListener(_onBlacklistChanged);
     _tabController?.dispose();
     super.dispose();
+  }
+
+  void _onBlacklistChanged() {
+    if (mounted) {
+      setState(() {});
+    }
   }
 
   Future<void> _load() async {
@@ -166,7 +176,22 @@ class _RankingTabView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (tab.sections.isEmpty) {
+    final sections = <RankingSection>[];
+    for (final section in tab.sections) {
+      final entries = section.entries
+          .where((entry) => !_isBlockedNovelHref(entry.href))
+          .toList();
+      if (entries.isNotEmpty) {
+        sections.add(
+          RankingSection(
+            title: section.title,
+            note: section.note,
+            entries: entries,
+          ),
+        );
+      }
+    }
+    if (sections.isEmpty) {
       return EasyRefresh(
         header: classicHeader(context),
         onRefresh: onRefresh,
@@ -196,7 +221,7 @@ class _RankingTabView extends StatelessWidget {
                 style: Theme.of(context).textTheme.bodySmall,
               ),
             ),
-          for (final section in tab.sections)
+          for (final section in sections)
             _RankingSectionCard(section: section),
         ],
       ),
@@ -273,6 +298,17 @@ class _RankingRow extends StatelessWidget {
       ),
     );
   }
+}
+
+bool _isBlockedNovelHref(String href) {
+  final uri = Uri.tryParse(href);
+  if (uri == null) {
+    return false;
+  }
+  final id = int.tryParse(
+    uri.queryParameters['novel_id'] ?? uri.queryParameters['novelId'] ?? '',
+  );
+  return id != null && NovelBlacklistStore.instance.contains(id);
 }
 
 void _openTarget(BuildContext context, String href) {

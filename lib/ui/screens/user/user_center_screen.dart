@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'package:masiro/data/network/failure_mapper.dart';
 import 'package:masiro/data/repository/masiro_repository.dart';
 import 'package:masiro/data/repository/model/user_center.dart';
+import 'package:masiro/data/repository/novel_blacklist_store.dart';
 import 'package:masiro/di/get_it.dart';
 import 'package:masiro/misc/context.dart';
 import 'package:masiro/misc/failure_message.dart';
@@ -83,6 +84,8 @@ class _UserCenterScreenState extends State<UserCenterScreen>
   @override
   void initState() {
     super.initState();
+    NovelBlacklistStore.instance.addListener(_onBlacklistChanged);
+    unawaited(NovelBlacklistStore.instance.ensureLoaded());
     _tabController = TabController(length: 4, vsync: this)
       ..addListener(_onTabChanged);
     unawaited(_loadProfile());
@@ -93,6 +96,7 @@ class _UserCenterScreenState extends State<UserCenterScreen>
     _tabController
       ..removeListener(_onTabChanged)
       ..dispose();
+    NovelBlacklistStore.instance.removeListener(_onBlacklistChanged);
     super.dispose();
   }
 
@@ -124,6 +128,12 @@ class _UserCenterScreenState extends State<UserCenterScreen>
     _tabController = TabController(length: expected, vsync: this)
       ..addListener(_onTabChanged);
     WidgetsBinding.instance.addPostFrameCallback((_) => old.dispose());
+  }
+
+  void _onBlacklistChanged() {
+    if (mounted) {
+      setState(() {});
+    }
   }
 
   Future<void> _loadProfile() async {
@@ -1156,6 +1166,9 @@ class _UserCenterScreenState extends State<UserCenterScreen>
     }
     final children = <Widget>[];
     void addSection(String title, List<UserCenterBook> items) {
+      items = items
+          .where((book) => !NovelBlacklistStore.instance.contains(book.id))
+          .toList();
       if (items.isEmpty) {
         return;
       }
