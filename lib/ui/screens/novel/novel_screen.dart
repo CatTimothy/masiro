@@ -12,6 +12,7 @@ import 'package:masiro/bloc/screen/novel/novel_screen_state.dart';
 import 'package:masiro/data/repository/history_repository.dart';
 import 'package:masiro/data/repository/model/novel_detail.dart';
 import 'package:masiro/data/repository/model/volume.dart';
+import 'package:masiro/data/repository/novel_blacklist_store.dart';
 import 'package:masiro/data/repository/user_repository.dart';
 import 'package:masiro/di/get_it.dart';
 import 'package:masiro/misc/chapter.dart';
@@ -43,9 +44,41 @@ class NovelScreen extends StatefulWidget {
 class _NovelScreenState extends State<NovelScreen> {
   bool _isFavoriteToggled = false;
   int? _historyRecordedNovelId;
+  bool _blacklistReady = false;
+
+  @override
+  void initState() {
+    super.initState();
+    NovelBlacklistStore.instance.addListener(_onBlacklistChanged);
+    unawaited(
+      NovelBlacklistStore.instance.ensureLoaded().whenComplete(() {
+        if (mounted) {
+          setState(() => _blacklistReady = true);
+        }
+      }),
+    );
+  }
+
+  @override
+  void dispose() {
+    NovelBlacklistStore.instance.removeListener(_onBlacklistChanged);
+    super.dispose();
+  }
+
+  void _onBlacklistChanged() {
+    if (mounted) {
+      setState(() {});
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
+    if (!_blacklistReady) {
+      return const Material(child: Center(child: CircularProgressIndicator()));
+    }
+    if (NovelBlacklistStore.instance.contains(widget.novelId)) {
+      return _buildBlockedScreen();
+    }
     return Material(
       child: SafeArea(
         child: BlocProvider(
@@ -62,6 +95,40 @@ class _NovelScreenState extends State<NovelScreen> {
                   return buildLoadedScreen(context, state);
               }
             },
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildBlockedScreen() {
+    final entry = NovelBlacklistStore.instance.entryFor(widget.novelId);
+    final title = entry?.title ?? '';
+    return Scaffold(
+      appBar: AppBar(title: const Text('已屏蔽')),
+      body: Center(
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Icon(Icons.block_rounded, size: 56),
+              const SizedBox(height: 16),
+              Text(
+                title.isEmpty ? '这本小说已被屏蔽' : '《$title》已被屏蔽',
+                textAlign: TextAlign.center,
+                style: Theme.of(context).textTheme.titleMedium,
+              ),
+              const SizedBox(height: 8),
+              const Text('取消屏蔽后可重新查看。'),
+              const SizedBox(height: 20),
+              FilledButton.tonal(
+                onPressed: () {
+                  unawaited(NovelBlacklistStore.instance.unblock(widget.novelId));
+                },
+                child: const Text('取消屏蔽'),
+              ),
+            ],
           ),
         ),
       ),

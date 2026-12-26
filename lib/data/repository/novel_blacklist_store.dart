@@ -170,6 +170,31 @@ class NovelBlacklistStore extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// 给后台消息轮询使用：不依赖当前账号，读取指定账号的黑名单 ID。
+  static Future<Set<int>> blockedIdsForUser(int userId) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final raw = prefs.getString(keyFor(userId));
+      if (raw == null || raw.isEmpty) {
+        return const <int>{};
+      }
+      final decoded = jsonDecode(raw);
+      if (decoded is! List) {
+        return const <int>{};
+      }
+      final ids = <int>{};
+      for (final item in decoded) {
+        final entry = NovelBlacklistEntry.fromJson(item);
+        if (entry != null && !entry.deleted) {
+          ids.add(entry.novelId);
+        }
+      }
+      return ids;
+    } catch (_) {
+      return const <int>{};
+    }
+  }
+
   Future<void> _onSyncApplied() async {
     if (!_loaded) {
       return;

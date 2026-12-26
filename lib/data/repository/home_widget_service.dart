@@ -15,6 +15,7 @@ import 'package:masiro/data/repository/history_repository.dart';
 import 'package:masiro/data/repository/masiro_repository.dart';
 import 'package:masiro/data/repository/model/notice_center.dart';
 import 'package:masiro/data/repository/model/novel.dart';
+import 'package:masiro/data/repository/novel_blacklist_store.dart';
 import 'package:masiro/data/repository/preferences_repository.dart';
 import 'package:masiro/data/repository/user_repository.dart';
 import 'package:masiro/di/get_it.dart';
@@ -112,6 +113,7 @@ class HomeWidgetService {
     final l10n = _localizations();
     final prefs = PreferencesRepository();
     final user = await getIt<UserRepository>().getCurrentUser();
+    await NovelBlacklistStore.instance.ensureLoaded();
     if (user == null) {
       if (!await _isCurrentAccount(null)) {
         _dirty = true;
@@ -165,6 +167,9 @@ class HomeWidgetService {
           if (prefs.hideR17 && novel.r17) {
             continue;
           }
+          if (NovelBlacklistStore.instance.contains(novel.id)) {
+            continue;
+          }
           favorites.add(
             _WidgetItem(
               id: '${novel.id}',
@@ -204,6 +209,9 @@ class HomeWidgetService {
         for (final notice in sorted) {
           final novelId = notice.novelId;
           if (novelId <= 0 || !seen.add(novelId)) {
+            continue;
+          }
+          if (NovelBlacklistStore.instance.contains(novelId)) {
             continue;
           }
           if (favoritesLoaded && !favoriteById.containsKey(novelId)) {
@@ -288,6 +296,9 @@ class HomeWidgetService {
             await HistoryRepository().loadReadingHistory(userId);
         for (final entry in entries) {
           if (entry.chapterId <= 0) {
+            continue;
+          }
+          if (NovelBlacklistStore.instance.contains(entry.novelId)) {
             continue;
           }
           final chapter = entry.chapterTitle.trim();

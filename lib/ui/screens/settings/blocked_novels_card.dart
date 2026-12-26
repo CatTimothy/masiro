@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:masiro/data/repository/novel_blacklist_store.dart';
@@ -18,6 +20,7 @@ class _BlockedNovelsCardState extends State<BlockedNovelsCard> {
   void initState() {
     super.initState();
     _store.addListener(_onChanged);
+    unawaited(_store.ensureLoaded());
   }
 
   @override
