@@ -35,6 +35,7 @@ import 'package:masiro/misc/time_ago.dart';
 import 'package:masiro/misc/toast.dart';
 import 'package:masiro/misc/url.dart';
 import 'package:masiro/misc/zh_conversion.dart';
+import 'package:masiro/ui/screens/home/home_discover_view.dart';
 import 'package:masiro/ui/widgets/cached_image.dart';
 import 'package:masiro/ui/widgets/novel_action_menu.dart';
 import 'package:masiro/ui/widgets/refreshable_error_view.dart';
@@ -59,9 +60,11 @@ class _HomeScreenState extends State<HomeScreen>
 
   TabController? _tabController;
 
-  /// 本次运行中的首页分页下标（切到其它页面再回来时用它恢复）。
-  static int? _sessionTabIndex;
-  int _tabIndex = 0;
+  /// 本次运行中的首页分页标识（切到其它页面再回来时用它恢复）。
+  static String? _sessionTabId;
+  String _tabId = HomeTabId.translated;
+  int _tabIndex = 1;
+  List<String> _tabIds = const [];
   bool _hasUnreadNotices = false;
   bool _loadingUnreadNotices = false;
   bool _reloadUnreadAfterCurrent = false;
@@ -117,11 +120,14 @@ class _HomeScreenState extends State<HomeScreen>
     homeReady = false;
     final prefs = PreferencesRepository();
     // 1) 本次运行内：切到收藏/更多再回来，保持离开时的分页。
-    if (prefs.rememberHomeTab && _sessionTabIndex != null) {
-      _tabIndex = _sessionTabIndex!;
+    if (prefs.rememberHomeTab && _sessionTabId != null) {
+      _tabId = _sessionTabId!;
     } else if (prefs.restoreHomeTabOnLaunch) {
       // 2) 冷启动：由独立开关决定是否恢复上次关闭前的分页。
-      _tabIndex = prefs.homeTabIndex;
+      _tabId = prefs.homeTabId;
+    } else {
+      // 未开启「启动时恢复上次分页」时，首页默认展示翻译。
+      _tabId = HomeTabId.translated;
     }
   }
 
@@ -467,7 +473,18 @@ class _HomeScreenState extends State<HomeScreen>
         .where((item) => !blacklist.contains(item.novelId))
         .toList();
 
+    final tabIds = <String>[
+      HomeTabId.discover,
+      HomeTabId.translated,
+      HomeTabId.original,
+      if (sections.announcements.isNotEmpty) HomeTabId.announcement,
+      if (sections.recommendations.isNotEmpty)
+        HomeTabId.novelRecommendation,
+      if (sections.forums.isNotEmpty) HomeTabId.forumRecommendation,
+      if (randomItems.isNotEmpty) HomeTabId.random,
+    ];
     final tabs = <String>[
+      localizations.discover,
       localizations.translatedWork,
       localizations.originalBook,
       if (sections.announcements.isNotEmpty) localizations.announcement,
@@ -475,8 +492,16 @@ class _HomeScreenState extends State<HomeScreen>
       if (sections.forums.isNotEmpty) localizations.forumRecommendation,
       if (randomItems.isNotEmpty) localizations.randomRecommendation,
     ];
+    _tabIds = tabIds;
 
-    final initialIndex = _tabIndex.clamp(0, tabs.length - 1);
+    var initialIndex = tabIds.indexOf(_tabId);
+    if (initialIndex < 0) {
+      initialIndex = tabIds.indexOf(HomeTabId.translated);
+    }
+    if (initialIndex < 0) {
+      initialIndex = 0;
+    }
+    _tabId = tabIds[initialIndex];
     _tabIndex = initialIndex;
 
     // 自己管理 TabController：这样滑动切换也能被监听并记忆，
@@ -496,18 +521,34 @@ class _HomeScreenState extends State<HomeScreen>
         if (index == _tabIndex) {
           return;
         }
-        setState(() => _tabIndex = index);
-        _sessionTabIndex = index;
+        final nextId = index >= 0 && index < _tabIds.length
+            ? _tabIds[index]
+            : HomeTabId.translated;
+        setState(() {
+          _tabIndex = index;
+          _tabId = nextId;
+        });
+        _sessionTabId = nextId;
+        currentHomeTabId = nextId;
         currentHomeTabIndex = index;
-        PreferencesRepository().setHomeTabIndex(index);
+        unawaited(PreferencesRepository().setHomeTabId(nextId));
       });
       _tabController = controller;
     }
 
+    currentHomeTabId = _tabId;
     currentHomeTabIndex = _tabIndex;
     final tabController = _tabController!;
     final children = <Widget>[];
     var childIndex = 0;
+    children.add(
+      HomeDiscoverView(
+        banners: sections.banners,
+        controller: _scrollFor(childIndex),
+        headerRefreshController: _controllerFor(childIndex),
+      ),
+    );
+    childIndex++;
     children.add(
       _UpdateGrid(
         items: groups.isEmpty ? const [] : groups[0],

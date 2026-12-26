@@ -22,6 +22,7 @@ import 'package:masiro/misc/router.dart';
 import 'package:masiro/misc/toast.dart';
 import 'package:masiro/misc/url.dart';
 import 'package:masiro/misc/zh_conversion.dart';
+import 'package:masiro/misc/image_cache.dart';
 import 'package:masiro/ui/widgets/cached_image.dart';
 import 'package:masiro/ui/widgets/message.dart';
 
@@ -528,6 +529,7 @@ class _PostCollectionCard extends StatelessWidget {
                           )
                         : CachedImage(
                             url: post.authorAvatar.toUrl(),
+              cacheKind: ImageCacheKind.avatar,
                             width: 36,
                             height: 36,
                           ),

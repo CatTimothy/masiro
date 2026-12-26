@@ -1,14 +1,12 @@
 import 'dart:io';
 
 import 'package:flutter/material.dart';
-import 'package:flutter_cache_manager/flutter_cache_manager.dart';
 import 'package:go_router/go_router.dart';
 import 'package:masiro/data/repository/image_cache_cleaner.dart';
 import 'package:masiro/data/repository/preferences_repository.dart';
 import 'package:masiro/misc/context.dart';
 import 'package:masiro/misc/image_cache.dart';
 import 'package:masiro/misc/offline_download.dart';
-import 'package:masiro/misc/platform.dart';
 import 'package:masiro/misc/reader_font.dart';
 import 'package:masiro/misc/toast.dart';
 import 'package:path/path.dart' as p;
@@ -31,6 +29,10 @@ class _CacheCleanScreenState extends State<CacheCleanScreen> {
   final _prefs = PreferencesRepository();
   late bool _autoCleanImageCache;
   late int _autoCleanImageSeconds;
+  late bool _keepAvatarCache;
+
+  static const _otherImageLabel = '其他图片缓存';
+  static const _avatarImageLabel = '头像缓存';
 
   static const _intervalOptions = <(int, String)>[
     (6 * 60 * 60, 'sixHours'),
@@ -47,6 +49,7 @@ class _CacheCleanScreenState extends State<CacheCleanScreen> {
     super.initState();
     _autoCleanImageCache = _prefs.autoCleanImageCache;
     _autoCleanImageSeconds = _prefs.autoCleanImageCacheSeconds;
+    _keepAvatarCache = _prefs.keepAvatarCacheOnAutoClean;
     _measure();
   }
 
@@ -126,6 +129,12 @@ class _CacheCleanScreenState extends State<CacheCleanScreen> {
   Future<void> _measure() async {
     final support = await _support();
     final temp = await _temp();
+    final otherImageDir = Directory(
+      p.join(temp.path, imageCacheManagerFor(ImageCacheKind.other).config.cacheKey),
+    );
+    final avatarImageDir = Directory(
+      p.join(temp.path, imageCacheManagerFor(ImageCacheKind.avatar).config.cacheKey),
+    );
     // 数据库只统计 isar 文件。鸿蒙/桌面上 isar 不一定直接在支持目录根下，
     // 所以递归找（日志在 files/logs，不会被算进来）。
     var dbSize = 0;
@@ -150,7 +159,8 @@ class _CacheCleanScreenState extends State<CacheCleanScreen> {
       }
     }
     final sizes = <String, int>{
-      '图片缓存': await _dirSize(temp),
+      _otherImageLabel: await _dirSize(otherImageDir),
+      _avatarImageLabel: await _dirSize(avatarImageDir),
       '纸张图片': await _dirSize(Directory(p.join(support.path, 'reader_paper'))),
       '字体缓存': await _dirSize(Directory(p.join(support.path, 'reader_fonts'))) +
           await _dirSize(Directory(p.join(support.path, 'app_fonts'))),
@@ -173,21 +183,13 @@ class _CacheCleanScreenState extends State<CacheCleanScreen> {
 
   Future<void> _clear(String label) async {
     final support = await _support();
-    final temp = await _temp();
     switch (label) {
-      case '图片缓存':
-        await DefaultCacheManager().emptyCache();
-        if (isOhos) {
-          await ohosImageCache.emptyCache();
-        }
-        await ImageCacheCleaner.clearUsage();
-        for (final entity in temp.listSync()) {
-          try {
-            entity.deleteSync(recursive: true);
-          } catch (_) {
-            // 忽略占用中的文件
-          }
-        }
+      case _otherImageLabel:
+        await imageCacheManagerFor(ImageCacheKind.other).emptyCache();
+        await ImageCacheCleaner.clearUsage(kind: ImageCacheKind.other);
+      case _avatarImageLabel:
+        await imageCacheManagerFor(ImageCacheKind.avatar).emptyCache();
+        await ImageCacheCleaner.clearUsage(kind: ImageCacheKind.avatar);
       case '纸张图片':
         final dir = Directory(p.join(support.path, 'reader_paper'));
         if (await dir.exists()) {
@@ -247,47 +249,73 @@ class _CacheCleanScreenState extends State<CacheCleanScreen> {
                 for (final entry in _sizes.entries)
                   if (entry.key != '数据库')
                     Card(
-                      child: entry.key == '图片缓存'
-                          ? Column(
-                              children: [
-                                ListTile(
-                                  title: Text(entry.key),
-                                  subtitle: Text(_mb(entry.value)),
-                                  trailing: TextButton(
-                                    onPressed: () => _clear(entry.key),
-                                    child: Text(localizations.clear),
-                                  ),
+                      child: switch (entry.key) {
+                        _otherImageLabel => Column(
+                            children: [
+                              ListTile(
+                                title: Text(localizations.otherImageCache),
+                                subtitle: Text(_mb(entry.value)),
+                                trailing: TextButton(
+                                  onPressed: () => _clear(entry.key),
+                                  child: Text(localizations.clear),
                                 ),
-                                SwitchListTile(
-                                  title: Text(localizations.autoCleanImage),
-                                  subtitle: Text(localizations.autoCleanImageHint),
-                                  value: _autoCleanImageCache,
-                                  onChanged: (value) async {
-                                    setState(() => _autoCleanImageCache = value);
-                                    await _prefs.setAutoCleanImageCache(value);
-                                    if (value) {
-                                      await ImageCacheCleaner.runIfDue(force: true);
-                                    }
-                                  },
-                                ),
-                                ListTile(
-                                  enabled: _autoCleanImageCache,
-                                  title: Text(localizations.autoCleanImageInterval),
-                                  trailing: Text(_intervalValue()),
-                                  onTap: _autoCleanImageCache
-                                      ? _pickImageCacheInterval
-                                      : null,
-                                ),
-                              ],
-                            )
-                          : ListTile(
-                              title: Text(entry.key),
-                              subtitle: Text(_mb(entry.value)),
-                              trailing: TextButton(
-                                onPressed: () => _clear(entry.key),
-                                child: Text(localizations.clear),
                               ),
+                              SwitchListTile(
+                                title: Text(localizations.autoCleanImage),
+                                subtitle: Text(localizations.autoCleanImageHint),
+                                value: _autoCleanImageCache,
+                                onChanged: (value) async {
+                                  setState(() => _autoCleanImageCache = value);
+                                  await _prefs.setAutoCleanImageCache(value);
+                                  if (value) {
+                                    await ImageCacheCleaner.runIfDue(force: true);
+                                  }
+                                },
+                              ),
+                              ListTile(
+                                enabled: _autoCleanImageCache,
+                                title: Text(localizations.autoCleanImageInterval),
+                                trailing: Text(_intervalValue()),
+                                onTap: _autoCleanImageCache
+                                    ? _pickImageCacheInterval
+                                    : null,
+                              ),
+                            ],
+                          ),
+                        _avatarImageLabel => Column(
+                            children: [
+                              ListTile(
+                                title: Text(localizations.avatarCache),
+                                subtitle: Text(_mb(entry.value)),
+                                trailing: TextButton(
+                                  onPressed: () => _clear(entry.key),
+                                  child: Text(localizations.clear),
+                                ),
+                              ),
+                              CheckboxListTile(
+                                value: _keepAvatarCache,
+                                title: Text(localizations.keepAvatarCache),
+                                onChanged: (value) async {
+                                  if (value == null) {
+                                    return;
+                                  }
+                                  setState(() => _keepAvatarCache = value);
+                                  await _prefs.setKeepAvatarCacheOnAutoClean(
+                                    value,
+                                  );
+                                },
+                              ),
+                            ],
+                          ),
+                        _ => ListTile(
+                            title: Text(entry.key),
+                            subtitle: Text(_mb(entry.value)),
+                            trailing: TextButton(
+                              onPressed: () => _clear(entry.key),
+                              child: Text(localizations.clear),
                             ),
+                          ),
+                      },
                     ),
                 if (_sizes.containsKey('数据库'))
                   Card(
