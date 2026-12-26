@@ -1043,7 +1043,7 @@ class _ShopScreenState extends State<ShopScreen> {
                     onSubmitted: (_) => unawaited(_search()),
                     decoration: const InputDecoration(
                       hintText: '道具名',
-                      prefixIcon: const Icon(Icons.search),
+                      prefixIcon: Icon(Icons.search),
                       isDense: true,
                     ),
                   ),
