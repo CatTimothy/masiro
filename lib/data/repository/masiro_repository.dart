@@ -9,6 +9,7 @@ import 'package:masiro/data/database/dao/user_dao.dart';
 import 'package:masiro/data/network/announcement_parser.dart';
 import 'package:masiro/data/network/chapter_page_parser.dart';
 import 'package:masiro/data/network/forum_parser.dart';
+import 'package:masiro/data/network/gacha_parser.dart';
 import 'package:masiro/data/network/home_sections_parser.dart';
 import 'package:masiro/data/network/masiro_api.dart';
 import 'package:masiro/data/network/my_items_parser.dart';
@@ -16,6 +17,7 @@ import 'package:masiro/data/network/my_style_parser.dart';
 import 'package:masiro/data/network/notice_center_parser.dart';
 import 'package:masiro/data/network/novel_filter_parser.dart';
 import 'package:masiro/data/network/post_collection_parser.dart';
+import 'package:masiro/data/network/ranking_parser.dart';
 import 'package:masiro/data/network/response/novel_detail_response.dart';
 import 'package:masiro/data/network/response/paged_novel_response.dart';
 import 'package:masiro/data/network/response/recent_updates_response.dart';
@@ -37,6 +39,8 @@ import 'package:masiro/data/repository/model/novel_detail.dart';
 import 'package:masiro/data/repository/model/novel_filter.dart';
 import 'package:masiro/data/repository/model/paged_data.dart';
 import 'package:masiro/data/repository/model/profile.dart';
+import 'package:masiro/data/repository/model/ranking_category.dart';
+import 'package:masiro/data/repository/model/shop_kind.dart';
 import 'package:masiro/data/repository/model/user_center.dart';
 import 'package:masiro/data/repository/novel_notice_store.dart';
 import 'package:masiro/data/repository/preferences_repository.dart';
@@ -1254,6 +1258,121 @@ class MasiroRepository {
         'Accept-Language': 'zh-CN,zh;q=0.9,en;q=0.8',
         'Referer': 'https://masiro.me/admin',
       };
+
+  /// 蛋池页面（含四个蛋池标签）。
+  Future<GachaIndexPage> getGachaIndex() async {
+    final html = await MasiroApi.fetchPlain(
+      'https://masiro.me/admin/gachiyaIndex',
+      forceRefresh: true,
+      headers: _announcementHeaders,
+    );
+    if (html.isEmpty) {
+      throw StateError('蛋池页面为空');
+    }
+    return parseGachaIndexPage(html);
+  }
+
+  Future<GachaRecordsPage> getGachaRecords() async {
+    final html = await MasiroApi.fetchPlain(
+      'https://masiro.me/admin/gachiyaRecords',
+      forceRefresh: true,
+      headers: _announcementHeaders,
+    );
+    if (html.isEmpty) {
+      throw StateError('扭蛋记录页面为空');
+    }
+    return parseGachaRecordsPage(html);
+  }
+
+  Future<WishingPage> getWishingPage() async {
+    final html = await MasiroApi.fetchPlain(
+      'https://masiro.me/admin/wishingPondIndex',
+      forceRefresh: true,
+      headers: _announcementHeaders,
+    );
+    if (html.isEmpty) {
+      throw StateError('祈愿池页面为空');
+    }
+    return parseWishingPage(html);
+  }
+
+  Future<WishingRecordsPage> getWishingRecords() async {
+    final html = await MasiroApi.fetchPlain(
+      'https://masiro.me/admin/wishingPondRecords',
+      forceRefresh: true,
+      headers: _announcementHeaders,
+    );
+    if (html.isEmpty) {
+      throw StateError('祈愿记录页面为空');
+    }
+    return parseWishingRecordsPage(html);
+  }
+
+  /// 商城页面。keyword / order / page 都是站点页面的查询参数。
+  Future<ShopPage> getShopPage(
+    ShopKind kind, {
+    int page = 1,
+    String keyword = '',
+    String order = '',
+  }) async {
+    final query = <String, String>{
+      if (keyword.trim().isNotEmpty) 'keyword': keyword.trim(),
+      if (order.isNotEmpty) 'order': order,
+      if (page > 1) 'page': '$page',
+    };
+    final uri = Uri.parse(kind.url).replace(queryParameters: query);
+    final html = await MasiroApi.fetchPlain(
+      uri.toString(),
+      forceRefresh: true,
+      headers: _announcementHeaders,
+    );
+    if (html.isEmpty) {
+      throw StateError('${kind.label}页面为空');
+    }
+    return parseShopPage(html);
+  }
+
+  Future<GachaDrawResult> drawGacha({
+    required int gid,
+    required int num,
+    required String csrfToken,
+  }) {
+    return MasiroApi.drawGacha(gid: gid, num: num, csrfToken: csrfToken);
+  }
+
+  Future<WishingActionResult> drawWishing({
+    required int cost,
+    required String csrfToken,
+  }) {
+    return MasiroApi.drawWishing(cost: cost, csrfToken: csrfToken);
+  }
+
+  Future<ShopActionResult> buyShopItem({
+    required int id,
+    required int price,
+    required String csrfToken,
+    required ShopKind kind,
+  }) {
+    return MasiroApi.buyShopItem(
+      id: id,
+      price: price,
+      csrfToken: csrfToken,
+      referer: kind.referer,
+    );
+  }
+
+  /// 排行榜页面：/admin/<endpoint>。
+  Future<RankingPage> getRankingPage(RankingCategory category) async {
+    final html = await MasiroApi.fetchPlain(
+      category.url,
+      forceRefresh: true,
+      headers: _announcementHeaders,
+    );
+    if (html.isEmpty) {
+      throw StateError('排行榜页面为空');
+    }
+    return parseRankingPage(html);
+  }
 
   /// 原生公告列表：抓 /admin/announcementListShow 并解析。
   Future<List<AnnouncementListItem>> getAnnouncementList() async {

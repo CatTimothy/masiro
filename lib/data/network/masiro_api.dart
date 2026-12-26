@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'package:dio/dio.dart';
 import 'package:dio_cache_interceptor/dio_cache_interceptor.dart';
 import 'package:logger/logger.dart';
+import 'package:masiro/data/network/gacha_parser.dart';
 import 'package:masiro/data/network/response/chapter_detail_response.dart';
 import 'package:masiro/data/network/response/common_response.dart';
 import 'package:masiro/data/network/response/novel_detail_response.dart';
@@ -477,6 +478,82 @@ class MasiroApi {
       ),
     );
     return CommonResponse.fromJson(response.data);
+  }
+
+  /// 蛋池抽取。站点是 jQuery form POST，成功返回 {code,html,money}。
+  static Future<GachaDrawResult> drawGacha({
+    required int gid,
+    required int num,
+    required String csrfToken,
+  }) async {
+    final response = await _dio.post(
+      'admin/gachiya',
+      data: {'gid': '$gid', 'num': '$num'},
+      options: Options(
+        contentType: Headers.formUrlEncodedContentType,
+        headers: {
+          'Referer': 'https://masiro.me/admin/gachiyaIndex',
+          'X-CSRF-TOKEN': csrfToken,
+          'X-Requested-With': 'XMLHttpRequest',
+        },
+      ),
+    );
+    return GachaDrawResult.fromJson(_jsonMap(response.data));
+  }
+
+  /// 日常祈愿。cost 由站点限制在 0-10。
+  static Future<WishingActionResult> drawWishing({
+    required int cost,
+    required String csrfToken,
+  }) async {
+    final response = await _dio.post(
+      'admin/gachiyaWishingPond',
+      data: {'cost': '$cost'},
+      options: Options(
+        contentType: Headers.formUrlEncodedContentType,
+        headers: {
+          'Referer': 'https://masiro.me/admin/wishingPondIndex',
+          'X-CSRF-TOKEN': csrfToken,
+          'X-Requested-With': 'XMLHttpRequest',
+        },
+      ),
+    );
+    return WishingActionResult.fromJson(_jsonMap(response.data));
+  }
+
+  /// 道具商城 / 样式商城购买。
+  static Future<ShopActionResult> buyShopItem({
+    required int id,
+    required int price,
+    required String csrfToken,
+    required String referer,
+  }) async {
+    final response = await _dio.post(
+      'admin/shopping',
+      data: {'id': '$id', 'price': '$price'},
+      options: Options(
+        contentType: Headers.formUrlEncodedContentType,
+        headers: {
+          'Referer': referer,
+          'X-CSRF-TOKEN': csrfToken,
+          'X-Requested-With': 'XMLHttpRequest',
+        },
+      ),
+    );
+    return ShopActionResult.fromJson(_jsonMap(response.data));
+  }
+
+  static Map<String, dynamic> _jsonMap(Object? value) {
+    if (value is Map) {
+      return Map<String, dynamic>.from(value);
+    }
+    if (value is String) {
+      final decoded = jsonDecode(value);
+      if (decoded is Map) {
+        return Map<String, dynamic>.from(decoded);
+      }
+    }
+    return <String, dynamic>{};
   }
 
   static Future<ProfileResponse> getProfile() async {
