@@ -5,6 +5,7 @@ import 'package:masiro/data/repository/masiro_repository.dart';
 import 'package:masiro/di/get_it.dart';
 import 'package:masiro/misc/announcement_link.dart';
 import 'package:masiro/misc/masiro_link_target.dart';
+import 'package:masiro/misc/platform.dart';
 import 'package:masiro/misc/router.dart';
 import 'package:masiro/misc/web_link.dart';
 
@@ -87,15 +88,12 @@ Future<bool> openMasiroContentLink(BuildContext context, String raw) async {
       return true;
     }
     // 反查失败时退回站内 WebView，至少让付费章节页面能打开。
-    await context.push(
-      RoutePath.webView,
-      extra: {'url': absolute},
-    );
+    await _openInternalWebPage(context, absolute);
     return true;
   }
   if (isMasiroInternalUrl(absolute)) {
     if (context.mounted) {
-      await context.push(RoutePath.webView, extra: {'url': absolute});
+      await _openInternalWebPage(context, absolute);
     }
     return true;
   }
@@ -103,4 +101,13 @@ Future<bool> openMasiroContentLink(BuildContext context, String raw) async {
     await openWebLink(context, absolute);
   }
   return true;
+}
+
+/// 没有原生页面的站内页：优先应用内 WebView，平台不支持时用系统浏览器。
+Future<void> _openInternalWebPage(BuildContext context, String url) async {
+  if (supportsInAppWebView) {
+    await context.push(RoutePath.webView, extra: {'url': url});
+  } else {
+    await openWebLink(context, url);
+  }
 }

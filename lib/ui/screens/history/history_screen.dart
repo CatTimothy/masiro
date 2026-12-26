@@ -11,9 +11,12 @@ import 'package:masiro/data/repository/history_repository.dart';
 import 'package:masiro/data/repository/novel_blacklist_store.dart';
 import 'package:masiro/data/repository/user_repository.dart';
 import 'package:masiro/di/get_it.dart';
+import 'package:masiro/misc/announcement_link.dart';
 import 'package:masiro/misc/constant.dart';
 import 'package:masiro/misc/context.dart';
 import 'package:masiro/misc/easy_refresh.dart';
+import 'package:masiro/misc/masiro_content_link.dart';
+import 'package:masiro/misc/masiro_link_target.dart';
 import 'package:masiro/misc/router.dart';
 import 'package:masiro/ui/widgets/cached_image.dart';
 import 'package:masiro/ui/widgets/loading_indicator.dart';
@@ -359,6 +362,9 @@ class _HistoryScreenState extends State<HistoryScreen>
               RoutePath.novel,
               extra: {'novelId': novelId},
             );
+          } else if (masiroLinkTargetFromUrl(entry.url) != null ||
+              chapterIdFromUrl(entry.url) != null) {
+            unawaited(openMasiroContentLink(context, entry.url));
           } else if (entry.url.isNotEmpty) {
             context.push(
               RoutePath.webView,

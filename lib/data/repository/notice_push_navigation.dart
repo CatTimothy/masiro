@@ -9,6 +9,7 @@ import 'package:masiro/data/repository/user_repository.dart';
 import 'package:masiro/di/get_it.dart';
 import 'package:masiro/misc/back_exit_handler.dart';
 import 'package:masiro/misc/deep_link_handler.dart';
+import 'package:masiro/misc/masiro_link_target.dart';
 import 'package:masiro/misc/router.dart';
 
 /// 点击消息通知后的落地页：先切到通知所属账号，再打开消息中心或具体内容。
@@ -242,6 +243,15 @@ class NoticePushNavigation {
     final uri = _absoluteUri(rawUrl);
     if (uri == null) {
       return false;
+    }
+    final target = masiroLinkTargetFromUrl(uri.toString());
+    if (target != null) {
+      if (target.location == RoutePath.home) {
+        router.go(target.location);
+      } else {
+        await router.push(target.location, extra: target.extra);
+      }
+      return true;
     }
     await router.push(
       RoutePath.webView,

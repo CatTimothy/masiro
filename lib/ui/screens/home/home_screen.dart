@@ -28,6 +28,7 @@ import 'package:masiro/misc/context.dart';
 import 'package:masiro/misc/easy_refresh.dart';
 import 'package:masiro/misc/home_revisit_notifier.dart';
 import 'package:masiro/misc/home_tab_notifier.dart';
+import 'package:masiro/misc/masiro_content_link.dart';
 import 'package:masiro/misc/motion.dart';
 import 'package:masiro/misc/responsive.dart';
 import 'package:masiro/misc/router.dart';
@@ -598,13 +599,7 @@ class _HomeScreenState extends State<HomeScreen>
                     );
                     return;
                   }
-                  await context.push(
-                    RoutePath.webView,
-                    extra: {
-                      'url': 'https://masiro.me${item.url}',
-                      'title': localizations.announcement,
-                    },
-                  );
+                  await openMasiroContentLink(context, item.url);
                   if (mounted) {
                     await _refreshHome();
                   }
@@ -1077,13 +1072,7 @@ class _RecommendRow extends StatelessWidget {
           );
           return;
         }
-        await context.push(
-          RoutePath.webView,
-          extra: {
-            'url': absolute,
-            'title': ZhConversion.convert(item.title),
-          },
-        );
+        await openMasiroContentLink(context, absolute);
         onReturn?.call();
       },
       child: Padding(
@@ -1148,10 +1137,7 @@ class _SeeMoreButton extends StatelessWidget {
             );
             return;
           }
-          await context.push(
-            RoutePath.webView,
-            extra: {'url': url, 'title': title},
-          );
+          await openMasiroContentLink(context, url);
           onReturn?.call();
         },
         child: Text(context.localizations().seeMore),

@@ -77,6 +77,19 @@ void main() {
     );
   });
 
+  test('短链 n/f/p 进原生作品、论坛、帖子页', () {
+    final novel = masiroLinkTargetFromUrl('https://masi.ro/n1325');
+    expect(novel?.location, RoutePath.novel);
+    expect(novel?.extra?['novelId'], 1325);
+    final forum = masiroLinkTargetFromUrl('https://masi.ro/f38/');
+    expect(forum?.location, RoutePath.forumDetail);
+    expect(forum?.extra?['forumId'], 38);
+    final post = masiroLinkTargetFromUrl('https://masi.ro/p21339');
+    expect(post?.location, RoutePath.forumPost);
+    expect(post?.extra?['postId'], 21339);
+    expect(masiroLinkTargetFromUrl('https://example.com/n1325'), isNull);
+  });
+
   test('未知站内页返回 null，由调用方回落', () {
     expect(
       masiroLinkTargetFromUrl('https://masiro.me/admin/someUnknownPage'),

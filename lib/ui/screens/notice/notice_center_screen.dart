@@ -15,6 +15,8 @@ import 'package:masiro/misc/context.dart';
 import 'package:masiro/misc/easy_refresh.dart';
 import 'package:masiro/misc/failure_message.dart';
 import 'package:masiro/misc/image_cache.dart';
+import 'package:masiro/misc/masiro_content_link.dart';
+import 'package:masiro/misc/masiro_link_target.dart';
 import 'package:masiro/misc/router.dart';
 import 'package:masiro/misc/time_ago.dart';
 import 'package:masiro/misc/toast.dart';
@@ -449,6 +451,10 @@ class _NoticeCenterScreenState extends State<NoticeCenterScreen>
       }
     }
     if (!mounted) {
+      return;
+    }
+    if (masiroLinkTargetFromUrl(url) != null) {
+      await openMasiroContentLink(context, url);
       return;
     }
     await context.push(
