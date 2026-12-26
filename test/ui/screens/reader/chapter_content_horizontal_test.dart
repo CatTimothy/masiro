@@ -1,0 +1,110 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:logger/logger.dart';
+import 'package:masiro/data/repository/model/chapter_detail.dart';
+import 'package:masiro/data/repository/model/read_position.dart';
+import 'package:masiro/data/repository/model/reader_direction.dart';
+import 'package:masiro/data/repository/preferences_repository.dart';
+import 'package:masiro/di/get_it.dart';
+import 'package:masiro/ui/screens/reader/chapter_content_horizontal.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+void main() {
+  setUpAll(() => getIt.registerSingleton<Logger>(Logger(level: Level.off)));
+  tearDownAll(getIt.reset);
+
+  late int current;
+  late int total;
+  late List<bool> boundaries;
+
+  Future<void> pump(
+    WidgetTester tester, {
+    ReaderPageTurn pageTurn = ReaderPageTurn.none,
+    ReaderDirection direction = ReaderDirection.horizontalLtr,
+  }) async {
+    current = 0;
+    total = 0;
+    boundaries = [];
+    SharedPreferences.setMockInitialValues({});
+    await PreferencesRepository.init();
+    final content = ChapterContent(
+      elements: [TextContent(text: '正文内容' * 600)],
+    );
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: ChapterContentHorizontal(
+            content: content,
+            padding: const EdgeInsets.all(16),
+            position: startPosition,
+            direction: direction,
+            fontSize: 20,
+            pageTurn: pageTurn,
+            onPositionChange: (_) {},
+            onPageChanged: (page, count) {
+              current = page;
+              total = count;
+            },
+            canSwitchChapter: (_) => false,
+            // 没有相邻章。
+            onBoundary: (next) {
+              boundaries.add(next);
+              return false;
+            },
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+  }
+
+  ChapterContentHorizontalState stateOf(WidgetTester tester) =>
+      tester.state(find.byType(ChapterContentHorizontal));
+
+  testWidgets('最后一章末尾再往后翻，仍能翻回上一页', (tester) async {
+    await pump(tester);
+    expect(total, greaterThan(2));
+    while (boundaries.isEmpty) {
+      stateOf(tester).turnPage(true);
+      await tester.pumpAndSettle();
+    }
+    final last = current;
+    stateOf(tester).turnPage(false);
+    await tester.pumpAndSettle();
+    expect(current, last - 1);
+  });
+
+  testWidgets('翻页动画选「无动画」时滑动直接换页', (tester) async {
+    await pump(tester, pageTurn: ReaderPageTurn.instant);
+    final first = current;
+    await tester.drag(
+      find.byType(ChapterContentHorizontal),
+      const Offset(-120, 0),
+    );
+    // 只走一帧：没有任何过渡。
+    await tester.pump();
+    expect(current, first + 1);
+    expect(tester.hasRunningAnimations, isFalse);
+    await tester.drag(
+      find.byType(ChapterContentHorizontal),
+      const Offset(120, 0),
+    );
+    await tester.pump();
+    expect(current, first);
+  });
+
+  testWidgets('从右往左翻时滑动方向相反', (tester) async {
+    await pump(
+      tester,
+      pageTurn: ReaderPageTurn.instant,
+      direction: ReaderDirection.horizontalRtl,
+    );
+    final first = current;
+    await tester.drag(
+      find.byType(ChapterContentHorizontal),
+      const Offset(120, 0),
+    );
+    await tester.pump();
+    expect(current, first + 1);
+  });
+}

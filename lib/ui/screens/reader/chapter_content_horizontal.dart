@@ -18,6 +18,7 @@ import 'package:masiro/misc/render.dart';
 import 'package:masiro/ui/screens/reader/boundary_pull.dart';
 import 'package:masiro/ui/screens/reader/chapter_paginator.dart';
 import 'package:masiro/ui/screens/reader/corner_peel.dart';
+import 'package:masiro/ui/screens/reader/line_step_scroll.dart';
 import 'package:masiro/ui/screens/reader/page_edge_shadow.dart';
 import 'package:masiro/ui/screens/reader/ruby_text.dart';
 import 'package:masiro/ui/widgets/cached_image.dart';
@@ -33,7 +34,9 @@ class ChapterContentHorizontal extends StatefulWidget {
   /// 行高（字号的倍数）。
   final double lineHeight;
   final ValueChanged<ReadPosition> onPositionChange;
-  final ValueChanged<bool> onBoundary;
+
+  /// 请求切到相邻章；返回 false 表示没有切（没有相邻章、关闭自动翻章等）。
+  final bool Function(bool next) onBoundary;
   final void Function(int current, int total)? onPageChanged;
 
   /// 当前是否真的能切到上一章/下一章（没有相邻章或关闭自动翻章时为 false）。
@@ -62,8 +65,8 @@ class ChapterContentHorizontal extends StatefulWidget {
   final int restoreToken;
   final VoidCallback? onCenterTap;
 
-  /// 点击图片时回调；宿主决定打开哪种查看器。
-  final ValueChanged<String>? onImageTap;
+  /// 长按图片时回调（单击留给翻页/切换顶栏底栏）；宿主决定打开哪种查看器。
+  final ValueChanged<String>? onImageLongPress;
 
   /// 翻页动画：默认 / 覆盖 / 景深 / 仿真 / 平移。
   final ReaderPageTurn pageTurn;
@@ -91,7 +94,7 @@ class ChapterContentHorizontal extends StatefulWidget {
     this.onPageChanged,
     this.canSwitchChapter,
     this.onCenterTap,
-    this.onImageTap,
+    this.onImageLongPress,
     this.pageTurn = ReaderPageTurn.none,
     this.pageTopBar,
     this.pageBottomBarBuilder,
@@ -180,6 +183,14 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal>
       widget.pageTurn == ReaderPageTurn.peel ||
       readerPageTurnNotifier.value == ReaderPageTurn.peel;
 
+  /// 不做任何翻页动画：滑动也不跟手，直接换页。
+  bool get _isInstant =>
+      widget.pageTurn == ReaderPageTurn.instant ||
+      readerPageTurnNotifier.value == ReaderPageTurn.instant ||
+      reduceMotionOf(context);
+
+  double _instantDrag = 0;
+
   /// 角掀仿真保留可见的翻折过程，但不拖沓；连按时另用更短时长。
   Duration get _turnDuration => _isPeelMode
       ? const Duration(milliseconds: 380)
@@ -188,14 +199,14 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal>
   Curve get _turnCurve =>
       _isPeelMode ? Curves.easeInOutCubic : Curves.easeOut;
 
-  /// 翻到 [target] 页；无动画模式下直接跳页。
+  /// 翻到 [target] 页；无动画时直接跳页。
   Future<void> _turnToPage(
     PageController controller,
     int target, {
     required Duration duration,
     required Curve curve,
   }) {
-    if (reduceMotionOf(context)) {
+    if (_isInstant) {
       controller.jumpToPage(target);
       return Future<void>.value();
     }
@@ -450,6 +461,7 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal>
     if (controller == null ||
         !controller.hasClients ||
         mode == ReaderPageTurn.none ||
+        mode == ReaderPageTurn.instant ||
         mode == ReaderPageTurn.peel) {
       if (turnEdgeNotifier.value.alpha != 0) {
         turnEdgeNotifier.value = TurnEdge.none;
@@ -599,7 +611,11 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal>
     }
     _lastBoundaryAt = now;
     _switching = true;
-    widget.onBoundary(next);
+    if (!widget.onBoundary(next)) {
+      // 没有真的切章就不能锁住翻页，否则在最后一章末尾再翻会卡死在这一页。
+      _switching = false;
+      return false;
+    }
     // 一旦开始切章就锁住所有翻页/触摸；等新章节内容回来后 didUpdateWidget
     // 会解除。执行前可以打断，进入执行后不能翻当前章其它页。
     if (mounted) {
@@ -663,7 +679,11 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal>
     if (target < 0 || target >= _pages.length) {
       _keyTurnInFlight = false;
       _keyTurnToken++;
-      _pull.startTap(next, canSwitch: _canSwitch(next));
+      _pull.startTap(
+        next,
+        canSwitch: _canSwitch(next),
+        animate: !_isInstant,
+      );
       return;
     }
     _lastKeyTurnAt = DateTime.now();
@@ -875,11 +895,12 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal>
         final controller = _controller!;
 
         final rtl = widget.direction.isRightToLeft;
+        final instant = _isInstant;
         final pageView = PageView.builder(
           clipBehavior: Clip.none,
           controller: controller,
           reverse: rtl,
-          physics: _switching
+          physics: _switching || instant
               ? const NeverScrollableScrollPhysics()
               : (_isPeelMode ? _peelPhysics : _boundaryPhysics),
           itemCount: _itemCount,
@@ -937,7 +958,22 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal>
           onPointerCancel: (_) {
             _lastPointerPosition.value = null;
           },
-          child: pageView,
+          child: instant
+              ? GestureDetector(
+                  supportedDevices: stepDragDevices,
+                  onHorizontalDragStart: (_) => _instantDrag = 0,
+                  onHorizontalDragUpdate: (details) =>
+                      _instantDrag += details.delta.dx,
+                  onHorizontalDragEnd: (_) {
+                    if (_instantDrag.abs() < stepDragThreshold) {
+                      return;
+                    }
+                    _suppressStableAnchor = false;
+                    turnPage((_instantDrag < 0) != rtl);
+                  },
+                  child: pageView,
+                )
+              : pageView,
         );
 
         return NotificationListener<ScrollNotification>(
@@ -1171,15 +1207,14 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal>
           final element = widget.content.elements[imageFragments.first
               .elementIndex];
           if (element is ImageContent) {
-            // 与上下模式一致：点图片进全屏查看器。
-            // 手势必须只包住实际绘制出来的图片，不能包整页（页面的留白
-            // 也要留给外层 _handleTap 切换 HUD/翻页）。FittedBox 负责缩放，
+            // 与上下模式一致：长按图片进全屏查看器，单击交给外层
+            // _handleTap 切换 HUD/翻页。手势只包住实际绘制出来的图片。FittedBox 负责缩放，
             // 里层 GestureDetector 的命中区域就跟着图片大小走。
             final src = element.src;
             if (src.startsWith('http://') || src.startsWith('https://')) {
               return _ReaderImagePage(
                 src: src,
-                onImageTap: widget.onImageTap,
+                onLongPress: widget.onImageLongPress,
               );
             }
             return SizedBox.expand(
@@ -1187,9 +1222,9 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal>
                 fit: BoxFit.contain,
                 child: GestureDetector(
                   behavior: HitTestBehavior.opaque,
-                  onTap: widget.onImageTap == null
+                  onLongPress: widget.onImageLongPress == null
                       ? null
-                      : () => widget.onImageTap!(element.src),
+                      : () => widget.onImageLongPress!(element.src),
                   child: CachedImage(
                     url: element.src,
                     fit: BoxFit.contain,
@@ -1399,6 +1434,7 @@ class _TurnAnimatedPage extends StatelessWidget {
             }
             return opaque;
           case ReaderPageTurn.none:
+          case ReaderPageTurn.instant:
             return content;
         }
       },
@@ -1447,11 +1483,11 @@ class _PageBgClipper extends CustomClipper<Rect> {
 /// 但加载圈放在 FittedBox 外面，避免 36px 的进度圈被放大成整页。
 class _ReaderImagePage extends StatefulWidget {
   final String src;
-  final ValueChanged<String>? onImageTap;
+  final ValueChanged<String>? onLongPress;
 
   const _ReaderImagePage({
     required this.src,
-    this.onImageTap,
+    this.onLongPress,
   });
 
   @override
@@ -1497,9 +1533,9 @@ class _ReaderImagePageState extends State<_ReaderImagePage> {
           fit: BoxFit.contain,
           child: GestureDetector(
             behavior: HitTestBehavior.opaque,
-            onTap: widget.onImageTap == null
+            onLongPress: widget.onLongPress == null
                 ? null
-                : () => widget.onImageTap!(widget.src),
+                : () => widget.onLongPress!(widget.src),
             child: CachedImage(
               url: widget.src,
               fit: BoxFit.contain,

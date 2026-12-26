@@ -220,7 +220,7 @@
   "latestVersion": "已是最新版本",
   "noReleaseYet": "暂未发布版本",
   "reduceMotion": "无动画模式",
-  "reduceMotionDescription": "关闭页面转场、翻页与工具栏等动画，切换立即生效",
+  "reduceMotionDescription": "关闭页面转场、翻页与工具栏等动画，并把阅读方向改为左右翻页（从左往右）",
   "doubleBackToExit": "连按两次返回退出",
   "doubleBackToExitDescription": "开启后需连续按两次返回键才退出 App",
   "pressAgainToExit": "再按一次返回退出",
@@ -709,5 +709,7 @@
   "settingsGroupLinks": "链接",
   "settingsGroupAccount": "账号与通知",
   "settingsGroupData": "数据与维护",
-  "readerOther": "其他"
+  "readerOther": "其他",
+  "readerPageTurnInstant": "无动画",
+  "readerPageTurnInstantHint": "点击和滑动都直接换页。要关闭全部动画，请到「更多 → 设置 → 无动画模式」"
 }

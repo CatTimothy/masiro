@@ -220,7 +220,7 @@
   "latestVersion": "已是最新版本",
   "noReleaseYet": "暫未發布版本",
   "reduceMotion": "無動畫模式",
-  "reduceMotionDescription": "關閉頁面轉場、翻頁與工具列等動畫，切換立即生效",
+  "reduceMotionDescription": "關閉頁面轉場、翻頁與工具列等動畫，並把閱讀方向改為左右翻頁（從左往右）",
   "doubleBackToExit": "連按兩次返回退出",
   "doubleBackToExitDescription": "開啟後需連續按兩次返回鍵才退出 App",
   "pressAgainToExit": "再按一次返回退出",
@@ -702,5 +702,7 @@
   "settingsGroupLinks": "連結",
   "settingsGroupAccount": "帳號與通知",
   "settingsGroupData": "資料與維護",
-  "readerOther": "其他"
+  "readerOther": "其他",
+  "readerPageTurnInstant": "無動畫",
+  "readerPageTurnInstantHint": "點擊和滑動都直接換頁。要關閉全部動畫，請到「更多 → 設定 → 無動畫模式」"
 }

@@ -691,7 +691,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get reduceMotion => '无动画模式';
 
   @override
-  String get reduceMotionDescription => '关闭页面转场、翻页与工具栏等动画，切换立即生效';
+  String get reduceMotionDescription => '关闭页面转场、翻页与工具栏等动画，并把阅读方向改为左右翻页（从左往右）';
 
   @override
   String get doubleBackToExit => '连按两次返回退出';
@@ -2173,6 +2173,13 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get readerOther => '其他';
+
+  @override
+  String get readerPageTurnInstant => '无动画';
+
+  @override
+  String get readerPageTurnInstantHint =>
+      '点击和滑动都直接换页。要关闭全部动画，请到「更多 → 设置 → 无动画模式」';
 }
 
 /// The translations for Chinese, as used in Hong Kong, using the Han script (`zh_Hant_HK`).
@@ -2862,7 +2869,7 @@ class AppLocalizationsZhHantHk extends AppLocalizationsZh {
   String get reduceMotion => '無動畫模式';
 
   @override
-  String get reduceMotionDescription => '關閉頁面轉場、翻頁與工具列等動畫，切換立即生效';
+  String get reduceMotionDescription => '關閉頁面轉場、翻頁與工具列等動畫，並把閱讀方向改為左右翻頁（從左往右）';
 
   @override
   String get doubleBackToExit => '連按兩次返回退出';
@@ -4346,6 +4353,13 @@ class AppLocalizationsZhHantHk extends AppLocalizationsZh {
 
   @override
   String get readerOther => '其他';
+
+  @override
+  String get readerPageTurnInstant => '無動畫';
+
+  @override
+  String get readerPageTurnInstantHint =>
+      '點擊和滑動都直接換頁。要關閉全部動畫，請到「更多 → 設定 → 無動畫模式」';
 }
 
 /// The translations for Chinese, as used in Taiwan, using the Han script (`zh_Hant_TW`).
@@ -5035,7 +5049,7 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
   String get reduceMotion => '無動畫模式';
 
   @override
-  String get reduceMotionDescription => '關閉頁面轉場、翻頁與工具列等動畫，切換立即生效';
+  String get reduceMotionDescription => '關閉頁面轉場、翻頁與工具列等動畫，並把閱讀方向改為左右翻頁（從左往右）';
 
   @override
   String get doubleBackToExit => '連按兩次返回退出';
@@ -6519,4 +6533,11 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
 
   @override
   String get readerOther => '其他';
+
+  @override
+  String get readerPageTurnInstant => '無動畫';
+
+  @override
+  String get readerPageTurnInstantHint =>
+      '點擊和滑動都直接換頁。要關閉全部動畫，請到「更多 → 設定 → 無動畫模式」';
 }

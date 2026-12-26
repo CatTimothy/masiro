@@ -107,9 +107,12 @@ class PreferencesRepository {
   static const _readerDirectionPerNovelPrefix = 'reader_direction_';
   static const _autoNextChapterKey = 'auto_next_chapter';
 
-  /// 全局阅读方向。
+  /// 全局阅读方向；没设置过时，无动画模式默认左右翻页，其余上下滚动。
   String get readerDirection =>
-      _prefs.getString(_readerDirectionKey) ?? 'vertical';
+      _prefs.getString(_readerDirectionKey) ??
+      (reduceMotion
+          ? ReaderDirection.horizontalLtr.name
+          : ReaderDirection.vertical.name);
 
   Future<void> setReaderDirection(String value) async {
     await _setString(_readerDirectionKey, value);

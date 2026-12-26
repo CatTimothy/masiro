@@ -1,3 +1,4 @@
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:go_router/go_router.dart';
@@ -12,6 +13,7 @@ import 'package:masiro/misc/platform.dart';
 import 'package:masiro/misc/reader_font.dart';
 import 'package:masiro/misc/render.dart';
 import 'package:masiro/misc/router.dart';
+import 'package:masiro/ui/screens/reader/line_step_scroll.dart';
 import 'package:masiro/ui/screens/reader/ruby_text.dart';
 import 'package:masiro/ui/widgets/cached_image.dart';
 import 'package:scrollable_positioned_list/scrollable_positioned_list.dart';
@@ -43,6 +45,9 @@ class ChapterContentScroll extends StatefulWidget {
   /// 边界拉动用的滚动物理（由阅读页传入）。
   final ScrollPhysics? physics;
 
+  /// 无动画模式下翻到章节开头/末尾后继续翻（true = 下一章）。
+  final ValueChanged<bool>? onStepBoundary;
+
   const ChapterContentScroll({
     super.key,
     required this.content,
@@ -57,6 +62,7 @@ class ChapterContentScroll extends StatefulWidget {
     this.searchHighlights,
     this.searchHighlightColor,
     this.physics,
+    this.onStepBoundary,
   });
 
   @override
@@ -64,10 +70,11 @@ class ChapterContentScroll extends StatefulWidget {
 }
 
 class ChapterContentScrollState extends State<ChapterContentScroll> {
-  /// 点击正文图片：全屏查看（复用详情页封面的查看器，带返回/下载/黑底）。
+  /// 长按正文图片：全屏查看，单击留给外层切换顶栏/底栏
+  /// （复用详情页封面的查看器，带返回/下载/黑底）。
   Widget _buildImage(BuildContext context, ImageContent image, Size windowSize) {
     return GestureDetector(
-      onTap: () => context.push(
+      onLongPress: () => context.push(
         RoutePath.imageViewer,
         extra: {'url': image.src},
       ),
@@ -767,13 +774,163 @@ class ChapterContentScrollState extends State<ChapterContentScroll> {
 
   @override
   void dispose() {
+    _clipBottom.dispose();
     listController.dispose();
     itemPositionsListener.itemPositions.removeListener(_onItemPositionsChange);
     super.dispose();
   }
 
+  /// 无动画模式：滑动一次直接跳一屏，落点对齐到行首。
+  bool _stepMode = false;
+  double _stepDrag = 0;
+  double _wheelDelta = 0;
+  DateTime? _lastWheelStepAt;
+  bool _clipScheduled = false;
+
+  /// 底部被切到一半的那一行从哪里开始隐藏。
+  final ValueNotifier<double?> _clipBottom = ValueNotifier<double?>(null);
+
+  ScrollPosition? _scrollPosition() {
+    ScrollPosition? found;
+    void visit(Element element) {
+      if (found != null) {
+        return;
+      }
+      if (element is StatefulElement && element.state is ScrollableState) {
+        found = (element.state as ScrollableState).position;
+        return;
+      }
+      element.visitChildren(visit);
+    }
+
+    context.visitChildElements(visit);
+    return found;
+  }
+
+  /// 翻一屏；到头后交给 [ChapterContentScroll.onStepBoundary]。
+  void _stepPage(bool next) {
+    final box = context.findRenderObject();
+    final position = _scrollPosition();
+    if (box is! RenderBox || !box.hasSize || position == null) {
+      return;
+    }
+    final height = box.size.height;
+    final padding = widget.padding ?? EdgeInsets.zero;
+    final lines = collectLineBoxes(box);
+    final remaining = next
+        ? position.maxScrollExtent - position.pixels
+        : position.pixels - position.minScrollExtent;
+    var delta = stepScrollDelta(lines, height, next: next);
+    if (delta == null) {
+      // 只剩留白时直接当作到头；图片还没加载出来时先把剩余部分翻完。
+      if (remaining <= (next ? padding.bottom : 0) + 1) {
+        widget.onStepBoundary?.call(next);
+        return;
+      }
+      final rest = remaining < height * 0.9 ? remaining : height * 0.9;
+      delta = next ? rest : -rest;
+    } else if (!next && remaining + delta <= padding.top + 1) {
+      // 回到章首时把顶部留白也露出来。
+      delta = -remaining;
+    }
+    if (remaining <= 1) {
+      widget.onStepBoundary?.call(next);
+      return;
+    }
+    _anchorOverride = null;
+    _reflowAnchor = null;
+    position.jumpTo(
+      (position.pixels + delta).clamp(
+        position.minScrollExtent,
+        position.maxScrollExtent,
+      ),
+    );
+  }
+
+  void _onStepWheel(PointerSignalEvent event) {
+    if (event is! PointerScrollEvent || event.scrollDelta.dy == 0) {
+      return;
+    }
+    final now = DateTime.now();
+    final last = _lastWheelStepAt;
+    // 触控板/高精度滚轮一次会送来很多小事件，合并成一屏。
+    if (last != null && now.difference(last).inMilliseconds < 180) {
+      _wheelDelta = 0;
+      return;
+    }
+    final dy = event.scrollDelta.dy;
+    _wheelDelta = _wheelDelta * dy < 0 ? dy : _wheelDelta + dy;
+    if (_wheelDelta.abs() < stepDragThreshold) {
+      return;
+    }
+    _lastWheelStepAt = now;
+    final next = _wheelDelta > 0;
+    _wheelDelta = 0;
+    _stepPage(next);
+  }
+
+  void _scheduleClipUpdate() {
+    if (_clipScheduled) {
+      return;
+    }
+    _clipScheduled = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _clipScheduled = false;
+      if (!mounted) {
+        return;
+      }
+      final box = context.findRenderObject();
+      _clipBottom.value = _stepMode && box is RenderBox && box.hasSize
+          ? cutLineTop(collectLineBoxes(box), box.size.height)
+          : null;
+    });
+  }
+
+  /// 无动画模式外壳：关闭跟手滚动，改成一次一屏。
+  Widget _wrapStepMode(Widget list) {
+    _scheduleClipUpdate();
+    return NotificationListener<Notification>(
+      onNotification: (notification) {
+        if (notification is ScrollNotification ||
+            notification is ScrollMetricsNotification) {
+          _scheduleClipUpdate();
+        }
+        return false;
+      },
+      child: Listener(
+        onPointerSignal: _onStepWheel,
+        child: GestureDetector(
+          supportedDevices: stepDragDevices,
+          onVerticalDragStart: (_) => _stepDrag = 0,
+          onVerticalDragUpdate: (details) => _stepDrag += details.delta.dy,
+          onVerticalDragEnd: (_) {
+            if (_stepDrag.abs() >= stepDragThreshold) {
+              _stepPage(_stepDrag < 0);
+            }
+          },
+          child: ValueListenableBuilder<double?>(
+            valueListenable: _clipBottom,
+            child: list,
+            builder: (context, bottom, child) => ClipRect(
+              clipper: BottomLineClipper(bottom),
+              child: child,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
+    _stepMode = reduceMotionOf(context);
+    final list = _buildList(context);
+    return _stepMode ? _wrapStepMode(list) : list;
+  }
+
+  Widget _buildList(BuildContext context) {
+    final physics =
+        _stepMode ? const NeverScrollableScrollPhysics() : widget.physics;
     final content = widget.content;
     final padding = widget.padding;
     final elements = content.elements;
@@ -860,7 +1017,9 @@ class ChapterContentScrollState extends State<ChapterContentScroll> {
         child: ListView.builder(
         key: _listKey,
         controller: listController,
-        physics: widget.physics,
+        // 往回翻需要量到上一屏的行。
+        cacheExtent: _stepMode ? windowSize.height * 1.5 : null,
+        physics: physics,
         padding: EdgeInsets.only(
           top: padding?.top ?? 0,
           bottom: padding?.bottom ?? 0,
@@ -886,7 +1045,7 @@ class ChapterContentScrollState extends State<ChapterContentScroll> {
         initialAlignment: initialAlignment,
         itemScrollController: itemScrollController,
         itemPositionsListener: itemPositionsListener,
-        physics: widget.physics,
+        physics: physics,
         padding: EdgeInsets.only(
           top: padding?.top ?? 0,
           bottom: padding?.bottom ?? 0,
@@ -925,6 +1084,10 @@ class ChapterContentScrollState extends State<ChapterContentScroll> {
 
   /// 音量键翻页：上下滚动模式每次滚动 1/3 屏高，手感与左右翻页一致。
   void scrollByPage(bool next) {
+    if (_stepMode) {
+      _stepPage(next);
+      return;
+    }
     _reflowAnchor = null;
     final viewport = MediaQuery.sizeOf(context).height;
     final delta = viewport / 3;
