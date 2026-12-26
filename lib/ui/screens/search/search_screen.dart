@@ -57,11 +57,7 @@ class _SearchScreenState extends State<SearchScreen> {
                     )
                   else
                     const SizedBox(width: 8),
-                  Expanded(
-                    child: BlocBuilder<SearchScreenBloc, SearchScreenState>(
-                      builder: (context, state) => const SearchTopBar(),
-                    ),
-                  ),
+                  const Expanded(child: SearchTopBar()),
                 ],
               ),
               Expanded(child: buildBody(context)),
