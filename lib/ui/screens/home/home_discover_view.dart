@@ -78,6 +78,7 @@ class _HomeDiscoverViewState extends State<HomeDiscoverView>
   static const double _pullThreshold = 70;
   static const double _pullRefreshOffset = 70;
   static const double _maxPullOffset = 112;
+  static const double _contentGap = 14;
 
   @override
   void initState() {
@@ -384,6 +385,11 @@ class _HomeDiscoverViewState extends State<HomeDiscoverView>
     );
   }
 
+  /// 刷新头下方给内容留出一点呼吸空间，按拉动进度逐渐出现。
+  double get _contentOffset =>
+      _pullOffset +
+      _contentGap * (_pullOffset / _pullThreshold).clamp(0.0, 1.0);
+
   double get _bannerAspectRatio {
     if (widget.banners.isEmpty) {
       return 1.2;
@@ -510,7 +516,7 @@ class _HomeDiscoverViewState extends State<HomeDiscoverView>
                 child: _buildRefreshHeader(context),
               ),
             Transform.translate(
-              offset: Offset(0, _pullOffset),
+              offset: Offset(0, _contentOffset),
               child: SizedBox(
                 height: height,
                 child: Row(
