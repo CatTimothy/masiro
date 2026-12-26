@@ -57,12 +57,296 @@ class HomeDiscoverView extends StatefulWidget {
   State<HomeDiscoverView> createState() => _HomeDiscoverViewState();
 }
 
-class _HomeDiscoverViewState extends State<HomeDiscoverView>
-    with SingleTickerProviderStateMixin {
+class _HomeDiscoverViewState extends State<HomeDiscoverView> {
   final _prefs = PreferencesRepository();
   List<String> _selectedIds = const [];
   StreamSubscription? _syncSubscription;
   StreamSubscription? _appliedSubscription;
+  bool _landscapeMode = false;
+
+  @override
+  void initState() {
+    super.initState();
+    homeDiscoverRefreshTrigger.addListener(_onHomeDiscoverRefresh);
+    _selectedIds = _prefs.homeQuickMenuIds;
+    _syncSubscription = SyncEvents.instance.changes.listen((_) {
+      _reloadMenu();
+    });
+    _appliedSubscription = SyncEvents.instance.applied.listen((_) {
+      _reloadMenu();
+    });
+  }
+
+  @override
+  void dispose() {
+    _syncSubscription?.cancel();
+    _appliedSubscription?.cancel();
+    homeDiscoverRefreshTrigger.removeListener(_onHomeDiscoverRefresh);
+    super.dispose();
+  }
+
+  void _onHomeDiscoverRefresh() {
+    if (!mounted || _landscapeMode) {
+      return;
+    }
+    final controller = widget.headerRefreshController;
+    if (controller != null) {
+      unawaited(controller.callRefresh());
+    }
+  }
+
+  void _reloadMenu() {
+    if (!mounted) {
+      return;
+    }
+    final next = _prefs.homeQuickMenuIds;
+    if (next.join('\u0000') == _selectedIds.join('\u0000')) {
+      return;
+    }
+    setState(() => _selectedIds = next);
+  }
+
+  Future<void> _openCustomize() async {
+    final result = await showModalBottomSheet<List<String>>(
+      context: context,
+      isScrollControlled: true,
+      useRootNavigator: true,
+      showDragHandle: true,
+      builder: (context) => _QuickMenuPicker(
+        initialIds: _selectedIds.toSet(),
+      ),
+    );
+    if (result == null) {
+      return;
+    }
+    await _prefs.setHomeQuickMenuIds(result);
+    if (mounted) {
+      setState(() => _selectedIds = result);
+    }
+  }
+
+  Future<void> _runQuickAction(
+    BuildContext context,
+    HomeQuickMenuAction action,
+  ) async {
+    switch (action.type) {
+      case HomeQuickMenuActionType.manualSignIn:
+        await _manualSignIn(context);
+      case HomeQuickMenuActionType.discover:
+        final controller = widget.controller;
+        if (controller != null && controller.hasClients) {
+          await controller.animateTo(
+            0,
+            duration: const Duration(milliseconds: 250),
+            curve: Curves.easeOut,
+          );
+        }
+      case HomeQuickMenuActionType.search:
+        await context.push(
+          action.route ?? RoutePath.search,
+          extra: {
+            'keyword': '',
+            'filter': action.filter ?? NovelFilter.none,
+          },
+        );
+      case HomeQuickMenuActionType.navigate:
+        final route = action.route;
+        if (route != null) {
+          await context.push(route);
+        }
+    }
+  }
+
+  Future<void> _manualSignIn(BuildContext context) async {
+    final localizations = context.localizations();
+    try {
+      final count = await getIt<UserRepository>().signInAllAccounts();
+      notifySignInFinished();
+      getIt<ProfileRepository>().setNeedsRefresh(true);
+      if (!context.mounted) {
+        return;
+      }
+      if (count > 0) {
+        localizations.autoSignInDone(count).toast();
+      } else {
+        localizations.signInNothingToDo.toast();
+      }
+    } catch (_) {
+      if (context.mounted) {
+        localizations.errorUnknown.toast();
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final selected = <HomeQuickMenuAction>[
+      for (final action in homeQuickMenuActions)
+        if (_selectedIds.contains(action.id)) action,
+    ];
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final isLandscape = constraints.maxWidth > constraints.maxHeight &&
+            constraints.maxWidth >= 600 &&
+            widget.banners.isNotEmpty;
+        if (!isLandscape) {
+          _landscapeMode = false;
+          return _buildPortrait(context, selected);
+        }
+        const horizontal = 16.0;
+        const top = 8.0;
+        const bottom = 16.0;
+        const gap = 16.0;
+        const menuMinWidth = 220.0;
+        final height = constraints.maxHeight - top - bottom;
+        final width = constraints.maxWidth - horizontal * 2;
+        if (height <= 80 || width <= 420) {
+          _landscapeMode = false;
+          return _buildPortrait(context, selected);
+        }
+        final maxLeft = math.min(
+          width - gap - menuMinWidth,
+          width * 0.58,
+        );
+        if (maxLeft <= 80) {
+          _landscapeMode = false;
+          return _buildPortrait(context, selected);
+        }
+        final leftWidth = math.min(height * _bannerAspectRatio, maxLeft);
+        _landscapeMode = true;
+        return _DiscoverLandscapeRefresh(
+          key: const ValueKey('discover-landscape'),
+          banners: widget.banners,
+          controller: widget.controller,
+          menuHeader: _menuHeader(context),
+          menuEntries: _menuEntries(context, selected),
+          height: height,
+          leftWidth: leftWidth,
+          gap: gap,
+          padding: const EdgeInsets.fromLTRB(horizontal, top, horizontal, bottom),
+        );
+      },
+    );
+  }
+
+  double get _bannerAspectRatio {
+    if (widget.banners.isEmpty) {
+      return 1.2;
+    }
+    final ratio = widget.banners.first.aspectRatio;
+    if (ratio.isFinite && ratio > 0.3 && ratio < 8) {
+      return ratio;
+    }
+    // 旧缓存/静态兜底没有容器比例时，使用接近站点竖屏轮播的默认比例。
+    return 1.2;
+  }
+
+  Widget _menuHeader(BuildContext context) {
+    final localizations = context.localizations();
+    return Row(
+      children: [
+        Expanded(
+          child: Text(
+            localizations.quickMenu,
+            style: Theme.of(context).textTheme.titleMedium,
+          ),
+        ),
+        TextButton.icon(
+          onPressed: _openCustomize,
+          icon: const Icon(Icons.edit_outlined, size: 18),
+          label: Text(localizations.customize),
+        ),
+      ],
+    );
+  }
+
+  Widget _menuEntries(
+    BuildContext context,
+    List<HomeQuickMenuAction> selected,
+  ) {
+    final localizations = context.localizations();
+    if (selected.isEmpty) {
+      return Padding(
+        padding: const EdgeInsets.symmetric(vertical: 20),
+        child: Text(
+          localizations.quickMenuEmpty,
+          style: Theme.of(context).textTheme.bodyMedium,
+        ),
+      );
+    }
+    return Wrap(
+      spacing: 8,
+      runSpacing: 8,
+      children: [
+        for (final action in selected)
+          _QuickMenuChip(
+            label: action.label,
+            onTap: () => _runQuickAction(context, action),
+          ),
+      ],
+    );
+  }
+
+  Widget _buildPortrait(
+    BuildContext context,
+    List<HomeQuickMenuAction> selected,
+  ) {
+    return EasyRefresh(
+      controller: widget.headerRefreshController,
+      header: classicHeader(context),
+      onRefresh: () => context.read<HomeScreenBloc>().refresh(),
+      child: ListView(
+        controller: widget.controller,
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+        children: [
+          if (widget.banners.isNotEmpty)
+            AspectRatio(
+              aspectRatio: _bannerAspectRatio,
+              child: _BannerCarousel(banners: widget.banners),
+            ),
+          if (widget.banners.isNotEmpty) const SizedBox(height: 16),
+          _menuHeader(context),
+          const SizedBox(height: 4),
+          _menuEntries(context, selected),
+        ],
+      ),
+    );
+  }
+}
+
+/// 横屏发现页：自绘整页刷新只存在于这个子组件里，横竖屏切换时整体销毁，
+/// 避免横屏下拉状态、动画控制器和竖屏 EasyRefresh 状态互相污染。
+class _DiscoverLandscapeRefresh extends StatefulWidget {
+  const _DiscoverLandscapeRefresh({
+    required this.banners,
+    required this.controller,
+    required this.menuHeader,
+    required this.menuEntries,
+    required this.height,
+    required this.leftWidth,
+    required this.gap,
+    required this.padding,
+    super.key,
+  });
+
+  final List<HomeBanner> banners;
+  final ScrollController? controller;
+  final Widget menuHeader;
+  final Widget menuEntries;
+  final double height;
+  final double leftWidth;
+  final double gap;
+  final EdgeInsets padding;
+
+  @override
+  State<_DiscoverLandscapeRefresh> createState() =>
+      _DiscoverLandscapeRefreshState();
+}
+
+class _DiscoverLandscapeRefreshState
+    extends State<_DiscoverLandscapeRefresh>
+    with SingleTickerProviderStateMixin {
   late final AnimationController _pullController;
   double _pullFrom = 0;
   double _pullTo = 0;
@@ -74,11 +358,9 @@ class _HomeDiscoverViewState extends State<HomeDiscoverView>
   bool _showRefreshResult = false;
   bool _refreshFailed = false;
   DateTime _lastRefreshAt = DateTime.now();
-  bool _landscapeMode = false;
   static const double _pullThreshold = 70;
   static const double _pullRefreshOffset = 70;
   static const double _maxPullOffset = 112;
-  static const double _contentGap = 14;
 
   @override
   void initState() {
@@ -95,19 +377,10 @@ class _HomeDiscoverViewState extends State<HomeDiscoverView>
           _pullOffset = _pullFrom + (_pullTo - _pullFrom) * _pullController.value;
         });
       });
-    _selectedIds = _prefs.homeQuickMenuIds;
-    _syncSubscription = SyncEvents.instance.changes.listen((_) {
-      _reloadMenu();
-    });
-    _appliedSubscription = SyncEvents.instance.applied.listen((_) {
-      _reloadMenu();
-    });
   }
 
   @override
   void dispose() {
-    _syncSubscription?.cancel();
-    _appliedSubscription?.cancel();
     homeDiscoverRefreshTrigger.removeListener(_onHomeDiscoverRefresh);
     _pullController.dispose();
     super.dispose();
@@ -117,25 +390,7 @@ class _HomeDiscoverViewState extends State<HomeDiscoverView>
     if (!mounted) {
       return;
     }
-    if (_landscapeMode) {
-      unawaited(_startPageRefresh());
-    } else {
-      final controller = widget.headerRefreshController;
-      if (controller != null) {
-        unawaited(controller.callRefresh());
-      }
-    }
-  }
-
-  void _reloadMenu() {
-    if (!mounted) {
-      return;
-    }
-    final next = _prefs.homeQuickMenuIds;
-    if (next.join('\u0000') == _selectedIds.join('\u0000')) {
-      return;
-    }
-    setState(() => _selectedIds = next);
+    unawaited(_startPageRefresh());
   }
 
   void _onRightPointerDown(PointerDownEvent event) {
@@ -293,215 +548,30 @@ class _HomeDiscoverViewState extends State<HomeDiscoverView>
     );
   }
 
-  Future<void> _openCustomize() async {
-    final result = await showModalBottomSheet<List<String>>(
-      context: context,
-      isScrollControlled: true,
-      useRootNavigator: true,
-      showDragHandle: true,
-      builder: (context) => _QuickMenuPicker(
-        initialIds: _selectedIds.toSet(),
-      ),
+  Widget _buildMenu(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        widget.menuHeader,
+        const SizedBox(height: 4),
+        Expanded(
+          child: ListView(
+            controller: widget.controller,
+            physics: const AlwaysScrollableScrollPhysics(
+              parent: ClampingScrollPhysics(),
+            ),
+            padding: EdgeInsets.zero,
+            children: [widget.menuEntries],
+          ),
+        ),
+      ],
     );
-    if (result == null) {
-      return;
-    }
-    await _prefs.setHomeQuickMenuIds(result);
-    if (mounted) {
-      setState(() => _selectedIds = result);
-    }
-  }
-
-  Future<void> _runQuickAction(
-    BuildContext context,
-    HomeQuickMenuAction action,
-  ) async {
-    switch (action.type) {
-      case HomeQuickMenuActionType.manualSignIn:
-        await _manualSignIn(context);
-      case HomeQuickMenuActionType.discover:
-        final controller = widget.controller;
-        if (controller != null && controller.hasClients) {
-          await controller.animateTo(
-            0,
-            duration: const Duration(milliseconds: 250),
-            curve: Curves.easeOut,
-          );
-        }
-      case HomeQuickMenuActionType.search:
-        await context.push(
-          action.route ?? RoutePath.search,
-          extra: {
-            'keyword': '',
-            'filter': action.filter ?? NovelFilter.none,
-          },
-        );
-      case HomeQuickMenuActionType.navigate:
-        final route = action.route;
-        if (route != null) {
-          await context.push(route);
-        }
-    }
-  }
-
-  Future<void> _manualSignIn(BuildContext context) async {
-    final localizations = context.localizations();
-    try {
-      final count = await getIt<UserRepository>().signInAllAccounts();
-      notifySignInFinished();
-      getIt<ProfileRepository>().setNeedsRefresh(true);
-      if (!context.mounted) {
-        return;
-      }
-      if (count > 0) {
-        localizations.autoSignInDone(count).toast();
-      } else {
-        localizations.signInNothingToDo.toast();
-      }
-    } catch (_) {
-      if (context.mounted) {
-        localizations.errorUnknown.toast();
-      }
-    }
   }
 
   @override
   Widget build(BuildContext context) {
-    final selected = <HomeQuickMenuAction>[
-      for (final action in homeQuickMenuActions)
-        if (_selectedIds.contains(action.id)) action,
-    ];
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final isLandscape = constraints.maxWidth > constraints.maxHeight &&
-            constraints.maxWidth >= 600 &&
-            widget.banners.isNotEmpty;
-        _landscapeMode = isLandscape;
-        if (!isLandscape) {
-          return _buildPortrait(context, selected);
-        }
-        return _buildLandscape(context, constraints, selected);
-      },
-    );
-  }
-
-  /// 刷新头下方给内容留出一点呼吸空间，按拉动进度逐渐出现。
-  double get _contentOffset =>
-      _pullOffset +
-      _contentGap * (_pullOffset / _pullThreshold).clamp(0.0, 1.0);
-
-  double get _bannerAspectRatio {
-    if (widget.banners.isEmpty) {
-      return 1.2;
-    }
-    final ratio = widget.banners.first.aspectRatio;
-    if (ratio.isFinite && ratio > 0.3 && ratio < 8) {
-      return ratio;
-    }
-    // 旧缓存/静态兜底没有容器比例时，使用接近站点竖屏轮播的默认比例。
-    return 1.2;
-  }
-
-  Widget _menuHeader(BuildContext context) {
-    final localizations = context.localizations();
-    return Row(
-      children: [
-        Expanded(
-          child: Text(
-            localizations.quickMenu,
-            style: Theme.of(context).textTheme.titleMedium,
-          ),
-        ),
-        TextButton.icon(
-          onPressed: _openCustomize,
-          icon: const Icon(Icons.edit_outlined, size: 18),
-          label: Text(localizations.customize),
-        ),
-      ],
-    );
-  }
-
-  Widget _menuEntries(
-    BuildContext context,
-    List<HomeQuickMenuAction> selected,
-  ) {
-    final localizations = context.localizations();
-    if (selected.isEmpty) {
-      return Padding(
-        padding: const EdgeInsets.symmetric(vertical: 20),
-        child: Text(
-          localizations.quickMenuEmpty,
-          style: Theme.of(context).textTheme.bodyMedium,
-        ),
-      );
-    }
-    return Wrap(
-      spacing: 8,
-      runSpacing: 8,
-      children: [
-        for (final action in selected)
-          _QuickMenuChip(
-            label: action.label,
-            onTap: () => _runQuickAction(context, action),
-          ),
-      ],
-    );
-  }
-
-  Widget _buildPortrait(
-    BuildContext context,
-    List<HomeQuickMenuAction> selected,
-  ) {
-    return EasyRefresh(
-      controller: widget.headerRefreshController,
-      header: classicHeader(context),
-      onRefresh: () => context.read<HomeScreenBloc>().refresh(),
-      child: ListView(
-        controller: widget.controller,
-        physics: const AlwaysScrollableScrollPhysics(),
-        padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
-        children: [
-          if (widget.banners.isNotEmpty)
-            AspectRatio(
-              aspectRatio: _bannerAspectRatio,
-              child: _BannerCarousel(banners: widget.banners),
-            ),
-          if (widget.banners.isNotEmpty) const SizedBox(height: 16),
-          _menuHeader(context),
-          const SizedBox(height: 4),
-          _menuEntries(context, selected),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildLandscape(
-    BuildContext context,
-    BoxConstraints constraints,
-    List<HomeQuickMenuAction> selected,
-  ) {
-    const horizontal = 16.0;
-    const top = 8.0;
-    const bottom = 16.0;
-    const gap = 16.0;
-    const menuMinWidth = 220.0;
-    final height = constraints.maxHeight - top - bottom;
-    final width = constraints.maxWidth - horizontal * 2;
-    if (height <= 80 || width <= 420) {
-      return _buildPortrait(context, selected);
-    }
-    final maxByMenu = width - gap - menuMinWidth;
-    final maxByShare = width * 0.58;
-    final maxLeft = math.min(maxByMenu, maxByShare);
-    if (maxLeft <= 80) {
-      return _buildPortrait(context, selected);
-    }
-    var leftWidth = height * _bannerAspectRatio;
-    if (leftWidth > maxLeft) {
-      leftWidth = maxLeft;
-    }
     return Padding(
-      padding: const EdgeInsets.fromLTRB(horizontal, top, horizontal, bottom),
+      padding: widget.padding,
       child: ClipRect(
         child: Stack(
           children: [
@@ -509,24 +579,23 @@ class _HomeDiscoverViewState extends State<HomeDiscoverView>
               Positioned(
                 left: 0,
                 right: 0,
-                // 刷新头始终位于内容上方，内容顶部以左侧轮播图顶部为基准；
-                // 不再使用居中公式，避免下拉不足时刷新头伸进快捷菜单标题。
-                top: _contentOffset - _pullThreshold - _contentGap,
+                // 内容顶部只以左侧轮播图顶部为基准；刷新头在内容上方。
+                top: _pullOffset - _pullThreshold,
                 height: _pullThreshold,
                 child: _buildRefreshHeader(context),
               ),
             Transform.translate(
-              offset: Offset(0, _contentOffset),
+              offset: Offset(0, _pullOffset),
               child: SizedBox(
-                height: height,
+                height: widget.height,
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     SizedBox(
-                      width: leftWidth,
+                      width: widget.leftWidth,
                       child: _BannerCarousel(banners: widget.banners),
                     ),
-                    const SizedBox(width: gap),
+                    SizedBox(width: widget.gap),
                     Expanded(
                       child: Listener(
                         behavior: HitTestBehavior.translucent,
@@ -534,7 +603,7 @@ class _HomeDiscoverViewState extends State<HomeDiscoverView>
                         onPointerMove: _onRightPointerMove,
                         onPointerUp: _onRightPointerUp,
                         onPointerCancel: _onRightPointerCancel,
-                        child: _buildLandscapeMenu(context, selected),
+                        child: _buildMenu(context),
                       ),
                     ),
                   ],
@@ -544,29 +613,6 @@ class _HomeDiscoverViewState extends State<HomeDiscoverView>
           ],
         ),
       ),
-    );
-  }
-
-  Widget _buildLandscapeMenu(
-    BuildContext context,
-    List<HomeQuickMenuAction> selected,
-  ) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        _menuHeader(context),
-        const SizedBox(height: 4),
-        Expanded(
-          child: ListView(
-            controller: widget.controller,
-            physics: const AlwaysScrollableScrollPhysics(
-              parent: ClampingScrollPhysics(),
-            ),
-            padding: EdgeInsets.zero,
-            children: [_menuEntries(context, selected)],
-          ),
-        ),
-      ],
     );
   }
 }
