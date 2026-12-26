@@ -908,10 +908,14 @@ class SyncService extends ChangeNotifier {
       version: version,
       deviceId: _state.deviceId,
       platform: platform,
+      includeFileContents: false,
     );
     final syncPassword = _config.syncPassword;
     final bytes = await Isolate.run(
-      () => SyncSnapshotCodec.encodeBinary(snapshot, syncPassword),
+      () => SyncSnapshotCodec.encodeBinaryFromLocalFiles(
+        snapshot,
+        syncPassword,
+      ),
     );
     await _log(
       state: 'snapshotBuilt',

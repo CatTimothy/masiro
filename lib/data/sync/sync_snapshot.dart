@@ -96,6 +96,50 @@ class SyncSnapshotCodec {
       }
       meta['files'] = nextFiles;
     }
+    return _assembleBinary(meta, assets, password);
+  }
+
+  /// 备份上传路径：快照只携带文件路径，真正的文件读取、gzip、组装和加密
+  /// 都在调用方的工作 isolate 中完成，避免大数据阻塞 UI isolate。
+  static Uint8List encodeBinaryFromLocalFiles(
+    Map<String, dynamic> snapshot,
+    String password,
+  ) {
+    final meta = Map<String, dynamic>.from(snapshot);
+    final assets = <List<int>>[];
+    final files = meta['files'];
+    if (files is List) {
+      final nextFiles = <Map<String, dynamic>>[];
+      for (final raw in files) {
+        if (raw is! Map) {
+          continue;
+        }
+        final item = Map<String, dynamic>.from(raw);
+        final localPath = item.remove('localPath');
+        if (localPath is String && localPath.isNotEmpty) {
+          final bytes = File(localPath).readAsBytesSync();
+          final gzipped = bytes.length >= _gzipFileThreshold
+              ? gzip.encode(bytes)
+              : null;
+          final useGzip = gzipped != null && gzipped.length < bytes.length;
+          item['assetGzip'] = useGzip;
+          item['assetBytes'] = bytes.length;
+          assets.add(useGzip ? gzipped : bytes);
+        }
+        nextFiles.add(item);
+      }
+      meta['files'] = nextFiles;
+    }
+    return _assembleBinary(meta, assets, password);
+  }
+
+  static const int _gzipFileThreshold = 128 * 1024;
+
+  static Uint8List _assembleBinary(
+    Map<String, dynamic> meta,
+    List<List<int>> assets,
+    String password,
+  ) {
     final metaBytes = utf8.encode(jsonEncode(meta));
     final builder = BytesBuilder(copy: false);
     final header = ByteData(4)..setUint32(0, metaBytes.length, Endian.big);
@@ -226,6 +270,7 @@ class SyncSnapshotService {
     required int version,
     required String deviceId,
     required SyncPlatform platform,
+    bool includeFileContents = true,
   }) async {
     final prefs = await SharedPreferences.getInstance();
     final snapshot = <String, dynamic>{
@@ -305,7 +350,10 @@ class SyncSnapshotService {
       ];
     }
 
-    final files = await _buildFiles(config);
+    final files = await _buildFiles(
+      config,
+      includeFileContents: includeFileContents,
+    );
     if (files.isNotEmpty) {
       snapshot['files'] = files;
     }
@@ -329,7 +377,10 @@ class SyncSnapshotService {
     };
   }
 
-  Future<List<Map<String, dynamic>>> _buildFiles(SyncConfig config) async {
+  Future<List<Map<String, dynamic>>> _buildFiles(
+    SyncConfig config, {
+    bool includeFileContents = true,
+  }) async {
     final prefs = await SharedPreferences.getInstance();
     final files = <Map<String, dynamic>>[];
     final entries = <({String key, String directory})>[
@@ -348,6 +399,15 @@ class SyncSnapshotService {
       }
       final file = File(path);
       if (!await file.exists()) {
+        continue;
+      }
+      if (!includeFileContents) {
+        files.add(<String, dynamic>{
+          'key': entry.key,
+          'directory': entry.directory,
+          'name': p.basename(path),
+          'localPath': path,
+        });
         continue;
       }
       final bytes = await file.readAsBytes();

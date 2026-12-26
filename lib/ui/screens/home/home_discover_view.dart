@@ -351,9 +351,8 @@ class _DiscoverLandscapeRefreshState
   double _pullFrom = 0;
   double _pullTo = 0;
   double _pullOffset = 0;
-  Offset? _pointerDownPosition;
-  bool _pointerAtTop = false;
-  bool _draggingPull = false;
+  bool _listDraggingPull = false;
+  bool _headerDraggingPull = false;
   bool _refreshing = false;
   bool _showRefreshResult = false;
   bool _refreshFailed = false;
@@ -393,49 +392,85 @@ class _DiscoverLandscapeRefreshState
     unawaited(_startPageRefresh());
   }
 
-  void _onRightPointerDown(PointerDownEvent event) {
-    if (_refreshing || _showRefreshResult) {
+  bool get _draggingPull => _listDraggingPull || _headerDraggingPull;
+
+  bool get _rightListAtTop {
+    final controller = widget.controller;
+    return controller == null ||
+        !controller.hasClients ||
+        controller.offset <= 0.5;
+  }
+
+  void _onHeaderDragStart(DragStartDetails details) {
+    if (_refreshing || _showRefreshResult || !_rightListAtTop) {
       return;
     }
     _pullController.stop();
-    _pointerDownPosition = event.position;
-    final controller = widget.controller;
-    _pointerAtTop = controller == null ||
-        !controller.hasClients ||
-        controller.offset <= 0.5;
-    _draggingPull = false;
+    _headerDraggingPull = true;
   }
 
-  void _onRightPointerMove(PointerMoveEvent event) {
-    if (_refreshing || _pointerDownPosition == null) {
+  void _onHeaderDragUpdate(DragUpdateDetails details) {
+    if (!_headerDraggingPull || _refreshing || _showRefreshResult) {
       return;
     }
-    final delta = event.position.dy - _pointerDownPosition!.dy;
-    if (!_draggingPull) {
-      if (!_pointerAtTop || delta <= 4) {
-        return;
-      }
-      _draggingPull = true;
-    }
     setState(() {
-      _pullOffset = math.min(_maxPullOffset, math.max(0.0, delta));
+      _pullOffset = math.min(
+        _maxPullOffset,
+        math.max(0.0, _pullOffset + details.delta.dy),
+      );
     });
   }
 
-  void _onRightPointerUp(PointerUpEvent event) {
+  void _onHeaderDragEnd(DragEndDetails details) {
+    if (!_headerDraggingPull) {
+      return;
+    }
+    _headerDraggingPull = false;
     _finishPull();
   }
 
-  void _onRightPointerCancel(PointerCancelEvent event) {
+  void _onHeaderDragCancel() {
+    if (!_headerDraggingPull) {
+      return;
+    }
+    _headerDraggingPull = false;
     _finishPull();
+  }
+
+  bool _onListScrollNotification(ScrollNotification notification) {
+    if (notification.metrics.axis != Axis.vertical) {
+      return false;
+    }
+    if (notification is OverscrollNotification) {
+      final delta = notification.dragDetails?.delta.dy;
+      if (delta == null ||
+          delta <= 0 ||
+          _refreshing ||
+          _showRefreshResult ||
+          notification.metrics.pixels >
+              notification.metrics.minScrollExtent + 0.5) {
+        return false;
+      }
+      _pullController.stop();
+      _listDraggingPull = true;
+      setState(() {
+        _pullOffset = math.min(
+          _maxPullOffset,
+          math.max(0.0, _pullOffset + delta),
+        );
+      });
+    } else if (notification is ScrollEndNotification && _listDraggingPull) {
+      _finishPull();
+    }
+    return false;
   }
 
   void _finishPull() {
-    _pointerDownPosition = null;
     if (!_draggingPull) {
       return;
     }
-    _draggingPull = false;
+    _listDraggingPull = false;
+    _headerDraggingPull = false;
     if (!_refreshing &&
         !_showRefreshResult &&
         _pullOffset >= _pullThreshold) {
@@ -552,16 +587,26 @@ class _DiscoverLandscapeRefreshState
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        widget.menuHeader,
+        GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onVerticalDragStart: _onHeaderDragStart,
+          onVerticalDragUpdate: _onHeaderDragUpdate,
+          onVerticalDragEnd: _onHeaderDragEnd,
+          onVerticalDragCancel: _onHeaderDragCancel,
+          child: widget.menuHeader,
+        ),
         const SizedBox(height: 4),
         Expanded(
-          child: ListView(
-            controller: widget.controller,
-            physics: const AlwaysScrollableScrollPhysics(
-              parent: ClampingScrollPhysics(),
+          child: NotificationListener<ScrollNotification>(
+            onNotification: _onListScrollNotification,
+            child: ListView(
+              controller: widget.controller,
+              physics: const AlwaysScrollableScrollPhysics(
+                parent: ClampingScrollPhysics(),
+              ),
+              padding: EdgeInsets.zero,
+              children: [widget.menuEntries],
             ),
-            padding: EdgeInsets.zero,
-            children: [widget.menuEntries],
           ),
         ),
       ],
@@ -596,16 +641,7 @@ class _DiscoverLandscapeRefreshState
                       child: _BannerCarousel(banners: widget.banners),
                     ),
                     SizedBox(width: widget.gap),
-                    Expanded(
-                      child: Listener(
-                        behavior: HitTestBehavior.translucent,
-                        onPointerDown: _onRightPointerDown,
-                        onPointerMove: _onRightPointerMove,
-                        onPointerUp: _onRightPointerUp,
-                        onPointerCancel: _onRightPointerCancel,
-                        child: _buildMenu(context),
-                      ),
-                    ),
+                    Expanded(child: _buildMenu(context)),
                   ],
                 ),
               ),
