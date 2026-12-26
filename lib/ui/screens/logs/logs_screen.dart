@@ -915,6 +915,76 @@ class _LogsScreenState extends State<LogsScreen>
         title: '我的举报',
         url: 'https://masiro.me/admin/tipOff',
       ),
+      (
+        section: '站点功能',
+        title: '小说排行',
+        url: 'https://masiro.me/admin/novelRank',
+      ),
+      (
+        section: '站点功能',
+        title: '论坛排行',
+        url: 'https://masiro.me/admin/forumRank',
+      ),
+      (
+        section: '站点功能',
+        title: '翻译排行',
+        url: 'https://masiro.me/admin/translatorRank',
+      ),
+      (
+        section: '站点功能',
+        title: '作者排行',
+        url: 'https://masiro.me/admin/authorRank',
+      ),
+      (
+        section: '站点功能',
+        title: '爱抖露榜',
+        url: 'https://masiro.me/admin/aidoruRank',
+      ),
+      (
+        section: '站点功能',
+        title: '土豪榜',
+        url: 'https://masiro.me/admin/tuhaoRank',
+      ),
+      (
+        section: '站点功能',
+        title: '负豪榜',
+        url: 'https://masiro.me/admin/fuhaoRank',
+      ),
+      (
+        section: '站点功能',
+        title: '战斗榜',
+        url: 'https://masiro.me/admin/guguRank',
+      ),
+      (
+        section: '站点功能',
+        title: '蛋池',
+        url: 'https://masiro.me/admin/gachiyaIndex',
+      ),
+      (
+        section: '站点功能',
+        title: '扭蛋记录',
+        url: 'https://masiro.me/admin/gachiyaRecords',
+      ),
+      (
+        section: '站点功能',
+        title: '祈愿池',
+        url: 'https://masiro.me/admin/wishingPondIndex',
+      ),
+      (
+        section: '站点功能',
+        title: '祈愿记录',
+        url: 'https://masiro.me/admin/wishingPondRecords',
+      ),
+      (
+        section: '站点功能',
+        title: '道具商城',
+        url: 'https://masiro.me/admin/itemShopIndex',
+      ),
+      (
+        section: '站点功能',
+        title: '样式商城',
+        url: 'https://masiro.me/admin/styleShopIndex',
+      ),
     ];
     while (true) {
       if (!mounted) {
