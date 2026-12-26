@@ -216,6 +216,10 @@ class _HomeScreenState extends State<HomeScreen>
     final loaded = _sharedBloc.state is HomeScreenLoadedState;
     final tabController = _tabController;
     if (loaded && tabController != null) {
+      if (_tabId == HomeTabId.discover) {
+        requestHomeDiscoverRefresh();
+        return;
+      }
       unawaited(_controllerFor(tabController.index).callRefresh());
       return;
     }

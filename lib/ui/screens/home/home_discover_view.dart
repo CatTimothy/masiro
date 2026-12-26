@@ -16,6 +16,7 @@ import 'package:masiro/di/get_it.dart';
 import 'package:masiro/misc/context.dart';
 import 'package:masiro/misc/easy_refresh.dart';
 import 'package:masiro/misc/home_quick_menu.dart';
+import 'package:masiro/misc/home_tab_notifier.dart';
 import 'package:masiro/misc/masiro_content_link.dart';
 import 'package:masiro/misc/router.dart';
 import 'package:masiro/misc/sign_in_notifier.dart';
@@ -56,15 +57,40 @@ class HomeDiscoverView extends StatefulWidget {
   State<HomeDiscoverView> createState() => _HomeDiscoverViewState();
 }
 
-class _HomeDiscoverViewState extends State<HomeDiscoverView> {
+class _HomeDiscoverViewState extends State<HomeDiscoverView>
+    with SingleTickerProviderStateMixin {
   final _prefs = PreferencesRepository();
   List<String> _selectedIds = const [];
   StreamSubscription? _syncSubscription;
   StreamSubscription? _appliedSubscription;
+  late final AnimationController _pullController;
+  double _pullFrom = 0;
+  double _pullTo = 0;
+  double _pullOffset = 0;
+  Offset? _pointerDownPosition;
+  bool _pointerAtTop = false;
+  bool _draggingPull = false;
+  bool _refreshing = false;
+  bool _landscapeMode = false;
+  static const double _pullThreshold = 64;
+  static const double _pullRefreshOffset = 56;
+  static const double _maxPullOffset = 96;
 
   @override
   void initState() {
     super.initState();
+    homeDiscoverRefreshTrigger.addListener(_onHomeDiscoverRefresh);
+    _pullController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 180),
+    )..addListener(() {
+        if (!mounted) {
+          return;
+        }
+        setState(() {
+          _pullOffset = _pullFrom + (_pullTo - _pullFrom) * _pullController.value;
+        });
+      });
     _selectedIds = _prefs.homeQuickMenuIds;
     _syncSubscription = SyncEvents.instance.changes.listen((_) {
       _reloadMenu();
@@ -78,7 +104,23 @@ class _HomeDiscoverViewState extends State<HomeDiscoverView> {
   void dispose() {
     _syncSubscription?.cancel();
     _appliedSubscription?.cancel();
+    homeDiscoverRefreshTrigger.removeListener(_onHomeDiscoverRefresh);
+    _pullController.dispose();
     super.dispose();
+  }
+
+  void _onHomeDiscoverRefresh() {
+    if (!mounted) {
+      return;
+    }
+    if (_landscapeMode) {
+      unawaited(_startPageRefresh());
+    } else {
+      final controller = widget.headerRefreshController;
+      if (controller != null) {
+        unawaited(controller.callRefresh());
+      }
+    }
   }
 
   void _reloadMenu() {
@@ -90,6 +132,102 @@ class _HomeDiscoverViewState extends State<HomeDiscoverView> {
       return;
     }
     setState(() => _selectedIds = next);
+  }
+
+  void _onRightPointerDown(PointerDownEvent event) {
+    if (_refreshing) {
+      return;
+    }
+    _pullController.stop();
+    _pointerDownPosition = event.position;
+    final controller = widget.controller;
+    _pointerAtTop = controller == null ||
+        !controller.hasClients ||
+        controller.offset <= 0.5;
+    _draggingPull = false;
+  }
+
+  void _onRightPointerMove(PointerMoveEvent event) {
+    if (_refreshing || _pointerDownPosition == null) {
+      return;
+    }
+    final delta = event.position.dy - _pointerDownPosition!.dy;
+    if (!_draggingPull) {
+      if (!_pointerAtTop || delta <= 4) {
+        return;
+      }
+      _draggingPull = true;
+    }
+    setState(() {
+      _pullOffset = math.min(_maxPullOffset, math.max(0.0, delta));
+    });
+  }
+
+  void _onRightPointerUp(PointerUpEvent event) {
+    _finishPull();
+  }
+
+  void _onRightPointerCancel(PointerCancelEvent event) {
+    _finishPull();
+  }
+
+  void _finishPull() {
+    _pointerDownPosition = null;
+    if (!_draggingPull) {
+      return;
+    }
+    _draggingPull = false;
+    if (!_refreshing && _pullOffset >= _pullThreshold) {
+      unawaited(_startPageRefresh());
+    } else {
+      _animatePull(0);
+    }
+  }
+
+  void _animatePull(double target) {
+    _pullFrom = _pullOffset;
+    _pullTo = target;
+    _pullController
+      ..stop()
+      ..reset()
+      ..forward();
+  }
+
+  Future<void> _startPageRefresh() async {
+    if (_refreshing) {
+      return;
+    }
+    setState(() => _refreshing = true);
+    _animatePull(_pullRefreshOffset);
+    try {
+      await context.read<HomeScreenBloc>().refresh();
+    } finally {
+      if (mounted) {
+        setState(() => _refreshing = false);
+        _animatePull(0);
+      }
+    }
+  }
+
+  Widget _buildPullIndicator(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+    final progress = (_pullOffset / _pullThreshold).clamp(0.0, 1.0);
+    return SizedBox(
+      width: 34,
+      height: 34,
+      child: _refreshing
+          ? CircularProgressIndicator(
+              strokeWidth: 2.6,
+              color: colorScheme.primary,
+            )
+          : Transform.rotate(
+              angle: progress * math.pi,
+              child: Icon(
+                Icons.arrow_downward_rounded,
+                color: colorScheme.primary,
+              ),
+            ),
+    );
   }
 
   Future<void> _openCustomize() async {
@@ -175,6 +313,7 @@ class _HomeDiscoverViewState extends State<HomeDiscoverView> {
         final isLandscape = constraints.maxWidth > constraints.maxHeight &&
             constraints.maxWidth >= 600 &&
             widget.banners.isNotEmpty;
+        _landscapeMode = isLandscape;
         if (!isLandscape) {
           return _buildPortrait(context, selected);
         }
@@ -295,17 +434,42 @@ class _HomeDiscoverViewState extends State<HomeDiscoverView> {
     }
     return Padding(
       padding: const EdgeInsets.fromLTRB(horizontal, top, horizontal, bottom),
-      child: SizedBox(
-        height: height,
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
+      child: ClipRect(
+        child: Stack(
           children: [
-            SizedBox(
-              width: leftWidth,
-              child: _BannerCarousel(banners: widget.banners),
+            Transform.translate(
+              offset: Offset(0, _pullOffset),
+              child: SizedBox(
+                height: height,
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    SizedBox(
+                      width: leftWidth,
+                      child: _BannerCarousel(banners: widget.banners),
+                    ),
+                    const SizedBox(width: gap),
+                    Expanded(
+                      child: Listener(
+                        behavior: HitTestBehavior.translucent,
+                        onPointerDown: _onRightPointerDown,
+                        onPointerMove: _onRightPointerMove,
+                        onPointerUp: _onRightPointerUp,
+                        onPointerCancel: _onRightPointerCancel,
+                        child: _buildLandscapeMenu(context, selected),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
             ),
-            const SizedBox(width: gap),
-            Expanded(child: _buildLandscapeMenu(context, selected)),
+            if (_pullOffset > 0 || _refreshing)
+              Positioned(
+                left: 0,
+                right: 0,
+                top: math.max(0.0, (_pullOffset - 34) / 2),
+                child: Center(child: _buildPullIndicator(context)),
+              ),
           ],
         ),
       ),
@@ -322,16 +486,13 @@ class _HomeDiscoverViewState extends State<HomeDiscoverView> {
         _menuHeader(context),
         const SizedBox(height: 4),
         Expanded(
-          child: EasyRefresh(
-            controller: widget.headerRefreshController,
-            header: classicHeader(context),
-            onRefresh: () => context.read<HomeScreenBloc>().refresh(),
-            child: ListView(
-              controller: widget.controller,
-              physics: const AlwaysScrollableScrollPhysics(),
-              padding: EdgeInsets.zero,
-              children: [_menuEntries(context, selected)],
+          child: ListView(
+            controller: widget.controller,
+            physics: const AlwaysScrollableScrollPhysics(
+              parent: ClampingScrollPhysics(),
             ),
+            padding: EdgeInsets.zero,
+            children: [_menuEntries(context, selected)],
           ),
         ),
       ],
