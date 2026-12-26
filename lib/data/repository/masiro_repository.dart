@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:dio/dio.dart';
+import 'package:html/parser.dart' as html_parser;
 import 'package:injectable/injectable.dart';
 import 'package:logger/logger.dart';
 import 'package:masiro/data/database/dao/user_dao.dart';
@@ -611,6 +612,111 @@ class MasiroRepository {
     _logDebugHtml(logger, prefix, html);
     logger.i('===== END $label HTML =====');
     return html.length;
+  }
+
+  /// 调试：抓取站点菜单里的排行榜/扭蛋入口，并逐页导出原始 HTML。
+  ///
+  /// 排行榜/扭蛋页面没有稳定的手写路径，先抓入口菜单里的链接，再逐个
+  /// 读取页面。只记录菜单链接和目标页 HTML，不执行页面里的任何操作。
+  Future<int> dumpSiteFeatures() async {
+    final logger = getIt<Logger>();
+    String adminHtml;
+    try {
+      adminHtml = await MasiroApi.getAdminPageHtml();
+    } catch (error) {
+      logger.w('site features admin fetch failed: $error');
+      return 0;
+    }
+    if (adminHtml.isEmpty) {
+      logger.w('site features admin html empty');
+      return 0;
+    }
+    final document = html_parser.parse(adminHtml);
+    const labels = <String>[
+      '排行榜',
+      '小说排行',
+      '论坛排行',
+      '翻译排行',
+      '作者排行',
+      '爱抖露榜',
+      '土豪榜',
+      '负豪榜',
+      '战斗榜',
+      '扭蛋',
+      '蛋池',
+      '扭蛋记录',
+      '祈愿池',
+      '祈愿记录',
+      '道具商城',
+      '样式商城',
+    ];
+    final pages = <({String label, String url})>[];
+    final seen = <String>{};
+    for (final anchor in document.querySelectorAll('a')) {
+      final text = anchor.text.replaceAll(RegExp(r'\s+'), ' ').trim();
+      final rawHref = (anchor.attributes['href'] ?? '').trim();
+      if (text.isEmpty || rawHref.isEmpty) {
+        continue;
+      }
+      if (!labels.any((label) => text == label || text.contains(label))) {
+        continue;
+      }
+      if (rawHref.startsWith('#') ||
+          rawHref.startsWith('javascript:') ||
+          rawHref.startsWith('mailto:')) {
+        continue;
+      }
+      Uri? uri;
+      try {
+        uri = Uri.parse('https://masiro.me/admin').resolve(rawHref);
+      } catch (_) {
+        continue;
+      }
+      if (uri.host != 'masiro.me' ||
+          !uri.path.startsWith('/admin') ||
+          uri.path == '/admin' ||
+          uri.path == '/admin/') {
+        continue;
+      }
+      final url = uri.toString();
+      if (!seen.add(url)) {
+        continue;
+      }
+      pages.add((label: text, url: url));
+      if (pages.length >= 40) {
+        break;
+      }
+    }
+    logger.i('===== SITE FEATURE LINKS (${pages.length}) =====');
+    for (final page in pages) {
+      logger.i('${page.label} => ${page.url}');
+    }
+    logger.i('===== END SITE FEATURE LINKS =====');
+    var capturedPages = 0;
+    for (final page in pages) {
+      try {
+        final html = await MasiroApi.fetchPlain(
+          page.url,
+          forceRefresh: true,
+          headers: _announcementHeaders,
+        );
+        if (html.isEmpty) {
+          logger.w('site feature empty ${page.label} ${page.url}');
+          continue;
+        }
+        logger.i(
+          '===== SITE FEATURE HTML ${page.label} url=${page.url} '
+          'len=${html.length} =====',
+        );
+        _logDebugHtml(logger, 'site-feature', html);
+        logger.i('===== END SITE FEATURE HTML ${page.label} =====');
+        capturedPages++;
+      } catch (error) {
+        logger.w('site feature fetch failed ${page.label} ${page.url}: $error');
+      }
+    }
+    logger.i('site feature pages captured=$capturedPages');
+    return capturedPages;
   }
 
   /// 论坛列表页。

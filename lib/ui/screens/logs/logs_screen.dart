@@ -259,6 +259,8 @@ class _LogsScreenState extends State<LogsScreen>
             _probeNoticeCenter();
           } else if (showDebugTools && value == 'probeCaptureHub') {
             _probeCaptureHub();
+          } else if (showDebugTools && value == 'dumpSiteFeatures') {
+            _dump('siteFeatures');
           }
         },
         itemBuilder: (context) => [
@@ -342,6 +344,10 @@ class _LogsScreenState extends State<LogsScreen>
             const PopupMenuItem(
               value: 'probeCaptureHub',
               child: Text('抓取个人中心/设置/申请（调试）'),
+            ),
+            const PopupMenuItem(
+              value: 'dumpSiteFeatures',
+              child: Text('抓取排行榜/扭蛋页面（调试）'),
             ),
           ],
         ],
@@ -1168,6 +1174,7 @@ class _LogsScreenState extends State<LogsScreen>
         'forumList' => await repository.dumpForumList(),
         'forumDetail' => await repository.dumpForumDetail(),
         'forumPost' => await repository.dumpForumPost(),
+        'siteFeatures' => await repository.dumpSiteFeatures(),
         _ => await repository.dumpRecentUpdates(),
       };
       if (!mounted) {
