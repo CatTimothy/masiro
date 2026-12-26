@@ -351,6 +351,10 @@
 | :---: | :---: |
 | <img src="docs/screenshots/01-home-portrait.jpg" width="260"> | <img src="docs/screenshots/02-home-landscape.jpg" width="520"> |
 
+| 发现（竖屏） | 发现（横屏） |
+| :---: | :---: |
+| <img src="docs/screenshots/01b-discover-portrait.jpg" width="260"> | <img src="docs/screenshots/02b-discover-landscape.jpg" width="520"> |
+
 | 论坛（竖屏） | 论坛（横屏） |
 | :---: | :---: |
 | <img src="docs/screenshots/21-forum-portrait.jpg" width="260"> | <img src="docs/screenshots/22-forum-landscape.jpg" width="520"> |
@@ -375,9 +379,9 @@
 | :---: | :---: |
 | <img src="docs/screenshots/05-search-portrait.jpg" width="260"> | <img src="docs/screenshots/06-search-landscape.jpg" width="520"> |
 
-| 更多（竖屏） | 更多（横屏） |
-| :---: | :---: |
-| <img src="docs/screenshots/07-more-portrait.jpg" width="260"> | <img src="docs/screenshots/08-more-landscape.jpg" width="520"> |
+| 更多（竖屏·站点功能收起） | 更多（竖屏·站点功能展开） | 更多（横屏） |
+| :---: | :---: | :---: |
+| <img src="docs/screenshots/07-more-portrait.jpg" width="260"> | <img src="docs/screenshots/07b-more-portrait-expanded.jpg" width="260"> | <img src="docs/screenshots/08-more-landscape.jpg" width="520"> |
 
 | 个人主页（竖屏） | 个人主页（横屏） |
 | :---: | :---: |
