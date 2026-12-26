@@ -10,6 +10,7 @@ import 'package:masiro/data/repository/model/shop_kind.dart';
 import 'package:masiro/di/get_it.dart';
 import 'package:masiro/misc/easy_refresh.dart';
 import 'package:masiro/misc/router.dart';
+import 'package:masiro/misc/url.dart';
 import 'package:masiro/ui/widgets/cached_image.dart';
 
 /// 蛋池页面（四个蛋池标签）。
@@ -373,13 +374,13 @@ String _absoluteHtml(String html) {
 }
 
 /// 扭蛋记录。
-class GachaRecordsScreen extends _HtmlRecordsScreen {
+class GachaRecordsScreen extends HtmlRecordsScreen {
   const GachaRecordsScreen({super.key});
 
   @override
-  Future<_RecordsData> loadRecords() async {
+  Future<HtmlRecordsData> loadRecords() async {
     final page = await getIt<MasiroRepository>().getGachaRecords();
-    return _RecordsData(
+    return HtmlRecordsData(
       title: '近期扭蛋记录',
       html: page.contentHtml,
     );
@@ -387,37 +388,37 @@ class GachaRecordsScreen extends _HtmlRecordsScreen {
 }
 
 /// 祈愿记录。
-class WishingRecordsScreen extends _HtmlRecordsScreen {
+class WishingRecordsScreen extends HtmlRecordsScreen {
   const WishingRecordsScreen({super.key});
 
   @override
-  Future<_RecordsData> loadRecords() async {
+  Future<HtmlRecordsData> loadRecords() async {
     final page = await getIt<MasiroRepository>().getWishingRecords();
-    return _RecordsData(
+    return HtmlRecordsData(
       title: '近期祈愿记录',
       html: _withFortuneLabels(page.contentHtml),
     );
   }
 }
 
-class _RecordsData {
-  const _RecordsData({required this.title, required this.html});
+class HtmlRecordsData {
+  const HtmlRecordsData({required this.title, required this.html});
 
   final String title;
   final String html;
 }
 
-abstract class _HtmlRecordsScreen extends StatefulWidget {
-  const _HtmlRecordsScreen({super.key});
+abstract class HtmlRecordsScreen extends StatefulWidget {
+  const HtmlRecordsScreen({super.key});
 
-  Future<_RecordsData> loadRecords();
+  Future<HtmlRecordsData> loadRecords();
 
   @override
-  State<_HtmlRecordsScreen> createState() => _HtmlRecordsScreenState();
+  State<HtmlRecordsScreen> createState() => _HtmlRecordsScreenState();
 }
 
-class _HtmlRecordsScreenState extends State<_HtmlRecordsScreen> {
-  _RecordsData? _data;
+class _HtmlRecordsScreenState extends State<HtmlRecordsScreen> {
+  HtmlRecordsData? _data;
   Object? _error;
   bool _loading = true;
 
@@ -1007,7 +1008,7 @@ class _ShopScreenState extends State<ShopScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text('余额:$balance', style: theme.textTheme.bodyMedium),
+            Text('余额:$_balance', style: theme.textTheme.bodyMedium),
             const SizedBox(height: 8),
             Row(
               children: [
@@ -1040,7 +1041,7 @@ class _ShopScreenState extends State<ShopScreen> {
                     controller: _keywordController,
                     textInputAction: TextInputAction.search,
                     onSubmitted: (_) => unawaited(_search()),
-                    decoration: InputDecoration(
+                    decoration: const InputDecoration(
                       hintText: '道具名',
                       prefixIcon: const Icon(Icons.search),
                       isDense: true,
