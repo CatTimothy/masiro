@@ -286,13 +286,15 @@ class _RankingRow extends StatelessWidget {
                 style: theme.textTheme.bodyMedium,
               ),
             ),
-            const SizedBox(width: 10),
-            Text(
-              '${entry.metricLabel}:${entry.metricValue}',
-              style: theme.textTheme.bodySmall?.copyWith(
-                color: theme.colorScheme.primary,
+            if (entry.metricLabel.isNotEmpty) ...[
+              const SizedBox(width: 10),
+              Text(
+                '${entry.metricLabel}:${entry.metricValue}',
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: theme.colorScheme.primary,
+                ),
               ),
-            ),
+            ],
           ],
         ),
       ),
