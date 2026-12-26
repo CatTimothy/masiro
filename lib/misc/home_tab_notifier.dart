@@ -1,3 +1,5 @@
+import 'package:flutter/foundation.dart';
+
 /// 首页分页的稳定标识。保存标识而不是下标，避免以后在左侧新增分页时错位。
 abstract final class HomeTabId {
   static const discover = 'discover';
@@ -25,3 +27,11 @@ String currentHomeTabId = HomeTabId.translated;
 
 /// 旧代码仍可能在设置页保存/读取的下标。
 int currentHomeTabIndex = 1;
+
+
+/// 首页双击刷新发现页时自增；发现页按当前横竖屏选择自己的刷新动画。
+final ValueNotifier<int> homeDiscoverRefreshTrigger = ValueNotifier<int>(0);
+
+void requestHomeDiscoverRefresh() {
+  homeDiscoverRefreshTrigger.value++;
+}
