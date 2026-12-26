@@ -687,6 +687,30 @@ class MasiroRepository {
         break;
       }
     }
+    // 站点菜单是 JS 用上面的 JSON 渲染的，静态 HTML 里没有 <a> 链接；
+    // 这里的路径来自 /admin 菜单配置（id/uri），直接补齐所有入口，
+    // 这样即使菜单未渲染也能一次抓完。
+    const knownPages = <({String label, String url})>[
+      (label: '小说排行', url: 'https://masiro.me/admin/novelRank'),
+      (label: '论坛排行', url: 'https://masiro.me/admin/forumRank'),
+      (label: '翻译排行', url: 'https://masiro.me/admin/translatorRank'),
+      (label: '作者排行', url: 'https://masiro.me/admin/authorRank'),
+      (label: '爱抖露榜', url: 'https://masiro.me/admin/aidoruRank'),
+      (label: '土豪榜', url: 'https://masiro.me/admin/tuhaoRank'),
+      (label: '负豪榜', url: 'https://masiro.me/admin/fuhaoRank'),
+      (label: '战斗榜', url: 'https://masiro.me/admin/guguRank'),
+      (label: '蛋池', url: 'https://masiro.me/admin/gachiyaIndex'),
+      (label: '扭蛋记录', url: 'https://masiro.me/admin/gachiyaRecords'),
+      (label: '祈愿池', url: 'https://masiro.me/admin/wishingPondIndex'),
+      (label: '祈愿记录', url: 'https://masiro.me/admin/wishingPondRecords'),
+      (label: '道具商城', url: 'https://masiro.me/admin/itemShopIndex'),
+      (label: '样式商城', url: 'https://masiro.me/admin/styleShopIndex'),
+    ];
+    for (final page in knownPages) {
+      if (pages.every((existing) => existing.url != page.url)) {
+        pages.add(page);
+      }
+    }
     logger.i('===== SITE FEATURE LINKS (${pages.length}) =====');
     for (final page in pages) {
       logger.i('${page.label} => ${page.url}');
