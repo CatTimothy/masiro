@@ -2,8 +2,10 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:logger/logger.dart';
 import 'package:masiro/data/repository/image_cache_cleaner.dart';
 import 'package:masiro/data/repository/preferences_repository.dart';
+import 'package:masiro/di/get_it.dart';
 import 'package:masiro/misc/context.dart';
 import 'package:masiro/misc/image_cache.dart';
 import 'package:masiro/misc/offline_download.dart';
@@ -109,6 +111,48 @@ class _CacheCleanScreenState extends State<CacheCleanScreen> {
 
   Future<Directory> _temp() => getTemporaryDirectory();
 
+  Future<Directory> _imageCacheDirectory(ImageCacheKind kind) async {
+    final temp = await _temp();
+    return Directory(
+      p.join(temp.path, imageCacheManagerFor(kind).config.cacheKey),
+    );
+  }
+
+  /// 清空一个图片缓存类别：先走 CacheManager，再把目录里的遗留文件删干净。
+  /// 仅删除该类别自己的 cacheKey 目录内容，不碰头像/普通图片的另一类。
+  Future<bool> _clearImageCache(ImageCacheKind kind) async {
+    final dir = await _imageCacheDirectory(kind);
+    final before = await _dirSize(dir);
+    final manager = imageCacheManagerFor(kind);
+    try {
+      await manager.emptyCache();
+    } catch (_) {
+      // 即使 CacheManager 索引清理失败，仍继续清理真实目录。
+    }
+    try {
+      if (await dir.exists()) {
+        await for (final entity in dir.list(followLinks: false)) {
+          try {
+            await entity.delete(recursive: true);
+          } catch (_) {
+            // 单个文件被占用时继续试其它文件，最后以真实目录大小判断结果。
+          }
+        }
+      }
+    } catch (_) {
+      // 目录不存在或遍历失败时由下面的 after 判断。
+    }
+    await ImageCacheCleaner.clearUsage(kind: kind);
+    final after = await _dirSize(dir);
+    if (getIt.isRegistered<Logger>()) {
+      getIt<Logger>().i(
+        'image cache clear kind=${kind.name} dir=${dir.path} '
+        'before=$before after=$after',
+      );
+    }
+    return after == 0;
+  }
+
   Future<int> _dirSize(Directory dir) async {
     if (!await dir.exists()) {
       return 0;
@@ -185,11 +229,19 @@ class _CacheCleanScreenState extends State<CacheCleanScreen> {
     final support = await _support();
     switch (label) {
       case _otherImageLabel:
-        await imageCacheManagerFor(ImageCacheKind.other).emptyCache();
-        await ImageCacheCleaner.clearUsage(kind: ImageCacheKind.other);
+        if (!await _clearImageCache(ImageCacheKind.other)) {
+          if (mounted) {
+            context.localizations().errorUnknown.toast();
+          }
+          return;
+        }
       case _avatarImageLabel:
-        await imageCacheManagerFor(ImageCacheKind.avatar).emptyCache();
-        await ImageCacheCleaner.clearUsage(kind: ImageCacheKind.avatar);
+        if (!await _clearImageCache(ImageCacheKind.avatar)) {
+          if (mounted) {
+            context.localizations().errorUnknown.toast();
+          }
+          return;
+        }
       case '纸张图片':
         final dir = Directory(p.join(support.path, 'reader_paper'));
         if (await dir.exists()) {

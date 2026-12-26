@@ -459,6 +459,7 @@ class _HomeScreenState extends State<HomeScreen>
     final rawSections = loaded.sections;
     final blacklist = NovelBlacklistStore.instance;
     final sections = HomeSections(
+      banners: rawSections.banners,
       announcements: rawSections.announcements,
       recommendations: rawSections.recommendations
           .where((item) => !_isBlockedNovelUrl(item.url, blacklist))
