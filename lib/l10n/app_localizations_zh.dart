@@ -12,6 +12,36 @@ class AppLocalizationsZh extends AppLocalizations {
   String get home => '首页';
 
   @override
+  String get otherImageCache => '其他图片缓存';
+
+  @override
+  String get avatarCache => '头像缓存';
+
+  @override
+  String get keepAvatarCache => '头像缓存不受自动清理影响';
+
+  @override
+  String get discover => '发现';
+
+  @override
+  String get quickMenu => '快捷菜单';
+
+  @override
+  String get customize => '自定义';
+
+  @override
+  String get quickMenuCustomize => '自定义快捷菜单';
+
+  @override
+  String get quickMenuEmpty => '还没有选择快捷入口';
+
+  @override
+  String get quickMenuPickerHint => '选择要显示在「发现」页的入口';
+
+  @override
+  String get restoreDefault => '恢复默认';
+
+  @override
   String get favorites => '收藏';
 
   @override
@@ -2077,6 +2107,36 @@ class AppLocalizationsZhHantHk extends AppLocalizationsZh {
 
   @override
   String get home => '首頁';
+
+  @override
+  String get otherImageCache => '其他圖片快取';
+
+  @override
+  String get avatarCache => '頭像快取';
+
+  @override
+  String get keepAvatarCache => '頭像快取不受自動清理影響';
+
+  @override
+  String get discover => '發現';
+
+  @override
+  String get quickMenu => '快捷選單';
+
+  @override
+  String get customize => '自訂';
+
+  @override
+  String get quickMenuCustomize => '自訂快捷選單';
+
+  @override
+  String get quickMenuEmpty => '尚未選擇快捷入口';
+
+  @override
+  String get quickMenuPickerHint => '選擇要顯示在「發現」頁的入口';
+
+  @override
+  String get restoreDefault => '恢復預設';
 
   @override
   String get favorites => '收藏';
@@ -4145,6 +4205,36 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
 
   @override
   String get home => '首頁';
+
+  @override
+  String get otherImageCache => '其他圖片快取';
+
+  @override
+  String get avatarCache => '頭像快取';
+
+  @override
+  String get keepAvatarCache => '頭像快取不受自動清理影響';
+
+  @override
+  String get discover => '發現';
+
+  @override
+  String get quickMenu => '快捷選單';
+
+  @override
+  String get customize => '自訂';
+
+  @override
+  String get quickMenuCustomize => '自訂快捷選單';
+
+  @override
+  String get quickMenuEmpty => '尚未選擇快捷入口';
+
+  @override
+  String get quickMenuPickerHint => '選擇要顯示在「發現」頁的入口';
+
+  @override
+  String get restoreDefault => '恢復預設';
 
   @override
   String get favorites => '收藏';
