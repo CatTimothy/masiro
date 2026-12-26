@@ -264,6 +264,37 @@ void main() {
       expect((old['files'] as List).length, 2);
     });
 
+    test('备份快照只带本地文件路径，由编码器读取并移除路径', () {
+      final directory = Directory.systemTemp.createTempSync('masiro-sync-test-');
+      addTearDown(() => directory.deleteSync(recursive: true));
+      final raw = Uint8List.fromList(List<int>.generate(4096, (i) => i % 251));
+      final file = File('${directory.path}/font.ttf')
+        ..writeAsBytesSync(raw);
+      final snapshot = <String, dynamic>{
+        'app': 'masiro',
+        'format': SyncSnapshotCodec.formatName,
+        'schema': SyncSnapshotCodec.schemaVersion,
+        'version': 6,
+        'files': <Map<String, dynamic>>[
+          <String, dynamic>{
+            'key': 'reader_font_file',
+            'directory': 'reader_fonts',
+            'name': 'font.ttf',
+            'localPath': file.path,
+          },
+        ],
+      };
+      final binary = SyncSnapshotCodec.encodeBinaryFromLocalFiles(
+        snapshot,
+        'secret',
+      );
+      final decoded = SyncSnapshotCodec.decodeBytes(binary, 'secret');
+      final files = decoded['files'] as List;
+      final meta = files.single as Map;
+      expect(meta.containsKey('localPath'), isFalse);
+      expect(base64Decode(meta['bytes'] as String), raw);
+    });
+
     test('错误同步密码不能解密', () {
       final encrypted = SyncSnapshotCodec.encode(
         <String, dynamic>{
