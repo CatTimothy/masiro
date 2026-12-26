@@ -9,6 +9,7 @@ import 'package:masiro/data/repository/model/ranking_category.dart';
 import 'package:masiro/data/repository/novel_blacklist_store.dart';
 import 'package:masiro/di/get_it.dart';
 import 'package:masiro/misc/easy_refresh.dart';
+import 'package:masiro/misc/masiro_content_link.dart';
 import 'package:masiro/misc/router.dart';
 
 /// 排行榜原生页面。
@@ -339,8 +340,7 @@ void _openTarget(BuildContext context, String href) {
     context.push('${RoutePath.userCenter}?user_id=$userId');
     return;
   }
-  final url = href.startsWith('http') ? href : 'https://masiro.me$href';
-  context.push(RoutePath.webView, extra: {'url': url, 'title': '详情'});
+  unawaited(openMasiroContentLink(context, href));
 }
 
 class _ErrorView extends StatelessWidget {

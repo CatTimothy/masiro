@@ -1,8 +1,8 @@
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:masiro/data/repository/model/chapter_detail.dart';
+import 'package:masiro/misc/masiro_content_link.dart';
 import 'package:masiro/misc/render.dart';
-import 'package:masiro/misc/web_link.dart';
 
 /// 阅读正文文字：自动把 http(s) URL 变成可点击链接，同时保留注音。
 class LinkedRubyText extends StatefulWidget {
@@ -33,7 +33,7 @@ class _LinkedRubyTextState extends State<LinkedRubyText> {
   TapGestureRecognizer _recognizerFor(String url) {
     return _recognizers.putIfAbsent(url, () {
       final recognizer = TapGestureRecognizer();
-      recognizer.onTap = () => openWebLink(context, url);
+      recognizer.onTap = () => openMasiroContentLink(context, url);
       return recognizer;
     });
   }
