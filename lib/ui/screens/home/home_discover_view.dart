@@ -71,10 +71,13 @@ class _HomeDiscoverViewState extends State<HomeDiscoverView>
   bool _pointerAtTop = false;
   bool _draggingPull = false;
   bool _refreshing = false;
+  bool _showRefreshResult = false;
+  bool _refreshFailed = false;
+  DateTime _lastRefreshAt = DateTime.now();
   bool _landscapeMode = false;
-  static const double _pullThreshold = 64;
-  static const double _pullRefreshOffset = 56;
-  static const double _maxPullOffset = 96;
+  static const double _pullThreshold = 70;
+  static const double _pullRefreshOffset = 70;
+  static const double _maxPullOffset = 112;
 
   @override
   void initState() {
@@ -135,7 +138,7 @@ class _HomeDiscoverViewState extends State<HomeDiscoverView>
   }
 
   void _onRightPointerDown(PointerDownEvent event) {
-    if (_refreshing) {
+    if (_refreshing || _showRefreshResult) {
       return;
     }
     _pullController.stop();
@@ -177,7 +180,9 @@ class _HomeDiscoverViewState extends State<HomeDiscoverView>
       return;
     }
     _draggingPull = false;
-    if (!_refreshing && _pullOffset >= _pullThreshold) {
+    if (!_refreshing &&
+        !_showRefreshResult &&
+        _pullOffset >= _pullThreshold) {
       unawaited(_startPageRefresh());
     } else {
       _animatePull(0);
@@ -194,39 +199,96 @@ class _HomeDiscoverViewState extends State<HomeDiscoverView>
   }
 
   Future<void> _startPageRefresh() async {
-    if (_refreshing) {
+    if (_refreshing || _showRefreshResult) {
       return;
     }
-    setState(() => _refreshing = true);
+    setState(() {
+      _refreshing = true;
+      _refreshFailed = false;
+      _showRefreshResult = false;
+    });
     _animatePull(_pullRefreshOffset);
+    var failed = false;
     try {
       await context.read<HomeScreenBloc>().refresh();
-    } finally {
-      if (mounted) {
-        setState(() => _refreshing = false);
-        _animatePull(0);
-      }
+    } catch (_) {
+      failed = true;
     }
+    if (!mounted) {
+      return;
+    }
+    setState(() {
+      _refreshing = false;
+      _refreshFailed = failed;
+      _showRefreshResult = true;
+      _lastRefreshAt = DateTime.now();
+    });
+    await Future<void>.delayed(const Duration(milliseconds: 280));
+    if (!mounted) {
+      return;
+    }
+    setState(() => _showRefreshResult = false);
+    _animatePull(0);
   }
 
-  Widget _buildPullIndicator(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
-    final progress = (_pullOffset / _pullThreshold).clamp(0.0, 1.0);
+  Widget _buildRefreshHeader(BuildContext context) {
+    final localizations = context.localizations();
+    final textStyle = Theme.of(context).textTheme.titleMedium;
+    final messageStyle = Theme.of(context).textTheme.bodySmall;
+    final armed = _pullOffset >= _pullThreshold;
+    String title;
+    Widget icon;
+    if (_refreshing) {
+      title = localizations.easyRefreshProcessingText;
+      icon = const SizedBox(
+        width: 20,
+        height: 20,
+        child: CircularProgressIndicator(strokeWidth: 2.4),
+      );
+    } else if (_showRefreshResult) {
+      title = _refreshFailed
+          ? localizations.easyRefreshFailedText
+          : localizations.easyRefreshProcessedText;
+      icon = Icon(
+        _refreshFailed ? Icons.error_outline : Icons.done,
+        size: 24,
+      );
+    } else {
+      title = armed
+          ? localizations.easyRefreshArmedText
+          : localizations.easyRefreshDragText;
+      icon = AnimatedRotation(
+        turns: armed ? 0.5 : 0,
+        duration: const Duration(milliseconds: 200),
+        curve: Curves.easeOut,
+        child: const Icon(Icons.arrow_downward_rounded, size: 24),
+      );
+    }
+    final minute = _lastRefreshAt.minute.toString().padLeft(2, '0');
+    final message = localizations.easyRefreshMessageText.replaceAll(
+      '%T',
+      '${_lastRefreshAt.hour}:$minute',
+    );
     return SizedBox(
-      width: 34,
-      height: 34,
-      child: _refreshing
-          ? CircularProgressIndicator(
-              strokeWidth: 2.6,
-              color: colorScheme.primary,
-            )
-          : Transform.rotate(
-              angle: progress * math.pi,
-              child: Icon(
-                Icons.arrow_downward_rounded,
-                color: colorScheme.primary,
+      height: _pullThreshold,
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          SizedBox(width: 24, child: Center(child: icon)),
+          const SizedBox(width: 16),
+          Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(title, style: textStyle),
+              Padding(
+                padding: const EdgeInsets.only(top: 4),
+                child: Text(message, style: messageStyle),
               ),
-            ),
+            ],
+          ),
+        ],
+      ),
     );
   }
 
@@ -437,6 +499,16 @@ class _HomeDiscoverViewState extends State<HomeDiscoverView>
       child: ClipRect(
         child: Stack(
           children: [
+            if (_pullOffset > 0 || _refreshing || _showRefreshResult)
+              Positioned(
+                left: 0,
+                right: 0,
+                top: _pullOffset < _pullThreshold
+                    ? -(_pullThreshold - _pullOffset) / 2
+                    : 0,
+                height: _pullThreshold,
+                child: _buildRefreshHeader(context),
+              ),
             Transform.translate(
               offset: Offset(0, _pullOffset),
               child: SizedBox(
@@ -463,13 +535,6 @@ class _HomeDiscoverViewState extends State<HomeDiscoverView>
                 ),
               ),
             ),
-            if (_pullOffset > 0 || _refreshing)
-              Positioned(
-                left: 0,
-                right: 0,
-                top: math.max(0.0, (_pullOffset - 34) / 2),
-                child: Center(child: _buildPullIndicator(context)),
-              ),
           ],
         ),
       ),
