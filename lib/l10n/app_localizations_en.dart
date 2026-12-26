@@ -63,10 +63,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get login => 'Log in';
 
   @override
-  String get mobilePhoneLoginTip => 'Log in on the web page, then tap the button in the top-right corner to close it';
+  String get mobilePhoneLoginTip =>
+      'Log in on the web page, then tap the button in the top-right corner to close it';
 
   @override
-  String get desktopLoginTip => 'Tapping the button below opens your local Chrome or Chromium. Sign in there manually; the app detects success and closes the browser automatically';
+  String get desktopLoginTip =>
+      'Tapping the button below opens your local Chrome or Chromium. Sign in there manually; the app detects success and closes the browser automatically';
 
   @override
   String get chromePath => 'Chrome or Chromium location:';
@@ -96,7 +98,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get errorTip => 'Something went wrong';
 
   @override
-  String get errorNetwork => 'Network error. Check your connection and try again';
+  String get errorNetwork =>
+      'Network error. Check your connection and try again';
 
   @override
   String get errorTimeout => 'Request timed out. Try again later';
@@ -114,7 +117,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get errorServer => 'Server error. Try again later';
 
   @override
-  String get errorParse => 'Failed to parse the page; the site may have changed';
+  String get errorParse =>
+      'Failed to parse the page; the site may have changed';
 
   @override
   String get errorUnknown => 'Unexpected error. Try again later';
@@ -270,7 +274,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get logout => 'Log out';
 
   @override
-  String get logoutPrompt => 'Local data will be cleared, including login state and reading history. Log out?';
+  String get logoutPrompt =>
+      'Local data will be cleared, including login state and reading history. Log out?';
 
   @override
   String get about => 'About';
@@ -357,13 +362,15 @@ class AppLocalizationsEn extends AppLocalizations {
   String get readerDirectionPerNovel => 'Apply to this novel only';
 
   @override
-  String get readerDirectionPerNovelHint => 'Other novels keep using the global setting';
+  String get readerDirectionPerNovelHint =>
+      'Other novels keep using the global setting';
 
   @override
   String get autoNextChapter => 'Continuous chapters';
 
   @override
-  String get autoNextChapterHint => 'Flip past the end of a chapter to open the next one';
+  String get autoNextChapterHint =>
+      'Flip past the end of a chapter to open the next one';
 
   @override
   String get noPreviousChapter => 'This is the first chapter';
@@ -378,19 +385,22 @@ class AppLocalizationsEn extends AppLocalizations {
   String get volumeKeysPageTurn => 'Volume key paging';
 
   @override
-  String get volumeKeysPageTurnHint => 'Use volume keys to turn pages while reading';
+  String get volumeKeysPageTurnHint =>
+      'Use volume keys to turn pages while reading';
 
   @override
   String get readerShowOriginalBlank => 'Show original blank lines';
 
   @override
-  String get readerShowOriginalBlankHint => 'Keep the blank lines between paragraphs from the original (hidden by default)';
+  String get readerShowOriginalBlankHint =>
+      'Keep the blank lines between paragraphs from the original (hidden by default)';
 
   @override
   String get readerFirstLineIndent => 'First-line indent';
 
   @override
-  String get readerFirstLineIndentHint => 'Indent the first line of paragraphs; paragraphs that already start with spaces are kept as-is';
+  String get readerFirstLineIndentHint =>
+      'Indent the first line of paragraphs; paragraphs that already start with spaces are kept as-is';
 
   @override
   String get readerSettings => 'Reading settings';
@@ -399,7 +409,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get zhVariant => 'Chinese variant';
 
   @override
-  String get zhVariantHint => 'Only readable content (titles, chapters, brief) is converted; UI text is unchanged';
+  String get zhVariantHint =>
+      'Only readable content (titles, chapters, brief) is converted; UI text is unchanged';
 
   @override
   String get zhVariantNone => 'No conversion';
@@ -414,7 +425,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get novelBriefLinkInApp => 'Open links in app';
 
   @override
-  String get novelBriefLinkInAppHint => 'When off, links in the synopsis and reader open in the system browser';
+  String get novelBriefLinkInAppHint =>
+      'When off, links in the synopsis and reader open in the system browser';
 
   @override
   String get settingsHideR17 => 'Hide R17 works';
@@ -426,13 +438,15 @@ class AppLocalizationsEn extends AppLocalizations {
   String get readerShowChapterActions => 'Floating reader actions';
 
   @override
-  String get readerShowChapterActionsHint => 'Show like / share / reward above the bottom bar when it is shown';
+  String get readerShowChapterActionsHint =>
+      'Show like / share / reward above the bottom bar when it is shown';
 
   @override
   String get readerAllowTextSelection => 'Long-press to copy';
 
   @override
-  String get readerAllowTextSelectionHint => 'Long-press the text to select and copy';
+  String get readerAllowTextSelectionHint =>
+      'Long-press the text to select and copy';
 
   @override
   String get readerMarginVertical => 'Vertical margin';
@@ -507,7 +521,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get clearAllLogs => 'Clear all logs';
 
   @override
-  String get clearAllLogsConfirm => 'History and this run\'s logs will be deleted permanently. Continue?';
+  String get clearAllLogsConfirm =>
+      'History and this run\'s logs will be deleted permanently. Continue?';
 
   @override
   String get noHistoryLogs => 'No history logs';
@@ -663,7 +678,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get autoSignIn => 'Auto sign-in';
 
   @override
-  String get autoSignInDescription => 'Sign in all logged-in accounts once per day';
+  String get autoSignInDescription =>
+      'Sign in all logged-in accounts once per day';
 
   @override
   String get checkUpdate => 'Check for updates';
@@ -693,13 +709,15 @@ class AppLocalizationsEn extends AppLocalizations {
   String get reduceMotion => 'Reduce motion';
 
   @override
-  String get reduceMotionDescription => 'Turn off page transitions, page-turn and toolbar animations, and switch reading to left-to-right pages';
+  String get reduceMotionDescription =>
+      'Turn off page transitions, page-turn and toolbar animations, and switch reading to left-to-right pages';
 
   @override
   String get doubleBackToExit => 'Double back to exit';
 
   @override
-  String get doubleBackToExitDescription => 'Press back twice quickly to exit the app';
+  String get doubleBackToExitDescription =>
+      'Press back twice quickly to exit the app';
 
   @override
   String get pressAgainToExit => 'Press back again to exit';
@@ -708,7 +726,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get restoreHomeTabOnLaunch => 'Restore last tab on launch';
 
   @override
-  String get restoreHomeTabOnLaunchHint => 'When off, the app always starts on the first tab';
+  String get restoreHomeTabOnLaunchHint =>
+      'When off, the app always starts on the first tab';
 
   @override
   String get backupTitle => 'Backup & restore';
@@ -717,19 +736,22 @@ class AppLocalizationsEn extends AppLocalizations {
   String get backupExport => 'Export backup';
 
   @override
-  String get backupExportHint => 'Export accounts, settings, reading progress and custom backgrounds as a .zip';
+  String get backupExportHint =>
+      'Export accounts, settings, reading progress and custom backgrounds as a .zip';
 
   @override
   String get backupImport => 'Import backup';
 
   @override
-  String get backupImportHint => 'Choose a backup file (.zip) and enter the password';
+  String get backupImportHint =>
+      'Choose a backup file (.zip) and enter the password';
 
   @override
   String get backupShareAccount => 'Share current account';
 
   @override
-  String get backupShareAccountHint => 'Export only the signed-in account (encrypted)';
+  String get backupShareAccountHint =>
+      'Export only the signed-in account (encrypted)';
 
   @override
   String get backupPassword => 'Set password';
@@ -764,10 +786,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get backupSaved => 'Backup saved';
 
   @override
-  String get backupNotice => 'The backup is a zip containing account cookies, reading progress, custom backgrounds and the WebDAV configuration. Keep it safe; restart the app after importing.';
+  String get backupNotice =>
+      'The backup is a zip containing account cookies, reading progress, custom backgrounds and the WebDAV configuration. Keep it safe; restart the app after importing.';
 
   @override
-  String get probeCommentEditor => 'Probe comment editor (emoji/@/image) (debug)';
+  String get probeCommentEditor =>
+      'Probe comment editor (emoji/@/image) (debug)';
 
   @override
   String get comment => 'Comment';
@@ -884,7 +908,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get authExpiredTitle => 'Session expired';
 
   @override
-  String get authExpiredHint => 'Your sign-in has expired. Please sign in again to continue.';
+  String get authExpiredHint =>
+      'Your sign-in has expired. Please sign in again to continue.';
 
   @override
   String get authExpiredRelogin => 'Sign in';
@@ -923,7 +948,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get webDavSyncTitle => 'WebDAV sync';
 
   @override
-  String get webDavSyncSubtitle => 'Sync settings, reading progress and account data over WebDAV';
+  String get webDavSyncSubtitle =>
+      'Sync settings, reading progress and account data over WebDAV';
 
   @override
   String get webDavConfigTitle => 'WebDAV configuration';
@@ -950,10 +976,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get webDavSyncPassword => 'Sync password';
 
   @override
-  String get webDavSyncPasswordHint => 'Set once; used to encrypt cloud snapshots';
+  String get webDavSyncPasswordHint =>
+      'Set once; used to encrypt cloud snapshots';
 
   @override
-  String get webDavSyncPasswordWarning => 'The sync password is never uploaded; changing it makes old snapshots unreadable.';
+  String get webDavSyncPasswordWarning =>
+      'The sync password is never uploaded; changing it makes old snapshots unreadable.';
 
   @override
   String get webDavTestConnection => 'Test connection';
@@ -974,7 +1002,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get webDavConfigSaved => 'WebDAV configuration saved';
 
   @override
-  String get webDavInvalidConfig => 'Enter the WebDAV address and sync password';
+  String get webDavInvalidConfig =>
+      'Enter the WebDAV address and sync password';
 
   @override
   String get webDavConnection => 'Connection';
@@ -992,10 +1021,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get webDavModeManual => 'Manual only';
 
   @override
-  String get webDavModeRealtimeHint => 'Upload about 15 seconds after a change, with a 30-second cap';
+  String get webDavModeRealtimeHint =>
+      'Upload about 15 seconds after a change, with a 30-second cap';
 
   @override
-  String get webDavModeDataSaverHint => 'Batch changes and upload at most every 30 minutes';
+  String get webDavModeDataSaverHint =>
+      'Batch changes and upload at most every 30 minutes';
 
   @override
   String get webDavModeManualHint => 'Only runs after you tap sync';
@@ -1010,13 +1041,15 @@ class AppLocalizationsEn extends AppLocalizations {
   String get webDavRetentionPerPlatform => 'Per platform';
 
   @override
-  String get webDavRetentionHint => 'Number of snapshots kept for each platform';
+  String get webDavRetentionHint =>
+      'Number of snapshots kept for each platform';
 
   @override
   String get webDavScope => 'Sync scope';
 
   @override
-  String get webDavScopeHint => 'Unchecked data is neither uploaded nor overwritten by the cloud';
+  String get webDavScopeHint =>
+      'Unchecked data is neither uploaded nor overwritten by the cloud';
 
   @override
   String get webDavScopeAppSettings => 'App settings';
@@ -1055,7 +1088,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get webDavForceUploadTitle => 'Force upload this device?';
 
   @override
-  String get webDavForceUploadConfirm => 'The local data will be uploaded as the newest backup and replace a newer cloud copy.';
+  String get webDavForceUploadConfirm =>
+      'The local data will be uploaded as the newest backup and replace a newer cloud copy.';
 
   @override
   String get webDavRestore => 'Restore from cloud';
@@ -1135,7 +1169,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get syncLogClearConfirmTitle => 'Clear sync logs?';
 
   @override
-  String get syncLogClearConfirm => 'All sync logs saved on this device will be removed.';
+  String get syncLogClearConfirm =>
+      'All sync logs saved on this device will be removed.';
 
   @override
   String get syncLogSuccess => 'Succeeded';
@@ -1231,7 +1266,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get syncErrorNotConfigured => 'WebDAV is not fully configured';
 
   @override
-  String get syncErrorAuth => 'Authentication failed; check the WebDAV credentials';
+  String get syncErrorAuth =>
+      'Authentication failed; check the WebDAV credentials';
 
   @override
   String get syncErrorForbidden => 'The WebDAV server denied access';
@@ -1243,7 +1279,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get syncErrorConflict => 'Remote file conflict';
 
   @override
-  String get syncErrorMethodNotAllowed => 'This WebDAV service does not support a required method';
+  String get syncErrorMethodNotAllowed =>
+      'This WebDAV service does not support a required method';
 
   @override
   String get syncErrorInsufficientStorage => 'WebDAV storage is full';
@@ -1261,7 +1298,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get syncErrorServer => 'WebDAV server error';
 
   @override
-  String get syncErrorPassword => 'Wrong sync password or unreadable cloud snapshot';
+  String get syncErrorPassword =>
+      'Wrong sync password or unreadable cloud snapshot';
 
   @override
   String get syncErrorFormat => 'Unsupported or damaged cloud snapshot';
@@ -1303,7 +1341,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get syncPhaseFailed => 'Failed';
 
   @override
-  String get syncLogPrivacyNote => 'Logs do not store the WebDAV URL, username, password, sync password, cookies, or account list. Failures record only an error category.';
+  String get syncLogPrivacyNote =>
+      'Logs do not store the WebDAV URL, username, password, sync password, cookies, or account list. Failures record only an error category.';
 
   @override
   String get syncLogActionConfig => 'Connection settings';
@@ -1420,13 +1459,15 @@ class AppLocalizationsEn extends AppLocalizations {
   String get noticePushEnable => 'Enable message notifications';
 
   @override
-  String get noticePushEnableHint => 'Check novel updates, system messages and replies in the background';
+  String get noticePushEnableHint =>
+      'Check novel updates, system messages and replies in the background';
 
   @override
   String get noticePushAllAccounts => 'Push for all accounts';
 
   @override
-  String get noticePushAllAccountsHint => 'Check each account separately; the notification title shows the account name';
+  String get noticePushAllAccountsHint =>
+      'Check each account separately; the notification title shows the account name';
 
   @override
   String get noticePushTypes => 'Notification types';
@@ -1447,16 +1488,19 @@ class AppLocalizationsEn extends AppLocalizations {
   String get noticePushHideContent => 'Hide notification content';
 
   @override
-  String get noticePushHideContentHint => 'Show only the message type and count';
+  String get noticePushHideContentHint =>
+      'Show only the message type and count';
 
   @override
   String get noticePushBackground => 'Background keepalive';
 
   @override
-  String get noticePushBackgroundHint => 'Keep checking in the background; whether it resumes after reboot depends on the system.';
+  String get noticePushBackgroundHint =>
+      'Keep checking in the background; whether it resumes after reboot depends on the system.';
 
   @override
-  String get noticePushBackgroundUnsupported => 'Background keepalive is not supported on this platform';
+  String get noticePushBackgroundUnsupported =>
+      'Background keepalive is not supported on this platform';
 
   @override
   String get noticePushBatteryOptimization => 'Ignore battery optimization';
@@ -1465,7 +1509,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get noticePushBatteryOptimizationOn => 'Background activity allowed';
 
   @override
-  String get noticePushBatteryOptimizationOff => 'Not allowed; switching apps may pause checks';
+  String get noticePushBatteryOptimizationOff =>
+      'Not allowed; switching apps may pause checks';
 
   @override
   String get noticePushAllow => 'Allow';
@@ -1486,7 +1531,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get noticePushBackgroundTitle => 'Masiro messages';
 
   @override
-  String get noticePushBackgroundText => 'Checking novel updates, system messages and replies';
+  String get noticePushBackgroundText =>
+      'Checking novel updates, system messages and replies';
 
   @override
   String get noticePushChannelNovel => 'Novel updates';
@@ -1522,7 +1568,8 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get noticePushOpenNotificationSettings => 'Open system notification settings';
+  String get noticePushOpenNotificationSettings =>
+      'Open system notification settings';
 
   @override
   String get noticePushTest => 'Send test notification';
@@ -1540,7 +1587,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get noticePushNoAccount => 'No account is signed in';
 
   @override
-  String get noticePushPermissionDenied => 'Notification permission not granted; allow it in system settings';
+  String get noticePushPermissionDenied =>
+      'Notification permission not granted; allow it in system settings';
 
   @override
   String get noticePushBackgroundRunning => 'Background keepalive is running';
@@ -1564,19 +1612,24 @@ class AppLocalizationsEn extends AppLocalizations {
   String get webDavRestoreLoginCookies => 'Restore login cookies';
 
   @override
-  String get webDavRestoreLoginCookiesHint => 'Backups always include login cookies. On restore, only accounts without a usable local login use backup cookies; existing logins are kept. Turn off to leave all local login cookies untouched.';
+  String get webDavRestoreLoginCookiesHint =>
+      'Backups always include login cookies. On restore, only accounts without a usable local login use backup cookies; existing logins are kept. Turn off to leave all local login cookies untouched.';
 
   @override
-  String get webDavRestoreLoginProtected => 'Accounts with a usable local login are kept and will not be overwritten by cookies in the snapshot.';
+  String get webDavRestoreLoginProtected =>
+      'Accounts with a usable local login are kept and will not be overwritten by cookies in the snapshot.';
 
   @override
-  String get webDavRestoreLoginDisabled => 'This restore will not restore login cookies.';
+  String get webDavRestoreLoginDisabled =>
+      'This restore will not restore login cookies.';
 
   @override
-  String get readerPaperFixedTurnBackground => 'Fixed background pattern when turning pages';
+  String get readerPaperFixedTurnBackground =>
+      'Fixed background pattern when turning pages';
 
   @override
-  String get readerPaperFixedTurnBackgroundHint => 'Applies to Cover, Depth and Slide. Off: the pattern on the next page moves in and covers the old one. On: the pattern stays fixed across page turns (original style).';
+  String get readerPaperFixedTurnBackgroundHint =>
+      'Applies to Cover, Depth and Slide. Off: the pattern on the next page moves in and covers the old one. On: the pattern stays fixed across page turns (original style).';
 
   @override
   String get syncErrorCanceled => 'Sync canceled';
@@ -1585,37 +1638,44 @@ class AppLocalizationsEn extends AppLocalizations {
   String get syncLogStateCanceled => 'Canceled';
 
   @override
-  String get ohosBackgroundProtection => 'Background protection (HarmonyOS experimental)';
+  String get ohosBackgroundProtection =>
+      'Background protection (HarmonyOS experimental)';
 
   @override
-  String get ohosBackgroundHint => 'Long-running tasks and PiP increase battery use; a persistent notification does not guarantee the process stays alive. Download and location are mutually exclusive; other modes can be combined.';
+  String get ohosBackgroundHint =>
+      'Long-running tasks and PiP increase battery use; a persistent notification does not guarantee the process stays alive. Download and location are mutually exclusive; other modes can be combined.';
 
   @override
   String get ohosBackgroundDownload => 'Simulated download';
 
   @override
-  String get ohosBackgroundDownloadHint => 'Reuses the system data-transfer continuous task and shares it with real downloads/sync; shows a background card.';
+  String get ohosBackgroundDownloadHint =>
+      'Reuses the system data-transfer continuous task and shares it with real downloads/sync; shows a background card.';
 
   @override
   String get ohosBackgroundLocation => 'Simulated location';
 
   @override
-  String get ohosBackgroundLocationHint => 'Requires location permission; location is never collected or uploaded; used only for system keep-alive.';
+  String get ohosBackgroundLocationHint =>
+      'Requires location permission; location is never collected or uploaded; used only for system keep-alive.';
 
   @override
   String get ohosBackgroundPip => 'Simulated picture-in-picture';
 
   @override
-  String get ohosBackgroundPipHint => 'Shows a small PiP window in the background when supported, to keep the process alive.';
+  String get ohosBackgroundPipHint =>
+      'Shows a small PiP window in the background when supported, to keep the process alive.';
 
   @override
   String get ohosBackgroundNotification => 'Persistent notification';
 
   @override
-  String get ohosBackgroundNotificationHint => 'Shows a persistent notification only; it is not a continuous task and the system may still reclaim the process.';
+  String get ohosBackgroundNotificationHint =>
+      'Shows a persistent notification only; it is not a continuous task and the system may still reclaim the process.';
 
   @override
-  String get ohosBackgroundLocationDenied => 'Location permission denied; simulated location was not enabled';
+  String get ohosBackgroundLocationDenied =>
+      'Location permission denied; simulated location was not enabled';
 
   @override
   String get syncLogStateCanceling => 'Canceling';
@@ -1765,7 +1825,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get syncPhasePublishing => 'Publishing latest backup';
 
   @override
-  String get syncCancelUnavailable => 'Cancellation is not available at this stage';
+  String get syncCancelUnavailable =>
+      'Cancellation is not available at this stage';
 
   @override
   String get paywallTitle => 'Paid chapter';
@@ -1793,7 +1854,8 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get readerLevelRequiredUnknown => 'Your account level is too low to read this chapter.';
+  String get readerLevelRequiredUnknown =>
+      'Your account level is too low to read this chapter.';
 
   @override
   String get forumNewPost => 'New post';
@@ -1895,7 +1957,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get draftRestore => 'Recover draft';
 
   @override
-  String get draftRestoreConfirm => 'Overwrite current content with the saved draft?';
+  String get draftRestoreConfirm =>
+      'Overwrite current content with the saved draft?';
 
   @override
   String get draftNoCache => 'No saved draft';
@@ -1907,7 +1970,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get readerSettingsOnline => 'Online settings';
 
   @override
-  String get readerSettingsOnlineHint => 'Online settings are saved to the site account; they do not change local reading settings.';
+  String get readerSettingsOnlineHint =>
+      'Online settings are saved to the site account; they do not change local reading settings.';
 
   @override
   String get save => 'Save';
@@ -1994,7 +2058,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get autoCleanImage => 'Auto-clean images';
 
   @override
-  String get autoCleanImageHint => 'Images not viewed within the interval are removed';
+  String get autoCleanImageHint =>
+      'Images not viewed within the interval are removed';
 
   @override
   String get autoCleanImageInterval => 'Auto-clean interval';
@@ -2033,13 +2098,15 @@ class AppLocalizationsEn extends AppLocalizations {
   String get webDavQrPin => 'PIN';
 
   @override
-  String get webDavQrWarning => 'Contains your WebDAV address, username, password and sync password. Do not screenshot or share it; the other device needs the PIN above.';
+  String get webDavQrWarning =>
+      'Contains your WebDAV address, username, password and sync password. Do not screenshot or share it; the other device needs the PIN above.';
 
   @override
   String get webDavQrScanTitle => 'Scan WebDAV QR';
 
   @override
-  String get webDavQrScanHint => 'Point the camera at the WebDAV config QR on the other device';
+  String get webDavQrScanHint =>
+      'Point the camera at the WebDAV config QR on the other device';
 
   @override
   String get webDavQrPinPrompt => 'Enter the 6-digit PIN';
@@ -2066,7 +2133,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get webDavQrImportConfirm => 'Import WebDAV config?';
 
   @override
-  String get webDavQrImportConfirmHint => 'This will use the address, username, password and sync password from the QR; other sync settings stay unchanged.';
+  String get webDavQrImportConfirmHint =>
+      'This will use the address, username, password and sync password from the QR; other sync settings stay unchanged.';
 
   @override
   String get webDavQrImported => 'WebDAV config imported';
@@ -2105,7 +2173,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get readerSpacing => 'Spacing';
 
   @override
-  String get readerPageTurnReduceMotionHint => 'Reduce motion is on. Turn it off in More → Settings → Reduce motion';
+  String get readerPageTurnReduceMotionHint =>
+      'Reduce motion is on. Turn it off in More → Settings → Reduce motion';
 
   @override
   String get readerLineHeight => 'Line height';
@@ -2129,19 +2198,23 @@ class AppLocalizationsEn extends AppLocalizations {
   String get readerAutoDownload => 'Auto-download read chapters';
 
   @override
-  String get readerAutoDownloadHint => 'Save chapters to Downloads when opened, so they can be reread offline';
+  String get readerAutoDownloadHint =>
+      'Save chapters to Downloads when opened, so they can be reread offline';
 
   @override
   String get appLinks => 'Open Masiro links in this app';
 
   @override
-  String get appLinksEnabledHint => 'On: masiro.me and masi.ro links in other apps open here';
+  String get appLinksEnabledHint =>
+      'On: masiro.me and masi.ro links in other apps open here';
 
   @override
-  String get appLinksDisabledHint => 'Off: tap to open system settings, turn on \"Open supported links\", then select every address under \"Add link\"';
+  String get appLinksDisabledHint =>
+      'Off: tap to open system settings, turn on \"Open supported links\", then select every address under \"Add link\"';
 
   @override
-  String get appLinksUnknownHint => 'You can choose this app when tapping masiro.me or masi.ro links; tap to open system settings';
+  String get appLinksUnknownHint =>
+      'You can choose this app when tapping masiro.me or masi.ro links; tap to open system settings';
 
   @override
   String get appLinksOpenFailed => 'Could not open system settings';
@@ -2171,7 +2244,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get readerPageTurnInstant => 'No animation';
 
   @override
-  String get readerPageTurnInstantHint => 'Taps and swipes switch pages instantly. To turn off all animations, go to More → Settings → Reduce motion';
+  String get readerPageTurnInstantHint =>
+      'Taps and swipes switch pages instantly. To turn off all animations, go to More → Settings → Reduce motion';
 
   @override
   String get favoritesSortRecentRead => 'Recently read';
