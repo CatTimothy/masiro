@@ -251,9 +251,11 @@ class HomeSectionsWebView {
         last = current;
         final signature = jsonEncode(<String, Object>{
           'banners': current.banners
-              .map((item) =>
-                  '${item.title}\u0000${item.url}\u0000'
-                  '${item.imageUrl}\u0000${item.aspectRatio}')
+              .map(
+                (item) =>
+                    '${item.title}\u0000${item.url}\u0000'
+                    '${item.imageUrl}\u0000${item.aspectRatio}',
+              )
               .toList(),
           'announcements': current.announcements
               .map((item) => '${item.title}\u0000${item.url}')
@@ -309,8 +311,9 @@ class HomeSectionsWebView {
       banners.add(
         HomeBanner(
           imageUrl: imageUrl,
-          url: _relativeUrl(_text(value['url'])),
+          url: _bannerUrl(_text(value['url'])),
           title: _text(value['title']),
+          aspectRatio: (value['aspectRatio'] as num?)?.toDouble() ?? 0,
         ),
       );
     }
