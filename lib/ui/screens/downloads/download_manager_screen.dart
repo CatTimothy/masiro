@@ -24,8 +24,22 @@ class _DownloadManagerScreenState extends State<DownloadManagerScreen> {
     super.initState();
     NovelBlacklistStore.instance.addListener(_onBlacklistChanged);
     unawaited(NovelBlacklistStore.instance.ensureLoaded());
-    unawaited(_manager.ensureLoaded());
+    unawaited(_load());
   }
+
+  Future<void> _load() async {
+    await _manager.ensureLoaded();
+    if (mounted) {
+      setState(() {});
+    }
+  }
+
+  List<OfflineDownloadTask> _visible(List<OfflineDownloadTask> tasks) => tasks
+      .where((task) => !NovelBlacklistStore.instance.contains(task.novelId))
+      .toList();
+
+  Widget _tab(String label, int count) =>
+      Tab(text: count == 0 ? label : '$label ($count)');
 
   void _onBlacklistChanged() {
     if (mounted) {
@@ -41,8 +55,16 @@ class _DownloadManagerScreenState extends State<DownloadManagerScreen> {
 
   @override
   Widget build(BuildContext context) {
+    if (!_manager.loaded) {
+      return Scaffold(
+        appBar: AppBar(title: const Text('下载')),
+        body: const Center(child: AppLoadingIndicator()),
+      );
+    }
     return DefaultTabController(
       length: 2,
+      // 没有正在下载的任务时直接看「已下载」。
+      initialIndex: _visible(_manager.activeTasks).isEmpty ? 1 : 0,
       child: Scaffold(
         appBar: AppBar(
           leading: IconButton(
@@ -50,11 +72,17 @@ class _DownloadManagerScreenState extends State<DownloadManagerScreen> {
             icon: const Icon(Icons.arrow_back_rounded),
           ),
           title: const Text('下载'),
-          bottom: const TabBar(
-            tabs: [
-              Tab(text: '正在下载'),
-              Tab(text: '已下载'),
-            ],
+          bottom: PreferredSize(
+            preferredSize: const Size.fromHeight(kTextTabBarHeight),
+            child: AnimatedBuilder(
+              animation: _manager,
+              builder: (context, _) => TabBar(
+                tabs: [
+                  _tab('正在下载', _visible(_manager.activeTasks).length),
+                  _tab('已下载', _visible(_manager.completedTasks).length),
+                ],
+              ),
+            ),
           ),
         ),
         body: TabBarView(
@@ -77,9 +105,7 @@ class _DownloadManagerScreenState extends State<DownloadManagerScreen> {
     if (!_manager.loaded) {
       return const Center(child: AppLoadingIndicator());
     }
-    final tasks = _manager.activeTasks
-        .where((task) => !NovelBlacklistStore.instance.contains(task.novelId))
-        .toList();
+    final tasks = _visible(_manager.activeTasks);
     if (tasks.isEmpty) {
       return _empty(
         icon: Icons.cloud_download_outlined,
@@ -98,9 +124,7 @@ class _DownloadManagerScreenState extends State<DownloadManagerScreen> {
     if (!_manager.loaded) {
       return const Center(child: AppLoadingIndicator());
     }
-    final tasks = _manager.completedTasks
-        .where((task) => !NovelBlacklistStore.instance.contains(task.novelId))
-        .toList();
+    final tasks = _visible(_manager.completedTasks);
     if (tasks.isEmpty) {
       return _empty(
         icon: Icons.download_done_rounded,
