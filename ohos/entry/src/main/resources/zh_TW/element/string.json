@@ -19,6 +19,50 @@
     {
       "name": "shortcut_signin",
       "value": "簽到"
+    },
+    {
+      "name": "reading_widget_favorites",
+      "value": "小說收藏"
+    },
+    {
+      "name": "reading_widget_updates",
+      "value": "最近更新"
+    },
+    {
+      "name": "reading_widget_reading",
+      "value": "最近閱讀"
+    },
+    {
+      "name": "reading_widget_description",
+      "value": "在桌面查看小說收藏、論壇收藏、更新與閱讀進度。"
+    },
+    {
+      "name": "reading_widget_empty_favorites",
+      "value": "暫無收藏"
+    },
+    {
+      "name": "reading_widget_empty_updates",
+      "value": "暫無更新"
+    },
+    {
+      "name": "reading_widget_empty_reading",
+      "value": "暫無閱讀記錄"
+    },
+    {
+      "name": "reading_widget_forum_favorites",
+      "value": "論壇收藏 · 論壇"
+    },
+    {
+      "name": "reading_widget_post_favorites",
+      "value": "論壇收藏 · 帖子"
+    },
+    {
+      "name": "reading_widget_empty_forum_favorites",
+      "value": "暫無收藏論壇"
+    },
+    {
+      "name": "reading_widget_empty_post_favorites",
+      "value": "暫無收藏帖子"
     }
   ]
 }

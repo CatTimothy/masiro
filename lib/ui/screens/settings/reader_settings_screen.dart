@@ -10,6 +10,7 @@ import 'package:masiro/misc/constant.dart';
 import 'package:masiro/misc/context.dart';
 import 'package:masiro/misc/reader_font.dart';
 import 'package:masiro/misc/reader_paper.dart';
+import 'package:masiro/ui/screens/settings/online_reading_settings.dart';
 import 'package:masiro/ui/screens/settings/reader_paper_settings.dart';
 
 /// 阅读设置页（更多 → 设置 → 阅读设置）。
@@ -122,18 +123,31 @@ class _ReaderSettingsScreenState extends State<ReaderSettingsScreen> {
   @override
   Widget build(BuildContext context) {
     final localizations = context.localizations();
-    return Scaffold(
-      appBar: AppBar(
-        leading: IconButton(
-          onPressed: () => context.pop(),
-          icon: const Icon(Icons.arrow_back_rounded),
+    return DefaultTabController(
+      length: 2,
+      child: Scaffold(
+        appBar: AppBar(
+          leading: IconButton(
+            onPressed: () => context.pop(),
+            icon: const Icon(Icons.arrow_back_rounded),
+          ),
+          title: Text(localizations.readerSettings),
         ),
-        title: Text(localizations.readerSettings),
-      ),
-      body: SafeArea(
-        child: ListView(
-          padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
-          children: [
+        body: SafeArea(
+          child: Column(
+            children: [
+              TabBar(
+                tabs: [
+                  Tab(text: localizations.readerSettingsLocal),
+                  Tab(text: localizations.readerSettingsOnline),
+                ],
+              ),
+              Expanded(
+                child: TabBarView(
+                  children: [
+                    ListView(
+                      padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
+                      children: [
             Row(
               children: [
                 Text(localizations.fontSize),
@@ -360,6 +374,13 @@ class _ReaderSettingsScreenState extends State<ReaderSettingsScreen> {
               },
             ),
           ],
+                    ),
+                    const OnlineReadingSettingsView(),
+                  ],
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );

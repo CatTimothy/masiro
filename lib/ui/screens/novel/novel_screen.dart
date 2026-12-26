@@ -1,16 +1,25 @@
+import 'dart:async';
+
 import 'package:easy_refresh/easy_refresh.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
+import 'package:logger/logger.dart';
 import 'package:masiro/bloc/screen/novel/novel_screen_bloc.dart';
 import 'package:masiro/bloc/screen/novel/novel_screen_event.dart';
 import 'package:masiro/bloc/screen/novel/novel_screen_state.dart';
+import 'package:masiro/data/repository/history_repository.dart';
+import 'package:masiro/data/repository/home_widget_service.dart';
 import 'package:masiro/data/repository/model/novel_detail.dart';
 import 'package:masiro/data/repository/model/volume.dart';
-import 'package:masiro/data/repository/preferences_repository.dart';
+import 'package:masiro/data/repository/novel_blacklist_store.dart';
+import 'package:masiro/data/repository/user_repository.dart';
+import 'package:masiro/di/get_it.dart';
 import 'package:masiro/misc/chapter.dart';
+import 'package:masiro/misc/constant.dart';
 import 'package:masiro/misc/context.dart';
+import 'package:masiro/misc/desktop_shortcut.dart';
 import 'package:masiro/misc/easy_refresh.dart';
 import 'package:masiro/misc/offline_download.dart';
 import 'package:masiro/misc/router.dart';
@@ -21,7 +30,8 @@ import 'package:masiro/ui/screens/novel/download_chapter_sheet.dart';
 import 'package:masiro/ui/screens/novel/expandable_brief.dart';
 import 'package:masiro/ui/screens/novel/novel_header.dart';
 import 'package:masiro/ui/screens/novel/volume_list.dart';
-import 'package:masiro/ui/widgets/error_message.dart';
+import 'package:masiro/ui/widgets/refreshable_error_view.dart';
+import 'package:masiro/ui/widgets/share_icon_button.dart';
 
 class NovelScreen extends StatefulWidget {
   final int novelId;
@@ -34,9 +44,42 @@ class NovelScreen extends StatefulWidget {
 
 class _NovelScreenState extends State<NovelScreen> {
   bool _isFavoriteToggled = false;
+  int? _historyRecordedNovelId;
+  bool _blacklistReady = false;
+
+  @override
+  void initState() {
+    super.initState();
+    NovelBlacklistStore.instance.addListener(_onBlacklistChanged);
+    unawaited(
+      NovelBlacklistStore.instance.ensureLoaded().whenComplete(() {
+        if (mounted) {
+          setState(() => _blacklistReady = true);
+        }
+      }),
+    );
+  }
+
+  @override
+  void dispose() {
+    NovelBlacklistStore.instance.removeListener(_onBlacklistChanged);
+    super.dispose();
+  }
+
+  void _onBlacklistChanged() {
+    if (mounted) {
+      setState(() {});
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
+    if (!_blacklistReady) {
+      return const Material(child: Center(child: CircularProgressIndicator()));
+    }
+    if (NovelBlacklistStore.instance.contains(widget.novelId)) {
+      return _buildBlockedScreen();
+    }
     return Material(
       child: SafeArea(
         child: BlocProvider(
@@ -59,25 +102,57 @@ class _NovelScreenState extends State<NovelScreen> {
     );
   }
 
+  Widget _buildBlockedScreen() {
+    final entry = NovelBlacklistStore.instance.entryFor(widget.novelId);
+    final title = entry?.title ?? '';
+    return Scaffold(
+      appBar: AppBar(title: const Text('已屏蔽')),
+      body: Center(
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Icon(Icons.block_rounded, size: 56),
+              const SizedBox(height: 16),
+              Text(
+                title.isEmpty ? '这本小说已被屏蔽' : '《$title》已被屏蔽',
+                textAlign: TextAlign.center,
+                style: Theme.of(context).textTheme.titleMedium,
+              ),
+              const SizedBox(height: 8),
+              const Text('取消屏蔽后可重新查看。'),
+              const SizedBox(height: 20),
+              FilledButton.tonal(
+                onPressed: () {
+                  unawaited(
+                    NovelBlacklistStore.instance
+                        .unblock(widget.novelId)
+                        .then((_) {
+                      HomeWidgetService.instance.scheduleUpdate();
+                    }),
+                  );
+                },
+                child: const Text('取消屏蔽'),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
   /// 加载失败页：断网等情况下也能下拉刷新重试，和首页/收藏页保持一致。
   Widget buildErrorScreen(
     BuildContext context,
     NovelScreenErrorState state,
   ) {
     final bloc = context.read<NovelScreenBloc>();
-    return EasyRefresh(
-      header: classicHeader(context),
+    return RefreshableErrorView(
       onRefresh: () async {
         bloc.add(NovelScreenRefreshed());
       },
-      child: ListView(
-        physics: const AlwaysScrollableScrollPhysics(),
-        padding: const EdgeInsets.all(20),
-        children: [
-          SizedBox(height: MediaQuery.sizeOf(context).height * 0.2),
-          ErrorMessage(failure: state.failure),
-        ],
-      ),
+      failure: state.failure,
     );
   }
 
@@ -105,6 +180,8 @@ class _NovelScreenState extends State<NovelScreen> {
         volumes,
         lastReadChapterId,
         context,
+        novelTitle: header.title,
+        coverUrl: header.coverImg.toUrl(),
       ),
     );
   }
@@ -137,9 +214,15 @@ class _NovelScreenState extends State<NovelScreen> {
           onPressed: () => _openDownloadDialog(context, novelDetail),
           icon: const Icon(Icons.download_rounded),
         ),
-        IconButton(
+        ShareIconButton(
           onPressed: () => _shareNovel(context),
-          icon: const Icon(Icons.share_rounded),
+          onLongPress: () => pinDesktopShortcut(
+            context,
+            shortcutId: 'novel-${widget.novelId}',
+            label: novelDetail.header.title,
+            route: 'masiro://novel?novel_id=${widget.novelId}',
+            iconUrl: novelDetail.header.coverImg,
+          ),
         ),
         IconButton(
           onPressed: () {
@@ -212,14 +295,30 @@ class _NovelScreenState extends State<NovelScreen> {
     '已复制链接：$link'.toast();
   }
 
-  /// 记录到本地阅读历史（每次打开详情页刷新时间）。
+  /// 记录到本地打开记录（只在本页首次加载完成时写一次）。
   void _recordHistory(NovelDetail detail) {
-    final header = detail.header;
-    PreferencesRepository().addReadingHistory(
-      novelId: widget.novelId,
-      title: header.title,
-      coverUrl: header.coverImg.toUrl(),
-    );
+    if (_historyRecordedNovelId == widget.novelId) {
+      return;
+    }
+    _historyRecordedNovelId = widget.novelId;
+    unawaited(_saveOpenHistory(detail));
+  }
+
+  Future<void> _saveOpenHistory(NovelDetail detail) async {
+    try {
+      final user = await getIt<UserRepository>().getCurrentUser();
+      final header = detail.header;
+      await HistoryRepository().recordNovelOpen(
+        userId: user?.userId ?? defaultUserId,
+        novelId: widget.novelId,
+        title: header.title,
+        coverUrl: header.coverImg.toUrl(),
+      );
+    } catch (error) {
+      if (getIt.isRegistered<Logger>()) {
+        getIt<Logger>().w('record novel open history failed: $error');
+      }
+    }
   }
 
   /// 上次读到的章节标题（找不到就返回 null）。
@@ -263,7 +362,13 @@ class _NovelScreenState extends State<NovelScreen> {
             volumes: volumes,
             lastReadChapterId: lastReadChapterId,
             onTap: (chapter, volume) async {
-              await _readChapter(context, chapter.novelId, chapter.id);
+              await _readChapter(
+                context,
+                chapter.novelId,
+                chapter.id,
+                novelTitle: header.title,
+                coverUrl: header.coverImg.toUrl(),
+              );
             },
           ),
         ],
@@ -274,8 +379,10 @@ class _NovelScreenState extends State<NovelScreen> {
   Widget buildFloatingActionButton(
     List<Volume> volumes,
     int lastReadChapterId,
-    BuildContext context,
-  ) {
+    BuildContext context, {
+    required String novelTitle,
+    required String coverUrl,
+  }) {
     final localizations = context.localizations();
 
     return Column(
@@ -295,7 +402,13 @@ class _NovelScreenState extends State<NovelScreen> {
             if (chapter == null) {
               return;
             }
-            await _readChapter(context, chapter.novelId, chapter.id);
+            await _readChapter(
+              context,
+              chapter.novelId,
+              chapter.id,
+              novelTitle: novelTitle,
+              coverUrl: coverUrl,
+            );
           },
         ),
         const SizedBox(height: 10),
@@ -317,14 +430,18 @@ class _NovelScreenState extends State<NovelScreen> {
   Future<void> _readChapter(
     BuildContext context,
     int novelId,
-    int chapterId,
-  ) async {
+    int chapterId, {
+    String? novelTitle,
+    String? coverUrl,
+  }) async {
     final bloc = context.read<NovelScreenBloc>();
     final int? lastReadChapterId = await context.push(
       RoutePath.reader,
       extra: {
         'novelId': novelId,
         'chapterId': chapterId,
+        'novelTitle': novelTitle,
+        'coverUrl': coverUrl,
       },
     );
     bloc.add(NovelScreenChapterRead(chapterId: lastReadChapterId ?? chapterId));

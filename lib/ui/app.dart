@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
@@ -10,8 +11,12 @@ import 'package:go_router/go_router.dart';
 import 'package:logger/logger.dart';
 import 'package:masiro/bloc/global/app_locale_cubit.dart';
 import 'package:masiro/bloc/global/app_theme_cubit.dart';
+import 'package:masiro/bloc/global/sync_cubit.dart';
 import 'package:masiro/bloc/global/user/user_bloc.dart';
 import 'package:masiro/bloc/global/user/user_event.dart';
+import 'package:masiro/data/repository/home_sections_webview.dart';
+import 'package:masiro/data/repository/home_widget_service.dart';
+import 'package:masiro/data/repository/notice_push_store.dart';
 import 'package:masiro/di/get_it.dart';
 import 'package:masiro/l10n/app_localizations.dart';
 import 'package:masiro/misc/constant.dart';
@@ -20,6 +25,8 @@ import 'package:masiro/misc/reader_font.dart';
 import 'package:masiro/misc/reader_paper.dart';
 import 'package:masiro/misc/tray_icon.dart';
 import 'package:masiro/ui/widgets/auth_expired_dialog.dart';
+import 'package:masiro/ui/widgets/long_press_haptic_detector.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:tray_manager/tray_manager.dart';
 import 'package:window_manager/window_manager.dart';
 
@@ -97,13 +104,49 @@ class App extends StatefulWidget {
   State<App> createState() => _AppState();
 }
 
-class _AppState extends State<App> with WindowListener, TrayListener {
+class _AppState extends State<App>
+    with WindowListener, TrayListener, WidgetsBindingObserver {
   @override
   void initState() {
     _logSlowFrames();
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     windowManager.addListener(this);
     trayManager.addListener(this);
+    _setForeground(true);
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    _setForeground(state == AppLifecycleState.resumed);
+    if (state == AppLifecycleState.paused ||
+        state == AppLifecycleState.hidden) {
+      // 桌面小组件只在 App 不可见时被看到；在离开前立刻刷新一次，并把
+      // 封面逐张发布，避免鸿蒙在后台冻结后卡片停在无封面快照。
+      HomeWidgetService.instance.scheduleUpdate(delay: Duration.zero);
+    }
+  }
+
+  void _setForeground(bool value) {
+    unawaited(
+      SharedPreferences.getInstance().then(
+        (prefs) => prefs.setBool(
+          NoticePushRuntimeFlag.appForegroundKey,
+          value,
+        ),
+      ),
+    );
+    if (value) {
+      HomeWidgetService.instance.scheduleUpdate();
+    }
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    windowManager.removeListener(this);
+    trayManager.removeListener(this);
+    super.dispose();
   }
 
   @override
@@ -132,6 +175,9 @@ class _AppState extends State<App> with WindowListener, TrayListener {
   Widget build(BuildContext context) {
     return MultiBlocProvider(
       providers: [
+        BlocProvider<SyncCubit>(
+          create: (context) => SyncCubit(),
+        ),
         BlocProvider<AppThemeCubit>(
           create: (context) => AppThemeCubit(),
         ),
@@ -201,8 +247,19 @@ class _AppState extends State<App> with WindowListener, TrayListener {
               _warmReaderPaper(context);
               return AnnotatedRegion<SystemUiOverlayStyle>(
                 value: overlay,
-                child: AuthExpiredWatcher(
-                  child: FlutterSmartDialog.init()(context, child),
+                child: LongPressHapticDetector(
+                  child: AuthExpiredWatcher(
+                  child: FlutterSmartDialog.init()(
+                    context,
+                    Stack(
+                      fit: StackFit.expand,
+                      children: [
+                        child ?? const SizedBox.shrink(),
+                        HomeSectionsWebView.instance.buildHost(context),
+                      ],
+                    ),
+                  ),
+                ),
                 ),
               );
             },

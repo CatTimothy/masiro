@@ -4,7 +4,6 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
-import 'package:go_router/go_router.dart';
 
 import 'package:logger/logger.dart';
 import 'package:masiro/data/repository/model/chapter_detail.dart';
@@ -15,7 +14,6 @@ import 'package:masiro/misc/debug_tools.dart';
 import 'package:masiro/misc/reader_font.dart';
 import 'package:masiro/misc/reader_paper.dart';
 import 'package:masiro/misc/render.dart';
-import 'package:masiro/misc/router.dart';
 import 'package:masiro/ui/screens/reader/boundary_pull.dart';
 import 'package:masiro/ui/screens/reader/chapter_paginator.dart';
 import 'package:masiro/ui/screens/reader/corner_peel.dart';
@@ -42,6 +40,15 @@ class ChapterContentHorizontal extends StatefulWidget {
   /// 是否显示原文段落之间的空行（阅读设置，默认隐藏）。
   final bool showOriginalBlank;
 
+  /// 文内搜索高亮区间：elementIndex -> 元素内绝对字符区间。
+  final Map<int, List<TextSearchRange>>? searchHighlights;
+  final Color? searchHighlightColor;
+
+  /// 当前是否有文内搜索高亮。有高亮时点击正文先清除高亮；左右区域仍翻页，
+  /// 中间区域只清除，不呼出 HUD。
+  final bool searchHighlightActive;
+  final VoidCallback? onSearchHighlightTap;
+
   /// 传入的 position 是否来自上下模式（视口中间那一行）：
   /// 为 true 时以它为中心排这一页，保证“中间那句话”落在页面中间。
   final bool centerOnPosition;
@@ -49,6 +56,9 @@ class ChapterContentHorizontal extends StatefulWidget {
   /// 仅在切换阅读方向时递增，避免滚动/进度更新导致反复重置。
   final int restoreToken;
   final VoidCallback? onCenterTap;
+
+  /// 点击图片时回调；宿主决定打开哪种查看器。
+  final ValueChanged<String>? onImageTap;
 
   /// 翻页动画：默认 / 覆盖 / 景深 / 仿真 / 平移。
   final ReaderPageTurn pageTurn;
@@ -75,6 +85,7 @@ class ChapterContentHorizontal extends StatefulWidget {
     this.onPageChanged,
     this.canSwitchChapter,
     this.onCenterTap,
+    this.onImageTap,
     this.pageTurn = ReaderPageTurn.none,
     this.pageTopBar,
     this.pageBottomBarBuilder,
@@ -83,6 +94,10 @@ class ChapterContentHorizontal extends StatefulWidget {
     this.restoreToken = 0,
     this.showOriginalBlank = false,
     this.centerOnPosition = false,
+    this.searchHighlights,
+    this.searchHighlightColor,
+    this.searchHighlightActive = false,
+    this.onSearchHighlightTap,
   });
 
   @override
@@ -290,6 +305,10 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal>
   @override
   void didUpdateWidget(covariant ChapterContentHorizontal oldWidget) {
     super.didUpdateWidget(oldWidget);
+    if (oldWidget.searchHighlights != widget.searchHighlights ||
+        oldWidget.searchHighlightColor != widget.searchHighlightColor) {
+      _pageBodyCache.clear();
+    }
     // GlobalKey 会让 State 在章节切换时被复用：内容变了必须丢弃旧分页，
     // 否则会拿上一章的页片段去截取新章节的文本（RangeError / 灰块）。
     if (!identical(oldWidget.content, widget.content) ||
@@ -658,6 +677,12 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal>
       return;
     }
     final ratio = localPosition.dx / width;
+    final hasSearchHighlight = widget.searchHighlightActive;
+    if (hasSearchHighlight) {
+      // 搜索高亮：点击正文先清高亮。左右翻页区继续翻页；中间/非翻页区
+      // 只清除，不呼出 HUD。拖拽翻页不经过这里，不当作点击。
+      widget.onSearchHighlightTap?.call();
+    }
     final controller = _controller;
     if (controller == null) {
       return;
@@ -670,7 +695,23 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal>
       turnPage(true, edge: true);
       return;
     }
-    widget.onCenterTap?.call();
+    if (!hasSearchHighlight) {
+      widget.onCenterTap?.call();
+    }
+  }
+
+  /// 点击取消当前文字选区后，如果落点在左右翻页区则继续翻页。
+  void tapAfterDismiss(Offset localPosition) {
+    _suppressStableAnchor = false;
+    if (_switching || _lastWidth <= 0) {
+      return;
+    }
+    final ratio = localPosition.dx / _lastWidth;
+    if (ratio < 0.3) {
+      turnPage(false, edge: true);
+    } else if (ratio > 0.7) {
+      turnPage(true, edge: true);
+    }
   }
 
   ReaderPageTurn? _loggedPageTurn;
@@ -1112,16 +1153,29 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal>
               .elementIndex];
           if (element is ImageContent) {
             // 与上下模式一致：点图片进全屏查看器。
-            return GestureDetector(
-              onTap: () => context.push(
-                RoutePath.imageViewer,
-                extra: {'url': element.src},
-              ),
-              child: CachedImage(
-                url: element.src,
-                width: constraints.maxWidth,
-                height: constraints.maxHeight,
+            // 手势必须只包住实际绘制出来的图片，不能包整页（页面的留白
+            // 也要留给外层 _handleTap 切换 HUD/翻页）。FittedBox 负责缩放，
+            // 里层 GestureDetector 的命中区域就跟着图片大小走。
+            final src = element.src;
+            if (src.startsWith('http://') || src.startsWith('https://')) {
+              return _ReaderImagePage(
+                src: src,
+                onImageTap: widget.onImageTap,
+              );
+            }
+            return SizedBox.expand(
+              child: FittedBox(
                 fit: BoxFit.contain,
+                child: GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTap: widget.onImageTap == null
+                      ? null
+                      : () => widget.onImageTap!(element.src),
+                  child: CachedImage(
+                    url: element.src,
+                    fit: BoxFit.contain,
+                  ),
+                ),
               ),
             );
           }
@@ -1162,6 +1216,8 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal>
       style: style,
       start: fragment.start,
       end: fragment.end,
+      searchRanges: widget.searchHighlights?[fragment.elementIndex],
+      searchHighlightColor: widget.searchHighlightColor,
     );
   }
 }
@@ -1226,6 +1282,12 @@ class _TurnAnimatedPage extends StatelessWidget {
         // RTL 时页面位移方向与 LTR 相反，背景也要跟着反，否则背景和文字不同步
         final pageLeft =
             (rtl ? (page - index) : (index - page)) * width;
+        // 纸张设置开关：开启（或纸张本身没有图案）时抵消 PageView 位移，
+        // 让整屏图案固定；关闭时背景跟随页面移动，形成新页图案覆盖旧页。
+        final paper = ReaderPaper.load();
+        final fixedBackground = paper.fixedTurnBackground ||
+            (paper.mode != ReaderPaperMode.builtin &&
+                paper.mode != ReaderPaperMode.image);
         // 背景层横向裁在页面内（这样上一页文字不会整屏被盖掉），
         // 纵向放开到整屏（状态栏/底部安全区也铺上）。
         final Widget opaque = ClipRect(
@@ -1240,14 +1302,11 @@ class _TurnAnimatedPage extends StatelessWidget {
             clipBehavior: Clip.none,
             children: [
               Positioned(
-                left: -pageLeft,
+                left: fixedBackground ? -pageLeft : 0,
                 top: 0,
                 width: mq.size.width,
                 height: mq.size.height,
-                child: ReaderBackground(
-                  paper: ReaderPaper.load(),
-                  fill: false,
-                ),
+                child: ReaderBackground(paper: paper, fill: false),
               ),
               content,
             ],
@@ -1361,5 +1420,90 @@ class _PageBgClipper extends CustomClipper<Rect> {
         oldClipper.bottom != bottom ||
         oldClipper.left != left ||
         oldClipper.right != right;
+  }
+}
+
+
+/// 横向分页里的单图页。图片本身仍用 FittedBox 只让手势覆盖实际图片，
+/// 但加载圈放在 FittedBox 外面，避免 36px 的进度圈被放大成整页。
+class _ReaderImagePage extends StatefulWidget {
+  final String src;
+  final ValueChanged<String>? onImageTap;
+
+  const _ReaderImagePage({
+    required this.src,
+    this.onImageTap,
+  });
+
+  @override
+  State<_ReaderImagePage> createState() => _ReaderImagePageState();
+}
+
+class _ReaderImagePageState extends State<_ReaderImagePage> {
+  bool _finished = false;
+  bool _failed = false;
+
+  @override
+  void didUpdateWidget(covariant _ReaderImagePage oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.src != widget.src) {
+      _finished = false;
+      _failed = false;
+    }
+  }
+
+  void _onLoaded() {
+    if (!mounted || _finished) {
+      return;
+    }
+    setState(() => _finished = true);
+  }
+
+  void _onError() {
+    if (!mounted || _finished) {
+      return;
+    }
+    setState(() {
+      _finished = true;
+      _failed = true;
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        FittedBox(
+          fit: BoxFit.contain,
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: widget.onImageTap == null
+                ? null
+                : () => widget.onImageTap!(widget.src),
+            child: CachedImage(
+              url: widget.src,
+              fit: BoxFit.contain,
+              showProgressIndicator: false,
+              showErrorPlaceholder: false,
+              onLoaded: _onLoaded,
+              onError: _onError,
+            ),
+          ),
+        ),
+        if (!_finished)
+          const Center(
+            child: SizedBox(
+              width: 36,
+              height: 36,
+              child: CircularProgressIndicator(strokeWidth: 2.5),
+            ),
+          ),
+        if (_failed)
+          const Center(
+            child: Icon(Icons.broken_image_outlined, size: 48),
+          ),
+      ],
+    );
   }
 }

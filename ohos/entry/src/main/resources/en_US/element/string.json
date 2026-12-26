@@ -19,6 +19,50 @@
     {
       "name": "shortcut_signin",
       "value": "Check in"
+    },
+    {
+      "name": "reading_widget_favorites",
+      "value": "Novel favorites"
+    },
+    {
+      "name": "reading_widget_updates",
+      "value": "Recent updates"
+    },
+    {
+      "name": "reading_widget_reading",
+      "value": "Recent reading"
+    },
+    {
+      "name": "reading_widget_description",
+      "value": "View novel and forum favorites, updates, and reading progress on your home screen."
+    },
+    {
+      "name": "reading_widget_empty_favorites",
+      "value": "No favorites yet"
+    },
+    {
+      "name": "reading_widget_empty_updates",
+      "value": "No recent updates"
+    },
+    {
+      "name": "reading_widget_empty_reading",
+      "value": "No reading history yet"
+    },
+    {
+      "name": "reading_widget_forum_favorites",
+      "value": "Forum favorites · Forums"
+    },
+    {
+      "name": "reading_widget_post_favorites",
+      "value": "Forum favorites · Posts"
+    },
+    {
+      "name": "reading_widget_empty_forum_favorites",
+      "value": "No forum favorites yet"
+    },
+    {
+      "name": "reading_widget_empty_post_favorites",
+      "value": "No post favorites yet"
     }
   ]
 }

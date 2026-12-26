@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:masiro/data/repository/model/profile.dart';
 import 'package:masiro/misc/context.dart';
+import 'package:masiro/misc/image_cache.dart';
 import 'package:masiro/misc/url.dart';
 import 'package:masiro/ui/widgets/cached_image.dart';
 
@@ -8,8 +9,9 @@ const _placeholder = '-';
 
 class ProfileCard extends StatelessWidget {
   final Profile? profile;
+  final VoidCallback? onAvatarTap;
 
-  const ProfileCard({super.key, this.profile});
+  const ProfileCard({super.key, this.profile, this.onAvatarTap});
 
   @override
   Widget build(BuildContext context) {
@@ -31,12 +33,24 @@ class ProfileCard extends StatelessWidget {
         padding: const EdgeInsets.symmetric(vertical: 20),
         child: Column(
           children: [
-            ClipOval(
-              child: CachedImage(
-                width: avatarSize,
-                height: avatarSize,
-                url: avatar.toUrl(),
-                fit: BoxFit.cover,
+            Tooltip(
+              message: Localizations.localeOf(context)
+                      .languageCode
+                      .startsWith('zh')
+                  ? '个人主页'
+                  : 'Profile',
+              child: InkWell(
+                customBorder: const CircleBorder(),
+                onTap: onAvatarTap,
+                child: ClipOval(
+                  child: CachedImage(
+                    width: avatarSize,
+                    height: avatarSize,
+                    url: avatar.toUrl(),
+                  cacheKind: ImageCacheKind.avatar,
+                    fit: BoxFit.cover,
+                  ),
+                ),
               ),
             ),
             const SizedBox(height: 10),

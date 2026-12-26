@@ -2,18 +2,30 @@ import Flutter
 import Foundation
 import Photos
 import UIKit
+import UserNotifications
 
 @main
 @objc class AppDelegate: FlutterAppDelegate {
   private var filesChannel: FlutterMethodChannel?
+  private var syncChannel: FlutterMethodChannel?
+  private var deepLinkChannel: FlutterMethodChannel?
+  private var widgetChannel: FlutterMethodChannel?
+  private var pendingDeepLink: String?
+  private var deepLinkReady = false
   private var exportDelegate: DocumentExportDelegate?
   private lazy var backgroundTransfer = BackgroundOfflineTransfer()
+  private let syncCard = MasiroSyncCardBridge()
+  private let downloadCard = MasiroDownloadCardBridge()
 
   override func application(
     _ application: UIApplication,
     didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?
   ) -> Bool {
     GeneratedPluginRegistrant.register(with: self)
+    backgroundTransfer.downloadCard = downloadCard
+    syncCard.onOpenTarget = { [weak self] target in
+      self?.handleDeepLink("masiro://\(target)")
+    }
 
     if let controller = window?.rootViewController as? FlutterViewController {
       let channel = FlutterMethodChannel(
@@ -24,9 +36,94 @@ import UIKit
       channel.setMethodCallHandler { [weak self] call, result in
         self?.handleFilesMethod(call, result: result)
       }
+
+      let syncChannel = FlutterMethodChannel(
+        name: "com.qingnovel.masiro/sync",
+        binaryMessenger: controller.binaryMessenger
+      )
+      self.syncChannel = syncChannel
+      syncChannel.setMethodCallHandler { [weak self] call, result in
+        guard let self else {
+          result(FlutterMethodNotImplemented)
+          return
+        }
+        switch call.method {
+        case "startSyncCard":
+          self.syncCard.start(result: result)
+        case "updateSyncCard":
+          let direction = (call.arguments as? [String: Any])?["direction"] as? String ?? ""
+          self.syncCard.update(direction: direction, result: result)
+        case "stopSyncCard":
+          self.syncCard.stop(result: result)
+        default:
+          result(FlutterMethodNotImplemented)
+        }
+      }
+
+      let deepLinkChannel = FlutterMethodChannel(
+        name: "com.qingnovel.masiro/deeplink",
+        binaryMessenger: controller.binaryMessenger
+      )
+      self.deepLinkChannel = deepLinkChannel
+      deepLinkChannel.setMethodCallHandler { [weak self] call, result in
+        if call.method == "getInitialLink" {
+          self?.deepLinkReady = true
+          let link = self?.pendingDeepLink
+          self?.pendingDeepLink = nil
+          result(link)
+        } else {
+          result(FlutterMethodNotImplemented)
+        }
+      }
+
+      if #available(iOS 14.0, *) {
+        widgetChannel = MasiroWidgetBridge.register(
+          messenger: controller.binaryMessenger
+        )
+      }
     }
 
-    return super.application(application, didFinishLaunchingWithOptions: launchOptions)
+    let launched = super.application(
+      application,
+      didFinishLaunchingWithOptions: launchOptions
+    )
+    // 旧 iOS 的本地通知回退需要前台展示；放在 super 之后避免被 FlutterAppDelegate 覆盖。
+    UNUserNotificationCenter.current().delegate = syncCard
+    return launched
+  }
+
+  override func application(
+    _ app: UIApplication,
+    open url: URL,
+    options: [UIApplication.OpenURLOptionsKey: Any] = [:]
+  ) -> Bool {
+    handleDeepLink(url.absoluteString)
+    _ = super.application(app, open: url, options: options)
+    return true
+  }
+
+  override func applicationDidBecomeActive(_ application: UIApplication) {
+    super.applicationDidBecomeActive(application)
+    consumePendingShare()
+  }
+
+  private func consumePendingShare() {
+    guard let defaults = UserDefaults(suiteName: "group.com.qingnovel.masiro"),
+          let link = defaults.string(forKey: "masiro_pending_share_link"),
+          !link.isEmpty else {
+      return
+    }
+    defaults.removeObject(forKey: "masiro_pending_share_link")
+    handleDeepLink(link)
+  }
+
+  private func handleDeepLink(_ link: String) {
+    guard !link.isEmpty else { return }
+    if deepLinkReady, let channel = deepLinkChannel {
+      channel.invokeMethod("onDeepLink", arguments: link)
+    } else {
+      pendingDeepLink = link
+    }
   }
 
   override func application(
@@ -91,6 +188,22 @@ import UIKit
       }
       saveImageToGallery(image, result: result)
 
+    case "startBackgroundDownload":
+      let text = args["text"] as? String ?? ""
+      let progress = args["progress"] as? Int ?? 0
+      downloadCard.start(text: text, progressPercent: progress)
+      result(true)
+
+    case "updateBackgroundDownload":
+      let text = args["text"] as? String ?? ""
+      let progress = args["progress"] as? Int ?? 0
+      downloadCard.update(text: text, progressPercent: progress)
+      result(true)
+
+    case "stopBackgroundDownload":
+      downloadCard.stop()
+      result(true)
+
     case "startIosBackgroundDownload":
       guard let root = args["root"] as? String,
             let chapters = args["chapters"] as? [[String: Any]] else {
@@ -98,7 +211,17 @@ import UIKit
         return
       }
       let cookie = args["cookie"] as? String ?? ""
-      backgroundTransfer.start(root: root, cookie: cookie, chapters: chapters)
+      let cardText = args["cardText"] as? String ?? ""
+      let cardCompleted = args["cardCompleted"] as? Int ?? 0
+      let cardTotal = args["cardTotal"] as? Int ?? 0
+      backgroundTransfer.start(
+        root: root,
+        cookie: cookie,
+        chapters: chapters,
+        cardText: cardText,
+        cardCompleted: cardCompleted,
+        cardTotal: cardTotal
+      )
       result(true)
 
     case "stopIosBackgroundDownload":
@@ -284,6 +407,10 @@ final class BackgroundOfflineTransfer: NSObject, URLSessionDownloadDelegate {
   private var session: URLSession?
   private var eventsCompletionHandler: (() -> Void)?
   private var stopping = false
+  var downloadCard: MasiroDownloadCardBridge?
+  private var cardText = "正在下载小说"
+  private var cardCompleted = 0
+  private var cardTotal = 0
 
   override init() {
     super.init()
@@ -318,9 +445,20 @@ final class BackgroundOfflineTransfer: NSObject, URLSessionDownloadDelegate {
     eventsCompletionHandler = completionHandler
   }
 
-  func start(root: String, cookie: String, chapters: [[String: Any]]) {
+  func start(
+    root: String,
+    cookie: String,
+    chapters: [[String: Any]],
+    cardText: String,
+    cardCompleted: Int,
+    cardTotal: Int
+  ) {
     configureSession()
     stopping = false
+    self.cardText = cardText.isEmpty ? "正在下载小说" : cardText
+    self.cardCompleted = max(0, cardCompleted)
+    self.cardTotal = max(0, cardTotal)
+    publishCardProgress()
     guard let session else {
       return
     }
@@ -370,6 +508,7 @@ final class BackgroundOfflineTransfer: NSObject, URLSessionDownloadDelegate {
   func stop(completion: @escaping () -> Void) {
     configureSession()
     stopping = true
+    downloadCard?.stop()
     guard let session else {
       DispatchQueue.main.async { completion() }
       return
@@ -421,6 +560,16 @@ final class BackgroundOfflineTransfer: NSObject, URLSessionDownloadDelegate {
     }
   }
 
+  private func publishCardProgress() {
+    guard cardTotal > 0 else {
+      return
+    }
+    let percent = Int(
+      (Double(max(0, min(cardTotal, cardCompleted))) / Double(cardTotal) * 100).rounded()
+    )
+    downloadCard?.update(text: cardText, progressPercent: percent)
+  }
+
   private func handleChapter(
     _ description: TaskDescription,
     location: URL,
@@ -442,6 +591,10 @@ final class BackgroundOfflineTransfer: NSObject, URLSessionDownloadDelegate {
       try fileManager.moveItem(at: location, to: rawURL)
     } catch {
       return
+    }
+    if cardTotal > 0 {
+      cardCompleted = min(cardTotal, cardCompleted + 1)
+      publishCardProgress()
     }
     guard description.includeImages else {
       return

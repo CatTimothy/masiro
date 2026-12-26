@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
+import 'package:masiro/data/repository/notice_notification_service.dart';
 import 'package:masiro/main.dart' as app;
 
 /// 冒烟测试：只验证应用能启动并进入首屏（未登录时是登录页），
@@ -19,5 +20,8 @@ void main() {
 
     // 不依赖语言：确认已经渲染出 Scaffold（首屏/登录页都满足）。
     expect(find.byType(Scaffold), findsWidgets);
+
+    // 通知插件必须在 Android 上能成功初始化；默认图标资源名写错时这里会抛异常。
+    await NoticeNotificationService.instance.initialize();
   });
 }

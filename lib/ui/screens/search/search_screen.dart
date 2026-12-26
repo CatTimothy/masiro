@@ -79,7 +79,6 @@ class _SearchScreenState extends State<SearchScreen> {
           case SearchScreenLoadedState():
             return NovelList(
               novels: state.novels,
-              status: state.infiniteListStatus,
               totalCount: state.totalCount,
             );
         }

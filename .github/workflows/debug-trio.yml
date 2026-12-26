@@ -7,7 +7,13 @@ on:
 jobs:
   android:
     uses: ./.github/workflows/_build-android-debug.yml
+    secrets: inherit
   windows:
     uses: ./.github/workflows/_build-windows-debug.yml
+  windows_no_webview:
+    uses: ./.github/workflows/_build-windows-debug.yml
+    with:
+      no_webview: true
+      artifact_name: masiro-debug-windows-no-webview
   harmonyos:
     uses: ./.github/workflows/_build-harmonyos-debug.yml

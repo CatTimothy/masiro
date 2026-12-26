@@ -1,0 +1,86 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:masiro/misc/masiro_link_target.dart';
+import 'package:masiro/misc/router.dart';
+
+void main() {
+  test('站点根链接和 /admin 进原生首页', () {
+    expect(masiroLinkTargetFromUrl('https://masiro.me')?.location, RoutePath.home);
+    expect(
+      masiroLinkTargetFromUrl('https://masiro.me/admin?_=1')?.location,
+      RoutePath.home,
+    );
+    expect(
+      masiroLinkTargetFromUrl('https://masiro.moe/')?.location,
+      RoutePath.home,
+    );
+  });
+
+  test('个人主页、论坛和消息中心进原生页面', () {
+    expect(
+      masiroLinkTargetFromUrl(
+        'https://masiro.me/admin/userCenterShow?user_id=155185',
+      )?.location,
+      '${RoutePath.userCenter}?user_id=155185',
+    );
+    expect(
+      masiroLinkTargetFromUrl('https://masiro.me/admin/forum')?.location,
+      RoutePath.forum,
+    );
+    final forum = masiroLinkTargetFromUrl(
+      'https://masiro.me/admin/forum?forum_id=38',
+    );
+    expect(forum?.location, RoutePath.forumDetail);
+    expect(forum?.extra?['forumId'], 38);
+    final notices = masiroLinkTargetFromUrl(
+      'https://masiro.me/admin/noticeCenter?is_sys=1',
+    );
+    expect(notices?.location, RoutePath.notices);
+    expect(notices?.extra?['initialTab'], 'system');
+  });
+
+  test('我的申请、物品、样式、拍卖进原生页面', () {
+    expect(
+      masiroLinkTargetFromUrl('https://masiro.me/admin/authApply')?.location,
+      RoutePath.authApply,
+    );
+    expect(
+      masiroLinkTargetFromUrl('https://masiro.me/admin/novelApply')?.location,
+      RoutePath.novelApply,
+    );
+    expect(
+      masiroLinkTargetFromUrl('https://masiro.me/admin/forumApply')?.location,
+      RoutePath.forumApply,
+    );
+    expect(
+      masiroLinkTargetFromUrl('https://masiro.me/admin/unsealApply')?.location,
+      RoutePath.unsealApply,
+    );
+    expect(
+      masiroLinkTargetFromUrl('https://masiro.me/admin/tipOff')?.location,
+      RoutePath.myReports,
+    );
+    expect(
+      masiroLinkTargetFromUrl('https://masiro.me/admin/myItemBox')?.location,
+      RoutePath.myItems,
+    );
+    expect(
+      masiroLinkTargetFromUrl('https://masiro.me/admin/myStyle')?.location,
+      RoutePath.myStyles,
+    );
+    expect(
+      masiroLinkTargetFromUrl('https://masiro.me/admin/shop')?.location,
+      RoutePath.itemAuction,
+    );
+    expect(
+      masiroLinkTargetFromUrl('https://masiro.me/admin/styleShop')?.location,
+      RoutePath.styleAuction,
+    );
+  });
+
+  test('未知站内页返回 null，由调用方回落', () {
+    expect(
+      masiroLinkTargetFromUrl('https://masiro.me/admin/someUnknownPage'),
+      isNull,
+    );
+  });
+}

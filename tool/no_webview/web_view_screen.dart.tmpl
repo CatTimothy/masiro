@@ -1,0 +1,149 @@
+import 'dart:async';
+
+import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
+import 'package:url_launcher/url_launcher.dart';
+
+bool _isChinese(BuildContext context) =>
+    Localizations.localeOf(context).languageCode.startsWith('zh');
+
+String _localized(
+  BuildContext context, {
+  required String zh,
+  required String en,
+}) =>
+    _isChinese(context) ? zh : en;
+
+/// 无 WebView 版：站内网页链接改用系统浏览器打开。
+class WebViewScreen extends StatefulWidget {
+  const WebViewScreen({
+    super.key,
+    required this.url,
+    this.title,
+    this.scriptAfterLoad,
+    this.popAfterScript = false,
+    this.javascriptChannelName,
+    this.interceptNavigation,
+    this.recordHistory = true,
+  });
+
+  final String url;
+  final String? title;
+  final String? scriptAfterLoad;
+  final bool popAfterScript;
+  final String? javascriptChannelName;
+
+  /// 无 WebView 版由系统浏览器打开，不能拦截站内跳转。
+  final bool Function(String url)? interceptNavigation;
+
+  /// 与完整版保持同一构造签名。无 WebView 版由系统浏览器打开，不记录
+  /// WebView 内的打开记录。
+  final bool recordHistory;
+
+  @override
+  State<WebViewScreen> createState() => _WebViewScreenState();
+}
+
+class _WebViewScreenState extends State<WebViewScreen> {
+  bool _opened = false;
+  String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    unawaited(_open());
+  }
+
+  Future<void> _open() async {
+    try {
+      final opened = await launchUrl(
+        Uri.parse(widget.url),
+        mode: LaunchMode.externalApplication,
+      );
+      if (mounted) {
+        setState(() {
+          _opened = opened;
+          _error = opened
+              ? null
+              : _localized(
+                  context,
+                  zh: '无法打开系统浏览器',
+                  en: 'Could not open the system browser',
+                );
+        });
+      }
+    } catch (_) {
+      if (mounted) {
+        setState(() {
+          _opened = false;
+          _error = _localized(
+            context,
+            zh: '无法打开系统浏览器',
+            en: 'Could not open the system browser',
+          );
+        });
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        leading: IconButton(
+          onPressed: () => context.pop(),
+          icon: const Icon(Icons.arrow_back_rounded),
+        ),
+        title: Text(widget.title ?? widget.url),
+      ),
+      body: Center(
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              const Icon(Icons.open_in_browser, size: 48),
+              const SizedBox(height: 16),
+              Text(
+                _localized(
+                  context,
+                  zh: '无 WebView 版已改用系统浏览器打开。',
+                  en: 'This no-WebView build opens this link in your system browser.',
+                ),
+                textAlign: TextAlign.center,
+              ),
+              const SizedBox(height: 8),
+              SelectableText(
+                widget.url,
+                textAlign: TextAlign.center,
+                style: Theme.of(context).textTheme.bodySmall,
+              ),
+              if (_error != null) ...[
+                const SizedBox(height: 12),
+                Text(
+                  _error!,
+                  textAlign: TextAlign.center,
+                  style: TextStyle(color: Theme.of(context).colorScheme.error),
+                ),
+              ],
+              if (!_opened) ...[
+                const SizedBox(height: 16),
+                FilledButton.icon(
+                  onPressed: _open,
+                  icon: const Icon(Icons.open_in_new_rounded),
+                  label: Text(
+                    _localized(
+                      context,
+                      zh: '重新打开',
+                      en: 'Open again',
+                    ),
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}

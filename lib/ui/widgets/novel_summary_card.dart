@@ -130,6 +130,14 @@ class NovelSummaryCard extends StatelessWidget {
                   ],
                 ),
               ),
+              if (lvLimit > 0)
+                // 与搜索结果页的收藏按钮同一位置：卡片右侧。
+                ManualTooltip(
+                  icon: const Icon(Icons.info_outline_rounded),
+                  tooltip: context
+                      .localizations()
+                      .levelLimitMessage(lvLimit),
+                ),
               if (onCollectPressed != null)
                 IconButton(
                   onPressed: onCollectPressed,
@@ -138,14 +146,6 @@ class NovelSummaryCard extends StatelessWidget {
                         ? Icons.bookmark
                         : Icons.bookmark_border_rounded,
                   ),
-                )
-              else if (lvLimit > 0)
-                // 与搜索结果页的收藏按钮同一位置：卡片右侧。
-                ManualTooltip(
-                  icon: const Icon(Icons.info_outline_rounded),
-                  tooltip: context
-                      .localizations()
-                      .levelLimitMessage(lvLimit),
                 ),
             ],
               );

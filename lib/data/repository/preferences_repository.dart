@@ -1,6 +1,9 @@
 import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
+import 'package:masiro/data/sync/sync_events.dart';
+import 'package:masiro/misc/home_quick_menu_ids.dart';
+import 'package:masiro/misc/home_tab_notifier.dart';
 import 'package:masiro/misc/reader_paper.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -46,7 +49,7 @@ class PreferencesRepository {
     _prefs = await _loadPrefs();
     try {
       // Save current version
-      await _prefs.setInt(_versionKey, _currentVersion);
+      await _setInt(_versionKey, _currentVersion);
     } catch (error) {
       debugPrint('写入版本号失败: $error');
     }
@@ -68,6 +71,36 @@ class PreferencesRepository {
     }
   }
 
+  static Future<void> _setBool(String key, bool value) async {
+    await _prefs.setBool(key, value);
+    SyncEvents.instance.preferenceChanged(key);
+  }
+
+  static Future<void> _setInt(String key, int value) async {
+    await _prefs.setInt(key, value);
+    SyncEvents.instance.preferenceChanged(key);
+  }
+
+  static Future<void> _setDouble(String key, double value) async {
+    await _prefs.setDouble(key, value);
+    SyncEvents.instance.preferenceChanged(key);
+  }
+
+  static Future<void> _setString(String key, String value) async {
+    await _prefs.setString(key, value);
+    SyncEvents.instance.preferenceChanged(key);
+  }
+
+  static Future<void> _setStringList(String key, List<String> value) async {
+    await _prefs.setStringList(key, value);
+    SyncEvents.instance.preferenceChanged(key);
+  }
+
+  static Future<void> _remove(String key) async {
+    await _prefs.remove(key);
+    SyncEvents.instance.preferenceChanged(key);
+  }
+
   // ---- 阅读设置 ----
   static const _readerDirectionKey = 'reader_direction';
   static const _readerDirectionPerNovelPrefix = 'reader_direction_';
@@ -78,7 +111,7 @@ class PreferencesRepository {
       _prefs.getString(_readerDirectionKey) ?? 'vertical';
 
   Future<void> setReaderDirection(String value) async {
-    await _prefs.setString(_readerDirectionKey, value);
+    await _setString(_readerDirectionKey, value);
   }
 
   /// 某本书单独设置的阅读方向；未设置时返回 null。
@@ -89,9 +122,9 @@ class PreferencesRepository {
   Future<void> setReaderDirectionForNovel(int novelId, String? value) async {
     final key = '$_readerDirectionPerNovelPrefix$novelId';
     if (value == null) {
-      await _prefs.remove(key);
+      await _remove(key);
     } else {
-      await _prefs.setString(key, value);
+      await _setString(key, value);
     }
   }
 
@@ -101,7 +134,7 @@ class PreferencesRepository {
   double get readerMarginH => _prefs.getDouble(_readerMarginHKey) ?? 20;
 
   Future<void> setReaderMarginH(double value) async {
-    await _prefs.setDouble(_readerMarginHKey, value);
+    await _setDouble(_readerMarginHKey, value);
   }
 
   double get readerMarginV => _prefs.getDouble(_readerMarginVKey) ?? 12;
@@ -112,7 +145,7 @@ class PreferencesRepository {
   bool get volumeKeysPageTurn => _prefs.getBool(_volumeKeysKey) ?? true;
 
   Future<void> setVolumeKeysPageTurn(bool value) async {
-    await _prefs.setBool(_volumeKeysKey, value);
+    await _setBool(_volumeKeysKey, value);
   }
 
   static const _showOriginalBlankKey = 'reader_show_original_blank';
@@ -122,7 +155,7 @@ class PreferencesRepository {
       _prefs.getBool(_showOriginalBlankKey) ?? false;
 
   Future<void> setShowOriginalBlank(bool value) async {
-    await _prefs.setBool(_showOriginalBlankKey, value);
+    await _setBool(_showOriginalBlankKey, value);
   }
 
   static const _firstLineIndentKey = 'reader_first_line_indent';
@@ -131,7 +164,7 @@ class PreferencesRepository {
   bool get firstLineIndent => _prefs.getBool(_firstLineIndentKey) ?? true;
 
   Future<void> setFirstLineIndent(bool value) async {
-    await _prefs.setBool(_firstLineIndentKey, value);
+    await _setBool(_firstLineIndentKey, value);
   }
 
   static const _readerFontScaleMigratedKey = 'reader_font_scale_v1_migrated';
@@ -141,7 +174,7 @@ class PreferencesRepository {
       _prefs.getBool(_readerFontScaleMigratedKey) ?? false;
 
   Future<void> setReaderFontScaleMigrated(bool value) async {
-    await _prefs.setBool(_readerFontScaleMigratedKey, value);
+    await _setBool(_readerFontScaleMigratedKey, value);
   }
 
   static const _pageTurnKey = 'reader_page_turn';
@@ -150,7 +183,7 @@ class PreferencesRepository {
   String get readerPageTurn => _prefs.getString(_pageTurnKey) ?? 'none';
 
   Future<void> setReaderPageTurn(String value) async {
-    await _prefs.setString(_pageTurnKey, value);
+    await _setString(_pageTurnKey, value);
   }
 
   // ---- 阅读页纸张（背景） ----
@@ -159,6 +192,8 @@ class PreferencesRepository {
   static const _readerPaperBuiltinKey = 'reader_paper_builtin';
   static const _readerPaperImageKey = 'reader_paper_image';
   static const _readerPaperFitKey = 'reader_paper_fit';
+  static const _readerPaperFixedTurnBackgroundKey =
+      'reader_paper_fixed_turn_background';
   static const _readerPaperDarkKey = 'reader_paper_dark';
   static const _readerTextAutoColorKey = 'reader_text_auto_color';
   static const _readerTextColorKey = 'reader_text_color';
@@ -169,7 +204,7 @@ class PreferencesRepository {
 
 
   Future<void> setUiFontFamily(String value) async {
-    await _prefs.setString('ui_font_family', value);
+    await _setString('ui_font_family', value);
     readerPaperRevision.value++;
   }
 
@@ -178,9 +213,9 @@ class PreferencesRepository {
 
   Future<void> setUiFontFilePath(String? value) async {
     if (value == null) {
-      await _prefs.remove('ui_font_file');
+      await _remove('ui_font_file');
     } else {
-      await _prefs.setString('ui_font_file', value);
+      await _setString('ui_font_file', value);
     }
     readerPaperRevision.value++;
   }
@@ -188,7 +223,7 @@ class PreferencesRepository {
   String? get uiFontFilePath => _prefs.getString('ui_font_file');
 
   Future<void> setReaderFontFamily(String value) async {
-    await _prefs.setString('reader_font_family', value);
+    await _setString('reader_font_family', value);
     readerPaperRevision.value++;
   }
 
@@ -197,9 +232,9 @@ class PreferencesRepository {
 
   Future<void> setReaderFontFilePath(String? value) async {
     if (value == null) {
-      await _prefs.remove('reader_font_file');
+      await _remove('reader_font_file');
     } else {
-      await _prefs.setString('reader_font_file', value);
+      await _setString('reader_font_file', value);
     }
     readerPaperRevision.value++;
   }
@@ -207,7 +242,7 @@ class PreferencesRepository {
   String? get readerFontFilePath => _prefs.getString('reader_font_file');
 
   Future<void> setReaderPaperMode(String value) async {
-    await _prefs.setString(_readerPaperModeKey, value);
+    await _setString(_readerPaperModeKey, value);
     readerPaperRevision.value++;
   }
 
@@ -216,7 +251,7 @@ class PreferencesRepository {
       _prefs.getInt(_readerPaperColorKey) ?? 0xFFF3DDB3;
 
   Future<void> setReaderPaperColor(int value) async {
-    await _prefs.setInt(_readerPaperColorKey, value);
+    await _setInt(_readerPaperColorKey, value);
     readerPaperRevision.value++;
   }
 
@@ -224,7 +259,7 @@ class PreferencesRepository {
       _prefs.getString(_readerPaperBuiltinKey) ?? 'vine_yellow';
 
   Future<void> setReaderPaperBuiltin(String value) async {
-    await _prefs.setString(_readerPaperBuiltinKey, value);
+    await _setString(_readerPaperBuiltinKey, value);
     readerPaperRevision.value++;
   }
 
@@ -232,9 +267,9 @@ class PreferencesRepository {
 
   Future<void> setReaderPaperImage(String? value) async {
     if (value == null) {
-      await _prefs.remove(_readerPaperImageKey);
+      await _remove(_readerPaperImageKey);
     } else {
-      await _prefs.setString(_readerPaperImageKey, value);
+      await _setString(_readerPaperImageKey, value);
     }
     readerPaperRevision.value++;
   }
@@ -242,14 +277,22 @@ class PreferencesRepository {
   String get readerPaperFit => _prefs.getString(_readerPaperFitKey) ?? 'crop';
 
   Future<void> setReaderPaperFit(String value) async {
-    await _prefs.setString(_readerPaperFitKey, value);
+    await _setString(_readerPaperFitKey, value);
+    readerPaperRevision.value++;
+  }
+
+  bool get readerPaperFixedTurnBackground =>
+      _prefs.getBool(_readerPaperFixedTurnBackgroundKey) ?? false;
+
+  Future<void> setReaderPaperFixedTurnBackground(bool value) async {
+    await _setBool(_readerPaperFixedTurnBackgroundKey, value);
     readerPaperRevision.value++;
   }
 
   bool get readerPaperDark => _prefs.getBool(_readerPaperDarkKey) ?? false;
 
   Future<void> setReaderPaperDark(bool value) async {
-    await _prefs.setBool(_readerPaperDarkKey, value);
+    await _setBool(_readerPaperDarkKey, value);
     readerPaperRevision.value++;
   }
 
@@ -257,7 +300,7 @@ class PreferencesRepository {
       _prefs.getBool(_readerTextAutoColorKey) ?? true;
 
   Future<void> setTextAutoColor(bool value) async {
-    await _prefs.setBool(_readerTextAutoColorKey, value);
+    await _setBool(_readerTextAutoColorKey, value);
     readerPaperRevision.value++;
   }
 
@@ -273,21 +316,21 @@ class PreferencesRepository {
       _prefs.getInt(_paperLetterboxKey) ?? 0xFFF3DDB3;
 
   Future<void> setReaderPaperLetterbox(int value) async {
-    await _prefs.setInt(_paperLetterboxKey, value);
+    await _setInt(_paperLetterboxKey, value);
     readerPaperRevision.value++;
   }
 
   double get readerPaperBlur => _prefs.getDouble(_paperBlurKey) ?? 0;
 
   Future<void> setReaderPaperBlur(double value) async {
-    await _prefs.setDouble(_paperBlurKey, value);
+    await _setDouble(_paperBlurKey, value);
     readerPaperRevision.value++;
   }
 
   double get readerPaperGrayscale => _prefs.getDouble(_paperGrayKey) ?? 0;
 
   Future<void> setReaderPaperGrayscale(double value) async {
-    await _prefs.setDouble(_paperGrayKey, value);
+    await _setDouble(_paperGrayKey, value);
     readerPaperRevision.value++;
   }
 
@@ -295,7 +338,7 @@ class PreferencesRepository {
       _prefs.getBool(_paperImageDarkKey) ?? false;
 
   Future<void> setReaderPaperImageDark(bool value) async {
-    await _prefs.setBool(_paperImageDarkKey, value);
+    await _setBool(_paperImageDarkKey, value);
     readerPaperRevision.value++;
   }
 
@@ -303,12 +346,12 @@ class PreferencesRepository {
       _prefs.getInt(_paperImageColorKey) ?? 0xFF17171B;
 
   Future<void> setReaderPaperImageColor(int value) async {
-    await _prefs.setInt(_paperImageColorKey, value);
+    await _setInt(_paperImageColorKey, value);
     readerPaperRevision.value++;
   }
 
   Future<void> setTextColor(int value) async {
-    await _prefs.setInt(_readerTextColorKey, value);
+    await _setInt(_readerTextColorKey, value);
     readerPaperRevision.value++;
   }
 
@@ -319,7 +362,40 @@ class PreferencesRepository {
       _prefs.getBool('$_likedChapterPrefix$chapterId') ?? false;
 
   Future<void> setChapterLiked(int chapterId, bool liked) async {
-    await _prefs.setBool('$_likedChapterPrefix$chapterId', liked);
+    await _setBool('$_likedChapterPrefix$chapterId', liked);
+  }
+
+  static const _forumPostLikedPrefix = 'forum_post_liked_v1_';
+  static const _forumPostLikeCountPrefix = 'forum_post_like_count_v1_';
+
+  /// 论坛帖子站点页面不总是反映已赞状态，按账号在本地记住。
+  bool? forumPostLiked(int userId, int postId) {
+    if (userId <= 0 || postId <= 0) {
+      return null;
+    }
+    return _prefs.getBool('$_forumPostLikedPrefix${userId}_$postId');
+  }
+
+  int? forumPostLikeCount(int userId, int postId) {
+    if (userId <= 0 || postId <= 0) {
+      return null;
+    }
+    return _prefs.getInt('$_forumPostLikeCountPrefix${userId}_$postId');
+  }
+
+  Future<void> setForumPostLike(
+    int userId,
+    int postId, {
+    required bool liked,
+    int? count,
+  }) async {
+    if (userId <= 0 || postId <= 0) {
+      return;
+    }
+    await _setBool('$_forumPostLikedPrefix${userId}_$postId', liked);
+    if (count != null) {
+      await _setInt('$_forumPostLikeCountPrefix${userId}_$postId', count);
+    }
   }
 
   static const _zhVariantKey = 'zh_variant';
@@ -328,7 +404,7 @@ class PreferencesRepository {
   String get zhVariant => _prefs.getString(_zhVariantKey) ?? 'none';
 
   Future<void> setZhVariant(String value) async {
-    await _prefs.setString(_zhVariantKey, value);
+    await _setString(_zhVariantKey, value);
   }
 
   static const _briefLinkInAppKey = 'novel_brief_link_in_app';
@@ -337,7 +413,7 @@ class PreferencesRepository {
   bool get briefLinkInApp => _prefs.getBool(_briefLinkInAppKey) ?? false;
 
   Future<void> setBriefLinkInApp(bool value) async {
-    await _prefs.setBool(_briefLinkInAppKey, value);
+    await _setBool(_briefLinkInAppKey, value);
   }
 
   static const _hideR17Key = 'hide_r17';
@@ -346,7 +422,7 @@ class PreferencesRepository {
   bool get hideR17 => _prefs.getBool(_hideR17Key) ?? true;
 
   Future<void> setHideR17(bool value) async {
-    await _prefs.setBool(_hideR17Key, value);
+    await _setBool(_hideR17Key, value);
   }
 
   static const _showChapterActionsKey = 'reader_chapter_actions';
@@ -359,7 +435,7 @@ class PreferencesRepository {
       _prefs.getBool(_showChapterActionsKey) ?? true;
 
   Future<void> setShowChapterActions(bool value) async {
-    await _prefs.setBool(_showChapterActionsKey, value);
+    await _setBool(_showChapterActionsKey, value);
   }
 
   /// 长按文字复制，默认关闭。
@@ -367,7 +443,7 @@ class PreferencesRepository {
       _prefs.getBool(_allowTextSelectionKey) ?? true;
 
   Future<void> setAllowTextSelection(bool value) async {
-    await _prefs.setBool(_allowTextSelectionKey, value);
+    await _setBool(_allowTextSelectionKey, value);
   }
 
   /// 位置记录的版本：3 起才是「距右下角像素」（旧版归一化坐标旋转会跑位）。
@@ -393,26 +469,26 @@ class PreferencesRepository {
     required double right,
     required double bottom,
   }) async {
-    await _prefs.setDouble(_chapterActionsXKey, right);
-    await _prefs.setDouble(_chapterActionsYKey, bottom);
-    await _prefs.setInt(_chapterActionsVersionKey, _chapterActionsVersion);
+    await _setDouble(_chapterActionsXKey, right);
+    await _setDouble(_chapterActionsYKey, bottom);
+    await _setInt(_chapterActionsVersionKey, _chapterActionsVersion);
   }
 
   Future<void> setReaderMarginV(double value) async {
-    await _prefs.setDouble(_readerMarginVKey, value);
+    await _setDouble(_readerMarginVKey, value);
   }
 
   /// 连续翻章：读到章节末尾/开头继续翻时自动进下一章/上一章。
   bool get autoNextChapter => _prefs.getBool(_autoNextChapterKey) ?? true;
 
   Future<void> setAutoNextChapter(bool value) async {
-    await _prefs.setBool(_autoNextChapterKey, value);
+    await _setBool(_autoNextChapterKey, value);
   }
 
   String get language => _prefs.getString(_languageKey) ?? 'system';
 
   Future<void> setLanguage(String value) async {
-    await _prefs.setString(_languageKey, value);
+    await _setString(_languageKey, value);
   }
 
   static const _searchHistoryKey = 'search_history';
@@ -467,16 +543,16 @@ class PreferencesRepository {
     if (history.length > _searchHistoryLimit) {
       history.removeRange(_searchHistoryLimit, history.length);
     }
-    await _prefs.setStringList(_searchHistoryKey, history);
+    await _setStringList(_searchHistoryKey, history);
   }
 
   Future<void> removeSearchHistory(String keyword) async {
     final history = List<String>.of(searchHistory)..remove(keyword);
-    await _prefs.setStringList(_searchHistoryKey, history);
+    await _setStringList(_searchHistoryKey, history);
   }
 
   Future<void> clearSearchHistory() async {
-    await _prefs.remove(_searchHistoryKey);
+    await _remove(_searchHistoryKey);
   }
 
   static const _homeRefreshKey = 'home_refresh_minutes';
@@ -484,30 +560,60 @@ class PreferencesRepository {
   static const _restoreHomeTabOnLaunchKey = 'restore_home_tab_on_launch';
   static const _lastAutoSignInKey = 'last_auto_sign_in';
   static const _historyKey = 'reading_history';
+  static const _autoCleanImageCacheKey = 'auto_clean_image_cache';
+  static const _autoCleanImageCacheSecondsKey =
+      'auto_clean_image_cache_seconds';
+  static const _keepAvatarCacheKey = 'keep_avatar_cache_on_auto_clean';
+
+  /// 自动清理图片缓存：默认开启，默认 7 天。
+  bool get autoCleanImageCache =>
+      _prefs.getBool(_autoCleanImageCacheKey) ?? true;
+
+  Future<void> setAutoCleanImageCache(bool value) async {
+    await _setBool(_autoCleanImageCacheKey, value);
+  }
+
+  int get autoCleanImageCacheSeconds =>
+      _prefs.getInt(_autoCleanImageCacheSecondsKey) ?? 7 * 24 * 60 * 60;
+
+  Future<void> setAutoCleanImageCacheSeconds(int value) async {
+    await _setInt(_autoCleanImageCacheSecondsKey, value);
+  }
+
+  /// 自动清理图片缓存时是否保留头像缓存（默认保留，头像单独清理）。
+  bool get keepAvatarCacheOnAutoClean =>
+      _prefs.getBool(_keepAvatarCacheKey) ?? true;
+
+  Future<void> setKeepAvatarCacheOnAutoClean(bool value) async {
+    await _setBool(_keepAvatarCacheKey, value);
+  }
+
   static const _autoSignInKey = 'auto_sign_in';
   static const _autoCheckUpdateKey = 'auto_check_update';
   static const _doubleBackKey = 'double_back_to_exit';
   static const _homeTabIndexKey = 'home_tab_index';
+  static const _homeTabIdKey = 'home_tab_id';
+  static const _homeQuickMenuKey = 'home_quick_menu_v1';
 
   /// 是否「连按两次返回才退出」（默认开启）。
   bool get doubleBackToExit => _prefs.getBool(_doubleBackKey) ?? true;
 
   Future<void> setDoubleBackToExit(bool value) async {
-    await _prefs.setBool(_doubleBackKey, value);
+    await _setBool(_doubleBackKey, value);
   }
 
   /// 是否自动检查更新（默认开启）。
   bool get autoCheckUpdate => _prefs.getBool(_autoCheckUpdateKey) ?? true;
 
   Future<void> setAutoCheckUpdate(bool value) async {
-    await _prefs.setBool(_autoCheckUpdateKey, value);
+    await _setBool(_autoCheckUpdateKey, value);
   }
 
   /// 上次自动检查更新的日期（yyyy-MM-dd）。
   String? get lastUpdateCheckDate => _prefs.getString('last_update_check');
 
   Future<void> setLastUpdateCheckDate(String date) async {
-    await _prefs.setString('last_update_check', date);
+    await _setString('last_update_check', date);
   }
 
   /// 重新打开 App 时是否回到上次停留的分页（默认关闭，从第一个分页开始）。
@@ -515,14 +621,14 @@ class PreferencesRepository {
       _prefs.getBool(_restoreHomeTabOnLaunchKey) ?? false;
 
   Future<void> setRestoreHomeTabOnLaunch(bool value) async {
-    await _prefs.setBool(_restoreHomeTabOnLaunchKey, value);
+    await _setBool(_restoreHomeTabOnLaunchKey, value);
   }
 
   /// 是否启用自动签到（默认开启）。
   bool get autoSignIn => _prefs.getBool(_autoSignInKey) ?? true;
 
   Future<void> setAutoSignIn(bool value) async {
-    await _prefs.setBool(_autoSignInKey, value);
+    await _setBool(_autoSignInKey, value);
   }
 
   /// 本地阅读历史（JSON 数组，最近在前，最多 50 条）。
@@ -556,14 +662,14 @@ class PreferencesRepository {
       'coverUrl': coverUrl,
       'readAt': DateTime.now().millisecondsSinceEpoch,
     });
-    await _prefs.setString(
+    await _setString(
       _historyKey,
       jsonEncode(list.take(50).toList()),
     );
   }
 
   Future<void> clearReadingHistory() async {
-    await _prefs.remove(_historyKey);
+    await _remove(_historyKey);
   }
 
   /// 删除单条阅读历史。
@@ -572,10 +678,10 @@ class PreferencesRepository {
         .where((item) => item['novelId'] != novelId)
         .toList();
     if (list.isEmpty) {
-      await _prefs.remove(_historyKey);
+      await _remove(_historyKey);
       return;
     }
-    await _prefs.setString(_historyKey, jsonEncode(list));
+    await _setString(_historyKey, jsonEncode(list));
   }
 
   // ---- 每部作品的本地「上次读到」 ----
@@ -598,7 +704,7 @@ class PreferencesRepository {
     int novelId,
     int chapterId,
   ) async {
-    await _prefs.setInt(_lastReadChapterKey(userId, novelId), chapterId);
+    await _setInt(_lastReadChapterKey(userId, novelId), chapterId);
   }
 
   /// 下载前固定原有进度：只在还没有本机记录时写入，避免覆盖真实阅读进度。
@@ -611,27 +717,53 @@ class PreferencesRepository {
     if (_prefs.containsKey(key)) {
       return;
     }
-    await _prefs.setInt(key, chapterId);
+    await _setInt(key, chapterId);
   }
 
   /// 上次自动签到的日期（yyyy-MM-dd），用于每天只跑一次。
   String? get lastAutoSignInDate => _prefs.getString(_lastAutoSignInKey);
 
   Future<void> setLastAutoSignInDate(String date) async {
-    await _prefs.setString(_lastAutoSignInKey, date);
+    await _setString(_lastAutoSignInKey, date);
   }
 
   /// 切回首页时是否停留在上次的子页面（默认是）。
   bool get rememberHomeTab => _prefs.getBool(_rememberHomeTabKey) ?? true;
 
   Future<void> setRememberHomeTab(bool value) async {
-    await _prefs.setBool(_rememberHomeTabKey, value);
+    await _setBool(_rememberHomeTabKey, value);
   }
 
   int get homeTabIndex => _prefs.getInt(_homeTabIndexKey) ?? 0;
 
   Future<void> setHomeTabIndex(int index) async {
-    await _prefs.setInt(_homeTabIndexKey, index);
+    await _setInt(_homeTabIndexKey, index);
+  }
+
+  /// 首页当前分页的稳定标识；没有新标识时从旧下标迁移。
+  String get homeTabId =>
+      _prefs.getString(_homeTabIdKey) ??
+      HomeTabId.fromLegacyIndex(homeTabIndex);
+
+  Future<void> setHomeTabId(String id) async {
+    await _setString(_homeTabIdKey, id);
+  }
+
+  /// 首页「发现」页快捷菜单选中的入口 ID，按显示顺序保存。
+  List<String> get homeQuickMenuIds {
+    final known = homeQuickMenuActionIds.toSet();
+    final stored = _prefs.getStringList(_homeQuickMenuKey);
+    if (stored == null) {
+      return List<String>.of(defaultHomeQuickMenuIds);
+    }
+    return <String>[
+      for (final id in stored)
+        if (known.contains(id)) id,
+    ];
+  }
+
+  Future<void> setHomeQuickMenuIds(List<String> ids) async {
+    await _setStringList(_homeQuickMenuKey, ids);
   }
 
   /// 首页刷新间隔档位：-1 不刷新，0 每次都刷新，其它为分钟数。
@@ -647,7 +779,7 @@ class PreferencesRepository {
   }
 
   Future<void> setHomeRefreshMinutes(int minutes) async {
-    await _prefs.setInt(_homeRefreshKey, minutes);
+    await _setInt(_homeRefreshKey, minutes);
   }
 
   /// 应用启动时进入的页面（`/home` / `/favorites` / `/more`）。
@@ -655,9 +787,44 @@ class PreferencesRepository {
       InitialRouteOptions.normalize(_prefs.getString(_initialRouteKey));
 
   Future<void> setInitialRoute(String value) async {
-    await _prefs.setString(
+    await _setString(
       _initialRouteKey,
       InitialRouteOptions.normalize(value),
     );
+  }
+
+  // ---- 消息中心 ----
+  static const _novelNoticeSeenPrefix = 'novel_notice_seen_';
+
+  String _novelNoticeSeenKey(int userId) => '$_novelNoticeSeenPrefix$userId';
+
+  /// 每个账号最后一次看过“小说更新”消息的时间。
+  DateTime? novelNoticeSeenAtForUser(int userId) {
+    final ms = _prefs.getInt(_novelNoticeSeenKey(userId));
+    return ms == null ? null : DateTime.fromMillisecondsSinceEpoch(ms);
+  }
+
+  Future<void> setNovelNoticeSeenAtForUser(
+    int userId,
+    DateTime? time,
+  ) async {
+    final key = _novelNoticeSeenKey(userId);
+    if (time == null) {
+      await _remove(key);
+      return;
+    }
+    await _setInt(key, time.millisecondsSinceEpoch);
+  }
+
+  // ---- 编辑草稿（设备本地，不参与 WebDAV 同步） ----
+
+  Future<String?> getDraft(String key) async => _prefs.getString(key);
+
+  Future<void> putDraft(String key, String value) async {
+    await _prefs.setString(key, value);
+  }
+
+  Future<void> removeDraft(String key) async {
+    await _prefs.remove(key);
   }
 }

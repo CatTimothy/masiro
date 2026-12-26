@@ -8,15 +8,21 @@ import 'package:go_router/go_router.dart';
 import 'package:masiro/data/network/failure_mapper.dart';
 import 'package:masiro/data/repository/masiro_repository.dart';
 import 'package:masiro/di/get_it.dart';
+import 'package:masiro/misc/announcement_link.dart';
 import 'package:masiro/misc/comment_probe.dart';
 import 'package:masiro/misc/context.dart';
+import 'package:masiro/misc/cookie.dart';
 import 'package:masiro/misc/debug_tools.dart';
 import 'package:masiro/misc/desktop_save.dart';
 import 'package:masiro/misc/failure_message.dart';
+import 'package:masiro/misc/haptic.dart';
 import 'package:masiro/misc/log.dart';
 import 'package:masiro/misc/platform.dart';
+import 'package:masiro/misc/profile_probe.dart';
 import 'package:masiro/misc/router.dart';
 import 'package:masiro/misc/toast.dart';
+import 'package:masiro/misc/url.dart';
+import 'package:masiro/misc/webview_cookies.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
@@ -27,6 +33,9 @@ import 'package:share_plus/share_plus.dart';
 /// per-day history stored on disk.
 /// 与 Android 侧沟通「保存到下载目录」的通道。
 const _filesChannel = MethodChannel('com.qingnovel.masiro/files');
+
+/// 调试抓包中心的一项目标页面。
+typedef _CaptureTask = ({String section, String title, String url});
 
 class LogsScreen extends StatefulWidget {
   const LogsScreen({super.key});
@@ -212,18 +221,46 @@ class _LogsScreenState extends State<LogsScreen>
         onSelected: (value) {
           if (value == 'clearAll') {
             _confirmClearAll();
-          } else if (value == 'dumpFilter') {
+          } else if (showDebugTools && value == 'dumpFilter') {
             _dump('filter');
-          } else if (value == 'dumpRecent') {
+          } else if (showDebugTools && value == 'dumpRecent') {
             _dump('recent');
-          } else if (value == 'dumpHome') {
+          } else if (showDebugTools && value == 'dumpHome') {
             _dump('home');
-          } else if (value == 'dumpProbe') {
+          } else if (showDebugTools && value == 'dumpProbe') {
             _dump('probe');
-          } else if (value == 'dumpCollectForm') {
+          } else if (showDebugTools && value == 'dumpCollectForm') {
             _dump('collectForm');
-          } else if (value == 'probeCommentEditor') {
+          } else if (showDebugTools && value == 'dumpAnnouncement') {
+            _dump('announcement');
+          } else if (showDebugTools && value == 'dumpForumList') {
+            _dump('forumList');
+          } else if (showDebugTools && value == 'dumpForumDetail') {
+            _dump('forumDetail');
+          } else if (showDebugTools && value == 'dumpForumPost') {
+            _dump('forumPost');
+          } else if (showDebugTools && value == 'probeForumCollection') {
+            _probeForumCollection();
+          } else if (showDebugTools && value == 'probeForumNewPost') {
+            _probeForumNewPost();
+          } else if (showDebugTools && value == 'probePaidChapter') {
+            _probePaidChapter();
+          } else if (showDebugTools && value == 'probePostMenu') {
+            _probePostMenu();
+          } else if (showDebugTools && value == 'probeCommentEditor') {
             _probeCommentEditor();
+          } else if (showDebugTools && value == 'probeProfile') {
+            _probeProfile();
+          } else if (showDebugTools && value == 'probeProfileSettings') {
+            _probeProfileSettings();
+          } else if (showDebugTools && value == 'probeUserCenterById') {
+            _probeUserCenterById();
+          } else if (showDebugTools && value == 'probeNoticeCenter') {
+            _probeNoticeCenter();
+          } else if (showDebugTools && value == 'probeCaptureHub') {
+            _probeCaptureHub();
+          } else if (showDebugTools && value == 'dumpSiteFeatures') {
+            _dump('siteFeatures');
           }
         },
         itemBuilder: (context) => [
@@ -252,9 +289,65 @@ class _LogsScreenState extends State<LogsScreen>
               value: 'dumpCollectForm',
               child: Text(localizations.dumpCollectForm),
             ),
+            const PopupMenuItem(
+              value: 'dumpAnnouncement',
+              child: Text('抓取公告页面（调试）'),
+            ),
+            const PopupMenuItem(
+              value: 'dumpForumList',
+              child: Text('抓取论坛列表（调试）'),
+            ),
+            const PopupMenuItem(
+              value: 'dumpForumDetail',
+              child: Text('抓取论坛详情（调试）'),
+            ),
+            const PopupMenuItem(
+              value: 'dumpForumPost',
+              child: Text('抓取帖子详情（调试）'),
+            ),
+            const PopupMenuItem(
+              value: 'probePostMenu',
+              child: Text('抓取帖子点赞菜单（调试）'),
+            ),
+            const PopupMenuItem(
+              value: 'probePaidChapter',
+              child: Text('抓取付费章节（调试）'),
+            ),
+            const PopupMenuItem(
+              value: 'probeForumCollection',
+              child: Text('抓取论坛收藏（调试）'),
+            ),
+            const PopupMenuItem(
+              value: 'probeForumNewPost',
+              child: Text('抓取论坛发帖（调试）'),
+            ),
             PopupMenuItem(
               value: 'probeCommentEditor',
               child: Text(localizations.probeCommentEditor),
+            ),
+            const PopupMenuItem(
+              value: 'probeProfile',
+              child: Text('抓取个人主页（调试）'),
+            ),
+            const PopupMenuItem(
+              value: 'probeProfileSettings',
+              child: Text('抓取个人设置（调试）'),
+            ),
+            const PopupMenuItem(
+              value: 'probeUserCenterById',
+              child: Text('抓取指定用户主页（调试）'),
+            ),
+            const PopupMenuItem(
+              value: 'probeNoticeCenter',
+              child: Text('抓取消息中心（调试）'),
+            ),
+            const PopupMenuItem(
+              value: 'probeCaptureHub',
+              child: Text('抓取个人中心/设置/申请（调试）'),
+            ),
+            const PopupMenuItem(
+              value: 'dumpSiteFeatures',
+              child: Text('抓取排行榜/扭蛋页面（调试）'),
             ),
           ],
         ],
@@ -313,7 +406,10 @@ class _LogsScreenState extends State<LogsScreen>
               });
             }
           },
-          onLongPress: () => _toggleSelection(day.id),
+          onLongPress: () {
+            triggerLongPressHaptic();
+            _toggleSelection(day.id);
+          },
         );
       },
     );
@@ -509,9 +605,212 @@ class _LogsScreenState extends State<LogsScreen>
     localizations.logsDeleted.toast();
   }
 
+  /// 抓取论坛发帖页：打开论坛网页，用户点站点「发帖」后记录表单与提交请求。
+  /// 仅 debug 包可用。
+  Future<void> _probeForumNewPost() async {
+    if (!showDebugTools) {
+      return;
+    }
+    final controller = TextEditingController();
+    final input = await showDialog<String>(
+      context: context,
+      builder: (dialogContext) {
+        final localizations = dialogContext.localizations();
+        return AlertDialog(
+          title: const Text('抓取论坛发帖（调试）'),
+          content: TextField(
+            controller: controller,
+            autofocus: true,
+            keyboardType: TextInputType.number,
+            decoration: const InputDecoration(
+              labelText: '论坛 ID',
+              hintText: '例如 38',
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(),
+              child: Text(localizations.cancel),
+            ),
+            FilledButton(
+              onPressed: () =>
+                  Navigator.of(dialogContext).pop(controller.text.trim()),
+              child: Text(localizations.confirm),
+            ),
+          ],
+        );
+      },
+    );
+    controller.dispose();
+    if (!mounted || input == null || input.isEmpty) {
+      return;
+    }
+    final forumId = int.tryParse(input);
+    if (forumId == null || forumId <= 0) {
+      '论坛 ID 无效'.toast();
+      return;
+    }
+    await _syncProbeAccountCookies();
+    if (!mounted) {
+      return;
+    }
+    await context.push(
+      RoutePath.webView,
+      extra: {
+        'url': 'https://masiro.me/admin/forum?forum_id=$forumId',
+        'title': '抓取论坛发帖（调试）',
+        'script': profileProbeScript,
+        'channel': 'MasiroDiag',
+      },
+    );
+  }
+
+  /// 抓取论坛收藏页面：打开 /admin/postCollection，用户点「论坛/帖子」
+  /// 后，页面 HTML、切换请求与响应会写进日志。
+  Future<void> _probeForumCollection() async {
+    if (!showDebugTools) {
+      return;
+    }
+    await _syncProbeAccountCookies();
+    if (!mounted) {
+      return;
+    }
+    await context.push(
+      RoutePath.webView,
+      extra: {
+        'url': 'https://masiro.me/admin/postCollection',
+        'title': '抓取论坛收藏（调试）',
+        'script': profileProbeScript,
+        'channel': 'MasiroDiag',
+      },
+    );
+  }
+
+  /// 抓取付费章节：输入章节 ID 或完整章节 URL，打开原网页并记录
+  /// 页面 HTML、书名/章节链接、请求和响应。仅 debug 包可用。
+  Future<void> _probePaidChapter() async {
+    if (!showDebugTools) {
+      return;
+    }
+    final controller = TextEditingController();
+    final input = await showDialog<String>(
+      context: context,
+      builder: (dialogContext) {
+        final localizations = dialogContext.localizations();
+        return AlertDialog(
+          title: const Text('抓取付费章节（调试）'),
+          content: TextField(
+            controller: controller,
+            autofocus: true,
+            decoration: const InputDecoration(
+              labelText: '章节 ID 或链接',
+              hintText: '例如 22611 或 https://masiro.me/admin/novelReading?cid=22611',
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(),
+              child: Text(localizations.cancel),
+            ),
+            FilledButton(
+              onPressed: () =>
+                  Navigator.of(dialogContext).pop(controller.text.trim()),
+              child: const Text('确定'),
+            ),
+          ],
+        );
+      },
+    );
+    controller.dispose();
+    if (!mounted || input == null || input.isEmpty) {
+      return;
+    }
+    final chapterId = int.tryParse(input) ??
+        chapterIdFromUrl(absoluteMasiroUrl(input)) ??
+        chapterIdFromUrl(input);
+    if (chapterId == null || chapterId <= 0) {
+      return;
+    }
+    await _syncProbeAccountCookies();
+    if (!mounted) {
+      return;
+    }
+    await context.push(
+      RoutePath.webView,
+      extra: {
+        'url': 'https://masiro.me/admin/novelReading?cid=$chapterId',
+        'title': '抓取付费章节（调试）',
+        'script': profileProbeScript,
+        'channel': 'MasiroDiag',
+      },
+    );
+  }
+
+  /// 抓取帖子右上角点赞菜单：页面 HTML、点赞/评分/打赏/收藏的
+  /// fetch/XHR 请求与响应都会写进日志；点赞菜单需要用户手动点开。
+  Future<void> _probePostMenu() async {
+    if (!showDebugTools) {
+      return;
+    }
+    final controller = TextEditingController();
+    final idText = await showDialog<String>(
+      context: context,
+      builder: (dialogContext) {
+        final localizations = dialogContext.localizations();
+        return AlertDialog(
+          title: const Text('抓取帖子点赞菜单（调试）'),
+          content: TextField(
+            controller: controller,
+            keyboardType: TextInputType.number,
+            autofocus: true,
+            decoration: const InputDecoration(
+              labelText: '帖子 ID',
+              hintText: '例如 31582',
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(),
+              child: Text(localizations.cancel),
+            ),
+            FilledButton(
+              onPressed: () =>
+                  Navigator.of(dialogContext).pop(controller.text.trim()),
+              child: const Text('确定'),
+            ),
+          ],
+        );
+      },
+    );
+    controller.dispose();
+    if (!mounted || idText == null || idText.isEmpty) {
+      return;
+    }
+    final postId = int.tryParse(idText);
+    if (postId == null || postId <= 0) {
+      return;
+    }
+    await _syncProbeAccountCookies();
+    if (!mounted) {
+      return;
+    }
+    await context.push(
+      RoutePath.webView,
+      extra: {
+        'url': 'https://masiro.me/admin/post?post_id=$postId&page=1',
+        'title': '抓取帖子点赞菜单（调试）',
+        'script': profileProbeScript,
+        'channel': 'MasiroDiag',
+      },
+    );
+  }
+
   /// 调试入口：把站点原始数据写进日志。
   /// 打开站点原生的评论框，抓表情 / @ / 图片上传的请求与图片地址。
   Future<void> _probeCommentEditor() async {
+    if (!showDebugTools) {
+      return;
+    }
     await context.push(
       RoutePath.webView,
       extra: {
@@ -523,7 +822,416 @@ class _LogsScreenState extends State<LogsScreen>
     );
   }
 
+  /// 个人中心、阅读设置、我的申请等的抓包中心。
+  ///
+  /// 每次从菜单选一项打开对应站点页面；返回后自动回到菜单，方便逐页抓取。
+  Future<void> _probeCaptureHub() async {
+    if (!showDebugTools) {
+      return;
+    }
+    const tasks = <_CaptureTask>[
+      (
+        section: '阅读设置',
+        title: '阅读设置',
+        url: 'https://masiro.me/admin/readingConfig/1/edit',
+      ),
+      (
+        section: '个人中心',
+        title: '我的物品',
+        url: 'https://masiro.me/admin/myItemBox',
+      ),
+      (
+        section: '个人中心',
+        title: '我的样式',
+        url: 'https://masiro.me/admin/myStyle',
+      ),
+      (
+        section: '个人中心',
+        title: '道具拍卖',
+        url: 'https://masiro.me/admin/shop',
+      ),
+      (
+        section: '个人中心',
+        title: '样式拍卖',
+        url: 'https://masiro.me/admin/styleShop',
+      ),
+      (
+        section: '个人中心',
+        title: '道具拍卖-新增',
+        url: 'https://masiro.me/admin/shop/create',
+      ),
+      (
+        section: '个人中心',
+        title: '样式拍卖-新增',
+        url: 'https://masiro.me/admin/styleShop/create',
+      ),
+      (
+        section: '个人中心',
+        title: '样式商城',
+        url: 'https://masiro.me/admin/styleShopIndex',
+      ),
+      (
+        section: '我的申请',
+        title: '权限申请',
+        url: 'https://masiro.me/admin/authApply',
+      ),
+      (
+        section: '我的申请',
+        title: '权限申请-新增（若存在）',
+        url: 'https://masiro.me/admin/authApply/create',
+      ),
+      (
+        section: '我的申请',
+        title: '小说申请',
+        url: 'https://masiro.me/admin/novelApply',
+      ),
+      (
+        section: '我的申请',
+        title: '小说申请-新增',
+        url: 'https://masiro.me/admin/novelApply/create',
+      ),
+      (
+        section: '我的申请',
+        title: '论坛申请',
+        url: 'https://masiro.me/admin/forumApply',
+      ),
+      (
+        section: '我的申请',
+        title: '论坛申请-新增（若存在）',
+        url: 'https://masiro.me/admin/forumApply/create',
+      ),
+      (
+        section: '我的申请',
+        title: '解封申请',
+        url: 'https://masiro.me/admin/unsealApply',
+      ),
+      (
+        section: '我的申请',
+        title: '解封申请-新增',
+        url: 'https://masiro.me/admin/unsealApply/create',
+      ),
+      (
+        section: '我的申请',
+        title: '我的举报',
+        url: 'https://masiro.me/admin/tipOff',
+      ),
+      (
+        section: '站点功能',
+        title: '小说排行',
+        url: 'https://masiro.me/admin/novelRank',
+      ),
+      (
+        section: '站点功能',
+        title: '论坛排行',
+        url: 'https://masiro.me/admin/forumRank',
+      ),
+      (
+        section: '站点功能',
+        title: '翻译排行',
+        url: 'https://masiro.me/admin/translatorRank',
+      ),
+      (
+        section: '站点功能',
+        title: '作者排行',
+        url: 'https://masiro.me/admin/authorRank',
+      ),
+      (
+        section: '站点功能',
+        title: '爱抖露榜',
+        url: 'https://masiro.me/admin/aidoruRank',
+      ),
+      (
+        section: '站点功能',
+        title: '土豪榜',
+        url: 'https://masiro.me/admin/tuhaoRank',
+      ),
+      (
+        section: '站点功能',
+        title: '负豪榜',
+        url: 'https://masiro.me/admin/fuhaoRank',
+      ),
+      (
+        section: '站点功能',
+        title: '战斗榜',
+        url: 'https://masiro.me/admin/guguRank',
+      ),
+      (
+        section: '站点功能',
+        title: '蛋池',
+        url: 'https://masiro.me/admin/gachiyaIndex',
+      ),
+      (
+        section: '站点功能',
+        title: '扭蛋记录',
+        url: 'https://masiro.me/admin/gachiyaRecords',
+      ),
+      (
+        section: '站点功能',
+        title: '祈愿池',
+        url: 'https://masiro.me/admin/wishingPondIndex',
+      ),
+      (
+        section: '站点功能',
+        title: '祈愿记录',
+        url: 'https://masiro.me/admin/wishingPondRecords',
+      ),
+      (
+        section: '站点功能',
+        title: '道具商城',
+        url: 'https://masiro.me/admin/itemShopIndex',
+      ),
+      (
+        section: '站点功能',
+        title: '样式商城',
+        url: 'https://masiro.me/admin/styleShopIndex',
+      ),
+    ];
+    while (true) {
+      if (!mounted) {
+        return;
+      }
+      final task = await showModalBottomSheet<_CaptureTask>(
+        context: context,
+        isScrollControlled: true,
+        builder: (sheetContext) {
+          final localizations = sheetContext.localizations();
+          final children = <Widget>[];
+          String? currentSection;
+          for (final item in tasks) {
+            if (item.section != currentSection) {
+              currentSection = item.section;
+              children.add(
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 14, 16, 4),
+                  child: Text(
+                    item.section,
+                    style: Theme.of(sheetContext).textTheme.titleSmall,
+                  ),
+                ),
+              );
+            }
+            children.add(
+              ListTile(
+                dense: true,
+                title: Text(item.title),
+                subtitle: Text(item.url),
+                onTap: () => Navigator.of(sheetContext).pop(item),
+              ),
+            );
+          }
+          return SafeArea(
+            child: SizedBox(
+              height: MediaQuery.sizeOf(sheetContext).height * 0.78,
+              child: Column(
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 12, 8, 4),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            '抓包中心（调试）',
+                            style: Theme.of(sheetContext).textTheme.titleLarge,
+                          ),
+                        ),
+                        IconButton(
+                          onPressed: () => Navigator.of(sheetContext).pop(),
+                          icon: const Icon(Icons.close_rounded),
+                        ),
+                      ],
+                    ),
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+                    child: Text(
+                      '只需逐页打开，不用点页面里的按钮；返回会自动回到本菜单。'
+                      '新增表单、样式商城也已直接列出。',
+                      style: Theme.of(sheetContext).textTheme.bodySmall,
+                    ),
+                  ),
+                  const Divider(height: 1),
+                  Expanded(
+                    child: ListView(children: children),
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+                    child: SizedBox(
+                      width: double.infinity,
+                      child: OutlinedButton(
+                        onPressed: () => Navigator.of(sheetContext).pop(),
+                        child: Text(localizations.close),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          );
+        },
+      );
+      if (task == null || !mounted) {
+        return;
+      }
+      await _openCapturePage(task.url, task.title);
+    }
+  }
+
+  Future<void> _openCapturePage(String url, String title) async {
+    await _syncProbeAccountCookies();
+    if (!mounted) {
+      return;
+    }
+    await context.push(
+      RoutePath.webView,
+      extra: {
+        'url': url,
+        'title': '抓取$title（调试）',
+        'script': pageCaptureProbeScript,
+        'channel': 'MasiroDiag',
+      },
+    );
+  }
+
+  /// 调试抓取前把当前账号的 Cookie 同步到 WebView，避免抓到的其实是
+  /// 未登录页面或上一个账号的页面。
+  Future<void> _syncProbeAccountCookies() async {
+    try {
+      final cookies = await getCookies();
+      if (cookies.isEmpty) {
+        return;
+      }
+      await setWebViewCookies(
+        cookies,
+        origin: MasiroUrl.baseUrlWithoutSlash,
+      );
+    } catch (_) {
+      // 同步失败不阻断抓取；WebView 里原有的 Cookie 仍可能可用。
+    }
+  }
+
+  /// 抓取个人主页：页面 HTML、链接/表单、fetch/XHR 都会写进日志。
+  Future<void> _probeProfile() async {
+    if (!showDebugTools) {
+      return;
+    }
+    await _syncProbeAccountCookies();
+    if (!mounted) {
+      return;
+    }
+    await context.push(
+      RoutePath.webView,
+      extra: {
+        'url': 'https://masiro.me/admin/userCenterShow',
+        'title': '抓取个人主页（调试）',
+        'script': profileProbeScript,
+        'channel': 'MasiroDiag',
+      },
+    );
+  }
+
+  /// 抓取个人设置：先打开站点首页，让用户从右上角菜单进入设置页；
+  /// 脚本会在页面加载和点击「抓取当前页」时导出 DOM/请求。
+  Future<void> _probeProfileSettings() async {
+    if (!showDebugTools) {
+      return;
+    }
+    await _syncProbeAccountCookies();
+    if (!mounted) {
+      return;
+    }
+    await context.push(
+      RoutePath.webView,
+      extra: {
+        'url': 'https://masiro.me/admin',
+        'title': '抓取个人设置（调试）',
+        'script': profileProbeScript,
+        'channel': 'MasiroDiag',
+      },
+    );
+  }
+
+  /// 抓取他人个人主页（关注/打钱/徽章等页面结构）。
+  Future<void> _probeUserCenterById() async {
+    if (!showDebugTools) {
+      return;
+    }
+    final controller = TextEditingController();
+    final idText = await showDialog<String>(
+      context: context,
+      builder: (dialogContext) {
+        final localizations = dialogContext.localizations();
+        return AlertDialog(
+          title: const Text('抓取指定用户主页（调试）'),
+          content: TextField(
+            controller: controller,
+            keyboardType: TextInputType.number,
+            autofocus: true,
+            decoration: const InputDecoration(
+              labelText: '用户 ID',
+              hintText: '例如 52331',
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(),
+              child: Text(localizations.cancel),
+            ),
+            FilledButton(
+              onPressed: () =>
+                  Navigator.of(dialogContext).pop(controller.text.trim()),
+              child: const Text('确定'),
+            ),
+          ],
+        );
+      },
+    );
+    controller.dispose();
+    if (!mounted || idText == null || idText.isEmpty) {
+      return;
+    }
+    final userId = int.tryParse(idText);
+    if (userId == null || userId <= 0) {
+      return;
+    }
+    await _syncProbeAccountCookies();
+    if (!mounted) {
+      return;
+    }
+    await context.push(
+      RoutePath.webView,
+      extra: {
+        'url': 'https://masiro.me/admin/userCenterShow?user_id=$userId',
+        'title': '抓取用户 $userId 的主页（调试）',
+        'script': profileProbeScript,
+        'channel': 'MasiroDiag',
+      },
+    );
+  }
+
+  /// 抓取消息中心：三个 Tab、分页请求、消息点击目标都会写进日志。
+  Future<void> _probeNoticeCenter() async {
+    if (!showDebugTools) {
+      return;
+    }
+    await _syncProbeAccountCookies();
+    if (!mounted) {
+      return;
+    }
+    await context.push(
+      RoutePath.webView,
+      extra: {
+        'url': 'https://masiro.me/admin/noticeCenter?is_sys=2',
+        'title': '抓取消息中心（调试）',
+        'script': profileProbeScript,
+        'channel': 'MasiroDiag',
+      },
+    );
+  }
+
   Future<void> _dump(String kind) async {
+    if (!showDebugTools) {
+      return;
+    }
     final localizations = context.localizations();
     final repository = getIt<MasiroRepository>();
     try {
@@ -532,6 +1240,11 @@ class _LogsScreenState extends State<LogsScreen>
         'home' => await repository.dumpHomeSections(),
         'probe' => await repository.dumpProbe(),
         'collectForm' => await repository.dumpCollectForm(),
+        'announcement' => await repository.dumpAnnouncementPages(),
+        'forumList' => await repository.dumpForumList(),
+        'forumDetail' => await repository.dumpForumDetail(),
+        'forumPost' => await repository.dumpForumPost(),
+        'siteFeatures' => await repository.dumpSiteFeatures(),
         _ => await repository.dumpRecentUpdates(),
       };
       if (!mounted) {

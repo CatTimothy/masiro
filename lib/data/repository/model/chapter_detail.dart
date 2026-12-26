@@ -11,6 +11,17 @@ class ChapterDetail extends Equatable {
 
   final PaymentInfo? paymentInfo;
 
+  /// 付费页展示用：书名、章节名、打钱图。
+  final String? paywallNovelTitle;
+  final String? paywallChapterTitle;
+  final String? paywallImageUrl;
+
+  /// 站点等级限制页：章节内容不是普通正文。
+  final bool levelLimited;
+
+  /// 等级限制要求的最低等级，可能为空。
+  final int? requiredLevel;
+
   /// 创建 / 更新时间（站点展示的原文，例如 `2021-05-23 10:17:42`）。
   final String? createdAt;
   final String? updatedAt;
@@ -35,6 +46,11 @@ class ChapterDetail extends Equatable {
     required this.csrfToken,
     required this.volumes,
     required this.paymentInfo,
+    this.paywallNovelTitle,
+    this.paywallChapterTitle,
+    this.paywallImageUrl,
+    this.levelLimited = false,
+    this.requiredLevel,
     this.createdAt,
     this.updatedAt,
     this.likeCount,
@@ -52,6 +68,11 @@ class ChapterDetail extends Equatable {
         volumes,
         csrfToken,
         rewardUserId,
+        paywallNovelTitle,
+        paywallChapterTitle,
+        paywallImageUrl,
+        levelLimited,
+        requiredLevel,
       ];
 }
 

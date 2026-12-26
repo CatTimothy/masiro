@@ -17,7 +17,9 @@ class RecentUpdateItem {
       novelId: json['id'] as int? ?? 0,
       title: decodeHtmlEntities(json['title'] as String? ?? ''),
       coverImage: json['cover_img'] as String? ?? '',
-      chapterContent: json['new_up_content'] as String? ?? '',
+      chapterContent: decodeHtmlEntities(
+        json['new_up_content'] as String? ?? '',
+      ),
       updatedAt: json['new_up_time'] as String? ?? '',
       levelLimit: json['lv_limit'] as int? ?? 0,
       tags: _recentTags(json['tags']),
@@ -34,6 +36,19 @@ class RecentUpdateItem {
   /// 站点标签原文（用来判断是否 R17）。
   final String tags;
 
+  /// 本地缓存专用：字段已经过 HTML 实体解码，读回时不能再解码一次。
+  factory RecentUpdateItem.fromCacheJson(Map<String, dynamic> json) {
+    return RecentUpdateItem(
+      novelId: json['novelId'] as int? ?? 0,
+      title: json['title'] as String? ?? '',
+      coverImage: json['coverImage'] as String? ?? '',
+      chapterContent: json['chapterContent'] as String? ?? '',
+      updatedAt: json['updatedAt'] as String? ?? '',
+      levelLimit: json['levelLimit'] as int? ?? 0,
+      tags: json['tags'] as String? ?? '',
+    );
+  }
+
   /// 是否带 R17 标签。
   bool get r17 {
     final lower = tags.toLowerCase();
@@ -41,6 +56,16 @@ class RecentUpdateItem {
         lower.contains('r-18') ||
         lower.contains('r18');
   }
+
+  Map<String, Object?> toCacheJson() => <String, Object?>{
+        'novelId': novelId,
+        'title': title,
+        'coverImage': coverImage,
+        'chapterContent': chapterContent,
+        'updatedAt': updatedAt,
+        'levelLimit': levelLimit,
+        'tags': tags,
+      };
 }
 
 /// `tags` 可能是字符串 / 数组 / 对象数组，统一拍平。

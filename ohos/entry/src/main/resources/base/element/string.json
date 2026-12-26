@@ -23,6 +23,54 @@
     {
       "name": "shortcut_signin",
       "value": "签到"
+    },
+    {
+      "name": "reading_widget_favorites",
+      "value": "小说收藏"
+    },
+    {
+      "name": "reading_widget_updates",
+      "value": "最近更新"
+    },
+    {
+      "name": "reading_widget_reading",
+      "value": "最近阅读"
+    },
+    {
+      "name": "reading_widget_description",
+      "value": "在桌面查看小说收藏、论坛收藏、更新与阅读进度。"
+    },
+    {
+      "name": "reading_widget_empty_favorites",
+      "value": "暂无收藏"
+    },
+    {
+      "name": "reading_widget_empty_updates",
+      "value": "暂无更新"
+    },
+    {
+      "name": "reading_widget_empty_reading",
+      "value": "暂无阅读记录"
+    },
+    {
+      "name": "permission_reason_location",
+      "value": "用于系统后台保活，不采集或上传位置"
+    },
+    {
+      "name": "reading_widget_forum_favorites",
+      "value": "论坛收藏 · 论坛"
+    },
+    {
+      "name": "reading_widget_post_favorites",
+      "value": "论坛收藏 · 帖子"
+    },
+    {
+      "name": "reading_widget_empty_forum_favorites",
+      "value": "暂无收藏论坛"
+    },
+    {
+      "name": "reading_widget_empty_post_favorites",
+      "value": "暂无收藏帖子"
     }
   ]
 }

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:masiro/misc/back_exit_handler.dart';
 import 'package:masiro/misc/deep_link_handler.dart';
+import 'package:masiro/misc/favorites_revisit_notifier.dart';
 import 'package:masiro/misc/home_revisit_notifier.dart';
 import 'package:masiro/misc/platform.dart';
 import 'package:masiro/misc/responsive.dart';
@@ -37,10 +38,16 @@ class _RouterOutletWithNavBarState extends State<RouterOutletWithNavBar> {
   Widget build(BuildContext context) {
     // 从详情/阅读等页面返回首页时也触发一次「回访」，交给首页按频率决定刷新。
     final path = GoRouterState.of(context).uri.path;
-    if (_lastPath != null &&
-        _lastPath != path &&
-        path == RoutePath.home) {
-      WidgetsBinding.instance.addPostFrameCallback((_) => notifyHomeRevisited());
+    if (_lastPath != null && _lastPath != path) {
+      if (path == RoutePath.home) {
+        WidgetsBinding.instance.addPostFrameCallback(
+          (_) => notifyHomeRevisited(),
+        );
+      } else if (path == RoutePath.favorites) {
+        WidgetsBinding.instance.addPostFrameCallback(
+          (_) => notifyFavoritesRevisited(),
+        );
+      }
     }
     _lastPath = path;
 

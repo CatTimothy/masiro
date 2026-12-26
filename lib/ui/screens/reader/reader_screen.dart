@@ -8,20 +8,27 @@ import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:logger/logger.dart';
+import 'package:masiro/bloc/global/app_theme_cubit.dart';
 import 'package:masiro/bloc/screen/reader/reader_screen_bloc.dart';
 import 'package:masiro/bloc/screen/reader/reader_screen_event.dart';
 import 'package:masiro/bloc/screen/reader/reader_screen_state.dart';
+import 'package:masiro/data/repository/history_repository.dart';
+import 'package:masiro/data/repository/home_widget_service.dart';
 import 'package:masiro/data/repository/masiro_repository.dart';
 import 'package:masiro/data/repository/model/chapter_detail.dart';
 import 'package:masiro/data/repository/model/read_position.dart';
 import 'package:masiro/data/repository/model/reader_direction.dart';
 import 'package:masiro/data/repository/preferences_repository.dart';
+import 'package:masiro/data/repository/user_repository.dart';
 import 'package:masiro/di/get_it.dart';
 import 'package:masiro/misc/chapter.dart';
+import 'package:masiro/misc/chapter_search.dart';
 import 'package:masiro/misc/color_compat.dart';
+import 'package:masiro/misc/constant.dart';
 import 'package:masiro/misc/context.dart';
 import 'package:masiro/misc/debug_tools.dart';
 import 'package:masiro/misc/easy_refresh.dart';
+import 'package:masiro/misc/failure_message.dart';
 import 'package:masiro/misc/platform.dart';
 import 'package:masiro/misc/reader_font.dart';
 import 'package:masiro/misc/reader_paper.dart';
@@ -35,13 +42,13 @@ import 'package:masiro/ui/screens/reader/boundary_pull.dart';
 import 'package:masiro/ui/screens/reader/chapter_actions_button.dart';
 import 'package:masiro/ui/screens/reader/chapter_content_horizontal.dart';
 import 'package:masiro/ui/screens/reader/chapter_content_scroll.dart';
+import 'package:masiro/ui/screens/reader/chapter_paywall_view.dart';
 import 'package:masiro/ui/screens/reader/page_edge_shadow.dart';
 import 'package:masiro/ui/screens/reader/payment_detail.dart';
 import 'package:masiro/ui/screens/reader/reader_progress.dart';
 import 'package:masiro/ui/screens/reader/reward_dialog.dart';
 import 'package:masiro/ui/screens/reader/settings_sheet.dart';
 import 'package:masiro/ui/screens/reader/top_bar.dart';
-import 'package:masiro/ui/widgets/error_message.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 const _filesChannel = MethodChannel('com.qingnovel.masiro/files');
@@ -49,14 +56,67 @@ const _filesChannel = MethodChannel('com.qingnovel.masiro/files');
 /// 阅读页构建标识：日志里用来确认装的是哪一版修复包。
 const _readerBuildTag = '2026-12-16-fix4';
 
+enum _ReaderShell { loading, paywall, reader }
+
+_ReaderShell _readerShell(ReaderScreenState state) {
+  if (state is ReaderScreenInitialState) {
+    return _ReaderShell.loading;
+  }
+  if (state is ReaderScreenLoadedState &&
+      !state.chapterDetail.levelLimited &&
+      state.chapterDetail.paymentInfo != null) {
+    return _ReaderShell.paywall;
+  }
+  return _ReaderShell.reader;
+}
+
+class _ReaderLoadingPage extends StatelessWidget {
+  const _ReaderLoadingPage();
+
+  @override
+  Widget build(BuildContext context) {
+    return const Scaffold(
+      body: Center(child: CircularProgressIndicator()),
+    );
+  }
+}
+
+class _ChapterSearchSheetResult {
+  const _ChapterSearchSheetResult({
+    required this.keyword,
+    required this.hit,
+  });
+
+  final String keyword;
+  final ChapterSearchHit hit;
+}
+
+class _ChapterSearchHighlight {
+  const _ChapterSearchHighlight({
+    required this.chapterId,
+    required this.firstLineIndent,
+    required this.ranges,
+  });
+
+  final int chapterId;
+  final bool firstLineIndent;
+
+  /// elementIndex -> 该元素内的绝对命中区间。
+  final Map<int, List<TextSearchRange>> ranges;
+}
+
 class ReaderScreen extends StatefulWidget {
   final int novelId;
   final int chapterId;
+  final String? novelTitle;
+  final String? coverUrl;
 
   const ReaderScreen({
     super.key,
     required this.novelId,
     required this.chapterId,
+    this.novelTitle,
+    this.coverUrl,
   });
 
   @override
@@ -231,6 +291,18 @@ class _ReaderScreenState extends State<ReaderScreen>
   int _pageIndex = 0;
   int _pageCount = 0;
 
+  /// 阅读记录（独立于阅读进度 ChapterRecord）。
+  int? _historyUserId;
+  Timer? _historyTimer;
+  String _historySignature = '';
+  int _historyChapterId = 0;
+  String _historyChapterTitle = '';
+  int _historyPage = 0;
+  int _historyPageCount = 0;
+  double _historyProgress = 0;
+  bool _historyHorizontal = true;
+  bool _historyExiting = false;
+
   /// 进入当前模式时用的位置（用于判断用户是否移动过）。
   ReadPosition? _modeEnterPosition;
 
@@ -265,6 +337,24 @@ class _ReaderScreenState extends State<ReaderScreen>
     _contentCacheNarrow = narrow;
     _contentCache = prepared;
     return prepared;
+  }
+
+  /// 文内搜索高亮使用“应用 UI 主题色”，不是阅读纸张色。
+  Color _searchHighlightColor(BuildContext context) {
+    final seed = context.read<AppThemeCubit>().state.themeColor;
+    final scheme = ColorScheme.fromSeed(
+      seedColor: Color(seed),
+      brightness: Theme.of(context).brightness,
+    );
+    return scheme.primary.withValues(alpha: 0.28);
+  }
+
+  /// 清除文内搜索高亮。正文/分页缓存 key 已包含高亮状态，清理后重建即可。
+  void _clearSearchHighlight() {
+    if (_searchHighlight == null) {
+      return;
+    }
+    setState(() => _searchHighlight = null);
   }
 
   /// 每章一个 key：AnimatedSwitcher 过渡期间新旧两章会同时在树上，
@@ -308,6 +398,7 @@ class _ReaderScreenState extends State<ReaderScreen>
   /// 否则新组件会拿章节加载时的初始位置（章首）。
   ReadPosition? _lastPosition;
   int? _lastPositionChapterId;
+  _ChapterSearchHighlight? _searchHighlight;
 
   /// 只在阅读方向切换时递增，用来通知内容组件按新位置重建滚动控制。
   int _restoreToken = 0;
@@ -458,8 +549,92 @@ class _ReaderScreenState extends State<ReaderScreen>
     }
   }
 
+  void _trackReadingHistory(ReaderScreenLoadedState state) {
+    final chapterId = state.chapterDetail.chapterId;
+    if (_historyChapterId != chapterId) {
+      _historyChapterId = chapterId;
+      _historyChapterTitle = state.chapterDetail.title;
+      _historyPage = 0;
+      _historyPageCount = 0;
+      _historyProgress = 0;
+      _historyHorizontal = state.readerSettings.direction.isHorizontal;
+      _historySignature = '';
+    }
+    _scheduleHistoryWrite(state);
+  }
+
+  void _scheduleHistoryWrite(ReaderScreenLoadedState state) {
+    if (_historyChapterId <= 0) {
+      return;
+    }
+    final horizontal = state.readerSettings.direction.isHorizontal;
+    _historyHorizontal = horizontal;
+    final page = horizontal ? _historyPage : 0;
+    final pageCount = horizontal ? _historyPageCount : 0;
+    final progress = _historyProgress.clamp(0.0, 1.0).toDouble();
+    final signature = '$_historyChapterId|$_historyChapterTitle|$page|'
+        '$pageCount|${progress.toStringAsFixed(4)}|$horizontal';
+    if (signature == _historySignature) {
+      return;
+    }
+    _historySignature = signature;
+    _historyTimer?.cancel();
+    _historyTimer = Timer(const Duration(milliseconds: 400), () {
+      unawaited(_writeReadingHistory());
+    });
+  }
+
+  Future<int> _historyUserIdValue() async {
+    final cached = _historyUserId;
+    if (cached != null) {
+      return cached;
+    }
+    try {
+      final user = await getIt<UserRepository>().getCurrentUser();
+      final userId = user?.userId ?? defaultUserId;
+      _historyUserId = userId;
+      return userId;
+    } catch (error) {
+      if (getIt.isRegistered<Logger>()) {
+        getIt<Logger>().w('read current user for history failed: $error');
+      }
+      _historyUserId = defaultUserId;
+      return defaultUserId;
+    }
+  }
+
+  Future<void> _writeReadingHistory() async {
+    if (_historySignature.isEmpty || _historyChapterId <= 0) {
+      return;
+    }
+    try {
+      final userId = await _historyUserIdValue();
+      await HistoryRepository().recordReading(
+        userId: userId,
+        novelId: widget.novelId,
+        chapterId: _historyChapterId,
+        chapterTitle: _historyChapterTitle,
+        horizontal: _historyHorizontal,
+        page: _historyPage,
+        pageCount: _historyPageCount,
+        progress: _historyProgress,
+        novelTitle: widget.novelTitle,
+        coverUrl: widget.coverUrl,
+      );
+      HomeWidgetService.instance.scheduleUpdate();
+    } catch (error) {
+      if (getIt.isRegistered<Logger>()) {
+        getIt<Logger>().w('record reading history failed: $error');
+      }
+    }
+  }
+
   @override
   void dispose() {
+    _historyTimer?.cancel();
+    if (_historySignature.isNotEmpty) {
+      unawaited(_writeReadingHistory());
+    }
     HardwareKeyboard.instance.removeHandler(_onHardwareKey);
     VolumeKeys.detach();
     WidgetsBinding.instance.removeObserver(this);
@@ -520,6 +695,36 @@ class _ReaderScreenState extends State<ReaderScreen>
 
   @override
   Widget build(BuildContext context) {
+    return BlocProvider(
+      create: (_) => ReaderScreenBloc(novelId: widget.novelId)
+        ..add(
+          ReaderScreenChapterDetailRequested(
+            chapterId: widget.chapterId,
+          ),
+        ),
+      child: BlocBuilder<ReaderScreenBloc, ReaderScreenState>(
+        buildWhen: (previous, current) =>
+            _readerShell(previous) != _readerShell(current),
+        builder: (context, state) {
+          switch (_readerShell(state)) {
+            case _ReaderShell.loading:
+              return const _ReaderLoadingPage();
+            case _ReaderShell.paywall:
+              final loaded = state as ReaderScreenLoadedState;
+              return ChapterPaywallView(
+                novelId: widget.novelId,
+                chapterId: widget.chapterId,
+                detail: loaded.chapterDetail,
+              );
+            case _ReaderShell.reader:
+              return _buildReaderPage(context);
+          }
+        },
+      ),
+    );
+  }
+
+  Widget _buildReaderPage(BuildContext context) {
     if (!_enterLogged && getIt.isRegistered<Logger>()) {
       _enterFrame++;
       final media = MediaQuery.maybeOf(context);
@@ -580,27 +785,20 @@ class _ReaderScreenState extends State<ReaderScreen>
                 _selectionKey.currentState?.clearSelection();
                 return;
               }
-              _backToPrevScreen(context);
+              unawaited(_backToPrevScreen(context));
             },
-            child: BlocProvider(
-              create: (_) => ReaderScreenBloc(novelId: widget.novelId)..add(
-                ReaderScreenChapterDetailRequested(
-                  chapterId: widget.chapterId,
-                ),
-              ),
-              child: BlocBuilder<ReaderScreenBloc, ReaderScreenState>(
-                builder: (context, state) {
-                  _blocTick++;
-                  switch (state) {
-                    case ReaderScreenInitialState():
-                      return const Center(child: CircularProgressIndicator());
-                    case ReaderScreenErrorState():
-                      return buildReaderError(context, state);
-                    case ReaderScreenLoadedState():
-                      return buildLoadedScreen(context, state);
-                  }
-                },
-              ),
+            child: BlocBuilder<ReaderScreenBloc, ReaderScreenState>(
+              builder: (context, state) {
+                _blocTick++;
+                switch (state) {
+                  case ReaderScreenInitialState():
+                    return const Center(child: CircularProgressIndicator());
+                  case ReaderScreenErrorState():
+                    return buildReaderError(context, state);
+                  case ReaderScreenLoadedState():
+                    return buildLoadedScreen(context, state);
+                }
+              },
             ),
           ),
             // 翻页时整屏页边阴影（在顶栏/底栏之上）
@@ -696,6 +894,52 @@ class _ReaderScreenState extends State<ReaderScreen>
     );
   }
 
+  Future<void> _retryCurrentChapter(BuildContext context) async {
+    final bloc = context.read<ReaderScreenBloc>();
+    final target = bloc.lastRequestedChapterId;
+    bloc.add(
+      ReaderScreenChapterDetailRequested(
+        chapterId: target > 0 ? target : widget.chapterId,
+      ),
+    );
+  }
+
+  /// 阅读页的错误页：透明覆盖在纸张/图片背景上，居中显示，支持下拉重试。
+  Widget _buildReaderMessage(
+    BuildContext context, {
+    required String message,
+  }) {
+    // 刷新头和错误内容都避让顶部安全区；背景仍由外层 ReaderBackground 铺满。
+    return SafeArea(
+      top: true,
+      left: false,
+      right: false,
+      bottom: false,
+      child: EasyRefresh(
+        header: classicHeader(context),
+        onRefresh: () => _retryCurrentChapter(context),
+        child: CustomScrollView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          slivers: [
+            SliverFillRemaining(
+              hasScrollBody: false,
+              child: Center(
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 40),
+                  child: Text(
+                    message,
+                    textAlign: TextAlign.center,
+                    style: Theme.of(context).textTheme.bodyLarge,
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   /// 阅读页加载失败时可下拉重试（与首页/收藏页一致）。
   Widget buildReaderError(
     BuildContext context,
@@ -704,26 +948,10 @@ class _ReaderScreenState extends State<ReaderScreen>
     // 失败后正文被错误页替换：把上下模式的让位/切章状态清掉，
     // 否则重试回到同一章时滚动会被一直冻住。
     _vPull.reset(notify: false);
-    final bloc = context.read<ReaderScreenBloc>();
-    return EasyRefresh(
-      header: classicHeader(context),
-      onRefresh: () async {
-        final target = bloc.lastRequestedChapterId;
-        bloc.add(
-          ReaderScreenChapterDetailRequested(
-            chapterId: target > 0 ? target : widget.chapterId,
-          ),
-        );
-      },
-      child: ListView(
-        physics: const AlwaysScrollableScrollPhysics(),
-        padding: const EdgeInsets.all(20),
-        children: [
-          SizedBox(height: MediaQuery.sizeOf(context).height * 0.2),
-          ErrorMessage(failure: state.failure),
-        ],
-      ),
-    );
+    final localizations = context.localizations();
+    final message = state.failure?.localizedMessage(localizations) ??
+        localizations.errorTip;
+    return _buildReaderMessage(context, message: message);
   }
 
   Widget buildLoadedScreen(
@@ -758,6 +986,7 @@ class _ReaderScreenState extends State<ReaderScreen>
     final chapterId = chapterDetail.chapterId;
     final nextChapter = getNextChapter(volumes, chapterId);
     final prevChapter = getPreviousChapter(volumes, chapterId);
+    _trackReadingHistory(state);
 
     final isLandscape =
         MediaQuery.orientationOf(context) == Orientation.landscape;
@@ -861,7 +1090,8 @@ class _ReaderScreenState extends State<ReaderScreen>
           foregroundColor: _paper.hasBackground
               ? _paper.barForeground(context)
               : null,
-          onNavigateBack: () => _backToPrevScreen(context),
+          onNavigateBack: () =>
+              unawaited(_backToPrevScreen(context)),
           onSearch: () => _openChapterSearch(context, state),
         ),
         // 上下滚动模式：右侧中部进度条，随顶栏底栏一起出现。
@@ -1175,6 +1405,9 @@ Color _actionsItemForegroundColorFor(BuildContext context, ReaderPaper paper) {
       prevChapterId,
       nextChapterId,
       state.isHudVisible,
+      _restoreToken,
+      _searchHighlight,
+      _searchHighlight == null ? null : _searchHighlightColor(context),
     );
     if (_cachedPageTurn != state.readerSettings.pageTurn) {
       _cachedPageTurn = state.readerSettings.pageTurn;
@@ -1225,6 +1458,15 @@ Color _actionsItemForegroundColorFor(BuildContext context, ReaderPaper paper) {
     final loadingStatus = state.loadingStatus;
     final fontSize = state.fontSize;
     final chapterId = chapterDetail.chapterId;
+    if (_searchHighlight != null &&
+        (_searchHighlight!.chapterId != chapterId ||
+            _searchHighlight!.firstLineIndent !=
+                state.readerSettings.firstLineIndent)) {
+      _searchHighlight = null;
+    }
+    final searchHighlights = _searchHighlight?.ranges;
+    final searchHighlightColor =
+        searchHighlights == null ? null : _searchHighlightColor(context);
     // 内容换了（章节或阅读方向）就丢弃旧的选区状态：旧的 SelectionArea/
     // TapAwareSelection 持有选区时会把 AbsorbPointer 保持为 true，
     // 或者把手势识别器绑定在旧内容上，切到上下模式就滑不动了。
@@ -1340,6 +1582,10 @@ Color _actionsItemForegroundColorFor(BuildContext context, ReaderPaper paper) {
         if ((_verticalProgress - progress).abs() > 0.001 && mounted) {
           setState(() => _verticalProgress = progress);
         }
+        if (_historyChapterId == chapterId) {
+          _historyProgress = progress;
+          _scheduleHistoryWrite(state);
+        }
       },
       fontSize: fontSize,
       content: readerContent,
@@ -1351,6 +1597,8 @@ Color _actionsItemForegroundColorFor(BuildContext context, ReaderPaper paper) {
       position: position,
       restoreToken: _restoreToken,
       showOriginalBlank: state.readerSettings.showOriginalBlank,
+      searchHighlights: searchHighlights,
+      searchHighlightColor: searchHighlightColor,
       physics: _vPullPhysics,
       onPositionChange: (value) {
         _lastPosition = value;
@@ -1359,16 +1607,18 @@ Color _actionsItemForegroundColorFor(BuildContext context, ReaderPaper paper) {
     );
 
     if (!hasContent) {
-      return Center(
-        child: Padding(
-          padding: const EdgeInsets.all(24),
-          child: Text(
-            context.localizations().errorParse,
-            textAlign: TextAlign.center,
-            style: Theme.of(context).textTheme.bodyLarge,
-          ),
-        ),
-      );
+      final localizations = context.localizations();
+      final detail = state.chapterDetail;
+      final String message;
+      if (detail.levelLimited) {
+        final level = detail.requiredLevel;
+        message = level != null && level > 0
+            ? localizations.readerLevelRequired(level)
+            : localizations.readerLevelRequiredUnknown;
+      } else {
+        message = localizations.errorParse;
+      }
+      return _buildReaderMessage(context, message: message);
     }
 
     final direction = state.readerSettings.direction;
@@ -1381,6 +1631,10 @@ Color _actionsItemForegroundColorFor(BuildContext context, ReaderPaper paper) {
         openAtEnd: state.openAtEnd,
         restoreToken: _restoreToken,
         showOriginalBlank: state.readerSettings.showOriginalBlank,
+        searchHighlights: searchHighlights,
+        searchHighlightColor: searchHighlightColor,
+        searchHighlightActive: _searchHighlight != null,
+        onSearchHighlightTap: _clearSearchHighlight,
         pageTurn: state.readerSettings.pageTurn,
         // 顶栏/底栏属于页面本身，翻页时随页面移动
         pageTopBar: _pageTopBarWidget(context, state),
@@ -1407,9 +1661,19 @@ Color _actionsItemForegroundColorFor(BuildContext context, ReaderPaper paper) {
               _pageCount = total;
             });
           }
+          if (_historyChapterId == chapterId) {
+            _historyPage = current + 1;
+            _historyPageCount = total;
+            _historyProgress = total > 0 ? (current + 1) / total : 0;
+            _scheduleHistoryWrite(state);
+          }
         },
         // 中间区域永远切换顶/底栏；左右两侧由翻页组件自己处理
         onCenterTap: () => _toggleHud(context),
+        onImageTap: (url) => context.push(
+          RoutePath.imageViewer,
+          extra: {'url': url},
+        ),
         canSwitchChapter: (next) {
           if (!PreferencesRepository().autoNextChapter) {
             return false;
@@ -1490,6 +1754,10 @@ Color _actionsItemForegroundColorFor(BuildContext context, ReaderPaper paper) {
         onTap: state.readerSettings.direction.isHorizontal
             ? () {}
             : () {
+                if (_searchHighlight != null) {
+                  _clearSearchHighlight();
+                  return;
+                }
                 if (showDebugTools) {
                   getIt<Logger>().i(
                     'reader-gesture: hud tap dir=vertical via selection',
@@ -1501,8 +1769,16 @@ Color _actionsItemForegroundColorFor(BuildContext context, ReaderPaper paper) {
           if (showDebugTools) {
             getIt<Logger>().i('reader-gesture: selection=$has');
           }
+          if (has) {
+            _clearSearchHighlight();
+          }
           if (has != _hasTextSelection) {
             setState(() => _hasTextSelection = has);
+          }
+        },
+        onSelectionTap: (position) {
+          if (state.readerSettings.direction.isHorizontal) {
+            _keyForChapter(chapterId).currentState?.tapAfterDismiss(position);
           }
         },
         onSearchSelection: (text) =>
@@ -1522,12 +1798,22 @@ Color _actionsItemForegroundColorFor(BuildContext context, ReaderPaper paper) {
         : isDesktop
             ? Listener(
                 behavior: HitTestBehavior.opaque,
-                onPointerDown: (event) => _toggleHud(context),
+                onPointerDown: (event) {
+                  if (_searchHighlight != null) {
+                    _clearSearchHighlight();
+                    return;
+                  }
+                  _toggleHud(context);
+                },
                 child: contentWidget,
               )
             : GestureDetector(
                 behavior: HitTestBehavior.opaque,
                 onTap: () {
+                  if (_searchHighlight != null) {
+                    _clearSearchHighlight();
+                    return;
+                  }
                   if (showDebugTools) {
                     getIt<Logger>().i(
                       'reader-gesture: hud tap dir='
@@ -1541,7 +1827,7 @@ Color _actionsItemForegroundColorFor(BuildContext context, ReaderPaper paper) {
 
     // 只有真正影响阅读的输入变化时才重建正文，否则复用上次的 widget，
     // 避免安卓键盘动画期间每帧重建（收起键盘卡顿的主因）。
-    final bodyKey = Object.hash(
+    final bodyKey = Object.hashAll(<Object?>[
       chapterId,
       state.readerSettings.direction,
       state.readerSettings.allowTextSelection,
@@ -1552,6 +1838,9 @@ Color _actionsItemForegroundColorFor(BuildContext context, ReaderPaper paper) {
       state.chapterDetail.content,
       paymentDetail,
       _selectionKey,
+      _restoreToken,
+      _searchHighlight,
+      _searchHighlight == null ? null : _searchHighlightColor(context),
       // 纸张设置变化要让正文树重建（否则改模糊/灰度/图片要等翻页才生效）
       _paper.mode,
       _paper.builtin,
@@ -1562,7 +1851,7 @@ Color _actionsItemForegroundColorFor(BuildContext context, ReaderPaper paper) {
       _paper.letterboxColor,
       _paper.blurSigma,
       _paper.grayscale,
-    );
+    ]);
     if (_bodyCacheKey != bodyKey || _bodyCache == null) {
       _bodyCacheKey = bodyKey;
       _bodyCache = body;
@@ -1602,146 +1891,75 @@ Color _actionsItemForegroundColorFor(BuildContext context, ReaderPaper paper) {
     );
   }
 
-  /// 文内搜索：在当前章节正文里找关键词，点结果跳到对应位置。
+  /// 文内搜索：在当前渲染正文里找关键词，点结果跳到对应位置并高亮。
   ///
-  /// 保持和以前（入口在悬浮按钮时）完全一致的写法：用页面自身的 context 打开、
-  /// 局部 State + StatefulBuilder、不额外做 MediaQuery 处理。
+  /// 搜索基于 _preparedContent（含首行缩进），避免字符下标和实际排版错位。
   Future<void> _openChapterSearch(
     BuildContext context,
     ReaderScreenLoadedState state, {
     String? query,
   }) async {
-    final content = state.chapterDetail.content;
-    final hits = await showModalBottomSheet<
-        ({int elementIndex, int charIndex, String snippet})>(
+    final content = _preparedContent(
+      state.chapterDetail.content,
+      indent: state.readerSettings.firstLineIndent,
+      narrow: false,
+    );
+    // 选中文字后打开搜索时，先结束当前选区。否则关闭搜索面板后正文仍在
+    // AbsorbPointer 后面，看起来像页面无法触摸。
+    _selectionKey.currentState?.clearSelection();
+    final result = await showModalBottomSheet<_ChapterSearchSheetResult>(
       context: context,
       isScrollControlled: true,
-      builder: (sheetContext) {
-        final controller = TextEditingController(text: query ?? '');
-        var results = <({int elementIndex, int charIndex, String snippet})>[];
-        return StatefulBuilder(
-          builder: (context, setSheetState) {
-            void search(String raw) {
-              final keyword = raw.trim();
-              final next = <({int elementIndex, int charIndex, String snippet})>[];
-              if (keyword.isNotEmpty) {
-                final lower = keyword.toLowerCase();
-                for (var i = 0; i < content.elements.length; i++) {
-                  final element = content.elements[i];
-                  if (element is! TextContent) {
-                    continue;
-                  }
-                  final text = element.text;
-                  final haystack = text.toLowerCase();
-                  var from = 0;
-                  while (next.length < 200) {
-                    final index = haystack.indexOf(lower, from);
-                    if (index < 0) {
-                      break;
-                    }
-                    final startIndex = (index - 12).clamp(0, text.length);
-                    final endIndex =
-                        (index + keyword.length + 12).clamp(0, text.length);
-                    next.add((
-                      elementIndex: i,
-                      charIndex: index,
-                      snippet: text
-                          .substring(startIndex, endIndex)
-                          .replaceAll('\n', ' '),
-                    ),);
-                    from = index + keyword.length;
-                  }
-                }
-              }
-              setSheetState(() => results = next);
-            }
-
-            if (query != null && query.isNotEmpty && results.isEmpty) {
-              WidgetsBinding.instance.addPostFrameCallback((_) {
-                if (controller.text.isNotEmpty) {
-                  search(controller.text);
-                }
-              });
-            }
-
-            return Padding(
-              padding: EdgeInsets.only(
-                bottom: MediaQuery.viewInsetsOf(context).bottom,
-              ),
-              child: SizedBox(
-                height: MediaQuery.sizeOf(context).height * 0.6,
-                child: Column(
-                  children: [
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
-                      child: TextField(
-                        controller: controller,
-                        autofocus: true,
-                        decoration: const InputDecoration(
-                          prefixIcon: Icon(Icons.search_rounded),
-                          hintText: '文内搜索',
-                          border: OutlineInputBorder(),
-                          isDense: true,
-                        ),
-                        onChanged: search,
-                      ),
-                    ),
-                    Expanded(
-                      child: results.isEmpty
-                          ? Center(
-                              child: Text(
-                                controller.text.isEmpty
-                                    ? '输入关键词搜索本章'
-                                    : '没有找到匹配内容',
-                              ),
-                            )
-                          : ListView.separated(
-                              itemCount: results.length,
-                              separatorBuilder: (_, __) =>
-                                  const Divider(height: 1),
-                              itemBuilder: (context, index) {
-                                final hit = results[index];
-                                return ListTile(
-                                  dense: true,
-                                  title: Text(
-                                    hit.snippet,
-                                    maxLines: 2,
-                                    overflow: TextOverflow.ellipsis,
-                                  ),
-                                  onTap: () =>
-                                      Navigator.of(sheetContext).pop(hit),
-                                );
-                              },
-                            ),
-                    ),
-                  ],
-                ),
-              ),
-            );
-          },
-        );
-      },
+      builder: (sheetContext) => _ChapterSearchSheet(
+        content: content,
+        initialQuery: query,
+      ),
     );
-    if (hits == null || !context.mounted) {
+    if (result == null || !context.mounted) {
       return;
     }
+    final hits = findChapterSearchHits(content, result.keyword);
+    final ranges = <int, List<TextSearchRange>>{};
+    for (final hit in hits) {
+      ranges
+          .putIfAbsent(hit.elementIndex, () => <TextSearchRange>[])
+          .add(TextSearchRange(start: hit.start, end: hit.end));
+    }
+    final highlight = _ChapterSearchHighlight(
+      chapterId: state.chapterDetail.chapterId,
+      firstLineIndent: state.readerSettings.firstLineIndent,
+      ranges: ranges,
+    );
+    _selectionKey.currentState?.clearSelection();
     _jumpToReadPosition(
       context,
       ReadPosition(
-        elementIndex: hits.elementIndex,
+        elementIndex: result.hit.elementIndex,
         elementTopOffset: 0,
-        elementCharacterIndex: hits.charIndex,
-        articleCharacterIndex: hits.charIndex,
+        elementCharacterIndex: result.hit.start,
+        articleCharacterIndex: result.hit.start,
       ),
+      highlight: highlight,
     );
   }
 
   /// 跳到指定位置（重新对齐当前阅读模式）。
-  void _jumpToReadPosition(BuildContext context, ReadPosition position) {
+  void _jumpToReadPosition(
+    BuildContext context,
+    ReadPosition position, {
+    _ChapterSearchHighlight? highlight,
+  }) {
     final bloc = context.read<ReaderScreenBloc>();
     setState(() {
       _lastPosition = position;
       _restoreToken++;
+      _searchHighlight = highlight;
+      // 正文有 _contentFor 和 bodyKey 两层缓存；跳转必须让两层都失效，
+      // 否则位置虽然写进了阅读进度，画面却仍旧停在原处。
+      _contentWidgetCache = null;
+      _contentWidgetCacheKey = null;
+      _bodyCache = null;
+      _bodyCacheKey = null;
     });
     bloc.add(ReaderScreenPositionChanged(position: position));
   }
@@ -1800,6 +2018,7 @@ Color _actionsItemForegroundColorFor(BuildContext context, ReaderPaper paper) {
         'script': script,
         'channel': 'MasiroDiag',
         'popAfterScript': action == 'like',
+        'recordHistory': false,
       },
     );
   }
@@ -2055,7 +2274,17 @@ Color _actionsItemForegroundColorFor(BuildContext context, ReaderPaper paper) {
     context.read<ReaderScreenBloc>().add(ReaderScreenHudToggled());
   }
 
-  void _backToPrevScreen(BuildContext context) {
+  Future<void> _backToPrevScreen(BuildContext context) async {
+    if (_historyExiting) {
+      return;
+    }
+    _historyExiting = true;
+    _historyTimer?.cancel();
+    await _writeReadingHistory();
+    _historySignature = '';
+    if (!context.mounted) {
+      return;
+    }
     context.pop(_lastReadChapterIdForPopResult);
   }
 }
@@ -2382,9 +2611,121 @@ class _ReaderBottomInfoBarState extends State<_ReaderBottomInfoBar>
 
 /// 文内搜索面板。
 ///
-/// 单独做成 StatefulWidget：TextEditingController 与结果列表在面板生命周期内
-/// 只创建一次。之前写在 showModalBottomSheet 的 builder 里，键盘弹出/收起
-/// 触发重建时会把 controller 重建，导致输入的文字和结果被清空、收起也很卡。
+/// 面板自己持有 TextEditingController 与结果列表，键盘弹出/收起导致 sheet
+/// 重建时不会把输入和结果清空。跳转、选区和正文高亮由阅读页负责。
+class _ChapterSearchSheet extends StatefulWidget {
+  const _ChapterSearchSheet({
+    required this.content,
+    this.initialQuery,
+  });
+
+  final ChapterContent content;
+  final String? initialQuery;
+
+  @override
+  State<_ChapterSearchSheet> createState() => _ChapterSearchSheetState();
+}
+
+class _ChapterSearchSheetState extends State<_ChapterSearchSheet> {
+  late final TextEditingController _controller;
+  var _keyword = '';
+  var _results = const <ChapterSearchHit>[];
+
+  @override
+  void initState() {
+    super.initState();
+    final initial = (widget.initialQuery ?? '').trim();
+    _controller = TextEditingController(text: initial);
+    _keyword = initial;
+    _results = findChapterSearchHits(widget.content, initial);
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  void _search(String raw) {
+    final keyword = raw.trim();
+    final next = findChapterSearchHits(widget.content, keyword);
+    setState(() {
+      _keyword = keyword;
+      _results = next;
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: EdgeInsets.only(
+        bottom: MediaQuery.viewInsetsOf(context).bottom,
+      ),
+      child: SizedBox(
+        height: MediaQuery.sizeOf(context).height * 0.6,
+        child: Column(
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+              child: TextField(
+                controller: _controller,
+                autofocus: true,
+                textInputAction: TextInputAction.search,
+                decoration: const InputDecoration(
+                  prefixIcon: Icon(Icons.search_rounded),
+                  hintText: '文内搜索',
+                  border: OutlineInputBorder(),
+                  isDense: true,
+                ),
+                onChanged: _search,
+                onSubmitted: _search,
+              ),
+            ),
+            Expanded(
+              child: _results.isEmpty
+                  ? Center(
+                      child: Text(
+                        _controller.text.isEmpty
+                            ? '输入关键词搜索本章'
+                            : '没有找到匹配内容',
+                      ),
+                    )
+                  : ListView.separated(
+                      itemCount: _results.length,
+                      separatorBuilder: (_, __) => const Divider(height: 1),
+                      itemBuilder: (context, index) {
+                        final hit = _results[index];
+                        return ListTile(
+                          dense: true,
+                          title: Text(
+                            hit.snippet,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                          onTap: () {
+                            final keyword = _keyword.trim();
+                            if (keyword.isEmpty) {
+                              return;
+                            }
+                            FocusScope.of(context).unfocus();
+                            Navigator.of(context).pop(
+                              _ChapterSearchSheetResult(
+                                keyword: keyword,
+                                hit: hit,
+                              ),
+                            );
+                          },
+                        );
+                      },
+                    ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
 /// 让「可选中文字」与「点击正文切换顶栏/底栏」共存：
 /// - 点空白（未选中文字）：交给 onTap 切换 HUD；
 /// - 有选中文字时点击：先清掉选中，不切换 HUD。
@@ -2394,6 +2735,7 @@ class TapAwareSelection extends StatefulWidget {
 
   /// 选中文字后点「文内搜索」：带选中文字进入文内搜索。
   final ValueChanged<String>? onSearchSelection;
+  final ValueChanged<Offset>? onSelectionTap;
 
   /// 选中文字后点「网络搜索」：用系统浏览器搜索选中文字。
   final ValueChanged<String>? onWebSearch;
@@ -2406,6 +2748,7 @@ class TapAwareSelection extends StatefulWidget {
     required this.child,
     required this.onTap,
     this.onSearchSelection,
+    this.onSelectionTap,
     this.onWebSearch,
     this.onSelectionChanged,
   });
@@ -2538,7 +2881,10 @@ class TapAwareSelectionState extends State<TapAwareSelection> {
             Positioned.fill(
               child: GestureDetector(
                 behavior: HitTestBehavior.opaque,
-                onTap: clearSelection,
+                onTapUp: (details) {
+                  clearSelection();
+                  widget.onSelectionTap?.call(details.localPosition);
+                },
               ),
             ),
         ],

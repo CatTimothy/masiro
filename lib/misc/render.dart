@@ -206,6 +206,17 @@ double cjkCharWidth(TextStyle style) {
   return (width: width, inset: (available - width) / 2);
 }
 
+/// 文内搜索高亮的一段区间，使用元素内绝对 UTF-16 下标。
+class TextSearchRange extends Equatable {
+  const TextSearchRange({required this.start, required this.end});
+
+  final int start;
+  final int end;
+
+  @override
+  List<Object?> get props => [start, end];
+}
+
 /// 把一个内容元素转成「渲染与量高共用」的 [TextSpan]。
 ///
 /// 分页量高、位置反推、实际渲染都用它，三者才能一致：
@@ -221,6 +232,8 @@ TextSpan chapterTextSpan(
   int? end,
   Color? linkColor,
   TapGestureRecognizer Function(String url)? linkRecognizer,
+  List<TextSearchRange>? searchRanges,
+  Color? searchHighlightColor,
 }) {
   if (element is HeadingContent) {
     return TextSpan(
@@ -248,12 +261,20 @@ TextSpan chapterTextSpan(
   final links = linkRecognizer == null
       ? const <({int start, int end, String url})>[]
       : _webLinkRanges(text);
-  if (links.isNotEmpty && linkRecognizer != null) {
-    return _chapterTextSpanWithLinks(
+  final highlights = _mapSearchRanges(
+    searchRanges,
+    from: from,
+    to: to,
+    length: text.length,
+  );
+  if (links.isNotEmpty || highlights.isNotEmpty) {
+    return _chapterTextSpanSegmented(
       text: text,
       style: style,
       runs: runs,
       links: links,
+      highlights: highlights,
+      highlightColor: searchHighlightColor,
       linkColor: linkColor,
       linkRecognizer: linkRecognizer,
     );
@@ -297,13 +318,15 @@ List<({int start, int end, String url})> _webLinkRanges(String text) {
   return ranges;
 }
 
-TextSpan _chapterTextSpanWithLinks({
+TextSpan _chapterTextSpanSegmented({
   required String text,
   required TextStyle style,
   required List<RubyRun> runs,
   required List<({int start, int end, String url})> links,
+  required List<TextSearchRange> highlights,
+  required Color? highlightColor,
   required Color? linkColor,
-  required TapGestureRecognizer Function(String url) linkRecognizer,
+  required TapGestureRecognizer Function(String url)? linkRecognizer,
 }) {
   final boundaries = <int>{0, text.length};
   for (final run in runs) {
@@ -315,6 +338,11 @@ TextSpan _chapterTextSpanWithLinks({
     boundaries
       ..add(link.start)
       ..add(link.end);
+  }
+  for (final highlight in highlights) {
+    boundaries
+      ..add(highlight.start)
+      ..add(highlight.end);
   }
   final sorted = boundaries.toList()..sort();
   final children = <InlineSpan>[];
@@ -338,7 +366,17 @@ TextSpan _chapterTextSpanWithLinks({
         break;
       }
     }
+    var inHighlight = false;
+    for (final highlight in highlights) {
+      if (highlight.start <= from && highlight.end >= to) {
+        inHighlight = true;
+        break;
+      }
+    }
     var segmentStyle = inRuby ? rubyBaseStyle(style) : style;
+    if (inHighlight && highlightColor != null) {
+      segmentStyle = segmentStyle.copyWith(backgroundColor: highlightColor);
+    }
     if (link != null) {
       final color = linkColor ?? segmentStyle.color;
       segmentStyle = segmentStyle.copyWith(
@@ -351,11 +389,40 @@ TextSpan _chapterTextSpanWithLinks({
       TextSpan(
         text: text.substring(from, to),
         style: segmentStyle,
-        recognizer: link == null ? null : linkRecognizer(link.url),
+        recognizer: link == null || linkRecognizer == null
+            ? null
+            : linkRecognizer(link.url),
       ),
     );
   }
   return TextSpan(children: children);
+}
+
+List<TextSearchRange> _mapSearchRanges(
+  List<TextSearchRange>? ranges, {
+  required int from,
+  required int to,
+  required int length,
+}) {
+  if (ranges == null || ranges.isEmpty) {
+    return const <TextSearchRange>[];
+  }
+  final mapped = <TextSearchRange>[];
+  for (final range in ranges) {
+    if (range.end <= from || range.start >= to) {
+      continue;
+    }
+    final start = (range.start < from ? 0 : range.start - from)
+        .clamp(0, length)
+        .toInt();
+    final end = (range.end > to ? length : range.end - from)
+        .clamp(0, length)
+        .toInt();
+    if (end > start) {
+      mapped.add(TextSearchRange(start: start, end: end));
+    }
+  }
+  return mapped;
 }
 
 /// 去掉落单的代理项（数据本身损坏时也会触发同样的 UTF-16 报错）。

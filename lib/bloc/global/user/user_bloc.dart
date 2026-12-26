@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:cookie_jar/cookie_jar.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:logger/logger.dart';
@@ -5,12 +7,15 @@ import 'package:masiro/bloc/global/user/user_event.dart';
 import 'package:masiro/bloc/global/user/user_state.dart';
 import 'package:masiro/data/network/failure_mapper.dart';
 import 'package:masiro/data/repository/favorites_repository.dart';
+import 'package:masiro/data/repository/home_widget_service.dart';
 import 'package:masiro/data/repository/masiro_repository.dart';
 import 'package:masiro/data/repository/model/failure.dart';
 import 'package:masiro/data/repository/model/user.dart';
 import 'package:masiro/data/repository/profile_repository.dart';
 import 'package:masiro/data/repository/user_repository.dart';
+import 'package:masiro/data/sync/sync_events.dart';
 import 'package:masiro/di/get_it.dart';
+import 'package:masiro/misc/account_session_notifier.dart';
 import 'package:masiro/misc/cookie.dart';
 import 'package:masiro/misc/platform.dart';
 
@@ -21,16 +26,29 @@ class UserBloc extends Bloc<UserEvent, UserState> {
   final _profileRepository = getIt<ProfileRepository>();
   final _favoritesRepository = getIt<FavoritesRepository>();
 
+  StreamSubscription<int>? _appliedSubscription;
+
   UserBloc() : super(const UserState()) {
     on<UserInitialized>(_onUserInitialized);
     on<UserSignedIn>(_onUserSignedIn);
     on<UserSwitched>(_onUserSwitched);
+    _appliedSubscription = SyncEvents.instance.applied.listen((_) {
+      add(UserInitialized());
+      HomeWidgetService.instance.scheduleUpdate();
+    });
+  }
+
+  @override
+  Future<void> close() async {
+    await _appliedSubscription?.cancel();
+    return super.close();
   }
 
   Future<void> _onUserInitialized(
     UserInitialized event,
     Emitter<UserState> emit,
   ) async {
+    final previousUserId = state.currentUser?.userId;
     final userList = await _userRepository.getUserList();
     final currentUser = await _userRepository.getCurrentUser();
     emit(
@@ -39,6 +57,9 @@ class UserBloc extends Bloc<UserEvent, UserState> {
         currentUser: currentUser,
       ),
     );
+    if (previousUserId != currentUser?.userId) {
+      notifyAccountSessionChanged();
+    }
   }
 
   Future<void> _onUserSignedIn(
@@ -100,6 +121,7 @@ class UserBloc extends Bloc<UserEvent, UserState> {
       }
       await _userRepository.deleteUser(currentUser.userId);
       add(UserInitialized());
+      HomeWidgetService.instance.scheduleUpdate();
       return true;
     } else {
       await _userRepository.switchCurrentUser(firstUser.userId);
@@ -107,6 +129,7 @@ class UserBloc extends Bloc<UserEvent, UserState> {
       _favoritesRepository.setNeedsRefresh(true);
       _profileRepository.setNeedsRefresh(true);
       add(UserInitialized());
+      HomeWidgetService.instance.scheduleUpdate();
       return false;
     }
   }
@@ -157,6 +180,7 @@ class UserBloc extends Bloc<UserEvent, UserState> {
     // （否则切换过去后「签到」按钮还显示未打卡）。
     final fresh = await _userRepository.getCurrentUser() ?? user;
     add(UserSwitched(user: fresh));
+    HomeWidgetService.instance.scheduleUpdate();
   }
 
   /// 保存登录 Cookie 与用户信息。
@@ -169,6 +193,7 @@ class UserBloc extends Bloc<UserEvent, UserState> {
       _favoritesRepository.setNeedsRefresh(true);
       _profileRepository.setNeedsRefresh(true);
       add(UserInitialized());
+      HomeWidgetService.instance.scheduleUpdate();
       return null;
     } catch (e) {
       _logger.e('Failed to save cookies and user.', error: e);

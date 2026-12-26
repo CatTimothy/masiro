@@ -17,6 +17,37 @@ class Profile extends Equatable {
     required this.fanCount,
   });
 
+
+  factory Profile.fromCacheJson(Map<String, dynamic> json) {
+    return Profile(
+      id: _int(json['id']),
+      name: '${json['name'] ?? ''}',
+      level: _int(json['level']),
+      avatar: '${json['avatar'] ?? ''}',
+      coinCount: _int(json['coinCount']),
+      fanCount: _int(json['fanCount']),
+    );
+  }
+
+  Map<String, Object?> toCacheJson() => <String, Object?>{
+        'id': id,
+        'name': name,
+        'level': level,
+        'avatar': avatar,
+        'coinCount': coinCount,
+        'fanCount': fanCount,
+      };
+
+  static int _int(Object? value) {
+    if (value is int) {
+      return value;
+    }
+    if (value is num) {
+      return value.toInt();
+    }
+    return int.tryParse('${value ?? ''}') ?? 0;
+  }
+
   @override
   List<Object?> get props => [
         id,

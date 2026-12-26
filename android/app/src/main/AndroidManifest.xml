@@ -1,10 +1,15 @@
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
     <uses-permission android:name="android.permission.INTERNET"/>
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC"/>
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE"/>
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
     <uses-permission android:name="android.permission.WAKE_LOCK"/>
     <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS"/>
+
+    <uses-permission android:name="android.permission.CAMERA" />
 
     <application
         android:label="@string/app_name"
@@ -18,8 +23,7 @@
         <activity
             android:name=".MainActivity"
             android:exported="true"
-            android:launchMode="singleTop"
-            android:taskAffinity=""
+            android:launchMode="singleTask"
             android:theme="@style/LaunchTheme"
             android:configChanges="orientation|keyboardHidden|keyboard|screenSize|smallestScreenSize|locale|layoutDirection|fontScale|screenLayout|density|uiMode"
             android:hardwareAccelerated="true"
@@ -39,6 +43,11 @@
             <meta-data
                 android:name="android.app.shortcuts"
                 android:resource="@xml/shortcuts" />
+            <!-- masiro:// 深链由 dart 侧自定义通道处理；关掉 Flutter 默认
+                 深链，否则 GoRouter 会把 masiro:// 当路由并访问 uri.origin 报错。 -->
+            <meta-data
+                android:name="flutter_deeplinking_enabled"
+                android:value="false" />
         
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
@@ -46,7 +55,91 @@
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data android:scheme="masiro" />
             </intent-filter>
+            <!-- 站点 https 链接：站点未部署 assetlinks.json，因此不启用
+                 autoVerify，交给系统弹出“打开方式”选择。 -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="https" android:host="masiro.me" />
+                <data android:scheme="https" android:host="www.masiro.me" />
+                <data android:scheme="https" android:host="masiro.moe" />
+                <data android:scheme="https" android:host="www.masiro.moe" />
+                <data android:scheme="https" android:host="masi.ro" />
+                <data android:scheme="https" android:host="masiro.ro" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="text/plain" />
+            </intent-filter>
 </activity>
+        <receiver
+            android:name=".FavoritesCoverWidget"
+            android:exported="false"
+            android:label="@string/home_widget_favorites_cover_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/home_widget_cover" />
+        </receiver>
+        <receiver
+            android:name=".FavoritesListWidget"
+            android:exported="false"
+            android:label="@string/home_widget_favorites_list_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/home_widget_list" />
+        </receiver>
+        <receiver
+            android:name=".UpdatesCoverWidget"
+            android:exported="false"
+            android:label="@string/home_widget_updates_cover_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/home_widget_cover" />
+        </receiver>
+        <receiver
+            android:name=".UpdatesListWidget"
+            android:exported="false"
+            android:label="@string/home_widget_updates_list_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/home_widget_list" />
+        </receiver>
+        <receiver
+            android:name=".ReadingCoverWidget"
+            android:exported="false"
+            android:label="@string/home_widget_reading_cover_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/home_widget_cover" />
+        </receiver>
+        <receiver
+            android:name=".ReadingListWidget"
+            android:exported="false"
+            android:label="@string/home_widget_reading_list_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/home_widget_list" />
+        </receiver>
         <!-- Don't delete the meta-data below.
              This is used by the Flutter tool to generate GeneratedPluginRegistrant.java -->
         <service
@@ -54,9 +147,75 @@
             android:exported="false"
             android:foregroundServiceType="dataSync"
             android:stopWithTask="true" />
+        <service
+            android:name=".SyncForegroundService"
+            android:exported="false"
+            android:foregroundServiceType="dataSync"
+            android:stopWithTask="false" />
+        <service
+            android:name="id.flutter.flutter_background_service.BackgroundService"
+            android:foregroundServiceType="specialUse"
+            android:exported="false"
+            tools:replace="android:exported">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="notification_sync" />
+        </service>
+        <receiver
+            android:name="id.flutter.flutter_background_service.WatchdogReceiver"
+            android:exported="false"
+            tools:replace="android:exported" />
+        <receiver
+            android:name="id.flutter.flutter_background_service.BootReceiver"
+            android:exported="false"
+            tools:replace="android:exported" />
         <meta-data
             android:name="flutterEmbedding"
             android:value="2" />
+        <receiver
+            android:name=".ForumFavoritesCoverWidget"
+            android:exported="false"
+            android:label="@string/home_widget_forum_favorites_cover_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/home_widget_cover" />
+        </receiver>
+        <receiver
+            android:name=".ForumFavoritesListWidget"
+            android:exported="false"
+            android:label="@string/home_widget_forum_favorites_list_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/home_widget_list" />
+        </receiver>
+        <receiver
+            android:name=".PostFavoritesCoverWidget"
+            android:exported="false"
+            android:label="@string/home_widget_post_favorites_cover_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/home_widget_cover" />
+        </receiver>
+        <receiver
+            android:name=".PostFavoritesListWidget"
+            android:exported="false"
+            android:label="@string/home_widget_post_favorites_list_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/home_widget_list" />
+        </receiver>
     </application>
     <!-- Required to query activities that can process text, see:
          https://developer.android.com/training/package-visibility and

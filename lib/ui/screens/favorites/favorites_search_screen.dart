@@ -6,6 +6,7 @@ import 'package:masiro/bloc/screen/favorites/favorites_screen_bloc.dart';
 import 'package:masiro/bloc/screen/favorites/favorites_screen_event.dart';
 import 'package:masiro/bloc/screen/favorites/favorites_screen_state.dart';
 import 'package:masiro/data/repository/model/novel.dart';
+import 'package:masiro/data/repository/novel_blacklist_store.dart';
 import 'package:masiro/misc/context.dart';
 import 'package:masiro/misc/responsive.dart';
 import 'package:masiro/misc/router.dart';
@@ -89,6 +90,9 @@ class FavoritesSearchScreen extends StatelessWidget {
   }
 
   Widget _buildList(BuildContext context, List<Novel> novels) {
+    novels = novels
+        .where((novel) => !NovelBlacklistStore.instance.contains(novel.id))
+        .toList();
     if (novels.isEmpty) {
       return Center(child: Text(context.localizations().noContentMessage));
     }

@@ -5,6 +5,7 @@ import android.Manifest
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.graphics.BitmapFactory
 import android.net.Uri
 import android.os.Build
 import android.os.PowerManager
@@ -15,6 +16,11 @@ import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.EventChannel
 import io.flutter.plugin.common.MethodChannel
+import java.io.File
+import kotlin.text.RegexOption
+import androidx.core.content.pm.ShortcutInfoCompat
+import androidx.core.content.pm.ShortcutManagerCompat
+import androidx.core.graphics.drawable.IconCompat
 
 class MainActivity : FlutterActivity() {
     private val channelName = "com.qingnovel.masiro/files"
@@ -22,6 +28,8 @@ class MainActivity : FlutterActivity() {
     private var backChannel: MethodChannel? = null
     private val deepLinkChannelName = "com.qingnovel.masiro/deeplink"
     private var deepLinkChannel: MethodChannel? = null
+    private val shareChannelName = "com.qingnovel.masiro/share"
+    private val shortcutChannelName = "com.qingnovel.masiro/shortcut"
     private val volumeChannelName = "com.qingnovel.masiro/volume"
     private var volumeChannel: EventChannel? = null
     /** Dart 侧订阅时置 true，退订置 false（与 VeneraX 的做法一致）。 */
@@ -40,12 +48,83 @@ class MainActivity : FlutterActivity() {
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+        // 桌面小组件的数据与刷新通道；JSON 解析和封面解码放在后台任务队列。
+        try {
+            HomeWidgets.register(applicationContext, flutterEngine.dartExecutor.binaryMessenger)
+        } catch (error: Exception) {
+            Log.e("MasiroWidgets", "register widget channel failed", error)
+        }
         // 返回键交给 Dart 决定：是否要「连按两次」才退出。
         backChannel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, backChannelName)
         deepLinkChannel =
             MethodChannel(flutterEngine.dartExecutor.binaryMessenger, deepLinkChannelName)
-        // 冷启动进来的快捷方式
-        pendingDeepLink = intent?.data?.toString()
+        MethodChannel(
+            flutterEngine.dartExecutor.binaryMessenger,
+            shareChannelName,
+        ).setMethodCallHandler { call, result ->
+            if (call.method != "shareText") {
+                result.notImplemented()
+                return@setMethodCallHandler
+            }
+            val text = call.argument<String>("text") ?: ""
+            if (text.isEmpty()) {
+                result.success(false)
+                return@setMethodCallHandler
+            }
+            try {
+                val send = Intent(Intent.ACTION_SEND).apply {
+                    type = "text/plain"
+                    putExtra(Intent.EXTRA_TEXT, text)
+                }
+                val chooser = Intent.createChooser(send, null).apply {
+                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                }
+                startActivity(chooser)
+                result.success(true)
+            } catch (error: Exception) {
+                result.error("share_error", error.message, null)
+            }
+        }
+        MethodChannel(
+            flutterEngine.dartExecutor.binaryMessenger,
+            shortcutChannelName,
+        ).setMethodCallHandler { call, result ->
+            if (call.method != "pinShortcut") {
+                result.notImplemented()
+                return@setMethodCallHandler
+            }
+            val shortcutId = call.argument<String>("shortcutId") ?: ""
+            val label = call.argument<String>("label") ?: ""
+            val route = call.argument<String>("route") ?: ""
+            val iconPath = call.argument<String>("iconPath") ?: ""
+            if (shortcutId.isEmpty() || label.isEmpty() || route.isEmpty()) {
+                result.success(false)
+                return@setMethodCallHandler
+            }
+            try {
+                if (!ShortcutManagerCompat.isRequestPinShortcutSupported(this)) {
+                    result.success(false)
+                    return@setMethodCallHandler
+                }
+                val intent = Intent(Intent.ACTION_VIEW, Uri.parse(route)).apply {
+                    setClass(this@MainActivity, MainActivity::class.java)
+                }
+                val customIcon = decodeShortcutIcon(iconPath)
+                val icon = customIcon?.let { IconCompat.createWithBitmap(it) }
+                    ?: IconCompat.createWithResource(this, R.mipmap.launcher_icon)
+                val shortcut = ShortcutInfoCompat.Builder(this, shortcutId)
+                    .setShortLabel(label.take(80))
+                    .setLongLabel(label.take(120))
+                    .setIcon(icon)
+                    .setIntent(intent)
+                    .build()
+                result.success(ShortcutManagerCompat.requestPinShortcut(this, shortcut, null))
+            } catch (error: Exception) {
+                result.error("shortcut_error", error.message, null)
+            }
+        }
+        // 冷启动进来的快捷方式、外部链接或系统分享。
+        pendingDeepLink = extractDeepLink(intent)
         deepLinkChannel?.setMethodCallHandler { call, result ->
             if (call.method == "getInitialLink") {
                 result.success(pendingDeepLink)
@@ -70,6 +149,35 @@ class MainActivity : FlutterActivity() {
                     Log.i("MasiroVolume", "listening=false")
                 }
             })
+        MethodChannel(
+            flutterEngine.dartExecutor.binaryMessenger,
+            "com.qingnovel.masiro/sync",
+        ).setMethodCallHandler { call, result ->
+            when (call.method) {
+                "startSyncCard" -> {
+                    try {
+                        startSyncForegroundService()
+                        result.success(true)
+                    } catch (error: Exception) {
+                        result.error("SYNC_CARD_START_FAILED", error.message, null)
+                    }
+                }
+                "updateSyncCard" -> {
+                    val direction = call.argument<String>("direction") ?: ""
+                    try {
+                        updateSyncForegroundService(direction)
+                        result.success(true)
+                    } catch (error: Exception) {
+                        result.error("SYNC_CARD_UPDATE_FAILED", error.message, null)
+                    }
+                }
+                "stopSyncCard" -> {
+                    stopService(Intent(this, SyncForegroundService::class.java))
+                    result.success(true)
+                }
+                else -> result.notImplemented()
+            }
+        }
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, channelName)
             .setMethodCallHandler { call, result ->
                 when (call.method) {
@@ -96,10 +204,22 @@ class MainActivity : FlutterActivity() {
                         try {
                             startDownloadForegroundService(
                                 call.argument<String>("text") ?: "正在后台下载小说",
+                                call.argument<Int>("progress") ?: -1,
                             )
                             result.success(true)
                         } catch (error: Exception) {
                             result.error("BACKGROUND_START_FAILED", error.message, null)
+                        }
+                    }
+                    "updateBackgroundDownload" -> {
+                        try {
+                            startDownloadForegroundService(
+                                call.argument<String>("text") ?: "正在后台下载小说",
+                                call.argument<Int>("progress") ?: -1,
+                            )
+                            result.success(true)
+                        } catch (error: Exception) {
+                            result.error("BACKGROUND_UPDATE_FAILED", error.message, null)
                         }
                     }
                     "stopBackgroundDownload" -> {
@@ -111,11 +231,42 @@ class MainActivity : FlutterActivity() {
             }
     }
 
-    private fun startDownloadForegroundService(text: String) {
+    private fun startSyncForegroundService() {
+        startSyncForegroundService(null)
+    }
+
+    private fun startSyncForegroundService(direction: String?) {
+        val intent = Intent(this, SyncForegroundService::class.java)
+        if (!direction.isNullOrBlank()) {
+            intent.putExtra(SyncForegroundService.EXTRA_DIRECTION, direction)
+        }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            startForegroundService(intent)
+        } else {
+            startService(intent)
+        }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) !=
+            PackageManager.PERMISSION_GRANTED
+        ) {
+            pendingBatteryOptimizationPrompt = true
+            requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 4302)
+        } else {
+            // WebDAV 同步可能持续几分钟；切到后台时华为等系统会冻结未授权的进程。
+            // 首次开始同步时引导用户忽略电池优化（已经授权则不会弹窗）。
+            maybeRequestIgnoreBatteryOptimization()
+        }
+    }
+
+    private fun updateSyncForegroundService(direction: String) {
+        startSyncForegroundService(direction)
+    }
+
+    private fun startDownloadForegroundService(text: String, progress: Int = -1) {
         val intent = Intent(this, DownloadForegroundService::class.java).putExtra(
             DownloadForegroundService.EXTRA_TEXT,
             text,
-        )
+        ).putExtra(DownloadForegroundService.EXTRA_PROGRESS, progress)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             startForegroundService(intent)
         } else {
@@ -142,7 +293,9 @@ class MainActivity : FlutterActivity() {
         grantResults: IntArray,
     ) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
-        if (requestCode == 4301 && pendingBatteryOptimizationPrompt) {
+        if ((requestCode == 4301 || requestCode == 4302) &&
+            pendingBatteryOptimizationPrompt
+        ) {
             pendingBatteryOptimizationPrompt = false
             maybeRequestIgnoreBatteryOptimization()
         }
@@ -158,10 +311,10 @@ class MainActivity : FlutterActivity() {
             return
         }
         val prefs = getSharedPreferences("masiro_background", Context.MODE_PRIVATE)
-        if (prefs.getBoolean("battery_optimization_asked", false)) {
+        if (prefs.getBoolean("battery_optimization_asked_v2", false)) {
             return
         }
-        prefs.edit().putBoolean("battery_optimization_asked", true).apply()
+        prefs.edit().putBoolean("battery_optimization_asked_v2", true).apply()
         try {
             startActivity(
                 Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS).apply {
@@ -358,8 +511,51 @@ class MainActivity : FlutterActivity() {
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
-        val link = intent.data?.toString() ?: return
+        val link = extractDeepLink(intent) ?: return
         // 热启动：直接推给 Flutter 处理
         deepLinkChannel?.invokeMethod("onDeepLink", link)
+    }
+
+    private fun decodeShortcutIcon(path: String): android.graphics.Bitmap? {
+        if (path.isBlank()) {
+            return null
+        }
+        return try {
+            val file = File(path)
+            if (!file.isFile || file.length() <= 0 || file.length() > 100 * 1024) {
+                return null
+            }
+            BitmapFactory.decodeFile(file.absolutePath)
+        } catch (_: Exception) {
+            null
+        }
+    }
+
+    private fun extractDeepLink(intent: Intent?): String? {
+        if (intent == null) {
+            return null
+        }
+        intent.data?.toString()?.takeIf { it.isNotBlank() }?.let { return it }
+        if (intent.action != Intent.ACTION_SEND) {
+            return null
+        }
+        val text = intent.getStringExtra(Intent.EXTRA_TEXT) ?: return null
+        val link = Regex(
+            "(?:https?://|masiro://)[^\\s<>\"']+|" +
+                "(?:www\\.)?(?:masiro\\.me|masiro\\.moe|masi\\.ro|masiro\\.ro)(?:/[^\\s<>\"']*)?",
+            RegexOption.IGNORE_CASE,
+        ).find(text)
+            ?.value
+            ?.replace(Regex("[),.;，。；）】]+$"), "")
+            ?.takeIf { it.isNotBlank() }
+            ?: return null
+        return if (link.startsWith("http://") ||
+            link.startsWith("https://") ||
+            link.startsWith("masiro://")
+        ) {
+            link
+        } else {
+            "https://$link"
+        }
     }
 }

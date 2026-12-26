@@ -1,0 +1,104 @@
+{
+  "forms": [
+    {
+      "name": "favorites",
+      "displayName": "$string:reading_widget_favorites",
+      "description": "$string:reading_widget_description",
+      "src": "./ets/widget/pages/ReadingCard.ets",
+      "uiSyntax": "arkts",
+      "window": {
+        "designWidth": 720,
+        "autoDesignWidth": true
+      },
+      "colorMode": "auto",
+      "isDefault": true,
+      "updateEnabled": false,
+      "defaultDimension": "2*2",
+      "supportDimensions": [
+        "2*2",
+        "2*4",
+        "4*4"
+      ]
+    },
+    {
+      "name": "updates",
+      "displayName": "$string:reading_widget_updates",
+      "description": "$string:reading_widget_description",
+      "src": "./ets/widget/pages/ReadingCard.ets",
+      "uiSyntax": "arkts",
+      "window": {
+        "designWidth": 720,
+        "autoDesignWidth": true
+      },
+      "colorMode": "auto",
+      "isDefault": false,
+      "updateEnabled": false,
+      "defaultDimension": "2*2",
+      "supportDimensions": [
+        "2*2",
+        "2*4",
+        "4*4"
+      ]
+    },
+    {
+      "name": "reading",
+      "displayName": "$string:reading_widget_reading",
+      "description": "$string:reading_widget_description",
+      "src": "./ets/widget/pages/ReadingCard.ets",
+      "uiSyntax": "arkts",
+      "window": {
+        "designWidth": 720,
+        "autoDesignWidth": true
+      },
+      "colorMode": "auto",
+      "isDefault": false,
+      "updateEnabled": false,
+      "defaultDimension": "2*2",
+      "supportDimensions": [
+        "2*2",
+        "2*4",
+        "4*4"
+      ]
+    },
+    {
+      "name": "forumFavorites",
+      "displayName": "$string:reading_widget_forum_favorites",
+      "description": "$string:reading_widget_description",
+      "src": "./ets/widget/pages/ReadingCard.ets",
+      "uiSyntax": "arkts",
+      "window": {
+        "designWidth": 720,
+        "autoDesignWidth": true
+      },
+      "colorMode": "auto",
+      "isDefault": false,
+      "updateEnabled": false,
+      "defaultDimension": "2*2",
+      "supportDimensions": [
+        "2*2",
+        "2*4",
+        "4*4"
+      ]
+    },
+    {
+      "name": "postFavorites",
+      "displayName": "$string:reading_widget_post_favorites",
+      "description": "$string:reading_widget_description",
+      "src": "./ets/widget/pages/ReadingCard.ets",
+      "uiSyntax": "arkts",
+      "window": {
+        "designWidth": 720,
+        "autoDesignWidth": true
+      },
+      "colorMode": "auto",
+      "isDefault": false,
+      "updateEnabled": false,
+      "defaultDimension": "2*2",
+      "supportDimensions": [
+        "2*2",
+        "2*4",
+        "4*4"
+      ]
+    }
+  ]
+}

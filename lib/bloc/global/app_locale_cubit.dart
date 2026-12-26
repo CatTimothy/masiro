@@ -1,6 +1,9 @@
+import 'dart:async';
+
 import 'package:flutter/widgets.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:masiro/data/repository/preferences_repository.dart';
+import 'package:masiro/data/sync/sync_events.dart';
 
 /// 界面语言。`system` 表示跟随系统，其余为强制指定。
 enum AppLanguage {
@@ -38,8 +41,19 @@ enum AppLanguage {
 
 /// 全局语言状态。切换后立刻生效（无需重启）。
 class AppLocaleCubit extends Cubit<AppLanguage> {
+  StreamSubscription<int>? _appliedSubscription;
+
   AppLocaleCubit() : super(AppLanguage.system) {
     _initialize();
+    _appliedSubscription = SyncEvents.instance.applied.listen((_) {
+      unawaited(_initialize());
+    });
+  }
+
+  @override
+  Future<void> close() async {
+    await _appliedSubscription?.cancel();
+    return super.close();
   }
 
   Future<void> _initialize() async {
