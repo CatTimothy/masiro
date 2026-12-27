@@ -11,15 +11,25 @@ import 'package:masiro/data/repository/history_repository.dart';
 import 'package:masiro/data/repository/novel_blacklist_store.dart';
 import 'package:masiro/data/repository/user_repository.dart';
 import 'package:masiro/di/get_it.dart';
+import 'package:masiro/misc/announcement_link.dart';
 import 'package:masiro/misc/constant.dart';
 import 'package:masiro/misc/context.dart';
 import 'package:masiro/misc/easy_refresh.dart';
+import 'package:masiro/misc/masiro_content_link.dart';
+import 'package:masiro/misc/masiro_link_target.dart';
 import 'package:masiro/misc/router.dart';
 import 'package:masiro/ui/widgets/cached_image.dart';
+import 'package:masiro/ui/widgets/loading_indicator.dart';
 
 /// 本地历史：打开记录（小说/公告/帖子）与阅读记录。
 class HistoryScreen extends StatefulWidget {
-  const HistoryScreen({super.key});
+  const HistoryScreen({super.key, this.initialTab = 0, this.forumOnly = false});
+
+  /// 0=打开记录，1=阅读记录。
+  final int initialTab;
+
+  /// 只显示打开过的论坛和帖子（从论坛收藏进入）。
+  final bool forumOnly;
 
   @override
   State<HistoryScreen> createState() => _HistoryScreenState();
@@ -41,7 +51,11 @@ class _HistoryScreenState extends State<HistoryScreen>
   @override
   void initState() {
     super.initState();
-    _tabController = TabController(length: 2, vsync: this)
+    _tabController = TabController(
+      length: 2,
+      vsync: this,
+      initialIndex: widget.forumOnly ? 0 : widget.initialTab.clamp(0, 1),
+    )
       ..addListener(() {
         if (!_tabController.indexIsChanging && mounted) {
           setState(() {});
@@ -60,10 +74,12 @@ class _HistoryScreenState extends State<HistoryScreen>
 
   List<OpenHistoryEntry> get _visibleOpenEntries => _openEntries
       .where(
-        (entry) =>
-            entry.kind != OpenHistoryKind.novel ||
-            entry.novelId == null ||
-            !NovelBlacklistStore.instance.contains(entry.novelId!),
+        (entry) => widget.forumOnly
+            ? entry.kind == OpenHistoryKind.forum ||
+                entry.kind == OpenHistoryKind.post
+            : entry.kind != OpenHistoryKind.novel ||
+                entry.novelId == null ||
+                !NovelBlacklistStore.instance.contains(entry.novelId!),
       )
       .toList();
 
@@ -166,7 +182,12 @@ class _HistoryScreenState extends State<HistoryScreen>
     if (_loading || _failed) {
       return;
     }
-    if (_tabController.index == 0) {
+    if (widget.forumOnly) {
+      // 只清掉这里看得到的论坛/帖子记录，其余打开记录保留。
+      for (final entry in _visibleOpenEntries) {
+        await _removeOpen(entry);
+      }
+    } else if (_tabController.index == 0) {
       await _history.clearOpenHistory(_userId);
       if (!mounted) {
         return;
@@ -236,28 +257,31 @@ class _HistoryScreenState extends State<HistoryScreen>
       ),
       body: Column(
         children: [
-          TabBar(
-            controller: _tabController,
-            isScrollable: true,
-            tabAlignment: TabAlignment.start,
-            dividerColor: Colors.transparent,
-            tabs: [
-              Tab(text: localizations.historyOpenRecords),
-              Tab(text: localizations.historyReadingRecords),
-            ],
-          ),
+          if (!widget.forumOnly)
+            TabBar(
+              controller: _tabController,
+              isScrollable: true,
+              tabAlignment: TabAlignment.start,
+              dividerColor: Colors.transparent,
+              tabs: [
+                Tab(text: localizations.historyOpenRecords),
+                Tab(text: localizations.historyReadingRecords),
+              ],
+            ),
           Expanded(
             child: _loading
-                ? const Center(child: CircularProgressIndicator())
+                ? const Center(child: AppLoadingIndicator())
                 : _failed
                     ? _buildError(context)
-                    : TabBarView(
-                        controller: _tabController,
-                        children: [
-                          _buildOpenList(context),
-                          _buildReadingList(context),
-                        ],
-                      ),
+                    : widget.forumOnly
+                        ? _buildOpenList(context)
+                        : TabBarView(
+                            controller: _tabController,
+                            children: [
+                              _buildOpenList(context),
+                              _buildReadingList(context),
+                            ],
+                          ),
           ),
         ],
       ),
@@ -358,6 +382,9 @@ class _HistoryScreenState extends State<HistoryScreen>
               RoutePath.novel,
               extra: {'novelId': novelId},
             );
+          } else if (masiroLinkTargetFromUrl(entry.url) != null ||
+              chapterIdFromUrl(entry.url) != null) {
+            unawaited(openMasiroContentLink(context, entry.url));
           } else if (entry.url.isNotEmpty) {
             context.push(
               RoutePath.webView,

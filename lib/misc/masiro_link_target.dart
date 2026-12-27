@@ -22,7 +22,7 @@ MasiroLinkTarget? masiroLinkTargetFromUrl(String raw) {
   if (path.isEmpty) {
     path = '/';
   }
-  // masi.ro/n83、masiro.ro/n83 等小说短链
+  // masi.ro/n83 等小说短链
   final shortNovelId = novelIdFromUrl(raw);
   if (shortNovelId != null) {
     return MasiroLinkTarget(
@@ -32,6 +32,18 @@ MasiroLinkTarget? masiroLinkTargetFromUrl(String raw) {
   }
   if (path == '/' || path == '/admin') {
     return const MasiroLinkTarget(RoutePath.home);
+  }
+  // 短链：/fN 论坛、/pN 帖子（/cN 章节由调用方反查作品后打开）。
+  final short = RegExp(r'^/([fp])(\d+)$').firstMatch(path);
+  if (short != null) {
+    final id = int.tryParse(short.group(2)!);
+    if (id == null || id <= 0) {
+      return null;
+    }
+    return switch (short.group(1)) {
+      'f' => MasiroLinkTarget(RoutePath.forumDetail, extra: {'forumId': id}),
+      _ => MasiroLinkTarget(RoutePath.forumPost, extra: {'postId': id}),
+    };
   }
   if (path == '/admin/announcementListShow') {
     return const MasiroLinkTarget(RoutePath.announcements);

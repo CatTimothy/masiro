@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:io';
+import 'dart:math' as math;
 
 import 'package:easy_refresh/easy_refresh.dart';
 import 'package:flutter/gestures.dart';
@@ -21,6 +22,7 @@ import 'package:masiro/data/repository/model/reader_direction.dart';
 import 'package:masiro/data/repository/preferences_repository.dart';
 import 'package:masiro/data/repository/user_repository.dart';
 import 'package:masiro/di/get_it.dart';
+import 'package:masiro/misc/announcement_link.dart';
 import 'package:masiro/misc/chapter.dart';
 import 'package:masiro/misc/chapter_search.dart';
 import 'package:masiro/misc/color_compat.dart';
@@ -29,6 +31,7 @@ import 'package:masiro/misc/context.dart';
 import 'package:masiro/misc/debug_tools.dart';
 import 'package:masiro/misc/easy_refresh.dart';
 import 'package:masiro/misc/failure_message.dart';
+import 'package:masiro/misc/motion.dart';
 import 'package:masiro/misc/platform.dart';
 import 'package:masiro/misc/reader_font.dart';
 import 'package:masiro/misc/reader_paper.dart';
@@ -49,6 +52,7 @@ import 'package:masiro/ui/screens/reader/reader_progress.dart';
 import 'package:masiro/ui/screens/reader/reward_dialog.dart';
 import 'package:masiro/ui/screens/reader/settings_sheet.dart';
 import 'package:masiro/ui/screens/reader/top_bar.dart';
+import 'package:masiro/ui/widgets/loading_indicator.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 const _filesChannel = MethodChannel('com.qingnovel.masiro/files');
@@ -76,7 +80,7 @@ class _ReaderLoadingPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return const Scaffold(
-      body: Center(child: CircularProgressIndicator()),
+      body: Center(child: AppLoadingIndicator()),
     );
   }
 }
@@ -103,6 +107,26 @@ class _ChapterSearchHighlight {
 
   /// elementIndex -> 该元素内的绝对命中区间。
   final Map<int, List<TextSearchRange>> ranges;
+}
+
+/// 阅读状态里会影响正文排版的部分：任何一项变化都要重建缓存的正文。
+///
+/// 漏掉某一项时，上下滚动模式会一直显示旧正文（字号曾因此无法调整）。
+@visibleForTesting
+int readerBodyStateKey(ReaderScreenLoadedState state) {
+  final settings = state.readerSettings;
+  return Object.hash(
+    state.chapterDetail.chapterId,
+    state.chapterDetail.content,
+    state.fontSize,
+    settings.direction,
+    settings.allowTextSelection,
+    settings.lineHeight,
+    settings.horizontalMargin,
+    settings.verticalMargin,
+    settings.firstLineIndent,
+    settings.showOriginalBlank,
+  );
 }
 
 class ReaderScreen extends StatefulWidget {
@@ -792,7 +816,7 @@ class _ReaderScreenState extends State<ReaderScreen>
                 _blocTick++;
                 switch (state) {
                   case ReaderScreenInitialState():
-                    return const Center(child: CircularProgressIndicator());
+                    return const Center(child: AppLoadingIndicator());
                   case ReaderScreenErrorState():
                     return buildReaderError(context, state);
                   case ReaderScreenLoadedState():
@@ -836,7 +860,10 @@ class _ReaderScreenState extends State<ReaderScreen>
         barrierDismissible: true,
         barrierLabel: 'reader-settings',
         barrierColor: Colors.black54,
-        transitionDuration: const Duration(milliseconds: 240),
+        transitionDuration: motionDuration(
+          context,
+          const Duration(milliseconds: 240),
+        ),
         pageBuilder: (dialogContext, animation, secondaryAnimation) {
           final theme = Theme.of(dialogContext);
           final bottomInset = MediaQuery.viewPaddingOf(dialogContext).bottom;
@@ -976,7 +1003,8 @@ class _ReaderScreenState extends State<ReaderScreen>
       getIt<Logger>().i(
         'reader-loaded: pageTurn=${state.readerSettings.pageTurn.name} '
         'hud=${state.isHudVisible} '
-        'sel=${state.readerSettings.allowTextSelection}',
+        'sel=${state.readerSettings.allowTextSelection} '
+        'longPress=${state.readerSettings.longPressImage}',
       );
     }
     final chapterDetail = state.chapterDetail;
@@ -1045,7 +1073,10 @@ class _ReaderScreenState extends State<ReaderScreen>
           bottom: !state.readerSettings.direction.isHorizontal,
           child: SizedBox.expand(
           child: AnimatedSwitcher(
-            duration: const Duration(milliseconds: 260),
+            duration: motionDuration(
+              context,
+              const Duration(milliseconds: 260),
+            ),
             switchInCurve: Curves.easeOut,
             switchOutCurve: Curves.easeIn,
             // 过渡中的旧内容只负责淡出，绝对不能接收手势：
@@ -1097,11 +1128,22 @@ class _ReaderScreenState extends State<ReaderScreen>
         // 上下滚动模式：右侧中部进度条，随顶栏底栏一起出现。
         if (!state.readerSettings.direction.isHorizontal)
           AnimatedPositioned(
-            duration: const Duration(milliseconds: 300),
+            duration: motionDuration(
+              context,
+              const Duration(milliseconds: 300),
+            ),
             curve: Curves.easeOutCubic,
             right: isHudVisible ? 8 : -48,
             top: MediaQuery.sizeOf(context).height * 0.25,
-            bottom: MediaQuery.sizeOf(context).height * 0.25,
+            // 横屏较矮时让开右下角的悬浮按钮。
+            bottom: math.max(
+              MediaQuery.sizeOf(context).height * 0.25,
+              state.readerSettings.showChapterActions
+                  ? _actionsBottomOffset(context, state) +
+                      ChapterActionsButton.buttonSize +
+                      8
+                  : 0,
+            ),
             child: _VerticalScrubber(
               visible: isHudVisible,
               backgroundColor: barColor,
@@ -1563,7 +1605,7 @@ Color _actionsItemForegroundColorFor(BuildContext context, ReaderPaper paper) {
         child: SizedBox(
           width: 40,
           height: 40,
-          child: CircularProgressIndicator(),
+          child: AppLoadingIndicator(),
         ),
       );
     }
@@ -1588,6 +1630,7 @@ Color _actionsItemForegroundColorFor(BuildContext context, ReaderPaper paper) {
         }
       },
       fontSize: fontSize,
+      lineHeight: state.readerSettings.lineHeight,
       content: readerContent,
       padding: EdgeInsets.symmetric(
         horizontal: state.readerSettings.horizontalMargin +
@@ -1600,6 +1643,11 @@ Color _actionsItemForegroundColorFor(BuildContext context, ReaderPaper paper) {
       searchHighlights: searchHighlights,
       searchHighlightColor: searchHighlightColor,
       physics: _vPullPhysics,
+      onStepBoundary: (next) => _vPull.startTap(
+        next,
+        canSwitch: _canSwitchVertical(next),
+        animate: false,
+      ),
       onPositionChange: (value) {
         _lastPosition = value;
         bloc.add(ReaderScreenPositionChanged(position: value));
@@ -1636,13 +1684,14 @@ Color _actionsItemForegroundColorFor(BuildContext context, ReaderPaper paper) {
         searchHighlightActive: _searchHighlight != null,
         onSearchHighlightTap: _clearSearchHighlight,
         pageTurn: state.readerSettings.pageTurn,
-        // 顶栏/底栏属于页面本身，翻页时随页面移动
+          // 顶栏/底栏属于页面本身，翻页时随页面移动
         pageTopBar: _pageTopBarWidget(context, state),
         pageBottomBarBuilder: (index, total) =>
             _pageBottomInfoBarWith(context, state, index, total),
         pageSafeInsets: _pageSafeInsets(context),
         centerOnPosition: centerOnPosition,
         fontSize: fontSize,
+        lineHeight: state.readerSettings.lineHeight,
         content: readerContent,
         direction: direction,
         padding: EdgeInsets.symmetric(
@@ -1670,7 +1719,7 @@ Color _actionsItemForegroundColorFor(BuildContext context, ReaderPaper paper) {
         },
         // 中间区域永远切换顶/底栏；左右两侧由翻页组件自己处理
         onCenterTap: () => _toggleHud(context),
-        onImageTap: (url) => context.push(
+        onImageLongPress: (url) => context.push(
           RoutePath.imageViewer,
           extra: {'url': url},
         ),
@@ -1731,6 +1780,7 @@ Color _actionsItemForegroundColorFor(BuildContext context, ReaderPaper paper) {
                           rtl: false,
                           phase: pull.phase,
                           ready: pull.ready,
+                          canSwitch: _canSwitchVertical(pull.next),
                         ),
                       ),
                     ),
@@ -1828,14 +1878,7 @@ Color _actionsItemForegroundColorFor(BuildContext context, ReaderPaper paper) {
     // 只有真正影响阅读的输入变化时才重建正文，否则复用上次的 widget，
     // 避免安卓键盘动画期间每帧重建（收起键盘卡顿的主因）。
     final bodyKey = Object.hashAll(<Object?>[
-      chapterId,
-      state.readerSettings.direction,
-      state.readerSettings.allowTextSelection,
-      state.readerSettings.horizontalMargin,
-      state.readerSettings.verticalMargin,
-      state.readerSettings.firstLineIndent,
-      state.readerSettings.showOriginalBlank,
-      state.chapterDetail.content,
+      readerBodyStateKey(state),
       paymentDetail,
       _selectionKey,
       _restoreToken,
@@ -1884,6 +1927,10 @@ Color _actionsItemForegroundColorFor(BuildContext context, ReaderPaper paper) {
                   livePaper,
                 ),
                 bottomOffset: _actionsBottomOffset(context, state),
+                // 上下模式右侧有进度条：按钮改成向左展开，互不遮挡。
+                expandAxis: state.readerSettings.direction.isHorizontal
+                    ? Axis.vertical
+                    : Axis.horizontal,
               );
             },
           ),
@@ -2184,7 +2231,7 @@ Color _actionsItemForegroundColorFor(BuildContext context, ReaderPaper paper) {
     BuildContext context,
     ChapterDetail detail,
   ) async {
-    final link = detail.shareUrl ?? 'https://masi.ro/c${detail.chapterId}';
+    final link = chapterShareLink(detail.chapterId);
     final text = '${detail.title} $link';
 
     // 鸿蒙：走原生分享通道（和日志分享同一个方法）。
@@ -2448,53 +2495,9 @@ class _ReaderSettingsPanelState extends State<_ReaderSettingsPanel> {
             onFontSizeChanged: (v) {
               bloc.add(ReaderScreenFontSizeChanged(fontSize: v));
             },
-            onDirectionChanged: (direction, perNovel) {
-              bloc.add(
-                ReaderScreenDirectionChanged(
-                  direction: direction,
-                  perNovel: perNovel,
-                ),
-              );
-              // 不再自动关闭设置面板：用户改完设置自己点外部/返回关闭。
-              // 之前为绕过「切方向后翻页失灵」而自动 pop；内容层的
-              // IgnorePointer + selection key 修复后这个 workaround 已不需要。
-            },
-            onAutoNextChapterChanged: (enabled) {
-              bloc.add(ReaderScreenAutoNextChapterChanged(enabled: enabled));
-            },
-            onMarginsChanged: (horizontal, vertical) {
-              bloc.add(
-                ReaderScreenMarginsChanged(
-                  horizontal: horizontal,
-                  vertical: vertical,
-                ),
-              );
-            },
-            onVolumeKeysChanged: (enabled) {
-              bloc.add(ReaderScreenVolumeKeysChanged(enabled: enabled));
-            },
-            onShowOriginalBlankChanged: (enabled) {
-              bloc.add(
-                ReaderScreenShowOriginalBlankChanged(enabled: enabled),
-              );
-            },
-            onFirstLineIndentChanged: (enabled) {
-              bloc.add(
-                ReaderScreenFirstLineIndentChanged(enabled: enabled),
-              );
-            },
-            onShowChapterActionsChanged: (enabled) {
-              bloc.add(
-                ReaderScreenChapterActionsChanged(enabled: enabled),
-              );
-            },
-            onAllowTextSelectionChanged: (enabled) {
-              bloc.add(
-                ReaderScreenTextSelectionChanged(enabled: enabled),
-              );
-            },
-            onPageTurnChanged: (pageTurn) {
-              bloc.add(ReaderScreenPageTurnChanged(pageTurn: pageTurn));
+            // 改完不自动关闭面板：用户自己点外部或返回关闭。
+            onSettingsChanged: (settings) {
+              bloc.add(ReaderScreenSettingsChanged(settings: settings));
             },
           ),
         ),

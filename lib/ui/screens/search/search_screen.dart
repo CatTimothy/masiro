@@ -8,12 +8,21 @@ import 'package:masiro/data/repository/model/novel_filter.dart';
 import 'package:masiro/ui/screens/search/novel_list.dart';
 import 'package:masiro/ui/screens/search/search_top_bar.dart';
 import 'package:masiro/ui/widgets/error_message.dart';
+import 'package:masiro/ui/widgets/loading_indicator.dart';
 
 class SearchScreen extends StatefulWidget {
-  const SearchScreen({super.key, this.initialKeyword = '', this.initialFilter = NovelFilter.none});
+  const SearchScreen({
+    super.key,
+    this.initialKeyword = '',
+    this.initialFilter = NovelFilter.none,
+    this.initialTagName,
+  });
 
   final String initialKeyword;
   final NovelFilter initialFilter;
+
+  /// 从作品详情点标签进来时的标签名；非空时按标签搜索。
+  final String? initialTagName;
 
   @override
   State<SearchScreen> createState() => _SearchScreenState();
@@ -25,13 +34,18 @@ class _SearchScreenState extends State<SearchScreen> {
     return Material(
       child: SafeArea(
         child: BlocProvider(
-          create: (_) => SearchScreenBloc()
-            ..add(
-              SearchScreenSearched(
-                keyword: widget.initialKeyword,
-                filter: widget.initialFilter,
-              ),
-            ),
+          create: (_) {
+            final tagName = widget.initialTagName;
+            return SearchScreenBloc()
+              ..add(
+                tagName != null
+                    ? SearchScreenTagSearched(tagName: tagName)
+                    : SearchScreenSearched(
+                        keyword: widget.initialKeyword,
+                        filter: widget.initialFilter,
+                      ),
+              );
+          },
           child: Column(
             children: [
               Row(
@@ -43,15 +57,7 @@ class _SearchScreenState extends State<SearchScreen> {
                     )
                   else
                     const SizedBox(width: 8),
-                  Expanded(
-                    child: BlocBuilder<SearchScreenBloc, SearchScreenState>(
-                      builder: (context, state) => SearchTopBar(
-                        keyword: state is SearchScreenLoadedState
-                            ? state.keyword
-                            : widget.initialKeyword,
-                      ),
-                    ),
-                  ),
+                  const Expanded(child: SearchTopBar()),
                 ],
               ),
               Expanded(child: buildBody(context)),
@@ -71,7 +77,7 @@ class _SearchScreenState extends State<SearchScreen> {
               child: SizedBox(
                 width: 40,
                 height: 40,
-                child: CircularProgressIndicator(),
+                child: AppLoadingIndicator(),
               ),
             );
           case SearchScreenErrorState():

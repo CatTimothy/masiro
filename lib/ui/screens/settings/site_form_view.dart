@@ -12,6 +12,7 @@ import 'package:masiro/misc/toast.dart';
 import 'package:masiro/misc/url.dart';
 import 'package:masiro/ui/screens/user/avatar_crop_screen.dart';
 import 'package:masiro/ui/widgets/cached_image.dart';
+import 'package:masiro/ui/widgets/loading_indicator.dart';
 
 /// 通用站点表单：阅读设置、发帖类申请、拍卖新增等页面都可复用。
 class SiteFormView extends StatefulWidget {
@@ -422,7 +423,7 @@ class _SiteFormViewState extends State<SiteFormView>
                     ? const SizedBox(
                         width: 16,
                         height: 16,
-                        child: CircularProgressIndicator(strokeWidth: 2),
+                        child: AppLoadingIndicator(strokeWidth: 2),
                       )
                     : const Icon(Icons.image_outlined),
                 label: Text(localizations.commentImageUpload),
@@ -472,7 +473,7 @@ class _SiteFormViewState extends State<SiteFormView>
     super.build(context);
     final localizations = context.localizations();
     if (_loading) {
-      return const Center(child: CircularProgressIndicator());
+      return const Center(child: AppLoadingIndicator());
     }
     if (_error != null && _form == null) {
       return Center(
@@ -527,7 +528,7 @@ class _SiteFormViewState extends State<SiteFormView>
               ? const SizedBox(
                   width: 18,
                   height: 18,
-                  child: CircularProgressIndicator(strokeWidth: 2),
+                  child: AppLoadingIndicator(strokeWidth: 2),
                 )
               : Text(widget.submitLabel ?? localizations.save),
         ),

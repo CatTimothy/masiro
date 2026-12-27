@@ -13,6 +13,7 @@ import 'package:masiro/data/network/home_sections_parser.dart';
 import 'package:masiro/data/network/response/recent_updates_response.dart';
 import 'package:masiro/data/network/update_checker.dart';
 import 'package:masiro/data/repository/masiro_repository.dart';
+import 'package:masiro/data/repository/model/novel_detail.dart';
 import 'package:masiro/data/repository/model/novel_filter.dart';
 import 'package:masiro/data/repository/model/search_request.dart';
 import 'package:masiro/data/repository/novel_blacklist_store.dart';
@@ -27,6 +28,8 @@ import 'package:masiro/misc/context.dart';
 import 'package:masiro/misc/easy_refresh.dart';
 import 'package:masiro/misc/home_revisit_notifier.dart';
 import 'package:masiro/misc/home_tab_notifier.dart';
+import 'package:masiro/misc/masiro_content_link.dart';
+import 'package:masiro/misc/motion.dart';
 import 'package:masiro/misc/responsive.dart';
 import 'package:masiro/misc/router.dart';
 import 'package:masiro/misc/scroll_reset_notifier.dart';
@@ -37,7 +40,9 @@ import 'package:masiro/misc/url.dart';
 import 'package:masiro/misc/zh_conversion.dart';
 import 'package:masiro/ui/screens/home/home_discover_view.dart';
 import 'package:masiro/ui/widgets/cached_image.dart';
+import 'package:masiro/ui/widgets/loading_indicator.dart';
 import 'package:masiro/ui/widgets/novel_action_menu.dart';
+import 'package:masiro/ui/widgets/novel_summary_card.dart';
 import 'package:masiro/ui/widgets/refreshable_error_view.dart';
 import 'package:masiro/ui/widgets/sync_status_icon.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -369,7 +374,8 @@ class _HomeScreenState extends State<HomeScreen>
     final tabIndex = _tabController?.index ?? _tabIndex;
     final controller = _scrollFor(tabIndex);
     if (controller.hasClients && controller.offset > 0) {
-      controller.animateTo(
+      controller.animateOrJumpTo(
+        context,
         0,
         duration: const Duration(milliseconds: 250),
         curve: Curves.easeOut,
@@ -434,7 +440,7 @@ class _HomeScreenState extends State<HomeScreen>
                     width: double.infinity,
                     height: constraints.maxHeight,
                     child: const Center(
-                      child: CircularProgressIndicator(),
+                      child: AppLoadingIndicator(),
                     ),
                   ),
                 ),
@@ -593,13 +599,7 @@ class _HomeScreenState extends State<HomeScreen>
                     );
                     return;
                   }
-                  await context.push(
-                    RoutePath.webView,
-                    extra: {
-                      'url': 'https://masiro.me${item.url}',
-                      'title': localizations.announcement,
-                    },
-                  );
+                  await openMasiroContentLink(context, item.url);
                   if (mounted) {
                     await _refreshHome();
                   }
@@ -621,11 +621,11 @@ class _HomeScreenState extends State<HomeScreen>
           controller: _scrollFor(index),
           headerRefreshController: _controllerFor(index),
           children: [
-            for (final item in sections.recommendations)
-              _RecommendRow(
-                item: item,
-                onReturn: () => unawaited(_refreshHome()),
-              ),
+            _RecommendedNovels(
+              items: sections.recommendations,
+              novels: loaded.recommendedNovels,
+              onReturn: () => unawaited(_refreshHome()),
+            ),
             _SeeMoreButton(
               url: 'https://masiro.me/admin/novels',
               title: localizations.novelRecommendation,
@@ -975,6 +975,68 @@ class _LinkRow extends StatelessWidget {
   }
 }
 
+/// 「小说推荐」：与搜索 / 收藏一致的作品卡片；非作品条目仍按文字行显示。
+class _RecommendedNovels extends StatelessWidget {
+  const _RecommendedNovels({
+    required this.items,
+    required this.novels,
+    this.onReturn,
+  });
+
+  final List<RecommendedItem> items;
+  final Map<int, NovelDetailHeader> novels;
+  final VoidCallback? onReturn;
+
+  @override
+  Widget build(BuildContext context) {
+    final cards = <({int id, RecommendedItem item})>[];
+    final others = <RecommendedItem>[];
+    for (final item in items) {
+      final id = novelIdFromUrl(absoluteMasiroUrl(item.url));
+      if (id == null) {
+        others.add(item);
+      } else {
+        cards.add((id: id, item: item));
+      }
+    }
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        LayoutBuilder(
+          builder: (context, constraints) => GridView.builder(
+            shrinkWrap: true,
+            primary: false,
+            padding: EdgeInsets.zero,
+            physics: const NeverScrollableScrollPhysics(),
+            gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+              crossAxisCount: listGridColumns(constraints.maxWidth),
+              crossAxisSpacing: 8,
+              mainAxisSpacing: 8,
+              mainAxisExtent: 120,
+            ),
+            itemCount: cards.length,
+            itemBuilder: (context, index) {
+              final (:id, :item) = cards[index];
+              final novel = novels[id];
+              return NovelSummaryCard(
+                title: item.title,
+                coverImage: novel?.coverImg ?? '',
+                author: novel?.author,
+                brief: item.brief,
+                titleMaxLines: 1,
+                onTap: () =>
+                    context.push(RoutePath.novel, extra: {'novelId': id}),
+              );
+            },
+          ),
+        ),
+        for (final item in others)
+          _RecommendRow(item: item, onReturn: onReturn),
+      ],
+    );
+  }
+}
+
 class _RecommendRow extends StatelessWidget {
   const _RecommendRow({required this.item, this.onReturn});
 
@@ -1010,13 +1072,7 @@ class _RecommendRow extends StatelessWidget {
           );
           return;
         }
-        await context.push(
-          RoutePath.webView,
-          extra: {
-            'url': absolute,
-            'title': ZhConversion.convert(item.title),
-          },
-        );
+        await openMasiroContentLink(context, absolute);
         onReturn?.call();
       },
       child: Padding(
@@ -1081,10 +1137,7 @@ class _SeeMoreButton extends StatelessWidget {
             );
             return;
           }
-          await context.push(
-            RoutePath.webView,
-            extra: {'url': url, 'title': title},
-          );
+          await openMasiroContentLink(context, url);
           onReturn?.call();
         },
         child: Text(context.localizations().seeMore),

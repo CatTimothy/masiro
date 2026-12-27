@@ -1,16 +1,23 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
 import 'package:file_selector/file_selector.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:logger/logger.dart';
 import 'package:masiro/data/repository/history_repository.dart';
+import 'package:masiro/data/repository/preferences_repository.dart';
 import 'package:masiro/data/repository/user_repository.dart';
 import 'package:masiro/di/get_it.dart';
+import 'package:masiro/misc/announcement_link.dart';
 import 'package:masiro/misc/constant.dart';
 import 'package:masiro/misc/context.dart';
+import 'package:masiro/misc/share.dart';
+import 'package:masiro/misc/toast.dart';
 import 'package:path_provider/path_provider.dart';
+import 'package:url_launcher/url_launcher.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 import 'package:webview_flutter_android/webview_flutter_android.dart';
 
@@ -105,6 +112,10 @@ class _WebViewScreenState extends State<WebViewScreen> {
             if (widget.interceptNavigation?.call(request.url) ?? false) {
               return NavigationDecision.prevent;
             }
+            if (request.isMainFrame && _shouldOpenOutside(request.url)) {
+              unawaited(_openOutside(request.url));
+              return NavigationDecision.prevent;
+            }
             return NavigationDecision.navigate;
           },
           onPageFinished: (url) async {
@@ -132,6 +143,46 @@ class _WebViewScreenState extends State<WebViewScreen> {
           'Pragma': 'no-cache',
         },
       );
+  }
+
+  /// 站内页里点到外部网站时交给系统浏览器；开了「链接用应用内打开」则留在本页。
+  bool _shouldOpenOutside(String url) {
+    final scheme = Uri.tryParse(url)?.scheme;
+    return (scheme == 'http' || scheme == 'https') &&
+        isMasiroInternalUrl(widget.url) &&
+        !isMasiroInternalUrl(url) &&
+        !PreferencesRepository().briefLinkInApp;
+  }
+
+  Future<void> _openOutside(String url) async {
+    var opened = false;
+    try {
+      opened = await launchUrl(
+        Uri.parse(url),
+        mode: LaunchMode.externalApplication,
+      );
+    } catch (error) {
+      getIt<Logger>().w('webview open external failed: $error');
+    }
+    if (!opened && mounted) {
+      // loadRequest 不会再触发 onNavigationRequest，可以安全地留在本页打开。
+      await _controller.loadRequest(Uri.parse(url));
+    }
+  }
+
+  /// 分享当前网页：手机走系统分享，其余平台复制链接。
+  Future<void> _share() async {
+    final url = await _controller.currentUrl() ?? widget.url;
+    final title = (_loadedTitle ?? widget.title ?? '').trim();
+    final text = title.isEmpty || title == url ? url : '$title $url';
+    final shared = await trySystemShare(text);
+    if (shared || !mounted) {
+      return;
+    }
+    await Clipboard.setData(ClipboardData(text: url));
+    if (mounted) {
+      context.localizations().copied.toast();
+    }
   }
 
   Future<void> _recordPageHistory(String url) async {
@@ -240,6 +291,13 @@ class _WebViewScreenState extends State<WebViewScreen> {
           icon: const Icon(Icons.arrow_back_rounded),
         ),
         title: Text(_loadedTitle ?? widget.title ?? ''),
+        actions: [
+          IconButton(
+            tooltip: context.localizations().share,
+            onPressed: _share,
+            icon: const Icon(Icons.share_rounded),
+          ),
+        ],
       ),
       body: WebViewWidget(controller: _controller),
     );

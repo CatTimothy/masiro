@@ -613,7 +613,7 @@ export default class EntryAbility extends FlutterAbility {
 
   private firstLinkInText(raw: string): string {
     const match = raw.match(
-      /(?:https?:\/\/|masiro:\/\/)[^\s<>"']+|(?:www\.)?(?:masiro\.me|masiro\.moe|masi\.ro|masiro\.ro)(?:\/[^\s<>"']*)?/i,
+      /(?:https?:\/\/|masiro:\/\/)[^\s<>"']+|(?:www\.)?(?:masiro\.me|masiro\.moe|masi\.ro)(?:\/[^\s<>"']*)?/i,
     );
     if (!match || match.length === 0) {
       return '';

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:easy_refresh/easy_refresh.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -6,25 +8,53 @@ import 'package:masiro/bloc/screen/favorites/favorites_screen_bloc.dart';
 import 'package:masiro/bloc/screen/favorites/favorites_screen_event.dart';
 import 'package:masiro/bloc/screen/favorites/favorites_screen_state.dart';
 import 'package:masiro/data/repository/model/novel.dart';
+import 'package:masiro/data/repository/model/search_request.dart';
 import 'package:masiro/data/repository/novel_blacklist_store.dart';
 import 'package:masiro/misc/context.dart';
 import 'package:masiro/misc/responsive.dart';
 import 'package:masiro/misc/router.dart';
 import 'package:masiro/ui/widgets/error_message.dart';
+import 'package:masiro/ui/widgets/loading_indicator.dart';
 import 'package:masiro/ui/widgets/novel_summary_card.dart';
 
 /// 收藏页搜索结果：直接展示筛选后的收藏，避免闪回收藏列表。
-class FavoritesSearchScreen extends StatelessWidget {
+class FavoritesSearchScreen extends StatefulWidget {
   const FavoritesSearchScreen({super.key, required this.keyword});
 
   final String keyword;
 
-  /// 点搜索框回到搜索输入页（带筛选），提交后替换本页。
+  @override
+  State<FavoritesSearchScreen> createState() => _FavoritesSearchScreenState();
+}
+
+class _FavoritesSearchScreenState extends State<FavoritesSearchScreen> {
+  late String _keyword = widget.keyword;
+  late final FavoritesScreenBloc _bloc;
+
+  @override
+  void initState() {
+    super.initState();
+    _bloc = FavoritesScreenBloc()
+      ..add(FavoritesScreenSearched(keyword: _keyword));
+  }
+
+  @override
+  void dispose() {
+    unawaited(_bloc.close());
+    super.dispose();
+  }
+
+  /// 点搜索框带着当前关键词回到输入页，提交后在本页重新搜索。
   Future<void> _searchAgain(BuildContext context) async {
-    await context.push(
+    final request = await context.push<SearchRequest>(
       RoutePath.searchInput,
-      extra: {'popWithResult': true},
+      extra: {'editing': true, 'keyword': _keyword},
     );
+    if (request == null || !mounted) {
+      return;
+    }
+    setState(() => _keyword = request.keyword);
+    _bloc.add(FavoritesScreenSearched(keyword: request.keyword));
   }
 
   @override
@@ -55,7 +85,9 @@ class FavoritesSearchScreen extends StatelessWidget {
                     const SizedBox(width: 12),
                     Expanded(
                       child: Text(
-                        keyword.isEmpty ? localizations.searchHint : keyword,
+                        _keyword.isEmpty
+                            ? localizations.searchHint
+                            : _keyword,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: Theme.of(context).textTheme.bodyLarge,
@@ -70,14 +102,13 @@ class FavoritesSearchScreen extends StatelessWidget {
           ),
         ),
       ),
-      body: BlocProvider<FavoritesScreenBloc>(
-        create: (_) => FavoritesScreenBloc()
-          ..add(FavoritesScreenSearched(keyword: keyword)),
+      body: BlocProvider<FavoritesScreenBloc>.value(
+        value: _bloc,
         child: BlocBuilder<FavoritesScreenBloc, FavoritesScreenState>(
           builder: (context, state) {
             switch (state) {
               case FavoritesScreenInitialState():
-                return const Center(child: CircularProgressIndicator());
+                return const Center(child: AppLoadingIndicator());
               case FavoritesScreenErrorState():
                 return ErrorMessage(failure: state.failure);
               case FavoritesScreenLoadedState():

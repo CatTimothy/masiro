@@ -50,6 +50,7 @@ import 'package:masiro/misc/constant.dart';
 import 'package:masiro/misc/filter_form_dump.dart';
 import 'package:masiro/misc/forum_comment_read.dart';
 import 'package:masiro/misc/html_entities.dart';
+import 'package:masiro/misc/paging.dart';
 import 'package:masiro/misc/platform.dart';
 import 'package:masiro/misc/zh_conversion.dart';
 // TODO(qixiao): Create error handlers or interceptors to globally handle errors.
@@ -61,28 +62,20 @@ class MasiroRepository {
   final Map<int, int> _chapterNovelIds = <int, int>{};
 
   Future<List<Novel>> getFavorites({String? keyword, Dio? dio}) async {
-    final firstPage = await MasiroApi.getPagedNovelCollection(
-      page: 1,
-      keyword: keyword,
-      dio: dio,
-    );
-    _logNovelKeysOnce();
-    final total = firstPage.pages;
-    if (total == 1) {
-      return _filterR17(firstPage.novels.map(novelResponseToNovel).toList());
-    }
-
-    // Fetch all pages if the total number is more than one.
-    final List<Novel> allNovels = [];
-    for (var number = 2; number <= total; number++) {
-      final nextPage = await MasiroApi.getPagedNovelCollection(
-        page: number,
+    final allNovels = await collectAllPages((page) async {
+      final response = await MasiroApi.getPagedNovelCollection(
+        page: page,
         keyword: keyword,
         dio: dio,
       );
-      allNovels.addAll(nextPage.novels.map(novelResponseToNovel));
-    }
-
+      if (page == 1) {
+        _logNovelKeysOnce();
+      }
+      return (
+        response.novels.map(novelResponseToNovel).toList(),
+        response.pages,
+      );
+    });
     return _filterR17(allNovels);
   }
 
@@ -145,6 +138,18 @@ class MasiroRepository {
       _filterOptionsCache = options;
     }
     return _filterOptionsCache ?? options;
+  }
+
+  /// 按标签名找站点筛选用的标签 id；找不到返回 null。
+  Future<String?> findTagIdByName(String name) async {
+    final target = name.trim();
+    final options = await getFilterOptions();
+    for (final tag in options.tags) {
+      if (tag.name.trim() == target) {
+        return tag.id;
+      }
+    }
+    return null;
   }
 
   Future<PagedData<Novel>> searchNovels({

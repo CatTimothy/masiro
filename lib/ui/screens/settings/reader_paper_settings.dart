@@ -5,8 +5,9 @@ import 'package:flutter/material.dart';
 import 'package:masiro/misc/color_compat.dart';
 import 'package:masiro/misc/context.dart';
 import 'package:masiro/misc/reader_paper.dart';
+import 'package:masiro/ui/widgets/choice_chip_group.dart';
 
-/// 纸张设置（阅读页设置面板与「更多 → 阅读设置」共用，读写同一份配置）。
+/// 背景（纸张）设置（阅读页设置面板与「更多 → 阅读设置」共用，读写同一份配置）。
 class ReaderPaperSettings extends StatefulWidget {
   final ReaderPaper paper;
   final ValueChanged<ReaderPaper> onChanged;
@@ -72,23 +73,11 @@ class _ReaderPaperSettingsState extends State<ReaderPaperSettings> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Divider(),
-        Text(l.readerPaper, style: Theme.of(context).textTheme.titleSmall),
-        const SizedBox(height: 4),
-        Wrap(
-          spacing: 8,
-          children: [
-            for (final mode in ReaderPaperMode.values)
-              ChoiceChip(
-                label: Text(_modeLabel(context, mode)),
-                selected: _paper.mode == mode,
-                onSelected: (selected) {
-                  if (selected) {
-                    _update(_paper.copyWith(mode: mode));
-                  }
-                },
-              ),
-          ],
+        ChoiceChipGroup<ReaderPaperMode>(
+          values: ReaderPaperMode.values,
+          selected: _paper.mode,
+          labelOf: (mode) => _modeLabel(context, mode),
+          onChanged: (mode) => _update(_paper.copyWith(mode: mode)),
         ),
         if (_paper.mode == ReaderPaperMode.color)
           Padding(
@@ -113,20 +102,11 @@ class _ReaderPaperSettingsState extends State<ReaderPaperSettings> {
         if (_paper.mode == ReaderPaperMode.builtin)
           Padding(
             padding: const EdgeInsets.only(top: 8),
-            child: Wrap(
-              spacing: 8,
-              children: [
-                for (final builtin in builtinPapers)
-                  ChoiceChip(
-                    label: Text(l.readerPaperVineYellow),
-                    selected: _paper.builtin == builtin.id,
-                    onSelected: (selected) {
-                      if (selected) {
-                        _update(_paper.copyWith(builtin: builtin.id));
-                      }
-                    },
-                  ),
-              ],
+            child: ChoiceChipGroup<String>(
+              values: [for (final builtin in builtinPapers) builtin.id],
+              selected: _paper.builtin,
+              labelOf: (_) => l.readerPaperVineYellow,
+              onChanged: (id) => _update(_paper.copyWith(builtin: id)),
             ),
           ),
         if (_paper.mode == ReaderPaperMode.image) ...[
@@ -153,20 +133,11 @@ class _ReaderPaperSettingsState extends State<ReaderPaperSettings> {
           ),
           Padding(
             padding: const EdgeInsets.only(top: 8),
-            child: Wrap(
-              spacing: 8,
-              children: [
-                for (final fit in ReaderPaperFit.values)
-                  ChoiceChip(
-                    label: Text(_fitLabel(context, fit)),
-                    selected: _paper.fit == fit,
-                    onSelected: (selected) {
-                      if (selected) {
-                        _update(_paper.copyWith(fit: fit));
-                      }
-                    },
-                  ),
-              ],
+            child: ChoiceChipGroup<ReaderPaperFit>(
+              values: ReaderPaperFit.values,
+              selected: _paper.fit,
+              labelOf: (fit) => _fitLabel(context, fit),
+              onChanged: (fit) => _update(_paper.copyWith(fit: fit)),
             ),
           ),
         ],

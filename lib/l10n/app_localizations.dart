@@ -651,7 +651,7 @@ abstract class AppLocalizations {
   /// No description provided for @fontSize.
   ///
   /// In zh, this message translates to:
-  /// **'字体大小'**
+  /// **'文字大小'**
   String get fontSize;
 
   /// No description provided for @switchAccounts.
@@ -669,7 +669,7 @@ abstract class AppLocalizations {
   /// No description provided for @readerPaper.
   ///
   /// In zh, this message translates to:
-  /// **'纸张'**
+  /// **'背景'**
   String get readerPaper;
 
   /// No description provided for @readerPaperTheme.
@@ -687,7 +687,7 @@ abstract class AppLocalizations {
   /// No description provided for @readerPaperBuiltin.
   ///
   /// In zh, this message translates to:
-  /// **'内置纸张'**
+  /// **'内置背景'**
   String get readerPaperBuiltin;
 
   /// No description provided for @readerPaperImage.
@@ -741,7 +741,7 @@ abstract class AppLocalizations {
   /// No description provided for @readerPaperDark.
   ///
   /// In zh, this message translates to:
-  /// **'深色纸张'**
+  /// **'深色背景'**
   String get readerPaperDark;
 
   /// No description provided for @readerPaperVineYellow.
@@ -753,7 +753,7 @@ abstract class AppLocalizations {
   /// No description provided for @readerTextColorAuto.
   ///
   /// In zh, this message translates to:
-  /// **'文字颜色跟随纸张'**
+  /// **'文字颜色跟随背景'**
   String get readerTextColorAuto;
 
   /// No description provided for @readerDirection.
@@ -941,6 +941,18 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'长按正文可选择并复制'**
   String get readerAllowTextSelectionHint;
+
+  /// No description provided for @readerLongPressImage.
+  ///
+  /// In zh, this message translates to:
+  /// **'长按图片全屏查看'**
+  String get readerLongPressImage;
+
+  /// No description provided for @readerLongPressImageHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'关闭后单击图片即可全屏查看'**
+  String get readerLongPressImageHint;
 
   /// No description provided for @readerMarginVertical.
   ///
@@ -1410,6 +1422,12 @@ abstract class AppLocalizations {
   /// **'下载'**
   String get download;
 
+  /// No description provided for @chapterDownloaded.
+  ///
+  /// In zh, this message translates to:
+  /// **'已下载'**
+  String get chapterDownloaded;
+
   /// No description provided for @latestVersion.
   ///
   /// In zh, this message translates to:
@@ -1421,6 +1439,18 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'暂未发布版本'**
   String get noReleaseYet;
+
+  /// No description provided for @reduceMotion.
+  ///
+  /// In zh, this message translates to:
+  /// **'无动画模式'**
+  String get reduceMotion;
+
+  /// No description provided for @reduceMotionDescription.
+  ///
+  /// In zh, this message translates to:
+  /// **'关闭页面转场、翻页与工具栏等动画，并把阅读方向改为左右翻页（从左往右）'**
+  String get reduceMotionDescription;
 
   /// No description provided for @doubleBackToExit.
   ///
@@ -2109,7 +2139,7 @@ abstract class AppLocalizations {
   /// No description provided for @webDavScopePaper.
   ///
   /// In zh, this message translates to:
-  /// **'自定义纸张图片'**
+  /// **'自定义背景图片'**
   String get webDavScopePaper;
 
   /// No description provided for @webDavLogs.
@@ -4181,6 +4211,198 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'还没有收藏帖子'**
   String get homeWidgetEmptyPostFavorites;
+
+  /// No description provided for @readerSpacing.
+  ///
+  /// In zh, this message translates to:
+  /// **'间距'**
+  String get readerSpacing;
+
+  /// No description provided for @readerPageTurnReduceMotionHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'已开启「无动画模式」，请在「更多 → 设置 → 无动画模式」中关闭'**
+  String get readerPageTurnReduceMotionHint;
+
+  /// No description provided for @readerLineHeight.
+  ///
+  /// In zh, this message translates to:
+  /// **'行高'**
+  String get readerLineHeight;
+
+  /// No description provided for @readerFont.
+  ///
+  /// In zh, this message translates to:
+  /// **'字体'**
+  String get readerFont;
+
+  /// No description provided for @readerFontSystem.
+  ///
+  /// In zh, this message translates to:
+  /// **'系统默认'**
+  String get readerFontSystem;
+
+  /// No description provided for @readerFontCustom.
+  ///
+  /// In zh, this message translates to:
+  /// **'导入的字体'**
+  String get readerFontCustom;
+
+  /// No description provided for @readerFontImport.
+  ///
+  /// In zh, this message translates to:
+  /// **'导入字体文件（.ttf / .otf）'**
+  String get readerFontImport;
+
+  /// No description provided for @readerFontRemove.
+  ///
+  /// In zh, this message translates to:
+  /// **'删除已导入的字体'**
+  String get readerFontRemove;
+
+  /// No description provided for @readerAutoDownload.
+  ///
+  /// In zh, this message translates to:
+  /// **'自动下载读过的章节'**
+  String get readerAutoDownload;
+
+  /// No description provided for @readerAutoDownloadHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'打开章节时保存到「下载」，没有网络也能重看'**
+  String get readerAutoDownloadHint;
+
+  /// No description provided for @appLinks.
+  ///
+  /// In zh, this message translates to:
+  /// **'用本应用打开真白萌链接'**
+  String get appLinks;
+
+  /// No description provided for @appLinksEnabledHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'已开启：在其他应用点击 masiro.me、masi.ro 链接会直接进入本应用'**
+  String get appLinksEnabledHint;
+
+  /// No description provided for @appLinksDisabledHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'未开启：点击进入系统设置，打开「打开支持的链接」，再在「添加链接」里勾选全部网址'**
+  String get appLinksDisabledHint;
+
+  /// No description provided for @appLinksUnknownHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'在其他应用点击 masiro.me、masi.ro 链接时可选择本应用；点击进入系统设置'**
+  String get appLinksUnknownHint;
+
+  /// No description provided for @appLinksOpenFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'无法打开系统设置'**
+  String get appLinksOpenFailed;
+
+  /// No description provided for @settingsGroupAppearance.
+  ///
+  /// In zh, this message translates to:
+  /// **'外观与语言'**
+  String get settingsGroupAppearance;
+
+  /// No description provided for @settingsGroupReading.
+  ///
+  /// In zh, this message translates to:
+  /// **'阅读'**
+  String get settingsGroupReading;
+
+  /// No description provided for @settingsGroupNavigation.
+  ///
+  /// In zh, this message translates to:
+  /// **'首页与导航'**
+  String get settingsGroupNavigation;
+
+  /// No description provided for @settingsGroupLinks.
+  ///
+  /// In zh, this message translates to:
+  /// **'链接'**
+  String get settingsGroupLinks;
+
+  /// No description provided for @settingsGroupAccount.
+  ///
+  /// In zh, this message translates to:
+  /// **'账号与通知'**
+  String get settingsGroupAccount;
+
+  /// No description provided for @settingsGroupData.
+  ///
+  /// In zh, this message translates to:
+  /// **'数据与维护'**
+  String get settingsGroupData;
+
+  /// No description provided for @readerOther.
+  ///
+  /// In zh, this message translates to:
+  /// **'其他'**
+  String get readerOther;
+
+  /// No description provided for @readerPageTurnInstant.
+  ///
+  /// In zh, this message translates to:
+  /// **'无动画'**
+  String get readerPageTurnInstant;
+
+  /// No description provided for @readerPageTurnInstantHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'点击和滑动都直接换页。要关闭全部动画，请到「更多 → 设置 → 无动画模式」'**
+  String get readerPageTurnInstantHint;
+
+  /// No description provided for @favoritesSortRecentRead.
+  ///
+  /// In zh, this message translates to:
+  /// **'按阅读记录'**
+  String get favoritesSortRecentRead;
+
+  /// No description provided for @favoritesSortUpdated.
+  ///
+  /// In zh, this message translates to:
+  /// **'按更新时间'**
+  String get favoritesSortUpdated;
+
+  /// No description provided for @favoritesSortTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'按书名'**
+  String get favoritesSortTitle;
+
+  /// No description provided for @favoritesSortSite.
+  ///
+  /// In zh, this message translates to:
+  /// **'站点顺序'**
+  String get favoritesSortSite;
+
+  /// No description provided for @favoritesFilterAll.
+  ///
+  /// In zh, this message translates to:
+  /// **'全部'**
+  String get favoritesFilterAll;
+
+  /// No description provided for @favoritesFilterRead.
+  ///
+  /// In zh, this message translates to:
+  /// **'读过'**
+  String get favoritesFilterRead;
+
+  /// No description provided for @favoritesFilterUnread.
+  ///
+  /// In zh, this message translates to:
+  /// **'没读过'**
+  String get favoritesFilterUnread;
+
+  /// No description provided for @favoritesCount.
+  ///
+  /// In zh, this message translates to:
+  /// **'共 {count}'**
+  String favoritesCount(int count);
 }
 
 class _AppLocalizationsDelegate

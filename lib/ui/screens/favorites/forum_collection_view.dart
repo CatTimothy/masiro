@@ -24,6 +24,7 @@ import 'package:masiro/misc/toast.dart';
 import 'package:masiro/misc/url.dart';
 import 'package:masiro/misc/zh_conversion.dart';
 import 'package:masiro/ui/widgets/cached_image.dart';
+import 'package:masiro/ui/widgets/loading_indicator.dart';
 import 'package:masiro/ui/widgets/message.dart';
 
 /// 收藏页「论坛收藏」子页：论坛/帖子两个胶囊子标签。
@@ -31,9 +32,13 @@ class ForumCollectionView extends StatefulWidget {
   const ForumCollectionView({
     super.key,
     required this.subTab,
+    this.onCountChanged,
   });
 
   final int subTab;
+
+  /// 当前子页的收藏数量变化时回调；没有数据时为 null。
+  final ValueChanged<int?>? onCountChanged;
 
   @override
   State<ForumCollectionView> createState() => ForumCollectionViewState();
@@ -51,17 +56,42 @@ class ForumCollectionViewState extends State<ForumCollectionView> {
   bool _fetching = false;
   bool _booted = false;
   int _generation = 0;
+  int? _reportedCount;
+
+  void _reportCount() {
+    final data = _data;
+    final count = data == null
+        ? null
+        : (widget.subTab == 0 ? data.forums.length : data.posts.length);
+    if (count == _reportedCount) {
+      return;
+    }
+    _reportedCount = count;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) {
+        widget.onCountChanged?.call(count);
+      }
+    });
+  }
 
   @override
   void initState() {
     super.initState();
     _repository = getIt<MasiroRepository>();
     _refreshController = EasyRefreshController();
+    forumCollectionRevision.addListener(_onForumCollectionChanged);
     unawaited(_boot());
+  }
+
+  void _onForumCollectionChanged() {
+    if (mounted) {
+      unawaited(_load());
+    }
   }
 
   @override
   void dispose() {
+    forumCollectionRevision.removeListener(_onForumCollectionChanged);
     _forumScrollController.dispose();
     _postScrollController.dispose();
     _refreshController.dispose();
@@ -301,6 +331,7 @@ class ForumCollectionViewState extends State<ForumCollectionView> {
 
   @override
   Widget build(BuildContext context) {
+    _reportCount();
     return BlocListener<UserBloc, UserState>(
       listenWhen: (previous, current) =>
           previous.currentUser?.userId != current.currentUser?.userId,
@@ -312,7 +343,7 @@ class ForumCollectionViewState extends State<ForumCollectionView> {
   Widget _buildContent(BuildContext context) {
     final localizations = context.localizations();
     if (_loading && _data == null) {
-      return const Center(child: CircularProgressIndicator());
+      return const Center(child: AppLoadingIndicator());
     }
     if (_data == null) {
       return Center(

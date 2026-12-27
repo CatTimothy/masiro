@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:masiro/misc/context.dart';
 
 /// 章节边界拉动所处的阶段。
 enum BoundaryPullPhase {
@@ -178,8 +179,8 @@ class ChapterBoundaryPull extends ChangeNotifier {
     }
   }
 
-  /// 点击章节边界：先动画让位再切章（不可打断）。
-  void startTap(bool value, {required bool canSwitch}) {
+  /// 点击章节边界：先动画让位再切章（不可打断）；[animate] 为 false 时直接切章。
+  void startTap(bool value, {required bool canSwitch, bool animate = true}) {
     if (_disposed || phase != BoundaryPullPhase.idle) {
       return;
     }
@@ -188,6 +189,13 @@ class ChapterBoundaryPull extends ChangeNotifier {
       return;
     }
     next = value;
+    if (!animate) {
+      travel = tapTravel;
+      phase = BoundaryPullPhase.committed;
+      notifyListeners();
+      onCommitted(value);
+      return;
+    }
     _animateTo(
       tapTravel,
       newPhase: BoundaryPullPhase.tap,
@@ -327,6 +335,7 @@ class ChapterBoundaryHint extends StatelessWidget {
     required this.rtl,
     required this.phase,
     required this.ready,
+    required this.canSwitch,
   });
 
   final bool horizontal;
@@ -335,10 +344,47 @@ class ChapterBoundaryHint extends StatelessWidget {
   final BoundaryPullPhase phase;
   final bool ready;
 
+  /// 当前方向是否真的有相邻章节。最后一章往后、第一章往前时为 false。
+  final bool canSwitch;
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final color = theme.colorScheme.onSurface;
+    if (!canSwitch) {
+      final localizations = context.localizations();
+      final message = next
+          ? localizations.noNextChapter
+          : localizations.noPreviousChapter;
+      final style = theme.textTheme.titleSmall?.copyWith(
+        fontSize: horizontal ? 14 : 15,
+        height: 1.15,
+        color: color,
+      );
+      if (!horizontal) {
+        return IgnorePointer(
+          child: Text(
+            message,
+            textAlign: TextAlign.center,
+            style: style,
+          ),
+        );
+      }
+      // 左右模式的提示条很窄，横排长句会被裁掉；按竖排逐字显示。
+      return IgnorePointer(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            for (final rune in message.runes)
+              Text(
+                String.fromCharCode(rune),
+                textAlign: TextAlign.center,
+                style: style,
+              ),
+          ],
+        ),
+      );
+    }
     final destination = next ? '下一章' : '上一章';
 
     // 左右模式：右拉/左拉方向受 RTL 影响；上下模式只有上拉/下拉。

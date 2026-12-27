@@ -10,6 +10,7 @@ import 'package:masiro/di/get_it.dart';
 import 'package:masiro/misc/context.dart';
 import 'package:masiro/misc/router.dart';
 import 'package:masiro/misc/toast.dart';
+import 'package:masiro/ui/widgets/loading_indicator.dart';
 
 /// 原生论坛发帖 / 编辑帖子页。
 ///
@@ -153,7 +154,7 @@ class _ForumPostEditorScreenState extends State<ForumPostEditorScreen> {
                     if (loading)
                       const Padding(
                         padding: EdgeInsets.all(12),
-                        child: CircularProgressIndicator(),
+                        child: AppLoadingIndicator(),
                       )
                     else if (searched && results.isEmpty)
                       Padding(
@@ -1023,7 +1024,7 @@ class _ForumPostEditorScreenState extends State<ForumPostEditorScreen> {
                           ? const SizedBox(
                               width: 18,
                               height: 18,
-                              child: CircularProgressIndicator(strokeWidth: 2),
+                              child: AppLoadingIndicator(strokeWidth: 2),
                             )
                           : Text(
                               editing

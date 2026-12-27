@@ -18,7 +18,7 @@ dependencies:
   intl: any
 
   cupertino_icons: ^1.0.6
-  tray_manager: ^0.2.3
+  tray_manager: ^0.5.3
   window_manager: ^0.3.9
   go_router: ^14.2.1
   rxdart: ^0.28.0
@@ -92,6 +92,7 @@ flutter:
   assets:
     - pubspec.yaml
     - assets/icon/icon.png
+    - assets/icon/tray_icon.ico
     - assets/reader_themes/
 
 # 鸿蒙（OHOS Flutter）兼容：官方 3.x 的 TargetPlatform switch 缺 default 分支，

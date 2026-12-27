@@ -1,10 +1,12 @@
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
+import 'package:masiro/misc/masiro_content_link.dart';
 import 'package:masiro/misc/web_link.dart';
 
 /// 把简介等文本里的 http(s) 链接渲染成可点击的蓝字下划线。
 ///
-/// 默认用系统浏览器打开；设置里「链接用应用内打开」打开时用应用内 WebView。
+/// 站内链接（作品、论坛等）进原生页面；外部链接默认用系统浏览器打开，
+/// 设置里「链接用应用内打开」打开时用应用内 WebView。
 class LinkifiedText extends StatefulWidget {
   const LinkifiedText(
     this.text, {
@@ -54,7 +56,7 @@ class _LinkifiedTextState extends State<LinkifiedText> {
       }
       final url = match.group(0)!;
       final recognizer = TapGestureRecognizer()
-        ..onTap = () => openWebLink(context, url);
+        ..onTap = () => openMasiroContentLink(context, url);
       _recognizers.add(recognizer);
       spans.add(TextSpan(text: url, style: linkStyle, recognizer: recognizer));
       cursor = match.end;

@@ -55,91 +55,12 @@ final class ReaderScreenFontSizeChanged extends ReaderScreenEvent {
   List<Object> get props => [fontSize];
 }
 
-final class ReaderScreenDirectionChanged extends ReaderScreenEvent {
-  final ReaderDirection direction;
-  final bool perNovel;
+/// 阅读设置（方向、间距、翻页动画、开关等）整体更新。
+final class ReaderScreenSettingsChanged extends ReaderScreenEvent {
+  final ReaderSettings settings;
 
-  ReaderScreenDirectionChanged({
-    required this.direction,
-    required this.perNovel,
-  });
+  ReaderScreenSettingsChanged({required this.settings});
 
   @override
-  List<Object> get props => [direction, perNovel];
-}
-
-final class ReaderScreenAutoNextChapterChanged extends ReaderScreenEvent {
-  final bool enabled;
-
-  ReaderScreenAutoNextChapterChanged({required this.enabled});
-
-  @override
-  List<Object> get props => [enabled];
-}
-
-final class ReaderScreenMarginsChanged extends ReaderScreenEvent {
-  final double horizontal;
-  final double vertical;
-
-  ReaderScreenMarginsChanged({
-    required this.horizontal,
-    required this.vertical,
-  });
-
-  @override
-  List<Object> get props => [horizontal, vertical];
-}
-
-final class ReaderScreenVolumeKeysChanged extends ReaderScreenEvent {
-  final bool enabled;
-
-  ReaderScreenVolumeKeysChanged({required this.enabled});
-
-  @override
-  List<Object> get props => [enabled];
-}
-
-final class ReaderScreenShowOriginalBlankChanged extends ReaderScreenEvent {
-  final bool enabled;
-
-  ReaderScreenShowOriginalBlankChanged({required this.enabled});
-
-  @override
-  List<Object> get props => [enabled];
-}
-
-final class ReaderScreenPageTurnChanged extends ReaderScreenEvent {
-  final ReaderPageTurn pageTurn;
-
-  ReaderScreenPageTurnChanged({required this.pageTurn});
-
-  @override
-  List<Object> get props => [pageTurn];
-}
-
-final class ReaderScreenFirstLineIndentChanged extends ReaderScreenEvent {
-  final bool enabled;
-
-  ReaderScreenFirstLineIndentChanged({required this.enabled});
-
-  @override
-  List<Object> get props => [enabled];
-}
-
-final class ReaderScreenChapterActionsChanged extends ReaderScreenEvent {
-  final bool enabled;
-
-  ReaderScreenChapterActionsChanged({required this.enabled});
-
-  @override
-  List<Object> get props => [enabled];
-}
-
-final class ReaderScreenTextSelectionChanged extends ReaderScreenEvent {
-  final bool enabled;
-
-  ReaderScreenTextSelectionChanged({required this.enabled});
-
-  @override
-  List<Object> get props => [enabled];
+  List<Object> get props => [settings];
 }

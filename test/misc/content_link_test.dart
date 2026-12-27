@@ -2,6 +2,17 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:masiro/misc/announcement_link.dart';
 
 void main() {
+  test('作品/章节/论坛/帖子分享 masi.ro 短链，且能被应用识别', () {
+    expect(novelShareLink(1325), 'https://masi.ro/n1325');
+    expect(chapterShareLink(2529), 'https://masi.ro/c2529');
+    expect(forumShareLink(38), 'https://masi.ro/f38');
+    expect(postShareLink(21339), 'https://masi.ro/p21339');
+    expect(novelIdFromUrl(novelShareLink(1325)), 1325);
+    expect(chapterIdFromUrl(chapterShareLink(2529)), 2529);
+    expect(forumIdFromUrl(forumShareLink(38)), 38);
+    expect(postIdFromUrl(postShareLink(21339)), 21339);
+  });
+
   test('章节链接支持 cid 和 chapter_id', () {
     expect(
       chapterIdFromUrl('https://masiro.me/admin/novelReading?cid=22611'),

@@ -15,6 +15,7 @@ import 'package:masiro/data/repository/preferences_repository.dart';
 import 'package:masiro/data/repository/user_repository.dart';
 import 'package:masiro/di/get_it.dart';
 import 'package:masiro/l10n/app_localizations.dart';
+import 'package:masiro/misc/announcement_link.dart';
 import 'package:masiro/misc/constant.dart';
 import 'package:masiro/misc/context.dart';
 import 'package:masiro/misc/desktop_shortcut.dart';
@@ -35,6 +36,7 @@ import 'package:masiro/ui/screens/forum/forum_post_paywall_view.dart';
 import 'package:masiro/ui/screens/forum/forum_rate_dialog.dart';
 import 'package:masiro/ui/screens/reader/reward_dialog.dart';
 import 'package:masiro/ui/widgets/cached_image.dart';
+import 'package:masiro/ui/widgets/loading_indicator.dart';
 import 'package:masiro/ui/widgets/share_icon_button.dart';
 
 /// 原生帖子详情：主楼 + 只看楼主 + 评论区。
@@ -703,9 +705,7 @@ class _ForumPostScreenState extends State<ForumPostScreen> {
     if (post == null) {
       return;
     }
-    final link = post.shareUrl.isNotEmpty
-        ? post.shareUrl
-        : 'https://masiro.me/admin/post?post_id=${post.id}';
+    final link = postShareLink(post.id);
     final text = post.title.isEmpty ? link : '${post.title}\n$link';
     final shared = await trySystemShare(text);
     if (shared || !mounted) {
@@ -773,7 +773,7 @@ class _ForumPostScreenState extends State<ForumPostScreen> {
       ),
       body: SafeArea(
         child: _loading && post == null && paywall == null
-            ? const Center(child: CircularProgressIndicator())
+            ? const Center(child: AppLoadingIndicator())
             : paywall != null
                 ? ForumPostPaywallView(
                     paywall: paywall,
@@ -928,7 +928,7 @@ class _ForumPostScreenState extends State<ForumPostScreen> {
           if (_commentsLoading)
             const Padding(
               padding: EdgeInsets.symmetric(vertical: 32),
-              child: Center(child: CircularProgressIndicator()),
+              child: Center(child: AppLoadingIndicator()),
             )
           else if (_commentsError != null && _comments.isEmpty)
             Padding(

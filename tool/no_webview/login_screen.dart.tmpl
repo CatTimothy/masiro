@@ -45,6 +45,9 @@ class _LoginScreenState extends State<LoginScreen> {
   bool _busy = false;
   String? _error;
   String? _lastPageUrl;
+  String? _lastPageTitle;
+  String? _lastPageBody;
+  bool? _lastPageChallenge;
 
   @override
   void initState() {
@@ -76,6 +79,14 @@ class _LoginScreenState extends State<LoginScreen> {
       final launched = await puppeteer.launch(
         headless: false,
         executablePath: chromePath,
+        // 不保留 Puppeteer 的自动化标记，减少 Cloudflare 把正常登录窗口
+        // 误判为自动化浏览器的情况。
+        ignoreDefaultArgs: const ['--enable-automation'],
+        args: const [
+          '--disable-blink-features=AutomationControlled',
+          '--no-first-run',
+          '--no-default-browser-check',
+        ],
       );
       browser = launched;
       final page = await launched.newPage();
@@ -91,8 +102,21 @@ class _LoginScreenState extends State<LoginScreen> {
               )) ??
               '';
           final url = page.url ?? '';
+          final title = await page.title ?? '';
+          final lower = text.toLowerCase();
+          final challenge = lower.contains('verify you are human') ||
+              lower.contains('checking your browser') ||
+              lower.contains('cf-chl') ||
+              text.contains('安全验证');
           if (mounted) {
-            setState(() => _lastPageUrl = url);
+            setState(() {
+              _lastPageUrl = url;
+              _lastPageTitle = title;
+              _lastPageBody = text.length > 500
+                  ? '${text.substring(0, 500)}...'
+                  : text;
+              _lastPageChallenge = challenge;
+            });
           }
           if (_isAdminHome(url) ||
               text.contains('登录成功') ||
@@ -209,6 +233,9 @@ class _LoginScreenState extends State<LoginScreen> {
       ..writeln('chromePath: ${_chromePath ?? '-'}')
       ..writeln('checking: $_checking busy: $_busy')
       ..writeln('pageUrl: ${_lastPageUrl ?? '-'}')
+      ..writeln('pageTitle: ${_lastPageTitle ?? '-'}')
+      ..writeln('pageChallenge: ${_lastPageChallenge ?? '-'}')
+      ..writeln('pageBody: ${_lastPageBody ?? '-'}')
       ..writeln('error: ${_error ?? '-'}');
     try {
       final support = await getApplicationSupportDirectory().timeout(

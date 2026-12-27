@@ -16,6 +16,7 @@ import 'package:masiro/misc/toast.dart';
 import 'package:masiro/misc/webdav_qr_scanner.dart';
 import 'package:masiro/misc/webdav_qr_transfer.dart';
 import 'package:masiro/ui/screens/settings/webdav_qr_dialog.dart';
+import 'package:masiro/ui/widgets/loading_indicator.dart';
 
 /// 设置页里的完整 WebDAV 同步配置与操作页。
 class WebDavSyncScreen extends StatefulWidget {
@@ -42,6 +43,9 @@ class _WebDavSyncScreenState extends State<WebDavSyncScreen> {
   Map<SyncPlatform, int> _platformCounts = <SyncPlatform, int>{};
   Set<SyncCategory> _categories = <SyncCategory>{};
   bool _restoreLoginCookies = true;
+
+  /// 同步范围开关的自动保存串行队列，避免连续切换时旧保存覆盖新状态。
+  Future<void> _scopeSave = Future<void>.value();
 
   @override
   void initState() {
@@ -133,6 +137,23 @@ class _WebDavSyncScreenState extends State<WebDavSyncScreen> {
     } else {
       syncFailureMessage(localizations, failure.kind).toast();
     }
+  }
+
+  void _persistScope() {
+    final cubit = context.read<SyncCubit>();
+    _scopeSave = _scopeSave.then((_) async {
+      final next = cubit.state.config.copyWith(
+        enabledCategories: Set<SyncCategory>.of(_categories),
+        restoreLoginCookies: _restoreLoginCookies,
+      );
+      try {
+        await cubit.saveConfig(next);
+      } catch (_) {
+        if (mounted) {
+          context.localizations().operationFailed.toast();
+        }
+      }
+    });
   }
 
   Future<void> _save() async {
@@ -342,7 +363,7 @@ class _WebDavSyncScreenState extends State<WebDavSyncScreen> {
         },
           builder: (context, state) {
             if (!_seeded) {
-              return const Center(child: CircularProgressIndicator());
+              return const Center(child: AppLoadingIndicator());
             }
             return ListView(
               padding: const EdgeInsets.all(20),
@@ -723,6 +744,7 @@ class _WebDavSyncScreenState extends State<WebDavSyncScreen> {
                       _categories.remove(category);
                     }
                   });
+                  _persistScope();
                 },
               ),
             const Divider(),
@@ -733,6 +755,7 @@ class _WebDavSyncScreenState extends State<WebDavSyncScreen> {
               value: _restoreLoginCookies,
               onChanged: (value) {
                 setState(() => _restoreLoginCookies = value);
+                _persistScope();
               },
             ),
           ],

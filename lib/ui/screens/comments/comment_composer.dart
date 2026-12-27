@@ -12,6 +12,7 @@ import 'package:masiro/misc/build_profiler.dart';
 import 'package:masiro/misc/context.dart';
 import 'package:masiro/misc/debug_tools.dart';
 import 'package:masiro/misc/toast.dart';
+import 'package:masiro/ui/widgets/loading_indicator.dart';
 
 /// 评论 / 回复编辑弹窗（原生，输出站点接受的 HTML）。
 Future<bool> showCommentComposer(
@@ -491,7 +492,7 @@ class _CommentEditorDialogState extends State<_CommentEditorDialog> {
                     if (loading)
                       const Padding(
                         padding: EdgeInsets.all(12),
-                        child: CircularProgressIndicator(),
+                        child: AppLoadingIndicator(),
                       )
                     else if (searched && results.isEmpty)
                       Padding(
@@ -900,7 +901,7 @@ class _CommentEditorDialogState extends State<_CommentEditorDialog> {
               ? const SizedBox(
                   width: 16,
                   height: 16,
-                  child: CircularProgressIndicator(strokeWidth: 2),
+                  child: AppLoadingIndicator(strokeWidth: 2),
                 )
               : Text(localizations.send),
         ),

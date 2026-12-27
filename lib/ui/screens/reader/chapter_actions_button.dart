@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:masiro/misc/motion.dart';
 
 /// 阅读页的悬浮操作按钮：呼出顶栏/底栏时出现，位置固定在底栏上方，不可拖动。
-/// 点开后向上展开 点赞 / 分享 / 打赏（文内搜索移到了顶栏）。
+/// 点开后向上（或向左）展开 点赞 / 分享 / 打赏（文内搜索移到了顶栏）。
 class ChapterActionsButton extends StatefulWidget {
   const ChapterActionsButton({
     super.key,
@@ -15,7 +16,11 @@ class ChapterActionsButton extends StatefulWidget {
     required this.itemColor,
     required this.itemForegroundColor,
     required this.bottomOffset,
+    this.expandAxis = Axis.vertical,
   });
+
+  static const double buttonSize = 48;
+
 
   /// 点赞数（null 时不显示数字）。
   final int? likeCount;
@@ -42,12 +47,15 @@ class ChapterActionsButton extends StatefulWidget {
   /// 距屏幕底部的高度（底部进度的条/底栏高度 + 间距）。
   final double bottomOffset;
 
+  /// 展开方向：竖直向上，或水平向左。
+  final Axis expandAxis;
+
   @override
   State<ChapterActionsButton> createState() => _ChapterActionsButtonState();
 }
 
 class _ChapterActionsButtonState extends State<ChapterActionsButton> {
-  static const double _buttonSize = 48;
+  static const double _buttonSize = ChapterActionsButton.buttonSize;
   static const double _gap = 12;
 
   bool _expanded = false;
@@ -64,6 +72,7 @@ class _ChapterActionsButtonState extends State<ChapterActionsButton> {
   Widget build(BuildContext context) {
     final rightInset = MediaQuery.paddingOf(context).right;
     const width = _buttonSize;
+    final vertical = widget.expandAxis == Axis.vertical;
     final children = <Widget>[
       for (final item in [
         (Icons.thumb_up_alt_rounded, widget.likeCount?.toString(), widget.onLike),
@@ -71,7 +80,9 @@ class _ChapterActionsButtonState extends State<ChapterActionsButton> {
         (Icons.favorite_rounded, '打赏', widget.onReward),
       ])
         Padding(
-          padding: const EdgeInsets.only(bottom: _gap),
+          padding: vertical
+              ? const EdgeInsets.only(bottom: _gap)
+              : const EdgeInsets.only(right: _gap),
           child: _ItemButton(
             icon: item.$1,
             label: item.$2,
@@ -92,21 +103,28 @@ class _ChapterActionsButtonState extends State<ChapterActionsButton> {
         ignoring: !widget.visible,
         child: AnimatedOpacity(
           opacity: widget.visible ? 1 : 0,
-          duration: const Duration(milliseconds: 200),
-          child: Column(
+          duration: motionDuration(context, const Duration(milliseconds: 200)),
+          child: Flex(
+            direction: widget.expandAxis,
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.end,
             children: [
               AnimatedSize(
-                duration: const Duration(milliseconds: 180),
+                duration: motionDuration(
+                  context,
+                  const Duration(milliseconds: 180),
+                ),
                 curve: Curves.easeOutCubic,
                 child: _expanded
-                    ? Column(
+                    ? Flex(
+                        direction: widget.expandAxis,
                         mainAxisSize: MainAxisSize.min,
                         crossAxisAlignment: CrossAxisAlignment.end,
                         children: children,
                       )
-                    : const SizedBox(width: _buttonSize),
+                    : vertical
+                        ? const SizedBox(width: _buttonSize)
+                        : const SizedBox(height: _buttonSize),
               ),
               SizedBox(
                 width: width,
@@ -120,7 +138,10 @@ class _ChapterActionsButtonState extends State<ChapterActionsButton> {
                     onTap: () => setState(() => _expanded = !_expanded),
                     child: AnimatedRotation(
                       turns: _expanded ? 0.125 : 0,
-                      duration: const Duration(milliseconds: 180),
+                      duration: motionDuration(
+                        context,
+                        const Duration(milliseconds: 180),
+                      ),
                       child: Icon(
                         Icons.add_rounded,
                         color: widget.foregroundColor,

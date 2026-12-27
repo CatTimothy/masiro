@@ -17,7 +17,7 @@ class NovelSummaryCard extends StatelessWidget {
     this.updatedAt,
     this.onTap,
     this.onLongPress,
-    this.isCollected = false,
+    this.isCollected,
     this.onCollectPressed,
     this.titleMaxLines = 2,
     this.lvLimit = 0,
@@ -26,6 +26,8 @@ class NovelSummaryCard extends StatelessWidget {
   final String title;
   final String coverImage;
   final String? author;
+
+  /// 简介，最多显示两行。
   final String? brief;
 
   /// 附加信息（如最新话）。
@@ -36,8 +38,8 @@ class NovelSummaryCard extends StatelessWidget {
   final VoidCallback? onTap;
   final VoidCallback? onLongPress;
 
-  /// 是否已收藏（null 表示未知，不显示图标）。
-  final bool isCollected;
+  /// 是否已收藏（null 表示未知/加载中，不显示错误图标）。
+  final bool? isCollected;
   final VoidCallback? onCollectPressed;
 
   /// 标题最多几行（横屏传 1，超出显示省略号）。
@@ -78,12 +80,20 @@ class NovelSummaryCard extends StatelessWidget {
                 child: SizedBox(
                   width: coverWidth,
                   height: coverHeight,
-                  child: CachedImage(
-                    url: coverImage.toUrl(),
-                    width: coverWidth,
-                    height: coverHeight,
-                    fit: BoxFit.cover,
-                  ),
+                  child: coverImage.isEmpty
+                      ? ColoredBox(
+                          color: colorScheme.surfaceContainerHighest,
+                          child: Icon(
+                            Icons.menu_book_rounded,
+                            color: colorScheme.onSurfaceVariant,
+                          ),
+                        )
+                      : CachedImage(
+                          url: coverImage.toUrl(),
+                          width: coverWidth,
+                          height: coverHeight,
+                          fit: BoxFit.cover,
+                        ),
                 ),
               ),
               const SizedBox(width: 12),
@@ -103,6 +113,15 @@ class NovelSummaryCard extends StatelessWidget {
                       Text(
                         ZhConversion.convert(author!),
                         maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: textTheme.bodySmall,
+                      ),
+                    ],
+                    if (brief != null && brief!.isNotEmpty) ...[
+                      const SizedBox(height: 4),
+                      Text(
+                        ZhConversion.convert(brief!),
+                        maxLines: 2,
                         overflow: TextOverflow.ellipsis,
                         style: textTheme.bodySmall,
                       ),
@@ -139,14 +158,17 @@ class NovelSummaryCard extends StatelessWidget {
                       .levelLimitMessage(lvLimit),
                 ),
               if (onCollectPressed != null)
-                IconButton(
-                  onPressed: onCollectPressed,
-                  icon: Icon(
-                    isCollected
-                        ? Icons.bookmark
-                        : Icons.bookmark_border_rounded,
+                if (isCollected == null)
+                  const SizedBox(width: 48, height: 48)
+                else
+                  IconButton(
+                    onPressed: onCollectPressed,
+                    icon: Icon(
+                      isCollected!
+                          ? Icons.bookmark
+                          : Icons.bookmark_border_rounded,
+                    ),
                   ),
-                ),
             ],
               );
             },

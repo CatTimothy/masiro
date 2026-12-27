@@ -15,11 +15,14 @@ import 'package:masiro/misc/context.dart';
 import 'package:masiro/misc/easy_refresh.dart';
 import 'package:masiro/misc/failure_message.dart';
 import 'package:masiro/misc/image_cache.dart';
+import 'package:masiro/misc/masiro_content_link.dart';
+import 'package:masiro/misc/masiro_link_target.dart';
 import 'package:masiro/misc/router.dart';
 import 'package:masiro/misc/time_ago.dart';
 import 'package:masiro/misc/toast.dart';
 import 'package:masiro/misc/url.dart';
 import 'package:masiro/ui/widgets/cached_image.dart';
+import 'package:masiro/ui/widgets/loading_indicator.dart';
 
 bool _isChinese(BuildContext context) =>
     Localizations.localeOf(context).languageCode.startsWith('zh');
@@ -450,6 +453,10 @@ class _NoticeCenterScreenState extends State<NoticeCenterScreen>
     if (!mounted) {
       return;
     }
+    if (masiroLinkTargetFromUrl(url) != null) {
+      await openMasiroContentLink(context, url);
+      return;
+    }
     await context.push(
       RoutePath.webView,
       extra: {
@@ -656,7 +663,7 @@ class _NoticeCenterScreenState extends State<NoticeCenterScreen>
           children: const [
             SizedBox(
               height: 280,
-              child: Center(child: CircularProgressIndicator()),
+              child: Center(child: AppLoadingIndicator()),
             ),
           ],
         ),
@@ -713,7 +720,7 @@ class _NoticeCenterScreenState extends State<NoticeCenterScreen>
               if (data.loadingMore) {
                 return const SizedBox(
                   height: 280,
-                  child: Center(child: CircularProgressIndicator()),
+                  child: Center(child: AppLoadingIndicator()),
                 );
               }
               return SizedBox(
@@ -731,7 +738,7 @@ class _NoticeCenterScreenState extends State<NoticeCenterScreen>
                     child: SizedBox(
                       width: 22,
                       height: 22,
-                      child: CircularProgressIndicator(strokeWidth: 2.5),
+                      child: AppLoadingIndicator(strokeWidth: 2.5),
                     ),
                   ),
                 );

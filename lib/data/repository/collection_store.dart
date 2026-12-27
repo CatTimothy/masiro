@@ -20,10 +20,18 @@ class CollectionStore extends ChangeNotifier {
   static final instance = CollectionStore._();
 
   final _repository = getIt<MasiroRepository>();
+  final _favoritesRepository = getIt<FavoritesRepository>();
 
   final Set<int> _ids = {};
   bool _loaded = false;
+  Future<void>? _loading;
   int? _ownerUserId;
+
+  /// 是否已经有可用的收藏状态（缓存或网络至少成功一次）。
+  bool get isLoaded => _loaded;
+
+  /// 是否正在后台加载/校正收藏状态。
+  bool get isLoading => _loading != null;
 
   bool contains(int novelId) => _ids.contains(novelId);
 
@@ -38,6 +46,7 @@ class CollectionStore extends ChangeNotifier {
   void _onAccountSessionChanged() {
     _ownerUserId = null;
     _loaded = false;
+    _loading = null;
     _ids.clear();
     notifyListeners();
     if (hasListeners) {
@@ -54,27 +63,62 @@ class CollectionStore extends ChangeNotifier {
     }
   }
 
-  /// 首次调用会请求一次收藏列表，之后直接用缓存。
-  Future<void> ensureLoaded() async {
+  /// 先使用本地收藏缓存给搜索页一个准确状态，再在后台用网络校正。
+  Future<void> ensureLoaded() {
+    if (_loaded) {
+      return Future<void>.value();
+    }
+    final pending = _loading;
+    if (pending != null) {
+      return pending;
+    }
+    final future = _load();
+    _loading = future;
+    return future.whenComplete(() {
+      if (identical(_loading, future)) {
+        _loading = null;
+      }
+    });
+  }
+
+  Future<void> _load() async {
     await _syncOwner();
-    if (_loaded || _ownerUserId == null) {
+    final ownerUserId = _ownerUserId;
+    if (ownerUserId == null) {
       return;
     }
-    _loaded = true;
-    final ownerUserId = _ownerUserId;
+
+    // 1. 本地缓存先上屏。收藏列表可能很大，缓存能让搜索页图标立即正确。
     try {
-      final novels = await _repository.getFavorites();
+      final cached = await _favoritesRepository.loadCachedFavorites();
+      if (await _currentUserId() != ownerUserId) {
+        return;
+      }
+      if (cached != null) {
+        _ids
+          ..clear()
+          ..addAll(cached.map((novel) => novel.id));
+        _loaded = true;
+        notifyListeners();
+      }
+    } catch (_) {
+      // 缓存不可用就继续尝试网络。
+    }
+
+    // 2. 后台校正完整收藏列表；失败时保留缓存，不能把已有收藏清空。
+    try {
+      await _favoritesRepository.revalidateFavorites();
+      final novels = await _favoritesRepository.getFavorites();
       if (await _currentUserId() != ownerUserId) {
         return;
       }
       _ids
         ..clear()
         ..addAll(novels.map((novel) => novel.id));
+      _loaded = true;
       notifyListeners();
     } catch (_) {
-      if (_ownerUserId == ownerUserId) {
-        _loaded = false;
-      }
+      // 没有缓存且网络失败时保持“未知”，搜索页不会误显示为未收藏。
     }
   }
 
@@ -102,6 +146,7 @@ class CollectionStore extends ChangeNotifier {
   /// 切换收藏；返回是否成功。
   Future<bool> toggle(int novelId) async {
     await _syncOwner();
+    await ensureLoaded();
     final next = !_ids.contains(novelId);
     final ok = await _repository.setCollected(novelId, collected: next);
     if (!ok) {

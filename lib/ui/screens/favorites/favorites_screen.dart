@@ -11,6 +11,7 @@ import 'package:masiro/bloc/screen/favorites/favorites_screen_event.dart';
 import 'package:masiro/bloc/screen/favorites/favorites_screen_state.dart';
 import 'package:masiro/data/repository/collection_store.dart';
 import 'package:masiro/data/repository/favorites_repository.dart';
+import 'package:masiro/data/repository/model/favorites_order.dart';
 import 'package:masiro/data/repository/model/novel.dart';
 import 'package:masiro/data/repository/model/search_request.dart';
 import 'package:masiro/data/repository/novel_blacklist_store.dart';
@@ -19,12 +20,14 @@ import 'package:masiro/l10n/app_localizations.dart';
 import 'package:masiro/misc/context.dart';
 import 'package:masiro/misc/easy_refresh.dart';
 import 'package:masiro/misc/favorites_revisit_notifier.dart';
+import 'package:masiro/misc/motion.dart';
 import 'package:masiro/misc/responsive.dart';
 import 'package:masiro/misc/router.dart';
 import 'package:masiro/misc/scroll_reset_notifier.dart';
 import 'package:masiro/misc/toast.dart';
 import 'package:masiro/ui/screens/favorites/forum_collection_view.dart';
 import 'package:masiro/ui/widgets/error_message.dart';
+import 'package:masiro/ui/widgets/loading_indicator.dart';
 import 'package:masiro/ui/widgets/message.dart';
 import 'package:masiro/ui/widgets/novel_summary_card.dart';
 import 'package:masiro/ui/widgets/sync_status_icon.dart';
@@ -50,6 +53,9 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
   final Set<int> _removingNovelIds = <int>{};
   final _favoritesRepository = getIt<FavoritesRepository>();
   FavoritesScreenBloc? _favoritesBloc;
+
+  /// 论坛 / 帖子收藏的数量，加载完才有值。
+  final List<int?> _forumCounts = [null, null];
 
   @override
   void initState() {
@@ -83,6 +89,7 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
     if (!mounted) {
       return;
     }
+    _favoritesBloc?.add(FavoritesScreenHistoryChanged());
     _favoritesBloc?.add(FavoritesScreenRevalidationRequested());
   }
 
@@ -97,7 +104,8 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
       return;
     }
     if (_scrollController.hasClients && _scrollController.offset > 0) {
-      _scrollController.animateTo(
+      _scrollController.animateOrJumpTo(
+        context,
         0,
         duration: const Duration(milliseconds: 250),
         curve: Curves.easeOut,
@@ -172,10 +180,12 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
                       ForumCollectionView(
                         key: _forumForumKey,
                         subTab: 0,
+                        onCountChanged: (count) => _setForumCount(0, count),
                       ),
                       ForumCollectionView(
                         key: _forumPostKey,
                         subTab: 1,
+                        onCountChanged: (count) => _setForumCount(1, count),
                       ),
                     ],
                   ),
@@ -185,6 +195,109 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
           ),
         ),
       ),
+    );
+  }
+
+  void _setForumCount(int subTab, int? count) {
+    if (mounted && _forumCounts[subTab] != count) {
+      setState(() => _forumCounts[subTab] = count);
+    }
+  }
+
+  List<Novel> _visibleNovels(List<Novel> novels) => novels
+      .where((novel) => !NovelBlacklistStore.instance.contains(novel.id))
+      .toList();
+
+  Widget _buildCount(BuildContext context, String text) {
+    final theme = Theme.of(context);
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 8),
+      child: Text(
+        text,
+        style: theme.textTheme.bodySmall?.copyWith(
+          color: theme.colorScheme.onSurfaceVariant,
+        ),
+      ),
+    );
+  }
+
+  /// 小说收藏右侧：总数 + 排序/筛选菜单。
+  Widget _buildNovelTools(AppLocalizations localizations) {
+    return BlocBuilder<FavoritesScreenBloc, FavoritesScreenState>(
+      builder: (context, state) {
+        if (state is! FavoritesScreenLoadedState) {
+          return const SizedBox.shrink();
+        }
+        final total = _visibleNovels(state.novels).length;
+        final shown = _visibleNovels(state.arranged).length;
+        return Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            _buildCount(
+              context,
+              state.filter == FavoritesFilter.all
+                  ? localizations.favoritesCount(total)
+                  : '$shown / $total',
+            ),
+            _buildOrderMenu(context, state, localizations),
+          ],
+        );
+      },
+    );
+  }
+
+  Widget _buildOrderMenu(
+    BuildContext context,
+    FavoritesScreenLoadedState state,
+    AppLocalizations localizations,
+  ) {
+    final bloc = context.read<FavoritesScreenBloc>();
+    return PopupMenuButton<FavoritesScreenOrderChanged>(
+      tooltip: localizations.sortBy,
+      icon: const Icon(Icons.sort_rounded),
+      onSelected: (event) {
+        bloc.add(event);
+        if (_scrollController.hasClients) {
+          _scrollController.jumpTo(0);
+        }
+      },
+      itemBuilder: (context) => [
+        for (final sort in FavoritesSort.values)
+          CheckedPopupMenuItem(
+            value: FavoritesScreenOrderChanged(sort: sort),
+            checked: sort == state.sort,
+            child: Text(
+              switch (sort) {
+                FavoritesSort.recentRead =>
+                  localizations.favoritesSortRecentRead,
+                FavoritesSort.updated => localizations.favoritesSortUpdated,
+                FavoritesSort.title => localizations.favoritesSortTitle,
+                FavoritesSort.site => localizations.favoritesSortSite,
+              },
+            ),
+          ),
+        const PopupMenuDivider(),
+        for (final filter in FavoritesFilter.values)
+          CheckedPopupMenuItem(
+            value: FavoritesScreenOrderChanged(filter: filter),
+            checked: filter == state.filter,
+            child: Text(
+              switch (filter) {
+                FavoritesFilter.all => localizations.favoritesFilterAll,
+                FavoritesFilter.read => localizations.favoritesFilterRead,
+                FavoritesFilter.unread => localizations.favoritesFilterUnread,
+              },
+            ),
+          ),
+      ],
+    );
+  }
+
+  /// 小说收藏进阅读记录；论坛收藏只看打开过的论坛和帖子。
+  void _openHistory(BuildContext context) {
+    context.push(
+      RoutePath.history,
+      extra: _pageIndex == 0 ? {'tab': 1} : {'forumOnly': true},
     );
   }
 
@@ -247,7 +360,10 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
               ),
             ),
           ),
-          if (_pageIndex > 0)
+          if (_pageIndex == 0) _buildNovelTools(localizations),
+          if (_pageIndex > 0) ...[
+            if (_forumCounts[_forumSubTab] case final count?)
+              _buildCount(context, localizations.favoritesCount(count)),
             Material(
               color: theme.colorScheme.surfaceContainerHighest,
               shape: const StadiumBorder(),
@@ -279,6 +395,7 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
                 ),
               ),
             ),
+          ],
         ],
       ),
     );
@@ -379,7 +496,7 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
   }
 
   Widget buildLoadingBody(BuildContext context) {
-    return const Center(child: CircularProgressIndicator());
+    return const Center(child: AppLoadingIndicator());
   }
 
   Widget _buildHeader(BuildContext context, AppLocalizations localizations) {
@@ -396,6 +513,11 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
               ),
             ),
             const SyncStatusIcon(),
+            IconButton(
+              tooltip: localizations.history,
+              onPressed: () => _openHistory(context),
+              icon: const Icon(Icons.history_rounded),
+            ),
             IconButton(
               tooltip: localizations.download,
               onPressed: () => context.push(RoutePath.downloads),
@@ -427,10 +549,7 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
   }
 
   Widget buildBody(BuildContext context, FavoritesScreenLoadedState state) {
-    final novels = state.novels
-        .where((novel) => !NovelBlacklistStore.instance.contains(novel.id))
-        .toList();
-    return _buildList(context, state, novels);
+    return _buildList(context, state, _visibleNovels(state.arranged));
   }
 
   Widget _buildList(

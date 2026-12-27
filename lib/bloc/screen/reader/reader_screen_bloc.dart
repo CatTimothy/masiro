@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:isar/isar.dart';
 import 'package:logger/logger.dart';
@@ -6,6 +8,7 @@ import 'package:masiro/bloc/screen/reader/reader_screen_state.dart';
 import 'package:masiro/bloc/util/event_transformer.dart';
 import 'package:masiro/data/network/failure_mapper.dart';
 import 'package:masiro/data/repository/app_configuration_repository.dart';
+import 'package:masiro/data/repository/history_repository.dart';
 import 'package:masiro/data/repository/masiro_repository.dart';
 import 'package:masiro/data/repository/model/chapter_detail.dart';
 import 'package:masiro/data/repository/model/chapter_record.dart';
@@ -18,7 +21,6 @@ import 'package:masiro/data/repository/preferences_repository.dart';
 import 'package:masiro/data/repository/user_repository.dart';
 import 'package:masiro/di/get_it.dart';
 import 'package:masiro/misc/constant.dart';
-import 'package:masiro/misc/debug_tools.dart';
 import 'package:masiro/misc/offline_download.dart';
 
 class ReaderScreenBloc extends Bloc<ReaderScreenEvent, ReaderScreenState> {
@@ -49,25 +51,7 @@ class ReaderScreenBloc extends Bloc<ReaderScreenEvent, ReaderScreenState> {
     );
     on<ReaderScreenChapterNavigated>(_onReaderScreenChapterNavigated);
     on<ReaderScreenFontSizeChanged>(_onReaderScreenFontSizeChanged);
-    on<ReaderScreenDirectionChanged>(_onReaderScreenDirectionChanged);
-    on<ReaderScreenAutoNextChapterChanged>(
-      _onReaderScreenAutoNextChapterChanged,
-    );
-    on<ReaderScreenMarginsChanged>(_onReaderScreenMarginsChanged);
-    on<ReaderScreenVolumeKeysChanged>(_onReaderScreenVolumeKeysChanged);
-    on<ReaderScreenShowOriginalBlankChanged>(
-      _onReaderScreenShowOriginalBlankChanged,
-    );
-    on<ReaderScreenPageTurnChanged>(_onReaderScreenPageTurnChanged);
-    on<ReaderScreenFirstLineIndentChanged>(
-      _onReaderScreenFirstLineIndentChanged,
-    );
-    on<ReaderScreenChapterActionsChanged>(
-      _onReaderScreenChapterActionsChanged,
-    );
-    on<ReaderScreenTextSelectionChanged>(
-      _onReaderScreenTextSelectionChanged,
-    );
+    on<ReaderScreenSettingsChanged>(_onReaderScreenSettingsChanged);
   }
 
   Future<void> _onRequestReaderScreenChapterDetail(
@@ -77,14 +61,7 @@ class ReaderScreenBloc extends Bloc<ReaderScreenEvent, ReaderScreenState> {
     _lastRequestedChapterId = event.chapterId;
     try {
       final chapterId = event.chapterId;
-      // 本地有离线章节就优先读本地，没有才走网络。
-      final offlineDetail =
-          await OfflineDownloadManager.instance.readChapter(novelId, chapterId);
-      final chapterDetail =
-          offlineDetail ?? await masiroRepository.getChapterDetail(
-            novelId,
-            chapterId,
-          );
+      final (chapterDetail, fromNetwork) = await _loadChapter(chapterId);
       final currentUser = await userRepository.getCurrentUser();
       // 只有阅读页真正加载章节时才更新「本机上次读到」；
       // 离线下载走仓库/下载队列，不经过这里，不会误改进度。
@@ -117,24 +94,13 @@ class ReaderScreenBloc extends Bloc<ReaderScreenEvent, ReaderScreenState> {
       _startAtBeginning = false;
       _startAtEnd = false;
       final appConfig = await appConfigurationRepository.getAppConfiguration();
-      final preferences = PreferencesRepository();
-      final perNovelDirection = preferences.readerDirectionForNovel(novelId);
-      final settings = ReaderSettings(
-        direction: perNovelDirection == null
-            ? ReaderDirection.fromName(preferences.readerDirection)
-            : ReaderDirection.fromName(perNovelDirection),
-        perNovel: perNovelDirection != null,
-        autoNextChapter: preferences.autoNextChapter,
-        horizontalMargin: preferences.readerMarginH,
-        verticalMargin: preferences.readerMarginV,
-        volumeKeysPageTurn: preferences.volumeKeysPageTurn,
-        showOriginalBlank: preferences.showOriginalBlank,
-        firstLineIndent: preferences.firstLineIndent,
-        showChapterActions: preferences.showChapterActions,
-        allowTextSelection: preferences.allowTextSelection,
-        pageTurn: ReaderPageTurn.fromName(preferences.readerPageTurn),
-      );
+      final settings =
+          PreferencesRepository().loadReaderSettings(novelId: novelId);
+      if (fromNetwork && settings.autoDownloadRead) {
+        unawaited(_saveForOffline(userId, chapterDetail));
+      }
       readerPageTurnNotifier.value = settings.pageTurn;
+      readerLongPressImageNotifier.value = settings.longPressImage;
       readerFontSizeNotifier.value = appConfig.fontSize;
       emit(
         ReaderScreenLoadedState(
@@ -150,6 +116,42 @@ class ReaderScreenBloc extends Bloc<ReaderScreenEvent, ReaderScreenState> {
       getIt<Logger>().e('阅读页加载失败', error: e, stackTrace: stackTrace);
       emit(ReaderScreenErrorState(failure: toFailure(e)));
     }
+  }
+
+  /// 手动下载的章节优先读本地；阅读时自动存下的章节先走网络（保证看到
+  /// 作者的最新修订），加载失败才用本地。返回值第二项表示是否来自网络。
+  Future<(ChapterDetail, bool)> _loadChapter(int chapterId) async {
+    final manager = OfflineDownloadManager.instance;
+    final offline = await manager.readChapter(novelId, chapterId);
+    if (offline != null && !manager.isAutoSaved(novelId, chapterId)) {
+      return (offline, false);
+    }
+    try {
+      final online =
+          await masiroRepository.getChapterDetail(novelId, chapterId);
+      return (online, true);
+    } catch (error) {
+      if (offline == null) {
+        rethrow;
+      }
+      getIt<Logger>().w('章节加载失败，改用离线内容: $error');
+      return (offline, false);
+    }
+  }
+
+  Future<void> _saveForOffline(int userId, ChapterDetail detail) {
+    return OfflineDownloadManager.instance.saveReadChapter(
+      novelId: novelId,
+      detail: detail,
+      loadMeta: () async {
+        final meta = await HistoryRepository().loadNovelMeta(userId, novelId);
+        if (meta != null && meta.title.isNotEmpty) {
+          return (title: meta.title, coverUrl: meta.coverUrl);
+        }
+        final novel = await masiroRepository.getNovelDetail(novelId);
+        return (title: novel.header.title, coverUrl: novel.header.coverImg);
+      },
+    );
   }
 
   void _onToggleReaderScreenHud(
@@ -221,217 +223,29 @@ class ReaderScreenBloc extends Bloc<ReaderScreenEvent, ReaderScreenState> {
     emit(loadedState.copyWith(fontSize: event.fontSize));
   }
 
-  Future<void> _onReaderScreenDirectionChanged(
-    ReaderScreenDirectionChanged event,
+  /// 先更新界面再保存：拖动滑块时不用等写入，保存失败也不影响本次会话。
+  Future<void> _onReaderScreenSettingsChanged(
+    ReaderScreenSettingsChanged event,
     Emitter<ReaderScreenState> emit,
   ) async {
-    if (state is! ReaderScreenLoadedState) {
+    final current = state;
+    if (current is! ReaderScreenLoadedState) {
       return;
     }
-    final loadedState = state as ReaderScreenLoadedState;
-    final preferences = PreferencesRepository();
-    if (event.perNovel) {
-      await preferences.setReaderDirectionForNovel(
-        novelId,
-        event.direction.name,
+    final previous = current.readerSettings;
+    final next = event.settings;
+    readerPageTurnNotifier.value = next.pageTurn;
+    readerLongPressImageNotifier.value = next.longPressImage;
+    emit(current.copyWith(readerSettings: next));
+    try {
+      await PreferencesRepository().saveReaderSettings(
+        next,
+        previous: previous,
+        novelId: novelId,
       );
-    } else {
-      await preferences.setReaderDirectionForNovel(novelId, null);
-      await preferences.setReaderDirection(event.direction.name);
-    }
-    emit(
-      loadedState.copyWith(
-        readerSettings: loadedState.readerSettings.copyWith(
-          direction: event.direction,
-          perNovel: event.perNovel,
-        ),
-      ),
-    );
-  }
-
-  Future<void> _onReaderScreenAutoNextChapterChanged(
-    ReaderScreenAutoNextChapterChanged event,
-    Emitter<ReaderScreenState> emit,
-  ) async {
-    if (state is! ReaderScreenLoadedState) {
-      return;
-    }
-    final preferences = PreferencesRepository();
-    try {
-      await preferences.setAutoNextChapter(event.enabled);
     } catch (error) {
-      // 写入失败也要更新界面，避免开关「看起来被关上」。
-      getIt<Logger>().e('保存连续翻章设置失败', error: error);
+      getIt<Logger>().e('保存阅读设置失败', error: error);
     }
-    final loadedState = state as ReaderScreenLoadedState;
-    emit(
-      loadedState.copyWith(
-        readerSettings: loadedState.readerSettings.copyWith(
-          autoNextChapter: event.enabled,
-        ),
-      ),
-    );
-  }
-
-  Future<void> _onReaderScreenMarginsChanged(
-    ReaderScreenMarginsChanged event,
-    Emitter<ReaderScreenState> emit,
-  ) async {
-    if (state is! ReaderScreenLoadedState) {
-      return;
-    }
-    final preferences = PreferencesRepository();
-    try {
-      await preferences.setReaderMarginH(event.horizontal);
-      await preferences.setReaderMarginV(event.vertical);
-    } catch (error) {
-      getIt<Logger>().e('保存阅读留白失败', error: error);
-    }
-    final loadedState = state as ReaderScreenLoadedState;
-    emit(
-      loadedState.copyWith(
-        readerSettings: loadedState.readerSettings.copyWith(
-          horizontalMargin: event.horizontal,
-          verticalMargin: event.vertical,
-        ),
-      ),
-    );
-  }
-
-  Future<void> _onReaderScreenVolumeKeysChanged(
-    ReaderScreenVolumeKeysChanged event,
-    Emitter<ReaderScreenState> emit,
-  ) async {
-    if (state is! ReaderScreenLoadedState) {
-      return;
-    }
-    try {
-      await PreferencesRepository().setVolumeKeysPageTurn(event.enabled);
-    } catch (_) {
-      // 持久化失败也不影响本次会话的开关状态。
-    }
-    final loadedState = state as ReaderScreenLoadedState;
-    emit(
-      loadedState.copyWith(
-        readerSettings: loadedState.readerSettings.copyWith(
-          volumeKeysPageTurn: event.enabled,
-        ),
-      ),
-    );
-  }
-
-  Future<void> _onReaderScreenShowOriginalBlankChanged(
-    ReaderScreenShowOriginalBlankChanged event,
-    Emitter<ReaderScreenState> emit,
-  ) async {
-    if (state is! ReaderScreenLoadedState) {
-      return;
-    }
-    try {
-      await PreferencesRepository().setShowOriginalBlank(event.enabled);
-    } catch (_) {
-      // 持久化失败也不影响本次会话的开关状态。
-    }
-    final loadedState = state as ReaderScreenLoadedState;
-    emit(
-      loadedState.copyWith(
-        readerSettings: loadedState.readerSettings.copyWith(
-          showOriginalBlank: event.enabled,
-        ),
-      ),
-    );
-  }
-
-  Future<void> _onReaderScreenPageTurnChanged(
-    ReaderScreenPageTurnChanged event,
-    Emitter<ReaderScreenState> emit,
-  ) async {
-    if (state is! ReaderScreenLoadedState) {
-      return;
-    }
-    if (showDebugTools && getIt.isRegistered<Logger>()) {
-      getIt<Logger>().i('page-turn: event ${event.pageTurn.name}');
-    }
-    try {
-      await PreferencesRepository().setReaderPageTurn(event.pageTurn.name);
-    } catch (_) {
-      // 持久化失败不影响本次会话。
-    }
-    readerPageTurnNotifier.value = event.pageTurn;
-    final loadedState = state as ReaderScreenLoadedState;
-    emit(
-      loadedState.copyWith(
-        readerSettings: loadedState.readerSettings.copyWith(
-          pageTurn: event.pageTurn,
-        ),
-      ),
-    );
-  }
-
-  Future<void> _onReaderScreenFirstLineIndentChanged(
-    ReaderScreenFirstLineIndentChanged event,
-    Emitter<ReaderScreenState> emit,
-  ) async {
-    if (state is! ReaderScreenLoadedState) {
-      return;
-    }
-    try {
-      await PreferencesRepository().setFirstLineIndent(event.enabled);
-    } catch (_) {
-      // 持久化失败不影响本次会话。
-    }
-    final loadedState = state as ReaderScreenLoadedState;
-    emit(
-      loadedState.copyWith(
-        readerSettings: loadedState.readerSettings.copyWith(
-          firstLineIndent: event.enabled,
-        ),
-      ),
-    );
-  }
-
-  Future<void> _onReaderScreenChapterActionsChanged(
-    ReaderScreenChapterActionsChanged event,
-    Emitter<ReaderScreenState> emit,
-  ) async {
-    if (state is! ReaderScreenLoadedState) {
-      return;
-    }
-    try {
-      await PreferencesRepository().setShowChapterActions(event.enabled);
-    } catch (_) {
-      // 持久化失败不影响本次会话。
-    }
-    final loadedState = state as ReaderScreenLoadedState;
-    emit(
-      loadedState.copyWith(
-        readerSettings: loadedState.readerSettings.copyWith(
-          showChapterActions: event.enabled,
-        ),
-      ),
-    );
-  }
-
-  Future<void> _onReaderScreenTextSelectionChanged(
-    ReaderScreenTextSelectionChanged event,
-    Emitter<ReaderScreenState> emit,
-  ) async {
-    if (state is! ReaderScreenLoadedState) {
-      return;
-    }
-    try {
-      await PreferencesRepository().setAllowTextSelection(event.enabled);
-    } catch (_) {
-      // 持久化失败不影响本次会话。
-    }
-    final loadedState = state as ReaderScreenLoadedState;
-    emit(
-      loadedState.copyWith(
-        readerSettings: loadedState.readerSettings.copyWith(
-          allowTextSelection: event.enabled,
-        ),
-      ),
-    );
   }
 
   Future<String> purchasePaidChapter(PaymentInfo paymentInfo) async {

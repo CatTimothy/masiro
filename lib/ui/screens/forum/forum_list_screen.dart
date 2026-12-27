@@ -24,6 +24,8 @@ import 'package:masiro/misc/toast.dart';
 import 'package:masiro/misc/url.dart';
 import 'package:masiro/misc/zh_conversion.dart';
 import 'package:masiro/ui/widgets/cached_image.dart';
+import 'package:masiro/ui/widgets/forum_action_menu.dart';
+import 'package:masiro/ui/widgets/loading_indicator.dart';
 import 'package:masiro/ui/widgets/sync_status_icon.dart';
 
 /// 论坛底栏：论坛列表、搜索和分页。
@@ -421,7 +423,7 @@ class _ForumListScreenState extends State<ForumListScreen> {
 
   Widget _buildBody(AppLocalizations localizations) {
     if (_loading) {
-      return const Center(child: CircularProgressIndicator());
+      return const Center(child: AppLoadingIndicator());
     }
     if (_data == null) {
       return Center(
@@ -488,6 +490,11 @@ class _ForumListScreenState extends State<ForumListScreen> {
         onTap: () => context.push(
           RoutePath.forumDetail,
           extra: {'forumId': item.id},
+        ),
+        onLongPress: () => showForumActionMenu(
+          context,
+          forumId: item.id,
+          title: ZhConversion.convert(item.title),
         ),
         child: AspectRatio(
           aspectRatio: 16 / 9,

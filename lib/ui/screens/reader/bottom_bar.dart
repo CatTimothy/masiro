@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:masiro/misc/context.dart';
+import 'package:masiro/misc/motion.dart';
+import 'package:masiro/misc/platform.dart';
 import 'package:masiro/ui/screens/reader/reader_progress.dart';
 
 const Duration _duration = Duration(milliseconds: 300);
@@ -60,6 +62,37 @@ class BottomBar extends StatelessWidget {
       _infoRowHeight +
       (showProgress ? _progressRowHeight : 0);
 
+  List<Widget> _buildActionButtons() {
+    return [
+      IconButton(
+        iconSize: 28,
+        visualDensity: VisualDensity.compact,
+        onPressed:
+            prevChapterId == null ? null : () => onNavigateTo(prevChapterId!),
+        icon: const Icon(Icons.skip_previous_rounded),
+      ),
+      IconButton(
+        iconSize: 28,
+        visualDensity: VisualDensity.compact,
+        onPressed: onSettingsClicked,
+        icon: const Icon(Icons.settings_rounded),
+      ),
+      IconButton(
+        iconSize: 28,
+        visualDensity: VisualDensity.compact,
+        onPressed: onCommentClicked,
+        icon: const Icon(Icons.comment_rounded),
+      ),
+      IconButton(
+        iconSize: 28,
+        visualDensity: VisualDensity.compact,
+        onPressed:
+            nextChapterId == null ? null : () => onNavigateTo(nextChapterId!),
+        icon: const Icon(Icons.skip_next_rounded),
+      ),
+    ];
+  }
+
   @override
   Widget build(BuildContext context) {
     final bottomPadding = MediaQuery.of(context).padding.bottom;
@@ -74,7 +107,7 @@ class BottomBar extends StatelessWidget {
       bottom: isVisible
           ? 0.0
           : -(_contentHeight + bottomPadding + screenBottomInset + 8),
-      duration: _duration,
+      duration: motionDuration(context, _duration),
       curve: _curve,
       child: Material(
         // 用不透明 Material 保证滑动过程中不出现任何透明度变化。
@@ -132,35 +165,21 @@ class BottomBar extends StatelessWidget {
             ),
             SizedBox(
               height: bottomBarHeight,
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  IconButton(
-                    iconSize: 28,
-                    onPressed: prevChapterId == null
-                        ? null
-                        : () => onNavigateTo(prevChapterId!),
-                    icon: const Icon(Icons.skip_previous_rounded),
-                  ),
-                  IconButton(
-                    iconSize: 28,
-                    onPressed: onSettingsClicked,
-                    icon: const Icon(Icons.settings_rounded),
-                  ),
-                  IconButton(
-                    iconSize: 28,
-                    onPressed: onCommentClicked,
-                    icon: const Icon(Icons.comment_rounded),
-                  ),
-                  IconButton(
-                    iconSize: 28,
-                    onPressed: nextChapterId == null
-                        ? null
-                        : () => onNavigateTo(nextChapterId!),
-                    icon: const Icon(Icons.skip_next_rounded),
-                  ),
-                ],
-              ),
+              child: isDesktop
+                  ? Align(
+                      alignment: Alignment.centerRight,
+                      child: Padding(
+                        padding: const EdgeInsets.only(right: 8),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: _buildActionButtons(),
+                        ),
+                      ),
+                    )
+                  : Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: _buildActionButtons(),
+                    ),
             ),
           ],
         ),

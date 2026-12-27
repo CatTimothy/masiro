@@ -5,7 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_desktop_notifications/flutter_desktop_notifications.dart';
 import 'package:masiro/misc/app_target.dart';
 import 'package:masiro/misc/platform.dart';
-import 'package:window_manager/window_manager.dart';
+import 'package:masiro/misc/tray_icon.dart';
 
 /// 桌面原生通知：WebDAV 同步、离线下载。
 ///
@@ -238,12 +238,11 @@ class DesktopNotificationService {
       try {
         await WindowsNotification.bringAppToForeground();
       } catch (_) {
-        // 窗口恢复失败不影响后续路由；windowManager 再兜底一次。
+        // 窗口恢复失败不影响后续路由；showDesktopWindow 再兜底一次。
       }
     }
     try {
-      await windowManager.show();
-      await windowManager.focus();
+      await showDesktopWindow();
     } catch (_) {
       // 某些桌面环境不允许自动聚焦时忽略。
     }

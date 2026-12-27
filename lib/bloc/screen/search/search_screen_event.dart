@@ -27,3 +27,13 @@ final class SearchScreenBottomReached extends SearchScreenEvent {
 
   final Completer<SearchLoadMoreResult>? completer;
 }
+
+/// 从作品详情点标签进来：按标签筛选；站点没有这个标签时退回关键字搜索。
+final class SearchScreenTagSearched extends SearchScreenEvent {
+  final String tagName;
+
+  SearchScreenTagSearched({required this.tagName});
+
+  @override
+  List<Object?> get props => [tagName];
+}

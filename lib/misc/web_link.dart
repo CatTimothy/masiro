@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:masiro/data/repository/preferences_repository.dart';
+import 'package:masiro/misc/platform.dart';
 import 'package:masiro/misc/router.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -12,7 +13,7 @@ final RegExp webLinkPattern = RegExp(r'https?://[^\s，。；、）】」』：�
 /// 默认从外部浏览器打开；设置「链接用应用内打开」打开后直接进入应用内页，
 /// 外部打开失败时也会回落到应用内页。
 Future<void> openWebLink(BuildContext context, String url) async {
-  if (PreferencesRepository().briefLinkInApp) {
+  if (supportsInAppWebView && PreferencesRepository().briefLinkInApp) {
     if (!context.mounted) {
       return;
     }

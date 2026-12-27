@@ -20,9 +20,12 @@ enum ReaderDirection {
   }
 }
 
-/// 左右翻页动画：默认（无动画）/ 覆盖 / 景深 / 仿真 / 平移。
+/// 左右翻页动画：默认（跟手滑动）/ 无动画 / 覆盖 / 景深 / 仿真 / 平移。
 enum ReaderPageTurn {
   none,
+
+  /// 无动画：点击和滑动都直接换页。
+  instant,
   cover,
 
   /// 覆盖（透明）：旧页淡出，新页滑入。
@@ -55,6 +58,18 @@ final ValueNotifier<int?> readerFontSizeNotifier = ValueNotifier<int?>(null);
 final ValueNotifier<ReaderPageTurn> readerPageTurnNotifier =
     ValueNotifier<ReaderPageTurn>(ReaderPageTurn.none);
 
+/// 当前是否「长按图片全屏查看」。
+///
+/// 图片页会被 PageView/正文缓存复用，只把设置作为普通构造参数传进去时，
+/// 已显示的图片页可能仍保留旧的点击手势。图片点击组件直接监听这个
+/// notifier，设置切换后当前页立即生效。
+final ValueNotifier<bool> readerLongPressImageNotifier = ValueNotifier<bool>(
+  true,
+);
+
+/// 默认行高倍数：与界面正文（Material 3 bodyMedium）一致，老用户排版不变。
+const double readerDefaultLineHeight = 1.43;
+
 /// 阅读设置：方向作用范围（全局 / 仅当前作品）+ 是否连续翻章。
 class ReaderSettings extends Equatable {
   final ReaderDirection direction;
@@ -63,6 +78,15 @@ class ReaderSettings extends Equatable {
   final bool perNovel;
 
   final bool autoNextChapter;
+
+  /// 打开章节时自动存成离线章节。
+  final bool autoDownloadRead;
+
+  /// 长按图片全屏查看；关闭后单击图片直接全屏查看。
+  final bool longPressImage;
+
+  /// 正文行高（字号的倍数）。
+  final double lineHeight;
 
   /// 左右留白（像素），竖排/横排都生效。
   final double horizontalMargin;
@@ -92,6 +116,9 @@ class ReaderSettings extends Equatable {
     this.direction = ReaderDirection.vertical,
     this.perNovel = false,
     this.autoNextChapter = true,
+    this.autoDownloadRead = false,
+    this.longPressImage = true,
+    this.lineHeight = readerDefaultLineHeight,
     this.horizontalMargin = 20,
     this.verticalMargin = 12,
     this.volumeKeysPageTurn = true,
@@ -106,6 +133,9 @@ class ReaderSettings extends Equatable {
     ReaderDirection? direction,
     bool? perNovel,
     bool? autoNextChapter,
+    bool? autoDownloadRead,
+    bool? longPressImage,
+    double? lineHeight,
     double? horizontalMargin,
     double? verticalMargin,
     bool? volumeKeysPageTurn,
@@ -119,6 +149,9 @@ class ReaderSettings extends Equatable {
       direction: direction ?? this.direction,
       perNovel: perNovel ?? this.perNovel,
       autoNextChapter: autoNextChapter ?? this.autoNextChapter,
+      autoDownloadRead: autoDownloadRead ?? this.autoDownloadRead,
+      longPressImage: longPressImage ?? this.longPressImage,
+      lineHeight: lineHeight ?? this.lineHeight,
       horizontalMargin: horizontalMargin ?? this.horizontalMargin,
       verticalMargin: verticalMargin ?? this.verticalMargin,
       volumeKeysPageTurn: volumeKeysPageTurn ?? this.volumeKeysPageTurn,
@@ -135,6 +168,9 @@ class ReaderSettings extends Equatable {
         direction,
         perNovel,
         autoNextChapter,
+        autoDownloadRead,
+        longPressImage,
+        lineHeight,
         horizontalMargin,
         verticalMargin,
         volumeKeysPageTurn,

@@ -289,7 +289,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get copied => '已复制';
 
   @override
-  String get fontSize => '字体大小';
+  String get fontSize => '文字大小';
 
   @override
   String get switchAccounts => '切换账号';
@@ -298,7 +298,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get deleteAccount => '删除账号';
 
   @override
-  String get readerPaper => '纸张';
+  String get readerPaper => '背景';
 
   @override
   String get readerPaperTheme => '跟随主题';
@@ -307,7 +307,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get readerPaperColor => '纯色';
 
   @override
-  String get readerPaperBuiltin => '内置纸张';
+  String get readerPaperBuiltin => '内置背景';
 
   @override
   String get readerPaperImage => '自定义图片';
@@ -334,13 +334,13 @@ class AppLocalizationsZh extends AppLocalizations {
   String get readerPaperGrayscale => '黑白程度';
 
   @override
-  String get readerPaperDark => '深色纸张';
+  String get readerPaperDark => '深色背景';
 
   @override
   String get readerPaperVineYellow => '米黄羊皮纸';
 
   @override
-  String get readerTextColorAuto => '文字颜色跟随纸张';
+  String get readerTextColorAuto => '文字颜色跟随背景';
 
   @override
   String get readerDirection => '阅读方向';
@@ -434,6 +434,12 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get readerAllowTextSelectionHint => '长按正文可选择并复制';
+
+  @override
+  String get readerLongPressImage => '长按图片全屏查看';
+
+  @override
+  String get readerLongPressImageHint => '关闭后单击图片即可全屏查看';
 
   @override
   String get readerMarginVertical => '上下留白';
@@ -682,10 +688,19 @@ class AppLocalizationsZh extends AppLocalizations {
   String get download => '下载';
 
   @override
+  String get chapterDownloaded => '已下载';
+
+  @override
   String get latestVersion => '已是最新版本';
 
   @override
   String get noReleaseYet => '暂未发布版本';
+
+  @override
+  String get reduceMotion => '无动画模式';
+
+  @override
+  String get reduceMotionDescription => '关闭页面转场、翻页与工具栏等动画，并把阅读方向改为左右翻页（从左往右）';
 
   @override
   String get doubleBackToExit => '连按两次返回退出';
@@ -1033,7 +1048,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get webDavScopeFonts => '自定义字体';
 
   @override
-  String get webDavScopePaper => '自定义纸张图片';
+  String get webDavScopePaper => '自定义背景图片';
 
   @override
   String get webDavLogs => '同步日志';
@@ -2099,6 +2114,107 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get homeWidgetEmptyPostFavorites => '还没有收藏帖子';
+
+  @override
+  String get readerSpacing => '间距';
+
+  @override
+  String get readerPageTurnReduceMotionHint =>
+      '已开启「无动画模式」，请在「更多 → 设置 → 无动画模式」中关闭';
+
+  @override
+  String get readerLineHeight => '行高';
+
+  @override
+  String get readerFont => '字体';
+
+  @override
+  String get readerFontSystem => '系统默认';
+
+  @override
+  String get readerFontCustom => '导入的字体';
+
+  @override
+  String get readerFontImport => '导入字体文件（.ttf / .otf）';
+
+  @override
+  String get readerFontRemove => '删除已导入的字体';
+
+  @override
+  String get readerAutoDownload => '自动下载读过的章节';
+
+  @override
+  String get readerAutoDownloadHint => '打开章节时保存到「下载」，没有网络也能重看';
+
+  @override
+  String get appLinks => '用本应用打开真白萌链接';
+
+  @override
+  String get appLinksEnabledHint => '已开启：在其他应用点击 masiro.me、masi.ro 链接会直接进入本应用';
+
+  @override
+  String get appLinksDisabledHint => '未开启：点击进入系统设置，打开「打开支持的链接」，再在「添加链接」里勾选全部网址';
+
+  @override
+  String get appLinksUnknownHint =>
+      '在其他应用点击 masiro.me、masi.ro 链接时可选择本应用；点击进入系统设置';
+
+  @override
+  String get appLinksOpenFailed => '无法打开系统设置';
+
+  @override
+  String get settingsGroupAppearance => '外观与语言';
+
+  @override
+  String get settingsGroupReading => '阅读';
+
+  @override
+  String get settingsGroupNavigation => '首页与导航';
+
+  @override
+  String get settingsGroupLinks => '链接';
+
+  @override
+  String get settingsGroupAccount => '账号与通知';
+
+  @override
+  String get settingsGroupData => '数据与维护';
+
+  @override
+  String get readerOther => '其他';
+
+  @override
+  String get readerPageTurnInstant => '无动画';
+
+  @override
+  String get readerPageTurnInstantHint =>
+      '点击和滑动都直接换页。要关闭全部动画，请到「更多 → 设置 → 无动画模式」';
+
+  @override
+  String get favoritesSortRecentRead => '按阅读记录';
+
+  @override
+  String get favoritesSortUpdated => '按更新时间';
+
+  @override
+  String get favoritesSortTitle => '按书名';
+
+  @override
+  String get favoritesSortSite => '站点顺序';
+
+  @override
+  String get favoritesFilterAll => '全部';
+
+  @override
+  String get favoritesFilterRead => '读过';
+
+  @override
+  String get favoritesFilterUnread => '没读过';
+
+  @override
+  String favoritesCount(int count) {
+    return '共 $count';
+  }
 }
 
 /// The translations for Chinese, as used in Hong Kong, using the Han script (`zh_Hant_HK`).
@@ -2386,7 +2502,7 @@ class AppLocalizationsZhHantHk extends AppLocalizationsZh {
   String get copied => '已複製';
 
   @override
-  String get fontSize => '字型大小';
+  String get fontSize => '文字大小';
 
   @override
   String get switchAccounts => '切換帳號';
@@ -2395,7 +2511,7 @@ class AppLocalizationsZhHantHk extends AppLocalizationsZh {
   String get deleteAccount => '刪除帳號';
 
   @override
-  String get readerPaper => '紙張';
+  String get readerPaper => '背景';
 
   @override
   String get readerPaperTheme => '跟隨主題';
@@ -2404,7 +2520,7 @@ class AppLocalizationsZhHantHk extends AppLocalizationsZh {
   String get readerPaperColor => '純色';
 
   @override
-  String get readerPaperBuiltin => '內置紙張';
+  String get readerPaperBuiltin => '內置背景';
 
   @override
   String get readerPaperImage => '自定義圖片';
@@ -2431,13 +2547,13 @@ class AppLocalizationsZhHantHk extends AppLocalizationsZh {
   String get readerPaperGrayscale => '黑白程度';
 
   @override
-  String get readerPaperDark => '深色紙張';
+  String get readerPaperDark => '深色背景';
 
   @override
   String get readerPaperVineYellow => '米黃羊皮紙';
 
   @override
-  String get readerTextColorAuto => '文字顏色跟隨紙張';
+  String get readerTextColorAuto => '文字顏色跟隨背景';
 
   @override
   String get readerDirection => '閱讀方向';
@@ -2531,6 +2647,12 @@ class AppLocalizationsZhHantHk extends AppLocalizationsZh {
 
   @override
   String get readerAllowTextSelectionHint => '長按正文可選擇並複製';
+
+  @override
+  String get readerLongPressImage => '長按圖片全螢幕查看';
+
+  @override
+  String get readerLongPressImageHint => '關閉後點擊圖片即可全螢幕查看';
 
   @override
   String get readerMarginVertical => '上下留白';
@@ -2779,10 +2901,19 @@ class AppLocalizationsZhHantHk extends AppLocalizationsZh {
   String get download => '下載';
 
   @override
+  String get chapterDownloaded => '已下載';
+
+  @override
   String get latestVersion => '已是最新版本';
 
   @override
   String get noReleaseYet => '暫未發布版本';
+
+  @override
+  String get reduceMotion => '無動畫模式';
+
+  @override
+  String get reduceMotionDescription => '關閉頁面轉場、翻頁與工具列等動畫，並把閱讀方向改為左右翻頁（從左往右）';
 
   @override
   String get doubleBackToExit => '連按兩次返回退出';
@@ -3130,7 +3261,7 @@ class AppLocalizationsZhHantHk extends AppLocalizationsZh {
   String get webDavScopeFonts => '自訂字體';
 
   @override
-  String get webDavScopePaper => '自訂紙張圖片';
+  String get webDavScopePaper => '自訂背景圖片';
 
   @override
   String get webDavLogs => '同步日誌';
@@ -4197,6 +4328,108 @@ class AppLocalizationsZhHantHk extends AppLocalizationsZh {
 
   @override
   String get homeWidgetEmptyPostFavorites => '還沒有收藏帖子';
+
+  @override
+  String get readerSpacing => '間距';
+
+  @override
+  String get readerPageTurnReduceMotionHint =>
+      '已開啟「無動畫模式」，請在「更多 → 設定 → 無動畫模式」中關閉';
+
+  @override
+  String get readerLineHeight => '行高';
+
+  @override
+  String get readerFont => '字體';
+
+  @override
+  String get readerFontSystem => '系統預設';
+
+  @override
+  String get readerFontCustom => '匯入的字體';
+
+  @override
+  String get readerFontImport => '匯入字體檔案（.ttf / .otf）';
+
+  @override
+  String get readerFontRemove => '刪除已匯入的字體';
+
+  @override
+  String get readerAutoDownload => '自動下載讀過的章節';
+
+  @override
+  String get readerAutoDownloadHint => '打開章節時儲存到「下載」，沒有網絡也能重看';
+
+  @override
+  String get appLinks => '用本應用程式開啟真白萌連結';
+
+  @override
+  String get appLinksEnabledHint =>
+      '已開啟：在其他應用程式點按 masiro.me、masi.ro 連結會直接進入本應用程式';
+
+  @override
+  String get appLinksDisabledHint => '未開啟：點按進入系統設定，開啟「開啟支援的連結」，再於「新增連結」勾選全部網址';
+
+  @override
+  String get appLinksUnknownHint =>
+      '在其他應用程式點按 masiro.me、masi.ro 連結時可選擇本應用程式；點按進入系統設定';
+
+  @override
+  String get appLinksOpenFailed => '無法開啟系統設定';
+
+  @override
+  String get settingsGroupAppearance => '外觀與語言';
+
+  @override
+  String get settingsGroupReading => '閱讀';
+
+  @override
+  String get settingsGroupNavigation => '首頁與導覽';
+
+  @override
+  String get settingsGroupLinks => '連結';
+
+  @override
+  String get settingsGroupAccount => '帳戶與通知';
+
+  @override
+  String get settingsGroupData => '資料與維護';
+
+  @override
+  String get readerOther => '其他';
+
+  @override
+  String get readerPageTurnInstant => '無動畫';
+
+  @override
+  String get readerPageTurnInstantHint =>
+      '點擊和滑動都直接換頁。要關閉全部動畫，請到「更多 → 設定 → 無動畫模式」';
+
+  @override
+  String get favoritesSortRecentRead => '依閱讀紀錄';
+
+  @override
+  String get favoritesSortUpdated => '依更新時間';
+
+  @override
+  String get favoritesSortTitle => '依書名';
+
+  @override
+  String get favoritesSortSite => '網站順序';
+
+  @override
+  String get favoritesFilterAll => '全部';
+
+  @override
+  String get favoritesFilterRead => '讀過';
+
+  @override
+  String get favoritesFilterUnread => '沒讀過';
+
+  @override
+  String favoritesCount(int count) {
+    return '共 $count';
+  }
 }
 
 /// The translations for Chinese, as used in Taiwan, using the Han script (`zh_Hant_TW`).
@@ -4484,7 +4717,7 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
   String get copied => '已複製';
 
   @override
-  String get fontSize => '字型大小';
+  String get fontSize => '文字大小';
 
   @override
   String get switchAccounts => '切換帳號';
@@ -4493,7 +4726,7 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
   String get deleteAccount => '刪除帳號';
 
   @override
-  String get readerPaper => '紙張';
+  String get readerPaper => '背景';
 
   @override
   String get readerPaperTheme => '跟隨主題';
@@ -4502,7 +4735,7 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
   String get readerPaperColor => '純色';
 
   @override
-  String get readerPaperBuiltin => '內置紙張';
+  String get readerPaperBuiltin => '內置背景';
 
   @override
   String get readerPaperImage => '自定義圖片';
@@ -4529,13 +4762,13 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
   String get readerPaperGrayscale => '黑白程度';
 
   @override
-  String get readerPaperDark => '深色紙張';
+  String get readerPaperDark => '深色背景';
 
   @override
   String get readerPaperVineYellow => '米黃羊皮紙';
 
   @override
-  String get readerTextColorAuto => '文字顏色跟隨紙張';
+  String get readerTextColorAuto => '文字顏色跟隨背景';
 
   @override
   String get readerDirection => '閱讀方向';
@@ -4629,6 +4862,12 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
 
   @override
   String get readerAllowTextSelectionHint => '長按正文可選擇並複製';
+
+  @override
+  String get readerLongPressImage => '長按圖片全螢幕查看';
+
+  @override
+  String get readerLongPressImageHint => '關閉後點擊圖片即可全螢幕查看';
 
   @override
   String get readerMarginVertical => '上下留白';
@@ -4877,10 +5116,19 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
   String get download => '下載';
 
   @override
+  String get chapterDownloaded => '已下載';
+
+  @override
   String get latestVersion => '已是最新版本';
 
   @override
   String get noReleaseYet => '暫未發布版本';
+
+  @override
+  String get reduceMotion => '無動畫模式';
+
+  @override
+  String get reduceMotionDescription => '關閉頁面轉場、翻頁與工具列等動畫，並把閱讀方向改為左右翻頁（從左往右）';
 
   @override
   String get doubleBackToExit => '連按兩次返回退出';
@@ -5228,7 +5476,7 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
   String get webDavScopeFonts => '自訂字體';
 
   @override
-  String get webDavScopePaper => '自訂紙張圖片';
+  String get webDavScopePaper => '自訂背景圖片';
 
   @override
   String get webDavLogs => '同步日誌';
@@ -6295,4 +6543,106 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
 
   @override
   String get homeWidgetEmptyPostFavorites => '還沒有收藏帖子';
+
+  @override
+  String get readerSpacing => '間距';
+
+  @override
+  String get readerPageTurnReduceMotionHint =>
+      '已開啟「無動畫模式」，請在「更多 → 設定 → 無動畫模式」中關閉';
+
+  @override
+  String get readerLineHeight => '行高';
+
+  @override
+  String get readerFont => '字體';
+
+  @override
+  String get readerFontSystem => '系統預設';
+
+  @override
+  String get readerFontCustom => '匯入的字體';
+
+  @override
+  String get readerFontImport => '匯入字體檔案（.ttf / .otf）';
+
+  @override
+  String get readerFontRemove => '刪除已匯入的字體';
+
+  @override
+  String get readerAutoDownload => '自動下載讀過的章節';
+
+  @override
+  String get readerAutoDownloadHint => '開啟章節時儲存到「下載」，沒有網路也能重看';
+
+  @override
+  String get appLinks => '用本應用程式開啟真白萌連結';
+
+  @override
+  String get appLinksEnabledHint =>
+      '已開啟：在其他應用程式點選 masiro.me、masi.ro 連結會直接進入本應用程式';
+
+  @override
+  String get appLinksDisabledHint => '未開啟：點選進入系統設定，開啟「開啟支援的連結」，再於「新增連結」勾選全部網址';
+
+  @override
+  String get appLinksUnknownHint =>
+      '在其他應用程式點選 masiro.me、masi.ro 連結時可選擇本應用程式；點選進入系統設定';
+
+  @override
+  String get appLinksOpenFailed => '無法開啟系統設定';
+
+  @override
+  String get settingsGroupAppearance => '外觀與語言';
+
+  @override
+  String get settingsGroupReading => '閱讀';
+
+  @override
+  String get settingsGroupNavigation => '首頁與導覽';
+
+  @override
+  String get settingsGroupLinks => '連結';
+
+  @override
+  String get settingsGroupAccount => '帳號與通知';
+
+  @override
+  String get settingsGroupData => '資料與維護';
+
+  @override
+  String get readerOther => '其他';
+
+  @override
+  String get readerPageTurnInstant => '無動畫';
+
+  @override
+  String get readerPageTurnInstantHint =>
+      '點擊和滑動都直接換頁。要關閉全部動畫，請到「更多 → 設定 → 無動畫模式」';
+
+  @override
+  String get favoritesSortRecentRead => '依閱讀紀錄';
+
+  @override
+  String get favoritesSortUpdated => '依更新時間';
+
+  @override
+  String get favoritesSortTitle => '依書名';
+
+  @override
+  String get favoritesSortSite => '網站順序';
+
+  @override
+  String get favoritesFilterAll => '全部';
+
+  @override
+  String get favoritesFilterRead => '讀過';
+
+  @override
+  String get favoritesFilterUnread => '沒讀過';
+
+  @override
+  String favoritesCount(int count) {
+    return '共 $count';
+  }
 }

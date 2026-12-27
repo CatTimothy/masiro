@@ -1,6 +1,8 @@
 import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
+import 'package:masiro/data/repository/model/favorites_order.dart';
+import 'package:masiro/data/repository/model/reader_direction.dart';
 import 'package:masiro/data/sync/sync_events.dart';
 import 'package:masiro/misc/home_quick_menu_ids.dart';
 import 'package:masiro/misc/home_tab_notifier.dart';
@@ -106,9 +108,12 @@ class PreferencesRepository {
   static const _readerDirectionPerNovelPrefix = 'reader_direction_';
   static const _autoNextChapterKey = 'auto_next_chapter';
 
-  /// 全局阅读方向。
+  /// 全局阅读方向；没设置过时，无动画模式默认左右翻页，其余上下滚动。
   String get readerDirection =>
-      _prefs.getString(_readerDirectionKey) ?? 'vertical';
+      _prefs.getString(_readerDirectionKey) ??
+      (reduceMotion
+          ? ReaderDirection.horizontalLtr.name
+          : ReaderDirection.vertical.name);
 
   Future<void> setReaderDirection(String value) async {
     await _setString(_readerDirectionKey, value);
@@ -126,6 +131,111 @@ class PreferencesRepository {
     } else {
       await _setString(key, value);
     }
+  }
+
+  /// 读取全部阅读设置；传 [novelId] 时优先用该作品单独设置的方向。
+  ReaderSettings loadReaderSettings({int? novelId}) {
+    final novelDirection =
+        novelId == null ? null : readerDirectionForNovel(novelId);
+    return ReaderSettings(
+      direction: ReaderDirection.fromName(novelDirection ?? readerDirection),
+      perNovel: novelDirection != null,
+      autoNextChapter: autoNextChapter,
+      autoDownloadRead: autoDownloadRead,
+      longPressImage: longPressImage,
+      lineHeight: readerLineHeight,
+      horizontalMargin: readerMarginH,
+      verticalMargin: readerMarginV,
+      volumeKeysPageTurn: volumeKeysPageTurn,
+      showOriginalBlank: showOriginalBlank,
+      firstLineIndent: firstLineIndent,
+      showChapterActions: showChapterActions,
+      allowTextSelection: allowTextSelection,
+      pageTurn: ReaderPageTurn.fromName(readerPageTurn),
+    );
+  }
+
+  /// 保存阅读设置，只写与 [previous] 不同的项（避免多余的同步任务）。
+  Future<void> saveReaderSettings(
+    ReaderSettings next, {
+    required ReaderSettings previous,
+    int? novelId,
+  }) async {
+    if (next.direction != previous.direction ||
+        next.perNovel != previous.perNovel) {
+      if (novelId != null && next.perNovel) {
+        await setReaderDirectionForNovel(novelId, next.direction.name);
+      } else {
+        if (novelId != null) {
+          await setReaderDirectionForNovel(novelId, null);
+        }
+        await setReaderDirection(next.direction.name);
+      }
+    }
+    if (next.autoDownloadRead != previous.autoDownloadRead) {
+      await setAutoDownloadRead(next.autoDownloadRead);
+    }
+    if (next.longPressImage != previous.longPressImage) {
+      await setLongPressImage(next.longPressImage);
+    }
+    if (next.lineHeight != previous.lineHeight) {
+      await setReaderLineHeight(next.lineHeight);
+    }
+    if (next.horizontalMargin != previous.horizontalMargin) {
+      await setReaderMarginH(next.horizontalMargin);
+    }
+    if (next.verticalMargin != previous.verticalMargin) {
+      await setReaderMarginV(next.verticalMargin);
+    }
+    if (next.pageTurn != previous.pageTurn) {
+      await setReaderPageTurn(next.pageTurn.name);
+    }
+    if (next.autoNextChapter != previous.autoNextChapter) {
+      await setAutoNextChapter(next.autoNextChapter);
+    }
+    if (next.volumeKeysPageTurn != previous.volumeKeysPageTurn) {
+      await setVolumeKeysPageTurn(next.volumeKeysPageTurn);
+    }
+    if (next.showOriginalBlank != previous.showOriginalBlank) {
+      await setShowOriginalBlank(next.showOriginalBlank);
+    }
+    if (next.firstLineIndent != previous.firstLineIndent) {
+      await setFirstLineIndent(next.firstLineIndent);
+    }
+    if (next.showChapterActions != previous.showChapterActions) {
+      await setShowChapterActions(next.showChapterActions);
+    }
+    if (next.allowTextSelection != previous.allowTextSelection) {
+      await setAllowTextSelection(next.allowTextSelection);
+    }
+  }
+
+  static const _autoDownloadReadKey = 'reader_auto_download_read';
+
+  /// 打开章节时自动存成离线章节：默认关闭。
+  bool get autoDownloadRead => _prefs.getBool(_autoDownloadReadKey) ?? false;
+
+  Future<void> setAutoDownloadRead(bool value) async {
+    await _setBool(_autoDownloadReadKey, value);
+  }
+
+  static const _readerLongPressImageKey = 'reader_long_press_image';
+
+  /// 长按图片全屏查看：默认开启。
+  bool get longPressImage => _prefs.getBool(_readerLongPressImageKey) ?? true;
+
+  Future<void> setLongPressImage(bool value) async {
+    await _setBool(_readerLongPressImageKey, value);
+  }
+
+  static const _readerLineHeightKey = 'reader_line_height';
+
+  /// 正文行高（字号的倍数）。
+  double get readerLineHeight =>
+      _prefs.getDouble(_readerLineHeightKey) ?? readerDefaultLineHeight;
+
+  Future<void> setReaderLineHeight(double value) async {
+    await _setDouble(_readerLineHeightKey, value);
   }
 
   static const _readerMarginHKey = 'reader_margin_h';
@@ -416,6 +526,24 @@ class PreferencesRepository {
     await _setBool(_briefLinkInAppKey, value);
   }
 
+  static const _favoritesSortKey = 'favorites_sort';
+  static const _favoritesFilterKey = 'favorites_filter';
+
+  /// 小说收藏的排序方式：默认按阅读记录。
+  FavoritesSort get favoritesSort =>
+      FavoritesSort.fromName(_prefs.getString(_favoritesSortKey));
+
+  Future<void> setFavoritesSort(FavoritesSort value) async {
+    await _setString(_favoritesSortKey, value.name);
+  }
+
+  FavoritesFilter get favoritesFilter =>
+      FavoritesFilter.fromName(_prefs.getString(_favoritesFilterKey));
+
+  Future<void> setFavoritesFilter(FavoritesFilter value) async {
+    await _setString(_favoritesFilterKey, value.name);
+  }
+
   static const _hideR17Key = 'hide_r17';
 
   /// 屏蔽 R17 作品：默认开启。
@@ -591,6 +719,7 @@ class PreferencesRepository {
   static const _autoSignInKey = 'auto_sign_in';
   static const _autoCheckUpdateKey = 'auto_check_update';
   static const _doubleBackKey = 'double_back_to_exit';
+  static const _reduceMotionKey = 'reduce_motion';
   static const _homeTabIndexKey = 'home_tab_index';
   static const _homeTabIdKey = 'home_tab_id';
   static const _homeQuickMenuKey = 'home_quick_menu_v1';
@@ -600,6 +729,13 @@ class PreferencesRepository {
 
   Future<void> setDoubleBackToExit(bool value) async {
     await _setBool(_doubleBackKey, value);
+  }
+
+  /// 无动画模式：关闭页面转场、翻页、工具栏滑入等动画（默认关闭）。
+  bool get reduceMotion => _prefs.getBool(_reduceMotionKey) ?? false;
+
+  Future<void> setReduceMotion(bool value) async {
+    await _prefs.setBool(_reduceMotionKey, value);
   }
 
   /// 是否自动检查更新（默认开启）。

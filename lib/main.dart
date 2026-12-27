@@ -22,6 +22,7 @@ import 'package:masiro/misc/reader_font.dart';
 import 'package:masiro/misc/router.dart';
 import 'package:masiro/misc/zh_conversion.dart';
 import 'package:masiro/ui/app.dart';
+import 'package:masiro/ui/widgets/loading_indicator.dart';
 import 'package:window_manager/window_manager.dart';
 
 Future<void> main() async {
@@ -247,7 +248,7 @@ class BootstrapLoadingApp extends StatelessWidget {
                   SizedBox(
                     width: 26,
                     height: 26,
-                    child: CircularProgressIndicator(
+                    child: AppLoadingIndicator(
                       strokeWidth: 2.6,
                       color: isDark ? Colors.white54 : const Color(0xFF547DD1),
                     ),

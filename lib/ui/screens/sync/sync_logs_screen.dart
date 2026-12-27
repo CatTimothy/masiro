@@ -5,6 +5,7 @@ import 'package:masiro/data/sync/sync_local_store.dart';
 import 'package:masiro/data/sync/sync_types.dart';
 import 'package:masiro/misc/context.dart';
 import 'package:masiro/misc/sync_l10n.dart';
+import 'package:masiro/ui/widgets/loading_indicator.dart';
 
 class SyncLogsScreen extends StatefulWidget {
   const SyncLogsScreen({super.key});
@@ -84,7 +85,7 @@ class _SyncLogsScreenState extends State<SyncLogsScreen> {
           future: _future,
           builder: (context, snapshot) {
           if (snapshot.connectionState != ConnectionState.done) {
-            return const Center(child: CircularProgressIndicator());
+            return const Center(child: AppLoadingIndicator());
           }
           if (snapshot.hasError) {
             return Center(child: Text(localizations.syncErrorUnknown));

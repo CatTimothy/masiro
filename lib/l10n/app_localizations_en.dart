@@ -293,7 +293,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get copied => 'Copied';
 
   @override
-  String get fontSize => 'Font size';
+  String get fontSize => 'Text size';
 
   @override
   String get switchAccounts => 'Switch account';
@@ -302,7 +302,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get deleteAccount => 'Delete account';
 
   @override
-  String get readerPaper => 'Paper';
+  String get readerPaper => 'Background';
 
   @override
   String get readerPaperTheme => 'Theme';
@@ -311,7 +311,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get readerPaperColor => 'Solid color';
 
   @override
-  String get readerPaperBuiltin => 'Built-in paper';
+  String get readerPaperBuiltin => 'Built-in background';
 
   @override
   String get readerPaperImage => 'Custom image';
@@ -338,13 +338,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get readerPaperGrayscale => 'Grayscale';
 
   @override
-  String get readerPaperDark => 'Dark paper';
+  String get readerPaperDark => 'Dark background';
 
   @override
   String get readerPaperVineYellow => 'Vine yellow parchment';
 
   @override
-  String get readerTextColorAuto => 'Text color follows paper';
+  String get readerTextColorAuto => 'Text color follows background';
 
   @override
   String get readerDirection => 'Reading direction';
@@ -447,6 +447,13 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get readerAllowTextSelectionHint =>
       'Long-press the text to select and copy';
+
+  @override
+  String get readerLongPressImage => 'Long-press image for full screen';
+
+  @override
+  String get readerLongPressImageHint =>
+      'When off, tap an image to open it full screen';
 
   @override
   String get readerMarginVertical => 'Vertical margin';
@@ -697,10 +704,20 @@ class AppLocalizationsEn extends AppLocalizations {
   String get download => 'Download';
 
   @override
+  String get chapterDownloaded => 'Downloaded';
+
+  @override
   String get latestVersion => 'You are on the latest version';
 
   @override
   String get noReleaseYet => 'No release published yet';
+
+  @override
+  String get reduceMotion => 'Reduce motion';
+
+  @override
+  String get reduceMotionDescription =>
+      'Turn off page transitions, page-turn and toolbar animations, and switch reading to left-to-right pages';
 
   @override
   String get doubleBackToExit => 'Double back to exit';
@@ -1063,7 +1080,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get webDavScopeFonts => 'Custom fonts';
 
   @override
-  String get webDavScopePaper => 'Custom paper images';
+  String get webDavScopePaper => 'Custom background images';
 
   @override
   String get webDavLogs => 'Sync logs';
@@ -2158,4 +2175,108 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get homeWidgetEmptyPostFavorites => 'No post favorites yet';
+
+  @override
+  String get readerSpacing => 'Spacing';
+
+  @override
+  String get readerPageTurnReduceMotionHint =>
+      'Reduce motion is on. Turn it off in More → Settings → Reduce motion';
+
+  @override
+  String get readerLineHeight => 'Line height';
+
+  @override
+  String get readerFont => 'Font';
+
+  @override
+  String get readerFontSystem => 'System default';
+
+  @override
+  String get readerFontCustom => 'Imported font';
+
+  @override
+  String get readerFontImport => 'Import font file (.ttf / .otf)';
+
+  @override
+  String get readerFontRemove => 'Delete imported font';
+
+  @override
+  String get readerAutoDownload => 'Auto-download read chapters';
+
+  @override
+  String get readerAutoDownloadHint =>
+      'Save chapters to Downloads when opened, so they can be reread offline';
+
+  @override
+  String get appLinks => 'Open Masiro links in this app';
+
+  @override
+  String get appLinksEnabledHint =>
+      'On: masiro.me and masi.ro links in other apps open here';
+
+  @override
+  String get appLinksDisabledHint =>
+      'Off: tap to open system settings, turn on \"Open supported links\", then select every address under \"Add link\"';
+
+  @override
+  String get appLinksUnknownHint =>
+      'You can choose this app when tapping masiro.me or masi.ro links; tap to open system settings';
+
+  @override
+  String get appLinksOpenFailed => 'Could not open system settings';
+
+  @override
+  String get settingsGroupAppearance => 'Appearance & language';
+
+  @override
+  String get settingsGroupReading => 'Reading';
+
+  @override
+  String get settingsGroupNavigation => 'Home & navigation';
+
+  @override
+  String get settingsGroupLinks => 'Links';
+
+  @override
+  String get settingsGroupAccount => 'Account & notifications';
+
+  @override
+  String get settingsGroupData => 'Data & maintenance';
+
+  @override
+  String get readerOther => 'Other';
+
+  @override
+  String get readerPageTurnInstant => 'No animation';
+
+  @override
+  String get readerPageTurnInstantHint =>
+      'Taps and swipes switch pages instantly. To turn off all animations, go to More → Settings → Reduce motion';
+
+  @override
+  String get favoritesSortRecentRead => 'Recently read';
+
+  @override
+  String get favoritesSortUpdated => 'Recently updated';
+
+  @override
+  String get favoritesSortTitle => 'Title';
+
+  @override
+  String get favoritesSortSite => 'Site order';
+
+  @override
+  String get favoritesFilterAll => 'All';
+
+  @override
+  String get favoritesFilterRead => 'Read';
+
+  @override
+  String get favoritesFilterUnread => 'Unread';
+
+  @override
+  String favoritesCount(int count) {
+    return '$count total';
+  }
 }

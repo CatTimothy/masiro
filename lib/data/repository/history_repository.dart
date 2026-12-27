@@ -201,6 +201,12 @@ class HistoryRepository {
   static final Set<String> _metaFetches = <String>{};
 
   String _openKey(int userId) => '$_openHistoryPrefix$userId';
+  static final StreamController<void> _readingChanges =
+      StreamController<void>.broadcast();
+
+  /// 阅读记录写入后发出；阅读页关闭时的最后一次写入也会通知到。
+  static Stream<void> get readingChanges => _readingChanges.stream;
+
   String _readingKey(int userId) => '$_readingHistoryPrefix$userId';
   String _metaKey(int userId, int novelId) =>
       '$_novelMetaPrefix${userId}_$novelId';
@@ -552,6 +558,7 @@ class HistoryRepository {
     final key = _readingKey(userId);
     await prefs.remove(key);
     SyncEvents.instance.preferenceChanged(key);
+    _readingChanges.add(null);
   }
 
   Future<NovelMeta?> loadNovelMeta(int userId, int novelId) async {
@@ -701,6 +708,7 @@ class HistoryRepository {
       ]),
     );
     SyncEvents.instance.preferenceChanged(key);
+    _readingChanges.add(null);
   }
 
   static List<OpenHistoryEntry> _parseOpenHistory(String raw) {

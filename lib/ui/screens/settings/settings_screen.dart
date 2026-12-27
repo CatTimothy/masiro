@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:masiro/misc/context.dart';
+import 'package:masiro/misc/platform.dart';
+import 'package:masiro/ui/screens/settings/app_links_card.dart';
 import 'package:masiro/ui/screens/settings/auto_sign_in_card.dart';
 import 'package:masiro/ui/screens/settings/back_exit_card.dart';
 import 'package:masiro/ui/screens/settings/backup_card.dart';
@@ -14,9 +16,11 @@ import 'package:masiro/ui/screens/settings/language_card.dart';
 import 'package:masiro/ui/screens/settings/logs_card.dart';
 import 'package:masiro/ui/screens/settings/notice_push_card.dart';
 import 'package:masiro/ui/screens/settings/reader_settings_card.dart';
+import 'package:masiro/ui/screens/settings/reduce_motion_card.dart';
 import 'package:masiro/ui/screens/settings/theme_card.dart';
 import 'package:masiro/ui/screens/settings/webdav_sync_card.dart';
 import 'package:masiro/ui/screens/settings/zh_variant_card.dart';
+import 'package:masiro/ui/widgets/settings_section.dart';
 
 /// 设置页：偏好相关的入口（主题、日志等）。
 ///
@@ -39,30 +43,64 @@ class SettingsScreen extends StatelessWidget {
       body: SafeArea(
         child: ListView(
           padding: const EdgeInsets.all(20),
-          children: const [
-            // 外观
-            ThemeCard(),
-            // 阅读
-            ReaderSettingsCard(),
-            // 首页 / 导航
-            InitialRouteCard(),
-            HomeRefreshCard(),
-            LanguageCard(),
-            RememberHomeTabCard(),
-            RestoreHomeTabCard(),
-            // 开关类（集中放置）
-            HideR17Card(),
-            BlockedNovelsCard(),
-            BriefLinkCard(),
-            NoticePushCard(),
-            ZhVariantCard(),
-            AutoSignInCard(),
-            BackExitCard(),
-            // 数据
-            BackupCard(),
-            WebDavSyncCard(),
-            CacheCard(),
-            LogsCard(),
+          children: [
+            SettingsSection(
+              id: 'settings-appearance',
+              title: localizations.settingsGroupAppearance,
+              showDivider: false,
+              children: const [
+                ThemeCard(),
+                ReduceMotionCard(),
+                LanguageCard(),
+              ],
+            ),
+            SettingsSection(
+              id: 'settings-reading',
+              title: localizations.settingsGroupReading,
+              children: const [
+                ReaderSettingsCard(),
+                ZhVariantCard(),
+                HideR17Card(),
+                BlockedNovelsCard(),
+              ],
+            ),
+            SettingsSection(
+              id: 'settings-navigation',
+              title: localizations.settingsGroupNavigation,
+              children: const [
+                InitialRouteCard(),
+                RememberHomeTabCard(),
+                RestoreHomeTabCard(),
+                HomeRefreshCard(),
+                BackExitCard(),
+              ],
+            ),
+            SettingsSection(
+              id: 'settings-links',
+              title: localizations.settingsGroupLinks,
+              children: [
+                const BriefLinkCard(),
+                if (isAndroid) const AppLinksCard(),
+              ],
+            ),
+            SettingsSection(
+              id: 'settings-account',
+              title: localizations.settingsGroupAccount,
+              children: const [
+                AutoSignInCard(),
+                NoticePushCard(),
+              ],
+            ),
+            SettingsSection(
+              id: 'settings-data',
+              title: localizations.settingsGroupData,
+              children: const [
+                WebDavSyncCard(),
+                BackupCard(),
+                CacheCard(),
+                LogsCard(),
+              ],
+            ),
           ],
         ),
       ),
