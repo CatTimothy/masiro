@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:masiro/misc/context.dart';
-import 'package:masiro/misc/platform.dart';
 import 'package:masiro/misc/motion.dart';
+import 'package:masiro/misc/platform.dart';
 import 'package:masiro/ui/screens/reader/reader_progress.dart';
 
 const Duration _duration = Duration(milliseconds: 300);
