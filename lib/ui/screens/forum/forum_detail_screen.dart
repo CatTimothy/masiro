@@ -9,6 +9,7 @@ import 'package:masiro/data/network/failure_mapper.dart';
 import 'package:masiro/data/network/forum_parser.dart';
 import 'package:masiro/data/repository/history_repository.dart';
 import 'package:masiro/data/repository/masiro_repository.dart';
+import 'package:masiro/data/repository/post_collection_cache.dart';
 import 'package:masiro/data/repository/preferences_repository.dart';
 import 'package:masiro/data/repository/user_repository.dart';
 import 'package:masiro/di/get_it.dart';
@@ -224,6 +225,7 @@ class _ForumDetailScreenState extends State<ForumDetailScreen> {
         _followCount--;
       }
     });
+    await invalidateForumCollectionCache();
   }
 
   Future<void> _openPost(int postId) async {

@@ -79,11 +79,19 @@ class ForumCollectionViewState extends State<ForumCollectionView> {
     super.initState();
     _repository = getIt<MasiroRepository>();
     _refreshController = EasyRefreshController();
+    forumCollectionRevision.addListener(_onForumCollectionChanged);
     unawaited(_boot());
+  }
+
+  void _onForumCollectionChanged() {
+    if (mounted) {
+      unawaited(_load());
+    }
   }
 
   @override
   void dispose() {
+    forumCollectionRevision.removeListener(_onForumCollectionChanged);
     _forumScrollController.dispose();
     _postScrollController.dispose();
     _refreshController.dispose();

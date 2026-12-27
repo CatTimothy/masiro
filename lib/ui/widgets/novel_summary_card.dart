@@ -17,7 +17,7 @@ class NovelSummaryCard extends StatelessWidget {
     this.updatedAt,
     this.onTap,
     this.onLongPress,
-    this.isCollected = false,
+    this.isCollected,
     this.onCollectPressed,
     this.titleMaxLines = 2,
     this.lvLimit = 0,
@@ -38,8 +38,8 @@ class NovelSummaryCard extends StatelessWidget {
   final VoidCallback? onTap;
   final VoidCallback? onLongPress;
 
-  /// 是否已收藏（null 表示未知，不显示图标）。
-  final bool isCollected;
+  /// 是否已收藏（null 表示未知/加载中，不显示错误图标）。
+  final bool? isCollected;
   final VoidCallback? onCollectPressed;
 
   /// 标题最多几行（横屏传 1，超出显示省略号）。
@@ -158,14 +158,17 @@ class NovelSummaryCard extends StatelessWidget {
                       .levelLimitMessage(lvLimit),
                 ),
               if (onCollectPressed != null)
-                IconButton(
-                  onPressed: onCollectPressed,
-                  icon: Icon(
-                    isCollected
-                        ? Icons.bookmark
-                        : Icons.bookmark_border_rounded,
+                if (isCollected == null)
+                  const SizedBox(width: 48, height: 48)
+                else
+                  IconButton(
+                    onPressed: onCollectPressed,
+                    icon: Icon(
+                      isCollected!
+                          ? Icons.bookmark
+                          : Icons.bookmark_border_rounded,
+                    ),
                   ),
-                ),
             ],
               );
             },

@@ -130,15 +130,13 @@ class _NovelListState extends State<NovelList> {
           // 标题统一一行 + 省略号：大屏一行两张卡片时两行会挤爆，
           // 手机端保持一行也更整齐。
           titleMaxLines: 1,
-          isCollected: _store.contains(n.id),
+          isCollected: _store.isLoaded ? _store.contains(n.id) : null,
           onCollectPressed: () => _toggleCollect(n.id),
           onLongPress: () => unawaited(
             showNovelActionMenu(
               context,
               novelId: n.id,
               title: n.title,
-              coverUrl: n.coverImg,
-              author: n.author ?? '',
             ),
           ),
           onTap: () => context.push(RoutePath.novel, extra: {'novelId': n.id}),

@@ -878,7 +878,6 @@ class _UpdateTile extends StatelessWidget {
           context,
           novelId: item.novelId,
           title: item.title,
-          coverUrl: item.coverImage,
         ),
       ),
       child: Column(

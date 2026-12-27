@@ -44,6 +44,9 @@ class _WebDavSyncScreenState extends State<WebDavSyncScreen> {
   Set<SyncCategory> _categories = <SyncCategory>{};
   bool _restoreLoginCookies = true;
 
+  /// 同步范围开关的自动保存串行队列，避免连续切换时旧保存覆盖新状态。
+  Future<void> _scopeSave = Future<void>.value();
+
   @override
   void initState() {
     super.initState();
@@ -134,6 +137,23 @@ class _WebDavSyncScreenState extends State<WebDavSyncScreen> {
     } else {
       syncFailureMessage(localizations, failure.kind).toast();
     }
+  }
+
+  void _persistScope() {
+    final cubit = context.read<SyncCubit>();
+    _scopeSave = _scopeSave.then((_) async {
+      final next = cubit.state.config.copyWith(
+        enabledCategories: Set<SyncCategory>.of(_categories),
+        restoreLoginCookies: _restoreLoginCookies,
+      );
+      try {
+        await cubit.saveConfig(next);
+      } catch (_) {
+        if (mounted) {
+          context.localizations().operationFailed.toast();
+        }
+      }
+    });
   }
 
   Future<void> _save() async {
@@ -724,6 +744,7 @@ class _WebDavSyncScreenState extends State<WebDavSyncScreen> {
                       _categories.remove(category);
                     }
                   });
+                  _persistScope();
                 },
               ),
             const Divider(),
@@ -734,6 +755,7 @@ class _WebDavSyncScreenState extends State<WebDavSyncScreen> {
               value: _restoreLoginCookies,
               onChanged: (value) {
                 setState(() => _restoreLoginCookies = value);
+                _persistScope();
               },
             ),
           ],
