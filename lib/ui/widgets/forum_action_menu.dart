@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:masiro/data/network/forum_parser.dart';
 import 'package:masiro/data/repository/masiro_repository.dart';
 import 'package:masiro/data/repository/post_collection_cache.dart';
 import 'package:masiro/di/get_it.dart';
@@ -16,12 +17,69 @@ Future<void> showForumActionMenu(
   }
   triggerLongPressHaptic();
   final repository = getIt<MasiroRepository>();
-  final bool followed;
-  final String csrfToken;
+  // 先立即弹菜单，再在菜单内部异步读取论坛关注状态；不要等网络请求结束才显示弹窗。
+  final detailFuture = repository.getForumDetail(forumId);
+  final action = await showModalBottomSheet<bool>(
+    context: context,
+    showDragHandle: true,
+    builder: (sheetContext) {
+      return FutureBuilder<ForumDetail>(
+        future: detailFuture,
+        builder: (context, snapshot) {
+          final loading = snapshot.connectionState != ConnectionState.done;
+          final detail = snapshot.data;
+          return SafeArea(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 4, 20, 8),
+                  child: Text(
+                    '《$title》',
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: Theme.of(sheetContext).textTheme.titleMedium,
+                  ),
+                ),
+                if (loading)
+                  const ListTile(
+                    leading: SizedBox(
+                      width: 24,
+                      height: 24,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    ),
+                    title: Text('读取论坛状态…'),
+                    enabled: false,
+                  )
+                else if (detail == null)
+                  const ListTile(
+                    leading: Icon(Icons.error_outline_rounded),
+                    title: Text('加载论坛信息失败'),
+                    enabled: false,
+                  )
+                else
+                  ListTile(
+                    leading: Icon(
+                      detail.followed
+                          ? Icons.bookmark_rounded
+                          : Icons.bookmark_border_rounded,
+                    ),
+                    title: Text(detail.followed ? '取消收藏' : '收藏'),
+                    onTap: () => Navigator.of(sheetContext).pop(true),
+                  ),
+              ],
+            ),
+          );
+        },
+      );
+    },
+  );
+  if (action != true || !context.mounted) {
+    return;
+  }
+  final ForumDetail detail;
   try {
-    final detail = await repository.getForumDetail(forumId);
-    followed = detail.followed;
-    csrfToken = detail.csrfToken;
+    detail = await detailFuture;
   } catch (_) {
     if (context.mounted) {
       '加载论坛信息失败'.toast();
@@ -31,42 +89,8 @@ Future<void> showForumActionMenu(
   if (!context.mounted) {
     return;
   }
-
-  final action = await showModalBottomSheet<bool>(
-    context: context,
-    showDragHandle: true,
-    builder: (sheetContext) {
-      return SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(20, 4, 20, 8),
-              child: Text(
-                '《$title》',
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                style: Theme.of(sheetContext).textTheme.titleMedium,
-              ),
-            ),
-            ListTile(
-              leading: Icon(
-                followed
-                    ? Icons.bookmark_rounded
-                    : Icons.bookmark_border_rounded,
-              ),
-              title: Text(followed ? '取消收藏' : '收藏'),
-              onTap: () => Navigator.of(sheetContext).pop(true),
-            ),
-          ],
-        ),
-      );
-    },
-  );
-  if (action != true || !context.mounted) {
-    return;
-  }
-
+  final followed = detail.followed;
+  final csrfToken = detail.csrfToken;
   final next = !followed;
   final result = await repository.setForumFollow(
     forumId: forumId,
