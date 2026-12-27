@@ -102,7 +102,7 @@ class _LoginScreenState extends State<LoginScreen> {
               )) ??
               '';
           final url = page.url ?? '';
-          final title = await page.title() ?? '';
+          final title = await page.title ?? '';
           final lower = text.toLowerCase();
           final challenge = lower.contains('verify you are human') ||
               lower.contains('checking your browser') ||
