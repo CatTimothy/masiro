@@ -137,6 +137,8 @@ class _NovelListState extends State<NovelList> {
               context,
               novelId: n.id,
               title: n.title,
+              coverUrl: n.coverImg,
+              author: n.author ?? '',
             ),
           ),
           onTap: () => context.push(RoutePath.novel, extra: {'novelId': n.id}),
