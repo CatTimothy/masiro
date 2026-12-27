@@ -1003,7 +1003,8 @@ class _ReaderScreenState extends State<ReaderScreen>
       getIt<Logger>().i(
         'reader-loaded: pageTurn=${state.readerSettings.pageTurn.name} '
         'hud=${state.isHudVisible} '
-        'sel=${state.readerSettings.allowTextSelection}',
+        'sel=${state.readerSettings.allowTextSelection} '
+        'longPress=${state.readerSettings.longPressImage}',
       );
     }
     final chapterDetail = state.chapterDetail;

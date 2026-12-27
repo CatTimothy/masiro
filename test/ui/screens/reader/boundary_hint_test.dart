@@ -31,13 +31,21 @@ void main() {
 
   testWidgets('最后一章不再提示进入下一章', (tester) async {
     await pump(tester, next: true, canSwitch: false);
-    expect(find.text('已经是最后一章了'), findsOneWidget);
+    final text = tester
+        .widgetList<Text>(find.byType(Text))
+        .map((widget) => widget.data ?? '')
+        .join();
+    expect(text, '已经是最后一章了');
     expect(find.text('下一章'), findsNothing);
   });
 
   testWidgets('第一章不再提示进入上一章', (tester) async {
     await pump(tester, next: false, canSwitch: false);
-    expect(find.text('已经是第一章了'), findsOneWidget);
+    final text = tester
+        .widgetList<Text>(find.byType(Text))
+        .map((widget) => widget.data ?? '')
+        .join();
+    expect(text, '已经是第一章了');
     expect(find.text('上一章'), findsNothing);
   });
 }

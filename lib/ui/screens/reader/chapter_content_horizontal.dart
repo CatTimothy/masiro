@@ -18,6 +18,7 @@ import 'package:masiro/misc/render.dart';
 import 'package:masiro/ui/screens/reader/boundary_pull.dart';
 import 'package:masiro/ui/screens/reader/chapter_paginator.dart';
 import 'package:masiro/ui/screens/reader/corner_peel.dart';
+import 'package:masiro/ui/screens/reader/image_tap_target.dart';
 import 'package:masiro/ui/screens/reader/line_step_scroll.dart';
 import 'package:masiro/ui/screens/reader/page_edge_shadow.dart';
 import 'package:masiro/ui/screens/reader/ruby_text.dart';
@@ -1224,28 +1225,35 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal>
             final src = element.src;
             if (src.startsWith('http://') || src.startsWith('https://')) {
               final openImage = widget.onImageLongPress;
-              return _ReaderImagePage(
-                src: src,
-                onTap: widget.longPressImage ? null : openImage,
-                onLongPress: widget.longPressImage ? openImage : null,
+              return ImageTapTarget(
+                onTap: widget.longPressImage || openImage == null
+                    ? null
+                    : () => openImage(src),
+                child: _ReaderImagePage(
+                  src: src,
+                  onLongPress: widget.longPressImage ? openImage : null,
+                ),
               );
             }
-            return SizedBox.expand(
-              child: FittedBox(
-                fit: BoxFit.contain,
-                child: GestureDetector(
-                  behavior: HitTestBehavior.opaque,
-                  onTap: widget.longPressImage
+            return ImageTapTarget(
+              onTap: widget.longPressImage
+                  ? null
+                  : (widget.onImageLongPress == null
                       ? null
-                      : (widget.onImageLongPress == null
-                          ? null
-                          : () => widget.onImageLongPress!(element.src)),
-                  onLongPress: !widget.longPressImage || widget.onImageLongPress == null
-                      ? null
-                      : () => widget.onImageLongPress!(element.src),
-                  child: CachedImage(
-                    url: element.src,
-                    fit: BoxFit.contain,
+                      : () => widget.onImageLongPress!(element.src)),
+              child: SizedBox.expand(
+                child: FittedBox(
+                  fit: BoxFit.contain,
+                  child: GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onLongPress: !widget.longPressImage ||
+                            widget.onImageLongPress == null
+                        ? null
+                        : () => widget.onImageLongPress!(element.src),
+                    child: CachedImage(
+                      url: element.src,
+                      fit: BoxFit.contain,
+                    ),
                   ),
                 ),
               ),
@@ -1506,12 +1514,10 @@ class _PageBgClipper extends CustomClipper<Rect> {
 /// 但加载圈放在 FittedBox 外面，避免 36px 的进度圈被放大成整页。
 class _ReaderImagePage extends StatefulWidget {
   final String src;
-  final ValueChanged<String>? onTap;
   final ValueChanged<String>? onLongPress;
 
   const _ReaderImagePage({
     required this.src,
-    this.onTap,
     this.onLongPress,
   });
 
@@ -1558,7 +1564,6 @@ class _ReaderImagePageState extends State<_ReaderImagePage> {
           fit: BoxFit.contain,
           child: GestureDetector(
             behavior: HitTestBehavior.opaque,
-            onTap: widget.onTap == null ? null : () => widget.onTap!(widget.src),
             onLongPress: widget.onLongPress == null
                 ? null
                 : () => widget.onLongPress!(widget.src),

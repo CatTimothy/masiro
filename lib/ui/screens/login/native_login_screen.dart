@@ -225,7 +225,7 @@ class _NativeLoginScreenState extends State<NativeLoginScreen> {
               : null;
       _recordInput(
         'key type=$type logical=${event.logicalKey.keyLabel} '
-        'physical=${event.physicalKey} '
+        'physical=${event.physicalKey.usbHidUsage} '
         'char=${character == null ? '-' : _quotedForLog(character)} '
         'field=username',
       );
@@ -1360,15 +1360,21 @@ class _NativeLoginScreenState extends State<NativeLoginScreen> {
     Widget? suffixIcon,
     FocusNode? focusNode,
   }) {
+    final isWindows = Platform.isWindows;
     return TextField(
       controller: controller,
       focusNode: focusNode,
       enabled: !_busy,
       obscureText: obscureText,
       keyboardType: keyboardType,
-      autofillHints: autofillHints,
-      textInputAction: textInputAction,
-      onSubmitted: onSubmitted,
+      // Windows 的中文 IME 在同时存在 Autofill/回车动作时容易重复提交
+      // 组合文本；登录字段在 Windows 上关闭自动填充和回车动作，统一由
+      // 登录按钮提交。
+      autofillHints: isWindows ? null : autofillHints,
+      textInputAction: isWindows ? TextInputAction.none : textInputAction,
+      onSubmitted: isWindows ? null : onSubmitted,
+      enableSuggestions: !isWindows,
+      autocorrect: !isWindows,
       decoration: InputDecoration(
         labelText: label,
         prefixIcon: Icon(icon),
@@ -1908,12 +1914,16 @@ class _NativeLoginScreenState extends State<NativeLoginScreen> {
     );
   }
 
+  Widget _autofillScope(Widget child) {
+    return Platform.isWindows ? child : AutofillGroup(child: child);
+  }
+
   @override
   Widget build(BuildContext context) {
     final localizations = context.localizations();
     final browser = _browser;
-    return AutofillGroup(
-      child: Scaffold(
+    return _autofillScope(
+      Scaffold(
         appBar: AppBar(
           leading: IconButton(
             onPressed: () {

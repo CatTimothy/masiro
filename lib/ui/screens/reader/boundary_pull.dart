@@ -353,17 +353,35 @@ class ChapterBoundaryHint extends StatelessWidget {
     final color = theme.colorScheme.onSurface;
     if (!canSwitch) {
       final localizations = context.localizations();
-      return IgnorePointer(
-        child: Text(
-          next
-              ? localizations.noNextChapter
-              : localizations.noPreviousChapter,
-          textAlign: TextAlign.center,
-          style: theme.textTheme.titleSmall?.copyWith(
-            fontSize: horizontal ? 14 : 15,
-            height: 1.25,
-            color: color,
+      final message = next
+          ? localizations.noNextChapter
+          : localizations.noPreviousChapter;
+      final style = theme.textTheme.titleSmall?.copyWith(
+        fontSize: horizontal ? 14 : 15,
+        height: 1.15,
+        color: color,
+      );
+      if (!horizontal) {
+        return IgnorePointer(
+          child: Text(
+            message,
+            textAlign: TextAlign.center,
+            style: style,
           ),
+        );
+      }
+      // 左右模式的提示条很窄，横排长句会被裁掉；按竖排逐字显示。
+      return IgnorePointer(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            for (final rune in message.runes)
+              Text(
+                String.fromCharCode(rune),
+                textAlign: TextAlign.center,
+                style: style,
+              ),
+          ],
         ),
       );
     }
