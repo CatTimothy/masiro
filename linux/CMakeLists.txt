@@ -56,6 +56,11 @@ pkg_check_modules(GTK REQUIRED IMPORTED_TARGET gtk+-3.0)
 
 add_definitions(-DAPPLICATION_ID="${APPLICATION_ID}")
 
+# 无 WebView 构建由 CI 设置 MASIRO_NO_WEBVIEW=1，跳过 CEF 子进程和按键桥接。
+if(DEFINED ENV{MASIRO_NO_WEBVIEW} AND "$ENV{MASIRO_NO_WEBVIEW}" STREQUAL "1")
+  add_definitions(-DMASIRO_NO_WEBVIEW=1)
+endif()
+
 # Define the application target. To change its name, change BINARY_NAME above,
 # not the value here, or `flutter run` will no longer work.
 #

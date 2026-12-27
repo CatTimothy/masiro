@@ -10,6 +10,10 @@ on:
       artifact_name:
         required: true
         type: string
+      no_webview:
+        required: false
+        type: boolean
+        default: false
 
 env:
   FLUTTER_VERSION: '3.29.0'
@@ -23,19 +27,34 @@ jobs:
       - if: inputs.target == 'linux'
         run: |
           sudo apt-get update
-          sudo apt-get install -y clang cmake ninja-build pkg-config libgtk-3-dev liblzma-dev libstdc++-12-dev
+          sudo apt-get install -y curl unzip xz-utils libglu1-mesa clang cmake \
+            ninja-build pkg-config libayatana-appindicator3-dev libgtk-3-dev \
+            liblzma-dev libstdc++-12-dev
       - uses: subosito/flutter-action@v2
         with:
           flutter-version: ${{ env.FLUTTER_VERSION }}
           channel: stable
           cache: true
+      - name: 裁成无 WebView 版本
+        if: inputs.target == 'linux' && inputs.no_webview
+        run: |
+          python3 tool/prepare_no_webview.py
+          echo 'MASIRO_NO_WEBVIEW=1' >> "$GITHUB_ENV"
       - run: flutter pub get
       - run: flutter gen-l10n
       - if: inputs.target == 'linux'
         run: |
-          flutter build linux --release ${{ env.DEBUG_DEFINE }}
-          cd build/linux/x64/release/bundle
-          zip -qry "$RUNNER_TEMP/masiro-debug-linux.zip" .
+          set -euo pipefail
+          env MASIRO_NO_WEBVIEW="${{ inputs.no_webview == true && '1' || '' }}" \
+            flutter build linux --release ${{ env.DEBUG_DEFINE }}
+          suffix=""
+          if [ "${{ inputs.no_webview }}" = "true" ]; then
+            suffix="-no-webview"
+          fi
+          (cd build/linux/x64/release/bundle && zip -qry "$RUNNER_TEMP/masiro-debug-linux${suffix}-x64.zip" .)
+          version="$(sed -n 's/^version: *\([^+]*\).*/\1/p' pubspec.yaml | head -1)"
+          bash linux/packaging/build_deb.sh "$version" \
+            "$RUNNER_TEMP/masiro-debug-linux${suffix}-x64.deb"
       - if: inputs.target == 'macos'
         run: |
           flutter build macos --release ${{ env.DEBUG_DEFINE }}

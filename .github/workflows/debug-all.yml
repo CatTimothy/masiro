@@ -22,6 +22,12 @@ jobs:
     with:
       target: linux
       artifact_name: masiro-debug-linux
+  linux_no_webview:
+    uses: ./.github/workflows/_build-desktop-debug.yml
+    with:
+      target: linux
+      artifact_name: masiro-debug-linux-no-webview
+      no_webview: true
   macos:
     uses: ./.github/workflows/_build-desktop-debug.yml
     with:
