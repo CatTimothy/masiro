@@ -31,7 +31,7 @@ class _ImageTapTargetState extends State<ImageTapTarget> {
       return widget.child;
     }
     return Listener(
-      behavior: HitTestBehavior.deferToChild,
+      behavior: HitTestBehavior.opaque,
       onPointerDown: (event) {
         _downPosition = event.position;
         _downTime = event.timeStamp;
