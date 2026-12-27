@@ -14,6 +14,7 @@ import 'package:masiro/misc/reader_font.dart';
 import 'package:masiro/misc/render.dart';
 import 'package:masiro/misc/router.dart';
 import 'package:masiro/ui/screens/reader/line_step_scroll.dart';
+import 'package:masiro/ui/screens/reader/reader_image_gesture.dart';
 import 'package:masiro/ui/screens/reader/ruby_text.dart';
 import 'package:masiro/ui/widgets/cached_image.dart';
 import 'package:scrollable_positioned_list/scrollable_positioned_list.dart';
@@ -49,7 +50,6 @@ class ChapterContentScroll extends StatefulWidget {
   final ValueChanged<bool>? onStepBoundary;
 
   /// 长按图片全屏查看；关闭后单击图片直接全屏查看。
-  final bool longPressImage;
 
   const ChapterContentScroll({
     super.key,
@@ -66,7 +66,6 @@ class ChapterContentScroll extends StatefulWidget {
     this.searchHighlightColor,
     this.physics,
     this.onStepBoundary,
-    this.longPressImage = true,
   });
 
   @override
@@ -84,9 +83,8 @@ class ChapterContentScrollState extends State<ChapterContentScroll> {
       );
     }
 
-    return GestureDetector(
-      onTap: widget.longPressImage ? null : openImage,
-      onLongPress: widget.longPressImage ? openImage : null,
+    return ReaderImageGesture(
+      onOpen: openImage,
       child: CachedImage(
         url: image.src,
         // 高度留空：按图片原始比例显示，不再撑满整屏导致上下大块留白。

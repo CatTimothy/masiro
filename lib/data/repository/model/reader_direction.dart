@@ -58,6 +58,15 @@ final ValueNotifier<int?> readerFontSizeNotifier = ValueNotifier<int?>(null);
 final ValueNotifier<ReaderPageTurn> readerPageTurnNotifier =
     ValueNotifier<ReaderPageTurn>(ReaderPageTurn.none);
 
+/// 当前是否「长按图片全屏查看」。
+///
+/// 图片页会被 PageView/正文缓存复用，只把设置作为普通构造参数传进去时，
+/// 已显示的图片页可能仍保留旧的点击手势。图片点击组件直接监听这个
+/// notifier，设置切换后当前页立即生效。
+final ValueNotifier<bool> readerLongPressImageNotifier = ValueNotifier<bool>(
+  true,
+);
+
 /// 默认行高倍数：与界面正文（Material 3 bodyMedium）一致，老用户排版不变。
 const double readerDefaultLineHeight = 1.43;
 

@@ -100,6 +100,7 @@ class ReaderScreenBloc extends Bloc<ReaderScreenEvent, ReaderScreenState> {
         unawaited(_saveForOffline(userId, chapterDetail));
       }
       readerPageTurnNotifier.value = settings.pageTurn;
+      readerLongPressImageNotifier.value = settings.longPressImage;
       readerFontSizeNotifier.value = appConfig.fontSize;
       emit(
         ReaderScreenLoadedState(
@@ -234,6 +235,7 @@ class ReaderScreenBloc extends Bloc<ReaderScreenEvent, ReaderScreenState> {
     final previous = current.readerSettings;
     final next = event.settings;
     readerPageTurnNotifier.value = next.pageTurn;
+    readerLongPressImageNotifier.value = next.longPressImage;
     emit(current.copyWith(readerSettings: next));
     try {
       await PreferencesRepository().saveReaderSettings(

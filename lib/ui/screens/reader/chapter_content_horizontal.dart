@@ -18,6 +18,7 @@ import 'package:masiro/misc/render.dart';
 import 'package:masiro/ui/screens/reader/boundary_pull.dart';
 import 'package:masiro/ui/screens/reader/chapter_paginator.dart';
 import 'package:masiro/ui/screens/reader/corner_peel.dart';
+import 'package:masiro/ui/screens/reader/reader_image_gesture.dart';
 import 'package:masiro/ui/screens/reader/line_step_scroll.dart';
 import 'package:masiro/ui/screens/reader/page_edge_shadow.dart';
 import 'package:masiro/ui/screens/reader/ruby_text.dart';
@@ -69,7 +70,6 @@ class ChapterContentHorizontal extends StatefulWidget {
   final ValueChanged<String>? onImageLongPress;
 
   /// 长按图片全屏查看；关闭后单击图片直接全屏查看。
-  final bool longPressImage;
 
   /// 翻页动画：默认 / 覆盖 / 景深 / 仿真 / 平移。
   final ReaderPageTurn pageTurn;
@@ -98,7 +98,6 @@ class ChapterContentHorizontal extends StatefulWidget {
     this.canSwitchChapter,
     this.onCenterTap,
     this.onImageLongPress,
-    this.longPressImage = true,
     this.pageTurn = ReaderPageTurn.none,
     this.pageTopBar,
     this.pageBottomBarBuilder,
@@ -148,7 +147,6 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal>
   TextStyle? _pageBodyCacheStyle;
   EdgeInsets? _pageBodyCachePadding;
   double? _pageBodyCacheRuby;
-  bool? _pageBodyCacheLongPressImage;
 
   /// 重排（换字号/旋转屏幕）前记录的锚点：取原页面中间的内容，
   /// 重排后仍落在包含它的那一页，避免整页内容往后跳。
@@ -343,8 +341,7 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal>
   void didUpdateWidget(covariant ChapterContentHorizontal oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.searchHighlights != widget.searchHighlights ||
-        oldWidget.searchHighlightColor != widget.searchHighlightColor ||
-        oldWidget.longPressImage != widget.longPressImage) {
+        oldWidget.searchHighlightColor != widget.searchHighlightColor) {
       _pageBodyCache.clear();
     }
     // GlobalKey 会让 State 在章节切换时被复用：内容变了必须丢弃旧分页，
@@ -1121,14 +1118,12 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal>
     if (!identical(_pageBodyCachePages, _pages) ||
         _pageBodyCacheStyle != style ||
         _pageBodyCachePadding != paperPadding ||
-        _pageBodyCacheRuby != rubyInset ||
-        _pageBodyCacheLongPressImage != widget.longPressImage) {
+        _pageBodyCacheRuby != rubyInset) {
       _pageBodyCache.clear();
       _pageBodyCachePages = _pages;
       _pageBodyCacheStyle = style;
       _pageBodyCachePadding = paperPadding;
       _pageBodyCacheRuby = rubyInset;
-      _pageBodyCacheLongPressImage = widget.longPressImage;
     }
     final cached = _pageBodyCache.remove(index);
     if (cached != null) {
@@ -1227,23 +1222,16 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal>
             // 里层 GestureDetector 的命中区域就跟着图片大小走。
             final src = element.src;
             if (src.startsWith('http://') || src.startsWith('https://')) {
-              final openImage = widget.onImageLongPress;
               return _ReaderImagePage(
                 src: src,
-                onTap: widget.longPressImage ? null : openImage,
-                onLongPress: widget.longPressImage ? openImage : null,
+                onOpen: widget.onImageLongPress,
               );
             }
             return SizedBox.expand(
               child: FittedBox(
                 fit: BoxFit.contain,
-                child: GestureDetector(
-                  behavior: HitTestBehavior.opaque,
-                  onTap: widget.longPressImage || widget.onImageLongPress == null
-                      ? null
-                      : () => widget.onImageLongPress!(element.src),
-                  onLongPress: !widget.longPressImage ||
-                          widget.onImageLongPress == null
+                child: ReaderImageGesture(
+                  onOpen: widget.onImageLongPress == null
                       ? null
                       : () => widget.onImageLongPress!(element.src),
                   child: CachedImage(
@@ -1509,13 +1497,11 @@ class _PageBgClipper extends CustomClipper<Rect> {
 /// 但加载圈放在 FittedBox 外面，避免 36px 的进度圈被放大成整页。
 class _ReaderImagePage extends StatefulWidget {
   final String src;
-  final ValueChanged<String>? onTap;
-  final ValueChanged<String>? onLongPress;
+  final ValueChanged<String>? onOpen;
 
   const _ReaderImagePage({
     required this.src,
-    this.onTap,
-    this.onLongPress,
+    this.onOpen,
   });
 
   @override
@@ -1559,14 +1545,10 @@ class _ReaderImagePageState extends State<_ReaderImagePage> {
       children: [
         FittedBox(
           fit: BoxFit.contain,
-          child: GestureDetector(
-            behavior: HitTestBehavior.opaque,
-            onTap: widget.onTap == null
+          child: ReaderImageGesture(
+            onOpen: widget.onOpen == null
                 ? null
-                : () => widget.onTap!(widget.src),
-            onLongPress: widget.onLongPress == null
-                ? null
-                : () => widget.onLongPress!(widget.src),
+                : () => widget.onOpen!(widget.src),
             child: CachedImage(
               url: widget.src,
               fit: BoxFit.contain,

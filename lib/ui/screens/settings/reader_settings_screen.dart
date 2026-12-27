@@ -53,6 +53,7 @@ class _ReaderSettingsScreenState extends State<ReaderSettingsScreen> {
     final previous = _settings;
     setState(() => _settings = next);
     readerPageTurnNotifier.value = next.pageTurn;
+    readerLongPressImageNotifier.value = next.longPressImage;
     unawaited(_prefs.saveReaderSettings(next, previous: previous));
   }
 

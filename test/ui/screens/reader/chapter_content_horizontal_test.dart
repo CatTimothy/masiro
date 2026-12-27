@@ -1,6 +1,3 @@
-import 'dart:convert';
-import 'dart:io';
-
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:logger/logger.dart';
@@ -10,12 +7,16 @@ import 'package:masiro/data/repository/model/reader_direction.dart';
 import 'package:masiro/data/repository/preferences_repository.dart';
 import 'package:masiro/di/get_it.dart';
 import 'package:masiro/ui/screens/reader/chapter_content_horizontal.dart';
+import 'package:masiro/ui/screens/reader/reader_image_gesture.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
   setUpAll(() => getIt.registerSingleton<Logger>(Logger(level: Level.off)));
   tearDownAll(getIt.reset);
-  tearDown(() => readerPageTurnNotifier.value = ReaderPageTurn.none);
+  tearDown(() {
+    readerPageTurnNotifier.value = ReaderPageTurn.none;
+    readerLongPressImageNotifier.value = true;
+  });
 
   late int current;
   late int total;
@@ -65,52 +66,50 @@ void main() {
   ChapterContentHorizontalState stateOf(WidgetTester tester) =>
       tester.state(find.byType(ChapterContentHorizontal));
 
-  testWidgets('关闭长按图片后，已显示的图片页立即支持单击查看', (tester) async {
-    final dir = Directory.systemTemp.createTempSync('masiro_image_test');
-    addTearDown(() => dir.deleteSync(recursive: true));
-    final file = File('${dir.path}/test.png')
-      ..writeAsBytesSync(
-        base64Decode(
-          'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=',
-        ),
-      );
-    String? opened;
+  testWidgets('切换开关后，已显示的图片页手势立即更新', (tester) async {
     SharedPreferences.setMockInitialValues({});
     await PreferencesRepository.init();
     final content = ChapterContent(
-      elements: [ImageContent(src: file.path)],
+      elements: [ImageContent(src: '/tmp/masiro-placeholder.png')],
     );
-    Future<void> pumpImage({required bool longPress}) async {
-      await tester.pumpWidget(
-        MaterialApp(
-          home: Scaffold(
-            body: ChapterContentHorizontal(
-              key: const ValueKey('image-page'),
-              content: content,
-              padding: const EdgeInsets.all(16),
-              position: startPosition,
-              direction: ReaderDirection.horizontalLtr,
-              fontSize: 20,
-              pageTurn: ReaderPageTurn.none,
-              longPressImage: longPress,
-              onImageLongPress: (url) => opened = url,
-              onPositionChange: (_) {},
-              onPageChanged: (_, __) {},
-              canSwitchChapter: (_) => false,
-              onBoundary: (_) => false,
-            ),
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: ChapterContentHorizontal(
+            key: const ValueKey('image-page'),
+            content: content,
+            padding: const EdgeInsets.all(16),
+            position: startPosition,
+            direction: ReaderDirection.horizontalLtr,
+            fontSize: 20,
+            pageTurn: ReaderPageTurn.none,
+            onImageLongPress: (_) {},
+            onPositionChange: (_) {},
+            onPageChanged: (_, __) {},
+            canSwitchChapter: (_) => false,
+            onBoundary: (_) => false,
           ),
         ),
-      );
-      await tester.pumpAndSettle();
-    }
+      ),
+    );
+    await tester.pumpAndSettle();
 
-    await pumpImage(longPress: true);
-    await pumpImage(longPress: false);
-    await tester.tapAt(tester.getCenter(find.byType(ChapterContentHorizontal)));
+    GestureDetector imageGesture() => tester.widget<GestureDetector>(
+      find.descendant(
+        of: find.byType(ReaderImageGesture),
+        matching: find.byType(GestureDetector),
+      ),
+    );
+
+    expect(find.byType(ReaderImageGesture), findsOneWidget);
+    expect(imageGesture().onTap, isNull);
+    expect(imageGesture().onLongPress, isNotNull);
+
+    readerLongPressImageNotifier.value = false;
     await tester.pump();
 
-    expect(opened, file.path);
+    expect(imageGesture().onTap, isNotNull);
+    expect(imageGesture().onLongPress, isNull);
   });
 
   testWidgets('最后一章末尾再往后翻，仍能翻回上一页', (tester) async {
