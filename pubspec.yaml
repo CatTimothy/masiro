@@ -92,6 +92,7 @@ flutter:
   assets:
     - pubspec.yaml
     - assets/icon/icon.png
+    - assets/icon/tray_icon.ico
     - assets/reader_themes/
 
 # 鸿蒙（OHOS Flutter）兼容：官方 3.x 的 TargetPlatform switch 缺 default 分支，

@@ -48,6 +48,9 @@ class ChapterContentScroll extends StatefulWidget {
   /// 无动画模式下翻到章节开头/末尾后继续翻（true = 下一章）。
   final ValueChanged<bool>? onStepBoundary;
 
+  /// 长按图片全屏查看；关闭后单击图片直接全屏查看。
+  final bool longPressImage;
+
   const ChapterContentScroll({
     super.key,
     required this.content,
@@ -63,6 +66,7 @@ class ChapterContentScroll extends StatefulWidget {
     this.searchHighlightColor,
     this.physics,
     this.onStepBoundary,
+    this.longPressImage = true,
   });
 
   @override
@@ -73,11 +77,13 @@ class ChapterContentScrollState extends State<ChapterContentScroll> {
   /// 长按正文图片：全屏查看，单击留给外层切换顶栏/底栏
   /// （复用详情页封面的查看器，带返回/下载/黑底）。
   Widget _buildImage(BuildContext context, ImageContent image, Size windowSize) {
+    final openImage = () => context.push(
+          RoutePath.imageViewer,
+          extra: {'url': image.src},
+        );
     return GestureDetector(
-      onLongPress: () => context.push(
-        RoutePath.imageViewer,
-        extra: {'url': image.src},
-      ),
+      onTap: widget.longPressImage ? null : openImage,
+      onLongPress: widget.longPressImage ? openImage : null,
       child: CachedImage(
         url: image.src,
         // 高度留空：按图片原始比例显示，不再撑满整屏导致上下大块留白。

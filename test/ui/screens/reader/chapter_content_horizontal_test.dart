@@ -12,6 +12,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 void main() {
   setUpAll(() => getIt.registerSingleton<Logger>(Logger(level: Level.off)));
   tearDownAll(getIt.reset);
+  tearDown(() => readerPageTurnNotifier.value = ReaderPageTurn.none);
 
   late int current;
   late int total;
@@ -91,6 +92,21 @@ void main() {
     );
     await tester.pump();
     expect(current, first);
+  });
+
+  testWidgets('在无动画与覆盖动画之间切换不会出现控制器异常', (tester) async {
+    await pump(tester, pageTurn: ReaderPageTurn.instant);
+    readerPageTurnNotifier.value = ReaderPageTurn.cover;
+    await tester.pump();
+    expect(tester.takeException(), isNull);
+
+    readerPageTurnNotifier.value = ReaderPageTurn.instant;
+    await tester.pump();
+    expect(tester.takeException(), isNull);
+
+    readerPageTurnNotifier.value = ReaderPageTurn.cover;
+    await tester.pump();
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('从右往左翻时滑动方向相反', (tester) async {

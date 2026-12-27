@@ -71,11 +71,12 @@ void main() {
     final before = preferences.loadReaderSettings(novelId: 7);
     expect(before.lineHeight, readerDefaultLineHeight);
     expect(before.perNovel, isFalse);
-    expect(before.autoDownloadRead, isTrue);
+    expect(before.autoDownloadRead, isFalse);
+    expect(before.longPressImage, isTrue);
 
     final next = before.copyWith(
       lineHeight: 1.8,
-      autoDownloadRead: false,
+      autoDownloadRead: true,
       direction: ReaderDirection.horizontalRtl,
       perNovel: true,
     );

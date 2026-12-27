@@ -163,6 +163,16 @@ class _AppState extends State<App>
 
   @override
   void onTrayIconMouseDown() {
+    if (Platform.isWindows) {
+      // Windows 习惯：左键显示/恢复窗口，右键才弹出菜单。
+      showDesktopWindow();
+      return;
+    }
+    trayManager.popUpContextMenu();
+  }
+
+  @override
+  void onTrayIconRightMouseDown() {
     trayManager.popUpContextMenu();
   }
 

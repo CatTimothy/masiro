@@ -290,6 +290,12 @@ class _ReaderSettingsFormState extends State<ReaderSettingsForm> {
         update: (value) => _settings.copyWith(autoDownloadRead: value),
       ),
       _switch(
+        title: l.readerLongPressImage,
+        hint: l.readerLongPressImageHint,
+        value: _settings.longPressImage,
+        update: (value) => _settings.copyWith(longPressImage: value),
+      ),
+      _switch(
         title: l.readerShowChapterActions,
         hint: l.readerShowChapterActionsHint,
         value: _settings.showChapterActions,

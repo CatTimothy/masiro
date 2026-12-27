@@ -18,7 +18,9 @@ Future<void> initSystemTray(BuildContext context) async {
   _localizations = context.localizations();
 
   await trayManager.setIcon(
-    'assets/icon/icon.png',
+    Platform.isWindows
+        ? 'assets/icon/tray_icon.ico'
+        : 'assets/icon/icon.png',
   );
 
   await updateTrayMenu(windowVisible: true);

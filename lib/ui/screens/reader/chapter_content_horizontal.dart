@@ -68,6 +68,9 @@ class ChapterContentHorizontal extends StatefulWidget {
   /// 长按图片时回调（单击留给翻页/切换顶栏底栏）；宿主决定打开哪种查看器。
   final ValueChanged<String>? onImageLongPress;
 
+  /// 长按图片全屏查看；关闭后单击图片直接全屏查看。
+  final bool longPressImage;
+
   /// 翻页动画：默认 / 覆盖 / 景深 / 仿真 / 平移。
   final ReaderPageTurn pageTurn;
 
@@ -95,6 +98,7 @@ class ChapterContentHorizontal extends StatefulWidget {
     this.canSwitchChapter,
     this.onCenterTap,
     this.onImageLongPress,
+    this.longPressImage = true,
     this.pageTurn = ReaderPageTurn.none,
     this.pageTopBar,
     this.pageBottomBarBuilder,
@@ -460,6 +464,7 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal>
     final mode = readerPageTurnNotifier.value;
     if (controller == null ||
         !controller.hasClients ||
+        controller.positions.length != 1 ||
         mode == ReaderPageTurn.none ||
         mode == ReaderPageTurn.instant ||
         mode == ReaderPageTurn.peel) {
@@ -958,22 +963,27 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal>
           onPointerCancel: (_) {
             _lastPointerPosition.value = null;
           },
-          child: instant
-              ? GestureDetector(
-                  supportedDevices: stepDragDevices,
-                  onHorizontalDragStart: (_) => _instantDrag = 0,
-                  onHorizontalDragUpdate: (details) =>
-                      _instantDrag += details.delta.dx,
-                  onHorizontalDragEnd: (_) {
+          // 始终保留同一个 GestureDetector 外壳。无动画开关切回/切出时
+          // 如果改变 PageView 的父节点类型，旧、新 PageView 会短暂共用
+          // 同一个 PageController，controller.page 会抛 Bad state: Too many
+          // elements，页面会灰掉到下一次重建才恢复。
+          child: GestureDetector(
+            supportedDevices: stepDragDevices,
+            onHorizontalDragStart: instant ? (_) => _instantDrag = 0 : null,
+            onHorizontalDragUpdate: instant
+                ? (details) => _instantDrag += details.delta.dx
+                : null,
+            onHorizontalDragEnd: instant
+                ? (_) {
                     if (_instantDrag.abs() < stepDragThreshold) {
                       return;
                     }
                     _suppressStableAnchor = false;
                     turnPage((_instantDrag < 0) != rtl);
-                  },
-                  child: pageView,
-                )
-              : pageView,
+                  }
+                : null,
+            child: pageView,
+          ),
         );
 
         return NotificationListener<ScrollNotification>(
@@ -1056,6 +1066,7 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal>
                               rtl: rtl,
                               phase: _pull.phase,
                               ready: _pull.ready,
+                              canSwitch: _canSwitch(_pull.next),
                             ),
                           ),
                         ),
@@ -1212,9 +1223,11 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal>
             // 里层 GestureDetector 的命中区域就跟着图片大小走。
             final src = element.src;
             if (src.startsWith('http://') || src.startsWith('https://')) {
+              final openImage = widget.onImageLongPress;
               return _ReaderImagePage(
                 src: src,
-                onLongPress: widget.onImageLongPress,
+                onTap: widget.longPressImage ? null : openImage,
+                onLongPress: widget.longPressImage ? openImage : null,
               );
             }
             return SizedBox.expand(
@@ -1222,7 +1235,12 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal>
                 fit: BoxFit.contain,
                 child: GestureDetector(
                   behavior: HitTestBehavior.opaque,
-                  onLongPress: widget.onImageLongPress == null
+                  onTap: widget.longPressImage
+                      ? null
+                      : (widget.onImageLongPress == null
+                          ? null
+                          : () => widget.onImageLongPress!(element.src)),
+                  onLongPress: !widget.longPressImage || widget.onImageLongPress == null
                       ? null
                       : () => widget.onImageLongPress!(element.src),
                   child: CachedImage(
@@ -1316,7 +1334,12 @@ class _TurnAnimatedPage extends StatelessWidget {
     return AnimatedBuilder(
       animation: controller,
       builder: (context, child) {
-        final page = controller.hasClients ? (controller.page ?? 0) : 0;
+        // 重建瞬间旧、新 PageView 可能短暂同时 attach 同一个 controller；
+        // 此时 controller.page 会抛 Bad state: Too many elements。没有唯一
+        // position 时按本页静止处理，避免整帧异常导致灰屏。
+        final canReadPage =
+            controller.hasClients && controller.positions.length == 1;
+        final page = canReadPage ? (controller.page ?? 0) : index.toDouble();
         // >0：这一页在当前位置左侧（已经翻过去）
         final delta = (page - index).toDouble().clamp(-1.0, 1.0);
         if (showDebugTools && (delta - _lastTurnDelta).abs() > 0.3) {
@@ -1483,10 +1506,12 @@ class _PageBgClipper extends CustomClipper<Rect> {
 /// 但加载圈放在 FittedBox 外面，避免 36px 的进度圈被放大成整页。
 class _ReaderImagePage extends StatefulWidget {
   final String src;
+  final ValueChanged<String>? onTap;
   final ValueChanged<String>? onLongPress;
 
   const _ReaderImagePage({
     required this.src,
+    this.onTap,
     this.onLongPress,
   });
 
@@ -1533,6 +1558,7 @@ class _ReaderImagePageState extends State<_ReaderImagePage> {
           fit: BoxFit.contain,
           child: GestureDetector(
             behavior: HitTestBehavior.opaque,
+            onTap: widget.onTap == null ? null : () => widget.onTap!(widget.src),
             onLongPress: widget.onLongPress == null
                 ? null
                 : () => widget.onLongPress!(widget.src),

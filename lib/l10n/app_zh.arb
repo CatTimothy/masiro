@@ -139,6 +139,8 @@
   "readerShowChapterActionsHint": "呼出底栏时在底栏上方显示点赞 / 分享 / 打赏按钮",
   "readerAllowTextSelection": "长按复制文字",
   "readerAllowTextSelectionHint": "长按正文可选择并复制",
+  "readerLongPressImage": "长按图片全屏查看",
+  "readerLongPressImageHint": "关闭后单击图片即可全屏查看",
   "readerMarginVertical": "上下留白",
   "addAnAccount": "添加账号",
   "novelComments": "小说评论",

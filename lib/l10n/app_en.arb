@@ -139,6 +139,8 @@
   "readerShowChapterActionsHint": "Show like / share / reward above the bottom bar when it is shown",
   "readerAllowTextSelection": "Long-press to copy",
   "readerAllowTextSelectionHint": "Long-press the text to select and copy",
+  "readerLongPressImage": "Long-press image for full screen",
+  "readerLongPressImageHint": "When off, tap an image to open it full screen",
   "readerMarginVertical": "Vertical margin",
   "addAnAccount": "Add account",
   "novelComments": "Novel comments",

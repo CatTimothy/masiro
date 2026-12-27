@@ -73,6 +73,9 @@ class ReaderSettings extends Equatable {
   /// 打开章节时自动存成离线章节。
   final bool autoDownloadRead;
 
+  /// 长按图片全屏查看；关闭后单击图片直接全屏查看。
+  final bool longPressImage;
+
   /// 正文行高（字号的倍数）。
   final double lineHeight;
 
@@ -104,7 +107,8 @@ class ReaderSettings extends Equatable {
     this.direction = ReaderDirection.vertical,
     this.perNovel = false,
     this.autoNextChapter = true,
-    this.autoDownloadRead = true,
+    this.autoDownloadRead = false,
+    this.longPressImage = true,
     this.lineHeight = readerDefaultLineHeight,
     this.horizontalMargin = 20,
     this.verticalMargin = 12,
@@ -121,6 +125,7 @@ class ReaderSettings extends Equatable {
     bool? perNovel,
     bool? autoNextChapter,
     bool? autoDownloadRead,
+    bool? longPressImage,
     double? lineHeight,
     double? horizontalMargin,
     double? verticalMargin,
@@ -136,6 +141,7 @@ class ReaderSettings extends Equatable {
       perNovel: perNovel ?? this.perNovel,
       autoNextChapter: autoNextChapter ?? this.autoNextChapter,
       autoDownloadRead: autoDownloadRead ?? this.autoDownloadRead,
+      longPressImage: longPressImage ?? this.longPressImage,
       lineHeight: lineHeight ?? this.lineHeight,
       horizontalMargin: horizontalMargin ?? this.horizontalMargin,
       verticalMargin: verticalMargin ?? this.verticalMargin,
@@ -154,6 +160,7 @@ class ReaderSettings extends Equatable {
         perNovel,
         autoNextChapter,
         autoDownloadRead,
+        longPressImage,
         lineHeight,
         horizontalMargin,
         verticalMargin,

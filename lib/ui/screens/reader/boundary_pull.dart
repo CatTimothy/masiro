@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:masiro/misc/context.dart';
 
 /// 章节边界拉动所处的阶段。
 enum BoundaryPullPhase {
@@ -334,6 +335,7 @@ class ChapterBoundaryHint extends StatelessWidget {
     required this.rtl,
     required this.phase,
     required this.ready,
+    required this.canSwitch,
   });
 
   final bool horizontal;
@@ -342,10 +344,29 @@ class ChapterBoundaryHint extends StatelessWidget {
   final BoundaryPullPhase phase;
   final bool ready;
 
+  /// 当前方向是否真的有相邻章节。最后一章往后、第一章往前时为 false。
+  final bool canSwitch;
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final color = theme.colorScheme.onSurface;
+    if (!canSwitch) {
+      final localizations = context.localizations();
+      return IgnorePointer(
+        child: Text(
+          next
+              ? localizations.noNextChapter
+              : localizations.noPreviousChapter,
+          textAlign: TextAlign.center,
+          style: theme.textTheme.titleSmall?.copyWith(
+            fontSize: horizontal ? 14 : 15,
+            height: 1.25,
+            color: color,
+          ),
+        ),
+      );
+    }
     final destination = next ? '下一章' : '上一章';
 
     // 左右模式：右拉/左拉方向受 RTL 影响；上下模式只有上拉/下拉。

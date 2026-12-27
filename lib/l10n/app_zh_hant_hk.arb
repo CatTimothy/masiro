@@ -139,6 +139,8 @@
   "readerShowChapterActionsHint": "呼出底欄時在底欄上方顯示點讚 / 分享 / 打賞按鈕",
   "readerAllowTextSelection": "長按複製文字",
   "readerAllowTextSelectionHint": "長按正文可選擇並複製",
+  "readerLongPressImage": "長按圖片全螢幕查看",
+  "readerLongPressImageHint": "關閉後點擊圖片即可全螢幕查看",
   "readerMarginVertical": "上下留白",
   "addAnAccount": "新增帳號",
   "novelComments": "小說評論",

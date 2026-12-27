@@ -142,6 +142,7 @@ class PreferencesRepository {
       perNovel: novelDirection != null,
       autoNextChapter: autoNextChapter,
       autoDownloadRead: autoDownloadRead,
+      longPressImage: longPressImage,
       lineHeight: readerLineHeight,
       horizontalMargin: readerMarginH,
       verticalMargin: readerMarginV,
@@ -173,6 +174,9 @@ class PreferencesRepository {
     }
     if (next.autoDownloadRead != previous.autoDownloadRead) {
       await setAutoDownloadRead(next.autoDownloadRead);
+    }
+    if (next.longPressImage != previous.longPressImage) {
+      await setLongPressImage(next.longPressImage);
     }
     if (next.lineHeight != previous.lineHeight) {
       await setReaderLineHeight(next.lineHeight);
@@ -208,11 +212,20 @@ class PreferencesRepository {
 
   static const _autoDownloadReadKey = 'reader_auto_download_read';
 
-  /// 打开章节时自动存成离线章节：默认开启。
-  bool get autoDownloadRead => _prefs.getBool(_autoDownloadReadKey) ?? true;
+  /// 打开章节时自动存成离线章节：默认关闭。
+  bool get autoDownloadRead => _prefs.getBool(_autoDownloadReadKey) ?? false;
 
   Future<void> setAutoDownloadRead(bool value) async {
     await _setBool(_autoDownloadReadKey, value);
+  }
+
+  static const _readerLongPressImageKey = 'reader_long_press_image';
+
+  /// 长按图片全屏查看：默认开启。
+  bool get longPressImage => _prefs.getBool(_readerLongPressImageKey) ?? true;
+
+  Future<void> setLongPressImage(bool value) async {
+    await _setBool(_readerLongPressImageKey, value);
   }
 
   static const _readerLineHeightKey = 'reader_line_height';

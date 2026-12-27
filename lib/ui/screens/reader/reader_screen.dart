@@ -1630,6 +1630,7 @@ Color _actionsItemForegroundColorFor(BuildContext context, ReaderPaper paper) {
       },
       fontSize: fontSize,
       lineHeight: state.readerSettings.lineHeight,
+      longPressImage: state.readerSettings.longPressImage,
       content: readerContent,
       padding: EdgeInsets.symmetric(
         horizontal: state.readerSettings.horizontalMargin +
@@ -1683,6 +1684,7 @@ Color _actionsItemForegroundColorFor(BuildContext context, ReaderPaper paper) {
         searchHighlightActive: _searchHighlight != null,
         onSearchHighlightTap: _clearSearchHighlight,
         pageTurn: state.readerSettings.pageTurn,
+        longPressImage: state.readerSettings.longPressImage,
         // 顶栏/底栏属于页面本身，翻页时随页面移动
         pageTopBar: _pageTopBarWidget(context, state),
         pageBottomBarBuilder: (index, total) =>
@@ -1779,6 +1781,7 @@ Color _actionsItemForegroundColorFor(BuildContext context, ReaderPaper paper) {
                           rtl: false,
                           phase: pull.phase,
                           ready: pull.ready,
+                          canSwitch: _canSwitchVertical(pull.next),
                         ),
                       ),
                     ),

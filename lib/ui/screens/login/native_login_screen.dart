@@ -55,6 +55,11 @@ class _NativeLoginScreenState extends State<NativeLoginScreen> {
   final _forgotPasswordController = TextEditingController();
   final _forgotConfirmController = TextEditingController();
 
+  final _usernameFocus = FocusNode(debugLabel: 'login-username');
+  final _passwordFocus = FocusNode(debugLabel: 'login-password');
+  final Map<TextEditingController, TextEditingValue> _lastInputValues = {};
+  final List<String> _inputEvents = <String>[];
+
   _AuthMode _mode = _AuthMode.login;
   bool _sendingCode = false;
   String? _notice;
@@ -86,6 +91,42 @@ class _NativeLoginScreenState extends State<NativeLoginScreen> {
   LoginBrowser? _browser;
 
   @override
+  void initState() {
+    super.initState();
+    _watchLoginInput('username', _usernameController);
+    _watchLoginInput('password', _passwordController, secret: true);
+    _watchLoginInput('activationCode', _activationCodeController);
+    _watchLoginInput('registerUsername', _registerUsernameController);
+    _watchLoginInput('registerName', _registerNameController);
+    _watchLoginInput('registerEmail', _registerEmailController);
+    _watchLoginInput(
+      'registerActivationCode',
+      _registerActivationCodeController,
+    );
+    _watchLoginInput(
+      'registerPassword',
+      _registerPasswordController,
+      secret: true,
+    );
+    _watchLoginInput(
+      'registerConfirm',
+      _registerConfirmController,
+      secret: true,
+    );
+    _watchLoginInput('forgotAccount', _forgotAccountController);
+    _watchLoginInput('forgotCode', _forgotCodeController);
+    _watchLoginInput('forgotPassword', _forgotPasswordController, secret: true);
+    _watchLoginInput('forgotConfirm', _forgotConfirmController, secret: true);
+    _usernameFocus.addListener(() {
+      _recordInput('focus field=username hasFocus=${_usernameFocus.hasFocus}');
+    });
+    _passwordFocus.addListener(() {
+      _recordInput('focus field=password hasFocus=${_passwordFocus.hasFocus}');
+    });
+    HardwareKeyboard.instance.addHandler(_onLoginHardwareKey);
+  }
+
+  @override
   void dispose() {
     _attempt++;
     final browser = _browser;
@@ -108,7 +149,94 @@ class _NativeLoginScreenState extends State<NativeLoginScreen> {
     _forgotCodeController.dispose();
     _forgotPasswordController.dispose();
     _forgotConfirmController.dispose();
+    HardwareKeyboard.instance.removeHandler(_onLoginHardwareKey);
+    _usernameFocus.dispose();
+    _passwordFocus.dispose();
     super.dispose();
+  }
+
+  void _recordInput(String message) {
+    if (!showDebugTools) {
+      return;
+    }
+    final line = '${DateTime.now().toIso8601String()} $message';
+    _inputEvents.add(line);
+    if (_inputEvents.length > 400) {
+      _inputEvents.removeRange(0, _inputEvents.length - 400);
+    }
+  }
+
+  String _quotedForLog(String value) {
+    final encoded = jsonEncode(value);
+    if (encoded.length <= 160) {
+      return encoded;
+    }
+    return '${encoded.substring(0, 157)}...';
+  }
+
+  void _watchLoginInput(
+    String field,
+    TextEditingController controller, {
+    bool secret = false,
+  }) {
+    _lastInputValues[controller] = controller.value;
+    controller.addListener(() {
+      final previous = _lastInputValues[controller] ?? TextEditingValue.empty;
+      final current = controller.value;
+      if (previous == current) {
+        return;
+      }
+      _lastInputValues[controller] = current;
+      final diff = current.text.length - previous.text.length;
+      final selection = current.selection;
+      final composing = current.composing;
+      final textPart = secret
+          ? 'text=<masked>'
+          : 'text=${_quotedForLog(current.text)}';
+      _recordInput(
+        'input field=$field delta=$diff '
+        'len=${current.text.length} $textPart '
+        'selection=${selection.baseOffset},${selection.extentOffset} '
+        'composing=${composing.start},${composing.end}',
+      );
+    });
+  }
+
+  bool _onLoginHardwareKey(KeyEvent event) {
+    if (!showDebugTools) {
+      return false;
+    }
+    if (event is! KeyDownEvent &&
+        event is! KeyRepeatEvent &&
+        event is! KeyUpEvent) {
+      return false;
+    }
+    final type = event is KeyDownEvent
+        ? 'down'
+        : event is KeyRepeatEvent
+            ? 'repeat'
+            : 'up';
+    final usernameFocused = _usernameFocus.hasFocus;
+    if (usernameFocused) {
+      final character = event is KeyDownEvent
+          ? event.character
+          : event is KeyRepeatEvent
+              ? event.character
+              : null;
+      _recordInput(
+        'key type=$type logical=${event.logicalKey.keyLabel} '
+        'physical=${event.physicalKey} '
+        'char=${character == null ? '-' : _quotedForLog(character)} '
+        'field=username',
+      );
+    } else {
+      // 不在用户名框中时只记录键名，不记录输入字符，避免把密码写进日志。
+      _recordInput(
+        'key type=$type logical=${event.logicalKey.keyLabel} '
+        'field=other(character hidden)',
+      );
+    }
+    return false;
   }
 
   Future<void> _ensureBrowser() async {
@@ -1230,9 +1358,11 @@ class _NativeLoginScreenState extends State<NativeLoginScreen> {
     Iterable<String>? autofillHints,
     TextInputType? keyboardType,
     Widget? suffixIcon,
+    FocusNode? focusNode,
   }) {
     return TextField(
       controller: controller,
+      focusNode: focusNode,
       enabled: !_busy,
       obscureText: obscureText,
       keyboardType: keyboardType,
@@ -1312,6 +1442,7 @@ class _NativeLoginScreenState extends State<NativeLoginScreen> {
         label: _localized(context, zh: '用户名', en: 'Username'),
         icon: Icons.person_outline_rounded,
         autofillHints: const [AutofillHints.username],
+        focusNode: _usernameFocus,
       ),
       const SizedBox(height: 14),
       _authField(
@@ -1320,7 +1451,11 @@ class _NativeLoginScreenState extends State<NativeLoginScreen> {
         icon: Icons.lock_outline_rounded,
         obscureText: _obscurePassword,
         autofillHints: const [AutofillHints.password],
-        onSubmitted: (_) => _onLoginPressed(),
+        focusNode: _passwordFocus,
+        onSubmitted: (_) {
+          _recordInput('submit field=password');
+          _onLoginPressed();
+        },
         suffixIcon: IconButton(
           tooltip: _obscurePassword
               ? _localized(context, zh: '显示密码', en: 'Show password')
@@ -1677,7 +1812,11 @@ class _NativeLoginScreenState extends State<NativeLoginScreen> {
       ..writeln('pageChallenge: ${_lastPageChallenge ?? '-'}')
       ..writeln('lastError: ${_lastError ?? '-'}')
       ..writeln('busy: $_busy submitted: $_submitted challenge: $_challengeVisible')
-      ..writeln('pageBody: ${_lastPageBody ?? '-'}');
+      ..writeln('pageBody: ${_lastPageBody ?? '-'}')
+      ..writeln('platform: ${Platform.operatingSystemVersion}')
+      ..writeln('locale: ${Platform.localeName}')
+      ..writeln('keyboardType: username=text password=text')
+      ..writeln('textInputAction: username=next password=done');
     final activeBrowser = _browser;
     try {
       final cookies = activeBrowser == null
@@ -1721,6 +1860,9 @@ class _NativeLoginScreenState extends State<NativeLoginScreen> {
     } catch (_) {
       // 读不到应用日志不影响诊断导出。
     }
+    buffer
+      ..writeln('--- login input events ---')
+      ..writeln(_inputEvents.isEmpty ? '-' : _inputEvents.join('\n'));
     final text = buffer.toString();
     if (!mounted) {
       return;
