@@ -1,3 +1,6 @@
+import 'dart:convert';
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:logger/logger.dart';
@@ -61,6 +64,54 @@ void main() {
 
   ChapterContentHorizontalState stateOf(WidgetTester tester) =>
       tester.state(find.byType(ChapterContentHorizontal));
+
+  testWidgets('关闭长按图片后，已显示的图片页立即支持单击查看', (tester) async {
+    final dir = Directory.systemTemp.createTempSync('masiro_image_test');
+    addTearDown(() => dir.deleteSync(recursive: true));
+    final file = File('${dir.path}/test.png')
+      ..writeAsBytesSync(
+        base64Decode(
+          'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=',
+        ),
+      );
+    String? opened;
+    SharedPreferences.setMockInitialValues({});
+    await PreferencesRepository.init();
+    final content = ChapterContent(
+      elements: [ImageContent(src: file.path)],
+    );
+    Future<void> pumpImage({required bool longPress}) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: ChapterContentHorizontal(
+              key: const ValueKey('image-page'),
+              content: content,
+              padding: const EdgeInsets.all(16),
+              position: startPosition,
+              direction: ReaderDirection.horizontalLtr,
+              fontSize: 20,
+              pageTurn: ReaderPageTurn.none,
+              longPressImage: longPress,
+              onImageLongPress: (url) => opened = url,
+              onPositionChange: (_) {},
+              onPageChanged: (_, __) {},
+              canSwitchChapter: (_) => false,
+              onBoundary: (_) => false,
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+    }
+
+    await pumpImage(longPress: true);
+    await pumpImage(longPress: false);
+    await tester.tapAt(tester.getCenter(find.byType(ChapterContentHorizontal)));
+    await tester.pump();
+
+    expect(opened, file.path);
+  });
 
   testWidgets('最后一章末尾再往后翻，仍能翻回上一页', (tester) async {
     await pump(tester);

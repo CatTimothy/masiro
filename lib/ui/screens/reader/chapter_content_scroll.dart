@@ -13,7 +13,6 @@ import 'package:masiro/misc/platform.dart';
 import 'package:masiro/misc/reader_font.dart';
 import 'package:masiro/misc/render.dart';
 import 'package:masiro/misc/router.dart';
-import 'package:masiro/ui/screens/reader/image_tap_target.dart';
 import 'package:masiro/ui/screens/reader/line_step_scroll.dart';
 import 'package:masiro/ui/screens/reader/ruby_text.dart';
 import 'package:masiro/ui/widgets/cached_image.dart';
@@ -85,17 +84,15 @@ class ChapterContentScrollState extends State<ChapterContentScroll> {
       );
     }
 
-    return ImageTapTarget(
+    return GestureDetector(
       onTap: widget.longPressImage ? null : openImage,
-      child: GestureDetector(
-        onLongPress: widget.longPressImage ? openImage : null,
-        child: CachedImage(
-          url: image.src,
-          // 高度留空：按图片原始比例显示，不再撑满整屏导致上下大块留白。
-          width: windowSize.width,
-          height: null,
-          fit: BoxFit.fitWidth,
-        ),
+      onLongPress: widget.longPressImage ? openImage : null,
+      child: CachedImage(
+        url: image.src,
+        // 高度留空：按图片原始比例显示，不再撑满整屏导致上下大块留白。
+        width: windowSize.width,
+        height: null,
+        fit: BoxFit.fitWidth,
       ),
     );
   }
