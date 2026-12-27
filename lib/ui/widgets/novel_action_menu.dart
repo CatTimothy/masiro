@@ -1,9 +1,12 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:logger/logger.dart';
 import 'package:masiro/data/repository/collection_store.dart';
 import 'package:masiro/data/repository/home_widget_service.dart';
 import 'package:masiro/data/repository/novel_blacklist_store.dart';
+import 'package:masiro/di/get_it.dart';
+import 'package:masiro/misc/debug_tools.dart';
 import 'package:masiro/misc/haptic.dart';
 import 'package:masiro/misc/toast.dart';
 
@@ -25,8 +28,15 @@ Future<void> showNovelActionMenu(
     return;
   }
   final collected = collection.contains(novelId);
+  if (showDebugTools && getIt.isRegistered<Logger>()) {
+    getIt<Logger>().i(
+      'novel-action-menu: collected=$collected options=favorite,block',
+    );
+  }
   final action = await showModalBottomSheet<_NovelAction>(
     context: context,
+    useRootNavigator: true,
+    isScrollControlled: true,
     showDragHandle: true,
     builder: (sheetContext) {
       return SafeArea(
