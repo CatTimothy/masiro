@@ -449,6 +449,13 @@ class AppLocalizationsEn extends AppLocalizations {
       'Long-press the text to select and copy';
 
   @override
+  String get readerLongPressImage => 'Long-press image for full screen';
+
+  @override
+  String get readerLongPressImageHint =>
+      'When off, tap an image to open it full screen';
+
+  @override
   String get readerMarginVertical => 'Vertical margin';
 
   @override

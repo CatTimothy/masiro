@@ -436,6 +436,12 @@ class AppLocalizationsZh extends AppLocalizations {
   String get readerAllowTextSelectionHint => '长按正文可选择并复制';
 
   @override
+  String get readerLongPressImage => '长按图片全屏查看';
+
+  @override
+  String get readerLongPressImageHint => '关闭后单击图片即可全屏查看';
+
+  @override
   String get readerMarginVertical => '上下留白';
 
   @override
@@ -2641,6 +2647,12 @@ class AppLocalizationsZhHantHk extends AppLocalizationsZh {
 
   @override
   String get readerAllowTextSelectionHint => '長按正文可選擇並複製';
+
+  @override
+  String get readerLongPressImage => '長按圖片全螢幕查看';
+
+  @override
+  String get readerLongPressImageHint => '關閉後點擊圖片即可全螢幕查看';
 
   @override
   String get readerMarginVertical => '上下留白';
@@ -4850,6 +4862,12 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
 
   @override
   String get readerAllowTextSelectionHint => '長按正文可選擇並複製';
+
+  @override
+  String get readerLongPressImage => '長按圖片全螢幕查看';
+
+  @override
+  String get readerLongPressImageHint => '關閉後點擊圖片即可全螢幕查看';
 
   @override
   String get readerMarginVertical => '上下留白';

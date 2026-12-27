@@ -77,10 +77,13 @@ class ChapterContentScrollState extends State<ChapterContentScroll> {
   /// 长按正文图片：全屏查看，单击留给外层切换顶栏/底栏
   /// （复用详情页封面的查看器，带返回/下载/黑底）。
   Widget _buildImage(BuildContext context, ImageContent image, Size windowSize) {
-    final openImage = () => context.push(
-          RoutePath.imageViewer,
-          extra: {'url': image.src},
-        );
+    void openImage() {
+      context.push(
+        RoutePath.imageViewer,
+        extra: {'url': image.src},
+      );
+    }
+
     return GestureDetector(
       onTap: widget.longPressImage ? null : openImage,
       onLongPress: widget.longPressImage ? openImage : null,

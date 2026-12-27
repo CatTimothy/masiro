@@ -942,6 +942,18 @@ abstract class AppLocalizations {
   /// **'长按正文可选择并复制'**
   String get readerAllowTextSelectionHint;
 
+  /// No description provided for @readerLongPressImage.
+  ///
+  /// In zh, this message translates to:
+  /// **'长按图片全屏查看'**
+  String get readerLongPressImage;
+
+  /// No description provided for @readerLongPressImageHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'关闭后单击图片即可全屏查看'**
+  String get readerLongPressImageHint;
+
   /// No description provided for @readerMarginVertical.
   ///
   /// In zh, this message translates to:
