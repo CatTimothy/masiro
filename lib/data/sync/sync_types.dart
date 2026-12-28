@@ -128,6 +128,7 @@ const List<String> deviceLocalPreferencePrefixes = <String>[
   'notice_center_cache_v1_',
   'notice_badge_cache_v1_',
   'novel_chapter_order_v1_',
+  'settings_section_collapsed_v1_',
   // 书名/封面缓存可由详情接口重建，不参与跨设备同步。
   'novel_meta_v2_',
   // 通知去重状态是本机处理进度，同步会让另一台设备漏推；前台标记也是运行时状态。
@@ -175,9 +176,14 @@ const Set<String> localBackupExcludedPreferenceKeys = <String>{
   'reader_eink_page_flash',
 };
 
+const List<String> localBackupExcludedPreferencePrefixes = <String>[
+  'settings_section_collapsed_v1_',
+];
+
 bool isLocalBackupExcludedPreferenceKey(String key) =>
     isNoticeCachePreferenceKey(key) ||
-    localBackupExcludedPreferenceKeys.contains(key);
+    localBackupExcludedPreferenceKeys.contains(key) ||
+    localBackupExcludedPreferencePrefixes.any(key.startsWith);
 
 /// WebDAV 配置和同步密码头都不进入同步快照。
 const String webDavPreferencePrefix = 'webdav_';

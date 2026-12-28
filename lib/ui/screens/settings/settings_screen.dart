@@ -49,6 +49,7 @@ class SettingsScreen extends StatelessWidget {
           children: [
             SettingsSection(
               id: 'settings-appearance',
+              persistCollapsed: true,
               title: localizations.settingsGroupAppearance,
               showDivider: false,
               children: const [
@@ -62,6 +63,7 @@ class SettingsScreen extends StatelessWidget {
             ),
             SettingsSection(
               id: 'settings-reading',
+              persistCollapsed: true,
               title: localizations.settingsGroupReading,
               children: const [
                 ReaderSettingsCard(),
@@ -72,6 +74,7 @@ class SettingsScreen extends StatelessWidget {
             ),
             SettingsSection(
               id: 'settings-navigation',
+              persistCollapsed: true,
               title: localizations.settingsGroupNavigation,
               children: const [
                 InitialRouteCard(),
@@ -83,6 +86,7 @@ class SettingsScreen extends StatelessWidget {
             ),
             SettingsSection(
               id: 'settings-links',
+              persistCollapsed: true,
               title: localizations.settingsGroupLinks,
               children: [
                 const BriefLinkCard(),
@@ -91,6 +95,7 @@ class SettingsScreen extends StatelessWidget {
             ),
             SettingsSection(
               id: 'settings-account',
+              persistCollapsed: true,
               title: localizations.settingsGroupAccount,
               children: const [
                 AutoSignInCard(),
@@ -99,6 +104,7 @@ class SettingsScreen extends StatelessWidget {
             ),
             SettingsSection(
               id: 'settings-data',
+              persistCollapsed: true,
               title: localizations.settingsGroupData,
               children: const [
                 WebDavSyncCard(),

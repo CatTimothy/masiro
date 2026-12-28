@@ -102,5 +102,17 @@ void main() {
       ),
       isFalse,
     );
+    expect(
+      isDeviceLocalPreferenceKey(
+        'settings_section_collapsed_v1_settings-appearance',
+      ),
+      isTrue,
+    );
+    expect(
+      isLocalBackupExcludedPreferenceKey(
+        'settings_section_collapsed_v1_settings-appearance',
+      ),
+      isTrue,
+    );
   });
 }

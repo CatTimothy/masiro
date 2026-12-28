@@ -558,6 +558,19 @@ class PreferencesRepository {
     await _setBool(_einkPageFlashKey, value);
   }
 
+  static const _settingsSectionCollapsedPrefix =
+      'settings_section_collapsed_v1_';
+
+  /// 设置页分类是否收起；null 表示尚未保存过。
+  bool? settingsSectionCollapsed(String id) {
+    final key = '$_settingsSectionCollapsedPrefix$id';
+    return _prefs.containsKey(key) ? _prefs.getBool(key) : null;
+  }
+
+  Future<void> setSettingsSectionCollapsed(String id, bool collapsed) async {
+    await _setBool('$_settingsSectionCollapsedPrefix$id', collapsed);
+  }
+
   static const _briefLinkInAppKey = 'novel_brief_link_in_app';
 
   /// 简介里的链接是否用应用内 WebView 打开（默认用系统浏览器）。

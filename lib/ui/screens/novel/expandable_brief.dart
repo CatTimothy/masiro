@@ -23,6 +23,7 @@ class ExpandableBrief extends StatefulWidget {
   /// the whole full-width cover background.
   final double maskLeftBleed;
   final double maskRightBleed;
+  final double maskBottomBleed;
 
   const ExpandableBrief({
     super.key,
@@ -31,6 +32,7 @@ class ExpandableBrief extends StatefulWidget {
     this.onFullHeight,
     this.maskLeftBleed = 0,
     this.maskRightBleed = 0,
+    this.maskBottomBleed = 0,
   });
 
   @override
@@ -122,20 +124,27 @@ class _ExpandableBriefState extends State<ExpandableBrief> {
           Positioned(
             left: -widget.maskLeftBleed,
             right: -widget.maskRightBleed,
-            bottom: 0,
+            bottom: -widget.maskBottomBleed,
             child: Container(
-              height: _maskHeight,
+              height: _maskHeight + widget.maskBottomBleed,
               decoration: widget.onCoverBackground && isExpanded
                   ? null
                   : boxDecoration,
-              alignment: Alignment.center,
-              child: TextButton(
-                onPressed: () => setState(() => isExpanded = !isExpanded),
-                style: widget.onCoverBackground
-                    ? TextButton.styleFrom(foregroundColor: Colors.white)
-                    : null,
-                child: Text(
-                  isExpanded ? localizations.collapse : localizations.expand,
+              child: Padding(
+                padding: EdgeInsets.only(bottom: widget.maskBottomBleed),
+                child: Align(
+                  alignment: Alignment.center,
+                  child: TextButton(
+                    onPressed: () => setState(() => isExpanded = !isExpanded),
+                    style: widget.onCoverBackground
+                        ? TextButton.styleFrom(
+                            foregroundColor: Colors.white,
+                          )
+                        : null,
+                    child: Text(
+                      isExpanded ? localizations.collapse : localizations.expand,
+                    ),
+                  ),
                 ),
               ),
             ),

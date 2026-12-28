@@ -1,4 +1,7 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
+import 'package:masiro/data/repository/preferences_repository.dart';
 import 'package:masiro/misc/motion.dart';
 
 /// 可收起的设置分类：点标题展开 / 收起。
@@ -18,6 +21,9 @@ class SettingsSection extends StatefulWidget {
   /// 用户还没点过标题时是否展开。
   final bool initiallyExpanded;
 
+  /// 是否把展开/收起状态写入本地设置。
+  final bool persistCollapsed;
+
   const SettingsSection({
     super.key,
     required this.id,
@@ -25,6 +31,7 @@ class SettingsSection extends StatefulWidget {
     required this.children,
     this.showDivider = true,
     this.initiallyExpanded = true,
+    this.persistCollapsed = false,
   });
 
   static final Map<String, bool> _expandedById = {};
@@ -34,12 +41,37 @@ class SettingsSection extends StatefulWidget {
 }
 
 class _SettingsSectionState extends State<SettingsSection> {
-  late bool _expanded =
-      SettingsSection._expandedById[widget.id] ?? widget.initiallyExpanded;
+  late bool _expanded;
+
+  @override
+  void initState() {
+    super.initState();
+    _expanded = _initialExpanded();
+  }
+
+  bool _initialExpanded() {
+    if (widget.persistCollapsed) {
+      final collapsed =
+          PreferencesRepository().settingsSectionCollapsed(widget.id);
+      if (collapsed != null) {
+        return !collapsed;
+      }
+    }
+    return SettingsSection._expandedById[widget.id] ?? widget.initiallyExpanded;
+  }
 
   void _toggle() {
-    setState(() => _expanded = !_expanded);
-    SettingsSection._expandedById[widget.id] = _expanded;
+    final next = !_expanded;
+    setState(() => _expanded = next);
+    SettingsSection._expandedById[widget.id] = next;
+    if (widget.persistCollapsed) {
+      unawaited(
+        PreferencesRepository().setSettingsSectionCollapsed(
+          widget.id,
+          !next,
+        ),
+      );
+    }
   }
 
   @override

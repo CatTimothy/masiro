@@ -37,7 +37,6 @@ import 'package:masiro/ui/screens/novel/novel_header.dart';
 import 'package:masiro/ui/screens/novel/volume_list.dart';
 import 'package:masiro/ui/widgets/cached_image.dart';
 import 'package:masiro/ui/widgets/loading_indicator.dart';
-import 'package:masiro/ui/widgets/novel_cover_background.dart';
 import 'package:masiro/ui/widgets/refreshable_error_view.dart';
 import 'package:masiro/ui/widgets/share_icon_button.dart';
 
@@ -59,6 +58,8 @@ class _NovelScreenState extends State<NovelScreen> {
   double? _briefFullHeight;
   final ScrollController _scrollController = ScrollController();
   bool _showBackToTop = false;
+  double _upwardScrollDistance = 0;
+  static const _backToTopHideDistance = 24.0;
   late bool _chapterOrderReversed;
 
   @override
@@ -92,6 +93,9 @@ class _NovelScreenState extends State<NovelScreen> {
   void _setBackToTop(bool visible) {
     if (_showBackToTop == visible || !mounted) {
       return;
+    }
+    if (!visible) {
+      _upwardScrollDistance = 0;
     }
     setState(() => _showBackToTop = visible);
   }
@@ -470,10 +474,24 @@ class _NovelScreenState extends State<NovelScreen> {
             if (notification is ScrollUpdateNotification) {
               final delta = notification.scrollDelta ?? 0;
               if (delta > 0) {
+                _upwardScrollDistance = 0;
                 _setBackToTop(true);
-              } else if (delta < 0) {
-                _setBackToTop(false);
+              } else if (delta < 0 && _showBackToTop) {
+                final metrics = notification.metrics;
+                final atBottom =
+                    metrics.pixels >= metrics.maxScrollExtent - 0.5;
+                // 到底后的回弹/惯性回弹不是用户主动往回滚，不能藏按钮。
+                if (atBottom && notification.dragDetails == null) {
+                  return false;
+                }
+                _upwardScrollDistance += -delta;
+                if (_upwardScrollDistance >= _backToTopHideDistance) {
+                  _setBackToTop(false);
+                }
               }
+            } else if (notification is ScrollEndNotification) {
+              // 停止滚动时只清累计值，不主动隐藏已经显示的按钮。
+              _upwardScrollDistance = 0;
             }
             return false;
           },
@@ -577,6 +595,7 @@ class _NovelScreenState extends State<NovelScreen> {
             onFullHeight: _handleBriefFullHeight,
             maskLeftBleed: coverBackground ? 20 + safePadding.left : 0,
             maskRightBleed: coverBackground ? 20 + safePadding.right : 0,
+            maskBottomBleed: coverBackground ? 20 : 0,
           ),
         ],
       ),
@@ -588,19 +607,13 @@ class _NovelScreenState extends State<NovelScreen> {
     final fullHeight = _novelHeaderHeight == null || _briefFullHeight == null
         ? null
         : _novelHeaderHeight! + 20 + _briefFullHeight! + 40 + topExtension;
-    final contentHeight =
-        fullHeight == null ? 0.0 : fullHeight - topExtension;
     return ClipRect(
       child: Stack(
         clipBehavior: Clip.hardEdge,
         children: [
           if (fullHeight == null)
             Positioned.fill(
-              child: _buildCoverBackground(
-                header.coverImg.toUrl(),
-                topExtension: topExtension,
-                contentHeight: contentHeight,
-              ),
+              child: _buildCoverBackground(header.coverImg.toUrl()),
             )
           else
             Positioned(
@@ -608,11 +621,7 @@ class _NovelScreenState extends State<NovelScreen> {
               left: 0,
               right: 0,
               height: fullHeight,
-              child: _buildCoverBackground(
-                header.coverImg.toUrl(),
-                topExtension: topExtension,
-                contentHeight: contentHeight,
-              ),
+              child: _buildCoverBackground(header.coverImg.toUrl()),
             ),
           content,
         ],
@@ -620,18 +629,7 @@ class _NovelScreenState extends State<NovelScreen> {
     );
   }
 
-  Widget _buildCoverBackground(
-    String url, {
-    double topExtension = 0,
-    double contentHeight = 0,
-  }) {
-    if (topExtension > 0 && contentHeight > 0) {
-      return NovelCoverBackground(
-        url: url,
-        contentHeight: contentHeight,
-        topExtension: topExtension,
-      );
-    }
+  Widget _buildCoverBackground(String url) {
     return Stack(
       fit: StackFit.expand,
       children: [
