@@ -3,7 +3,7 @@ import 'dart:convert';
 import 'package:masiro/data/repository/model/notice_center.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-/// A cached system/reply listing. Novel updates use [NovelNoticeStore].
+/// A cached system/reply listing. Novel updates use NovelNoticeStore.
 class NoticeCenterCacheSnapshot {
   final List<NoticeItem> items;
   final int page;
