@@ -56,7 +56,7 @@ class _ExpandableBriefState extends State<ExpandableBrief> {
     final surfaceColor = context.colorScheme().surface;
 
     final boxDecoration = widget.onCoverBackground
-        ? BoxDecoration(
+        ? const BoxDecoration(
             gradient: LinearGradient(
               colors: [
                 Colors.transparent,
