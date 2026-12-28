@@ -740,5 +740,14 @@
   "chapterCollapseAll": "全部收起",
   "chapterReverseOrder": "倒序排列",
   "chapterRestoreOrder": "正序排列",
-  "backToTop": "返回顶部"
+  "backToTop": "返回顶部",
+  "updatePopupTitle": "更新内容",
+  "updatePopupDontRemind": "之后不再提醒",
+  "settingsUpdatePopupTitle": "更新内容弹窗",
+  "settingsUpdatePopupStatusOn": "当前：新版本首次打开时提醒",
+  "settingsUpdatePopupStatusOff": "当前：已开启之后不再提醒",
+  "settingsUpdatePopupResetAction": "重置",
+  "settingsUpdatePopupResetConfirmTitle": "重置更新内容提醒",
+  "settingsUpdatePopupResetConfirmMessage": "重置后当前版本不会补弹；下个新版本首次打开时会重新显示更新内容。",
+  "settingsUpdatePopupResetDone": "已重置更新内容提醒"
 }

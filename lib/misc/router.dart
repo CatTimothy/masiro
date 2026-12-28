@@ -126,6 +126,9 @@ class RoutePath {
 final GlobalKey<NavigatorState> _rootNavigatorKey =
     GlobalKey<NavigatorState>(debugLabel: 'root');
 
+/// Root navigator used for startup-level dialogs such as the update popup.
+GlobalKey<NavigatorState> get appRootNavigatorKey => _rootNavigatorKey;
+
 /// 历史页等页面在返回时感知时间线刷新；与 GoRouter 共用同一组 NavigatorObserver。
 final RouteObserver<ModalRoute<void>> appRouteObserver =
     RouteObserver<ModalRoute<void>>();

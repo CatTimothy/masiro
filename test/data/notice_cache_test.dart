@@ -114,5 +114,15 @@ void main() {
       ),
       isTrue,
     );
+    expect(isDeviceLocalPreferenceKey('update_popup_last_version'), isTrue);
+    expect(isDeviceLocalPreferenceKey('update_popup_dont_remind'), isTrue);
+    expect(
+      isLocalBackupExcludedPreferenceKey('update_popup_last_version'),
+      isTrue,
+    );
+    expect(
+      isLocalBackupExcludedPreferenceKey('update_popup_dont_remind'),
+      isTrue,
+    );
   });
 }

@@ -119,6 +119,8 @@ const Set<String> deviceLocalPreferenceKeys = <String>{
   'reader_font_scale_v1_migrated',
   'notice_push_app_foreground',
   'reader_eink_page_flash',
+  'update_popup_last_version',
+  'update_popup_dont_remind',
 };
 
 /// 消息历史是设备本地缓存，跟原站 localStorage 一样不随 WebDAV 跨设备同步。
@@ -174,6 +176,8 @@ bool isNoticeCachePreferenceKey(String key) =>
 /// Device-specific settings that should not be carried into backups.
 const Set<String> localBackupExcludedPreferenceKeys = <String>{
   'reader_eink_page_flash',
+  'update_popup_last_version',
+  'update_popup_dont_remind',
 };
 
 const List<String> localBackupExcludedPreferencePrefixes = <String>[

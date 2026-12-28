@@ -2261,6 +2261,33 @@ class AppLocalizationsEn extends AppLocalizations {
   String get backToTop => 'Back to top';
 
   @override
+  String get updatePopupTitle => 'What\'s new';
+
+  @override
+  String get updatePopupDontRemind => 'Don\'t remind me again';
+
+  @override
+  String get settingsUpdatePopupTitle => 'Update popup';
+
+  @override
+  String get settingsUpdatePopupStatusOn => 'Current: show on first launch of a new version';
+
+  @override
+  String get settingsUpdatePopupStatusOff => 'Current: reminders disabled';
+
+  @override
+  String get settingsUpdatePopupResetAction => 'Reset';
+
+  @override
+  String get settingsUpdatePopupResetConfirmTitle => 'Reset update reminder';
+
+  @override
+  String get settingsUpdatePopupResetConfirmMessage => 'After resetting, this version will not show again. The next new version will show the update notes once.';
+
+  @override
+  String get settingsUpdatePopupResetDone => 'Update reminder reset';
+
+  @override
   String get settingsGroupAppearance => 'Appearance & language';
 
   @override

@@ -733,5 +733,14 @@
   "chapterCollapseAll": "Collapse all",
   "chapterReverseOrder": "Reverse order",
   "chapterRestoreOrder": "Restore order",
-  "backToTop": "Back to top"
+  "backToTop": "Back to top",
+  "updatePopupTitle": "What's new",
+  "updatePopupDontRemind": "Don't remind me again",
+  "settingsUpdatePopupTitle": "Update popup",
+  "settingsUpdatePopupStatusOn": "Current: show on first launch of a new version",
+  "settingsUpdatePopupStatusOff": "Current: reminders disabled",
+  "settingsUpdatePopupResetAction": "Reset",
+  "settingsUpdatePopupResetConfirmTitle": "Reset update reminder",
+  "settingsUpdatePopupResetConfirmMessage": "After resetting, this version will not show again. The next new version will show the update notes once.",
+  "settingsUpdatePopupResetDone": "Update reminder reset"
 }

@@ -4335,6 +4335,33 @@ abstract class AppLocalizations {
   /// No description provided for @backToTop.
   String get backToTop;
 
+  /// No description provided for @updatePopupTitle.
+  String get updatePopupTitle;
+
+  /// No description provided for @updatePopupDontRemind.
+  String get updatePopupDontRemind;
+
+  /// No description provided for @settingsUpdatePopupTitle.
+  String get settingsUpdatePopupTitle;
+
+  /// No description provided for @settingsUpdatePopupStatusOn.
+  String get settingsUpdatePopupStatusOn;
+
+  /// No description provided for @settingsUpdatePopupStatusOff.
+  String get settingsUpdatePopupStatusOff;
+
+  /// No description provided for @settingsUpdatePopupResetAction.
+  String get settingsUpdatePopupResetAction;
+
+  /// No description provided for @settingsUpdatePopupResetConfirmTitle.
+  String get settingsUpdatePopupResetConfirmTitle;
+
+  /// No description provided for @settingsUpdatePopupResetConfirmMessage.
+  String get settingsUpdatePopupResetConfirmMessage;
+
+  /// No description provided for @settingsUpdatePopupResetDone.
+  String get settingsUpdatePopupResetDone;
+
   /// No description provided for @settingsGroupAppearance.
   ///
   /// In zh, this message translates to:

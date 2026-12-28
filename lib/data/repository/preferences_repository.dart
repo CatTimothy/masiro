@@ -558,6 +558,25 @@ class PreferencesRepository {
     await _setBool(_einkPageFlashKey, value);
   }
 
+  static const _updatePopupLastVersionKey = 'update_popup_last_version';
+  static const _updatePopupDontRemindKey = 'update_popup_dont_remind';
+
+  /// 最后一次显示更新内容弹窗的版本；设备本地。
+  String? get updatePopupLastVersion =>
+      _prefs.getString(_updatePopupLastVersionKey);
+
+  Future<void> setUpdatePopupLastVersion(String version) async {
+    await _setString(_updatePopupLastVersionKey, version);
+  }
+
+  /// 是否已勾选「之后不再提醒」；设备本地。
+  bool get updatePopupDontRemind =>
+      _prefs.getBool(_updatePopupDontRemindKey) ?? false;
+
+  Future<void> setUpdatePopupDontRemind(bool value) async {
+    await _setBool(_updatePopupDontRemindKey, value);
+  }
+
   static const _settingsSectionCollapsedPrefix =
       'settings_section_collapsed_v1_';
 

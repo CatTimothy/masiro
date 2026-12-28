@@ -20,6 +20,7 @@ import 'package:masiro/misc/offline_download.dart';
 import 'package:masiro/misc/platform.dart';
 import 'package:masiro/misc/reader_font.dart';
 import 'package:masiro/misc/router.dart';
+import 'package:masiro/misc/update_popup.dart';
 import 'package:masiro/misc/zh_conversion.dart';
 import 'package:masiro/ui/app.dart';
 import 'package:masiro/ui/widgets/loading_indicator.dart';
@@ -124,6 +125,9 @@ Future<void> main() async {
   appRouter = router;
   deepLinkRouter = router;
   runApp(App(router: router));
+  WidgetsBinding.instance.addPostFrameCallback((_) {
+    unawaited(UpdatePopupService.maybeShow());
+  });
   ImageCacheCleaner.scheduleStartup();
   final noticeService = NoticeNotificationService.instance;
   noticeService.setPayloadHandler(NoticePushNavigation.handlePayload);

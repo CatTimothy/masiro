@@ -2197,6 +2197,33 @@ class AppLocalizationsZh extends AppLocalizations {
   String get backToTop => '返回顶部';
 
   @override
+  String get updatePopupTitle => '更新内容';
+
+  @override
+  String get updatePopupDontRemind => '之后不再提醒';
+
+  @override
+  String get settingsUpdatePopupTitle => '更新内容弹窗';
+
+  @override
+  String get settingsUpdatePopupStatusOn => '当前：新版本首次打开时提醒';
+
+  @override
+  String get settingsUpdatePopupStatusOff => '当前：已开启之后不再提醒';
+
+  @override
+  String get settingsUpdatePopupResetAction => '重置';
+
+  @override
+  String get settingsUpdatePopupResetConfirmTitle => '重置更新内容提醒';
+
+  @override
+  String get settingsUpdatePopupResetConfirmMessage => '重置后当前版本不会补弹；下个新版本首次打开时会重新显示更新内容。';
+
+  @override
+  String get settingsUpdatePopupResetDone => '已重置更新内容提醒';
+
+  @override
   String get settingsGroupAppearance => '外观与语言';
 
   @override
@@ -4446,6 +4473,33 @@ class AppLocalizationsZhHantHk extends AppLocalizationsZh {
   String get backToTop => '返回頂部';
 
   @override
+  String get updatePopupTitle => '更新內容';
+
+  @override
+  String get updatePopupDontRemind => '之後不再提醒';
+
+  @override
+  String get settingsUpdatePopupTitle => '更新內容彈窗';
+
+  @override
+  String get settingsUpdatePopupStatusOn => '目前：新版本首次開啟時提醒';
+
+  @override
+  String get settingsUpdatePopupStatusOff => '目前：已開啟之後不再提醒';
+
+  @override
+  String get settingsUpdatePopupResetAction => '重設';
+
+  @override
+  String get settingsUpdatePopupResetConfirmTitle => '重設更新內容提醒';
+
+  @override
+  String get settingsUpdatePopupResetConfirmMessage => '重設後目前版本不會補彈；下個新版本首次開啟時會重新顯示更新內容。';
+
+  @override
+  String get settingsUpdatePopupResetDone => '已重設更新內容提醒';
+
+  @override
   String get settingsGroupAppearance => '外觀與語言';
 
   @override
@@ -6693,6 +6747,33 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
 
   @override
   String get backToTop => '返回頂部';
+
+  @override
+  String get updatePopupTitle => '更新內容';
+
+  @override
+  String get updatePopupDontRemind => '之後不再提醒';
+
+  @override
+  String get settingsUpdatePopupTitle => '更新內容彈窗';
+
+  @override
+  String get settingsUpdatePopupStatusOn => '目前：新版本首次開啟時提醒';
+
+  @override
+  String get settingsUpdatePopupStatusOff => '目前：已開啟之後不再提醒';
+
+  @override
+  String get settingsUpdatePopupResetAction => '重設';
+
+  @override
+  String get settingsUpdatePopupResetConfirmTitle => '重設更新內容提醒';
+
+  @override
+  String get settingsUpdatePopupResetConfirmMessage => '重設後目前版本不會補彈；下個新版本首次開啟時會重新顯示更新內容。';
+
+  @override
+  String get settingsUpdatePopupResetDone => '已重設更新內容提醒';
 
   @override
   String get settingsGroupAppearance => '外觀與語言';

@@ -21,6 +21,7 @@ import 'package:masiro/ui/screens/settings/novel_detail_background_top_card.dart
 import 'package:masiro/ui/screens/settings/reader_settings_card.dart';
 import 'package:masiro/ui/screens/settings/reduce_motion_card.dart';
 import 'package:masiro/ui/screens/settings/theme_card.dart';
+import 'package:masiro/ui/screens/settings/update_popup_card.dart';
 import 'package:masiro/ui/screens/settings/webdav_sync_card.dart';
 import 'package:masiro/ui/screens/settings/zh_variant_card.dart';
 import 'package:masiro/ui/widgets/settings_section.dart';
@@ -111,6 +112,7 @@ class SettingsScreen extends StatelessWidget {
                 BackupCard(),
                 CacheCard(),
                 LogsCard(),
+                UpdatePopupCard(),
               ],
             ),
           ],

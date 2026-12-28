@@ -20,6 +20,7 @@ import 'package:masiro/data/repository/preferences_repository.dart';
 import 'package:masiro/data/repository/user_repository.dart';
 import 'package:masiro/di/get_it.dart';
 import 'package:masiro/misc/announcement_link.dart';
+import 'package:masiro/misc/body_text.dart';
 import 'package:masiro/misc/chapter.dart';
 import 'package:masiro/misc/constant.dart';
 import 'package:masiro/misc/context.dart';
@@ -31,6 +32,7 @@ import 'package:masiro/misc/router.dart';
 import 'package:masiro/misc/share.dart';
 import 'package:masiro/misc/toast.dart';
 import 'package:masiro/misc/url.dart';
+import 'package:masiro/misc/zh_conversion.dart';
 import 'package:masiro/ui/screens/novel/download_chapter_sheet.dart';
 import 'package:masiro/ui/screens/novel/expandable_brief.dart';
 import 'package:masiro/ui/screens/novel/novel_header.dart';
@@ -271,6 +273,22 @@ class _NovelScreenState extends State<NovelScreen> {
   ) {
     final bloc = context.read<NovelScreenBloc>();
     final localizations = context.localizations();
+    final themeIsDark = Theme.of(context).brightness == Brightness.dark;
+    final statusIconsLight = topExtensionEnabled || themeIsDark;
+    final overlayStyle = SystemUiOverlayStyle(
+      statusBarColor: Colors.transparent,
+      systemNavigationBarColor: Colors.transparent,
+      systemNavigationBarDividerColor: Colors.transparent,
+      systemStatusBarContrastEnforced: false,
+      systemNavigationBarContrastEnforced: false,
+      statusBarIconBrightness: statusIconsLight
+          ? Brightness.light
+          : Brightness.dark,
+      statusBarBrightness: statusIconsLight ? Brightness.dark : Brightness.light,
+      systemNavigationBarIconBrightness: themeIsDark
+          ? Brightness.light
+          : Brightness.dark,
+    );
 
     final appBar = AppBar(
       // 详情页滚动时不要让顶栏变色（与阅读页保持一致）：
@@ -286,13 +304,7 @@ class _NovelScreenState extends State<NovelScreen> {
       titleTextStyle: topExtensionEnabled
           ? Theme.of(context).textTheme.titleLarge?.copyWith(color: Colors.white)
           : null,
-      systemOverlayStyle: topExtensionEnabled
-          ? SystemUiOverlayStyle.light.copyWith(
-              statusBarColor: Colors.transparent,
-              statusBarIconBrightness: Brightness.light,
-              statusBarBrightness: Brightness.dark,
-            )
-          : null,
+      systemOverlayStyle: overlayStyle,
       // 顶栏背景改为透明：状态栏那块由外层 Material 绘制，
       // AppBar 默认用 surfaceContainer 会更深，两者拼在一起就成了色差。
       backgroundColor: Colors.transparent,
@@ -564,6 +576,34 @@ class _NovelScreenState extends State<NovelScreen> {
     }
   }
 
+  double _measureBriefWidth(
+    BuildContext context,
+    String brief,
+    double availableWidth,
+  ) {
+    if (availableWidth <= 0) {
+      return 0;
+    }
+    final style = context.textTheme().bodyLarge?.enlarged;
+    if (style == null) {
+      return availableWidth;
+    }
+    final painter = TextPainter(
+      text: TextSpan(
+        text: ZhConversion.convert(brief),
+        style: style,
+      ),
+      textDirection: Directionality.of(context),
+      textScaler: MediaQuery.textScalerOf(context),
+      maxLines: null,
+    )..layout(maxWidth: availableWidth);
+    final width = painter.width;
+    if (width <= 0) {
+      return availableWidth;
+    }
+    return width.clamp(0.0, availableWidth).toDouble();
+  }
+
   Widget _buildDetailTop(
     BuildContext context,
     NovelDetail novelDetail,
@@ -573,6 +613,17 @@ class _NovelScreenState extends State<NovelScreen> {
   ) {
     final header = novelDetail.header;
     _measureHeader();
+    final contentWidth = MediaQuery.sizeOf(context).width -
+        (20 + safePadding.left) -
+        (20 + safePadding.right);
+    final briefWidth = _measureBriefWidth(context, header.brief, contentWidth);
+    final sharedWidth = briefWidth > 0 ? briefWidth : contentWidth;
+    final centeringLeft = coverBackground
+        ? ((contentWidth - sharedWidth) / 2)
+            .clamp(0.0, contentWidth)
+            .toDouble()
+        : 0.0;
+    final centeringRight = centeringLeft;
     final content = Padding(
       padding: EdgeInsets.fromLTRB(
         20 + safePadding.left,
@@ -580,24 +631,37 @@ class _NovelScreenState extends State<NovelScreen> {
         20 + safePadding.right,
         20,
       ),
-      child: Column(
-        children: [
-          NovelHeader(
-            key: _novelHeaderKey,
-            header: header,
-            lastReadChapterTitle: _lastReadChapterTitle(novelDetail),
-            onCoverBackground: coverBackground,
-          ),
-          const SizedBox(height: 20),
-          ExpandableBrief(
-            brief: header.brief,
-            onCoverBackground: coverBackground,
-            onFullHeight: _handleBriefFullHeight,
-            maskLeftBleed: coverBackground ? 20 + safePadding.left : 0,
-            maskRightBleed: coverBackground ? 20 + safePadding.right : 0,
-            maskBottomBleed: coverBackground ? 20 : 0,
-          ),
-        ],
+      child: SizedBox(
+        width: double.infinity,
+        child: Column(
+          children: [
+            SizedBox(
+              width: sharedWidth,
+              child: NovelHeader(
+                key: _novelHeaderKey,
+                header: header,
+                lastReadChapterTitle: _lastReadChapterTitle(novelDetail),
+                onCoverBackground: coverBackground,
+              ),
+            ),
+            const SizedBox(height: 20),
+            SizedBox(
+              width: sharedWidth,
+              child: ExpandableBrief(
+                brief: header.brief,
+                onCoverBackground: coverBackground,
+                onFullHeight: _handleBriefFullHeight,
+                maskLeftBleed: coverBackground
+                    ? 20 + safePadding.left + centeringLeft
+                    : 0,
+                maskRightBleed: coverBackground
+                    ? 20 + safePadding.right + centeringRight
+                    : 0,
+                maskBottomBleed: coverBackground ? 20 : 0,
+              ),
+            ),
+          ],
+        ),
       ),
     );
     if (!coverBackground) {
