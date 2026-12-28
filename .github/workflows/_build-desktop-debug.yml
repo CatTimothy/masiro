@@ -57,9 +57,16 @@ jobs:
             "$RUNNER_TEMP/masiro-debug-linux${suffix}-x64.deb"
       - if: inputs.target == 'macos'
         run: |
+          set -euo pipefail
           flutter build macos --release ${{ env.DEBUG_DEFINE }}
           cd build/macos/Build/Products/Release
-          zip -qry "$RUNNER_TEMP/masiro-debug-macos.zip" masiro.app
+          app="$(find . -maxdepth 1 -type d -name '*.app' -print -quit)"
+          if [ -z "$app" ]; then
+            echo "No macOS .app found" >&2
+            exit 1
+          fi
+          app="${app#./}"
+          zip -qry "$RUNNER_TEMP/masiro-debug-macos.zip" "$app"
       - if: inputs.target == 'ios'
         run: |
           flutter build ios --release ${{ env.DEBUG_DEFINE }} --no-codesign
