@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:masiro/bloc/global/app_locale_cubit.dart';
+import 'package:masiro/bloc/global/eink_page_flash_cubit.dart';
 import 'package:masiro/bloc/global/novel_detail_background_cubit.dart';
+import 'package:masiro/bloc/global/novel_detail_background_top_cubit.dart';
 import 'package:masiro/bloc/global/reduce_motion_cubit.dart';
 import 'package:masiro/data/database/dao/user_dao.dart';
 import 'package:masiro/data/database/entity/user_entity.dart';
@@ -32,6 +34,8 @@ void main() {
         providers: [
           BlocProvider(create: (_) => ReduceMotionCubit()),
           BlocProvider(create: (_) => NovelDetailBackgroundCubit()),
+          BlocProvider(create: (_) => NovelDetailBackgroundTopCubit()),
+          BlocProvider(create: (_) => EinkPageFlashCubit()),
           BlocProvider(create: (_) => AppLocaleCubit()),
         ],
         child: const MaterialApp(

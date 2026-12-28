@@ -8,12 +8,16 @@ class VolumeList extends StatefulWidget {
   final List<Volume> volumes;
   final int lastReadChapterId;
   final void Function(Chapter c, Volume v) onTap;
+  final bool reversed;
+  final VoidCallback? onToggleOrder;
 
   const VolumeList({
     super.key,
     required this.volumes,
     required this.lastReadChapterId,
     required this.onTap,
+    this.reversed = false,
+    this.onToggleOrder,
   });
 
   @override
@@ -79,6 +83,31 @@ class _VolumeListState extends State<VolumeList> {
     });
   }
 
+  bool get _allExpanded =>
+      panels.isNotEmpty && panels.every((panel) => panel.isExpanded);
+
+  void _expandAll() {
+    if (panels.isEmpty) {
+      return;
+    }
+    setState(() {
+      for (final panel in panels) {
+        panel.isExpanded = true;
+      }
+    });
+  }
+
+  void _collapseAll() {
+    if (panels.isEmpty) {
+      return;
+    }
+    setState(() {
+      for (final panel in panels) {
+        panel.isExpanded = false;
+      }
+    });
+  }
+
   Widget _buildChapterBody(BuildContext context, _VolumePanel panel) {
     return Column(
       children: panel.volume.chapters.map((c) {
@@ -117,18 +146,56 @@ class _VolumeListState extends State<VolumeList> {
 
   @override
   Widget build(BuildContext context) {
-    return ExpansionPanelList(
-      expansionCallback: (int index, bool isExpanded) {
-        _setExpanded(index, isExpanded);
-      },
-      children: panels
-          .asMap()
-          .map((index, panel) {
-            final expansionPanel = buildExpansionPanel(context, index, panel);
-            return MapEntry(index, expansionPanel);
-          })
-          .values
-          .toList(),
+    final localizations = context.localizations();
+    final allExpanded = _allExpanded;
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        if (panels.isNotEmpty)
+          SizedBox(
+            height: 48,
+            child: Align(
+              alignment: Alignment.topRight,
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  IconButton(
+                    tooltip: allExpanded
+                        ? localizations.chapterCollapseAll
+                        : localizations.chapterExpandAll,
+                    onPressed: allExpanded ? _collapseAll : _expandAll,
+                    icon: Icon(
+                      allExpanded
+                          ? Icons.unfold_less_rounded
+                          : Icons.unfold_more_rounded,
+                    ),
+                  ),
+                  IconButton(
+                    tooltip: widget.reversed
+                        ? localizations.chapterRestoreOrder
+                        : localizations.chapterReverseOrder,
+                    onPressed: widget.onToggleOrder,
+                    icon: const Icon(Icons.swap_vert_rounded),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ExpansionPanelList(
+          expansionCallback: (int index, bool isExpanded) {
+            _setExpanded(index, isExpanded);
+          },
+          children: panels
+              .asMap()
+              .map((index, panel) {
+                final expansionPanel =
+                    buildExpansionPanel(context, index, panel);
+                return MapEntry(index, expansionPanel);
+              })
+              .values
+              .toList(),
+        ),
+      ],
     );
   }
 

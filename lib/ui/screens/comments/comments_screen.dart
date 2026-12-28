@@ -175,7 +175,9 @@ class _CommentsScreenState extends State<CommentsScreen> {
                 // 每条评论独立一层：单条重排不会带着整列一起重绘。
                 return RepaintBoundary(
                   child: CommentCard(
-                    key: isTargetTop ? _targetCommentKey : null,
+                    key: isTargetTop
+                        ? _targetCommentKey
+                        : ValueKey<int>(comment.id),
                     comment: comment,
                     page: state.page,
                     onPosted: () => bloc.jumpToPage(state.page),

@@ -40,6 +40,9 @@ class ChapterContentHorizontal extends StatefulWidget {
   final bool Function(bool next) onBoundary;
   final void Function(int current, int total)? onPageChanged;
 
+  /// Called only after a real page change (not layout/initial alignment).
+  final void Function(int current, int total)? onPageSettled;
+
   /// 当前是否真的能切到上一章/下一章（没有相邻章或关闭自动翻章时为 false）。
   final bool Function(bool next)? canSwitchChapter;
 
@@ -95,6 +98,7 @@ class ChapterContentHorizontal extends StatefulWidget {
     required this.onPositionChange,
     required this.onBoundary,
     this.onPageChanged,
+    this.onPageSettled,
     this.canSwitchChapter,
     this.onCenterTap,
     this.onImageLongPress,
@@ -600,6 +604,9 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal>
       ),
     );
     widget.onPageChanged?.call(index, _pages.length);
+    if (index != previousPage && !_suppressStableAnchor) {
+      widget.onPageSettled?.call(index, _pages.length);
+    }
   }
 
   bool _canSwitch(bool next) => widget.canSwitchChapter?.call(next) ?? true;

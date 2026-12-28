@@ -66,7 +66,7 @@ class BackupService {
             },
       'prefs': {
         for (final key in prefs.getKeys())
-          if (!isNoticeCachePreferenceKey(key))
+          if (!isLocalBackupExcludedPreferenceKey(key))
             key: _encodePref(prefs.get(key)),
       },
       // 阅读进度：每章一条，positionJson 里是精确到「元素+字」的位置
@@ -238,7 +238,7 @@ class BackupService {
         final prefsInstance = await SharedPreferences.getInstance();
         for (final entry in prefs.entries) {
           final value = entry.value;
-          if (value is! Map || isNoticeCachePreferenceKey('${entry.key}')) {
+          if (value is! Map || isLocalBackupExcludedPreferenceKey('${entry.key}')) {
             continue;
           }
           await _restorePref(prefsInstance, '${entry.key}', value);

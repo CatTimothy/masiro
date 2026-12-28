@@ -177,6 +177,7 @@ class _CommentCardState extends State<CommentCard> {
                   ),
                   if (replies.isNotEmpty)
                     CommentCardReplyList(
+                      key: ValueKey<String>('replies-${comment.id}'),
                       comment: comment,
                       replies: replies,
                       onPosted: widget.onPosted,

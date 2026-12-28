@@ -19,11 +19,18 @@ class ExpandableBrief extends StatefulWidget {
   /// mask. Used to keep the detail background size stable while collapsed.
   final ValueChanged<double>? onFullHeight;
 
+  /// Extend the bottom fade beyond the padded content width so the fade covers
+  /// the whole full-width cover background.
+  final double maskLeftBleed;
+  final double maskRightBleed;
+
   const ExpandableBrief({
     super.key,
     required this.brief,
     this.onCoverBackground = false,
     this.onFullHeight,
+    this.maskLeftBleed = 0,
+    this.maskRightBleed = 0,
   });
 
   @override
@@ -53,7 +60,7 @@ class _ExpandableBriefState extends State<ExpandableBrief> {
             gradient: LinearGradient(
               colors: [
                 Colors.transparent,
-                Colors.black.withValues(alpha: 0.65),
+                Colors.black,
               ],
               begin: Alignment.topCenter,
               end: Alignment.bottomCenter,
@@ -71,6 +78,7 @@ class _ExpandableBriefState extends State<ExpandableBrief> {
           );
 
     return Stack(
+      clipBehavior: Clip.none,
       children: [
         AnimatedContainer(
           constraints: BoxConstraints(
@@ -112,12 +120,14 @@ class _ExpandableBriefState extends State<ExpandableBrief> {
         ),
         if (isExpandable)
           Positioned(
-            left: 0,
-            right: 0,
+            left: -widget.maskLeftBleed,
+            right: -widget.maskRightBleed,
             bottom: 0,
             child: Container(
               height: _maskHeight,
-              decoration: boxDecoration,
+              decoration: widget.onCoverBackground && isExpanded
+                  ? null
+                  : boxDecoration,
               alignment: Alignment.center,
               child: TextButton(
                 onPressed: () => setState(() => isExpanded = !isExpanded),

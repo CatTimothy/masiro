@@ -528,6 +528,36 @@ class PreferencesRepository {
     await _setBool(_novelDetailCoverBackgroundKey, value);
   }
 
+  static const _novelDetailBackgroundTopKey =
+      'novel_detail_cover_background_extend_top';
+
+  /// 详情页封面背景延伸到状态栏和顶栏（默认关闭）。
+  bool get novelDetailBackgroundTop =>
+      _prefs.getBool(_novelDetailBackgroundTopKey) ?? false;
+
+  Future<void> setNovelDetailBackgroundTop(bool value) async {
+    await _setBool(_novelDetailBackgroundTopKey, value);
+  }
+
+  static const _novelChapterOrderPrefix = 'novel_chapter_order_v1_';
+
+  /// 章节列表是否按倒序展示；按小说记忆。
+  bool novelChapterOrderReversed(int novelId) =>
+      _prefs.getBool('$_novelChapterOrderPrefix$novelId') ?? false;
+
+  Future<void> setNovelChapterOrderReversed(int novelId, bool value) async {
+    await _setBool('$_novelChapterOrderPrefix$novelId', value);
+  }
+
+  static const _einkPageFlashKey = 'reader_eink_page_flash';
+
+  /// 电子书翻页时全屏闪烁；设备本地设置，默认关闭。
+  bool get einkPageFlash => _prefs.getBool(_einkPageFlashKey) ?? false;
+
+  Future<void> setEinkPageFlash(bool value) async {
+    await _setBool(_einkPageFlashKey, value);
+  }
+
   static const _briefLinkInAppKey = 'novel_brief_link_in_app';
 
   /// 简介里的链接是否用应用内 WebView 打开（默认用系统浏览器）。

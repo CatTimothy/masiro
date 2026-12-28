@@ -4308,6 +4308,33 @@ abstract class AppLocalizations {
   /// No description provided for @settingsNovelDetailBackgroundHint.
   String get settingsNovelDetailBackgroundHint;
 
+  /// No description provided for @settingsNovelDetailBackgroundTop.
+  String get settingsNovelDetailBackgroundTop;
+
+  /// No description provided for @settingsNovelDetailBackgroundTopHint.
+  String get settingsNovelDetailBackgroundTopHint;
+
+  /// No description provided for @settingsEinkPageFlash.
+  String get settingsEinkPageFlash;
+
+  /// No description provided for @settingsEinkPageFlashHint.
+  String get settingsEinkPageFlashHint;
+
+  /// No description provided for @chapterExpandAll.
+  String get chapterExpandAll;
+
+  /// No description provided for @chapterCollapseAll.
+  String get chapterCollapseAll;
+
+  /// No description provided for @chapterReverseOrder.
+  String get chapterReverseOrder;
+
+  /// No description provided for @chapterRestoreOrder.
+  String get chapterRestoreOrder;
+
+  /// No description provided for @backToTop.
+  String get backToTop;
+
   /// No description provided for @settingsGroupAppearance.
   ///
   /// In zh, this message translates to:

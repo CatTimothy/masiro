@@ -90,5 +90,17 @@ void main() {
     }
     expect(isNoticeCachePreferenceKey('novel_detail_cover_background'), isFalse);
     expect(syncCategoryForPreferenceKey('novel_detail_cover_background'), isNotNull);
+    expect(isDeviceLocalPreferenceKey('reader_eink_page_flash'), isTrue);
+    expect(isLocalBackupExcludedPreferenceKey('reader_eink_page_flash'), isTrue);
+    expect(
+      isDeviceLocalPreferenceKey('novel_detail_cover_background_extend_top'),
+      isFalse,
+    );
+    expect(
+      isLocalBackupExcludedPreferenceKey(
+        'novel_detail_cover_background_extend_top',
+      ),
+      isFalse,
+    );
   });
 }

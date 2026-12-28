@@ -731,5 +731,14 @@
     }
   },
   "settingsNovelDetailBackground": "小说详情页封面背景",
-  "settingsNovelDetailBackgroundHint": "开启后详情页顶部显示封面背景；关闭后恢复普通页面"
+  "settingsNovelDetailBackgroundHint": "开启后详情页顶部显示封面背景；关闭后恢复普通页面",
+  "settingsNovelDetailBackgroundTop": "详情页背景延伸到顶栏",
+  "settingsNovelDetailBackgroundTopHint": "开启后状态栏和顶栏显示封面背景，顶栏文字和状态图标变白",
+  "settingsEinkPageFlash": "电子书翻页闪烁",
+  "settingsEinkPageFlashHint": "每次翻页后全屏闪白一次，适合墨水屏",
+  "chapterExpandAll": "全部展开",
+  "chapterCollapseAll": "全部收起",
+  "chapterReverseOrder": "倒序排列",
+  "chapterRestoreOrder": "正序排列",
+  "backToTop": "返回顶部"
 }

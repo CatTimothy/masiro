@@ -36,8 +36,25 @@ class _CommentCardReplyListState extends State<CommentCardReplyList> {
   @override
   void initState() {
     super.initState();
-    isExpanded = widget.replies.length <= _defaultSize ||
-        widget.replies.any((reply) => reply.id == widget.targetCommentId);
+    isExpanded = _shouldInitiallyExpand(widget);
+  }
+
+  @override
+  void didUpdateWidget(covariant CommentCardReplyList oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.comment.id != oldWidget.comment.id) {
+      isExpanded = _shouldInitiallyExpand(widget);
+    } else if (widget.targetCommentId != null &&
+        widget.replies.any((reply) => reply.id == widget.targetCommentId)) {
+      isExpanded = true;
+    } else if (widget.replies.length <= _defaultSize) {
+      isExpanded = true;
+    }
+  }
+
+  bool _shouldInitiallyExpand(CommentCardReplyList value) {
+    return value.replies.length <= _defaultSize ||
+        value.replies.any((reply) => reply.id == value.targetCommentId);
   }
 
   @override
@@ -48,6 +65,7 @@ class _CommentCardReplyListState extends State<CommentCardReplyList> {
     final comment = widget.comment;
     final replies = widget.replies;
     final size = replies.length <= _defaultSize ? replies.length : _defaultSize;
+    final hiddenCount = replies.length - size;
     final truncatedList = isExpanded ? replies : replies.sublist(0, size);
 
     return ClipRRect(
@@ -70,13 +88,13 @@ class _CommentCardReplyListState extends State<CommentCardReplyList> {
                 onlyAuthor: widget.onlyAuthor,
               );
             }),
-            if (!isExpanded)
+            if (!isExpanded && hiddenCount > 0)
               Align(
                 alignment: Alignment.centerRight,
                 child: TextButton(
                   onPressed: () => setState(() => isExpanded = !isExpanded),
                   child: Text(
-                    localizations.viewMoreReplies(replies.length - size),
+                    localizations.viewMoreReplies(hiddenCount),
                   ),
                 ),
               ),

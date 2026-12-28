@@ -27,6 +27,7 @@ import 'package:masiro/misc/chapter.dart';
 import 'package:masiro/misc/chapter_search.dart';
 import 'package:masiro/misc/color_compat.dart';
 import 'package:masiro/misc/constant.dart';
+import 'package:masiro/misc/eink_page_flash.dart';
 import 'package:masiro/misc/context.dart';
 import 'package:masiro/misc/debug_tools.dart';
 import 'package:masiro/misc/easy_refresh.dart';
@@ -154,6 +155,8 @@ class _ReaderScreenState extends State<ReaderScreen>
   /// 旋转过程中的纸张遮罩：系统旋转动画期间会短暂露出窗口底色，
   /// 用纸张色盖一层，动画结束再淡出。
   bool _rotating = false;
+  final EinkPageFlashController _einkFlash = EinkPageFlashController();
+  int? _einkLastChapterId;
 
   Timer? _rotateTimer;
 
@@ -655,6 +658,7 @@ class _ReaderScreenState extends State<ReaderScreen>
 
   @override
   void dispose() {
+    _einkFlash.dispose();
     _historyTimer?.cancel();
     if (_historySignature.isNotEmpty) {
       unawaited(_writeReadingHistory());
@@ -834,6 +838,19 @@ class _ReaderScreenState extends State<ReaderScreen>
                   child: ColoredBox(color: _paper.surfaceColor(context)),
                 ),
               ),
+            Positioned.fill(
+              child: IgnorePointer(
+                child: ValueListenableBuilder<Color?>(
+                  valueListenable: _einkFlash.overlay,
+                  builder: (context, color, child) {
+                    if (color == null) {
+                      return const SizedBox.shrink();
+                    }
+                    return ColoredBox(color: color);
+                  },
+                ),
+              ),
+            ),
           ],
         ),
       ),
@@ -1012,6 +1029,20 @@ class _ReaderScreenState extends State<ReaderScreen>
     _applyVolumeKeys(state.readerSettings.volumeKeysPageTurn);
     final volumes = chapterDetail.volumes;
     final chapterId = chapterDetail.chapterId;
+    final einkEnabled = PreferencesRepository().reduceMotion &&
+        PreferencesRepository().einkPageFlash;
+    final previousEinkChapter = _einkLastChapterId;
+    _einkLastChapterId = chapterId;
+    if (previousEinkChapter != null &&
+        previousEinkChapter != chapterId &&
+        einkEnabled &&
+        state.readerSettings.direction.isHorizontal) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) {
+          _einkFlash.flash();
+        }
+      });
+    }
     final nextChapter = getNextChapter(volumes, chapterId);
     final prevChapter = getPreviousChapter(volumes, chapterId);
     _trackReadingHistory(state);
@@ -1702,6 +1733,14 @@ Color _actionsItemForegroundColorFor(BuildContext context, ReaderPaper paper) {
         onPositionChange: (value) {
           _lastPosition = value;
           bloc.add(ReaderScreenPositionChanged(position: value));
+        },
+        onPageSettled: (current, total) {
+          _einkFlash.onPageSettled(
+            chapterId: chapterId,
+            pageIndex: current,
+            enabled: PreferencesRepository().reduceMotion &&
+                PreferencesRepository().einkPageFlash,
+          );
         },
         onPageChanged: (current, total) {
           if (_pageIndex != current || _pageCount != total) {

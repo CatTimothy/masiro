@@ -9,6 +9,7 @@ import 'package:masiro/ui/screens/settings/backup_card.dart';
 import 'package:masiro/ui/screens/settings/blocked_novels_card.dart';
 import 'package:masiro/ui/screens/settings/brief_link_card.dart';
 import 'package:masiro/ui/screens/settings/cache_card.dart';
+import 'package:masiro/ui/screens/settings/eink_page_flash_card.dart';
 import 'package:masiro/ui/screens/settings/hide_r17_card.dart';
 import 'package:masiro/ui/screens/settings/home_refresh_card.dart';
 import 'package:masiro/ui/screens/settings/initial_route_card.dart';
@@ -16,6 +17,7 @@ import 'package:masiro/ui/screens/settings/language_card.dart';
 import 'package:masiro/ui/screens/settings/logs_card.dart';
 import 'package:masiro/ui/screens/settings/notice_push_card.dart';
 import 'package:masiro/ui/screens/settings/novel_detail_background_card.dart';
+import 'package:masiro/ui/screens/settings/novel_detail_background_top_card.dart';
 import 'package:masiro/ui/screens/settings/reader_settings_card.dart';
 import 'package:masiro/ui/screens/settings/reduce_motion_card.dart';
 import 'package:masiro/ui/screens/settings/theme_card.dart';
@@ -52,7 +54,9 @@ class SettingsScreen extends StatelessWidget {
               children: const [
                 ThemeCard(),
                 NovelDetailBackgroundCard(),
+                NovelDetailBackgroundTopCard(),
                 ReduceMotionCard(),
+                EinkPageFlashCard(),
                 LanguageCard(),
               ],
             ),

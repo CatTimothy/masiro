@@ -7,6 +7,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:logger/logger.dart';
 import 'package:masiro/bloc/global/novel_detail_background_cubit.dart';
+import 'package:masiro/bloc/global/novel_detail_background_top_cubit.dart';
 import 'package:masiro/bloc/screen/novel/novel_screen_bloc.dart';
 import 'package:masiro/bloc/screen/novel/novel_screen_event.dart';
 import 'package:masiro/bloc/screen/novel/novel_screen_state.dart';
@@ -15,6 +16,7 @@ import 'package:masiro/data/repository/home_widget_service.dart';
 import 'package:masiro/data/repository/model/novel_detail.dart';
 import 'package:masiro/data/repository/model/volume.dart';
 import 'package:masiro/data/repository/novel_blacklist_store.dart';
+import 'package:masiro/data/repository/preferences_repository.dart';
 import 'package:masiro/data/repository/user_repository.dart';
 import 'package:masiro/di/get_it.dart';
 import 'package:masiro/misc/announcement_link.dart';
@@ -23,6 +25,7 @@ import 'package:masiro/misc/constant.dart';
 import 'package:masiro/misc/context.dart';
 import 'package:masiro/misc/desktop_shortcut.dart';
 import 'package:masiro/misc/easy_refresh.dart';
+import 'package:masiro/misc/motion.dart';
 import 'package:masiro/misc/offline_download.dart';
 import 'package:masiro/misc/router.dart';
 import 'package:masiro/misc/share.dart';
@@ -34,6 +37,7 @@ import 'package:masiro/ui/screens/novel/novel_header.dart';
 import 'package:masiro/ui/screens/novel/volume_list.dart';
 import 'package:masiro/ui/widgets/cached_image.dart';
 import 'package:masiro/ui/widgets/loading_indicator.dart';
+import 'package:masiro/ui/widgets/novel_cover_background.dart';
 import 'package:masiro/ui/widgets/refreshable_error_view.dart';
 import 'package:masiro/ui/widgets/share_icon_button.dart';
 
@@ -53,10 +57,15 @@ class _NovelScreenState extends State<NovelScreen> {
   final GlobalKey _novelHeaderKey = GlobalKey();
   double? _novelHeaderHeight;
   double? _briefFullHeight;
+  final ScrollController _scrollController = ScrollController();
+  bool _showBackToTop = false;
+  late bool _chapterOrderReversed;
 
   @override
   void initState() {
     super.initState();
+    _chapterOrderReversed =
+        PreferencesRepository().novelChapterOrderReversed(widget.novelId);
     NovelBlacklistStore.instance.addListener(_onBlacklistChanged);
     unawaited(
       NovelBlacklistStore.instance.ensureLoaded().whenComplete(() {
@@ -70,6 +79,7 @@ class _NovelScreenState extends State<NovelScreen> {
   @override
   void dispose() {
     NovelBlacklistStore.instance.removeListener(_onBlacklistChanged);
+    _scrollController.dispose();
     super.dispose();
   }
 
@@ -77,6 +87,47 @@ class _NovelScreenState extends State<NovelScreen> {
     if (mounted) {
       setState(() {});
     }
+  }
+
+  void _setBackToTop(bool visible) {
+    if (_showBackToTop == visible || !mounted) {
+      return;
+    }
+    setState(() => _showBackToTop = visible);
+  }
+
+  Future<void> _scrollToTop() async {
+    if (!_scrollController.hasClients) {
+      return;
+    }
+    await _scrollController.animateTo(
+      0,
+      duration: motionDuration(context, const Duration(milliseconds: 300)),
+      curve: Curves.easeOutCubic,
+    );
+    _setBackToTop(false);
+  }
+
+  void _toggleChapterOrder() {
+    setState(() => _chapterOrderReversed = !_chapterOrderReversed);
+    unawaited(
+      PreferencesRepository()
+          .setNovelChapterOrderReversed(widget.novelId, _chapterOrderReversed),
+    );
+  }
+
+  List<Volume> _displayVolumes(List<Volume> volumes) {
+    if (!_chapterOrderReversed) {
+      return volumes;
+    }
+    return [
+      for (final volume in volumes.reversed)
+        Volume(
+          id: volume.id,
+          title: volume.title,
+          chapters: volume.chapters.reversed.toList(),
+        ),
+    ];
   }
 
   @override
@@ -170,9 +221,19 @@ class _NovelScreenState extends State<NovelScreen> {
     final lastReadChapterId = novelDetail.lastReadChapterId;
     _recordHistory(novelDetail);
     final isFavorite = header.isFavorite;
+    final coverBackground =
+        context.watch<NovelDetailBackgroundCubit>().state;
+    final topExtensionEnabled = coverBackground &&
+        context.watch<NovelDetailBackgroundTopCubit>().state;
 
     return Scaffold(
-      appBar: buildAppBar(context, isFavorite, novelDetail),
+      extendBodyBehindAppBar: topExtensionEnabled,
+      appBar: buildAppBar(
+        context,
+        isFavorite,
+        novelDetail,
+        topExtensionEnabled,
+      ),
       body: PopScope(
         canPop: false,
         onPopInvokedWithResult: (didPop, result) {
@@ -181,7 +242,12 @@ class _NovelScreenState extends State<NovelScreen> {
           }
           _backToPrevScreen(context);
         },
-        child: buildBody(context, novelDetail),
+        child: buildBody(
+          context,
+          novelDetail,
+          coverBackground: coverBackground,
+          topExtensionEnabled: topExtensionEnabled,
+        ),
       ),
       floatingActionButton: buildFloatingActionButton(
         volumes,
@@ -197,6 +263,7 @@ class _NovelScreenState extends State<NovelScreen> {
     BuildContext context,
     bool isFavorite,
     NovelDetail novelDetail,
+    bool topExtensionEnabled,
   ) {
     final bloc = context.read<NovelScreenBloc>();
     final localizations = context.localizations();
@@ -207,6 +274,21 @@ class _NovelScreenState extends State<NovelScreen> {
       // 而 SafeArea 区域颜色不变，出现一条割裂的色差。
       scrolledUnderElevation: 0,
       surfaceTintColor: Colors.transparent,
+      foregroundColor: topExtensionEnabled ? Colors.white : null,
+      iconTheme:
+          topExtensionEnabled ? const IconThemeData(color: Colors.white) : null,
+      actionsIconTheme:
+          topExtensionEnabled ? const IconThemeData(color: Colors.white) : null,
+      titleTextStyle: topExtensionEnabled
+          ? Theme.of(context).textTheme.titleLarge?.copyWith(color: Colors.white)
+          : null,
+      systemOverlayStyle: topExtensionEnabled
+          ? SystemUiOverlayStyle.light.copyWith(
+              statusBarColor: Colors.transparent,
+              statusBarIconBrightness: Brightness.light,
+              statusBarBrightness: Brightness.dark,
+            )
+          : null,
       // 顶栏背景改为透明：状态栏那块由外层 Material 绘制，
       // AppBar 默认用 surfaceContainer 会更深，两者拼在一起就成了色差。
       backgroundColor: Colors.transparent,
@@ -355,15 +437,20 @@ class _NovelScreenState extends State<NovelScreen> {
     return null;
   }
 
-  Widget buildBody(BuildContext context, NovelDetail novelDetail) {
+  Widget buildBody(
+    BuildContext context,
+    NovelDetail novelDetail, {
+    required bool coverBackground,
+    required bool topExtensionEnabled,
+  }) {
     final bloc = context.read<NovelScreenBloc>();
     final header = novelDetail.header;
     final volumes = novelDetail.volumes;
     final lastReadChapterId = novelDetail.lastReadChapterId;
 
-    final coverBackground =
-        context.watch<NovelDetailBackgroundCubit>().state;
     final safePadding = MediaQuery.paddingOf(context);
+    final topExtension =
+        topExtensionEnabled ? safePadding.top + kToolbarHeight : 0.0;
 
     return SafeArea(
       top: false,
@@ -375,37 +462,57 @@ class _NovelScreenState extends State<NovelScreen> {
         onRefresh: () async {
           bloc.add(NovelScreenRefreshed());
         },
-        child: ListView(
-          padding: EdgeInsets.zero,
-          children: [
-            _buildDetailTop(
-              context,
-              novelDetail,
-              coverBackground,
-              safePadding,
-            ),
-            Padding(
-              padding: EdgeInsets.fromLTRB(
-                20 + safePadding.left,
-                0,
-                20 + safePadding.right,
-                20,
+        child: NotificationListener<ScrollNotification>(
+          onNotification: (notification) {
+            if (notification.depth != 0) {
+              return false;
+            }
+            if (notification is ScrollUpdateNotification) {
+              final delta = notification.scrollDelta ?? 0;
+              if (delta > 0) {
+                _setBackToTop(true);
+              } else if (delta < 0) {
+                _setBackToTop(false);
+              }
+            }
+            return false;
+          },
+          child: ListView(
+            controller: _scrollController,
+            padding: EdgeInsets.zero,
+            children: [
+              _buildDetailTop(
+                context,
+                novelDetail,
+                coverBackground,
+                safePadding,
+                topExtension,
               ),
-              child: VolumeList(
-                volumes: volumes,
-                lastReadChapterId: lastReadChapterId,
-                onTap: (chapter, volume) async {
-                  await _readChapter(
-                    context,
-                    chapter.novelId,
-                    chapter.id,
-                    novelTitle: header.title,
-                    coverUrl: header.coverImg.toUrl(),
-                  );
-                },
+              Padding(
+                padding: EdgeInsets.fromLTRB(
+                  20 + safePadding.left,
+                  0,
+                  20 + safePadding.right,
+                  20,
+                ),
+                child: VolumeList(
+                  volumes: _displayVolumes(volumes),
+                  lastReadChapterId: lastReadChapterId,
+                  reversed: _chapterOrderReversed,
+                  onToggleOrder: _toggleChapterOrder,
+                  onTap: (chapter, volume) async {
+                    await _readChapter(
+                      context,
+                      chapter.novelId,
+                      chapter.id,
+                      novelTitle: header.title,
+                      coverUrl: header.coverImg.toUrl(),
+                    );
+                  },
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
@@ -444,13 +551,14 @@ class _NovelScreenState extends State<NovelScreen> {
     NovelDetail novelDetail,
     bool coverBackground,
     EdgeInsets safePadding,
+    double topExtension,
   ) {
     final header = novelDetail.header;
     _measureHeader();
     final content = Padding(
       padding: EdgeInsets.fromLTRB(
         20 + safePadding.left,
-        20,
+        20 + topExtension,
         20 + safePadding.right,
         20,
       ),
@@ -467,6 +575,8 @@ class _NovelScreenState extends State<NovelScreen> {
             brief: header.brief,
             onCoverBackground: coverBackground,
             onFullHeight: _handleBriefFullHeight,
+            maskLeftBleed: coverBackground ? 20 + safePadding.left : 0,
+            maskRightBleed: coverBackground ? 20 + safePadding.right : 0,
           ),
         ],
       ),
@@ -477,20 +587,32 @@ class _NovelScreenState extends State<NovelScreen> {
 
     final fullHeight = _novelHeaderHeight == null || _briefFullHeight == null
         ? null
-        : _novelHeaderHeight! + 20 + _briefFullHeight! + 40;
+        : _novelHeaderHeight! + 20 + _briefFullHeight! + 40 + topExtension;
+    final contentHeight =
+        fullHeight == null ? 0.0 : fullHeight - topExtension;
     return ClipRect(
       child: Stack(
         clipBehavior: Clip.hardEdge,
         children: [
           if (fullHeight == null)
-            Positioned.fill(child: _buildCoverBackground(header.coverImg.toUrl()))
+            Positioned.fill(
+              child: _buildCoverBackground(
+                header.coverImg.toUrl(),
+                topExtension: topExtension,
+                contentHeight: contentHeight,
+              ),
+            )
           else
             Positioned(
               top: 0,
               left: 0,
               right: 0,
               height: fullHeight,
-              child: _buildCoverBackground(header.coverImg.toUrl()),
+              child: _buildCoverBackground(
+                header.coverImg.toUrl(),
+                topExtension: topExtension,
+                contentHeight: contentHeight,
+              ),
             ),
           content,
         ],
@@ -498,7 +620,18 @@ class _NovelScreenState extends State<NovelScreen> {
     );
   }
 
-  Widget _buildCoverBackground(String url) {
+  Widget _buildCoverBackground(
+    String url, {
+    double topExtension = 0,
+    double contentHeight = 0,
+  }) {
+    if (topExtension > 0 && contentHeight > 0) {
+      return NovelCoverBackground(
+        url: url,
+        contentHeight: contentHeight,
+        topExtension: topExtension,
+      );
+    }
     return Stack(
       fit: StackFit.expand,
       children: [
@@ -537,6 +670,30 @@ class _NovelScreenState extends State<NovelScreen> {
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
+        SizedBox(
+          width: 56,
+          height: 56,
+          child: IgnorePointer(
+            ignoring: !_showBackToTop,
+            child: AnimatedOpacity(
+              opacity: _showBackToTop ? 1 : 0,
+              duration:
+                  motionDuration(context, const Duration(milliseconds: 160)),
+              child: AnimatedScale(
+                scale: _showBackToTop ? 1 : 0.85,
+                duration:
+                    motionDuration(context, const Duration(milliseconds: 160)),
+                child: FloatingActionButton(
+                  heroTag: null,
+                  tooltip: localizations.backToTop,
+                  onPressed: _scrollToTop,
+                  child: const Icon(Icons.vertical_align_top_rounded),
+                ),
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(height: 10),
         FloatingActionButton(
           heroTag: null,
           tooltip: localizations.startReading,

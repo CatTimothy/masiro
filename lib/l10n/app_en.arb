@@ -724,5 +724,14 @@
     }
   },
   "settingsNovelDetailBackground": "Novel detail cover background",
-  "settingsNovelDetailBackgroundHint": "Show the cover background at the top of novel details. Turn off to restore the plain page."
+  "settingsNovelDetailBackgroundHint": "Show the cover background at the top of novel details. Turn off to restore the plain page.",
+  "settingsNovelDetailBackgroundTop": "Extend detail background to top bar",
+  "settingsNovelDetailBackgroundTopHint": "Show the cover behind the status bar and top bar; make the top bar and status icons white.",
+  "settingsEinkPageFlash": "E-ink page flash",
+  "settingsEinkPageFlashHint": "Flash the whole screen once after each page turn. Best for e-ink screens.",
+  "chapterExpandAll": "Expand all",
+  "chapterCollapseAll": "Collapse all",
+  "chapterReverseOrder": "Reverse order",
+  "chapterRestoreOrder": "Restore order",
+  "backToTop": "Back to top"
 }

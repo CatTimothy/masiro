@@ -2234,6 +2234,33 @@ class AppLocalizationsEn extends AppLocalizations {
       'Show the cover background at the top of novel details. Turn off to restore the plain page.';
 
   @override
+  String get settingsNovelDetailBackgroundTop => 'Extend detail background to top bar';
+
+  @override
+  String get settingsNovelDetailBackgroundTopHint => 'Show the cover behind the status bar and top bar; make the top bar and status icons white.';
+
+  @override
+  String get settingsEinkPageFlash => 'E-ink page flash';
+
+  @override
+  String get settingsEinkPageFlashHint => 'Flash the whole screen once after each page turn. Best for e-ink screens.';
+
+  @override
+  String get chapterExpandAll => 'Expand all';
+
+  @override
+  String get chapterCollapseAll => 'Collapse all';
+
+  @override
+  String get chapterReverseOrder => 'Reverse order';
+
+  @override
+  String get chapterRestoreOrder => 'Restore order';
+
+  @override
+  String get backToTop => 'Back to top';
+
+  @override
   String get settingsGroupAppearance => 'Appearance & language';
 
   @override
