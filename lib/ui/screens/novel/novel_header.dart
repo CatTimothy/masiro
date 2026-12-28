@@ -126,15 +126,7 @@ class _NovelHeaderState extends State<NovelHeader> {
                       ),
                       visualDensity: VisualDensity.compact,
                       materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                      labelStyle: textTheme.bodySmall,
-                      backgroundColor: widget.onCoverBackground
-                          ? Colors.white.withValues(alpha: 0.18)
-                          : null,
-                      side: widget.onCoverBackground
-                          ? BorderSide(
-                              color: Colors.white.withValues(alpha: 0.4),
-                            )
-                          : null,
+                      labelStyle: baseTextTheme.bodySmall,
                     ),
                 ],
               ),

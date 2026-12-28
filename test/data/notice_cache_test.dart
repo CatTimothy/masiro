@@ -45,6 +45,27 @@ void main() {
     expect(await store.load(7, NoticeTab.novelUpdate), isNull);
   });
 
+
+  test('empty notice snapshot is still a valid cache', () async {
+    SharedPreferences.setMockInitialValues({});
+    const store = NoticeCenterCacheStore();
+    await store.save(
+      7,
+      NoticeTab.system,
+      const NoticeCenterCacheSnapshot(
+        items: [],
+        page: 1,
+        hasMore: false,
+        serverUnread: 0,
+      ),
+    );
+    final loaded = await store.load(7, NoticeTab.system);
+    expect(loaded, isNotNull);
+    expect(loaded!.items, isEmpty);
+    expect(loaded.page, 1);
+    expect(loaded.hasMore, isFalse);
+  });
+
   test('message badge cache round-trips and is per account', () async {
     SharedPreferences.setMockInitialValues({});
     const store = NoticeBadgeCacheStore();

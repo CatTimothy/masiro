@@ -33,7 +33,7 @@ class ExpandableBrief extends StatefulWidget {
 class _ExpandableBriefState extends State<ExpandableBrief> {
   bool isExpanded = false;
   bool isExpandable = false;
-  late double intrinsicHeight;
+  double intrinsicHeight = 0;
   double? _reportedFullHeight;
 
   @override

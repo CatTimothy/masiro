@@ -82,28 +82,28 @@ class _NovelScreenState extends State<NovelScreen> {
   @override
   Widget build(BuildContext context) {
     if (!_blacklistReady) {
-      return const Material(child: Center(child: CircularProgressIndicator()));
+      return const Material(
+        child: SafeArea(child: Center(child: CircularProgressIndicator())),
+      );
     }
     if (NovelBlacklistStore.instance.contains(widget.novelId)) {
-      return _buildBlockedScreen();
+      return SafeArea(child: _buildBlockedScreen());
     }
     return Material(
-      child: SafeArea(
-        child: BlocProvider(
-          create: (context) => NovelScreenBloc(novelId: widget.novelId)
-            ..add(NovelScreenRefreshed()),
-          child: BlocBuilder<NovelScreenBloc, NovelScreenState>(
-            builder: (context, state) {
-              switch (state) {
-                case NovelScreenInitialState():
-                  return const Center(child: AppLoadingIndicator());
-                case NovelScreenErrorState():
-                  return buildErrorScreen(context, state);
-                case NovelScreenLoadedState():
-                  return buildLoadedScreen(context, state);
-              }
-            },
-          ),
+      child: BlocProvider(
+        create: (context) => NovelScreenBloc(novelId: widget.novelId)
+          ..add(NovelScreenRefreshed()),
+        child: BlocBuilder<NovelScreenBloc, NovelScreenState>(
+          builder: (context, state) {
+            switch (state) {
+              case NovelScreenInitialState():
+                return const SafeArea(child: Center(child: AppLoadingIndicator()));
+              case NovelScreenErrorState():
+                return SafeArea(child: buildErrorScreen(context, state));
+              case NovelScreenLoadedState():
+                return buildLoadedScreen(context, state);
+            }
+          },
         ),
       ),
     );
@@ -193,7 +193,7 @@ class _NovelScreenState extends State<NovelScreen> {
     );
   }
 
-  AppBar buildAppBar(
+  PreferredSizeWidget buildAppBar(
     BuildContext context,
     bool isFavorite,
     NovelDetail novelDetail,
@@ -201,7 +201,7 @@ class _NovelScreenState extends State<NovelScreen> {
     final bloc = context.read<NovelScreenBloc>();
     final localizations = context.localizations();
 
-    return AppBar(
+    final appBar = AppBar(
       // 详情页滚动时不要让顶栏变色（与阅读页保持一致）：
       // Material 3 默认会在内容滚到下方时叠加 surfaceTint，导致顶栏变深、
       // 而 SafeArea 区域颜色不变，出现一条割裂的色差。
@@ -245,6 +245,14 @@ class _NovelScreenState extends State<NovelScreen> {
           ),
         ),
       ],
+    );
+    return PreferredSize(
+      preferredSize: appBar.preferredSize,
+      child: SafeArea(
+        top: false,
+        bottom: false,
+        child: appBar,
+      ),
     );
   }
 
@@ -347,7 +355,7 @@ class _NovelScreenState extends State<NovelScreen> {
     return null;
   }
 
-  EasyRefresh buildBody(BuildContext context, NovelDetail novelDetail) {
+  Widget buildBody(BuildContext context, NovelDetail novelDetail) {
     final bloc = context.read<NovelScreenBloc>();
     final header = novelDetail.header;
     final volumes = novelDetail.volumes;
@@ -355,33 +363,50 @@ class _NovelScreenState extends State<NovelScreen> {
 
     final coverBackground =
         context.watch<NovelDetailBackgroundCubit>().state;
+    final safePadding = MediaQuery.paddingOf(context);
 
-    return EasyRefresh(
-      header: classicHeader(context),
-      onRefresh: () async {
-        bloc.add(NovelScreenRefreshed());
-      },
-      child: ListView(
-        padding: EdgeInsets.zero,
-        children: [
-          _buildDetailTop(context, novelDetail, coverBackground),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
-            child: VolumeList(
-              volumes: volumes,
-              lastReadChapterId: lastReadChapterId,
-              onTap: (chapter, volume) async {
-                await _readChapter(
-                  context,
-                  chapter.novelId,
-                  chapter.id,
-                  novelTitle: header.title,
-                  coverUrl: header.coverImg.toUrl(),
-                );
-              },
+    return SafeArea(
+      top: false,
+      left: false,
+      right: false,
+      bottom: true,
+      child: EasyRefresh(
+        header: classicHeader(context),
+        onRefresh: () async {
+          bloc.add(NovelScreenRefreshed());
+        },
+        child: ListView(
+          padding: EdgeInsets.zero,
+          children: [
+            _buildDetailTop(
+              context,
+              novelDetail,
+              coverBackground,
+              safePadding,
             ),
-          ),
-        ],
+            Padding(
+              padding: EdgeInsets.fromLTRB(
+                20 + safePadding.left,
+                0,
+                20 + safePadding.right,
+                20,
+              ),
+              child: VolumeList(
+                volumes: volumes,
+                lastReadChapterId: lastReadChapterId,
+                onTap: (chapter, volume) async {
+                  await _readChapter(
+                    context,
+                    chapter.novelId,
+                    chapter.id,
+                    novelTitle: header.title,
+                    coverUrl: header.coverImg.toUrl(),
+                  );
+                },
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -418,11 +443,17 @@ class _NovelScreenState extends State<NovelScreen> {
     BuildContext context,
     NovelDetail novelDetail,
     bool coverBackground,
+    EdgeInsets safePadding,
   ) {
     final header = novelDetail.header;
     _measureHeader();
     final content = Padding(
-      padding: const EdgeInsets.all(20),
+      padding: EdgeInsets.fromLTRB(
+        20 + safePadding.left,
+        20,
+        20 + safePadding.right,
+        20,
+      ),
       child: Column(
         children: [
           NovelHeader(

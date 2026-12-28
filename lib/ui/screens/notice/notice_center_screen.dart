@@ -279,7 +279,7 @@ class _NoticeCenterScreenState extends State<NoticeCenterScreen>
       return;
     }
     final snapshot = await _noticeCache.load(userId, tab);
-    if (snapshot == null || snapshot.items.isEmpty) {
+    if (snapshot == null) {
       return;
     }
     if (!mounted) {
@@ -359,7 +359,7 @@ class _NoticeCenterScreenState extends State<NoticeCenterScreen>
     if (data.loaded && !reset && !revalidate) {
       return;
     }
-    if (data.items.isEmpty) {
+    if (!data.loaded) {
       setState(() {
         data.loading = true;
         data.error = null;
@@ -818,7 +818,7 @@ class _NoticeCenterScreenState extends State<NoticeCenterScreen>
 
   Widget _buildTab(NoticeTab tab) {
     final data = _data[tab]!;
-    if (data.loading && data.items.isEmpty) {
+    if (data.loading && !data.loaded && data.items.isEmpty) {
       return EasyRefresh(
         controller: _controllerFor(tab),
         header: classicHeader(context),
@@ -834,7 +834,7 @@ class _NoticeCenterScreenState extends State<NoticeCenterScreen>
         ),
       );
     }
-    if (data.error != null && data.items.isEmpty) {
+    if (data.error != null && !data.loaded && data.items.isEmpty) {
       final error = data.error!;
       return EasyRefresh(
         controller: _controllerFor(tab),
@@ -861,7 +861,7 @@ class _NoticeCenterScreenState extends State<NoticeCenterScreen>
         : data.items;
     final emptyText = _onlyUnread
         ? _localized(context, zh: '没有未读消息', en: 'No unread messages')
-        : _localized(context, zh: '没有更多了', en: 'No more messages');
+        : _localized(context, zh: '暂无消息', en: 'No messages');
     return EasyRefresh(
       controller: _controllerFor(tab),
       header: classicHeader(context),
