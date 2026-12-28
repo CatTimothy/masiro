@@ -21,7 +21,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 /// 备份导出 / 导入。
 ///
-/// 内容：所有登录账号（含 cookie）、当前账号、SharedPreferences（设置、历史等）。
+/// 内容：所有登录账号（含 cookie）、当前账号、SharedPreferences（设置、历史等）；
+/// 消息中心内容缓存和未读红点缓存是设备本地缓存，不进入备份。
 /// 用口令加密：PBKDF2-SHA256 派生密钥 + AES-256-CBC。
 /// 导出串形如 `MASIRO1.<salt>.<iv>.<cipher>`（后三段 base64）。
 class BackupService {
