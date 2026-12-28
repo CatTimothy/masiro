@@ -42,14 +42,12 @@ class FavoritesScreen extends StatefulWidget {
   State<FavoritesScreen> createState() => _FavoritesScreenState();
 }
 
-class _FavoritesScreenState extends State<FavoritesScreen>
-    with SingleTickerProviderStateMixin {
+class _FavoritesScreenState extends State<FavoritesScreen> {
   late final EasyRefreshController _easyRefreshController;
   final _scrollController = ScrollController();
   final _forumForumKey = GlobalKey<ForumCollectionViewState>();
   final _forumPostKey = GlobalKey<ForumCollectionViewState>();
   late final PageController _pageController;
-  late final TabController _topTabController;
   int _pageIndex = 0;
   int _forumSubTab = 0;
   final Set<int> _removingNovelIds = <int>{};
@@ -69,11 +67,6 @@ class _FavoritesScreenState extends State<FavoritesScreen>
     _pageIndex = initialPage;
     _forumSubTab = initialPage > 0 ? initialPage - 1 : 0;
     _pageController = PageController(initialPage: initialPage);
-    _topTabController = TabController(
-      length: 2,
-      initialIndex: initialPage == 0 ? 0 : 1,
-      vsync: this,
-    );
     ScrollResetNotifier.instance.register('favorites', _onDoubleTap);
     NovelBlacklistStore.instance.addListener(_onBlacklistChanged);
     CollectionStore.instance.addListener(_onCollectionChanged);
@@ -133,7 +126,6 @@ class _FavoritesScreenState extends State<FavoritesScreen>
     _scrollController.dispose();
     _easyRefreshController.dispose();
     _pageController.dispose();
-    _topTabController.dispose();
     super.dispose();
   }
 
@@ -173,7 +165,6 @@ class _FavoritesScreenState extends State<FavoritesScreen>
                           _forumSubTab = index - 1;
                         }
                       });
-                      _syncTopTab();
                     },
                     children: [
                       BlocBuilder<FavoritesScreenBloc, FavoritesScreenState>(
@@ -355,13 +346,6 @@ class _FavoritesScreenState extends State<FavoritesScreen>
     }
   }
 
-  void _syncTopTab() {
-    final target = _pageIndex == 0 ? 0 : 1;
-    if (_topTabController.index != target) {
-      _topTabController.index = target;
-    }
-  }
-
   Widget _buildCollectionTabs(
     BuildContext context,
     AppLocalizations localizations,
@@ -375,16 +359,9 @@ class _FavoritesScreenState extends State<FavoritesScreen>
           crossAxisAlignment: CrossAxisAlignment.center,
           children: [
             Expanded(
-              child: TabBar(
-                controller: _topTabController,
-                isScrollable: true,
-                tabAlignment: TabAlignment.start,
-                dividerColor: Colors.transparent,
-                onTap: _selectTopTab,
-                tabs: [
-                  Tab(text: localizations.novelFavorites),
-                  Tab(text: localizations.forumFavorites),
-                ],
+              child: _buildCollectionTopTabs(
+                context,
+                localizations,
               ),
             ),
             if (_pageIndex == 0)
@@ -435,6 +412,127 @@ class _FavoritesScreenState extends State<FavoritesScreen>
                 ),
               ),
           ],
+        ),
+      ),
+    );
+  }
+
+  /// 两个顶层标签，但下面的内容仍有三页。
+  ///
+  /// 首页用 TabBarView 共享一个 TabController；收藏页为了保留
+  /// “论坛 / 帖子”第三页的左右滑动，不能改成两页 TabBarView。
+  /// 因此顶部指示条直接跟随 PageController.page：
+  /// 0..1 驱动小说收藏 -> 论坛收藏，1..2 仍停论坛收藏。
+  Widget _buildCollectionTopTabs(
+    BuildContext context,
+    AppLocalizations localizations,
+  ) {
+    final theme = Theme.of(context);
+    final labelStyle = theme.textTheme.titleSmall ?? const TextStyle();
+    final textScaler = MediaQuery.textScalerOf(context);
+    final novelLabel = localizations.novelFavorites;
+    final forumLabel = localizations.forumFavorites;
+
+    double labelWidth(String text) {
+      final painter = TextPainter(
+        text: TextSpan(text: text, style: labelStyle),
+        textDirection: TextDirection.ltr,
+        textScaler: textScaler,
+      )..layout();
+      return painter.width;
+    }
+
+    const horizontalPadding = 16.0;
+    final novelWidth = labelWidth(novelLabel);
+    final forumWidth = labelWidth(forumLabel);
+    final novelTabWidth = novelWidth + horizontalPadding * 2;
+    final forumTabWidth = forumWidth + horizontalPadding * 2;
+    final totalWidth = novelTabWidth + forumTabWidth;
+    final novelCenter = novelTabWidth / 2;
+    final forumCenter = novelTabWidth + forumTabWidth / 2;
+
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      child: SizedBox(
+        width: totalWidth,
+        height: 48,
+        child: AnimatedBuilder(
+          animation: _pageController,
+          builder: (context, _) {
+            final double page = _pageController.hasClients
+                ? (_pageController.page ?? _pageIndex.toDouble())
+                : _pageIndex.toDouble();
+            final progress = page.clamp(0.0, 1.0).toDouble();
+            final novelColor = Color.lerp(
+              theme.colorScheme.onSurfaceVariant,
+              theme.colorScheme.primary,
+              1 - progress,
+            );
+            final forumColor = Color.lerp(
+              theme.colorScheme.onSurfaceVariant,
+              theme.colorScheme.primary,
+              progress,
+            );
+            final indicatorWidth =
+                novelWidth + (forumWidth - novelWidth) * progress;
+            final indicatorCenter =
+                novelCenter + (forumCenter - novelCenter) * progress;
+            final indicatorLeft = indicatorCenter - indicatorWidth / 2;
+            return Stack(
+              children: [
+                Row(
+                  children: [
+                    _buildTopTabButton(
+                      label: novelLabel,
+                      width: novelTabWidth,
+                      color: novelColor,
+                      onTap: () => _selectTopTab(0),
+                    ),
+                    _buildTopTabButton(
+                      label: forumLabel,
+                      width: forumTabWidth,
+                      color: forumColor,
+                      onTap: () => _selectTopTab(1),
+                    ),
+                  ],
+                ),
+                Positioned(
+                  left: indicatorLeft,
+                  bottom: 0,
+                  width: indicatorWidth,
+                  height: 3,
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      color: theme.colorScheme.primary,
+                      borderRadius: BorderRadius.circular(1.5),
+                    ),
+                  ),
+                ),
+              ],
+            );
+          },
+        ),
+      ),
+    );
+  }
+
+  Widget _buildTopTabButton({
+    required String label,
+    required double width,
+    required Color? color,
+    required VoidCallback onTap,
+  }) {
+    final theme = Theme.of(context);
+    return SizedBox(
+      width: width,
+      height: 48,
+      child: InkWell(
+        onTap: onTap,
+        child: Center(
+          child: Text(
+            label,
+            style: theme.textTheme.titleSmall?.copyWith(color: color),
+          ),
         ),
       ),
     );
