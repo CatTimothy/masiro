@@ -11,6 +11,7 @@ import 'package:go_router/go_router.dart';
 import 'package:logger/logger.dart';
 import 'package:masiro/bloc/global/app_locale_cubit.dart';
 import 'package:masiro/bloc/global/app_theme_cubit.dart';
+import 'package:masiro/bloc/global/novel_detail_background_cubit.dart';
 import 'package:masiro/bloc/global/reduce_motion_cubit.dart';
 import 'package:masiro/bloc/global/sync_cubit.dart';
 import 'package:masiro/bloc/global/user/user_bloc.dart';
@@ -206,6 +207,9 @@ class _AppState extends State<App>
         ),
         BlocProvider<ReduceMotionCubit>(
           create: (context) => ReduceMotionCubit(),
+        ),
+        BlocProvider<NovelDetailBackgroundCubit>(
+          create: (context) => NovelDetailBackgroundCubit(),
         ),
       ],
       child: BlocBuilder<AppLocaleCubit, AppLanguage>(

@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:logger/logger.dart';
+import 'package:masiro/bloc/global/novel_detail_background_cubit.dart';
 import 'package:masiro/bloc/screen/novel/novel_screen_bloc.dart';
 import 'package:masiro/bloc/screen/novel/novel_screen_event.dart';
 import 'package:masiro/bloc/screen/novel/novel_screen_state.dart';
@@ -31,6 +32,7 @@ import 'package:masiro/ui/screens/novel/download_chapter_sheet.dart';
 import 'package:masiro/ui/screens/novel/expandable_brief.dart';
 import 'package:masiro/ui/screens/novel/novel_header.dart';
 import 'package:masiro/ui/screens/novel/volume_list.dart';
+import 'package:masiro/ui/widgets/cached_image.dart';
 import 'package:masiro/ui/widgets/loading_indicator.dart';
 import 'package:masiro/ui/widgets/refreshable_error_view.dart';
 import 'package:masiro/ui/widgets/share_icon_button.dart';
@@ -48,6 +50,9 @@ class _NovelScreenState extends State<NovelScreen> {
   bool _isFavoriteToggled = false;
   int? _historyRecordedNovelId;
   bool _blacklistReady = false;
+  final GlobalKey _novelHeaderKey = GlobalKey();
+  double? _novelHeaderHeight;
+  double? _briefFullHeight;
 
   @override
   void initState() {
@@ -348,36 +353,144 @@ class _NovelScreenState extends State<NovelScreen> {
     final volumes = novelDetail.volumes;
     final lastReadChapterId = novelDetail.lastReadChapterId;
 
+    final coverBackground =
+        context.watch<NovelDetailBackgroundCubit>().state;
+
     return EasyRefresh(
       header: classicHeader(context),
       onRefresh: () async {
         bloc.add(NovelScreenRefreshed());
       },
       child: ListView(
-        padding: const EdgeInsets.all(20),
+        padding: EdgeInsets.zero,
         children: [
-          NovelHeader(
-            header: header,
-            lastReadChapterTitle: _lastReadChapterTitle(novelDetail),
-          ),
-          const SizedBox(height: 20),
-          ExpandableBrief(brief: header.brief),
-          const SizedBox(height: 20),
-          VolumeList(
-            volumes: volumes,
-            lastReadChapterId: lastReadChapterId,
-            onTap: (chapter, volume) async {
-              await _readChapter(
-                context,
-                chapter.novelId,
-                chapter.id,
-                novelTitle: header.title,
-                coverUrl: header.coverImg.toUrl(),
-              );
-            },
+          _buildDetailTop(context, novelDetail, coverBackground),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
+            child: VolumeList(
+              volumes: volumes,
+              lastReadChapterId: lastReadChapterId,
+              onTap: (chapter, volume) async {
+                await _readChapter(
+                  context,
+                  chapter.novelId,
+                  chapter.id,
+                  novelTitle: header.title,
+                  coverUrl: header.coverImg.toUrl(),
+                );
+              },
+            ),
           ),
         ],
       ),
+    );
+  }
+
+  void _measureHeader() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) {
+        return;
+      }
+      final box =
+          _novelHeaderKey.currentContext?.findRenderObject() as RenderBox?;
+      if (box == null || !box.hasSize) {
+        return;
+      }
+      final height = box.size.height;
+      if (_novelHeaderHeight == null ||
+          (_novelHeaderHeight! - height).abs() > 0.5) {
+        setState(() => _novelHeaderHeight = height);
+      }
+    });
+  }
+
+  void _handleBriefFullHeight(double height) {
+    if (!mounted) {
+      return;
+    }
+    if (_briefFullHeight == null ||
+        (_briefFullHeight! - height).abs() > 0.5) {
+      setState(() => _briefFullHeight = height);
+    }
+  }
+
+  Widget _buildDetailTop(
+    BuildContext context,
+    NovelDetail novelDetail,
+    bool coverBackground,
+  ) {
+    final header = novelDetail.header;
+    _measureHeader();
+    final content = Padding(
+      padding: const EdgeInsets.all(20),
+      child: Column(
+        children: [
+          NovelHeader(
+            key: _novelHeaderKey,
+            header: header,
+            lastReadChapterTitle: _lastReadChapterTitle(novelDetail),
+            onCoverBackground: coverBackground,
+          ),
+          const SizedBox(height: 20),
+          ExpandableBrief(
+            brief: header.brief,
+            onCoverBackground: coverBackground,
+            onFullHeight: _handleBriefFullHeight,
+          ),
+        ],
+      ),
+    );
+    if (!coverBackground) {
+      return content;
+    }
+
+    final fullHeight = _novelHeaderHeight == null || _briefFullHeight == null
+        ? null
+        : _novelHeaderHeight! + 20 + _briefFullHeight! + 40;
+    return ClipRect(
+      child: Stack(
+        clipBehavior: Clip.hardEdge,
+        children: [
+          if (fullHeight == null)
+            Positioned.fill(child: _buildCoverBackground(header.coverImg.toUrl()))
+          else
+            Positioned(
+              top: 0,
+              left: 0,
+              right: 0,
+              height: fullHeight,
+              child: _buildCoverBackground(header.coverImg.toUrl()),
+            ),
+          content,
+        ],
+      ),
+    );
+  }
+
+  Widget _buildCoverBackground(String url) {
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        const ColoredBox(color: Color(0xFF1E1E1E)),
+        CachedImage(
+          url: url,
+          fit: BoxFit.cover,
+          showProgressIndicator: false,
+          showErrorPlaceholder: false,
+        ),
+        DecoratedBox(
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: [
+                Colors.black.withValues(alpha: 0.45),
+                Colors.black.withValues(alpha: 0.55),
+              ],
+            ),
+          ),
+        ),
+      ],
     );
   }
 

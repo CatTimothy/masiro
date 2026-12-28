@@ -722,5 +722,7 @@
         "type": "int"
       }
     }
-  }
+  },
+  "settingsNovelDetailBackground": "小說詳情頁封面背景",
+  "settingsNovelDetailBackgroundHint": "開啟後詳情頁頂部顯示封面背景；關閉後恢復普通頁面"
 }

@@ -16,6 +16,7 @@ import 'package:masiro/data/repository/masiro_repository.dart';
 import 'package:masiro/data/repository/model/novel_detail.dart';
 import 'package:masiro/data/repository/model/novel_filter.dart';
 import 'package:masiro/data/repository/model/search_request.dart';
+import 'package:masiro/data/repository/notice_badge_cache_store.dart';
 import 'package:masiro/data/repository/novel_blacklist_store.dart';
 import 'package:masiro/data/repository/preferences_repository.dart';
 import 'package:masiro/data/repository/profile_repository.dart';
@@ -145,6 +146,11 @@ class _HomeScreenState extends State<HomeScreen>
     try {
       final current = await getIt<UserRepository>().getCurrentUser();
       final userId = current?.userId ?? 0;
+      final cached =
+          await const NoticeBadgeCacheStore().load(userId);
+      if (cached != null && mounted && cached != _hasUnreadNotices) {
+        setState(() => _hasUnreadNotices = cached);
+      }
       final unread =
           await getIt<MasiroRepository>().hasUnreadNotices(userId: userId);
       if (!mounted) {
@@ -154,7 +160,13 @@ class _HomeScreenState extends State<HomeScreen>
       if (after?.userId != current?.userId) {
         return;
       }
-      setState(() => _hasUnreadNotices = unread);
+      await const NoticeBadgeCacheStore().save(userId, unread);
+      if (!mounted) {
+        return;
+      }
+      if (_hasUnreadNotices != unread) {
+        setState(() => _hasUnreadNotices = unread);
+      }
     } catch (_) {
       // 未读数量失败不影响首页。
     } finally {

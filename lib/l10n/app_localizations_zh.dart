@@ -2163,6 +2163,13 @@ class AppLocalizationsZh extends AppLocalizations {
   String get appLinksOpenFailed => '无法打开系统设置';
 
   @override
+  String get settingsNovelDetailBackground => '小说详情页封面背景';
+
+  @override
+  String get settingsNovelDetailBackgroundHint =>
+      '开启后详情页顶部显示封面背景；关闭后恢复普通页面';
+
+  @override
   String get settingsGroupAppearance => '外观与语言';
 
   @override
@@ -4378,6 +4385,13 @@ class AppLocalizationsZhHantHk extends AppLocalizationsZh {
   String get appLinksOpenFailed => '無法開啟系統設定';
 
   @override
+  String get settingsNovelDetailBackground => '小說詳情頁封面背景';
+
+  @override
+  String get settingsNovelDetailBackgroundHint =>
+      '開啟後詳情頁頂部顯示封面背景；關閉後恢復普通頁面';
+
+  @override
   String get settingsGroupAppearance => '外觀與語言';
 
   @override
@@ -6591,6 +6605,13 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
 
   @override
   String get appLinksOpenFailed => '無法開啟系統設定';
+
+  @override
+  String get settingsNovelDetailBackground => '小說詳情頁封面背景';
+
+  @override
+  String get settingsNovelDetailBackgroundHint =>
+      '開啟後詳情頁頂部顯示封面背景；關閉後恢復普通頁面';
 
   @override
   String get settingsGroupAppearance => '外觀與語言';

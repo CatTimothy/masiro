@@ -10,6 +10,7 @@ import 'package:masiro/ui/screens/settings/blocked_novels_card.dart';
 import 'package:masiro/ui/screens/settings/brief_link_card.dart';
 import 'package:masiro/ui/screens/settings/cache_card.dart';
 import 'package:masiro/ui/screens/settings/hide_r17_card.dart';
+import 'package:masiro/ui/screens/settings/novel_detail_background_card.dart';
 import 'package:masiro/ui/screens/settings/home_refresh_card.dart';
 import 'package:masiro/ui/screens/settings/initial_route_card.dart';
 import 'package:masiro/ui/screens/settings/language_card.dart';
@@ -50,6 +51,7 @@ class SettingsScreen extends StatelessWidget {
               showDivider: false,
               children: const [
                 ThemeCard(),
+                NovelDetailBackgroundCard(),
                 ReduceMotionCard(),
                 LanguageCard(),
               ],

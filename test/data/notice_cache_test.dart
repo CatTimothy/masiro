@@ -1,0 +1,72 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:masiro/data/repository/model/notice_center.dart';
+import 'package:masiro/data/repository/notice_badge_cache_store.dart';
+import 'package:masiro/data/repository/notice_center_cache_store.dart';
+import 'package:masiro/data/sync/sync_types.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+void main() {
+  test('notice list cache round-trips and stays per account', () async {
+    SharedPreferences.setMockInitialValues({});
+    const store = NoticeCenterCacheStore();
+    final item = NoticeItem(
+      id: '88',
+      tab: NoticeTab.reply,
+      title: 'reply',
+      content: 'hello',
+      createdAt: DateTime.parse('2026-12-28T10:00:00Z'),
+      avatar: '/a.png',
+      userName: 'user',
+      userId: 123,
+      targetUrl: '/admin/noticeCenter',
+      contextText: 'context',
+      novelId: 7,
+      novelTitle: 'book',
+      isRead: true,
+    );
+    await store.save(
+      7,
+      NoticeTab.reply,
+      NoticeCenterCacheSnapshot(
+        items: [item],
+        page: 2,
+        hasMore: true,
+        serverUnread: 3,
+      ),
+    );
+    final loaded = await store.load(7, NoticeTab.reply);
+    expect(loaded, isNotNull);
+    expect(loaded!.items.single.id, '88');
+    expect(loaded.items.single.isRead, isTrue);
+    expect(loaded.page, 2);
+    expect(loaded.hasMore, isTrue);
+    expect(loaded.serverUnread, 3);
+    expect(await store.load(8, NoticeTab.reply), isNull);
+    expect(await store.load(7, NoticeTab.novelUpdate), isNull);
+  });
+
+  test('message badge cache round-trips and is per account', () async {
+    SharedPreferences.setMockInitialValues({});
+    const store = NoticeBadgeCacheStore();
+    await store.save(7, true);
+    expect(await store.load(7), isTrue);
+    expect(await store.load(8), isNull);
+    await store.save(7, false);
+    expect(await store.load(7), isFalse);
+  });
+
+  test('message caches never enter WebDAV', () {
+    for (final key in [
+      'novel_notice_cache_v1_7',
+      'novel_notice_backfill_v1_7',
+      'notice_center_cache_v1_7_reply',
+      'notice_badge_cache_v1_7',
+    ]) {
+      expect(isNoticeCachePreferenceKey(key), isTrue);
+      expect(isDeviceLocalPreferenceKey(key), isTrue);
+      expect(syncCategoryForPreferenceKey(key), isNull);
+    }
+    expect(isNoticeCachePreferenceKey('novel_detail_cover_background'), isFalse);
+    expect(syncCategoryForPreferenceKey('novel_detail_cover_background'), isNotNull);
+  });
+}

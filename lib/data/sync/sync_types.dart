@@ -124,6 +124,8 @@ const Set<String> deviceLocalPreferenceKeys = <String>{
 const List<String> deviceLocalPreferencePrefixes = <String>[
   'novel_notice_cache_v1_',
   'novel_notice_backfill_v1_',
+  'notice_center_cache_v1_',
+  'notice_badge_cache_v1_',
   // 书名/封面缓存可由详情接口重建，不参与跨设备同步。
   'novel_meta_v2_',
   // 通知去重状态是本机处理进度，同步会让另一台设备漏推；前台标记也是运行时状态。
@@ -152,6 +154,18 @@ const List<String> deviceLocalPreferencePrefixes = <String>[
   // 评论/发帖/编辑的输入草稿；只在本机恢复。
   'draft_v1_',
 ];
+
+/// Message-center data caches. These are device-local and must not enter
+/// WebDAV or local backups.
+const List<String> noticeCachePreferencePrefixes = <String>[
+  'novel_notice_cache_v1_',
+  'novel_notice_backfill_v1_',
+  'notice_center_cache_v1_',
+  'notice_badge_cache_v1_',
+];
+
+bool isNoticeCachePreferenceKey(String key) =>
+    noticeCachePreferencePrefixes.any(key.startsWith);
 
 /// WebDAV 配置和同步密码头都不进入同步快照。
 const String webDavPreferencePrefix = 'webdav_';

@@ -16,10 +16,14 @@ class NovelHeader extends StatefulWidget {
   /// 上次读到的章节名，为空时不显示。
   final String? lastReadChapterTitle;
 
+  /// Whether the header is drawn over the dark cover background.
+  final bool onCoverBackground;
+
   const NovelHeader({
     super.key,
     required this.header,
     this.lastReadChapterTitle,
+    this.onCoverBackground = false,
   });
 
   @override
@@ -54,7 +58,13 @@ class _NovelHeaderState extends State<NovelHeader> {
     String zh(String value) => ZhConversion.convert(value);
     final lastReadChapterTitle = widget.lastReadChapterTitle;
     final localizations = context.localizations();
-    final textTheme = context.textTheme();
+    final baseTextTheme = context.textTheme();
+    final textTheme = widget.onCoverBackground
+        ? baseTextTheme.apply(
+            bodyColor: Colors.white,
+            displayColor: Colors.white,
+          )
+        : baseTextTheme;
     const coverWidth = 160.0;
     final cover = GestureDetector(
       onTap: () => context.push(
@@ -117,6 +127,14 @@ class _NovelHeaderState extends State<NovelHeader> {
                       visualDensity: VisualDensity.compact,
                       materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
                       labelStyle: textTheme.bodySmall,
+                      backgroundColor: widget.onCoverBackground
+                          ? Colors.white.withValues(alpha: 0.18)
+                          : null,
+                      side: widget.onCoverBackground
+                          ? BorderSide(
+                              color: Colors.white.withValues(alpha: 0.4),
+                            )
+                          : null,
                     ),
                 ],
               ),
@@ -154,6 +172,7 @@ class _NovelHeaderState extends State<NovelHeader> {
             LinkifiedText(
               zh(header.originalInfo!),
               style: textTheme.bodyLarge,
+              linkColor: widget.onCoverBackground ? Colors.white : null,
             ),
           if (lastReadChapterTitle != null)
             Text(

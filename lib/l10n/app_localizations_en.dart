@@ -2227,6 +2227,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get appLinksOpenFailed => 'Could not open system settings';
 
   @override
+  String get settingsNovelDetailBackground => 'Novel detail cover background';
+
+  @override
+  String get settingsNovelDetailBackgroundHint =>
+      'Show the cover background at the top of novel details. Turn off to restore the plain page.';
+
+  @override
   String get settingsGroupAppearance => 'Appearance & language';
 
   @override

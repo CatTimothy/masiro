@@ -4302,6 +4302,12 @@ abstract class AppLocalizations {
   /// **'无法打开系统设置'**
   String get appLinksOpenFailed;
 
+  /// No description provided for @settingsNovelDetailBackground.
+  String get settingsNovelDetailBackground;
+
+  /// No description provided for @settingsNovelDetailBackgroundHint.
+  String get settingsNovelDetailBackgroundHint;
+
   /// No description provided for @settingsGroupAppearance.
   ///
   /// In zh, this message translates to:

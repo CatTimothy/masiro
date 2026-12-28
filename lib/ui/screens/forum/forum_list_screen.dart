@@ -11,6 +11,7 @@ import 'package:masiro/data/network/forum_list_merge.dart';
 import 'package:masiro/data/network/forum_parser.dart';
 import 'package:masiro/data/repository/forum_list_page_cache.dart';
 import 'package:masiro/data/repository/masiro_repository.dart';
+import 'package:masiro/data/repository/notice_badge_cache_store.dart';
 import 'package:masiro/data/repository/user_repository.dart';
 import 'package:masiro/di/get_it.dart';
 import 'package:masiro/l10n/app_localizations.dart';
@@ -107,6 +108,11 @@ class _ForumListScreenState extends State<ForumListScreen> {
     try {
       final current = await getIt<UserRepository>().getCurrentUser();
       final userId = current?.userId ?? 0;
+      final cached =
+          await const NoticeBadgeCacheStore().load(userId);
+      if (cached != null && mounted && cached != _hasUnreadNotices) {
+        setState(() => _hasUnreadNotices = cached);
+      }
       final unread =
           await _repository.hasUnreadNotices(userId: userId);
       if (!mounted) {
@@ -116,7 +122,13 @@ class _ForumListScreenState extends State<ForumListScreen> {
       if (after?.userId != current?.userId) {
         return;
       }
-      setState(() => _hasUnreadNotices = unread);
+      await const NoticeBadgeCacheStore().save(userId, unread);
+      if (!mounted) {
+        return;
+      }
+      if (_hasUnreadNotices != unread) {
+        setState(() => _hasUnreadNotices = unread);
+      }
     } catch (_) {
       // 未读数量失败不影响论坛列表。
     } finally {

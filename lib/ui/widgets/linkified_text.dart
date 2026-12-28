@@ -15,10 +15,14 @@ class LinkifiedText extends StatefulWidget {
     this.maxLines,
     this.overflow = TextOverflow.clip,
     this.textAlign,
+    this.linkColor,
   });
 
   final String text;
   final TextStyle? style;
+
+  /// Optional link color for use on a dark image background.
+  final Color? linkColor;
   final int? maxLines;
   final TextOverflow overflow;
   final TextAlign? textAlign;
@@ -40,10 +44,11 @@ class _LinkifiedTextState extends State<LinkifiedText> {
 
   TextSpan _buildSpan(BuildContext context) {
     final baseStyle = widget.style;
+    final color = widget.linkColor ?? Theme.of(context).colorScheme.primary;
     final linkStyle = baseStyle?.copyWith(
-      color: Theme.of(context).colorScheme.primary,
+      color: color,
       decoration: TextDecoration.underline,
-      decorationColor: Theme.of(context).colorScheme.primary,
+      decorationColor: color,
     );
     final text = widget.text;
     final spans = <InlineSpan>[];

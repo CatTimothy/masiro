@@ -517,6 +517,17 @@ class PreferencesRepository {
     await _setString(_zhVariantKey, value);
   }
 
+  static const _novelDetailCoverBackgroundKey =
+      'novel_detail_cover_background';
+
+  /// 小说详情页顶部封面背景（默认开启）。
+  bool get novelDetailCoverBackground =>
+      _prefs.getBool(_novelDetailCoverBackgroundKey) ?? true;
+
+  Future<void> setNovelDetailCoverBackground(bool value) async {
+    await _setBool(_novelDetailCoverBackgroundKey, value);
+  }
+
   static const _briefLinkInAppKey = 'novel_brief_link_in_app';
 
   /// 简介里的链接是否用应用内 WebView 打开（默认用系统浏览器）。

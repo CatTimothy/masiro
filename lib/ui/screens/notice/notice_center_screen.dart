@@ -7,8 +7,10 @@ import 'package:logger/logger.dart';
 import 'package:masiro/data/network/failure_mapper.dart';
 import 'package:masiro/data/repository/masiro_repository.dart';
 import 'package:masiro/data/repository/model/notice_center.dart';
+import 'package:masiro/data/repository/notice_center_cache_store.dart';
 import 'package:masiro/data/repository/notice_unread_store.dart';
 import 'package:masiro/data/repository/novel_blacklist_store.dart';
+import 'package:masiro/data/repository/novel_notice_store.dart';
 import 'package:masiro/data/repository/user_repository.dart';
 import 'package:masiro/di/get_it.dart';
 import 'package:masiro/misc/context.dart';
@@ -63,7 +65,9 @@ class _NoticeCenterScreenState extends State<NoticeCenterScreen>
   Future<String>? _csrfFuture;
   final Map<NoticeTab, EasyRefreshController> _refreshControllers = {};
   final NoticeUnreadStore _unreadStore = const NoticeUnreadStore();
+  final NoticeCenterCacheStore _noticeCache = const NoticeCenterCacheStore();
   final Map<NoticeTab, NoticeUnreadState> _unreadStates = {};
+  final Set<NoticeTab> _openingTabs = <NoticeTab>{};
   bool _onlyUnread = false;
 
   @override
@@ -74,7 +78,7 @@ class _NoticeCenterScreenState extends State<NoticeCenterScreen>
       vsync: this,
       initialIndex: _tabs.indexOf(widget.initialTab),
     )..addListener(_onTabChanged);
-    unawaited(_loadTab(widget.initialTab));
+    unawaited(_openTab(widget.initialTab));
   }
 
   EasyRefreshController _controllerFor(NoticeTab tab) =>
@@ -97,8 +101,10 @@ class _NoticeCenterScreenState extends State<NoticeCenterScreen>
     }
     final tab = _tabs[_tabController.index];
     final data = _data[tab]!;
-    if (!data.loaded && !data.loading) {
-      unawaited(_loadTab(tab));
+    if (!data.loaded &&
+        !data.loading &&
+        !_openingTabs.contains(tab)) {
+      unawaited(_openTab(tab));
     } else if (_onlyUnread) {
       unawaited(_loadUnreadPages(tab));
     }
@@ -202,6 +208,7 @@ class _NoticeCenterScreenState extends State<NoticeCenterScreen>
       setState(() {
         data.items[index] = data.items[index].copyWith(isRead: true);
       });
+      await _saveNoticeCache(item.tab);
     }
   }
 
@@ -218,18 +225,149 @@ class _NoticeCenterScreenState extends State<NoticeCenterScreen>
     }
   }
 
-  Future<void> _loadTab(NoticeTab tab, {bool reset = false}) async {
+  Future<void> _openTab(NoticeTab tab) async {
+    final data = _data[tab]!;
+    if (data.loading ||
+        data.loadingMore ||
+        data.loaded ||
+        _openingTabs.contains(tab)) {
+      return;
+    }
+    _openingTabs.add(tab);
+    try {
+      await _loadCached(tab);
+      if (!mounted) {
+        return;
+      }
+      await _loadTab(tab, revalidate: data.loaded);
+    } finally {
+      _openingTabs.remove(tab);
+    }
+  }
+
+  Future<void> _loadCached(NoticeTab tab) async {
+    final currentUser = await getIt<UserRepository>().getCurrentUser();
+    final userId = currentUser?.userId ?? 0;
+    if (userId <= 0) {
+      return;
+    }
+    final data = _data[tab]!;
+    if (tab == NoticeTab.novelUpdate) {
+      final cached = await NovelNoticeStore.instance.load(userId);
+      if (cached.isEmpty) {
+        return;
+      }
+      await NovelBlacklistStore.instance.ensureLoaded();
+      final visible = cached
+          .where(
+            (item) => !NovelBlacklistStore.instance.contains(item.novelId),
+          )
+          .toList();
+      if (!mounted) {
+        return;
+      }
+      setState(() {
+        data.items
+          ..clear()
+          ..addAll(visible);
+        data.page = 1;
+        data.hasMore = false;
+        data.loaded = true;
+        data.loading = false;
+        data.error = null;
+      });
+      return;
+    }
+    final snapshot = await _noticeCache.load(userId, tab);
+    if (snapshot == null || snapshot.items.isEmpty) {
+      return;
+    }
+    if (!mounted) {
+      return;
+    }
+    setState(() {
+      data.items
+        ..clear()
+        ..addAll(snapshot.items);
+      data.page = snapshot.page;
+      data.hasMore = snapshot.hasMore;
+      data.serverUnread = snapshot.serverUnread;
+      data.loaded = true;
+      data.loading = false;
+      data.error = null;
+    });
+  }
+
+  Future<void> _saveNoticeCache(NoticeTab tab) async {
+    if (tab == NoticeTab.novelUpdate) {
+      return;
+    }
+    final currentUser = await getIt<UserRepository>().getCurrentUser();
+    final userId = currentUser?.userId ?? 0;
+    if (userId <= 0) {
+      return;
+    }
+    final data = _data[tab]!;
+    await _noticeCache.save(
+      userId,
+      tab,
+      NoticeCenterCacheSnapshot(
+        items: List<NoticeItem>.from(data.items),
+        page: data.page,
+        hasMore: data.hasMore,
+        serverUnread: data.serverUnread,
+      ),
+    );
+  }
+
+  bool _sameNoticeItems(List<NoticeItem> a, List<NoticeItem> b) {
+    if (a.length != b.length) {
+      return false;
+    }
+    for (var i = 0; i < a.length; i++) {
+      final x = a[i];
+      final y = b[i];
+      if (x.id != y.id ||
+          x.tab != y.tab ||
+          x.title != y.title ||
+          x.content != y.content ||
+          x.createdAt != y.createdAt ||
+          x.avatar != y.avatar ||
+          x.userName != y.userName ||
+          x.userId != y.userId ||
+          x.targetUrl != y.targetUrl ||
+          x.contextText != y.contextText ||
+          x.novelId != y.novelId ||
+          x.novelTitle != y.novelTitle ||
+          x.isRead != y.isRead) {
+        return false;
+      }
+    }
+    return true;
+  }
+
+  Future<void> _loadTab(
+    NoticeTab tab, {
+    bool reset = false,
+    bool revalidate = false,
+    bool silent = false,
+  }) async {
     final data = _data[tab]!;
     if (data.loading || data.loadingMore) {
       return;
     }
-    if (data.loaded && !reset) {
+    if (data.loaded && !reset && !revalidate) {
       return;
     }
-    setState(() {
+    if (data.items.isEmpty) {
+      setState(() {
+        data.loading = true;
+        data.error = null;
+      });
+    } else {
       data.loading = true;
       data.error = null;
-    });
+    }
     try {
       if (tab == NoticeTab.novelUpdate) {
         final currentUser = await getIt<UserRepository>().getCurrentUser();
@@ -249,16 +387,26 @@ class _NoticeCenterScreenState extends State<NoticeCenterScreen>
         if (!mounted) {
           return;
         }
-        setState(() {
-          data.items
-            ..clear()
-            ..addAll(visible);
+        final wasLoaded = data.loaded;
+        final changed = !_sameNoticeItems(data.items, visible);
+        if (changed || !wasLoaded) {
+          setState(() {
+            data.items
+              ..clear()
+              ..addAll(visible);
+            data.page = 1;
+            data.hasMore = false;
+            data.loaded = true;
+            data.loading = false;
+            data.error = null;
+          });
+        } else {
           data.page = 1;
           data.hasMore = false;
           data.loaded = true;
           data.loading = false;
           data.error = null;
-        });
+        }
       } else {
         final token = await _ensureCsrfToken();
         final currentUser = await getIt<UserRepository>().getCurrentUser();
@@ -310,17 +458,32 @@ class _NoticeCenterScreenState extends State<NoticeCenterScreen>
         if (!mounted) {
           return;
         }
-        setState(() {
-          data.items
-            ..clear()
-            ..addAll(applied);
+        final wasLoaded = data.loaded;
+        final changed = !_sameNoticeItems(data.items, applied) ||
+            data.page != dataPage ||
+            data.hasMore != dataHasMore ||
+            data.serverUnread != serverUnread;
+        if (changed || !wasLoaded) {
+          setState(() {
+            data.items
+              ..clear()
+              ..addAll(applied);
+            data.page = dataPage;
+            data.hasMore = dataHasMore;
+            data.serverUnread = serverUnread;
+            data.loaded = true;
+            data.loading = false;
+            data.error = null;
+          });
+          await _saveNoticeCache(tab);
+        } else {
           data.page = dataPage;
           data.hasMore = dataHasMore;
           data.serverUnread = serverUnread;
           data.loaded = true;
           data.loading = false;
           data.error = null;
-        });
+        }
         if (_onlyUnread) {
           unawaited(_loadUnreadPages(tab));
         }
@@ -335,11 +498,12 @@ class _NoticeCenterScreenState extends State<NoticeCenterScreen>
         return;
       }
       final message = toFailure(error).localizedMessage(context.localizations());
-      setState(() {
-        data.loading = false;
-        data.error = message;
-      });
-      if (data.items.isNotEmpty) {
+      data.loading = false;
+      data.error = message;
+      if (data.items.isEmpty || !silent) {
+        setState(() {});
+      }
+      if (data.items.isNotEmpty && !silent) {
         message.toast();
       }
     }
@@ -377,6 +541,7 @@ class _NoticeCenterScreenState extends State<NoticeCenterScreen>
         data.hasMore = page.hasMore;
         data.loadingMore = false;
       });
+      await _saveNoticeCache(tab);
     } catch (error) {
       if (!mounted) {
         return;

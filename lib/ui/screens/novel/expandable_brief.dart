@@ -12,7 +12,19 @@ const _defaultMaxHeight = 200.0;
 class ExpandableBrief extends StatefulWidget {
   final String brief;
 
-  const ExpandableBrief({super.key, required this.brief});
+  /// Whether the brief is drawn over the dark cover background.
+  final bool onCoverBackground;
+
+  /// Called with the full expanded height of the brief, including its bottom
+  /// mask. Used to keep the detail background size stable while collapsed.
+  final ValueChanged<double>? onFullHeight;
+
+  const ExpandableBrief({
+    super.key,
+    required this.brief,
+    this.onCoverBackground = false,
+    this.onFullHeight,
+  });
 
   @override
   State<ExpandableBrief> createState() => _ExpandableBriefState();
@@ -22,23 +34,41 @@ class _ExpandableBriefState extends State<ExpandableBrief> {
   bool isExpanded = false;
   bool isExpandable = false;
   late double intrinsicHeight;
+  double? _reportedFullHeight;
 
   @override
   Widget build(BuildContext context) {
-    final textTheme = context.textTheme();
+    final baseTextTheme = context.textTheme();
+    final textTheme = widget.onCoverBackground
+        ? baseTextTheme.apply(
+            bodyColor: Colors.white,
+            displayColor: Colors.white,
+          )
+        : baseTextTheme;
     final localizations = context.localizations();
     final surfaceColor = context.colorScheme().surface;
 
-    final boxDecoration = BoxDecoration(
-      gradient: LinearGradient(
-        colors: [
-          surfaceColor.withValues(alpha: 0.5),
-          surfaceColor.withValues(alpha: 1.0),
-        ],
-        begin: Alignment.topCenter,
-        end: Alignment.bottomCenter,
-      ),
-    );
+    final boxDecoration = widget.onCoverBackground
+        ? BoxDecoration(
+            gradient: LinearGradient(
+              colors: [
+                Colors.transparent,
+                Colors.black.withValues(alpha: 0.65),
+              ],
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+            ),
+          )
+        : BoxDecoration(
+            gradient: LinearGradient(
+              colors: [
+                surfaceColor.withValues(alpha: 0.5),
+                surfaceColor.withValues(alpha: 1.0),
+              ],
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+            ),
+          );
 
     return Stack(
       children: [
@@ -56,15 +86,26 @@ class _ExpandableBriefState extends State<ExpandableBrief> {
           child: AfterLayout(
             callback: (value) {
               final maxHeight = value.getMaxIntrinsicHeight(value.size.width);
-              setState(() {
-                intrinsicHeight = maxHeight;
-                isExpandable = maxHeight > _defaultMaxHeight;
-              });
+              final nextExpandable = maxHeight > _defaultMaxHeight;
+              final fullHeight =
+                  maxHeight + (nextExpandable ? _maskHeight : 0);
+              if (maxHeight != intrinsicHeight ||
+                  nextExpandable != isExpandable) {
+                setState(() {
+                  intrinsicHeight = maxHeight;
+                  isExpandable = nextExpandable;
+                });
+              }
+              if (_reportedFullHeight != fullHeight) {
+                _reportedFullHeight = fullHeight;
+                widget.onFullHeight?.call(fullHeight);
+              }
             },
             child: SelectionArea(
               child: LinkifiedText(
                 ZhConversion.convert(widget.brief),
                 style: textTheme.bodyLarge?.enlarged,
+                linkColor: widget.onCoverBackground ? Colors.white : null,
               ),
             ),
           ),
@@ -80,6 +121,9 @@ class _ExpandableBriefState extends State<ExpandableBrief> {
               alignment: Alignment.center,
               child: TextButton(
                 onPressed: () => setState(() => isExpanded = !isExpanded),
+                style: widget.onCoverBackground
+                    ? TextButton.styleFrom(foregroundColor: Colors.white)
+                    : null,
                 child: Text(
                   isExpanded ? localizations.collapse : localizations.expand,
                 ),

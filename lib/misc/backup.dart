@@ -12,6 +12,7 @@ import 'package:masiro/data/database/entity/chapter_record_entity.dart';
 import 'package:masiro/data/database/entity/current_cookie_entity.dart';
 import 'package:masiro/data/database/entity/user_entity.dart';
 import 'package:masiro/data/repository/preferences_repository.dart';
+import 'package:masiro/data/sync/sync_types.dart';
 import 'package:masiro/di/get_it.dart';
 import 'package:masiro/misc/backup_file.dart';
 import 'package:masiro/misc/reader_font.dart';
@@ -63,7 +64,9 @@ class BackupService {
               ],
             },
       'prefs': {
-        for (final key in prefs.getKeys()) key: _encodePref(prefs.get(key)),
+        for (final key in prefs.getKeys())
+          if (!isNoticeCachePreferenceKey(key))
+            key: _encodePref(prefs.get(key)),
       },
       // 阅读进度：每章一条，positionJson 里是精确到「元素+字」的位置
       'records': [
@@ -234,7 +237,7 @@ class BackupService {
         final prefsInstance = await SharedPreferences.getInstance();
         for (final entry in prefs.entries) {
           final value = entry.value;
-          if (value is! Map) {
+          if (value is! Map || isNoticeCachePreferenceKey('${entry.key}')) {
             continue;
           }
           await _restorePref(prefsInstance, '${entry.key}', value);

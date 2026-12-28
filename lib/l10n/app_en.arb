@@ -722,5 +722,7 @@
         "type": "int"
       }
     }
-  }
+  },
+  "settingsNovelDetailBackground": "Novel detail cover background",
+  "settingsNovelDetailBackgroundHint": "Show the cover background at the top of novel details. Turn off to restore the plain page."
 }
