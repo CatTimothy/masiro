@@ -16,6 +16,12 @@
 #ifndef AppIcon
   #define AppIcon "..\runner\resources\app_icon.ico"
 #endif
+#ifndef LangDir
+  #define LangDir "languages"
+#endif
+#ifndef WizardSmallImage
+  #define WizardSmallImage "installer_small.png"
+#endif
 
 #define MyAppName "Masiro"
 #define MyAppPublisher "Qing-Novel"
@@ -37,6 +43,8 @@ DisableProgramGroupPage=yes
 OutputDir={#OutputDir}
 OutputBaseFilename={#OutputName}
 SetupIconFile={#AppIcon}
+WizardSmallImageFile={#WizardSmallImage}
+ShowLanguageDialog=auto
 Compression=lzma2/max
 SolidCompression=yes
 WizardStyle=modern
@@ -49,6 +57,8 @@ CloseApplications=yes
 
 [Languages]
 Name: "english"; MessagesFile: "compiler:Default.isl"
+Name: "chinesesimplified"; MessagesFile: "{#LangDir}\ChineseSimplified.isl"
+Name: "chinesetraditional"; MessagesFile: "{#LangDir}\ChineseTraditional.isl"
 
 [Tasks]
 Name: "desktopicon"; Description: "Create a desktop shortcut"; GroupDescription: "Additional icons:"; Flags: unchecked

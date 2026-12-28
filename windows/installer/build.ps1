@@ -8,6 +8,8 @@ $repo = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
 $source = Join-Path $repo 'build\windows\x64\runner\Release'
 $out = Join-Path $repo 'out'
 $icon = Join-Path $repo 'windows\runner\resources\app_icon.ico'
+$langDir = Join-Path $PSScriptRoot 'languages'
+$wizardSmallImage = Join-Path $PSScriptRoot 'installer_small.png'
 $script = Join-Path $PSScriptRoot 'masiro.iss'
 
 if (-not (Test-Path $source)) {
@@ -25,7 +27,8 @@ if (-not $iscc) {
 
 New-Item -ItemType Directory -Force -Path $out | Out-Null
 & $iscc "/DAppVersion=$AppVersion" "/DSourceDir=$source" "/DOutputDir=$out" `
-    "/DOutputName=$OutputName" "/DAppIcon=$icon" $script
+    "/DOutputName=$OutputName" "/DAppIcon=$icon" "/DLangDir=$langDir" `
+    "/DWizardSmallImage=$wizardSmallImage" $script
 if ($LASTEXITCODE -ne 0) {
     throw "Inno Setup failed with exit code $LASTEXITCODE"
 }
