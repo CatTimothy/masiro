@@ -1,5 +1,7 @@
 import 'dart:ui';
 
+import 'package:masiro/misc/app_version.dart';
+
 /// Version-specific updater notes displayed once after a new version is opened.
 ///
 /// Keep this in sync with [appVersion] and pubspec.yaml when releasing.

@@ -31,13 +31,16 @@ class UpdatePopupService {
       return;
     }
 
-    // Mark it before showing: killing the app while the dialog is open must
-    // not cause the same version to prompt again.
-    await prefs.setUpdatePopupLastVersion(appVersion);
     final notes = changelogForVersion(
       appVersion,
       Localizations.localeOf(context),
     );
+    // Mark it before showing: killing the app while the dialog is open must
+    // not cause the same version to prompt again.
+    await prefs.setUpdatePopupLastVersion(appVersion);
+    if (!context.mounted) {
+      return;
+    }
     final dontRemind = await showDialog<bool>(
       context: context,
       barrierDismissible: false,
@@ -46,7 +49,7 @@ class UpdatePopupService {
         notes: notes,
       ),
     );
-    if (dontRemind == true) {
+    if (dontRemind ?? false) {
       await prefs.setUpdatePopupDontRemind(true);
     }
   }
