@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:easy_refresh/easy_refresh.dart';
 import 'package:flutter/material.dart';
@@ -450,6 +451,10 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
     final totalWidth = novelTabWidth + forumTabWidth;
     final novelCenter = novelTabWidth / 2;
     final forumCenter = novelTabWidth + forumTabWidth / 2;
+    final novelIndicatorLeft = novelCenter - novelWidth / 2;
+    final novelIndicatorRight = novelCenter + novelWidth / 2;
+    final forumIndicatorLeft = forumCenter - forumWidth / 2;
+    final forumIndicatorRight = forumCenter + forumWidth / 2;
 
     return SingleChildScrollView(
       scrollDirection: Axis.horizontal,
@@ -473,11 +478,16 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
               theme.colorScheme.primary,
               progress,
             );
-            final indicatorWidth =
-                novelWidth + (forumWidth - novelWidth) * progress;
-            final indicatorCenter =
-                novelCenter + (forumCenter - novelCenter) * progress;
-            final indicatorLeft = indicatorCenter - indicatorWidth / 2;
+            // 和首页 M3 TabBar 的 elastic indicator 一样：左右边界分别用
+            // 加速/减速曲线移动，滑动中段会自然拉长，结束时收回标签宽度。
+            final leftFraction =
+                1 - math.cos((progress * math.pi) / 2);
+            final rightFraction = math.sin((progress * math.pi) / 2);
+            final indicatorLeft = novelIndicatorLeft +
+                (forumIndicatorLeft - novelIndicatorLeft) * leftFraction;
+            final indicatorRight = novelIndicatorRight +
+                (forumIndicatorRight - novelIndicatorRight) * rightFraction;
+            final indicatorWidth = indicatorRight - indicatorLeft;
             return Stack(
               children: [
                 Row(
@@ -504,7 +514,12 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
                   child: DecoratedBox(
                     decoration: BoxDecoration(
                       color: theme.colorScheme.primary,
-                      borderRadius: BorderRadius.circular(1.5),
+                      // 首页 TabBar 的默认指示条只有上方两个角是圆角；
+                      // 高度 3 时上方半径 3，下方为直角。
+                      borderRadius: const BorderRadius.only(
+                        topLeft: Radius.circular(3),
+                        topRight: Radius.circular(3),
+                      ),
                     ),
                   ),
                 ),
