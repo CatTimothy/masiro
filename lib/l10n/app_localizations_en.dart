@@ -2227,67 +2227,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get appLinksOpenFailed => 'Could not open system settings';
 
   @override
-  String get settingsNovelDetailBackground => 'Novel detail cover background';
-
-  @override
-  String get settingsNovelDetailBackgroundHint =>
-      'Show the cover background at the top of novel details. Turn off to restore the plain page.';
-
-  @override
-  String get settingsNovelDetailBackgroundTop => 'Extend detail background to top bar';
-
-  @override
-  String get settingsNovelDetailBackgroundTopHint => 'Show the cover behind the status bar and top bar; make the top bar and status icons white.';
-
-  @override
-  String get settingsEinkPageFlash => 'E-ink page flash';
-
-  @override
-  String get settingsEinkPageFlashHint => 'Flash the whole screen once after each page turn. Best for e-ink screens.';
-
-  @override
-  String get chapterExpandAll => 'Expand all';
-
-  @override
-  String get chapterCollapseAll => 'Collapse all';
-
-  @override
-  String get chapterReverseOrder => 'Reverse order';
-
-  @override
-  String get chapterRestoreOrder => 'Restore order';
-
-  @override
-  String get backToTop => 'Back to top';
-
-  @override
-  String get updatePopupTitle => 'What\'s new';
-
-  @override
-  String get updatePopupDontRemind => 'Don\'t remind me again';
-
-  @override
-  String get settingsUpdatePopupTitle => 'Update popup';
-
-  @override
-  String get settingsUpdatePopupStatusOn => 'Current: show on first launch of a new version';
-
-  @override
-  String get settingsUpdatePopupStatusOff => 'Current: reminders disabled';
-
-  @override
-  String get settingsUpdatePopupResetAction => 'Reset';
-
-  @override
-  String get settingsUpdatePopupResetConfirmTitle => 'Reset update reminder';
-
-  @override
-  String get settingsUpdatePopupResetConfirmMessage => 'After resetting, this version will not show again. The next new version will show the update notes once.';
-
-  @override
-  String get settingsUpdatePopupResetDone => 'Update reminder reset';
-
-  @override
   String get settingsGroupAppearance => 'Appearance & language';
 
   @override
@@ -2340,4 +2279,70 @@ class AppLocalizationsEn extends AppLocalizations {
   String favoritesCount(int count) {
     return '$count total';
   }
+
+  @override
+  String get settingsNovelDetailBackground => 'Novel detail cover background';
+
+  @override
+  String get settingsNovelDetailBackgroundHint =>
+      'Show the cover background at the top of novel details. Turn off to restore the plain page.';
+
+  @override
+  String get settingsNovelDetailBackgroundTop =>
+      'Extend detail background to top bar';
+
+  @override
+  String get settingsNovelDetailBackgroundTopHint =>
+      'Show the cover behind the status bar and top bar; make the top bar and status icons white.';
+
+  @override
+  String get settingsEinkPageFlash => 'E-ink page flash';
+
+  @override
+  String get settingsEinkPageFlashHint =>
+      'Flash the whole screen once after each page turn. Best for e-ink screens.';
+
+  @override
+  String get chapterExpandAll => 'Expand all';
+
+  @override
+  String get chapterCollapseAll => 'Collapse all';
+
+  @override
+  String get chapterReverseOrder => 'Reverse order';
+
+  @override
+  String get chapterRestoreOrder => 'Restore order';
+
+  @override
+  String get backToTop => 'Back to top';
+
+  @override
+  String get updatePopupTitle => 'What\'s new';
+
+  @override
+  String get updatePopupDontRemind => 'Don\'t remind me again';
+
+  @override
+  String get settingsUpdatePopupTitle => 'Update popup';
+
+  @override
+  String get settingsUpdatePopupStatusOn =>
+      'Current: show on first launch of a new version';
+
+  @override
+  String get settingsUpdatePopupStatusOff => 'Current: reminders disabled';
+
+  @override
+  String get settingsUpdatePopupResetAction => 'Reset';
+
+  @override
+  String get settingsUpdatePopupResetConfirmTitle => 'Reset update reminder';
+
+  @override
+  String get settingsUpdatePopupResetConfirmMessage =>
+      'After resetting, this version will not show again. The next new version will show the update notes once.';
+
+  @override
+  String get settingsUpdatePopupResetDone => 'Update reminder reset';
 }

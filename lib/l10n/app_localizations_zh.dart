@@ -2163,67 +2163,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get appLinksOpenFailed => '无法打开系统设置';
 
   @override
-  String get settingsNovelDetailBackground => '小说详情页封面背景';
-
-  @override
-  String get settingsNovelDetailBackgroundHint =>
-      '开启后详情页顶部显示封面背景；关闭后恢复普通页面';
-
-  @override
-  String get settingsNovelDetailBackgroundTop => '详情页背景延伸到顶栏';
-
-  @override
-  String get settingsNovelDetailBackgroundTopHint => '开启后状态栏和顶栏显示封面背景，顶栏文字和状态图标变白';
-
-  @override
-  String get settingsEinkPageFlash => '电子书翻页闪烁';
-
-  @override
-  String get settingsEinkPageFlashHint => '每次翻页后全屏闪白一次，适合墨水屏';
-
-  @override
-  String get chapterExpandAll => '全部展开';
-
-  @override
-  String get chapterCollapseAll => '全部收起';
-
-  @override
-  String get chapterReverseOrder => '倒序排列';
-
-  @override
-  String get chapterRestoreOrder => '正序排列';
-
-  @override
-  String get backToTop => '返回顶部';
-
-  @override
-  String get updatePopupTitle => '更新内容';
-
-  @override
-  String get updatePopupDontRemind => '之后不再提醒';
-
-  @override
-  String get settingsUpdatePopupTitle => '更新内容弹窗';
-
-  @override
-  String get settingsUpdatePopupStatusOn => '当前：新版本首次打开时提醒';
-
-  @override
-  String get settingsUpdatePopupStatusOff => '当前：已开启之后不再提醒';
-
-  @override
-  String get settingsUpdatePopupResetAction => '重置';
-
-  @override
-  String get settingsUpdatePopupResetConfirmTitle => '重置更新内容提醒';
-
-  @override
-  String get settingsUpdatePopupResetConfirmMessage => '重置后当前版本不会补弹；下个新版本首次打开时会重新显示更新内容。';
-
-  @override
-  String get settingsUpdatePopupResetDone => '已重置更新内容提醒';
-
-  @override
   String get settingsGroupAppearance => '外观与语言';
 
   @override
@@ -2276,6 +2215,68 @@ class AppLocalizationsZh extends AppLocalizations {
   String favoritesCount(int count) {
     return '共 $count';
   }
+
+  @override
+  String get settingsNovelDetailBackground => '小说详情页封面背景';
+
+  @override
+  String get settingsNovelDetailBackgroundHint => '开启后详情页顶部显示封面背景；关闭后恢复普通页面';
+
+  @override
+  String get settingsNovelDetailBackgroundTop => '详情页背景延伸到顶栏';
+
+  @override
+  String get settingsNovelDetailBackgroundTopHint =>
+      '开启后状态栏和顶栏显示封面背景，顶栏文字和状态图标变白';
+
+  @override
+  String get settingsEinkPageFlash => '电子书翻页闪烁';
+
+  @override
+  String get settingsEinkPageFlashHint => '每次翻页后全屏闪白一次，适合墨水屏';
+
+  @override
+  String get chapterExpandAll => '全部展开';
+
+  @override
+  String get chapterCollapseAll => '全部收起';
+
+  @override
+  String get chapterReverseOrder => '倒序排列';
+
+  @override
+  String get chapterRestoreOrder => '正序排列';
+
+  @override
+  String get backToTop => '返回顶部';
+
+  @override
+  String get updatePopupTitle => '更新内容';
+
+  @override
+  String get updatePopupDontRemind => '之后不再提醒';
+
+  @override
+  String get settingsUpdatePopupTitle => '更新内容弹窗';
+
+  @override
+  String get settingsUpdatePopupStatusOn => '当前：新版本首次打开时提醒';
+
+  @override
+  String get settingsUpdatePopupStatusOff => '当前：已开启之后不再提醒';
+
+  @override
+  String get settingsUpdatePopupResetAction => '重置';
+
+  @override
+  String get settingsUpdatePopupResetConfirmTitle => '重置更新内容提醒';
+
+  @override
+  String get settingsUpdatePopupResetConfirmMessage =>
+      '重置后当前版本不会补弹；下个新版本首次打开时会重新显示更新内容。';
+
+  @override
+  String get settingsUpdatePopupResetDone => '已重置更新内容提醒';
 }
 
 /// The translations for Chinese, as used in Hong Kong, using the Han script (`zh_Hant_HK`).
@@ -4439,67 +4440,6 @@ class AppLocalizationsZhHantHk extends AppLocalizationsZh {
   String get appLinksOpenFailed => '無法開啟系統設定';
 
   @override
-  String get settingsNovelDetailBackground => '小說詳情頁封面背景';
-
-  @override
-  String get settingsNovelDetailBackgroundHint =>
-      '開啟後詳情頁頂部顯示封面背景；關閉後恢復普通頁面';
-
-  @override
-  String get settingsNovelDetailBackgroundTop => '詳情頁背景延伸到頂欄';
-
-  @override
-  String get settingsNovelDetailBackgroundTopHint => '開啟後狀態欄和頂欄顯示封面背景，頂欄文字和狀態圖示變白';
-
-  @override
-  String get settingsEinkPageFlash => '電子書翻頁閃爍';
-
-  @override
-  String get settingsEinkPageFlashHint => '每次翻頁後全螢幕閃白一次，適合墨水屏';
-
-  @override
-  String get chapterExpandAll => '全部展開';
-
-  @override
-  String get chapterCollapseAll => '全部收起';
-
-  @override
-  String get chapterReverseOrder => '倒序排列';
-
-  @override
-  String get chapterRestoreOrder => '正序排列';
-
-  @override
-  String get backToTop => '返回頂部';
-
-  @override
-  String get updatePopupTitle => '更新內容';
-
-  @override
-  String get updatePopupDontRemind => '之後不再提醒';
-
-  @override
-  String get settingsUpdatePopupTitle => '更新內容彈窗';
-
-  @override
-  String get settingsUpdatePopupStatusOn => '目前：新版本首次開啟時提醒';
-
-  @override
-  String get settingsUpdatePopupStatusOff => '目前：已開啟之後不再提醒';
-
-  @override
-  String get settingsUpdatePopupResetAction => '重設';
-
-  @override
-  String get settingsUpdatePopupResetConfirmTitle => '重設更新內容提醒';
-
-  @override
-  String get settingsUpdatePopupResetConfirmMessage => '重設後目前版本不會補彈；下個新版本首次開啟時會重新顯示更新內容。';
-
-  @override
-  String get settingsUpdatePopupResetDone => '已重設更新內容提醒';
-
-  @override
   String get settingsGroupAppearance => '外觀與語言';
 
   @override
@@ -4552,6 +4492,68 @@ class AppLocalizationsZhHantHk extends AppLocalizationsZh {
   String favoritesCount(int count) {
     return '共 $count';
   }
+
+  @override
+  String get settingsNovelDetailBackground => '小說詳情頁封面背景';
+
+  @override
+  String get settingsNovelDetailBackgroundHint => '開啟後詳情頁頂部顯示封面背景；關閉後恢復普通頁面';
+
+  @override
+  String get settingsNovelDetailBackgroundTop => '詳情頁背景延伸到頂欄';
+
+  @override
+  String get settingsNovelDetailBackgroundTopHint =>
+      '開啟後狀態欄和頂欄顯示封面背景，頂欄文字和狀態圖示變白';
+
+  @override
+  String get settingsEinkPageFlash => '電子書翻頁閃爍';
+
+  @override
+  String get settingsEinkPageFlashHint => '每次翻頁後全螢幕閃白一次，適合墨水屏';
+
+  @override
+  String get chapterExpandAll => '全部展開';
+
+  @override
+  String get chapterCollapseAll => '全部收起';
+
+  @override
+  String get chapterReverseOrder => '倒序排列';
+
+  @override
+  String get chapterRestoreOrder => '正序排列';
+
+  @override
+  String get backToTop => '返回頂部';
+
+  @override
+  String get updatePopupTitle => '更新內容';
+
+  @override
+  String get updatePopupDontRemind => '之後不再提醒';
+
+  @override
+  String get settingsUpdatePopupTitle => '更新內容彈窗';
+
+  @override
+  String get settingsUpdatePopupStatusOn => '目前：新版本首次開啟時提醒';
+
+  @override
+  String get settingsUpdatePopupStatusOff => '目前：已開啟之後不再提醒';
+
+  @override
+  String get settingsUpdatePopupResetAction => '重設';
+
+  @override
+  String get settingsUpdatePopupResetConfirmTitle => '重設更新內容提醒';
+
+  @override
+  String get settingsUpdatePopupResetConfirmMessage =>
+      '重設後目前版本不會補彈；下個新版本首次開啟時會重新顯示更新內容。';
+
+  @override
+  String get settingsUpdatePopupResetDone => '已重設更新內容提醒';
 }
 
 /// The translations for Chinese, as used in Taiwan, using the Han script (`zh_Hant_TW`).
@@ -6715,67 +6717,6 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
   String get appLinksOpenFailed => '無法開啟系統設定';
 
   @override
-  String get settingsNovelDetailBackground => '小說詳情頁封面背景';
-
-  @override
-  String get settingsNovelDetailBackgroundHint =>
-      '開啟後詳情頁頂部顯示封面背景；關閉後恢復普通頁面';
-
-  @override
-  String get settingsNovelDetailBackgroundTop => '詳情頁背景延伸到頂欄';
-
-  @override
-  String get settingsNovelDetailBackgroundTopHint => '開啟後狀態欄和頂欄顯示封面背景，頂欄文字和狀態圖示變白';
-
-  @override
-  String get settingsEinkPageFlash => '電子書翻頁閃爍';
-
-  @override
-  String get settingsEinkPageFlashHint => '每次翻頁後全螢幕閃白一次，適合墨水屏';
-
-  @override
-  String get chapterExpandAll => '全部展開';
-
-  @override
-  String get chapterCollapseAll => '全部收起';
-
-  @override
-  String get chapterReverseOrder => '倒序排列';
-
-  @override
-  String get chapterRestoreOrder => '正序排列';
-
-  @override
-  String get backToTop => '返回頂部';
-
-  @override
-  String get updatePopupTitle => '更新內容';
-
-  @override
-  String get updatePopupDontRemind => '之後不再提醒';
-
-  @override
-  String get settingsUpdatePopupTitle => '更新內容彈窗';
-
-  @override
-  String get settingsUpdatePopupStatusOn => '目前：新版本首次開啟時提醒';
-
-  @override
-  String get settingsUpdatePopupStatusOff => '目前：已開啟之後不再提醒';
-
-  @override
-  String get settingsUpdatePopupResetAction => '重設';
-
-  @override
-  String get settingsUpdatePopupResetConfirmTitle => '重設更新內容提醒';
-
-  @override
-  String get settingsUpdatePopupResetConfirmMessage => '重設後目前版本不會補彈；下個新版本首次開啟時會重新顯示更新內容。';
-
-  @override
-  String get settingsUpdatePopupResetDone => '已重設更新內容提醒';
-
-  @override
   String get settingsGroupAppearance => '外觀與語言';
 
   @override
@@ -6828,4 +6769,66 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
   String favoritesCount(int count) {
     return '共 $count';
   }
+
+  @override
+  String get settingsNovelDetailBackground => '小說詳情頁封面背景';
+
+  @override
+  String get settingsNovelDetailBackgroundHint => '開啟後詳情頁頂部顯示封面背景；關閉後恢復普通頁面';
+
+  @override
+  String get settingsNovelDetailBackgroundTop => '詳情頁背景延伸到頂欄';
+
+  @override
+  String get settingsNovelDetailBackgroundTopHint =>
+      '開啟後狀態欄和頂欄顯示封面背景，頂欄文字和狀態圖示變白';
+
+  @override
+  String get settingsEinkPageFlash => '電子書翻頁閃爍';
+
+  @override
+  String get settingsEinkPageFlashHint => '每次翻頁後全螢幕閃白一次，適合墨水屏';
+
+  @override
+  String get chapterExpandAll => '全部展開';
+
+  @override
+  String get chapterCollapseAll => '全部收起';
+
+  @override
+  String get chapterReverseOrder => '倒序排列';
+
+  @override
+  String get chapterRestoreOrder => '正序排列';
+
+  @override
+  String get backToTop => '返回頂部';
+
+  @override
+  String get updatePopupTitle => '更新內容';
+
+  @override
+  String get updatePopupDontRemind => '之後不再提醒';
+
+  @override
+  String get settingsUpdatePopupTitle => '更新內容彈窗';
+
+  @override
+  String get settingsUpdatePopupStatusOn => '目前：新版本首次開啟時提醒';
+
+  @override
+  String get settingsUpdatePopupStatusOff => '目前：已開啟之後不再提醒';
+
+  @override
+  String get settingsUpdatePopupResetAction => '重設';
+
+  @override
+  String get settingsUpdatePopupResetConfirmTitle => '重設更新內容提醒';
+
+  @override
+  String get settingsUpdatePopupResetConfirmMessage =>
+      '重設後目前版本不會補彈；下個新版本首次開啟時會重新顯示更新內容。';
+
+  @override
+  String get settingsUpdatePopupResetDone => '已重設更新內容提醒';
 }
