@@ -61,6 +61,7 @@ void main() {
       'novel_notice_backfill_v1_7',
       'notice_center_cache_v1_7_reply',
       'notice_badge_cache_v1_7',
+      'notice_unread_state_v1_7_system',
     ]) {
       expect(isNoticeCachePreferenceKey(key), isTrue);
       expect(isDeviceLocalPreferenceKey(key), isTrue);

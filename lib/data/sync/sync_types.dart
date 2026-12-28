@@ -162,6 +162,7 @@ const List<String> noticeCachePreferencePrefixes = <String>[
   'novel_notice_backfill_v1_',
   'notice_center_cache_v1_',
   'notice_badge_cache_v1_',
+  'notice_unread_state_v1_',
 ];
 
 bool isNoticeCachePreferenceKey(String key) =>
