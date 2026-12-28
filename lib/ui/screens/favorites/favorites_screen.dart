@@ -42,12 +42,14 @@ class FavoritesScreen extends StatefulWidget {
   State<FavoritesScreen> createState() => _FavoritesScreenState();
 }
 
-class _FavoritesScreenState extends State<FavoritesScreen> {
+class _FavoritesScreenState extends State<FavoritesScreen>
+    with SingleTickerProviderStateMixin {
   late final EasyRefreshController _easyRefreshController;
   final _scrollController = ScrollController();
   final _forumForumKey = GlobalKey<ForumCollectionViewState>();
   final _forumPostKey = GlobalKey<ForumCollectionViewState>();
   late final PageController _pageController;
+  late final TabController _topTabController;
   int _pageIndex = 0;
   int _forumSubTab = 0;
   final Set<int> _removingNovelIds = <int>{};
@@ -56,6 +58,8 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
 
   /// 论坛 / 帖子收藏的数量，加载完才有值。
   final List<int?> _forumCounts = [null, null];
+  static const _topTabDuration = Duration(milliseconds: 300);
+  static const _topTabCurve = Curves.ease;
 
   @override
   void initState() {
@@ -65,6 +69,11 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
     _pageIndex = initialPage;
     _forumSubTab = initialPage > 0 ? initialPage - 1 : 0;
     _pageController = PageController(initialPage: initialPage);
+    _topTabController = TabController(
+      length: 2,
+      initialIndex: initialPage == 0 ? 0 : 1,
+      vsync: this,
+    );
     ScrollResetNotifier.instance.register('favorites', _onDoubleTap);
     NovelBlacklistStore.instance.addListener(_onBlacklistChanged);
     CollectionStore.instance.addListener(_onCollectionChanged);
@@ -124,6 +133,7 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
     _scrollController.dispose();
     _easyRefreshController.dispose();
     _pageController.dispose();
+    _topTabController.dispose();
     super.dispose();
   }
 
@@ -163,6 +173,7 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
                           _forumSubTab = index - 1;
                         }
                       });
+                      _syncTopTab();
                     },
                     children: [
                       BlocBuilder<FavoritesScreenBloc, FavoritesScreenState>(
@@ -303,17 +314,29 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
 
   void _selectTopTab(int index) {
     if (index == 0) {
-      _goToPage(0);
+      _goToPage(
+        0,
+        duration: _topTabDuration,
+        curve: _topTabCurve,
+      );
       return;
     }
-    _goToPage(_forumSubTab == 0 ? 1 : 2);
+    _goToPage(
+      _forumSubTab == 0 ? 1 : 2,
+      duration: _topTabDuration,
+      curve: _topTabCurve,
+    );
   }
 
   void _selectForumSubTab(int index) {
     _goToPage(index + 1);
   }
 
-  void _goToPage(int index) {
+  void _goToPage(
+    int index, {
+    Duration duration = const Duration(milliseconds: 220),
+    Curve curve = Curves.easeOutCubic,
+  }) {
     if (_pageIndex == index) {
       return;
     }
@@ -326,9 +349,16 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
     if (_pageController.hasClients) {
       _pageController.animateToPage(
         index,
-        duration: const Duration(milliseconds: 220),
-        curve: Curves.easeOutCubic,
+        duration: duration,
+        curve: curve,
       );
+    }
+  }
+
+  void _syncTopTab() {
+    final target = _pageIndex == 0 ? 0 : 1;
+    if (_topTabController.index != target) {
+      _topTabController.index = target;
     }
   }
 
@@ -339,96 +369,71 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
     final theme = Theme.of(context);
     return Padding(
       padding: const EdgeInsets.fromLTRB(8, 0, 12, 4),
-      child: Row(
-        children: [
-          Expanded(
-            child: SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              child: Row(
-                children: [
-                  _buildTopTab(
-                    localizations.novelFavorites,
-                    _pageIndex == 0,
-                    () => _selectTopTab(0),
-                  ),
-                  _buildTopTab(
-                    localizations.forumFavorites,
-                    _pageIndex > 0,
-                    () => _selectTopTab(1),
-                  ),
+      child: SizedBox(
+        height: 48,
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.center,
+          children: [
+            Expanded(
+              child: TabBar(
+                controller: _topTabController,
+                isScrollable: true,
+                tabAlignment: TabAlignment.start,
+                dividerColor: Colors.transparent,
+                onTap: _selectTopTab,
+                tabs: [
+                  Tab(text: localizations.novelFavorites),
+                  Tab(text: localizations.forumFavorites),
                 ],
               ),
             ),
-          ),
-          if (_pageIndex == 0) _buildNovelTools(localizations),
-          if (_pageIndex > 0) ...[
-            if (_forumCounts[_forumSubTab] case final count?)
-              _buildCount(context, localizations.favoritesCount(count)),
-            Material(
-              color: theme.colorScheme.surfaceContainerHighest,
-              shape: const StadiumBorder(),
-              clipBehavior: Clip.antiAlias,
-              child: SizedBox(
-                height: 34,
+            if (_pageIndex == 0)
+              SizedBox(
+                height: 48,
+                child: _buildNovelTools(localizations),
+              )
+            else
+              SizedBox(
+                height: 48,
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    _capsuleTab(
-                      context,
-                      localizations.forum,
-                      _forumSubTab == 0,
-                      () => _selectForumSubTab(0),
-                      radius: const BorderRadius.horizontal(
-                        left: Radius.circular(17),
-                      ),
-                    ),
-                    _capsuleTab(
-                      context,
-                      localizations.forumPost,
-                      _forumSubTab == 1,
-                      () => _selectForumSubTab(1),
-                      radius: const BorderRadius.horizontal(
-                        right: Radius.circular(17),
+                    if (_forumCounts[_forumSubTab] case final count?)
+                      _buildCount(context, localizations.favoritesCount(count)),
+                    Material(
+                      color: theme.colorScheme.surfaceContainerHighest,
+                      shape: const StadiumBorder(),
+                      clipBehavior: Clip.antiAlias,
+                      child: SizedBox(
+                        height: 34,
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            _capsuleTab(
+                              context,
+                              localizations.forum,
+                              _forumSubTab == 0,
+                              () => _selectForumSubTab(0),
+                              radius: const BorderRadius.horizontal(
+                                left: Radius.circular(17),
+                              ),
+                            ),
+                            _capsuleTab(
+                              context,
+                              localizations.forumPost,
+                              _forumSubTab == 1,
+                              () => _selectForumSubTab(1),
+                              radius: const BorderRadius.horizontal(
+                                right: Radius.circular(17),
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
                     ),
                   ],
                 ),
               ),
-            ),
-          ],
-        ],
-      ),
-    );
-  }
-
-  Widget _buildTopTab(String label, bool selected, VoidCallback onTap) {
-    final theme = Theme.of(context);
-    return InkWell(
-      onTap: onTap,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(
-              label,
-              style: theme.textTheme.titleSmall?.copyWith(
-                color: selected
-                    ? theme.colorScheme.primary
-                    : theme.colorScheme.onSurfaceVariant,
-              ),
-            ),
-            const SizedBox(height: 4),
-            Container(
-              height: 2,
-              width: 28,
-              decoration: BoxDecoration(
-                color: selected
-                    ? theme.colorScheme.primary
-                    : Colors.transparent,
-                borderRadius: BorderRadius.circular(1),
-              ),
-            ),
           ],
         ),
       ),
