@@ -35,8 +35,8 @@ dependencies:
   path_provider: ^2.1.4
   just_audio: ^0.10.6
   audio_service: ^0.18.19
-  audio_session: ^0.2.4
-  flutter_tts: ^4.2.5
+  audio_session: 0.2.3
+  flutter_tts: 4.2.3
   http: ^1.2.0
   html: ^0.15.4
   logger: ^2.4.0

@@ -60,15 +60,19 @@ class TopBar extends StatelessWidget {
         title: Text(title),
         actions: [
           if (onTts != null)
-            IconButton(
-              tooltip: ttsActive ? '停止听书' : '开始听书',
-              onPressed: onTts,
+            GestureDetector(
               onLongPress: onTtsLongPress,
-              color: ttsActive ? Theme.of(context).colorScheme.primary : null,
-              icon: Icon(
-                ttsActive
-                    ? Icons.headphones_rounded
-                    : Icons.headphones_outlined,
+              child: IconButton(
+                tooltip: ttsActive ? '停止听书' : '开始听书',
+                onPressed: onTts,
+                color: ttsActive
+                    ? Theme.of(context).colorScheme.primary
+                    : null,
+                icon: Icon(
+                  ttsActive
+                      ? Icons.headphones_rounded
+                      : Icons.headphones_outlined,
+                ),
               ),
             ),
           if (onSearch != null)
