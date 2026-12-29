@@ -2012,6 +2012,9 @@ Color _actionsItemForegroundColorFor(BuildContext context, ReaderPaper paper) {
         onTap: state.readerSettings.direction.isHorizontal
             ? () {}
             : () {
+                if (ReaderTtsService.instance.isActive) {
+                  return;
+                }
                 if (_searchHighlight != null) {
                   _clearSearchHighlight();
                   return;
