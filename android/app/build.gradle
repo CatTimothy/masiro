@@ -16,6 +16,8 @@ def masiroPackageSuffix = System.getenv("MASIRO_PACKAGE_SUFFIX") ?: ""
 def keystorePropertiesFile = rootProject.file("key.properties")
 def keystoreProperties = new Properties()
 def hasReleaseSigning = keystorePropertiesFile.exists()
+def masiroTargetAbi = project.findProperty("masiroTargetAbi")?.toString()?.trim()
+def masiroExcludeAbis = project.findProperty("masiroExcludeAbis")?.toString()?.trim()
 if (hasReleaseSigning) {
     keystoreProperties.load(new FileInputStream(keystorePropertiesFile))
 }
@@ -29,6 +31,23 @@ android {
         coreLibraryDesugaringEnabled true
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
+    }
+
+    // Flutter 3.29 的非 split 构建不会把第三方插件 AAR 的 ABI 裁到
+    // --target-platform；这里在 AGP 合并 native libs 阶段按目标 ABI 过滤。
+    packaging {
+        jniLibs {
+            def knownAbis = ['arm64-v8a', 'armeabi-v7a', 'x86', 'x86_64']
+            if (masiroTargetAbi) {
+                knownAbis.findAll { it != masiroTargetAbi }.each { abi ->
+                    excludes.add("lib/${abi}/**")
+                }
+            } else if (masiroExcludeAbis) {
+                masiroExcludeAbis.split(',').each { abi ->
+                    excludes.add("lib/${abi.trim()}/**")
+                }
+            }
+        }
     }
 
     kotlinOptions {

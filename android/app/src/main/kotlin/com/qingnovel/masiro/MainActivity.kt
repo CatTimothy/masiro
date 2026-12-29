@@ -2,6 +2,7 @@ package com.qingnovel.masiro
 
 import android.app.Activity
 import android.Manifest
+import android.content.ClipData
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -20,6 +21,7 @@ import io.flutter.plugin.common.EventChannel
 import io.flutter.plugin.common.MethodChannel
 import java.io.File
 import kotlin.text.RegexOption
+import androidx.core.content.FileProvider
 import androidx.core.content.pm.ShortcutInfoCompat
 import androidx.core.content.pm.ShortcutManagerCompat
 import androidx.core.graphics.drawable.IconCompat
@@ -234,6 +236,22 @@ class MainActivity : FlutterActivity() {
                         stopService(Intent(this, DownloadForegroundService::class.java))
                         result.success(true)
                     }
+                    "androidAbi" -> {
+                        result.success(Build.SUPPORTED_ABIS.firstOrNull())
+                    }
+                    "openFile" -> {
+                        val path = call.argument<String>("path")
+                        if (path.isNullOrBlank()) {
+                            result.error("BAD_ARGS", "path is required", null)
+                            return@setMethodCallHandler
+                        }
+                        try {
+                            openDownloadedFile(path)
+                            result.success(true)
+                        } catch (error: Exception) {
+                            result.error("OPEN_FILE_FAILED", error.message, null)
+                        }
+                    }
                     else -> result.notImplemented()
                 }
             }
@@ -278,6 +296,30 @@ class MainActivity : FlutterActivity() {
                 false
             }
         }
+    }
+
+    private fun openDownloadedFile(path: String) {
+        val file = File(path)
+        if (!file.exists()) {
+            throw java.io.FileNotFoundException(path)
+        }
+        val uri = FileProvider.getUriForFile(
+            this,
+            "$packageName.fileprovider",
+            file,
+        )
+        val mime = when (file.extension.lowercase()) {
+            "apk" -> "application/vnd.android.package-archive"
+            "zip" -> "application/zip"
+            else -> "*/*"
+        }
+        val intent = Intent(Intent.ACTION_VIEW).apply {
+            setDataAndType(uri, mime)
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            clipData = ClipData.newRawUri("", uri)
+        }
+        startActivity(intent)
     }
 
     private fun startSyncForegroundService() {

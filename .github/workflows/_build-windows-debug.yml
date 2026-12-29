@@ -36,7 +36,7 @@ jobs:
           cache: true
       - run: flutter pub get
       - run: flutter gen-l10n
-      - run: flutter build windows --release ${{ env.DEBUG_DEFINE }}
+      - run: flutter build windows --release ${{ env.DEBUG_DEFINE }} ${{ inputs.no_webview == true && '--dart-define=MASIRO_NO_WEBVIEW=true' || '' }}
       - name: Package ZIP
         shell: pwsh
         env:

@@ -45,8 +45,12 @@ jobs:
       - if: inputs.target == 'linux'
         run: |
           set -euo pipefail
+          extra=""
+          if [ "${{ inputs.no_webview }}" = "true" ]; then
+            extra="--dart-define=MASIRO_NO_WEBVIEW=true"
+          fi
           env MASIRO_NO_WEBVIEW="${{ inputs.no_webview == true && '1' || '' }}" \
-            flutter build linux --release ${{ env.DEBUG_DEFINE }}
+            flutter build linux --release ${{ env.DEBUG_DEFINE }} $extra
           suffix=""
           if [ "${{ inputs.no_webview }}" = "true" ]; then
             suffix="-no-webview"
@@ -58,7 +62,7 @@ jobs:
       - if: inputs.target == 'macos'
         run: |
           set -euo pipefail
-          flutter build macos --release ${{ env.DEBUG_DEFINE }}
+          flutter build macos --release ${{ env.DEBUG_DEFINE }} ${{ inputs.no_webview == true && '--dart-define=MASIRO_NO_WEBVIEW=true' || '' }}
           cd build/macos/Build/Products/Release
           app="$(find . -maxdepth 1 -type d -name '*.app' -print -quit)"
           if [ -z "$app" ]; then

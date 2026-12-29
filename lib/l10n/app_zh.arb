@@ -749,5 +749,13 @@
   "settingsUpdatePopupResetAction": "重置",
   "settingsUpdatePopupResetConfirmTitle": "重置更新内容提醒",
   "settingsUpdatePopupResetConfirmMessage": "重置后当前版本不会补弹；下个新版本首次打开时会重新显示更新内容。",
-  "settingsUpdatePopupResetDone": "已重置更新内容提醒"
+  "settingsUpdatePopupResetDone": "已重置更新内容提醒",
+  "updateGithubDownload": "GitHub 下载",
+  "updateInAppDownload": "软件内下载",
+  "updateNoMatchingAsset": "当前平台未找到对应安装包，请使用 GitHub 下载",
+  "updateDownloading": "正在下载更新",
+  "updateVerifying": "正在校验安装包",
+  "updateDownloadComplete": "下载完成，正在打开安装包",
+  "updateVerifyFailed": "安装包校验失败，请重新下载",
+  "updateOpenFailed": "无法打开下载的文件，请手动选择打开方式"
 }

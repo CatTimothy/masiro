@@ -162,6 +162,11 @@ jobs:
           if [ "$ENABLE_DEBUG_TOOLS" = "true" ]; then
             args+=("--dart-define=MASIRO_DEBUG_TOOLS=true")
           fi
+          if [ "${{ matrix.flutter_version }}" != "3.29.0" ]; then
+            args+=("--dart-define=MASIRO_FLUTTER327=true")
+          else
+            export ORG_GRADLE_PROJECT_masiroExcludeAbis=x86
+          fi
           if [ -n "$EXTRA_DEFINE" ]; then args+=("$EXTRA_DEFINE"); fi
           flutter build apk --release "${args[@]}" --no-tree-shake-icons
       - name: Rename artifact
@@ -173,6 +178,24 @@ jobs:
           mkdir -p out
           cp build/app/outputs/flutter-apk/app-release.apk \
             "out/masiro-android-universal${suffix}.apk"
+      - name: Build arm64-v8a APK (3.29 only)
+        if: matrix.flutter_version == '3.29.0'
+        env:
+          EXTRA_DEFINE: ${{ inputs.extra_define }}
+          ENABLE_DEBUG_TOOLS: ${{ inputs.enable_debug_tools }}
+          MASIRO_PACKAGE_SUFFIX: ${{ inputs.enable_debug_tools && '.debug' || '' }}
+        run: |
+          set -euo pipefail
+          args=()
+          if [ "$ENABLE_DEBUG_TOOLS" = "true" ]; then
+            args+=("--dart-define=MASIRO_DEBUG_TOOLS=true")
+          fi
+          if [ -n "$EXTRA_DEFINE" ]; then args+=("$EXTRA_DEFINE"); fi
+          ORG_GRADLE_PROJECT_masiroTargetAbi=arm64-v8a \
+            flutter build apk --release "${args[@]}" \
+            --target-platform android-arm64 --no-tree-shake-icons
+          cp build/app/outputs/flutter-apk/app-release.apk \
+            out/masiro-android-arm64-v8a.apk
       - uses: actions/upload-artifact@v4
         with:
           name: ${{ inputs.artifact_name }}-${{ matrix.flutter_version }}

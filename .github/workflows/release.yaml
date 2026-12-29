@@ -53,18 +53,22 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p out
-          flutter build apk --release --no-tree-shake-icons
+          ORG_GRADLE_PROJECT_masiroExcludeAbis=x86 \
+            flutter build apk --release --no-tree-shake-icons
           cp build/app/outputs/flutter-apk/app-release.apk \
             "out/masiro-${GITHUB_REF_NAME}-android-universal.apk"
-          flutter build apk --release --target-platform android-arm64 \
+          ORG_GRADLE_PROJECT_masiroTargetAbi=arm64-v8a \
+            flutter build apk --release --target-platform android-arm64 \
             --no-tree-shake-icons
           cp build/app/outputs/flutter-apk/app-release.apk \
             "out/masiro-${GITHUB_REF_NAME}-android-arm64-v8a.apk"
-          flutter build apk --release --target-platform android-arm \
+          ORG_GRADLE_PROJECT_masiroTargetAbi=armeabi-v7a \
+            flutter build apk --release --target-platform android-arm \
             --no-tree-shake-icons
           cp build/app/outputs/flutter-apk/app-release.apk \
             "out/masiro-${GITHUB_REF_NAME}-android-armeabi-v7a.apk"
-          flutter build apk --release --target-platform android-x64 \
+          ORG_GRADLE_PROJECT_masiroTargetAbi=x86_64 \
+            flutter build apk --release --target-platform android-x64 \
             --no-tree-shake-icons
           cp build/app/outputs/flutter-apk/app-release.apk \
             "out/masiro-${GITHUB_REF_NAME}-android-x86_64.apk"
@@ -86,7 +90,8 @@ jobs:
         run: |
           flutter pub get
           flutter gen-l10n
-          flutter build apk --release --no-tree-shake-icons
+          flutter build apk --release --no-tree-shake-icons \
+            --dart-define=MASIRO_FLUTTER327=true
           cp build/app/outputs/flutter-apk/app-release.apk \
             "out/masiro-${GITHUB_REF_NAME}-android-universal-flutter327.apk"
           ls -lh out
@@ -229,7 +234,7 @@ jobs:
           Add-Content -Path $env:GITHUB_ENV -Value 'MASIRO_NO_WEBVIEW=1'
       - run: flutter pub get
       - run: flutter gen-l10n
-      - run: flutter build windows --release
+      - run: flutter build windows --release --dart-define=MASIRO_NO_WEBVIEW=true
       - name: Install Inno Setup
         run: choco install innosetup -y --no-progress
       - name: Build installer
@@ -274,7 +279,7 @@ jobs:
           echo 'MASIRO_NO_WEBVIEW=1' >> "$GITHUB_ENV"
       - run: flutter pub get
       - run: flutter gen-l10n
-      - run: flutter build linux --release
+      - run: flutter build linux --release --dart-define=MASIRO_NO_WEBVIEW=true
         env:
           CXXFLAGS: '-Wno-error=deprecated-declarations'
       - name: Build Debian installer
@@ -311,7 +316,7 @@ jobs:
         run: python3 tool/prepare_no_webview.py
       - run: flutter pub get
       - run: flutter gen-l10n
-      - run: flutter build macos --release
+      - run: flutter build macos --release --dart-define=MASIRO_NO_WEBVIEW=true
       - name: Build DMG installer
         run: |
           set -euo pipefail

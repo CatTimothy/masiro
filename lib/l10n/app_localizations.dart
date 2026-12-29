@@ -4302,6 +4302,30 @@ abstract class AppLocalizations {
   /// **'无法打开系统设置'**
   String get appLinksOpenFailed;
 
+  /// No description provided for @updateGithubDownload.
+  String get updateGithubDownload;
+
+  /// No description provided for @updateInAppDownload.
+  String get updateInAppDownload;
+
+  /// No description provided for @updateNoMatchingAsset.
+  String get updateNoMatchingAsset;
+
+  /// No description provided for @updateDownloading.
+  String get updateDownloading;
+
+  /// No description provided for @updateVerifying.
+  String get updateVerifying;
+
+  /// No description provided for @updateDownloadComplete.
+  String get updateDownloadComplete;
+
+  /// No description provided for @updateVerifyFailed.
+  String get updateVerifyFailed;
+
+  /// No description provided for @updateOpenFailed.
+  String get updateOpenFailed;
+
   /// No description provided for @settingsGroupAppearance.
   ///
   /// In zh, this message translates to:

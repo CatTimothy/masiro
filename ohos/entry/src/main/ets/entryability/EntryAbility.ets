@@ -1156,6 +1156,30 @@ export default class EntryAbility extends FlutterAbility {
             .catch((error: Error) => result.error('save_error', `${error}`, null));
           return;
         }
+        if (call.method === 'openFile') {
+          const path = (call.argument('path') as string) ?? '';
+          if (path.length === 0) {
+            result.error('BAD_ARGS', 'path is required', null);
+            return;
+          }
+          try {
+            const uri = fileUri.getUriFromPath(path);
+            const want: Want = {
+              action: 'ohos.want.action.viewData',
+              uri: uri,
+              type: '*/*',
+            };
+            this.context.startAbility(want)
+              .then(() => result.success(true))
+              .catch((error: Error) => {
+                result.error('OPEN_FILE_FAILED', `${error}`, null);
+              });
+          } catch (error) {
+            result.error('OPEN_FILE_FAILED', `${error}`, null);
+          }
+          return;
+        }
+
         result.notImplemented();
       },
     });

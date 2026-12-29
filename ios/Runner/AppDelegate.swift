@@ -13,6 +13,7 @@ import UserNotifications
   private var pendingDeepLink: String?
   private var deepLinkReady = false
   private var exportDelegate: DocumentExportDelegate?
+  private var updateFileController: UIDocumentInteractionController?
   private lazy var backgroundTransfer = BackgroundOfflineTransfer()
   private let syncCard = MasiroSyncCardBridge()
   private let downloadCard = MasiroDownloadCardBridge()
@@ -228,6 +229,26 @@ import UserNotifications
       backgroundTransfer.stop {
         DispatchQueue.main.async { result(true) }
       }
+
+    case "openFile":
+      guard let path = args["path"] as? String else {
+        result(FlutterError(code: "BAD_ARGS", message: "缺少文件路径", details: nil))
+        return
+      }
+      let controller = UIDocumentInteractionController(
+        url: URL(fileURLWithPath: path)
+      )
+      updateFileController = controller
+      guard let view = window?.rootViewController?.view else {
+        result(false)
+        return
+      }
+      let opened = controller.presentOptionsMenu(
+        from: view.bounds,
+        in: view,
+        animated: true
+      )
+      result(opened)
 
     default:
       result(FlutterMethodNotImplemented)

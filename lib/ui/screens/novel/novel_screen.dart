@@ -676,8 +676,8 @@ class _NovelScreenState extends State<NovelScreen> {
         clipBehavior: Clip.hardEdge,
         children: [
           if (fullHeight == null)
-            Positioned.fill(
-              child: _buildCoverBackground(header.coverImg.toUrl()),
+            const Positioned.fill(
+              child: ColoredBox(color: Color(0xFF1E1E1E)),
             )
           else
             Positioned(

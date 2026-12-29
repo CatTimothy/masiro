@@ -46,7 +46,7 @@ import 'package:masiro/ui/widgets/novel_action_menu.dart';
 import 'package:masiro/ui/widgets/novel_summary_card.dart';
 import 'package:masiro/ui/widgets/refreshable_error_view.dart';
 import 'package:masiro/ui/widgets/sync_status_icon.dart';
-import 'package:url_launcher/url_launcher.dart';
+import 'package:masiro/ui/widgets/update_available_dialog.dart';
 
 /// 首页：最近更新（翻译/原创）+ 公告 + 小说推荐 + 论坛推荐，横向可滑。
 class HomeScreen extends StatefulWidget {
@@ -354,30 +354,7 @@ class _HomeScreenState extends State<HomeScreen>
   }
 
   void _showUpdateDialog(AppUpdate update) {
-    final localizations = context.localizations();
-    showDialog<void>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: Text(localizations.updateAvailable),
-        content: Text('${localizations.newVersion}: ${update.version}'),
-        actions: [
-          TextButton(
-            onPressed: () => context.pop(),
-            child: Text(localizations.cancel),
-          ),
-          TextButton(
-            onPressed: () {
-              context.pop();
-              launchUrl(
-                Uri.parse(update.downloadUrl),
-                mode: LaunchMode.externalApplication,
-              );
-            },
-            child: Text(localizations.download),
-          ),
-        ],
-      ),
-    );
+    showUpdateAvailableDialog(context, update);
   }
 
   /// 双击首页 tab：当前 tab 不在顶部先回顶部，否则直接刷新。

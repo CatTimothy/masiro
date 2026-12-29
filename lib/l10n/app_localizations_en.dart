@@ -2227,6 +2227,30 @@ class AppLocalizationsEn extends AppLocalizations {
   String get appLinksOpenFailed => 'Could not open system settings';
 
   @override
+  String get updateGithubDownload => 'GitHub download';
+
+  @override
+  String get updateInAppDownload => 'Download in app';
+
+  @override
+  String get updateNoMatchingAsset => 'No matching package found for this platform. Use GitHub download.';
+
+  @override
+  String get updateDownloading => 'Downloading update';
+
+  @override
+  String get updateVerifying => 'Verifying package';
+
+  @override
+  String get updateDownloadComplete => 'Download complete, opening installer';
+
+  @override
+  String get updateVerifyFailed => 'Package verification failed. Please download again.';
+
+  @override
+  String get updateOpenFailed => 'Unable to open the downloaded file. Choose an app manually.';
+
+  @override
   String get settingsGroupAppearance => 'Appearance & language';
 
   @override

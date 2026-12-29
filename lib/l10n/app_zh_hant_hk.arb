@@ -742,5 +742,13 @@
   "settingsUpdatePopupResetAction": "重設",
   "settingsUpdatePopupResetConfirmTitle": "重設更新內容提醒",
   "settingsUpdatePopupResetConfirmMessage": "重設後目前版本不會補彈；下個新版本首次開啟時會重新顯示更新內容。",
-  "settingsUpdatePopupResetDone": "已重設更新內容提醒"
+  "settingsUpdatePopupResetDone": "已重設更新內容提醒",
+  "updateGithubDownload": "GitHub 下載",
+  "updateInAppDownload": "軟體內下載",
+  "updateNoMatchingAsset": "目前平台找不到對應安裝包，請使用 GitHub 下載",
+  "updateDownloading": "正在下載更新",
+  "updateVerifying": "正在驗證安裝包",
+  "updateDownloadComplete": "下載完成，正在開啟安裝包",
+  "updateVerifyFailed": "安裝包驗證失敗，請重新下載",
+  "updateOpenFailed": "無法開啟下載的檔案，請手動選擇開啟方式"
 }

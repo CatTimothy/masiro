@@ -1,13 +1,11 @@
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
-import 'package:go_router/go_router.dart';
 import 'package:masiro/data/network/update_checker.dart';
 import 'package:masiro/data/repository/preferences_repository.dart';
-import 'package:masiro/misc/app_version.dart';
 import 'package:masiro/misc/context.dart';
 import 'package:masiro/misc/toast.dart';
 import 'package:masiro/ui/widgets/loading_indicator.dart';
-import 'package:url_launcher/url_launcher.dart';
+import 'package:masiro/ui/widgets/update_available_dialog.dart';
 
 /// 检查更新 + 自动检查开关。
 class UpdateCard extends StatefulWidget {
@@ -38,32 +36,7 @@ class _UpdateCardState extends State<UpdateCard> {
         }
         return;
       }
-      final confirmed = await showDialog<bool>(
-        context: context,
-        builder: (context) => AlertDialog(
-          title: Text(localizations.updateAvailable),
-          content: Text(
-            '${localizations.newVersion}: ${update.version}\n'
-            '${localizations.currentVersion}: $appVersion',
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => context.pop(),
-              child: Text(localizations.cancel),
-            ),
-            TextButton(
-              onPressed: () => context.pop(true),
-              child: Text(localizations.download),
-            ),
-          ],
-        ),
-      );
-      if (confirmed ?? false) {
-        await launchUrl(
-          Uri.parse(update.downloadUrl),
-          mode: LaunchMode.externalApplication,
-        );
-      }
+      await showUpdateAvailableDialog(context, update);
     } on DioException catch (e) {
       if (!mounted) {
         return;
