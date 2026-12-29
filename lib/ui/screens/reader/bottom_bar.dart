@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:masiro/misc/context.dart';
 import 'package:masiro/misc/motion.dart';
+import 'package:masiro/ui/screens/reader/bar_swipe.dart';
 import 'package:masiro/misc/platform.dart';
 import 'package:masiro/ui/screens/reader/reader_progress.dart';
 
@@ -113,13 +114,9 @@ class BottomBar extends StatelessWidget {
           : -(_contentHeight + bottomPadding + screenBottomInset + 8),
       duration: motionDuration(context, _duration),
       curve: _curve,
-      child: GestureDetector(
-        behavior: HitTestBehavior.translucent,
-        onVerticalDragEnd: (details) {
-          if ((details.primaryVelocity ?? 0) > 100) {
-            onCollapse?.call();
-          }
-        },
+      child: BarSwipeCollapse(
+        up: false,
+        onCollapse: onCollapse,
         child: Material(
         // 用不透明 Material 保证滑动过程中不出现任何透明度变化。
         type: MaterialType.canvas,

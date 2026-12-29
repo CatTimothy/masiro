@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:masiro/misc/motion.dart';
+import 'package:masiro/ui/screens/reader/bar_swipe.dart';
 
 const Duration _duration = Duration(milliseconds: 500);
 const Curve _curve = Curves.fastOutSlowIn;
@@ -50,13 +51,9 @@ class TopBar extends StatelessWidget {
       top: isVisible ? 0.0 : -(kToolbarHeight + statusBarHeight),
       duration: motionDuration(context, _duration),
       curve: _curve,
-      child: GestureDetector(
-        behavior: HitTestBehavior.translucent,
-        onVerticalDragEnd: (details) {
-          if ((details.primaryVelocity ?? 0) < -100) {
-            onCollapse?.call();
-          }
-        },
+      child: BarSwipeCollapse(
+        up: true,
+        onCollapse: onCollapse,
         child: AppBar(
         // 内容滚到底部时不要变深（Material 3 的 scrolledUnderElevation 会加深背景）。
         scrolledUnderElevation: 0,
