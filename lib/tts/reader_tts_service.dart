@@ -9,6 +9,7 @@ import 'package:masiro/tts/playback/reader_audio_handler.dart';
 import 'package:masiro/tts/providers/edge_speech.dart';
 import 'package:masiro/tts/providers/tts_synthesizers.dart';
 import 'package:masiro/tts/tts_content.dart';
+import 'package:masiro/tts/tts_log.dart';
 import 'package:masiro/tts/tts_platform.dart';
 import 'package:masiro/tts/tts_settings_store.dart';
 
@@ -40,6 +41,7 @@ class ReaderTtsService extends ChangeNotifier {
   ReaderSpeechSession? _session;
   bool _starting = false;
   String? _error;
+  String? _lastSessionStatus;
 
   bool get isSupported => isTtsSupported;
   bool get isStarting => _starting;
@@ -66,9 +68,20 @@ class ReaderTtsService extends ChangeNotifier {
       throw const ReaderTtsException('当前章节没有可朗读内容');
     }
     final settings = await _store.load();
+    TtsLog.i(
+      'start chapter=${chapterDetail.chapterId} user=$userId '
+      'source=${settings.source} segments=${segments.length}',
+    );
     final resolved = _resolve(settings);
     final startIndex = ttsStartIndexForPosition(segments, position);
+    TtsLog.i(
+      'resolved source=${resolved.config.source} '
+      'rate=${resolved.config.rate} startIndex=$startIndex '
+      'titleLength=${chapterDetail.title.length}',
+    );
+    TtsLog.i('audio service init begin');
     final handler = await ensureReaderAudioHandler();
+    TtsLog.i('audio service init ok handler=${handler.runtimeType}');
     final session = ReaderSpeechSession(
       handler: handler,
       synthesizer: resolved.synthesizer,
@@ -88,6 +101,7 @@ class ReaderTtsService extends ChangeNotifier {
         onError: session.reportPlaybackError,
       ),
     );
+    TtsLog.i('session start begin');
     try {
       await session.start(
         segments,
@@ -100,10 +114,16 @@ class ReaderTtsService extends ChangeNotifier {
             ? null
             : Uri.tryParse(coverUrl!.trim()),
       );
+      TtsLog.i(
+        'session start returned status=${_sessionStatus(session)} '
+        'position=${session.position}/${session.segmentCount} '
+        'error=${session.error ?? ''}',
+      );
       if (session.error != null) {
         throw ReaderTtsException(session.error!);
       }
-    } catch (error) {
+    } catch (error, stackTrace) {
+      TtsLog.e('start failed', error: error, stackTrace: stackTrace);
       _error = error.toString();
       await _releaseSession(session);
       rethrow;
@@ -116,6 +136,7 @@ class ReaderTtsService extends ChangeNotifier {
   }
 
   Future<void> stop() async {
+    TtsLog.i('stop requested');
     final session = _session;
     if (session == null) {
       try {
@@ -129,6 +150,7 @@ class ReaderTtsService extends ChangeNotifier {
     }
     _session = null;
     _starting = false;
+    _lastSessionStatus = null;
     notifyListeners();
     await _releaseSession(session);
     if (_error != null) {
@@ -138,11 +160,13 @@ class ReaderTtsService extends ChangeNotifier {
   }
 
   Future<void> _releaseSession(ReaderSpeechSession session) async {
+    TtsLog.i('release session');
     session.removeListener(_onSessionChanged);
     try {
       await session.stop();
     } catch (_) {}
     session.dispose();
+    TtsLog.i('session disposed');
     try {
       activeReaderAudioHandler?.unbindSpeechSessionControls(this);
     } catch (_) {}
@@ -151,10 +175,28 @@ class ReaderTtsService extends ChangeNotifier {
   void _onSessionChanged() {
     final session = _session;
     if (session == null) return;
+    final status = _sessionStatus(session);
+    if (status != _lastSessionStatus) {
+      _lastSessionStatus = status;
+      TtsLog.i(
+        'session state=$status position=${session.position}/'
+        '${session.segmentCount} error=${session.error ?? ''}',
+      );
+    }
     if (session.error != null && session.error != _error) {
+      TtsLog.e('session reported error: ${session.error}');
       _error = session.error;
     }
     notifyListeners();
+  }
+
+  String _sessionStatus(ReaderSpeechSession session) {
+    if (session.isStopped) {
+      return session.isCompleted ? 'completed' : 'stopped';
+    }
+    if (session.isPaused) return 'paused';
+    if (session.isLoading) return 'loading';
+    return 'playing';
   }
 
   _ResolvedReaderTts _resolve(TtsSettings settings) {

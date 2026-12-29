@@ -6,6 +6,7 @@ import 'package:flutter/foundation.dart';
 import 'package:just_audio/just_audio.dart' as ja;
 import 'package:path_provider/path_provider.dart';
 
+import '../tts_log.dart';
 import '../core/reader_speech_session.dart'
     show SeamlessSpeechFilesHandler;
 
@@ -219,6 +220,9 @@ class ReaderAudioHandler extends BaseAudioHandler
     required FutureOr<void> Function() onCompleted,
   }) async {
     _ensureAlive();
+    TtsLog.i(
+      'handler.playFiles begin files=${files.length} start=$startIndex',
+    );
     if (files.isEmpty) throw ArgumentError.value(files, 'files');
     if (startIndex < 0 || startIndex >= files.length) {
       throw RangeError.index(startIndex, files);
@@ -269,13 +273,17 @@ class ReaderAudioHandler extends BaseAudioHandler
     queueTitle.add(title);
     mediaItem.add(_items[startIndex]);
     try {
+      TtsLog.i('handler.activateSession begin');
       await _activateSession(force: true);
+      TtsLog.i('handler.activateSession ok');
       if (_disposed || generation != _sourceGeneration) return;
       if (_continuousSessionPlaying && controlRevision == _controlRevision) {
         _status = '播放中';
         _publishState(processingState: AudioProcessingState.ready);
       }
+      TtsLog.i('handler.setFiles begin');
       await _player.setFiles(_files, initialIndex: startIndex);
+      TtsLog.i('handler.setFiles ok');
       if (_disposed || generation != _sourceGeneration) return;
       await _player.setSpeed(_playbackRate);
       _loadingSource = false;
@@ -291,7 +299,9 @@ class ReaderAudioHandler extends BaseAudioHandler
           controlRevision != _controlRevision) {
         return;
       }
+      TtsLog.i('handler.play begin after setFiles');
       await play();
+      TtsLog.i('handler.play returned');
     } catch (error) {
       if (!_disposed && generation == _sourceGeneration) {
         _loadingSource = false;
@@ -596,6 +606,7 @@ class ReaderAudioHandler extends BaseAudioHandler
   @override
   Future<void> play() async {
     _ensureAlive();
+    TtsLog.i('handler.play method begin');
     final ownerCallback = _ttsOwnerCallbacks?.onPlay;
     if (ownerCallback != null) {
       await _invokeOwner(ownerCallback);
@@ -614,12 +625,15 @@ class ReaderAudioHandler extends BaseAudioHandler
     if (_speechSessionOwnerKey != null) {
       _continuousSessionPlaying = true;
     }
+    TtsLog.i('handler.play activateSession begin');
     await _activateSession(force: true);
+    TtsLog.i('handler.play activateSession ok');
     if (_disposed ||
         generation != _sourceGeneration ||
         revision != _controlRevision) {
       return;
     }
+    TtsLog.i('handler.player.play call');
     unawaited(_player.play().catchError((Object error) {
       if (!_disposed &&
           generation == _sourceGeneration &&
@@ -632,11 +646,13 @@ class ReaderAudioHandler extends BaseAudioHandler
     }));
     _status = '播放中';
     _publishState();
+    TtsLog.i('handler.player.play scheduled');
   }
 
   @override
   Future<void> pause() async {
     if (_disposed) return;
+    TtsLog.i('handler.pause');
     ++_controlRevision;
     _continuousSessionPlaying = false;
     final ownerCallback = _ttsOwnerCallbacks?.onPause;
@@ -655,6 +671,7 @@ class ReaderAudioHandler extends BaseAudioHandler
   @override
   Future<void> stop() async {
     if (_disposed) return;
+    TtsLog.i('handler.stop');
     ++_sourceGeneration;
     ++_controlRevision;
     _continuousSessionPlaying = false;
@@ -753,12 +770,14 @@ class ReaderAudioHandler extends BaseAudioHandler
   }
 
   void _onProcessingState(ja.ProcessingState state) {
+    TtsLog.i('handler processing=${state.name}');
     _publishState();
     if (!_loadingSource &&
         state == ja.ProcessingState.completed &&
         !_completionSent) {
       _completionSent = true;
       final callback = _onQueueCompleted;
+      TtsLog.i('handler queue completed');
       if (callback != null) {
         unawaited(Future<void>.sync(callback).catchError((Object error) {
           _speechSessionCallbacks?.onError?.call(error);

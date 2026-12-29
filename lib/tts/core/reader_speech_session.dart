@@ -7,6 +7,7 @@ import 'package:path_provider/path_provider.dart';
 
 import 'reader_language_segments.dart';
 import 'reader_tts_core.dart';
+import '../tts_log.dart';
 
 class SpeechSynthesisConfig {
   const SpeechSynthesisConfig(
@@ -409,6 +410,10 @@ class ReaderSpeechSession extends ChangeNotifier {
     } else {
       _beginLoading();
     }
+    TtsLog.i(
+      'session.start source=${config.source} segments=${filtered.length} '
+      'startAt=$startAt rate=${config.rate}',
+    );
     _notify();
     try {
       if (filtered.isNotEmpty && handler is SeamlessSpeechFilesHandler) {
@@ -447,9 +452,15 @@ class ReaderSpeechSession extends ChangeNotifier {
     final config = _config!;
     final account = _account;
     final segment = _segments[index];
+    TtsLog.i(
+      'segment synth begin index=$index source=${config.source} '
+      'chars=${segment.text.length}',
+    );
     final file = await _fileFor(segment, account, config);
+    TtsLog.i('segment synth ok index=$index bytes=${await file.length()}');
     if (!_valid(generation) || _paused) return;
     final utterance = ++_utterance;
+    TtsLog.i('handler.playFiles begin index=$index');
     await handler.playFiles([file],
         title: _title,
         artist: _artist,
@@ -463,6 +474,7 @@ class ReaderSpeechSession extends ChangeNotifier {
           }
         },
         onCompleted: () => _onCompleted(index, generation, utterance));
+    TtsLog.i('handler.playFiles returned index=$index');
     if (!_valid(generation) || _paused) return;
     _endLoading();
     _notify();
@@ -490,6 +502,7 @@ class ReaderSpeechSession extends ChangeNotifier {
     if (!_valid(generation) || utterance != _utterance || index != _position) {
       return;
     }
+    TtsLog.i('segment completed index=$index/$segmentCount');
     ++_utterance;
     _endLoading();
     if (index + 1 >= _segments.length) {
@@ -638,6 +651,7 @@ class ReaderSpeechSession extends ChangeNotifier {
   Future<void> pause() async {
     _ensureAlive();
     if (_paused || _stopped) return;
+    TtsLog.i('session pause');
     onHandlerPaused();
     await _controlPause(handler.pause);
   }
@@ -645,6 +659,7 @@ class ReaderSpeechSession extends ChangeNotifier {
   Future<void> resume() async {
     _ensureAlive();
     if (!_paused || _stopped || _config == null) return;
+    TtsLog.i('session resume');
     _paused = false;
     final target = _pendingAdvance ?? _position;
     await seek(target);
@@ -665,6 +680,7 @@ class ReaderSpeechSession extends ChangeNotifier {
 
   Future<void> stop() async {
     _ensureAlive();
+    TtsLog.i('session stop');
     final wasStopped = _stopped;
     _markStopped();
     if (!wasStopped) {
@@ -677,6 +693,7 @@ class ReaderSpeechSession extends ChangeNotifier {
 
   void _fail(Object error, int generation) {
     if (!_valid(generation)) return;
+    TtsLog.e('session fail: $error', error: error);
     _error = error.toString();
     _stopped = true;
     _paused = false;

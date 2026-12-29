@@ -1,6 +1,8 @@
 package com.qingnovel.masiro
 
 import android.app.Activity
+import android.app.ActivityManager
+import android.app.ApplicationExitInfo
 import android.Manifest
 import android.content.ClipData
 import android.content.Context
@@ -23,6 +25,9 @@ import io.flutter.plugin.common.EventChannel
 import io.flutter.plugin.common.MethodChannel
 import java.io.File
 import java.io.FileInputStream
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 import kotlin.text.RegexOption
 import androidx.core.content.FileProvider
 import androidx.core.content.pm.ShortcutInfoCompat
@@ -51,7 +56,73 @@ class MainActivity : AudioServiceActivity() {
     private var pendingInstallPath: String? = null
 
     override fun onCreate(savedInstanceState: android.os.Bundle?) {
+        installCrashHandler()
         super.onCreate(savedInstanceState)
+        logPreviousExitInfo()
+    }
+
+    /// 写入与 Dart LogStore 同目录、同命名规则的日志，应用内导出即可看到。
+    private fun appendDiagLog(message: String) {
+        try {
+            val dir = File(applicationContext.filesDir, "logs")
+            if (!dir.exists()) dir.mkdirs()
+            val day = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
+            val stamp = SimpleDateFormat("HH:mm:ss.SSS", Locale.US).format(Date())
+            File(dir, "app-$day.log").appendText("$stamp I $message\n")
+        } catch (_: Throwable) {
+            // 日志失败不能再触发崩溃。
+        }
+    }
+
+    /// Android 11+ 的退出原因，用来区分 Java 崩溃、native 崩溃、ANR、系统杀进程。
+    private fun logPreviousExitInfo() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return
+        try {
+            val manager = getSystemService(ActivityManager::class.java) ?: return
+            val reasons = manager.getHistoricalProcessExitReasons(packageName, 0, 5)
+            if (reasons.isEmpty()) return
+            val report = reasons.joinToString("\n") { info ->
+                val reason = when (info.reason) {
+                    ApplicationExitInfo.REASON_CRASH -> "CRASH"
+                    ApplicationExitInfo.REASON_CRASH_NATIVE -> "CRASH_NATIVE"
+                    ApplicationExitInfo.REASON_ANR -> "ANR"
+                    ApplicationExitInfo.REASON_SIGNALED -> "SIGNALED"
+                    ApplicationExitInfo.REASON_LOW_MEMORY -> "LOW_MEMORY"
+                    ApplicationExitInfo.REASON_USER_REQUESTED -> "USER_REQUESTED"
+                    ApplicationExitInfo.REASON_USER_STOPPED -> "USER_STOPPED"
+                    ApplicationExitInfo.REASON_EXIT_SELF -> "EXIT_SELF"
+                    ApplicationExitInfo.REASON_OTHER -> "OTHER"
+                    else -> "reason=${info.reason}"
+                }
+                "android-exit-info ts=${info.timestamp} reason=$reason " +
+                    "status=${info.status} importance=${info.importance} " +
+                    "description=${info.description ?: ""}"
+            }
+            appendDiagLog(report)
+        } catch (_: Throwable) {
+            // 老系统/厂商限制时不记录，不影响启动。
+        }
+    }
+
+    /// Java 未捕获异常落盘。native(SIGSEGV 等) 不会被这里捕获，只能靠退出原因判断。
+    private fun installCrashHandler() {
+        val previous = Thread.getDefaultUncaughtExceptionHandler()
+        Thread.setDefaultUncaughtExceptionHandler { thread, throwable ->
+            try {
+                val trace = throwable.stackTraceToString().take(24_000)
+                appendDiagLog(
+                    "android-java-crash thread=${thread.name} " +
+                        "type=${throwable.javaClass.name}\n$trace",
+                )
+            } catch (_: Throwable) {
+                // 记录失败时继续让系统处理崩溃。
+            }
+            if (previous != null) {
+                previous.uncaughtException(thread, throwable)
+            } else {
+                android.os.Process.killProcess(android.os.Process.myPid())
+            }
+        }
     }
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
