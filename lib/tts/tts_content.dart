@@ -5,8 +5,17 @@ import 'package:masiro/tts/core/reader_tts_core.dart';
 /// 把 Masiro 的章节元素转换成朗读块。图片、空白元素仍保留 blockIndex，但
 /// [adaptReaderBlocksToTts] 会跳过不可朗读的块；这样分段仍能回查原文位置。
 List<TtsReaderBlock> ttsReaderBlocksForChapter(ChapterDetail detail) {
+  final blocks = _ttsReaderBlocksForElements(detail.content.elements);
+  if (blocks.isEmpty && detail.textContent.trim().isNotEmpty) {
+    blocks.add(TtsReaderBlock(text: detail.textContent, blockIndex: 0));
+  }
+  return blocks;
+}
+
+List<TtsReaderBlock> _ttsReaderBlocksForElements(
+  List<ChapterContentElement> elements,
+) {
   final blocks = <TtsReaderBlock>[];
-  final elements = detail.content.elements;
   for (var index = 0; index < elements.length; index++) {
     final element = elements[index];
     if (element is TextContent) {
@@ -21,14 +30,14 @@ List<TtsReaderBlock> ttsReaderBlocksForChapter(ChapterDetail detail) {
       ));
     }
   }
-  if (blocks.isEmpty && detail.textContent.trim().isNotEmpty) {
-    blocks.add(TtsReaderBlock(text: detail.textContent, blockIndex: 0));
-  }
   return blocks;
 }
 
 List<TtsSegment> ttsSegmentsForChapter(ChapterDetail detail) =>
     adaptReaderBlocksToTts(ttsReaderBlocksForChapter(detail));
+
+List<TtsSegment> ttsSegmentsForContent(ChapterContent content) =>
+    adaptReaderBlocksToTts(_ttsReaderBlocksForElements(content.elements));
 
 bool ttsChapterHasSpeech(ChapterDetail detail) =>
     ttsSegmentsForChapter(detail).isNotEmpty;

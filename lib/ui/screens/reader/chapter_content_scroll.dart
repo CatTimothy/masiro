@@ -140,16 +140,26 @@ class ChapterContentScrollState extends State<ChapterContentScroll> {
       child = const SizedBox.shrink();
     } else {
       child = switch (element) {
-        HeadingContent() => Padding(
-            padding: EdgeInsets.only(
-              left: horizontalPadding.left,
-              right: horizontalPadding.right,
-              bottom: chapterHeadingGap(style),
-            ),
-            child: Text(
-              element.text,
-              style: chapterHeadingStyle(style, element.level),
-            ),
+        HeadingContent() => Builder(
+            builder: (context) {
+              final ttsRanges = widget.ttsHighlights?[index];
+              final headingStyle = chapterHeadingStyle(style, element.level);
+              return Padding(
+                padding: EdgeInsets.only(
+                  left: horizontalPadding.left,
+                  right: horizontalPadding.right,
+                  bottom: chapterHeadingGap(headingStyle),
+                ),
+                child: Text(
+                  element.text,
+                  style: ttsRanges != null && ttsRanges.isNotEmpty
+                      ? headingStyle.copyWith(
+                          backgroundColor: widget.ttsHighlightColor,
+                        )
+                      : headingStyle,
+                ),
+              );
+            },
           ),
         TextContent() => Padding(
             padding: horizontalPadding,
@@ -589,16 +599,18 @@ class ChapterContentScrollState extends State<ChapterContentScroll> {
 
   /// 右侧进度条拖到某个比例：跳到对应元素。
   /// TTS 自动跟随当前朗读位置：滚动到对应元素/字符，尽量放在视口中部。
-  void revealPosition(ReadPosition position) {
+  void revealPosition(ReadPosition position, {int attempt = 0}) {
     if (!mounted) return;
     if (isOhos) {
       _alignToPosition(position, 3, center: true);
       return;
     }
     if (!itemScrollController.isAttached) {
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) revealPosition(position);
-      });
+      if (attempt < 6) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted) revealPosition(position, attempt: attempt + 1);
+        });
+      }
       return;
     }
     _alignPositionedListToMiddle(position);

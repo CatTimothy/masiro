@@ -409,16 +409,25 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal>
   }
 
   /// TTS 自动跟随当前朗读位置：切到该位置所在页。
-  void revealPosition(ReadPosition position) {
+  void revealPosition(ReadPosition position, {int attempt = 0}) {
     if (!mounted) return;
-    if (_pages.isEmpty) {
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) revealPosition(position);
-      });
+    final controller = _controller;
+    if (_pages.isEmpty ||
+        _switching ||
+        controller == null ||
+        !controller.hasClients) {
+      if (attempt < 6) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted) revealPosition(position, attempt: attempt + 1);
+        });
+      }
       return;
     }
     final target = _pageForPosition(position);
     if (target != _currentPage) {
+      getIt<Logger>().i(
+        'tts-follow: page=$target current=$_currentPage attempt=$attempt',
+      );
       seekToPage(target);
     }
   }
@@ -1293,11 +1302,17 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal>
     final element = widget.content.elements[fragment.elementIndex];
     // 标题块整段渲染（字号层级由 chapterHeadingStyle 决定）。
     if (element is HeadingContent) {
+      final ttsRanges = widget.ttsHighlights?[fragment.elementIndex];
+      final headingStyle = chapterHeadingStyle(style, element.level);
       return Padding(
-        padding: EdgeInsets.only(bottom: chapterHeadingGap(style)),
+        padding: EdgeInsets.only(bottom: chapterHeadingGap(headingStyle)),
         child: Text(
           element.text,
-          style: chapterHeadingStyle(style, element.level),
+          style: ttsRanges != null && ttsRanges.isNotEmpty
+              ? headingStyle.copyWith(
+                  backgroundColor: widget.ttsHighlightColor,
+                )
+              : headingStyle,
         ),
       );
     }

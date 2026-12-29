@@ -69,6 +69,7 @@ class ReaderTtsService extends ChangeNotifier {
     required int userId,
     required String bookTitle,
     required int novelId,
+    ChapterContent? content,
     String? coverUrl,
   }) async {
     if (!isSupported) {
@@ -77,7 +78,9 @@ class ReaderTtsService extends ChangeNotifier {
     if (_session != null) {
       await stop();
     }
-    final segments = ttsSegmentsForChapter(chapterDetail);
+    final segments = content == null
+        ? ttsSegmentsForChapter(chapterDetail)
+        : ttsSegmentsForContent(content);
     if (segments.isEmpty) {
       throw const ReaderTtsException('当前章节没有可朗读内容');
     }

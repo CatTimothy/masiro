@@ -1634,7 +1634,7 @@ Color _actionsItemForegroundColorFor(BuildContext context, ReaderPaper paper) {
         searchHighlights == null ? null : _searchHighlightColor(context);
     final ttsHighlightColor = _ttsHighlights == null
         ? null
-        : Theme.of(context).colorScheme.primary.withValues(alpha: 0.22);
+        : Theme.of(context).colorScheme.primary.withValues(alpha: 0.30);
     // 内容换了（章节或阅读方向）就丢弃旧的选区状态：旧的 SelectionArea/
     // TapAwareSelection 持有选区时会把 AbsorbPointer 保持为 true，
     // 或者把手势识别器绑定在旧内容上，切到上下模式就滑不动了。
@@ -2028,6 +2028,7 @@ Color _actionsItemForegroundColorFor(BuildContext context, ReaderPaper paper) {
       _restoreToken,
       _searchHighlight,
       _searchHighlight == null ? null : _searchHighlightColor(context),
+      _ttsHighlights,
       // 纸张设置变化要让正文树重建（否则改模糊/灰度/图片要等翻页才生效）
       _paper.mode,
       _paper.builtin,
@@ -2097,7 +2098,12 @@ Color _actionsItemForegroundColorFor(BuildContext context, ReaderPaper paper) {
       '当前章节暂不可朗读'.toast();
       return;
     }
-    if (!ttsChapterHasSpeech(detail)) {
+    final preparedContent = _preparedContent(
+      detail.content,
+      indent: state.readerSettings.firstLineIndent,
+      narrow: false,
+    );
+    if (ttsSegmentsForContent(preparedContent).isEmpty) {
       '当前章节没有可朗读内容'.toast();
       return;
     }
@@ -2109,6 +2115,7 @@ Color _actionsItemForegroundColorFor(BuildContext context, ReaderPaper paper) {
         userId: userId,
         bookTitle: widget.novelTitle ?? detail.title,
         novelId: widget.novelId,
+        content: preparedContent,
         coverUrl: widget.coverUrl,
       );
     } catch (error) {
