@@ -209,6 +209,7 @@ GoRouter buildRouter({required String initialLocation}) => GoRouter(
                         chapterId: chapterId,
                         novelTitle: params['novelTitle'] as String?,
                         coverUrl: params['coverUrl'] as String?,
+                        initialTtsPageIndex: params['ttsPageIndex'] as int?,
                       ),
                     ],
                   ),

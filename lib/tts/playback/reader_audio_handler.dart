@@ -415,6 +415,9 @@ class ReaderAudioHandler extends BaseAudioHandler
     await _player.stop();
     _status = '已停止';
     _reportedPosition = Duration.zero;
+    mediaItem.add(null);
+    queue.add(const []);
+    queueTitle.add('');
     _publishState(
         processingState: AudioProcessingState.idle, position: Duration.zero);
     await _deactivateSession();

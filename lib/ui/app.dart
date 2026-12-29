@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'package:audio_service/audio_service.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
@@ -29,7 +30,10 @@ import 'package:masiro/misc/debug_tools.dart';
 import 'package:masiro/misc/motion.dart';
 import 'package:masiro/misc/reader_font.dart';
 import 'package:masiro/misc/reader_paper.dart';
+import 'package:masiro/misc/router.dart';
 import 'package:masiro/misc/tray_icon.dart';
+import 'package:masiro/tts/reader_tts_service.dart';
+import 'package:masiro/tts/ui/tts_floating_control.dart';
 import 'package:masiro/ui/widgets/auth_expired_dialog.dart';
 import 'package:masiro/ui/widgets/long_press_haptic_detector.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -112,6 +116,28 @@ class App extends StatefulWidget {
 
 class _AppState extends State<App>
     with WindowListener, TrayListener, WidgetsBindingObserver {
+  StreamSubscription<bool>? _notificationClickSub;
+
+  void _onNotificationClicked(bool clicked) {
+    if (!clicked) return;
+    final tts = ReaderTtsService.instance;
+    final novelId = tts.activeNovelId;
+    final chapterId = tts.activeChapterId;
+    if (!tts.isActive || novelId == null || chapterId == null) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      widget.router.go(
+        RoutePath.reader,
+        extra: <String, Object?>{
+          'novelId': novelId,
+          'chapterId': chapterId,
+          'novelTitle': tts.activeBookTitle,
+          'coverUrl': tts.activeCoverUrl,
+          'ttsPageIndex': tts.currentTtsPageIndex,
+        },
+      );
+    });
+  }
   @override
   void initState() {
     _logSlowFrames();
@@ -120,6 +146,8 @@ class _AppState extends State<App>
     windowManager.addListener(this);
     trayManager.addListener(this);
     _setForeground(true);
+    _notificationClickSub =
+        AudioService.notificationClicked.listen(_onNotificationClicked);
   }
 
   @override
@@ -150,6 +178,7 @@ class _AppState extends State<App>
 
   @override
   void dispose() {
+    _notificationClickSub?.cancel();
     WidgetsBinding.instance.removeObserver(this);
     windowManager.removeListener(this);
     trayManager.removeListener(this);
@@ -302,6 +331,9 @@ class _AppState extends State<App>
                           children: [
                             child ?? const SizedBox.shrink(),
                             HomeSectionsWebView.instance.buildHost(context),
+                            const Positioned.fill(
+                              child: TtsFloatingControl(),
+                            ),
                           ],
                         ),
                       ),

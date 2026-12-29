@@ -39,11 +39,15 @@ class BottomBar extends StatelessWidget {
   /// 底栏文字/图标颜色。
   final Color? foregroundColor;
 
+  /// 按住底栏向下滑时收起顶栏和底栏。
+  final VoidCallback? onCollapse;
+
   const BottomBar({
     super.key,
     required this.isVisible,
     this.backgroundColor,
     this.foregroundColor,
+    this.onCollapse,
     this.prevChapterId,
     this.nextChapterId,
     required this.onNavigateTo,
@@ -109,7 +113,14 @@ class BottomBar extends StatelessWidget {
           : -(_contentHeight + bottomPadding + screenBottomInset + 8),
       duration: motionDuration(context, _duration),
       curve: _curve,
-      child: Material(
+      child: GestureDetector(
+        behavior: HitTestBehavior.translucent,
+        onVerticalDragEnd: (details) {
+          if ((details.primaryVelocity ?? 0) > 100) {
+            onCollapse?.call();
+          }
+        },
+        child: Material(
         // 用不透明 Material 保证滑动过程中不出现任何透明度变化。
         type: MaterialType.canvas,
         color: backgroundColor ?? colorScheme.surface,
@@ -187,6 +198,7 @@ class BottomBar extends StatelessWidget {
             );
           },
         ),
+      ),
       ),
     );
   }

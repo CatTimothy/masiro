@@ -50,6 +50,9 @@ class ChapterContentScroll extends StatefulWidget {
   /// TTS 播放时点击正文，回调点击到的元素和字符偏移。
   final void Function(int elementIndex, int characterOffset)? onTtsTapPosition;
 
+  /// 用户手动滚动（不是 TTS 自动跟随）。
+  final VoidCallback? onUserScroll;
+
   /// 边界拉动用的滚动物理（由阅读页传入）。
   final ScrollPhysics? physics;
 
@@ -74,6 +77,7 @@ class ChapterContentScroll extends StatefulWidget {
     this.ttsHighlights,
     this.ttsHighlightColor,
     this.onTtsTapPosition,
+    this.onUserScroll,
     this.physics,
     this.onStepBoundary,
   });
@@ -634,6 +638,10 @@ class ChapterContentScrollState extends State<ChapterContentScroll> {
       }
       return;
     }
+    final visible = itemPositionsListener.itemPositions.value.any(
+      (item) => item.index == position.elementIndex && item.visible,
+    );
+    if (visible) return;
     _alignPositionedListToMiddle(position);
   }
 
@@ -1100,6 +1108,7 @@ class ChapterContentScrollState extends State<ChapterContentScroll> {
         if (notification.direction != ScrollDirection.idle) {
           _anchorOverride = null;
           _reflowAnchor = null;
+          widget.onUserScroll?.call();
         }
         return false;
       },

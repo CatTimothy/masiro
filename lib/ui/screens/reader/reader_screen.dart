@@ -44,7 +44,6 @@ import 'package:masiro/misc/volume_keys.dart';
 import 'package:masiro/tts/reader_tts_service.dart';
 import 'package:masiro/tts/tts_content.dart';
 import 'package:masiro/tts/tts_settings_store.dart';
-import 'package:masiro/tts/ui/tts_floating_control.dart';
 import 'package:masiro/tts/ui/tts_overlay_controller.dart';
 import 'package:masiro/ui/screens/reader/bottom_bar.dart';
 import 'package:masiro/ui/screens/reader/boundary_pull.dart';
@@ -140,6 +139,7 @@ class ReaderScreen extends StatefulWidget {
   final int chapterId;
   final String? novelTitle;
   final String? coverUrl;
+  final int? initialTtsPageIndex;
 
   const ReaderScreen({
     super.key,
@@ -147,6 +147,7 @@ class ReaderScreen extends StatefulWidget {
     required this.chapterId,
     this.novelTitle,
     this.coverUrl,
+    this.initialTtsPageIndex,
   });
 
   @override
@@ -170,6 +171,10 @@ class _ReaderScreenState extends State<ReaderScreen>
   String? _ttsFollowedSegment;
   int? _lastTtsChapterSeen;
   int? _pendingTtsChapter;
+  bool _ttsFollowPaused = false;
+  bool _ttsWasActive = false;
+  DateTime? _lastTtsTextTapAt;
+  int? _pendingInitialTtsPage;
   bool _ttsExitHandled = false;
 
   Size? _lastMetricsSize;
@@ -547,6 +552,7 @@ class _ReaderScreenState extends State<ReaderScreen>
     );
     HardwareKeyboard.instance.addHandler(_onHardwareKey);
     ReaderTtsService.instance.addListener(_onTtsStateChanged);
+    _pendingInitialTtsPage = widget.initialTtsPageIndex;
     if (ReaderTtsService.instance.isActive) {
       _lastTtsChapterSeen = null;
       _ensureTtsPageTimer();
@@ -740,7 +746,7 @@ class _ReaderScreenState extends State<ReaderScreen>
     final state = _blocRef?.state;
     if (!mounted || state is! ReaderScreenLoadedState) return;
     final tts = ReaderTtsService.instance;
-    if (!tts.isActive || tts.isPaused) return;
+    if (!tts.isActive || tts.isPaused || _ttsFollowPaused) return;
     if (!tts.isCurrentChapter(
       novelId: widget.novelId,
       chapterId: state.chapterDetail.chapterId,
@@ -793,6 +799,7 @@ class _ReaderScreenState extends State<ReaderScreen>
       );
       if (position >= target) {
         _ttsFiredPages.add(key);
+        tts.updateCurrentTtsPage(boundary.pageIndex);
         _horizontalKeys[state.chapterDetail.chapterId]
             ?.currentState
             ?.revealPage(boundary.pageIndex);
@@ -800,11 +807,26 @@ class _ReaderScreenState extends State<ReaderScreen>
     }
   }
 
+  void _onTtsManualBrowse() {
+    if (!ReaderTtsService.instance.isActive) return;
+    if (!_ttsFollowPaused) {
+      TtsLog.i('follow paused by user browse');
+    }
+    _ttsFollowPaused = true;
+  }
+
   void _onTtsStateChanged() {
     if (!mounted) {
       return;
     }
     final service = ReaderTtsService.instance;
+    final active = service.isActive;
+    if (active && !_ttsWasActive) {
+      _ttsFollowPaused = false;
+      _ttsFiredPages.clear();
+      _ttsFollowedSegment = null;
+    }
+    _ttsWasActive = active;
     _applyVolumeKeys(_volumeKeysSetting);
     _syncTtsHighlight();
     if (service.isActive) {
@@ -874,7 +896,7 @@ class _ReaderScreenState extends State<ReaderScreen>
         ],
       };
     });
-    if (tts.isPaused || key == _lastTtsFollowKey) return;
+    if (tts.isPaused || key == _lastTtsFollowKey || _ttsFollowPaused) return;
     _lastTtsFollowKey = key;
     final position = ReadPosition(
       elementIndex: segment.blockIndex,
@@ -883,6 +905,12 @@ class _ReaderScreenState extends State<ReaderScreen>
       articleCharacterIndex: segment.startOffset,
     );
     final horizontal = state.readerSettings.direction.isHorizontal;
+    if (horizontal) {
+      final page = _horizontalKeys[chapterId]
+          ?.currentState
+          ?.pageIndexForPosition(position);
+      if (page != null) tts.updateCurrentTtsPage(page);
+    }
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       if (horizontal) {
@@ -1096,8 +1124,6 @@ class _ReaderScreenState extends State<ReaderScreen>
           ),
             // 翻页时整屏页边阴影（在顶栏/底栏之上）
             const Positioned.fill(child: PageEdgeShadow()),
-            // 听书悬浮控制条只在阅读页内部，退出阅读页自然消失。
-            const Positioned.fill(child: TtsFloatingControl()),
             // 旋转过程中盖一层纸张色，避免动画期间露出灰底（放最上层）
             if (_rotating)
               Positioned.fill(
@@ -1431,6 +1457,7 @@ class _ReaderScreenState extends State<ReaderScreen>
                   ? () => context.push(RoutePath.ttsSettings)
                   : null,
               ttsActive: tts.isActive,
+              onCollapse: () => _toggleHud(context),
               onSearch: () => _openChapterSearch(context, state),
             );
           },
@@ -1475,6 +1502,7 @@ class _ReaderScreenState extends State<ReaderScreen>
           ),
         BottomBar(
           isVisible: isHudVisible,
+          onCollapse: () => _toggleHud(context),
           backgroundColor: _paper.hasBackground
               ? _paper.barColor(context)
               : null,
@@ -1506,8 +1534,10 @@ class _ReaderScreenState extends State<ReaderScreen>
           pageIndex: _pageIndex,
           pageCount: _pageCount,
           showProgress: state.readerSettings.direction.isHorizontal,
-          onSeek: (page) =>
-              _keyForChapter(chapterId).currentState?.seekToPage(page),
+          onSeek: (page) {
+            _onTtsManualBrowse();
+            _keyForChapter(chapterId).currentState?.seekToPage(page);
+          },
           onChapterListClicked: () => _showChapterList(context, state),
         ),
       ],
@@ -1817,6 +1847,18 @@ Color _actionsItemForegroundColorFor(BuildContext context, ReaderPaper paper) {
           novelId: widget.novelId,
           chapterId: chapterId,
         );
+    final initialTtsPage = _pendingInitialTtsPage;
+    if (initialTtsPage != null &&
+        ttsTapActive &&
+        state.readerSettings.direction.isHorizontal) {
+      _pendingInitialTtsPage = null;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        _horizontalKeys[chapterId]
+            ?.currentState
+            ?.revealPage(initialTtsPage);
+      });
+    }
     if (ttsTapActive && _ttsHighlightChapterId != chapterId) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) _syncTtsHighlight();
@@ -1995,6 +2037,7 @@ Color _actionsItemForegroundColorFor(BuildContext context, ReaderPaper paper) {
       ttsHighlights: _ttsHighlights,
       ttsHighlightColor: ttsHighlightColor,
       onTtsTapPosition: ttsTapActive ? _onTtsTextTap : null,
+      onUserScroll: _onTtsManualBrowse,
       physics: _vPullPhysics,
       onStepBoundary: (next) => _vPull.startTap(
         next,
@@ -2037,6 +2080,7 @@ Color _actionsItemForegroundColorFor(BuildContext context, ReaderPaper paper) {
         ttsHighlights: _ttsHighlights,
         ttsHighlightColor: ttsHighlightColor,
         onTtsTapPosition: ttsTapActive ? _onTtsTextTap : null,
+        onUserBrowse: _onTtsManualBrowse,
         searchHighlightActive: _searchHighlight != null,
         onSearchHighlightTap: _clearSearchHighlight,
         pageTurn: state.readerSettings.pageTurn,
@@ -2168,19 +2212,34 @@ Color _actionsItemForegroundColorFor(BuildContext context, ReaderPaper paper) {
         onTap: state.readerSettings.direction.isHorizontal
             ? () {}
             : () {
+                void toggle() {
+                  if (!mounted) return;
+                  final at = _lastTtsTextTapAt;
+                  if (at != null &&
+                      DateTime.now().difference(at) <
+                          const Duration(milliseconds: 500)) {
+                    return;
+                  }
+                  if (_searchHighlight != null) {
+                    _clearSearchHighlight();
+                    return;
+                  }
+                  if (showDebugTools) {
+                    getIt<Logger>().i(
+                      'reader-gesture: hud tap dir=vertical via selection',
+                    );
+                  }
+                  _toggleHud(context);
+                }
+
                 if (ReaderTtsService.instance.isActive) {
-                  return;
-                }
-                if (_searchHighlight != null) {
-                  _clearSearchHighlight();
-                  return;
-                }
-                if (showDebugTools) {
-                  getIt<Logger>().i(
-                    'reader-gesture: hud tap dir=vertical via selection',
+                  Future<void>.delayed(
+                    const Duration(milliseconds: 80),
+                    toggle,
                   );
+                  return;
                 }
-                _toggleHud(context);
+                toggle();
               },
         onSelectionChanged: (has) {
           if (showDebugTools) {
@@ -2324,6 +2383,10 @@ Color _actionsItemForegroundColorFor(BuildContext context, ReaderPaper paper) {
       elementCharacterIndex: characterOffset,
       articleCharacterIndex: characterOffset,
     );
+    _lastTtsTextTapAt = DateTime.now();
+    _ttsFollowPaused = false;
+    _lastTtsFollowKey = null;
+    _lastTtsHighlightKey = null;
     unawaited(service.jumpToPosition(position));
   }
 

@@ -596,6 +596,17 @@ class ReaderSpeechSession extends ChangeNotifier {
     }
   }
 
+  /// 预合成指定段，不切换当前播放；用于点句跳读时减少静音等待。
+  Future<void> prepareSegment(int index) async {
+    _ensureAlive();
+    if (index < 0 || index >= _segments.length) {
+      throw RangeError.index(index, _segments);
+    }
+    final config = _config;
+    if (config == null) return;
+    await _fileFor(_segments[index], _account, config);
+  }
+
   Future<void> updateConfig(SpeechSynthesisConfig config) async {
     _ensureAlive();
     _config = config;

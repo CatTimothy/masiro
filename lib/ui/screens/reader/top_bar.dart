@@ -24,6 +24,9 @@ class TopBar extends StatelessWidget {
   final VoidCallback? onTtsLongPress;
   final bool ttsActive;
 
+  /// 按住顶栏向上滑时收起顶栏和底栏。
+  final VoidCallback? onCollapse;
+
   const TopBar({
     super.key,
     required this.title,
@@ -35,6 +38,7 @@ class TopBar extends StatelessWidget {
     this.onTts,
     this.onTtsLongPress,
     this.ttsActive = false,
+    this.onCollapse,
   });
 
   @override
@@ -46,7 +50,14 @@ class TopBar extends StatelessWidget {
       top: isVisible ? 0.0 : -(kToolbarHeight + statusBarHeight),
       duration: motionDuration(context, _duration),
       curve: _curve,
-      child: AppBar(
+      child: GestureDetector(
+        behavior: HitTestBehavior.translucent,
+        onVerticalDragEnd: (details) {
+          if ((details.primaryVelocity ?? 0) < -100) {
+            onCollapse?.call();
+          }
+        },
+        child: AppBar(
         // 内容滚到底部时不要变深（Material 3 的 scrolledUnderElevation 会加深背景）。
         scrolledUnderElevation: 0,
         backgroundColor:
@@ -89,6 +100,7 @@ class TopBar extends StatelessWidget {
               icon: const Icon(Icons.search_rounded),
             ),
         ],
+      ),
       ),
     );
   }

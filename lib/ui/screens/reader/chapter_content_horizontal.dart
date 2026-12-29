@@ -64,6 +64,9 @@ class ChapterContentHorizontal extends StatefulWidget {
   /// TTS 播放时点击正文，回调点击到的元素和字符偏移。
   final void Function(int elementIndex, int characterOffset)? onTtsTapPosition;
 
+  /// 用户手动翻页/拖页（不是 TTS 自动翻页）。
+  final VoidCallback? onUserBrowse;
+
   /// 当前是否有文内搜索高亮。有高亮时点击正文先清除高亮；左右区域仍翻页，
   /// 中间区域只清除，不呼出 HUD。
   final bool searchHighlightActive;
@@ -123,6 +126,7 @@ class ChapterContentHorizontal extends StatefulWidget {
     this.ttsHighlights,
     this.ttsHighlightColor,
     this.onTtsTapPosition,
+    this.onUserBrowse,
     this.searchHighlightActive = false,
     this.onSearchHighlightTap,
   });
@@ -412,6 +416,9 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal>
     }
     _turnToPage(controller, target, duration: _turnDuration, curve: _turnCurve);
   }
+
+  int pageIndexForPosition(ReadPosition position) =>
+      _pageForPosition(position);
 
   /// 当前左右分页边界，按 pageIndex 排序。TTS 用它把跨页句段切开。
   List<TtsPageBoundary> ttsPageBoundaries() {
@@ -813,10 +820,12 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal>
       return;
     }
     if (ratio < 0.3) {
+      widget.onUserBrowse?.call();
       turnPage(false, edge: true);
       return;
     }
     if (ratio > 0.7) {
+      widget.onUserBrowse?.call();
       turnPage(true, edge: true);
       return;
     }
@@ -1062,6 +1071,7 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal>
                       return;
                     }
                     _suppressStableAnchor = false;
+                    widget.onUserBrowse?.call();
                     turnPage((_instantDrag < 0) != rtl);
                   }
                 : null,
@@ -1075,6 +1085,7 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal>
             if (notification is ScrollStartNotification &&
                 notification.dragDetails != null) {
               _suppressStableAnchor = false;
+              widget.onUserBrowse?.call();
               if (showDebugTools) {
                 getIt<Logger>().i(
                   'reader-gesture: horizontal drag start '

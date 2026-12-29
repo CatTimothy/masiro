@@ -57,6 +57,8 @@ class ReaderTtsService extends ChangeNotifier {
   String? _coverUrl;
   bool _firstLineIndent = false;
   bool _advancingChapter = false;
+  int _jumpToken = 0;
+  int? _currentTtsPageIndex;
 
   bool get isSupported => isTtsSupported;
   bool get isStarting => _starting;
@@ -67,6 +69,13 @@ class ReaderTtsService extends ChangeNotifier {
   bool get isPlaying => _session?.isPlaying ?? false;
   int? get activeNovelId => _activeNovelId;
   int? get activeChapterId => _activeChapterId;
+  String? get activeBookTitle => _bookTitle;
+  String? get activeCoverUrl => _coverUrl;
+  int? get currentTtsPageIndex => _currentTtsPageIndex;
+
+  void updateCurrentTtsPage(int? pageIndex) {
+    _currentTtsPageIndex = pageIndex;
+  }
   Duration get playbackPosition =>
       activeReaderAudioHandler?.currentPosition ?? Duration.zero;
   Duration? get playbackDuration =>
@@ -122,6 +131,7 @@ class ReaderTtsService extends ChangeNotifier {
     _coverUrl = coverUrl;
     _firstLineIndent = firstLineIndent;
     _segments = segments;
+    _currentTtsPageIndex = null;
     final startIndex = ttsStartIndexForPosition(segments, position);
     TtsLog.i(
       'resolved source=${resolved.config.source} '
@@ -191,6 +201,7 @@ class ReaderTtsService extends ChangeNotifier {
 
   Future<void> stop() async {
     TtsLog.i('stop requested');
+    ++_jumpToken;
     final session = _session;
     if (session == null) {
       try {
@@ -213,6 +224,7 @@ class ReaderTtsService extends ChangeNotifier {
     _coverUrl = null;
     _firstLineIndent = false;
     _segments = const [];
+    _currentTtsPageIndex = null;
     notifyListeners();
     await _releaseSession(session);
     if (_error != null) {
@@ -267,60 +279,22 @@ class ReaderTtsService extends ChangeNotifier {
     }
   }
 
-  Future<void> _seekWithinSegment(int index, double fraction) async {
-    final handler = activeReaderAudioHandler;
-    if (handler == null || fraction <= 0) return;
-    for (var i = 0; i < 30; i++) {
-      await Future<void>.delayed(const Duration(milliseconds: 80));
-      final session = _session;
-      if (session == null || session.position != index) return;
-      final duration = handler.currentDuration;
-      if (duration == null || duration <= Duration.zero) continue;
-      final micros = (duration.inMicroseconds * fraction).round();
-      await handler.seek(Duration(microseconds: micros));
-      return;
-    }
-  }
-
   Future<void> jumpToPosition(ReadPosition position) async {
     final session = _session;
     if (session == null || session.isStopped || _segments.isEmpty) return;
     final index = ttsStartIndexForPosition(_segments, position);
     final wasPaused = session.isPaused;
-    final segment = _segments[index];
-    final length = segment.endOffset - segment.startOffset;
-    final character = position.elementCharacterIndex ?? segment.startOffset;
-    final fraction = length <= 0
-        ? 0.0
-        : ((character - segment.startOffset) / length).clamp(0.0, 1.0);
-    TtsLog.i(
-      'jump to segment=$index char=$character fraction=$fraction paused=$wasPaused',
-    );
-    if (session.position == index) {
+    final token = ++_jumpToken;
+    TtsLog.i('jump to segment=$index paused=$wasPaused');
+    try {
+      await session.prepareSegment(index);
+      if (token != _jumpToken || !identical(_session, session)) return;
+      await session.seek(index);
       if (wasPaused) {
         await session.resume();
       }
-      final handler = activeReaderAudioHandler;
-      final duration = handler?.currentDuration;
-      if (handler != null &&
-          duration != null &&
-          fraction > 0 &&
-          duration > Duration.zero) {
-        await handler.seek(
-          Duration(
-            microseconds: (duration.inMicroseconds * fraction).round(),
-          ),
-        );
-      }
-      notifyListeners();
-      return;
-    }
-    await session.seek(index);
-    if (wasPaused) {
-      await session.resume();
-    }
-    if (fraction > 0) {
-      unawaited(_seekWithinSegment(index, fraction));
+    } catch (error, stackTrace) {
+      TtsLog.e('jump failed', error: error, stackTrace: stackTrace);
     }
   }
 
