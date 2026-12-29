@@ -13,7 +13,7 @@ Future<void> openUpdateFile(String path) async {
       {'path': path},
     );
     if (opened != true) {
-      throw FileSystemException('系统没有可打开该文件的应用');
+      throw const FileSystemException('系统没有可打开该文件的应用');
     }
     return;
   }
@@ -34,5 +34,5 @@ Future<void> openUpdateFile(String path) async {
     await Process.start('xdg-open', [path]);
     return;
   }
-  throw FileSystemException('当前平台不支持打开文件');
+  throw const FileSystemException('当前平台不支持打开文件');
 }
