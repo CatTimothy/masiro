@@ -467,6 +467,12 @@ class _NovelScreenState extends State<NovelScreen> {
     final safePadding = MediaQuery.paddingOf(context);
     final topExtension =
         topExtensionEnabled ? safePadding.top + kToolbarHeight : 0.0;
+    final contentWidth = _detailContentWidth(context, safePadding);
+    final sharedWidth = _detailSharedWidth(
+      context,
+      header.brief,
+      contentWidth,
+    );
 
     return SafeArea(
       top: false,
@@ -517,6 +523,8 @@ class _NovelScreenState extends State<NovelScreen> {
                 coverBackground,
                 safePadding,
                 topExtension,
+                contentWidth: contentWidth,
+                sharedWidth: sharedWidth,
               ),
               Padding(
                 padding: EdgeInsets.fromLTRB(
@@ -525,20 +533,26 @@ class _NovelScreenState extends State<NovelScreen> {
                   20 + safePadding.right,
                   20,
                 ),
-                child: VolumeList(
-                  volumes: _displayVolumes(volumes),
-                  lastReadChapterId: lastReadChapterId,
-                  reversed: _chapterOrderReversed,
-                  onToggleOrder: _toggleChapterOrder,
-                  onTap: (chapter, volume) async {
-                    await _readChapter(
-                      context,
-                      chapter.novelId,
-                      chapter.id,
-                      novelTitle: header.title,
-                      coverUrl: header.coverImg.toUrl(),
-                    );
-                  },
+                child: Align(
+                  alignment: Alignment.topCenter,
+                  child: SizedBox(
+                    width: sharedWidth,
+                    child: VolumeList(
+                      volumes: _displayVolumes(volumes),
+                      lastReadChapterId: lastReadChapterId,
+                      reversed: _chapterOrderReversed,
+                      onToggleOrder: _toggleChapterOrder,
+                      onTap: (chapter, volume) async {
+                        await _readChapter(
+                          context,
+                          chapter.novelId,
+                          chapter.id,
+                          novelTitle: header.title,
+                          coverUrl: header.coverImg.toUrl(),
+                        );
+                      },
+                    ),
+                  ),
                 ),
               ),
             ],
@@ -576,6 +590,21 @@ class _NovelScreenState extends State<NovelScreen> {
     }
   }
 
+  double _detailContentWidth(BuildContext context, EdgeInsets safePadding) {
+    return MediaQuery.sizeOf(context).width -
+        (20 + safePadding.left) -
+        (20 + safePadding.right);
+  }
+
+  double _detailSharedWidth(
+    BuildContext context,
+    String brief,
+    double contentWidth,
+  ) {
+    final briefWidth = _measureBriefWidth(context, brief, contentWidth);
+    return briefWidth > 0 ? briefWidth : contentWidth;
+  }
+
   double _measureBriefWidth(
     BuildContext context,
     String brief,
@@ -609,15 +638,12 @@ class _NovelScreenState extends State<NovelScreen> {
     NovelDetail novelDetail,
     bool coverBackground,
     EdgeInsets safePadding,
-    double topExtension,
-  ) {
+    double topExtension, {
+    required double contentWidth,
+    required double sharedWidth,
+  }) {
     final header = novelDetail.header;
     _measureHeader();
-    final contentWidth = MediaQuery.sizeOf(context).width -
-        (20 + safePadding.left) -
-        (20 + safePadding.right);
-    final briefWidth = _measureBriefWidth(context, header.brief, contentWidth);
-    final sharedWidth = briefWidth > 0 ? briefWidth : contentWidth;
     final centeringLeft = coverBackground
         ? ((contentWidth - sharedWidth) / 2)
             .clamp(0.0, contentWidth)
