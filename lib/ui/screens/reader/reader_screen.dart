@@ -1629,6 +1629,7 @@ Color _actionsItemForegroundColorFor(BuildContext context, ReaderPaper paper) {
       _searchHighlight,
       _searchHighlight == null ? null : _searchHighlightColor(context),
       _ttsHighlights,
+      ReaderTtsService.instance.isActive,
     );
     if (_cachedPageTurn != state.readerSettings.pageTurn) {
       _cachedPageTurn = state.readerSettings.pageTurn;

@@ -85,7 +85,7 @@ class _LinkedRubyTextState extends State<LinkedRubyText> {
       builder: (context, constraints) {
         return GestureDetector(
           behavior: HitTestBehavior.opaque,
-          onTapDown: (details) {
+          onTapUp: (details) {
             final painter = TextPainter(
               text: chapterTextSpan(
                 widget.element,
