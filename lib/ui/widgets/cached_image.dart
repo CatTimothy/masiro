@@ -16,7 +16,9 @@ class CachedImage extends StatelessWidget {
   final bool showProgressIndicator;
   final bool showErrorPlaceholder;
   final VoidCallback? onLoaded;
+  final VoidCallback? onFirstFrame;
   final VoidCallback? onError;
+  final Duration fadeInDuration;
   final ImageCacheKind cacheKind;
 
   const CachedImage({
@@ -28,7 +30,9 @@ class CachedImage extends StatelessWidget {
     this.showProgressIndicator = true,
     this.showErrorPlaceholder = true,
     this.onLoaded,
+    this.onFirstFrame,
     this.onError,
+    this.fadeInDuration = const Duration(milliseconds: 200),
     this.cacheKind = ImageCacheKind.other,
   });
 
@@ -57,6 +61,7 @@ class CachedImage extends StatelessWidget {
       height: height,
       imageUrl: url,
       fit: fit,
+      fadeInDuration: fadeInDuration,
       imageBuilder: (context, imageProvider) {
         ImageCacheUsageTracker.touch(url, kind: cacheKind);
         if (onLoaded != null) {
@@ -69,6 +74,15 @@ class CachedImage extends StatelessWidget {
           width: width,
           height: height,
           fit: fit,
+          frameBuilder: (context, child, frame, wasSynchronouslyLoaded) {
+            if (onFirstFrame != null &&
+                (frame != null || wasSynchronouslyLoaded)) {
+              WidgetsBinding.instance.addPostFrameCallback((_) {
+                onFirstFrame?.call();
+              });
+            }
+            return child;
+          },
         );
       },
       progressIndicatorBuilder: (context, url, progress) {

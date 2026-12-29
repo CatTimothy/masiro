@@ -37,7 +37,7 @@ import 'package:masiro/ui/screens/novel/download_chapter_sheet.dart';
 import 'package:masiro/ui/screens/novel/expandable_brief.dart';
 import 'package:masiro/ui/screens/novel/novel_header.dart';
 import 'package:masiro/ui/screens/novel/volume_list.dart';
-import 'package:masiro/ui/widgets/cached_image.dart';
+import 'package:masiro/ui/widgets/detail_cover_background.dart';
 import 'package:masiro/ui/widgets/loading_indicator.dart';
 import 'package:masiro/ui/widgets/refreshable_error_view.dart';
 import 'package:masiro/ui/widgets/share_icon_button.dart';
@@ -685,38 +685,13 @@ class _NovelScreenState extends State<NovelScreen> {
               left: 0,
               right: 0,
               height: fullHeight,
-              child: _buildCoverBackground(header.coverImg.toUrl()),
+              child: DetailCoverBackground(
+                url: header.coverImg.toUrl(),
+              ),
             ),
           content,
         ],
       ),
-    );
-  }
-
-  Widget _buildCoverBackground(String url) {
-    return Stack(
-      fit: StackFit.expand,
-      children: [
-        const ColoredBox(color: Color(0xFF1E1E1E)),
-        CachedImage(
-          url: url,
-          fit: BoxFit.cover,
-          showProgressIndicator: false,
-          showErrorPlaceholder: false,
-        ),
-        DecoratedBox(
-          decoration: BoxDecoration(
-            gradient: LinearGradient(
-              begin: Alignment.topCenter,
-              end: Alignment.bottomCenter,
-              colors: [
-                Colors.black.withValues(alpha: 0.45),
-                Colors.black.withValues(alpha: 0.55),
-              ],
-            ),
-          ),
-        ),
-      ],
     );
   }
 
