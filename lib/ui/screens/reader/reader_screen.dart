@@ -43,6 +43,7 @@ import 'package:masiro/misc/toast.dart';
 import 'package:masiro/misc/volume_keys.dart';
 import 'package:masiro/tts/reader_tts_service.dart';
 import 'package:masiro/tts/tts_content.dart';
+import 'package:masiro/tts/ui/tts_overlay_controller.dart';
 import 'package:masiro/ui/screens/reader/bottom_bar.dart';
 import 'package:masiro/ui/screens/reader/boundary_pull.dart';
 import 'package:masiro/ui/screens/reader/chapter_actions_button.dart';
@@ -151,8 +152,9 @@ class ReaderScreen extends StatefulWidget {
 }
 
 class _ReaderScreenState extends State<ReaderScreen>
-    with WidgetsBindingObserver, TickerProviderStateMixin {
+    with WidgetsBindingObserver, TickerProviderStateMixin, RouteAware {
   int? _lastReadChapterIdForPopResult;
+  ModalRoute<void>? _ttsRoute;
 
   /// 旋转过程中的纸张遮罩：系统旋转动画期间会短暂露出窗口底色，
   /// 用纸张色盖一层，动画结束再淡出。
@@ -163,6 +165,41 @@ class _ReaderScreenState extends State<ReaderScreen>
   Timer? _rotateTimer;
 
   Size? _lastMetricsSize;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final route = ModalRoute.of<void>(context);
+    if (route == _ttsRoute) return;
+    if (_ttsRoute != null) {
+      appRouteObserver.unsubscribe(this);
+    }
+    _ttsRoute = route;
+    if (route != null) {
+      appRouteObserver.subscribe(this, route);
+    }
+    TtsOverlayController.setReaderVisible(route?.isCurrent ?? false);
+  }
+
+  @override
+  void didPush() {
+    TtsOverlayController.setReaderVisible(true);
+  }
+
+  @override
+  void didPushNext() {
+    TtsOverlayController.setReaderVisible(false);
+  }
+
+  @override
+  void didPopNext() {
+    TtsOverlayController.setReaderVisible(true);
+  }
+
+  @override
+  void didPop() {
+    TtsOverlayController.setReaderVisible(false);
+  }
 
   @override
   void didChangeMetrics() {
@@ -725,9 +762,16 @@ class _ReaderScreenState extends State<ReaderScreen>
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       if (horizontal) {
-        _horizontalKeys[chapterId]
-            ?.currentState
-            ?.revealPosition(position);
+        final pageIndex = segment.pageIndex;
+        if (pageIndex != null) {
+          _horizontalKeys[chapterId]
+              ?.currentState
+              ?.revealPage(pageIndex);
+        } else {
+          _horizontalKeys[chapterId]
+              ?.currentState
+              ?.revealPosition(position);
+        }
       } else {
         _scrollKeys[chapterId]?.currentState?.revealPosition(position);
       }
@@ -736,6 +780,8 @@ class _ReaderScreenState extends State<ReaderScreen>
 
   @override
   void dispose() {
+    appRouteObserver.unsubscribe(this);
+    TtsOverlayController.setReaderVisible(false);
     ReaderTtsService.instance.removeListener(_onTtsStateChanged);
     _einkFlash.dispose();
     _historyTimer?.cancel();
@@ -831,6 +877,19 @@ class _ReaderScreenState extends State<ReaderScreen>
     );
   }
 
+  void _syncTtsOverlayStyle(BuildContext context) {
+    final hasBackground = _paper.hasBackground;
+    TtsOverlayController.updateStyle(
+      TtsOverlayStyle(
+        backgroundColor:
+            hasBackground ? _paper.barColor(context) : _paper.surfaceColor(context),
+        foregroundColor: hasBackground
+            ? _paper.barForeground(context)
+            : _paper.effectiveTextColor(context),
+      ),
+    );
+  }
+
   Widget _buildReaderPage(BuildContext context) {
     if (!_enterLogged && getIt.isRegistered<Logger>()) {
       _enterFrame++;
@@ -849,6 +908,7 @@ class _ReaderScreenState extends State<ReaderScreen>
         _enterLogged = true;
       }
     }
+    _syncTtsOverlayStyle(context);
     final theme = _paperTheme(context);
     _buildTick++;
     if (getIt.isRegistered<Logger>()) {
@@ -1623,6 +1683,11 @@ Color _actionsItemForegroundColorFor(BuildContext context, ReaderPaper paper) {
     final loadingStatus = state.loadingStatus;
     final fontSize = state.fontSize;
     final chapterId = chapterDetail.chapterId;
+    final ttsTapActive = ReaderTtsService.instance.isActive &&
+        ReaderTtsService.instance.isCurrentChapter(
+          novelId: widget.novelId,
+          chapterId: chapterId,
+        );
     if (_searchHighlight != null &&
         (_searchHighlight!.chapterId != chapterId ||
             _searchHighlight!.firstLineIndent !=
@@ -1776,6 +1841,7 @@ Color _actionsItemForegroundColorFor(BuildContext context, ReaderPaper paper) {
       searchHighlightColor: searchHighlightColor,
       ttsHighlights: _ttsHighlights,
       ttsHighlightColor: ttsHighlightColor,
+      onTtsTapPosition: ttsTapActive ? _onTtsTextTap : null,
       physics: _vPullPhysics,
       onStepBoundary: (next) => _vPull.startTap(
         next,
@@ -1817,6 +1883,7 @@ Color _actionsItemForegroundColorFor(BuildContext context, ReaderPaper paper) {
         searchHighlightColor: searchHighlightColor,
         ttsHighlights: _ttsHighlights,
         ttsHighlightColor: ttsHighlightColor,
+        onTtsTapPosition: ttsTapActive ? _onTtsTextTap : null,
         searchHighlightActive: _searchHighlight != null,
         onSearchHighlightTap: _clearSearchHighlight,
         pageTurn: state.readerSettings.pageTurn,
@@ -2029,6 +2096,7 @@ Color _actionsItemForegroundColorFor(BuildContext context, ReaderPaper paper) {
       _searchHighlight,
       _searchHighlight == null ? null : _searchHighlightColor(context),
       _ttsHighlights,
+      ttsTapActive,
       // 纸张设置变化要让正文树重建（否则改模糊/灰度/图片要等翻页才生效）
       _paper.mode,
       _paper.builtin,
@@ -2083,6 +2151,26 @@ Color _actionsItemForegroundColorFor(BuildContext context, ReaderPaper paper) {
     );
   }
 
+  void _onTtsTextTap(int elementIndex, int characterOffset) {
+    final state = _blocRef?.state;
+    if (state is! ReaderScreenLoadedState) return;
+    final service = ReaderTtsService.instance;
+    if (!service.isActive ||
+        !service.isCurrentChapter(
+          novelId: widget.novelId,
+          chapterId: state.chapterDetail.chapterId,
+        )) {
+      return;
+    }
+    final position = ReadPosition(
+      elementIndex: elementIndex,
+      elementTopOffset: 0,
+      elementCharacterIndex: characterOffset,
+      articleCharacterIndex: characterOffset,
+    );
+    unawaited(service.jumpToPosition(position));
+  }
+
   Future<void> _toggleTts(
     BuildContext context,
     ReaderScreenLoadedState state,
@@ -2103,6 +2191,12 @@ Color _actionsItemForegroundColorFor(BuildContext context, ReaderPaper paper) {
       indent: state.readerSettings.firstLineIndent,
       narrow: false,
     );
+    final pageBoundaries = state.readerSettings.direction.isHorizontal
+        ? _horizontalKeys[detail.chapterId]
+                ?.currentState
+                ?.ttsPageBoundaries() ??
+            const <TtsPageBoundary>[]
+        : const <TtsPageBoundary>[];
     if (ttsSegmentsForContent(preparedContent).isEmpty) {
       '当前章节没有可朗读内容'.toast();
       return;
@@ -2116,6 +2210,7 @@ Color _actionsItemForegroundColorFor(BuildContext context, ReaderPaper paper) {
         bookTitle: widget.novelTitle ?? detail.title,
         novelId: widget.novelId,
         content: preparedContent,
+        pageBoundaries: pageBoundaries,
         coverUrl: widget.coverUrl,
       );
     } catch (error) {

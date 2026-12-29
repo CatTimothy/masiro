@@ -46,6 +46,7 @@ class ReaderTtsService extends ChangeNotifier {
   int? _activeNovelId;
   int? _activeChapterId;
   double _rate = 1.0;
+  List<TtsSegment> _segments = const [];
 
   bool get isSupported => isTtsSupported;
   bool get isStarting => _starting;
@@ -70,6 +71,7 @@ class ReaderTtsService extends ChangeNotifier {
     required String bookTitle,
     required int novelId,
     ChapterContent? content,
+    List<TtsPageBoundary> pageBoundaries = const [],
     String? coverUrl,
   }) async {
     if (!isSupported) {
@@ -79,8 +81,14 @@ class ReaderTtsService extends ChangeNotifier {
       await stop();
     }
     final segments = content == null
-        ? ttsSegmentsForChapter(chapterDetail)
-        : ttsSegmentsForContent(content);
+        ? ttsSegmentsForChapter(
+            chapterDetail,
+            pageBoundaries: pageBoundaries,
+          )
+        : ttsSegmentsForContent(
+            content,
+            pageBoundaries: pageBoundaries,
+          );
     if (segments.isEmpty) {
       throw const ReaderTtsException('当前章节没有可朗读内容');
     }
@@ -93,6 +101,7 @@ class ReaderTtsService extends ChangeNotifier {
     _rate = settings.rate;
     _activeNovelId = novelId;
     _activeChapterId = chapterDetail.chapterId;
+    _segments = segments;
     final startIndex = ttsStartIndexForPosition(segments, position);
     TtsLog.i(
       'resolved source=${resolved.config.source} '
@@ -175,11 +184,24 @@ class ReaderTtsService extends ChangeNotifier {
     _lastSessionStatus = null;
     _activeNovelId = null;
     _activeChapterId = null;
+    _segments = const [];
     notifyListeners();
     await _releaseSession(session);
     if (_error != null) {
       _error = null;
       notifyListeners();
+    }
+  }
+
+  Future<void> jumpToPosition(ReadPosition position) async {
+    final session = _session;
+    if (session == null || session.isStopped || _segments.isEmpty) return;
+    final index = ttsStartIndexForPosition(_segments, position);
+    final wasPaused = session.isPaused;
+    TtsLog.i('jump to segment=$index paused=$wasPaused');
+    await session.seek(index);
+    if (wasPaused) {
+      await session.resume();
     }
   }
 

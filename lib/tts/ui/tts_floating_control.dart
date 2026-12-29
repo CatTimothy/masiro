@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:masiro/tts/reader_tts_service.dart';
+import 'package:masiro/tts/ui/tts_overlay_controller.dart';
 
 /// App 内听书悬浮控制条。使用真正的 ReaderTtsService 状态，不依赖某个阅读页。
 class TtsFloatingControl extends StatefulWidget {
@@ -16,9 +17,17 @@ class _TtsFloatingControlState extends State<TtsFloatingControl> {
   Widget build(BuildContext context) {
     final service = ReaderTtsService.instance;
     return ListenableBuilder(
-      listenable: service,
+      listenable: Listenable.merge(<Listenable>[
+        service,
+        TtsOverlayController.readerVisible,
+        TtsOverlayController.style,
+      ]),
       builder: (context, _) {
-        if (!service.isActive) return const SizedBox.shrink();
+        if (!service.isActive ||
+            !TtsOverlayController.readerVisible.value) {
+          return const SizedBox.shrink();
+        }
+        final overlayStyle = TtsOverlayController.style.value;
         final media = MediaQuery.of(context);
         final size = media.size;
         const width = 196.0;
@@ -58,9 +67,11 @@ class _TtsFloatingControlState extends State<TtsFloatingControl> {
             },
             child: Material(
               elevation: 6,
-              color: Theme.of(context).colorScheme.surfaceContainerHigh,
+              color: overlayStyle.backgroundColor,
               borderRadius: BorderRadius.circular(26),
-              child: SizedBox(
+              child: IconTheme(
+                data: IconThemeData(color: overlayStyle.foregroundColor),
+                child: SizedBox(
                 width: width,
                 height: height,
                 child: Row(
@@ -86,7 +97,9 @@ class _TtsFloatingControlState extends State<TtsFloatingControl> {
                       child: Text(
                         '${service.rate.toStringAsFixed(1)}×',
                         textAlign: TextAlign.center,
-                        style: Theme.of(context).textTheme.labelLarge,
+                        style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                          color: overlayStyle.foregroundColor,
+                        ),
                       ),
                     ),
                     _controlButton(
@@ -102,6 +115,7 @@ class _TtsFloatingControlState extends State<TtsFloatingControl> {
                     ),
                   ],
                 ),
+              ),
               ),
             ),
           ),

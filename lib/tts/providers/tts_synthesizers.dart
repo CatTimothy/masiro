@@ -10,6 +10,7 @@ import 'package:masiro/tts/core/reader_speech_session.dart';
 import 'package:masiro/tts/core/reader_tts_core.dart';
 import 'package:masiro/tts/providers/edge_speech.dart';
 import 'package:masiro/tts/tts_custom_config.dart';
+import 'package:masiro/tts/tts_log.dart';
 
 class TtsSynthesisException implements Exception {
   const TtsSynthesisException(this.message);
@@ -36,8 +37,45 @@ class SystemTtsBridge {
   SystemTtsBridge._();
 
   static final FlutterTts _tts = FlutterTts();
+  static Future<void> _tail = Future<void>.value();
+  static Future<void>? _warmup;
+  static String? _configuredEngine;
 
   static FlutterTts get tts => _tts;
+
+  /// 所有系统 TTS 调用共享一个串行队列，不能因为每次重新开始 TTS
+  /// 就创建新的合成器实例并发操作同一个 FlutterTts。
+  static Future<T> serialize<T>(Future<T> Function() run) {
+    final previous = _tail;
+    final future = previous.catchError((Object _) {}).then((_) => run());
+    _tail = future.then<void>((_) {}, onError: (Object _, StackTrace __) {});
+    return future;
+  }
+
+  static Future<void> ensureReady() {
+    return _warmup ??= () async {
+      try {
+        await _tts.awaitSpeakCompletion(true);
+      } catch (_) {}
+      try {
+        // getVoices 会让 Android TTS 引擎走完初始化流程；结果本身不重要。
+        await _tts.getVoices;
+      } catch (_) {}
+      TtsLog.i('system-tts warmup finished');
+    }();
+  }
+
+  static Future<void> setEngineOnce(String? engine) async {
+    final name = engine?.trim() ?? '';
+    if (!Platform.isAndroid ||
+        name.isEmpty ||
+        name == _configuredEngine) {
+      return;
+    }
+    await _tts.setEngine(name);
+    _configuredEngine = name;
+    TtsLog.i('system-tts engine=$name');
+  }
 
   static Future<List<SystemTtsVoiceOption>> voices() async {
     try {
@@ -122,22 +160,105 @@ class EdgeTtsSynthesizer implements SpeechAudioSynthesizer {
 }
 
 class SystemTtsSynthesizer implements SpeechAudioSynthesizer {
-  Future<void> _tail = Future<void>.value();
-
-  Future<T> _serialize<T>(Future<T> Function() run) {
-    final previous = _tail;
-    final future = previous.catchError((Object _) {}).then((_) => run());
-    _tail = future.then<void>((_) {}, onError: (Object _, StackTrace __) {});
-    return future;
-  }
-
   @override
   Future<File> synthesize(
     String text,
     SpeechSynthesisConfig config,
     String cachePath,
   ) {
-    return _serialize(() => _synthesizeOnce(text, config, cachePath));
+    return SystemTtsBridge.serialize(
+      () => _synthesizeWithRetry(text, config, cachePath),
+    );
+  }
+
+  Future<File> _synthesizeWithRetry(
+    String text,
+    SpeechSynthesisConfig config,
+    String cachePath,
+  ) async {
+    if (config.source != 'system') {
+      throw ArgumentError.value(config.source, 'source', 'Expected system TTS');
+    }
+    await SystemTtsBridge.ensureReady();
+    final voiceMaps = _stringMap(config.options['voiceByLanguage']);
+    final localeMaps = _stringMap(config.options['localeByLanguage']);
+    final language = const ReaderLanguageSegments()
+        .classify(<TtsSegment>[
+          TtsSegment(
+            blockIndex: 0,
+            startOffset: 0,
+            endOffset: text.length,
+            text: text,
+          ),
+        ])
+        .first
+        .language
+        .name;
+    final selectedVoice = voiceMaps[language]?.trim();
+    final selectedLocale = localeMaps[language]?.trim() ?? config.language.trim();
+    final engine = config.options['engine'];
+    Object? lastError;
+    for (var attempt = 0; attempt < 3; attempt++) {
+      try {
+        final file = File(cachePath);
+        if (await file.exists()) {
+          try { await file.delete(); } catch (_) {}
+        }
+        TtsLog.i(
+          'system-tts synth begin attempt=${attempt + 1} '
+          'chars=${text.length} locale=$selectedLocale '
+          'voice=${selectedVoice ?? ''}',
+        );
+        await SystemTtsBridge.setEngineOnce(engine is String ? engine : null);
+        final tts = SystemTtsBridge.tts;
+        if (selectedLocale.isNotEmpty) {
+          await tts.setLanguage(selectedLocale);
+        }
+        if (selectedVoice != null && selectedVoice.isNotEmpty) {
+          await tts.setVoice(<String, String>{
+            'name': selectedVoice,
+            if (selectedLocale.isNotEmpty) 'locale': selectedLocale,
+          });
+        } else {
+          await tts.clearVoice();
+        }
+        await tts.setSpeechRate(config.rate.clamp(0.5, 3.0).toDouble());
+        await tts.synthesizeToFile(text, cachePath, true);
+        final ready = await _waitForValidWav(file);
+        if (ready != null) {
+          TtsLog.i('system-tts synth ok attempt=${attempt + 1} bytes=${await ready.length()}');
+          return ready;
+        }
+        lastError = const TtsSynthesisException('系统语音合成没有生成有效的音频文件');
+        TtsLog.e('system-tts attempt=${attempt + 1} invalid/missing file');
+      } on PlatformException catch (error) {
+        lastError = TtsSynthesisException(
+          '系统语音合成失败：${error.message ?? error.code}',
+        );
+        TtsLog.e('system-tts attempt=${attempt + 1} platform error', error: error);
+      } catch (error) {
+        lastError = TtsSynthesisException('系统语音合成失败：$error');
+        TtsLog.e('system-tts attempt=${attempt + 1} failed', error: error);
+      }
+      if (attempt < 2) {
+        await Future<void>.delayed(const Duration(milliseconds: 300));
+      }
+    }
+    throw lastError is TtsSynthesisException
+        ? lastError
+        : TtsSynthesisException('系统语音合成失败：$lastError');
+  }
+
+  Future<File?> _waitForValidWav(File file) async {
+    final deadline = DateTime.now().add(const Duration(seconds: 3));
+    while (DateTime.now().isBefore(deadline)) {
+      if (await file.exists()) {
+        final length = await file.length();
+        if (length > 44) return file;
+      }
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+    }
+    return null;
   }
 
   Future<File> _synthesizeOnce(

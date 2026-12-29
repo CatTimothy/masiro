@@ -7,6 +7,7 @@ import 'package:masiro/misc/render.dart';
 /// 阅读正文文字：自动把 http(s) URL 变成可点击链接，同时保留注音。
 class LinkedRubyText extends StatefulWidget {
   final TextContent element;
+  final int elementIndex;
   final TextStyle style;
   final int? start;
   final int? end;
@@ -15,9 +16,13 @@ class LinkedRubyText extends StatefulWidget {
   final List<TextSearchRange>? ttsRanges;
   final Color? ttsHighlightColor;
 
+  /// TTS 点句跳读：element 内字符偏移。
+  final void Function(int elementIndex, int characterOffset)? onTtsTapPosition;
+
   const LinkedRubyText({
     super.key,
     required this.element,
+    required this.elementIndex,
     required this.style,
     this.start,
     this.end,
@@ -25,6 +30,7 @@ class LinkedRubyText extends StatefulWidget {
     this.searchHighlightColor,
     this.ttsRanges,
     this.ttsHighlightColor,
+    this.onTtsTapPosition,
   });
 
   @override
@@ -52,7 +58,7 @@ class _LinkedRubyTextState extends State<LinkedRubyText> {
 
   @override
   Widget build(BuildContext context) {
-    return RubyText(
+    final content = RubyText(
       span: chapterTextSpan(
         widget.element,
         widget.style,
@@ -72,6 +78,36 @@ class _LinkedRubyTextState extends State<LinkedRubyText> {
       ),
       noteStyle: rubyNoteStyle(widget.style),
       baseFontSize: widget.style.fontSize ?? 16,
+    );
+    final onTap = widget.onTtsTapPosition;
+    if (onTap == null) return content;
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        return GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTapDown: (details) {
+            final painter = TextPainter(
+              text: chapterTextSpan(
+                widget.element,
+                widget.style,
+                start: widget.start,
+                end: widget.end,
+              ),
+              textDirection: Directionality.of(context),
+              textScaler: MediaQuery.textScalerOf(context),
+              maxLines: null,
+            )..layout(maxWidth: constraints.maxWidth);
+            final position = painter.getPositionForOffset(details.localPosition);
+            final base = widget.start ?? 0;
+            final offset = (base + position.offset)
+                .clamp(0, widget.element.text.length)
+                .toInt();
+            painter.dispose();
+            onTap(widget.elementIndex, offset);
+          },
+          child: content,
+        );
+      },
     );
   }
 }

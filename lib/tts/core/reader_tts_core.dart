@@ -22,6 +22,7 @@ class TtsSegment {
     required this.startOffset,
     required this.endOffset,
     required this.text,
+    this.pageIndex,
   });
 
   final int blockIndex;
@@ -29,9 +30,12 @@ class TtsSegment {
   final int endOffset;
   final String text;
 
+  /// 左右分页模式下该段所属页；上下滚动或旧调用为 null。
+  final int? pageIndex;
+
   @override
   String toString() =>
-      'TtsSegment(blockIndex: $blockIndex, range: $startOffset..$endOffset, text: $text)';
+      'TtsSegment(blockIndex: $blockIndex, range: $startOffset..$endOffset, page=$pageIndex, text: $text)';
 }
 
 List<TtsSegment> adaptReaderBlocksToTts(

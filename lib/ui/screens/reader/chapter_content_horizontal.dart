@@ -15,6 +15,7 @@ import 'package:masiro/misc/motion.dart';
 import 'package:masiro/misc/reader_font.dart';
 import 'package:masiro/misc/reader_paper.dart';
 import 'package:masiro/misc/render.dart';
+import 'package:masiro/tts/tts_content.dart';
 import 'package:masiro/ui/screens/reader/boundary_pull.dart';
 import 'package:masiro/ui/screens/reader/chapter_paginator.dart';
 import 'package:masiro/ui/screens/reader/corner_peel.dart';
@@ -59,6 +60,9 @@ class ChapterContentHorizontal extends StatefulWidget {
   /// TTS 当前朗读句段的高亮区间。
   final Map<int, List<TextSearchRange>>? ttsHighlights;
   final Color? ttsHighlightColor;
+
+  /// TTS 播放时点击正文，回调点击到的元素和字符偏移。
+  final void Function(int elementIndex, int characterOffset)? onTtsTapPosition;
 
   /// 当前是否有文内搜索高亮。有高亮时点击正文先清除高亮；左右区域仍翻页，
   /// 中间区域只清除，不呼出 HUD。
@@ -118,6 +122,7 @@ class ChapterContentHorizontal extends StatefulWidget {
     this.searchHighlightColor,
     this.ttsHighlights,
     this.ttsHighlightColor,
+    this.onTtsTapPosition,
     this.searchHighlightActive = false,
     this.onSearchHighlightTap,
   });
@@ -406,6 +411,44 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal>
       return;
     }
     _turnToPage(controller, target, duration: _turnDuration, curve: _turnCurve);
+  }
+
+  /// 当前左右分页边界，按 pageIndex 排序。TTS 用它把跨页句段切开。
+  List<TtsPageBoundary> ttsPageBoundaries() {
+    final result = <TtsPageBoundary>[];
+    for (var i = 0; i < _pages.length; i++) {
+      final page = _pages[i];
+      if (page.fragments.isEmpty) continue;
+      final fragment = page.fragments.first;
+      result.add(TtsPageBoundary(
+        pageIndex: i,
+        elementIndex: fragment.elementIndex,
+        characterIndex: fragment.isImage ? 0 : fragment.start,
+      ));
+    }
+    return result;
+  }
+
+  void revealPage(int pageIndex, {int attempt = 0}) {
+    if (!mounted) return;
+    final controller = _controller;
+    if (_pages.isEmpty ||
+        _switching ||
+        controller == null ||
+        !controller.hasClients) {
+      if (attempt < 6) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted) revealPage(pageIndex, attempt: attempt + 1);
+        });
+      }
+      return;
+    }
+    if (pageIndex != _currentPage) {
+      getIt<Logger>().i(
+        'tts-follow: page=$pageIndex current=$_currentPage attempt=$attempt',
+      );
+      seekToPage(pageIndex);
+    }
   }
 
   /// TTS 自动跟随当前朗读位置：切到该位置所在页。
@@ -1304,16 +1347,26 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal>
     if (element is HeadingContent) {
       final ttsRanges = widget.ttsHighlights?[fragment.elementIndex];
       final headingStyle = chapterHeadingStyle(style, element.level);
+      final heading = Text(
+        element.text,
+        style: ttsRanges != null && ttsRanges.isNotEmpty
+            ? headingStyle.copyWith(
+                backgroundColor: widget.ttsHighlightColor,
+              )
+            : headingStyle,
+      );
       return Padding(
         padding: EdgeInsets.only(bottom: chapterHeadingGap(headingStyle)),
-        child: Text(
-          element.text,
-          style: ttsRanges != null && ttsRanges.isNotEmpty
-              ? headingStyle.copyWith(
-                  backgroundColor: widget.ttsHighlightColor,
-                )
-              : headingStyle,
-        ),
+        child: widget.onTtsTapPosition == null
+            ? heading
+            : GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: () => widget.onTtsTapPosition!(
+                  fragment.elementIndex,
+                  0,
+                ),
+                child: heading,
+              ),
       );
     }
     if (element is! TextContent) {
@@ -1321,6 +1374,7 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal>
     }
     return LinkedRubyText(
       element: element,
+      elementIndex: fragment.elementIndex,
       style: style,
       start: fragment.start,
       end: fragment.end,
@@ -1328,6 +1382,7 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal>
       searchHighlightColor: widget.searchHighlightColor,
       ttsRanges: widget.ttsHighlights?[fragment.elementIndex],
       ttsHighlightColor: widget.ttsHighlightColor,
+      onTtsTapPosition: widget.onTtsTapPosition,
     );
   }
 }

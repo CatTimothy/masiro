@@ -47,6 +47,9 @@ class ChapterContentScroll extends StatefulWidget {
   final Map<int, List<TextSearchRange>>? ttsHighlights;
   final Color? ttsHighlightColor;
 
+  /// TTS 播放时点击正文，回调点击到的元素和字符偏移。
+  final void Function(int elementIndex, int characterOffset)? onTtsTapPosition;
+
   /// 边界拉动用的滚动物理（由阅读页传入）。
   final ScrollPhysics? physics;
 
@@ -70,6 +73,7 @@ class ChapterContentScroll extends StatefulWidget {
     this.searchHighlightColor,
     this.ttsHighlights,
     this.ttsHighlightColor,
+    this.onTtsTapPosition,
     this.physics,
     this.onStepBoundary,
   });
@@ -150,14 +154,29 @@ class ChapterContentScrollState extends State<ChapterContentScroll> {
                   right: horizontalPadding.right,
                   bottom: chapterHeadingGap(headingStyle),
                 ),
-                child: Text(
-                  element.text,
-                  style: ttsRanges != null && ttsRanges.isNotEmpty
-                      ? headingStyle.copyWith(
-                          backgroundColor: widget.ttsHighlightColor,
-                        )
-                      : headingStyle,
-                ),
+                child: widget.onTtsTapPosition == null
+                    ? Text(
+                        element.text,
+                        style: ttsRanges != null && ttsRanges.isNotEmpty
+                            ? headingStyle.copyWith(
+                                backgroundColor: widget.ttsHighlightColor,
+                              )
+                            : headingStyle,
+                      )
+                    : GestureDetector(
+                        behavior: HitTestBehavior.opaque,
+                        onTap: () =>
+                            widget.onTtsTapPosition!(index, 0),
+                        child: Text(
+                          element.text,
+                          style: ttsRanges != null && ttsRanges.isNotEmpty
+                              ? headingStyle.copyWith(
+                                  backgroundColor:
+                                      widget.ttsHighlightColor,
+                                )
+                              : headingStyle,
+                        ),
+                      ),
               );
             },
           ),
@@ -165,11 +184,13 @@ class ChapterContentScrollState extends State<ChapterContentScroll> {
             padding: horizontalPadding,
             child: LinkedRubyText(
               element: element,
+              elementIndex: index,
               style: style,
               searchRanges: widget.searchHighlights?[index],
               searchHighlightColor: widget.searchHighlightColor,
               ttsRanges: widget.ttsHighlights?[index],
               ttsHighlightColor: widget.ttsHighlightColor,
+              onTtsTapPosition: widget.onTtsTapPosition,
             ),
           ),
         // 图片铺满宽度：上下模式不再受左右留白影响。
