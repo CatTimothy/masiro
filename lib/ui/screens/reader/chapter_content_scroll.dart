@@ -1106,11 +1106,19 @@ class ChapterContentScrollState extends State<ChapterContentScroll> {
       );
     }
 
-    return NotificationListener<UserScrollNotification>(
+    return NotificationListener<ScrollNotification>(
       onNotification: (notification) {
-        if (notification.direction != ScrollDirection.idle) {
+        if (notification is UserScrollNotification &&
+            notification.direction != ScrollDirection.idle) {
           _anchorOverride = null;
           _reflowAnchor = null;
+        }
+        if (notification is ScrollStartNotification &&
+            notification.dragDetails != null) {
+          widget.onUserScroll?.call();
+        }
+        if (notification is ScrollUpdateNotification &&
+            notification.dragDetails != null) {
           widget.onUserScroll?.call();
         }
         return false;
