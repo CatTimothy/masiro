@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:masiro/misc/context.dart';
 import 'package:masiro/misc/platform.dart';
+import 'package:masiro/tts/tts_platform.dart';
 import 'package:masiro/ui/screens/settings/app_links_card.dart';
 import 'package:masiro/ui/screens/settings/auto_sign_in_card.dart';
 import 'package:masiro/ui/screens/settings/back_exit_card.dart';
@@ -26,7 +27,6 @@ import 'package:masiro/ui/screens/settings/update_popup_card.dart';
 import 'package:masiro/ui/screens/settings/webdav_sync_card.dart';
 import 'package:masiro/ui/screens/settings/zh_variant_card.dart';
 import 'package:masiro/ui/widgets/settings_section.dart';
-import 'package:masiro/tts/tts_platform.dart';
 
 /// 设置页：偏好相关的入口（主题、日志等）。
 ///

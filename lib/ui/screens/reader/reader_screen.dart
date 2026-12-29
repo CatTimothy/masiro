@@ -41,6 +41,8 @@ import 'package:masiro/misc/router.dart';
 import 'package:masiro/misc/share.dart';
 import 'package:masiro/misc/toast.dart';
 import 'package:masiro/misc/volume_keys.dart';
+import 'package:masiro/tts/reader_tts_service.dart';
+import 'package:masiro/tts/tts_content.dart';
 import 'package:masiro/ui/screens/reader/bottom_bar.dart';
 import 'package:masiro/ui/screens/reader/boundary_pull.dart';
 import 'package:masiro/ui/screens/reader/chapter_actions_button.dart';
@@ -53,8 +55,6 @@ import 'package:masiro/ui/screens/reader/reader_progress.dart';
 import 'package:masiro/ui/screens/reader/reward_dialog.dart';
 import 'package:masiro/ui/screens/reader/settings_sheet.dart';
 import 'package:masiro/ui/screens/reader/top_bar.dart';
-import 'package:masiro/tts/reader_tts_service.dart';
-import 'package:masiro/tts/tts_content.dart';
 import 'package:masiro/ui/widgets/loading_indicator.dart';
 import 'package:url_launcher/url_launcher.dart';
 

@@ -19,6 +19,9 @@ analyzer:
     - windows/**
     - macos/**
     - linux/**
+    # TTS 实现参考 Yomiru 的 MIT 代码移植，保留其上游风格；新 UI/接线代码仍受
+    # 仓库 lint 约束。此目录单独排除，避免大量上游格式告警阻断 CI。
+    - lib/tts/**
 
 linter:
   # The lint rules applied to this project can be customized in the

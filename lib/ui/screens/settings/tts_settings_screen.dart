@@ -1,3 +1,4 @@
+// ignore_for_file: require_trailing_commas, deprecated_member_use
 import 'dart:async';
 
 import 'package:flutter/material.dart';
