@@ -2163,30 +2163,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get appLinksOpenFailed => '无法打开系统设置';
 
   @override
-  String get updateGithubDownload => 'GitHub 下载';
-
-  @override
-  String get updateInAppDownload => '软件内下载';
-
-  @override
-  String get updateNoMatchingAsset => '当前平台未找到对应安装包，请使用 GitHub 下载';
-
-  @override
-  String get updateDownloading => '正在下载更新';
-
-  @override
-  String get updateVerifying => '正在校验安装包';
-
-  @override
-  String get updateDownloadComplete => '下载完成，正在打开安装包';
-
-  @override
-  String get updateVerifyFailed => '安装包校验失败，请重新下载';
-
-  @override
-  String get updateOpenFailed => '无法打开下载的文件，请手动选择打开方式';
-
-  @override
   String get settingsGroupAppearance => '外观与语言';
 
   @override
@@ -2301,6 +2277,30 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get settingsUpdatePopupResetDone => '已重置更新内容提醒';
+
+  @override
+  String get updateGithubDownload => 'GitHub 下载';
+
+  @override
+  String get updateInAppDownload => '软件内下载';
+
+  @override
+  String get updateNoMatchingAsset => '当前平台未找到对应安装包，请使用 GitHub 下载';
+
+  @override
+  String get updateDownloading => '正在下载更新';
+
+  @override
+  String get updateVerifying => '正在校验安装包';
+
+  @override
+  String get updateDownloadComplete => '下载完成，正在打开安装包';
+
+  @override
+  String get updateVerifyFailed => '安装包校验失败，请重新下载';
+
+  @override
+  String get updateOpenFailed => '无法打开下载的文件，请手动选择打开方式';
 }
 
 /// The translations for Chinese, as used in Hong Kong, using the Han script (`zh_Hant_HK`).
@@ -4464,30 +4464,6 @@ class AppLocalizationsZhHantHk extends AppLocalizationsZh {
   String get appLinksOpenFailed => '無法開啟系統設定';
 
   @override
-  String get updateGithubDownload => 'GitHub 下載';
-
-  @override
-  String get updateInAppDownload => '軟體內下載';
-
-  @override
-  String get updateNoMatchingAsset => '目前平台找不到對應安裝包，請使用 GitHub 下載';
-
-  @override
-  String get updateDownloading => '正在下載更新';
-
-  @override
-  String get updateVerifying => '正在驗證安裝包';
-
-  @override
-  String get updateDownloadComplete => '下載完成，正在開啟安裝包';
-
-  @override
-  String get updateVerifyFailed => '安裝包驗證失敗，請重新下載';
-
-  @override
-  String get updateOpenFailed => '無法開啟下載的檔案，請手動選擇開啟方式';
-
-  @override
   String get settingsGroupAppearance => '外觀與語言';
 
   @override
@@ -4602,6 +4578,30 @@ class AppLocalizationsZhHantHk extends AppLocalizationsZh {
 
   @override
   String get settingsUpdatePopupResetDone => '已重設更新內容提醒';
+
+  @override
+  String get updateGithubDownload => 'GitHub 下載';
+
+  @override
+  String get updateInAppDownload => '軟體內下載';
+
+  @override
+  String get updateNoMatchingAsset => '目前平台找不到對應安裝包，請使用 GitHub 下載';
+
+  @override
+  String get updateDownloading => '正在下載更新';
+
+  @override
+  String get updateVerifying => '正在驗證安裝包';
+
+  @override
+  String get updateDownloadComplete => '下載完成，正在開啟安裝包';
+
+  @override
+  String get updateVerifyFailed => '安裝包驗證失敗，請重新下載';
+
+  @override
+  String get updateOpenFailed => '無法開啟下載的檔案，請手動選擇開啟方式';
 }
 
 /// The translations for Chinese, as used in Taiwan, using the Han script (`zh_Hant_TW`).
@@ -6765,30 +6765,6 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
   String get appLinksOpenFailed => '無法開啟系統設定';
 
   @override
-  String get updateGithubDownload => 'GitHub 下載';
-
-  @override
-  String get updateInAppDownload => '軟體內下載';
-
-  @override
-  String get updateNoMatchingAsset => '目前平台找不到對應安裝包，請使用 GitHub 下載';
-
-  @override
-  String get updateDownloading => '正在下載更新';
-
-  @override
-  String get updateVerifying => '正在驗證安裝包';
-
-  @override
-  String get updateDownloadComplete => '下載完成，正在開啟安裝包';
-
-  @override
-  String get updateVerifyFailed => '安裝包驗證失敗，請重新下載';
-
-  @override
-  String get updateOpenFailed => '無法開啟下載的檔案，請手動選擇開啟方式';
-
-  @override
   String get settingsGroupAppearance => '外觀與語言';
 
   @override
@@ -6903,4 +6879,28 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
 
   @override
   String get settingsUpdatePopupResetDone => '已重設更新內容提醒';
+
+  @override
+  String get updateGithubDownload => 'GitHub 下載';
+
+  @override
+  String get updateInAppDownload => '軟體內下載';
+
+  @override
+  String get updateNoMatchingAsset => '目前平台找不到對應安裝包，請使用 GitHub 下載';
+
+  @override
+  String get updateDownloading => '正在下載更新';
+
+  @override
+  String get updateVerifying => '正在驗證安裝包';
+
+  @override
+  String get updateDownloadComplete => '下載完成，正在開啟安裝包';
+
+  @override
+  String get updateVerifyFailed => '安裝包驗證失敗，請重新下載';
+
+  @override
+  String get updateOpenFailed => '無法開啟下載的檔案，請手動選擇開啟方式';
 }

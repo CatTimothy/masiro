@@ -4302,30 +4302,6 @@ abstract class AppLocalizations {
   /// **'无法打开系统设置'**
   String get appLinksOpenFailed;
 
-  /// No description provided for @updateGithubDownload.
-  String get updateGithubDownload;
-
-  /// No description provided for @updateInAppDownload.
-  String get updateInAppDownload;
-
-  /// No description provided for @updateNoMatchingAsset.
-  String get updateNoMatchingAsset;
-
-  /// No description provided for @updateDownloading.
-  String get updateDownloading;
-
-  /// No description provided for @updateVerifying.
-  String get updateVerifying;
-
-  /// No description provided for @updateDownloadComplete.
-  String get updateDownloadComplete;
-
-  /// No description provided for @updateVerifyFailed.
-  String get updateVerifyFailed;
-
-  /// No description provided for @updateOpenFailed.
-  String get updateOpenFailed;
-
   /// No description provided for @settingsGroupAppearance.
   ///
   /// In zh, this message translates to:
@@ -4547,6 +4523,54 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'已重置更新内容提醒'**
   String get settingsUpdatePopupResetDone;
+
+  /// No description provided for @updateGithubDownload.
+  ///
+  /// In zh, this message translates to:
+  /// **'GitHub 下载'**
+  String get updateGithubDownload;
+
+  /// No description provided for @updateInAppDownload.
+  ///
+  /// In zh, this message translates to:
+  /// **'软件内下载'**
+  String get updateInAppDownload;
+
+  /// No description provided for @updateNoMatchingAsset.
+  ///
+  /// In zh, this message translates to:
+  /// **'当前平台未找到对应安装包，请使用 GitHub 下载'**
+  String get updateNoMatchingAsset;
+
+  /// No description provided for @updateDownloading.
+  ///
+  /// In zh, this message translates to:
+  /// **'正在下载更新'**
+  String get updateDownloading;
+
+  /// No description provided for @updateVerifying.
+  ///
+  /// In zh, this message translates to:
+  /// **'正在校验安装包'**
+  String get updateVerifying;
+
+  /// No description provided for @updateDownloadComplete.
+  ///
+  /// In zh, this message translates to:
+  /// **'下载完成，正在打开安装包'**
+  String get updateDownloadComplete;
+
+  /// No description provided for @updateVerifyFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'安装包校验失败，请重新下载'**
+  String get updateVerifyFailed;
+
+  /// No description provided for @updateOpenFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'无法打开下载的文件，请手动选择打开方式'**
+  String get updateOpenFailed;
 }
 
 class _AppLocalizationsDelegate
