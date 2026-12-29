@@ -59,5 +59,3 @@
 ### 五、Android 兼容包说明
 
 部分较老设备（例如 Android 10）自带的 WebView 在 Flutter 3.29 构建的包里可能无法通过 Cloudflare 安全验证，表现为登录页一直显示「正在进行安全验证」。如果遇到这种情况，请改用 Flutter 3.27 的 universal 兼容包。两个包功能一致，只是 Flutter 引擎版本不同。
-
-本版 Android 内部版本号统一为 **3210**，Flutter 3.27 兼容包同为 **3210**；HarmonyOS 内部版本号为 3210000。
