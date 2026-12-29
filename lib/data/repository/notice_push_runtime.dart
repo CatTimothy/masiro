@@ -15,8 +15,8 @@ import 'package:masiro/di/get_it.dart';
 import 'package:masiro/misc/platform.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-/// 应用前台时的消息检查（桌面/iOS/Android 未开后台保活时的兜底）。
-/// Android 开了后台保活时由 flutter_background_service 的独立 Isolate 接管。
+/// 应用消息检查。前台由主 Isolate 轮询；Android 开启后台保活时，
+/// 后台由 flutter_background_service 的独立 Isolate 按同一个间隔轮询。
 class NoticePushRuntime {
   NoticePushRuntime._();
 
@@ -26,11 +26,13 @@ class NoticePushRuntime {
 
   final NoticePushSettingsStore _settingsStore =
       const NoticePushSettingsStore();
+  final NoticePushRuntimeStore _runtimeStore = const NoticePushRuntimeStore();
   final NoticePushEngine _engine = NoticePushEngine();
   Timer? _timer;
-  DateTime? _lastPoll;
   bool _polling = false;
   bool _initialized = false;
+  bool _foreground = true;
+  bool _backgroundServiceStarted = false;
   NoticePushSettings _settings = const NoticePushSettings();
   StreamSubscription<int>? _syncSubscription;
 
@@ -79,30 +81,45 @@ class NoticePushRuntime {
     if (Platform.isAndroid && !isOhos) {
       if (settings.backgroundKeepalive) {
         await _configureAndroid(settings);
-        _stopTimer();
         await _startAndroidService();
-      } else if (startup) {
+      } else if (!startup) {
         // 冷启动默认关闭保活时不要探测后台服务：部分机型查询服务状态
         // 可能很慢，曾经把首帧启动拖成白屏。
-        if (settings.enabled) {
-          _startTimer();
-        } else {
-          _stopTimer();
-        }
-      } else {
         await _configureAndroid(settings);
         await _stopAndroidService();
-        if (settings.enabled) {
-          _startTimer();
-        } else {
-          _stopTimer();
-        }
       }
-    } else if (settings.enabled) {
-      _startTimer();
-    } else {
-      _stopTimer();
     }
+    _syncTimerWithLifecycle();
+  }
+
+  /// App 前后台状态变化时由根 Widget 调用。
+  ///
+  /// 前台主 Isolate 负责轮询；后台保活开启时后台 Isolate 负责轮询。
+  /// 不开启后台保活时，主 Isolate 的计时器在前后台都尽力运行。
+  void setForeground(bool value) {
+    _foreground = value;
+    if (_initialized) {
+      _syncTimerWithLifecycle();
+    }
+  }
+
+  void _syncTimerWithLifecycle() {
+    if (!_initialized) {
+      return;
+    }
+    if (!_settings.enabled || !_settings.anyTypeEnabled) {
+      _stopTimer();
+      return;
+    }
+    if (Platform.isAndroid && !isOhos && _settings.backgroundKeepalive) {
+      if (_foreground || !_backgroundServiceStarted) {
+        _startTimer();
+      } else {
+        _stopTimer();
+      }
+      return;
+    }
+    _startTimer();
   }
 
   Future<void> _configureAndroid(NoticePushSettings settings) async {
@@ -133,17 +150,16 @@ class NoticePushRuntime {
     final service = FlutterBackgroundService();
     try {
       if (await service.isRunning()) {
+        _backgroundServiceStarted = true;
         return;
       }
-      final started = await service.startService();
-      if (!started && _settings.enabled) {
-        _startTimer();
+      _backgroundServiceStarted = await service.startService();
+      if (!_backgroundServiceStarted) {
+        _log('background service did not start; using main timer fallback');
       }
     } catch (error) {
+      _backgroundServiceStarted = false;
       _log('start background service failed: $error');
-      if (_settings.enabled) {
-        _startTimer();
-      }
     }
   }
 
@@ -153,18 +169,21 @@ class NoticePushRuntime {
       if (await service.isRunning()) {
         service.invoke('stop');
       }
+      _backgroundServiceStarted = false;
     } catch (error) {
+      _backgroundServiceStarted = false;
       _log('stop background service failed: $error');
     }
   }
 
   void _startTimer() {
-    _timer?.cancel();
-    _lastPoll = DateTime.now().subtract(const Duration(days: 1));
-    _timer = Timer.periodic(
+    _timer ??= Timer.periodic(
       const Duration(minutes: 1),
       (_) => unawaited(_tick()),
     );
+    // 回到前台或修改间隔时，若上次检查时间已到则立即补查一次；
+    // _tick 内部会按 interval 和时间戳去重。
+    unawaited(_tick());
   }
 
   void _stopTimer() {
@@ -179,25 +198,22 @@ class NoticePushRuntime {
     if (!_settings.enabled || !_settings.anyTypeEnabled) {
       return;
     }
-    // Android 前台由应用内页面负责；iOS 没有后台刷新保障，前台定时轮询
-    // 至少能作为尽力而为的本地通知路径。
-    if (Platform.isAndroid && !isOhos) {
-      final prefs = await SharedPreferences.getInstance();
-      if (prefs.getBool(NoticePushRuntimeFlag.appForegroundKey) ?? false) {
-        return;
-      }
-    }
+    // 后台保活 Isolate 写过的去重状态和设置必须刷新后再读；
+    // 前台和后台使用同一个 interval 与 lastPollAt，互不重复检查。
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.reload();
+    final lastPoll = await _runtimeStore.loadLastPollAt();
     final interval = Duration(minutes: _settings.intervalMinutes);
     final now = DateTime.now();
     final effectiveInterval = interval > const Duration(seconds: 1)
         ? interval - const Duration(seconds: 1)
         : interval;
-    if (_lastPoll != null &&
-        now.difference(_lastPoll!) < effectiveInterval) {
+    if (lastPoll != null &&
+        now.difference(lastPoll) < effectiveInterval) {
       return;
     }
     // 以开始时间计算下一轮；否则轮询本身耗时会令 1 分钟间隔变成约 2 分钟。
-    _lastPoll = now;
+    await _runtimeStore.saveLastPollAt(now);
     _polling = true;
     try {
       final result = await _engine.poll();
@@ -239,7 +255,7 @@ Future<void> noticePushBackgroundEntryPoint(ServiceInstance service) async {
   final engine = NoticePushEngine();
   var polling = false;
   var stopped = false;
-  var lastPoll = DateTime.now().subtract(const Duration(days: 1));
+  const runtimeStore = NoticePushRuntimeStore();
 
   service.on('stop').listen((_) async {
     stopped = true;
@@ -251,6 +267,10 @@ Future<void> noticePushBackgroundEntryPoint(ServiceInstance service) async {
       return;
     }
     try {
+      // 后台 Isolate 的 SharedPreferences 是独立缓存；不 reload 会读不到
+      // 主 Isolate 刚修改的检查间隔、前台标志和消息去重状态。
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.reload();
       final settings = await settingsStore.load();
       if (!settings.backgroundKeepalive) {
         stopped = true;
@@ -260,19 +280,20 @@ Future<void> noticePushBackgroundEntryPoint(ServiceInstance service) async {
       if (!settings.enabled || !settings.anyTypeEnabled) {
         return;
       }
-      final prefs = await SharedPreferences.getInstance();
       if (prefs.getBool(NoticePushRuntimeFlag.appForegroundKey) ?? false) {
         return;
       }
+      final lastPoll = await runtimeStore.loadLastPollAt();
       final now = DateTime.now();
       final interval = Duration(minutes: settings.intervalMinutes);
       final effectiveInterval = interval > const Duration(seconds: 1)
           ? interval - const Duration(seconds: 1)
           : interval;
-      if (now.difference(lastPoll) < effectiveInterval) {
+      if (lastPoll != null &&
+          now.difference(lastPoll) < effectiveInterval) {
         return;
       }
-      lastPoll = now;
+      await runtimeStore.saveLastPollAt(now);
       polling = true;
       try {
         final result = await engine.poll();

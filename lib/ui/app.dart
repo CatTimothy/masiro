@@ -20,6 +20,7 @@ import 'package:masiro/bloc/global/user/user_bloc.dart';
 import 'package:masiro/bloc/global/user/user_event.dart';
 import 'package:masiro/data/repository/home_sections_webview.dart';
 import 'package:masiro/data/repository/home_widget_service.dart';
+import 'package:masiro/data/repository/notice_push_runtime.dart';
 import 'package:masiro/data/repository/notice_push_store.dart';
 import 'package:masiro/di/get_it.dart';
 import 'package:masiro/l10n/app_localizations.dart';
@@ -133,6 +134,7 @@ class _AppState extends State<App>
   }
 
   void _setForeground(bool value) {
+    NoticePushRuntime.instance.setForeground(value);
     unawaited(
       SharedPreferences.getInstance().then(
         (prefs) => prefs.setBool(

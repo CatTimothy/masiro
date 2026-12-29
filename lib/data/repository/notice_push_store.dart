@@ -281,3 +281,24 @@ class NoticePushRuntimeFlag {
 
   static const String appForegroundKey = 'notice_push_app_foreground';
 }
+
+/// 前台和后台共用的最后检查时间，避免切换模式时重复检查或漏检。
+class NoticePushRuntimeStore {
+  const NoticePushRuntimeStore();
+
+  static const String lastPollAtKey = 'notice_push_last_poll_at_ms';
+
+  Future<DateTime?> loadLastPollAt() async {
+    final prefs = await SharedPreferences.getInstance();
+    final milliseconds = prefs.getInt(lastPollAtKey);
+    if (milliseconds == null) {
+      return null;
+    }
+    return DateTime.fromMillisecondsSinceEpoch(milliseconds);
+  }
+
+  Future<void> saveLastPollAt(DateTime time) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setInt(lastPollAtKey, time.millisecondsSinceEpoch);
+  }
+}
