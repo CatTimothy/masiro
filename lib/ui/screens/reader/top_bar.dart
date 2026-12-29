@@ -19,6 +19,11 @@ class TopBar extends StatelessWidget {
   /// 文内搜索（放大镜），null 时不显示。
   final VoidCallback? onSearch;
 
+  /// 听书开关，null 时不显示；长按进入听书设置。
+  final VoidCallback? onTts;
+  final VoidCallback? onTtsLongPress;
+  final bool ttsActive;
+
   const TopBar({
     super.key,
     required this.title,
@@ -27,6 +32,9 @@ class TopBar extends StatelessWidget {
     this.foregroundColor,
     required this.onNavigateBack,
     this.onSearch,
+    this.onTts,
+    this.onTtsLongPress,
+    this.ttsActive = false,
   });
 
   @override
@@ -51,6 +59,18 @@ class TopBar extends StatelessWidget {
         ),
         title: Text(title),
         actions: [
+          if (onTts != null)
+            IconButton(
+              tooltip: ttsActive ? '停止听书' : '开始听书',
+              onPressed: onTts,
+              onLongPress: onTtsLongPress,
+              color: ttsActive ? Theme.of(context).colorScheme.primary : null,
+              icon: Icon(
+                ttsActive
+                    ? Icons.headphones_rounded
+                    : Icons.headphones_outlined,
+              ),
+            ),
           if (onSearch != null)
             IconButton(
               tooltip: '文内搜索',

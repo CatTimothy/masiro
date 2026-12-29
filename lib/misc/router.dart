@@ -50,6 +50,7 @@ import 'package:masiro/ui/screens/settings/notice_push_screen.dart';
 import 'package:masiro/ui/screens/settings/reader_settings_screen.dart';
 import 'package:masiro/ui/screens/settings/settings_screen.dart';
 import 'package:masiro/ui/screens/settings/theme_screen.dart';
+import 'package:masiro/ui/screens/settings/tts_settings_screen.dart';
 import 'package:masiro/ui/screens/settings/webdav_sync_screen.dart';
 import 'package:masiro/ui/screens/sync/sync_logs_screen.dart';
 import 'package:masiro/ui/screens/sync/sync_tasks_screen.dart';
@@ -82,6 +83,7 @@ class RoutePath {
   static const String announcement = '/announcement';
   static const String settings = '/settings';
   static const String noticePush = '/settings/notifications';
+  static const String ttsSettings = '/settings/tts';
   static const String userCenter = '/user';
   static const String userSettings = '/user/settings';
   static const String myItems = '/user/my-items';
@@ -321,6 +323,12 @@ GoRouter buildRouter({required String initialLocation}) => GoRouter(
       path: RoutePath.noticePush,
       builder: (context, state) {
         return const NoticePushScreen();
+      },
+    ),
+    GoRoute(
+      path: RoutePath.ttsSettings,
+      builder: (context, state) {
+        return const TtsSettingsScreen();
       },
     ),
     GoRoute(

@@ -53,6 +53,8 @@ import 'package:masiro/ui/screens/reader/reader_progress.dart';
 import 'package:masiro/ui/screens/reader/reward_dialog.dart';
 import 'package:masiro/ui/screens/reader/settings_sheet.dart';
 import 'package:masiro/ui/screens/reader/top_bar.dart';
+import 'package:masiro/tts/reader_tts_service.dart';
+import 'package:masiro/tts/tts_content.dart';
 import 'package:masiro/ui/widgets/loading_indicator.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -1143,18 +1145,30 @@ class _ReaderScreenState extends State<ReaderScreen>
         ),
         ),
         // 创建/更新时间栏：贴在最外层，位置只由真实状态栏高度决定
-                TopBar(
-          title: chapterDetail.title,
-          isVisible: isHudVisible,
-          backgroundColor: _paper.hasBackground
-              ? _paper.barColor(context)
-              : null,
-          foregroundColor: _paper.hasBackground
-              ? _paper.barForeground(context)
-              : null,
-          onNavigateBack: () =>
-              unawaited(_backToPrevScreen(context)),
-          onSearch: () => _openChapterSearch(context, state),
+        ListenableBuilder(
+          listenable: ReaderTtsService.instance,
+          builder: (context, _) {
+            final tts = ReaderTtsService.instance;
+            return TopBar(
+              title: chapterDetail.title,
+              isVisible: isHudVisible,
+              backgroundColor: _paper.hasBackground
+                  ? _paper.barColor(context)
+                  : null,
+              foregroundColor: _paper.hasBackground
+                  ? _paper.barForeground(context)
+                  : null,
+              onNavigateBack: () => unawaited(_backToPrevScreen(context)),
+              onTts: tts.isSupported
+                  ? () => unawaited(_toggleTts(context, state))
+                  : null,
+              onTtsLongPress: tts.isSupported
+                  ? () => context.push(RoutePath.ttsSettings)
+                  : null,
+              ttsActive: tts.isActive,
+              onSearch: () => _openChapterSearch(context, state),
+            );
+          },
         ),
         // 上下滚动模式：右侧中部进度条，随顶栏底栏一起出现。
         if (!state.readerSettings.direction.isHorizontal)
@@ -1975,6 +1989,39 @@ Color _actionsItemForegroundColorFor(BuildContext context, ReaderPaper paper) {
           ),
       ],
     );
+  }
+
+  Future<void> _toggleTts(
+    BuildContext context,
+    ReaderScreenLoadedState state,
+  ) async {
+    final service = ReaderTtsService.instance;
+    if (!service.isSupported) return;
+    if (service.isActive) {
+      await service.stop();
+      return;
+    }
+    final detail = state.chapterDetail;
+    if (detail.levelLimited || detail.paymentInfo != null) {
+      '当前章节暂不可朗读'.toast();
+      return;
+    }
+    if (!ttsChapterHasSpeech(detail)) {
+      '当前章节没有可朗读内容'.toast();
+      return;
+    }
+    try {
+      final userId = await _historyUserIdValue();
+      await service.startChapter(
+        chapterDetail: detail,
+        position: state.position,
+        userId: userId,
+        bookTitle: widget.novelTitle ?? detail.title,
+        coverUrl: widget.coverUrl,
+      );
+    } catch (error) {
+      error.toString().toast();
+    }
   }
 
   /// 文内搜索：在当前渲染正文里找关键词，点结果跳到对应位置并高亮。

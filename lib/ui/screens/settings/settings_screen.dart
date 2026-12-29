@@ -21,10 +21,12 @@ import 'package:masiro/ui/screens/settings/novel_detail_background_top_card.dart
 import 'package:masiro/ui/screens/settings/reader_settings_card.dart';
 import 'package:masiro/ui/screens/settings/reduce_motion_card.dart';
 import 'package:masiro/ui/screens/settings/theme_card.dart';
+import 'package:masiro/ui/screens/settings/tts_settings_card.dart';
 import 'package:masiro/ui/screens/settings/update_popup_card.dart';
 import 'package:masiro/ui/screens/settings/webdav_sync_card.dart';
 import 'package:masiro/ui/screens/settings/zh_variant_card.dart';
 import 'package:masiro/ui/widgets/settings_section.dart';
+import 'package:masiro/tts/tts_platform.dart';
 
 /// 设置页：偏好相关的入口（主题、日志等）。
 ///
@@ -66,11 +68,12 @@ class SettingsScreen extends StatelessWidget {
               id: 'settings-reading',
               persistCollapsed: true,
               title: localizations.settingsGroupReading,
-              children: const [
-                ReaderSettingsCard(),
-                ZhVariantCard(),
-                HideR17Card(),
-                BlockedNovelsCard(),
+              children: [
+                const ReaderSettingsCard(),
+                if (isTtsSupported) const TtsSettingsCard(),
+                const ZhVariantCard(),
+                const HideR17Card(),
+                const BlockedNovelsCard(),
               ],
             ),
             SettingsSection(
