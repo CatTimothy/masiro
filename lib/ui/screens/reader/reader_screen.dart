@@ -43,6 +43,8 @@ import 'package:masiro/misc/toast.dart';
 import 'package:masiro/misc/volume_keys.dart';
 import 'package:masiro/tts/reader_tts_service.dart';
 import 'package:masiro/tts/tts_content.dart';
+import 'package:masiro/tts/tts_settings_store.dart';
+import 'package:masiro/tts/ui/tts_floating_control.dart';
 import 'package:masiro/tts/ui/tts_overlay_controller.dart';
 import 'package:masiro/ui/screens/reader/bottom_bar.dart';
 import 'package:masiro/ui/screens/reader/boundary_pull.dart';
@@ -163,6 +165,12 @@ class _ReaderScreenState extends State<ReaderScreen>
   int? _einkLastChapterId;
 
   Timer? _rotateTimer;
+  Timer? _ttsPageTimer;
+  final Set<String> _ttsFiredPages = <String>{};
+  String? _ttsFollowedSegment;
+  int? _lastTtsChapterSeen;
+  int? _pendingTtsChapter;
+  bool _ttsExitHandled = false;
 
   Size? _lastMetricsSize;
 
@@ -295,6 +303,7 @@ class _ReaderScreenState extends State<ReaderScreen>
   @override
   void didPop() {
     TtsOverlayController.setReaderVisible(false);
+    unawaited(_handleReaderExit());
   }
 
   /// 进入阅读页前先把纸张背景图解码好，避免「先底色后贴图」的闪动。
@@ -538,6 +547,13 @@ class _ReaderScreenState extends State<ReaderScreen>
     );
     HardwareKeyboard.instance.addHandler(_onHardwareKey);
     ReaderTtsService.instance.addListener(_onTtsStateChanged);
+    if (ReaderTtsService.instance.isActive) {
+      _lastTtsChapterSeen = null;
+      _ensureTtsPageTimer();
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _onTtsStateChanged();
+      });
+    }
     WidgetsBinding.instance.addObserver(this);
     // 纸张设置（模糊/灰度等）一改就重绘，不必等翻页
     readerPaperRevision.addListener(_onPaperChanged);
@@ -701,12 +717,124 @@ class _ReaderScreenState extends State<ReaderScreen>
     }
   }
 
+  Future<void> _handleReaderExit() async {
+    if (_ttsExitHandled) return;
+    _ttsExitHandled = true;
+    final settings = await const TtsSettingsStore().load();
+    if (settings.playAfterLeavingReader) return;
+    final service = ReaderTtsService.instance;
+    if (service.isActive && service.activeNovelId == widget.novelId) {
+      await service.stop();
+    }
+  }
+
+  void _ensureTtsPageTimer() {
+    if (_ttsPageTimer != null) return;
+    _ttsPageTimer = Timer.periodic(
+      const Duration(milliseconds: 120),
+      (_) => _followTtsPageByTime(),
+    );
+  }
+
+  void _followTtsPageByTime() {
+    final state = _blocRef?.state;
+    if (!mounted || state is! ReaderScreenLoadedState) return;
+    final tts = ReaderTtsService.instance;
+    if (!tts.isActive || tts.isPaused) return;
+    if (!tts.isCurrentChapter(
+      novelId: widget.novelId,
+      chapterId: state.chapterDetail.chapterId,
+    )) {
+      return;
+    }
+    if (!state.readerSettings.direction.isHorizontal) return;
+    final segment = tts.currentSegment;
+    final duration = tts.playbackDuration;
+    if (segment == null || duration == null || duration <= Duration.zero) {
+      return;
+    }
+    final boundaries = _horizontalKeys[state.chapterDetail.chapterId]
+            ?.currentState
+            ?.ttsPageBoundaries() ??
+        const <TtsPageBoundary>[];
+    if (boundaries.isEmpty) return;
+    final segmentKey =
+        '${segment.blockIndex}:${segment.startOffset}:${segment.endOffset}';
+    if (segmentKey != _ttsFollowedSegment) {
+      _ttsFollowedSegment = segmentKey;
+      _ttsFiredPages.clear();
+    }
+    var startPage = 0;
+    for (final boundary in boundaries) {
+      if (boundary.elementIndex < segment.blockIndex ||
+          (boundary.elementIndex == segment.blockIndex &&
+              boundary.characterIndex <= segment.startOffset)) {
+        startPage = boundary.pageIndex;
+      } else {
+        break;
+      }
+    }
+    final length = segment.endOffset - segment.startOffset;
+    if (length <= 0) return;
+    final position = tts.playbackPosition;
+    for (final boundary in boundaries) {
+      if (boundary.pageIndex <= startPage) continue;
+      if (boundary.elementIndex != segment.blockIndex) continue;
+      if (boundary.characterIndex <= segment.startOffset ||
+          boundary.characterIndex >= segment.endOffset) {
+        continue;
+      }
+      final key =
+          '${boundary.pageIndex}:${boundary.elementIndex}:${boundary.characterIndex}';
+      if (_ttsFiredPages.contains(key)) continue;
+      final ratio = (boundary.characterIndex - segment.startOffset) / length;
+      final target = Duration(
+        microseconds: (duration.inMicroseconds * ratio).round(),
+      );
+      if (position >= target) {
+        _ttsFiredPages.add(key);
+        _horizontalKeys[state.chapterDetail.chapterId]
+            ?.currentState
+            ?.revealPage(boundary.pageIndex);
+      }
+    }
+  }
+
   void _onTtsStateChanged() {
     if (!mounted) {
       return;
     }
+    final service = ReaderTtsService.instance;
     _applyVolumeKeys(_volumeKeysSetting);
     _syncTtsHighlight();
+    if (service.isActive) {
+      _ensureTtsPageTimer();
+      final active = service.activeChapterId;
+      if (active != null &&
+          service.activeNovelId == widget.novelId &&
+          active != _lastTtsChapterSeen) {
+        _lastTtsChapterSeen = active;
+        final state = _blocRef?.state;
+        if (state is ReaderScreenLoadedState &&
+            state.chapterDetail.chapterId != active) {
+          _blocRef?.add(
+            ReaderScreenChapterNavigated(
+              chapterId: active,
+              startAtBeginning: true,
+            ),
+          );
+        } else if (state is! ReaderScreenLoadedState) {
+          _pendingTtsChapter = active;
+        }
+      }
+    } else {
+      _ttsPageTimer?.cancel();
+      _ttsPageTimer = null;
+      _lastTtsChapterSeen = null;
+      _pendingTtsChapter = null;
+      _ttsFiredPages.clear();
+      _ttsFollowedSegment = null;
+    }
   }
 
   /// 把 TTS 当前句段同步到正文高亮，并在换句时自动翻页/滚动。
@@ -778,6 +906,8 @@ class _ReaderScreenState extends State<ReaderScreen>
   void dispose() {
     appRouteObserver.unsubscribe(this);
     TtsOverlayController.setReaderVisible(false);
+    _ttsPageTimer?.cancel();
+    unawaited(_handleReaderExit());
     ReaderTtsService.instance.removeListener(_onTtsStateChanged);
     _einkFlash.dispose();
     _historyTimer?.cancel();
@@ -966,6 +1096,8 @@ class _ReaderScreenState extends State<ReaderScreen>
           ),
             // 翻页时整屏页边阴影（在顶栏/底栏之上）
             const Positioned.fill(child: PageEdgeShadow()),
+            // 听书悬浮控制条只在阅读页内部，退出阅读页自然消失。
+            const Positioned.fill(child: TtsFloatingControl()),
             // 旋转过程中盖一层纸张色，避免动画期间露出灰底（放最上层）
             if (_rotating)
               Positioned.fill(
@@ -1685,6 +1817,30 @@ Color _actionsItemForegroundColorFor(BuildContext context, ReaderPaper paper) {
           novelId: widget.novelId,
           chapterId: chapterId,
         );
+    if (ttsTapActive && _ttsHighlightChapterId != chapterId) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _syncTtsHighlight();
+      });
+    }
+    final pendingTtsChapter = _pendingTtsChapter;
+    if (pendingTtsChapter != null && pendingTtsChapter != chapterId) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted || _pendingTtsChapter != pendingTtsChapter) return;
+        final current = _blocRef?.state;
+        if (current is ReaderScreenLoadedState &&
+            current.chapterDetail.chapterId != pendingTtsChapter) {
+          _pendingTtsChapter = null;
+          _blocRef?.add(
+            ReaderScreenChapterNavigated(
+              chapterId: pendingTtsChapter,
+              startAtBeginning: true,
+            ),
+          );
+        }
+      });
+    } else if (pendingTtsChapter == chapterId) {
+      _pendingTtsChapter = null;
+    }
     if (_searchHighlight != null &&
         (_searchHighlight!.chapterId != chapterId ||
             _searchHighlight!.firstLineIndent !=
@@ -2211,6 +2367,7 @@ Color _actionsItemForegroundColorFor(BuildContext context, ReaderPaper paper) {
         novelId: widget.novelId,
         content: preparedContent,
         pageBoundaries: pageBoundaries,
+        firstLineIndent: state.readerSettings.firstLineIndent,
         coverUrl: widget.coverUrl,
       );
     } catch (error) {

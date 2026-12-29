@@ -19,6 +19,7 @@ class TtsSettings {
     this.systemVoiceByLanguage = const <String, String>{},
     this.systemLocaleByLanguage = const <String, String>{},
     this.systemEngine = '',
+    this.playAfterLeavingReader = false,
     this.custom = const TtsCustomConfig(),
   });
 
@@ -30,6 +31,7 @@ class TtsSettings {
   final Map<String, String> systemVoiceByLanguage;
   final Map<String, String> systemLocaleByLanguage;
   final String systemEngine;
+  final bool playAfterLeavingReader;
   final TtsCustomConfig custom;
 
   TtsSettings copyWith({
@@ -39,6 +41,7 @@ class TtsSettings {
     Map<String, String>? systemVoiceByLanguage,
     Map<String, String>? systemLocaleByLanguage,
     String? systemEngine,
+    bool? playAfterLeavingReader,
     TtsCustomConfig? custom,
   }) {
     return TtsSettings(
@@ -51,6 +54,8 @@ class TtsSettings {
       systemLocaleByLanguage:
           systemLocaleByLanguage ?? this.systemLocaleByLanguage,
       systemEngine: systemEngine ?? this.systemEngine,
+      playAfterLeavingReader:
+          playAfterLeavingReader ?? this.playAfterLeavingReader,
       custom: custom ?? this.custom,
     );
   }
@@ -62,6 +67,7 @@ class TtsSettings {
         'systemVoiceByLanguage': systemVoiceByLanguage,
         'systemLocaleByLanguage': systemLocaleByLanguage,
         'systemEngine': systemEngine,
+        'playAfterLeavingReader': playAfterLeavingReader,
         'custom': custom.toJson(),
       };
 
@@ -88,6 +94,7 @@ class TtsSettings {
       systemLocaleByLanguage: stringMap(raw['systemLocaleByLanguage']),
       systemEngine:
           raw['systemEngine'] is String ? raw['systemEngine'] as String : '',
+      playAfterLeavingReader: raw['playAfterLeavingReader'] == true,
       custom: TtsCustomConfig.fromJson(raw['custom']),
     );
   }

@@ -19,12 +19,10 @@ class _TtsFloatingControlState extends State<TtsFloatingControl> {
     return ListenableBuilder(
       listenable: Listenable.merge(<Listenable>[
         service,
-        TtsOverlayController.readerVisible,
         TtsOverlayController.style,
       ]),
       builder: (context, _) {
-        if (!service.isActive ||
-            !TtsOverlayController.readerVisible.value) {
+        if (!service.isActive) {
           return const SizedBox.shrink();
         }
         final overlayStyle = TtsOverlayController.style.value;

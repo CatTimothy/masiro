@@ -50,19 +50,13 @@ List<TtsSegment> ttsSegmentsForChapter(
   ChapterDetail detail, {
   List<TtsPageBoundary> pageBoundaries = const [],
 }) =>
-    splitTtsSegmentsByPage(
-      adaptReaderBlocksToTts(ttsReaderBlocksForChapter(detail)),
-      pageBoundaries,
-    );
+    adaptReaderBlocksToTts(ttsReaderBlocksForChapter(detail));
 
 List<TtsSegment> ttsSegmentsForContent(
   ChapterContent content, {
   List<TtsPageBoundary> pageBoundaries = const [],
 }) =>
-    splitTtsSegmentsByPage(
-      adaptReaderBlocksToTts(_ttsReaderBlocksForElements(content.elements)),
-      pageBoundaries,
-    );
+    adaptReaderBlocksToTts(_ttsReaderBlocksForElements(content.elements));
 
 /// 把一个按句切好的 TTS 段在左右分页边界处再切开，并写入 pageIndex。
 /// 这样一句话跨第 1/2 页时，第 1 页部分读完就能翻页，而不是等整句音频结束。

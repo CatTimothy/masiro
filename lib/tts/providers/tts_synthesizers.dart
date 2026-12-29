@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:flutter/services.dart';
 import 'package:flutter_tts/flutter_tts.dart';
@@ -251,14 +252,56 @@ class SystemTtsSynthesizer implements SpeechAudioSynthesizer {
 
   Future<File?> _waitForValidWav(File file) async {
     final deadline = DateTime.now().add(const Duration(seconds: 3));
+    int? lastLength;
+    DateTime? stableSince;
     while (DateTime.now().isBefore(deadline)) {
       if (await file.exists()) {
         final length = await file.length();
-        if (length > 44) return file;
+        if (length > 44) {
+          if (length == lastLength) {
+            final stable = stableSince;
+            if (stable != null &&
+                DateTime.now().difference(stable) >=
+                    const Duration(milliseconds: 300) &&
+                await _isCompleteWav(file, length)) {
+              return file;
+            }
+          } else {
+            lastLength = length;
+            stableSince = DateTime.now();
+          }
+        }
       }
       await Future<void>.delayed(const Duration(milliseconds: 50));
     }
     return null;
+  }
+
+  Future<bool> _isCompleteWav(File file, int length) async {
+    if (length <= 44) return false;
+    try {
+      final handle = await file.open();
+      final bytes = await handle.read(96);
+      await handle.close();
+      if (bytes.length < 44) return false;
+      final data = ByteData.sublistView(Uint8List.fromList(bytes));
+      if (String.fromCharCodes(bytes.sublist(0, 4)) != 'RIFF' ||
+          String.fromCharCodes(bytes.sublist(8, 12)) != 'WAVE') {
+        return true;
+      }
+      var offset = 12;
+      while (offset + 8 <= bytes.length) {
+        final id = String.fromCharCodes(bytes.sublist(offset, offset + 4));
+        final size = data.getUint32(offset + 4, Endian.little);
+        if (id == 'data') {
+          return length >= offset + 8 + size;
+        }
+        offset += 8 + size + (size.isOdd ? 1 : 0);
+      }
+      return true;
+    } catch (_) {
+      return false;
+    }
   }
 
   Future<File> _synthesizeOnce(

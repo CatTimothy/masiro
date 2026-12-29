@@ -155,6 +155,8 @@ class _TtsSettingsScreenState extends State<TtsSettingsScreen> {
                 const SizedBox(height: 12),
                 _rateCard(settings),
                 const SizedBox(height: 12),
+                _readerExitCard(settings),
+                const SizedBox(height: 12),
                 if (settings.source == 'online')
                   _onlineCard(settings)
                 else if (settings.source == 'system')
@@ -212,6 +214,23 @@ class _TtsSettingsScreenState extends State<TtsSettingsScreen> {
               style: Theme.of(context).textTheme.bodySmall,
             ),
           ],
+        ),
+      ),
+    );
+  }
+
+  Widget _readerExitCard(TtsSettings settings) {
+    return Card(
+      child: SwitchListTile(
+        title: const Text('退出阅读页后继续播放'),
+        subtitle: Text(
+          settings.playAfterLeavingReader
+              ? '退出阅读页后继续听书，悬浮条隐藏，可用系统媒体通知控制。'
+              : '退出阅读页时停止听书。',
+        ),
+        value: settings.playAfterLeavingReader,
+        onChanged: (value) => _update(
+          settings.copyWith(playAfterLeavingReader: value),
         ),
       ),
     );

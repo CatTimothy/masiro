@@ -1,8 +1,12 @@
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
+import 'package:masiro/data/repository/masiro_repository.dart';
 import 'package:masiro/data/repository/model/chapter_detail.dart';
 import 'package:masiro/data/repository/model/read_position.dart';
+import 'package:masiro/di/get_it.dart';
+import 'package:masiro/misc/chapter.dart';
+import 'package:masiro/misc/render.dart';
 import 'package:masiro/tts/core/reader_speech_session.dart';
 import 'package:masiro/tts/core/reader_tts_core.dart';
 import 'package:masiro/tts/playback/reader_audio_bootstrap.dart';
@@ -47,6 +51,12 @@ class ReaderTtsService extends ChangeNotifier {
   int? _activeChapterId;
   double _rate = 1.0;
   List<TtsSegment> _segments = const [];
+  ChapterDetail? _activeChapterDetail;
+  int? _userId;
+  String? _bookTitle;
+  String? _coverUrl;
+  bool _firstLineIndent = false;
+  bool _advancingChapter = false;
 
   bool get isSupported => isTtsSupported;
   bool get isStarting => _starting;
@@ -57,6 +67,10 @@ class ReaderTtsService extends ChangeNotifier {
   bool get isPlaying => _session?.isPlaying ?? false;
   int? get activeNovelId => _activeNovelId;
   int? get activeChapterId => _activeChapterId;
+  Duration get playbackPosition =>
+      activeReaderAudioHandler?.currentPosition ?? Duration.zero;
+  Duration? get playbackDuration =>
+      activeReaderAudioHandler?.currentDuration;
 
   bool get isActive =>
       _starting || (_session != null && !_session!.isStopped);
@@ -72,6 +86,7 @@ class ReaderTtsService extends ChangeNotifier {
     required int novelId,
     ChapterContent? content,
     List<TtsPageBoundary> pageBoundaries = const [],
+    bool firstLineIndent = false,
     String? coverUrl,
   }) async {
     if (!isSupported) {
@@ -101,6 +116,11 @@ class ReaderTtsService extends ChangeNotifier {
     _rate = settings.rate;
     _activeNovelId = novelId;
     _activeChapterId = chapterDetail.chapterId;
+    _activeChapterDetail = chapterDetail;
+    _userId = userId;
+    _bookTitle = bookTitle;
+    _coverUrl = coverUrl;
+    _firstLineIndent = firstLineIndent;
     _segments = segments;
     final startIndex = ttsStartIndexForPosition(segments, position);
     TtsLog.i(
@@ -116,7 +136,10 @@ class ReaderTtsService extends ChangeNotifier {
     final session = ReaderSpeechSession(
       handler: handler,
       synthesizer: resolved.synthesizer,
-    )..addListener(_onSessionChanged);
+    )
+      ..addListener(_onSessionChanged)
+      ..onChapterCompleted = _onChapterCompleted
+      ..canAutoAdvanceChapter = () => _activeChapterDetail != null;
     _session = session;
     _starting = true;
     _error = null;
@@ -184,6 +207,11 @@ class ReaderTtsService extends ChangeNotifier {
     _lastSessionStatus = null;
     _activeNovelId = null;
     _activeChapterId = null;
+    _activeChapterDetail = null;
+    _userId = null;
+    _bookTitle = null;
+    _coverUrl = null;
+    _firstLineIndent = false;
     _segments = const [];
     notifyListeners();
     await _releaseSession(session);
@@ -193,15 +221,106 @@ class ReaderTtsService extends ChangeNotifier {
     }
   }
 
+  Future<bool> _onChapterCompleted() async {
+    if (_advancingChapter) return false;
+    final detail = _activeChapterDetail;
+    final novelId = _activeNovelId;
+    final userId = _userId;
+    final bookTitle = _bookTitle;
+    if (detail == null || novelId == null || userId == null || bookTitle == null) {
+      return false;
+    }
+    final next = getNextChapter(detail.volumes, detail.chapterId);
+    if (next == null) {
+      TtsLog.i('chapter end: no next chapter');
+      return false;
+    }
+    _advancingChapter = true;
+    try {
+      final nextDetail =
+          await getIt<MasiroRepository>().getChapterDetail(novelId, next.id);
+      if (nextDetail.levelLimited || nextDetail.paymentInfo != null) {
+        TtsLog.i('chapter end: next chapter unavailable id=${next.id}');
+        return false;
+      }
+      final content = applyFirstLineIndent(
+        nextDetail.content,
+        _firstLineIndent,
+      );
+      TtsLog.i('chapter advance id=${detail.chapterId} -> ${nextDetail.chapterId}');
+      await startChapter(
+        chapterDetail: nextDetail,
+        position: startPosition,
+        userId: userId,
+        bookTitle: bookTitle,
+        novelId: novelId,
+        content: content,
+        firstLineIndent: _firstLineIndent,
+        coverUrl: _coverUrl,
+      );
+      return true;
+    } catch (error, stackTrace) {
+      TtsLog.e('chapter advance failed', error: error, stackTrace: stackTrace);
+      return false;
+    } finally {
+      _advancingChapter = false;
+    }
+  }
+
+  Future<void> _seekWithinSegment(int index, double fraction) async {
+    final handler = activeReaderAudioHandler;
+    if (handler == null || fraction <= 0) return;
+    for (var i = 0; i < 30; i++) {
+      await Future<void>.delayed(const Duration(milliseconds: 80));
+      final session = _session;
+      if (session == null || session.position != index) return;
+      final duration = handler.currentDuration;
+      if (duration == null || duration <= Duration.zero) continue;
+      final micros = (duration.inMicroseconds * fraction).round();
+      await handler.seek(Duration(microseconds: micros));
+      return;
+    }
+  }
+
   Future<void> jumpToPosition(ReadPosition position) async {
     final session = _session;
     if (session == null || session.isStopped || _segments.isEmpty) return;
     final index = ttsStartIndexForPosition(_segments, position);
     final wasPaused = session.isPaused;
-    TtsLog.i('jump to segment=$index paused=$wasPaused');
+    final segment = _segments[index];
+    final length = segment.endOffset - segment.startOffset;
+    final character = position.elementCharacterIndex ?? segment.startOffset;
+    final fraction = length <= 0
+        ? 0.0
+        : ((character - segment.startOffset) / length).clamp(0.0, 1.0);
+    TtsLog.i(
+      'jump to segment=$index char=$character fraction=$fraction paused=$wasPaused',
+    );
+    if (session.position == index) {
+      if (wasPaused) {
+        await session.resume();
+      }
+      final handler = activeReaderAudioHandler;
+      final duration = handler?.currentDuration;
+      if (handler != null &&
+          duration != null &&
+          fraction > 0 &&
+          duration > Duration.zero) {
+        await handler.seek(
+          Duration(
+            microseconds: (duration.inMicroseconds * fraction).round(),
+          ),
+        );
+      }
+      notifyListeners();
+      return;
+    }
     await session.seek(index);
     if (wasPaused) {
       await session.resume();
+    }
+    if (fraction > 0) {
+      unawaited(_seekWithinSegment(index, fraction));
     }
   }
 

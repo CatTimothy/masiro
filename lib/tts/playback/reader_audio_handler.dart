@@ -129,6 +129,9 @@ class ReaderAudioHandler extends BaseAudioHandler
   TtsMediaCallbacks? _speechSessionCallbacks;
   double _playbackRate = 1;
 
+  Duration get currentPosition => _player.position;
+  Duration? get currentDuration => _playerDuration;
+
   void bindTtsOwner(
       {required Object ownerKey, required TtsMediaCallbacks callbacks}) {
     _ensureAlive();
