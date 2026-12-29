@@ -420,11 +420,13 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal>
       final page = _pages[i];
       if (page.fragments.isEmpty) continue;
       final fragment = page.fragments.first;
-      result.add(TtsPageBoundary(
-        pageIndex: i,
-        elementIndex: fragment.elementIndex,
-        characterIndex: fragment.isImage ? 0 : fragment.start,
-      ));
+      result.add(
+        TtsPageBoundary(
+          pageIndex: i,
+          elementIndex: fragment.elementIndex,
+          characterIndex: fragment.isImage ? 0 : fragment.start,
+        ),
+      );
     }
     return result;
   }

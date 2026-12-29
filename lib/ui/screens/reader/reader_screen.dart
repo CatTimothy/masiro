@@ -167,41 +167,6 @@ class _ReaderScreenState extends State<ReaderScreen>
   Size? _lastMetricsSize;
 
   @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    final route = ModalRoute.of<void>(context);
-    if (route == _ttsRoute) return;
-    if (_ttsRoute != null) {
-      appRouteObserver.unsubscribe(this);
-    }
-    _ttsRoute = route;
-    if (route != null) {
-      appRouteObserver.subscribe(this, route);
-    }
-    TtsOverlayController.setReaderVisible(route?.isCurrent ?? false);
-  }
-
-  @override
-  void didPush() {
-    TtsOverlayController.setReaderVisible(true);
-  }
-
-  @override
-  void didPushNext() {
-    TtsOverlayController.setReaderVisible(false);
-  }
-
-  @override
-  void didPopNext() {
-    TtsOverlayController.setReaderVisible(true);
-  }
-
-  @override
-  void didPop() {
-    TtsOverlayController.setReaderVisible(false);
-  }
-
-  @override
   void didChangeMetrics() {
     super.didChangeMetrics();
     if (!mounted) {
@@ -289,6 +254,17 @@ class _ReaderScreenState extends State<ReaderScreen>
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
+    final route = ModalRoute.of<void>(context);
+    if (route != _ttsRoute) {
+      if (_ttsRoute != null) {
+        appRouteObserver.unsubscribe(this);
+      }
+      _ttsRoute = route;
+      if (route != null) {
+        appRouteObserver.subscribe(this, route);
+      }
+      TtsOverlayController.setReaderVisible(route?.isCurrent ?? false);
+    }
     if (!_paperPrecached) {
       _paperPrecached = true;
       // 放到首帧之后再解码，避免和首帧抢时间（进入时那 562ms 的空档）
@@ -299,6 +275,26 @@ class _ReaderScreenState extends State<ReaderScreen>
         }
       });
     }
+  }
+
+  @override
+  void didPush() {
+    TtsOverlayController.setReaderVisible(true);
+  }
+
+  @override
+  void didPushNext() {
+    TtsOverlayController.setReaderVisible(false);
+  }
+
+  @override
+  void didPopNext() {
+    TtsOverlayController.setReaderVisible(true);
+  }
+
+  @override
+  void didPop() {
+    TtsOverlayController.setReaderVisible(false);
   }
 
   /// 进入阅读页前先把纸张背景图解码好，避免「先底色后贴图」的闪动。
