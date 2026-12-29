@@ -6,6 +6,26 @@ import 'package:masiro/misc/app_version.dart';
 ///
 /// Keep this in sync with [appVersion] and pubspec.yaml when releasing.
 const Map<String, Map<String, List<String>>> appChangelog = <String, Map<String, List<String>>>{
+  '3.2.1': {
+    'zh': [
+      '检查更新新增「GitHub 下载」和「软件内下载」；软件内下载会按平台、Flutter 版本和 Android ABI 匹配安装包，显示进度、可取消，下载后校验并安装',
+      'Android 下载完成后直接调用系统安装器；鸿蒙和 iOS 调用系统打开文件，由用户选择已安装的软件打开',
+      'Android 安装包按目标 ABI 精简：v8a 包只保留 arm64-v8a，通用包保留 arm64-v8a / armeabi-v7a / x86_64',
+      '修复详情页背景首次打开时高度切换造成的跳动，缓存命中的背景也会在页面转场后淡入',
+    ],
+    'zh_Hant': [
+      '檢查更新新增「GitHub 下載」和「軟體內下載」；軟體內下載會依平台、Flutter 版本和 Android ABI 匹配安裝包，顯示進度、可取消，下載後驗證並安裝',
+      'Android 下載完成後直接呼叫系統安裝器；鴻蒙和 iOS 呼叫系統開啟檔案，由使用者選擇已安裝的軟體開啟',
+      'Android 安裝包依目標 ABI 精簡：v8a 包只保留 arm64-v8a，通用包保留 arm64-v8a / armeabi-v7a / x86_64',
+      '修正詳情頁背景首次開啟時高度切換造成的跳動，快取命中的背景也會在頁面轉場後淡入',
+    ],
+    'en': [
+      'Update checks now offer GitHub download and in-app download; in-app download picks the package for the current platform, Flutter version, and Android ABI, shows progress, can be cancelled, and verifies the file before installing',
+      'Android launches the system installer directly after download; HarmonyOS and iOS open the file through the system so the user can choose an installed app',
+      'Android packages now keep only the native libraries for their target ABI: v8a contains only arm64-v8a, while the universal package contains arm64-v8a / armeabi-v7a / x86_64',
+      'Fixed the detail background jumping when its height is first measured, and cached backgrounds now also fade in after the page transition',
+    ],
+  },
   '3.2.0': {
     'zh': [
       '消息中心和首页/论坛未读红点支持本地缓存，打开时先显示上次内容',
