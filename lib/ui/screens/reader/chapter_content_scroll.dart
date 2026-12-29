@@ -639,7 +639,10 @@ class ChapterContentScrollState extends State<ChapterContentScroll> {
       return;
     }
     final visible = itemPositionsListener.itemPositions.value.any(
-      (item) => item.index == position.elementIndex && item.visible,
+      (item) =>
+          item.index == position.elementIndex &&
+          item.itemTrailingEdge > 0 &&
+          item.itemLeadingEdge < 1,
     );
     if (visible) return;
     _alignPositionedListToMiddle(position);
