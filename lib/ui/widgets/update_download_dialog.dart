@@ -98,7 +98,7 @@ class _UpdateDownloadDialogState extends State<UpdateDownloadDialog> {
       if (!mounted) {
         return;
       }
-      await openUpdateFile(file.path);
+      await installOrOpenUpdateFile(file.path);
       if (!mounted) {
         return;
       }

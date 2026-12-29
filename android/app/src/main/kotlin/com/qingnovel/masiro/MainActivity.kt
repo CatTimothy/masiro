@@ -5,6 +5,8 @@ import android.Manifest
 import android.content.ClipData
 import android.content.Context
 import android.content.Intent
+import android.app.PendingIntent
+import android.content.pm.PackageInstaller
 import android.content.pm.PackageManager
 import android.content.pm.verify.domain.DomainVerificationManager
 import android.content.pm.verify.domain.DomainVerificationUserState
@@ -20,6 +22,7 @@ import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.EventChannel
 import io.flutter.plugin.common.MethodChannel
 import java.io.File
+import java.io.FileInputStream
 import kotlin.text.RegexOption
 import androidx.core.content.FileProvider
 import androidx.core.content.pm.ShortcutInfoCompat
@@ -45,6 +48,7 @@ class MainActivity : FlutterActivity() {
     private var pendingResult: MethodChannel.Result? = null
     private var pendingBytes: ByteArray? = null
     private var pendingBatteryOptimizationPrompt = false
+    private var pendingInstallPath: String? = null
 
     override fun onCreate(savedInstanceState: android.os.Bundle?) {
         super.onCreate(savedInstanceState)
@@ -252,6 +256,14 @@ class MainActivity : FlutterActivity() {
                             result.error("OPEN_FILE_FAILED", error.message, null)
                         }
                     }
+                    "installApk" -> {
+                        val path = call.argument<String>("path")
+                        if (path.isNullOrBlank()) {
+                            result.error("BAD_ARGS", "path is required", null)
+                            return@setMethodCallHandler
+                        }
+                        startUpdateInstall(path, result)
+                    }
                     else -> result.notImplemented()
                 }
             }
@@ -295,6 +307,98 @@ class MainActivity : FlutterActivity() {
                 Log.w("MasiroLinks", "open $action failed", error)
                 false
             }
+        }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        val path = pendingInstallPath ?: return
+        if (canInstallPackages()) {
+            pendingInstallPath = null
+            Thread {
+                try {
+                    installApkWithPackageInstaller(File(path))
+                } catch (error: Exception) {
+                    Log.e("MasiroUpdateInstall", "resume install failed", error)
+                }
+            }.start()
+        } else {
+            pendingInstallPath = null
+        }
+    }
+
+    private fun canInstallPackages(): Boolean {
+        return Build.VERSION.SDK_INT < Build.VERSION_CODES.O ||
+            packageManager.canRequestPackageInstalls()
+    }
+
+    private fun startUpdateInstall(path: String, result: MethodChannel.Result) {
+        val file = File(path)
+        if (!file.exists()) {
+            result.error("INSTALL_FILE_MISSING", "file not found: $path", null)
+            return
+        }
+        if (!canInstallPackages()) {
+            pendingInstallPath = path
+            try {
+                startActivity(
+                    Intent(
+                        Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+                        Uri.parse("package:$packageName"),
+                    ),
+                )
+                result.success(true)
+            } catch (error: Exception) {
+                pendingInstallPath = null
+                result.error("INSTALL_PERMISSION_FAILED", error.message, null)
+            }
+            return
+        }
+        pendingInstallPath = null
+        Thread {
+            try {
+                installApkWithPackageInstaller(file)
+                runOnUiThread { result.success(true) }
+            } catch (error: Exception) {
+                runOnUiThread {
+                    result.error("INSTALL_FAILED", error.message, null)
+                }
+            }
+        }.start()
+    }
+
+    private fun installApkWithPackageInstaller(file: File) {
+        val installer = packageManager.packageInstaller
+        val params = PackageInstaller.SessionParams(
+            PackageInstaller.SessionParams.MODE_FULL_INSTALL,
+        )
+        params.setSize(file.length())
+        val sessionId = installer.createSession(params)
+        val session = installer.openSession(sessionId)
+        try {
+            FileInputStream(file).use { input ->
+                session.openWrite("base.apk", 0, file.length()).use { output ->
+                    input.copyTo(output)
+                    session.fsync(output)
+                }
+            }
+            val resultIntent = Intent(this, UpdateInstallReceiver::class.java)
+            var flags = PendingIntent.FLAG_UPDATE_CURRENT
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                flags = flags or PendingIntent.FLAG_MUTABLE
+            }
+            val pendingIntent = PendingIntent.getBroadcast(
+                this,
+                sessionId,
+                resultIntent,
+                flags,
+            )
+            session.commit(pendingIntent.intentSender)
+        } catch (error: Exception) {
+            session.abandon()
+            throw error
+        } finally {
+            session.close()
         }
     }
 

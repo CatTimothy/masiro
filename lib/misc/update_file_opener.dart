@@ -5,9 +5,24 @@ import 'package:masiro/misc/platform.dart';
 
 const _filesChannel = MethodChannel('com.qingnovel.masiro/files');
 
-/// 下载完成后只调用系统的“打开文件”动作，不判断或指定安装器。
+/// Android 直接交给系统 PackageInstaller，不经过通用文件选择器。
+Future<void> installOrOpenUpdateFile(String path) async {
+  if (isAndroid) {
+    final installed = await _filesChannel.invokeMethod<bool>(
+      'installApk',
+      {'path': path},
+    );
+    if (installed != true) {
+      throw const FileSystemException('系统没有接受安装请求');
+    }
+    return;
+  }
+  await openUpdateFile(path);
+}
+
+/// 其他平台只调用系统的“打开文件”动作，由用户选择已安装的软件。
 Future<void> openUpdateFile(String path) async {
-  if (isAndroid || isIOS || isOhos) {
+  if (isIOS || isOhos) {
     final opened = await _filesChannel.invokeMethod<bool>(
       'openFile',
       {'path': path},
