@@ -59,6 +59,7 @@ class ReaderTtsService extends ChangeNotifier {
   bool _advancingChapter = false;
   int _jumpToken = 0;
   int? _currentTtsPageIndex;
+  bool _jumping = false;
 
   bool get isSupported => isTtsSupported;
   bool get isStarting => _starting;
@@ -72,6 +73,7 @@ class ReaderTtsService extends ChangeNotifier {
   String? get activeBookTitle => _bookTitle;
   String? get activeCoverUrl => _coverUrl;
   int? get currentTtsPageIndex => _currentTtsPageIndex;
+  bool get isJumping => _jumping;
 
   void updateCurrentTtsPage(int? pageIndex) {
     _currentTtsPageIndex = pageIndex;
@@ -202,6 +204,7 @@ class ReaderTtsService extends ChangeNotifier {
   Future<void> stop() async {
     TtsLog.i('stop requested');
     ++_jumpToken;
+    _jumping = false;
     final session = _session;
     if (session == null) {
       try {
@@ -285,6 +288,7 @@ class ReaderTtsService extends ChangeNotifier {
     final index = ttsStartIndexForPosition(_segments, position);
     final wasPaused = session.isPaused;
     final token = ++_jumpToken;
+    _jumping = true;
     TtsLog.i('jump to segment=$index paused=$wasPaused');
     try {
       await session.prepareSegment(index);
@@ -295,6 +299,11 @@ class ReaderTtsService extends ChangeNotifier {
       }
     } catch (error, stackTrace) {
       TtsLog.e('jump failed', error: error, stackTrace: stackTrace);
+    } finally {
+      if (token == _jumpToken) {
+        _jumping = false;
+        notifyListeners();
+      }
     }
   }
 

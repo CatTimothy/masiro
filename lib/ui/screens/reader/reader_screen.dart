@@ -747,7 +747,9 @@ class _ReaderScreenState extends State<ReaderScreen>
     final state = _blocRef?.state;
     if (!mounted || state is! ReaderScreenLoadedState) return;
     final tts = ReaderTtsService.instance;
-    if (!tts.isActive || tts.isPaused || _ttsFollowPaused) return;
+    if (!tts.isActive || tts.isPaused || _ttsFollowPaused || tts.isJumping) {
+      return;
+    }
     if (!tts.isCurrentChapter(
       novelId: widget.novelId,
       chapterId: state.chapterDetail.chapterId,
@@ -897,7 +899,12 @@ class _ReaderScreenState extends State<ReaderScreen>
         ],
       };
     });
-    if (tts.isPaused || key == _lastTtsFollowKey || _ttsFollowPaused) return;
+    if (tts.isPaused ||
+        key == _lastTtsFollowKey ||
+        _ttsFollowPaused ||
+        tts.isJumping) {
+      return;
+    }
     _lastTtsFollowKey = key;
     final position = ReadPosition(
       elementIndex: segment.blockIndex,
