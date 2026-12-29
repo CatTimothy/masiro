@@ -422,12 +422,18 @@ class _ReaderScreenState extends State<ReaderScreen>
   }
 
   bool _volumeKeysEnabled = false;
+  bool _volumeKeysSetting = false;
 
   /// 最近一次阅读位置：切换阅读方向时需要沿用它，
   /// 否则新组件会拿章节加载时的初始位置（章首）。
   ReadPosition? _lastPosition;
   int? _lastPositionChapterId;
   _ChapterSearchHighlight? _searchHighlight;
+
+  Map<int, List<TextSearchRange>>? _ttsHighlights;
+  int? _ttsHighlightChapterId;
+  String? _lastTtsHighlightKey;
+  String? _lastTtsFollowKey;
 
   /// 只在阅读方向切换时递增，用来通知内容组件按新位置重建滚动控制。
   int _restoreToken = 0;
@@ -498,6 +504,7 @@ class _ReaderScreenState extends State<ReaderScreen>
       pull: _vPull,
     );
     HardwareKeyboard.instance.addHandler(_onHardwareKey);
+    ReaderTtsService.instance.addListener(_onTtsStateChanged);
     WidgetsBinding.instance.addObserver(this);
     // 纸张设置（模糊/灰度等）一改就重绘，不必等翻页
     readerPaperRevision.addListener(_onPaperChanged);
@@ -563,12 +570,15 @@ class _ReaderScreenState extends State<ReaderScreen>
   }
 
   /// 设置里的「音量键翻页」变化时订阅/退订原生音量事件。
+  /// TTS 播放/暂停期间必须让音量键回到系统媒体音量，不能拦截成翻页。
   void _applyVolumeKeys(bool enabled) {
-    if (_volumeKeysEnabled == enabled) {
+    _volumeKeysSetting = enabled;
+    final shouldEnable = enabled && !ReaderTtsService.instance.isActive;
+    if (_volumeKeysEnabled == shouldEnable) {
       return;
     }
-    _volumeKeysEnabled = enabled;
-    if (enabled) {
+    _volumeKeysEnabled = shouldEnable;
+    if (shouldEnable) {
       VolumeKeys.attach(
         onVolumeUp: () => _onVolumeKey(false),
         onVolumeDown: () => _onVolumeKey(true),
@@ -658,8 +668,75 @@ class _ReaderScreenState extends State<ReaderScreen>
     }
   }
 
+  void _onTtsStateChanged() {
+    if (!mounted) {
+      return;
+    }
+    _applyVolumeKeys(_volumeKeysSetting);
+    _syncTtsHighlight();
+  }
+
+  /// 把 TTS 当前句段同步到正文高亮，并在换句时自动翻页/滚动。
+  void _syncTtsHighlight() {
+    final state = _blocRef?.state;
+    if (state is! ReaderScreenLoadedState) return;
+    final tts = ReaderTtsService.instance;
+    final chapterId = state.chapterDetail.chapterId;
+    final segment = tts.isActive &&
+            tts.isCurrentChapter(
+              novelId: widget.novelId,
+              chapterId: chapterId,
+            )
+        ? tts.currentSegment
+        : null;
+    if (segment == null) {
+      if (_ttsHighlights != null) {
+        setState(() {
+          _ttsHighlights = null;
+          _lastTtsHighlightKey = null;
+          _lastTtsFollowKey = null;
+        });
+      }
+      return;
+    }
+    final key = '${segment.blockIndex}:${segment.startOffset}:${segment.endOffset}';
+    _ttsHighlightChapterId = chapterId;
+    if (key == _lastTtsHighlightKey) return;
+    setState(() {
+      _lastTtsHighlightKey = key;
+      _ttsHighlights = <int, List<TextSearchRange>>{
+        segment.blockIndex: <TextSearchRange>[
+          TextSearchRange(
+            start: segment.startOffset,
+            end: segment.endOffset,
+          ),
+        ],
+      };
+    });
+    if (tts.isPaused || key == _lastTtsFollowKey) return;
+    _lastTtsFollowKey = key;
+    final position = ReadPosition(
+      elementIndex: segment.blockIndex,
+      elementTopOffset: 0,
+      elementCharacterIndex: segment.startOffset,
+      articleCharacterIndex: segment.startOffset,
+    );
+    final horizontal = state.readerSettings.direction.isHorizontal;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      if (horizontal) {
+        _horizontalKeys[chapterId]
+            ?.currentState
+            ?.revealPosition(position);
+      } else {
+        _scrollKeys[chapterId]?.currentState?.revealPosition(position);
+      }
+    });
+  }
+
   @override
   void dispose() {
+    ReaderTtsService.instance.removeListener(_onTtsStateChanged);
     _einkFlash.dispose();
     _historyTimer?.cancel();
     if (_historySignature.isNotEmpty) {
@@ -1495,6 +1572,7 @@ Color _actionsItemForegroundColorFor(BuildContext context, ReaderPaper paper) {
       _restoreToken,
       _searchHighlight,
       _searchHighlight == null ? null : _searchHighlightColor(context),
+      _ttsHighlights,
     );
     if (_cachedPageTurn != state.readerSettings.pageTurn) {
       _cachedPageTurn = state.readerSettings.pageTurn;
@@ -1554,6 +1632,9 @@ Color _actionsItemForegroundColorFor(BuildContext context, ReaderPaper paper) {
     final searchHighlights = _searchHighlight?.ranges;
     final searchHighlightColor =
         searchHighlights == null ? null : _searchHighlightColor(context);
+    final ttsHighlightColor = _ttsHighlights == null
+        ? null
+        : Theme.of(context).colorScheme.primary.withValues(alpha: 0.22);
     // 内容换了（章节或阅读方向）就丢弃旧的选区状态：旧的 SelectionArea/
     // TapAwareSelection 持有选区时会把 AbsorbPointer 保持为 true，
     // 或者把手势识别器绑定在旧内容上，切到上下模式就滑不动了。
@@ -1584,6 +1665,12 @@ Color _actionsItemForegroundColorFor(BuildContext context, ReaderPaper paper) {
       _lastPosition = null;
       _modePositions.clear();
       _vPull.reset(notify: false);
+      if (_ttsHighlightChapterId != chapterId) {
+        _ttsHighlightChapterId = chapterId;
+        _ttsHighlights = null;
+        _lastTtsHighlightKey = null;
+        _lastTtsFollowKey = null;
+      }
     }
     var position = _lastPosition ?? state.position;
     var centerOnPosition = false;
@@ -1687,6 +1774,8 @@ Color _actionsItemForegroundColorFor(BuildContext context, ReaderPaper paper) {
       showOriginalBlank: state.readerSettings.showOriginalBlank,
       searchHighlights: searchHighlights,
       searchHighlightColor: searchHighlightColor,
+      ttsHighlights: _ttsHighlights,
+      ttsHighlightColor: ttsHighlightColor,
       physics: _vPullPhysics,
       onStepBoundary: (next) => _vPull.startTap(
         next,
@@ -1726,6 +1815,8 @@ Color _actionsItemForegroundColorFor(BuildContext context, ReaderPaper paper) {
         showOriginalBlank: state.readerSettings.showOriginalBlank,
         searchHighlights: searchHighlights,
         searchHighlightColor: searchHighlightColor,
+        ttsHighlights: _ttsHighlights,
+        ttsHighlightColor: ttsHighlightColor,
         searchHighlightActive: _searchHighlight != null,
         onSearchHighlightTap: _clearSearchHighlight,
         pageTurn: state.readerSettings.pageTurn,
@@ -2017,6 +2108,7 @@ Color _actionsItemForegroundColorFor(BuildContext context, ReaderPaper paper) {
         position: state.position,
         userId: userId,
         bookTitle: widget.novelTitle ?? detail.title,
+        novelId: widget.novelId,
         coverUrl: widget.coverUrl,
       );
     } catch (error) {

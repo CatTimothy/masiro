@@ -56,6 +56,10 @@ class ChapterContentHorizontal extends StatefulWidget {
   final Map<int, List<TextSearchRange>>? searchHighlights;
   final Color? searchHighlightColor;
 
+  /// TTS 当前朗读句段的高亮区间。
+  final Map<int, List<TextSearchRange>>? ttsHighlights;
+  final Color? ttsHighlightColor;
+
   /// 当前是否有文内搜索高亮。有高亮时点击正文先清除高亮；左右区域仍翻页，
   /// 中间区域只清除，不呼出 HUD。
   final bool searchHighlightActive;
@@ -112,6 +116,8 @@ class ChapterContentHorizontal extends StatefulWidget {
     this.centerOnPosition = false,
     this.searchHighlights,
     this.searchHighlightColor,
+    this.ttsHighlights,
+    this.ttsHighlightColor,
     this.searchHighlightActive = false,
     this.onSearchHighlightTap,
   });
@@ -345,7 +351,9 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal>
   void didUpdateWidget(covariant ChapterContentHorizontal oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.searchHighlights != widget.searchHighlights ||
-        oldWidget.searchHighlightColor != widget.searchHighlightColor) {
+        oldWidget.searchHighlightColor != widget.searchHighlightColor ||
+        oldWidget.ttsHighlights != widget.ttsHighlights ||
+        oldWidget.ttsHighlightColor != widget.ttsHighlightColor) {
       _pageBodyCache.clear();
     }
     // GlobalKey 会让 State 在章节切换时被复用：内容变了必须丢弃旧分页，
@@ -398,6 +406,21 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal>
       return;
     }
     _turnToPage(controller, target, duration: _turnDuration, curve: _turnCurve);
+  }
+
+  /// TTS 自动跟随当前朗读位置：切到该位置所在页。
+  void revealPosition(ReadPosition position) {
+    if (!mounted) return;
+    if (_pages.isEmpty) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) revealPosition(position);
+      });
+      return;
+    }
+    final target = _pageForPosition(position);
+    if (target != _currentPage) {
+      seekToPage(target);
+    }
   }
 
   int _pageForPosition([ReadPosition? override]) {
@@ -1288,6 +1311,8 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal>
       end: fragment.end,
       searchRanges: widget.searchHighlights?[fragment.elementIndex],
       searchHighlightColor: widget.searchHighlightColor,
+      ttsRanges: widget.ttsHighlights?[fragment.elementIndex],
+      ttsHighlightColor: widget.ttsHighlightColor,
     );
   }
 }

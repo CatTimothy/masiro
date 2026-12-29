@@ -43,6 +43,10 @@ class ChapterContentScroll extends StatefulWidget {
   final Map<int, List<TextSearchRange>>? searchHighlights;
   final Color? searchHighlightColor;
 
+  /// TTS 当前朗读句段的高亮区间。
+  final Map<int, List<TextSearchRange>>? ttsHighlights;
+  final Color? ttsHighlightColor;
+
   /// 边界拉动用的滚动物理（由阅读页传入）。
   final ScrollPhysics? physics;
 
@@ -64,6 +68,8 @@ class ChapterContentScroll extends StatefulWidget {
     this.showOriginalBlank = false,
     this.searchHighlights,
     this.searchHighlightColor,
+    this.ttsHighlights,
+    this.ttsHighlightColor,
     this.physics,
     this.onStepBoundary,
   });
@@ -152,6 +158,8 @@ class ChapterContentScrollState extends State<ChapterContentScroll> {
               style: style,
               searchRanges: widget.searchHighlights?[index],
               searchHighlightColor: widget.searchHighlightColor,
+              ttsRanges: widget.ttsHighlights?[index],
+              ttsHighlightColor: widget.ttsHighlightColor,
             ),
           ),
         // 图片铺满宽度：上下模式不再受左右留白影响。
@@ -580,6 +588,22 @@ class ChapterContentScrollState extends State<ChapterContentScroll> {
   }
 
   /// 右侧进度条拖到某个比例：跳到对应元素。
+  /// TTS 自动跟随当前朗读位置：滚动到对应元素/字符，尽量放在视口中部。
+  void revealPosition(ReadPosition position) {
+    if (!mounted) return;
+    if (isOhos) {
+      _alignToPosition(position, 3, center: true);
+      return;
+    }
+    if (!itemScrollController.isAttached) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) revealPosition(position);
+      });
+      return;
+    }
+    _alignPositionedListToMiddle(position);
+  }
+
   void seekToRatio(double ratio) {
     final clamped = ratio.clamp(0.0, 1.0);
     _reflowAnchor = null;

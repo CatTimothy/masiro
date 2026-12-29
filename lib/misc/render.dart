@@ -234,6 +234,8 @@ TextSpan chapterTextSpan(
   TapGestureRecognizer Function(String url)? linkRecognizer,
   List<TextSearchRange>? searchRanges,
   Color? searchHighlightColor,
+  List<TextSearchRange>? ttsRanges,
+  Color? ttsHighlightColor,
 }) {
   if (element is HeadingContent) {
     return TextSpan(
@@ -267,7 +269,15 @@ TextSpan chapterTextSpan(
     to: to,
     length: text.length,
   );
-  if (links.isNotEmpty || highlights.isNotEmpty) {
+  final ttsHighlights = _mapSearchRanges(
+    ttsRanges,
+    from: from,
+    to: to,
+    length: text.length,
+  );
+  if (links.isNotEmpty ||
+      highlights.isNotEmpty ||
+      ttsHighlights.isNotEmpty) {
     return _chapterTextSpanSegmented(
       text: text,
       style: style,
@@ -275,6 +285,8 @@ TextSpan chapterTextSpan(
       links: links,
       highlights: highlights,
       highlightColor: searchHighlightColor,
+      ttsHighlights: ttsHighlights,
+      ttsHighlightColor: ttsHighlightColor,
       linkColor: linkColor,
       linkRecognizer: linkRecognizer,
     );
@@ -325,6 +337,8 @@ TextSpan _chapterTextSpanSegmented({
   required List<({int start, int end, String url})> links,
   required List<TextSearchRange> highlights,
   required Color? highlightColor,
+  required List<TextSearchRange> ttsHighlights,
+  required Color? ttsHighlightColor,
   required Color? linkColor,
   required TapGestureRecognizer Function(String url)? linkRecognizer,
 }) {
@@ -340,6 +354,11 @@ TextSpan _chapterTextSpanSegmented({
       ..add(link.end);
   }
   for (final highlight in highlights) {
+    boundaries
+      ..add(highlight.start)
+      ..add(highlight.end);
+  }
+  for (final highlight in ttsHighlights) {
     boundaries
       ..add(highlight.start)
       ..add(highlight.end);
@@ -373,9 +392,19 @@ TextSpan _chapterTextSpanSegmented({
         break;
       }
     }
+    var inTtsHighlight = false;
+    for (final highlight in ttsHighlights) {
+      if (highlight.start <= from && highlight.end >= to) {
+        inTtsHighlight = true;
+        break;
+      }
+    }
     var segmentStyle = inRuby ? rubyBaseStyle(style) : style;
     if (inHighlight && highlightColor != null) {
       segmentStyle = segmentStyle.copyWith(backgroundColor: highlightColor);
+    }
+    if (inTtsHighlight && ttsHighlightColor != null) {
+      segmentStyle = segmentStyle.copyWith(backgroundColor: ttsHighlightColor);
     }
     if (link != null) {
       final color = linkColor ?? segmentStyle.color;

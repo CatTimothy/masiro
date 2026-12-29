@@ -4,6 +4,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:masiro/tts/providers/edge_speech.dart';
 import 'package:masiro/tts/providers/tts_synthesizers.dart';
+import 'package:masiro/tts/reader_tts_service.dart';
 import 'package:masiro/tts/tts_custom_config.dart';
 import 'package:masiro/tts/tts_settings_store.dart';
 
@@ -102,8 +103,14 @@ class _TtsSettingsScreenState extends State<TtsSettingsScreen> {
   }
 
   void _update(TtsSettings next) {
+    final previousRate = _settings?.rate;
     setState(() => _settings = next);
     _scheduleSave();
+    if (previousRate != null &&
+        (next.rate - previousRate).abs() > 0.0001 &&
+        ReaderTtsService.instance.isActive) {
+      unawaited(ReaderTtsService.instance.setRate(next.rate));
+    }
   }
 
   void _updateCustom(TtsCustomConfig next) {
@@ -169,10 +176,25 @@ class _TtsSettingsScreenState extends State<TtsSettingsScreen> {
             Text('语音来源', style: Theme.of(context).textTheme.titleMedium),
             const SizedBox(height: 12),
             SegmentedButton<String>(
+              showSelectedIcon: false,
+              expandedInsets: EdgeInsets.zero,
               segments: const [
-                ButtonSegment(value: 'online', label: Text('在线自然音')),
-                ButtonSegment(value: 'system', label: Text('系统引擎')),
-                ButtonSegment(value: 'custom', label: Text('自定义')),
+                ButtonSegment(
+                  value: 'online',
+                  label: Text(
+                    '在线自然音',
+                    maxLines: 1,
+                    softWrap: false,
+                  ),
+                ),
+                ButtonSegment(
+                  value: 'system',
+                  label: Text('系统引擎', maxLines: 1, softWrap: false),
+                ),
+                ButtonSegment(
+                  value: 'custom',
+                  label: Text('自定义', maxLines: 1, softWrap: false),
+                ),
               ],
               selected: {settings.source},
               onSelectionChanged: (selection) {

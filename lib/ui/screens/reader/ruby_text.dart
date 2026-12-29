@@ -12,6 +12,8 @@ class LinkedRubyText extends StatefulWidget {
   final int? end;
   final List<TextSearchRange>? searchRanges;
   final Color? searchHighlightColor;
+  final List<TextSearchRange>? ttsRanges;
+  final Color? ttsHighlightColor;
 
   const LinkedRubyText({
     super.key,
@@ -21,6 +23,8 @@ class LinkedRubyText extends StatefulWidget {
     this.end,
     this.searchRanges,
     this.searchHighlightColor,
+    this.ttsRanges,
+    this.ttsHighlightColor,
   });
 
   @override
@@ -58,6 +62,8 @@ class _LinkedRubyTextState extends State<LinkedRubyText> {
         linkRecognizer: _recognizerFor,
         searchRanges: widget.searchRanges,
         searchHighlightColor: widget.searchHighlightColor,
+        ttsRanges: widget.ttsRanges,
+        ttsHighlightColor: widget.ttsHighlightColor,
       ),
       rubies: rubyRunsFor(
         widget.element,

@@ -30,6 +30,7 @@ import 'package:masiro/misc/motion.dart';
 import 'package:masiro/misc/reader_font.dart';
 import 'package:masiro/misc/reader_paper.dart';
 import 'package:masiro/misc/tray_icon.dart';
+import 'package:masiro/tts/ui/tts_floating_control.dart';
 import 'package:masiro/ui/widgets/auth_expired_dialog.dart';
 import 'package:masiro/ui/widgets/long_press_haptic_detector.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -302,6 +303,9 @@ class _AppState extends State<App>
                           children: [
                             child ?? const SizedBox.shrink(),
                             HomeSectionsWebView.instance.buildHost(context),
+                            const Positioned.fill(
+                              child: TtsFloatingControl(),
+                            ),
                           ],
                         ),
                       ),

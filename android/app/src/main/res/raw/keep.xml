@@ -1,4 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- audio_service 通过字符串资源名动态解析通知小图标，资源压缩器看不到 Dart 里的引用。 -->
 <resources xmlns:tools="http://schemas.android.com/tools"
-    tools:keep="@drawable/ic_stat_notice,@drawable/ic_stat_listening,@drawable/audio_service_*" />
+    tools:keep="@drawable/ic_stat_notice,@drawable/ic_stat_listening,@drawable/audio_service_*,@drawable/tts_control_*" />

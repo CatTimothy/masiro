@@ -1,0 +1,130 @@
+import 'package:flutter/material.dart';
+import 'package:masiro/tts/reader_tts_service.dart';
+
+/// App 内听书悬浮控制条。使用真正的 ReaderTtsService 状态，不依赖某个阅读页。
+class TtsFloatingControl extends StatefulWidget {
+  const TtsFloatingControl({super.key});
+
+  @override
+  State<TtsFloatingControl> createState() => _TtsFloatingControlState();
+}
+
+class _TtsFloatingControlState extends State<TtsFloatingControl> {
+  Offset? _offset;
+
+  @override
+  Widget build(BuildContext context) {
+    final service = ReaderTtsService.instance;
+    return ListenableBuilder(
+      listenable: service,
+      builder: (context, _) {
+        if (!service.isActive) return const SizedBox.shrink();
+        final media = MediaQuery.of(context);
+        final size = media.size;
+        const width = 196.0;
+        const height = 52.0;
+        final fallback = Offset(
+          size.width - width - 12,
+          size.height - height - media.padding.bottom - 92,
+        );
+        final raw = _offset ?? fallback;
+        final position = Offset(
+          raw.dx
+              .clamp(
+                8.0,
+                (size.width - width - 8).clamp(8.0, double.infinity),
+              )
+              .toDouble(),
+          raw.dy
+              .clamp(
+                media.padding.top + 8,
+                (size.height - height - media.padding.bottom - 8)
+                    .clamp(media.padding.top + 8, double.infinity),
+              )
+              .toDouble(),
+        );
+        return Stack(
+          children: [
+            Positioned(
+              left: position.dx,
+              top: position.dy,
+              child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onPanUpdate: (details) {
+              final current = _offset ?? position;
+              setState(() {
+                _offset = current + details.delta;
+              });
+            },
+            child: Material(
+              elevation: 6,
+              color: Theme.of(context).colorScheme.surfaceContainerHigh,
+              borderRadius: BorderRadius.circular(26),
+              child: SizedBox(
+                width: width,
+                height: height,
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    _controlButton(
+                      icon: service.isPaused
+                          ? Icons.play_arrow_rounded
+                          : Icons.pause_rounded,
+                      tooltip: service.isPaused ? '继续播放' : '暂停',
+                      onPressed: service.isPaused
+                          ? service.resume
+                          : service.pause,
+                    ),
+                    _controlButton(
+                      icon: Icons.remove_rounded,
+                      tooltip: '减速',
+                      onPressed: () =>
+                          service.setRate(service.rate - 0.1),
+                    ),
+                    SizedBox(
+                      width: 42,
+                      child: Text(
+                        '${service.rate.toStringAsFixed(1)}×',
+                        textAlign: TextAlign.center,
+                        style: Theme.of(context).textTheme.labelLarge,
+                      ),
+                    ),
+                    _controlButton(
+                      icon: Icons.add_rounded,
+                      tooltip: '加速',
+                      onPressed: () =>
+                          service.setRate(service.rate + 0.1),
+                    ),
+                    _controlButton(
+                      icon: Icons.stop_rounded,
+                      tooltip: '停止听书',
+                      onPressed: service.stop,
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+          ],
+        );
+      },
+    );
+  }
+
+  Widget _controlButton({
+    required IconData icon,
+    required String tooltip,
+    required Future<void> Function() onPressed,
+  }) {
+    return IconButton(
+      tooltip: tooltip,
+      visualDensity: VisualDensity.compact,
+      constraints: const BoxConstraints.tightFor(width: 36, height: 40),
+      padding: EdgeInsets.zero,
+      iconSize: 20,
+      onPressed: () => onPressed(),
+      icon: Icon(icon),
+    );
+  }
+}

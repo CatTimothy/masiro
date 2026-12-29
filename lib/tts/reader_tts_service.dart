@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:masiro/data/repository/model/chapter_detail.dart';
 import 'package:masiro/data/repository/model/read_position.dart';
 import 'package:masiro/tts/core/reader_speech_session.dart';
+import 'package:masiro/tts/core/reader_tts_core.dart';
 import 'package:masiro/tts/playback/reader_audio_bootstrap.dart';
 import 'package:masiro/tts/playback/reader_audio_handler.dart';
 import 'package:masiro/tts/providers/edge_speech.dart';
@@ -42,19 +43,32 @@ class ReaderTtsService extends ChangeNotifier {
   bool _starting = false;
   String? _error;
   String? _lastSessionStatus;
+  int? _activeNovelId;
+  int? _activeChapterId;
+  double _rate = 1.0;
 
   bool get isSupported => isTtsSupported;
   bool get isStarting => _starting;
   String? get error => _error;
+  double get rate => _rate;
+  TtsSegment? get currentSegment => _session?.currentSegment;
+  bool get isPaused => _session?.isPaused ?? false;
+  bool get isPlaying => _session?.isPlaying ?? false;
+  int? get activeNovelId => _activeNovelId;
+  int? get activeChapterId => _activeChapterId;
 
   bool get isActive =>
       _starting || (_session != null && !_session!.isStopped);
+
+  bool isCurrentChapter({required int novelId, required int chapterId}) =>
+      _activeNovelId == novelId && _activeChapterId == chapterId;
 
   Future<void> startChapter({
     required ChapterDetail chapterDetail,
     required ReadPosition position,
     required int userId,
     required String bookTitle,
+    required int novelId,
     String? coverUrl,
   }) async {
     if (!isSupported) {
@@ -73,6 +87,9 @@ class ReaderTtsService extends ChangeNotifier {
       'source=${settings.source} segments=${segments.length}',
     );
     final resolved = _resolve(settings);
+    _rate = settings.rate;
+    _activeNovelId = novelId;
+    _activeChapterId = chapterDetail.chapterId;
     final startIndex = ttsStartIndexForPosition(segments, position);
     TtsLog.i(
       'resolved source=${resolved.config.source} '
@@ -82,6 +99,8 @@ class ReaderTtsService extends ChangeNotifier {
     TtsLog.i('audio service init begin');
     final handler = await ensureReaderAudioHandler();
     TtsLog.i('audio service init ok handler=${handler.runtimeType}');
+    await handler.setPlaybackRate(settings.rate);
+    TtsLog.i('playback rate applied=${settings.rate}');
     final session = ReaderSpeechSession(
       handler: handler,
       synthesizer: resolved.synthesizer,
@@ -151,12 +170,40 @@ class ReaderTtsService extends ChangeNotifier {
     _session = null;
     _starting = false;
     _lastSessionStatus = null;
+    _activeNovelId = null;
+    _activeChapterId = null;
     notifyListeners();
     await _releaseSession(session);
     if (_error != null) {
       _error = null;
       notifyListeners();
     }
+  }
+
+  Future<void> pause() async {
+    final session = _session;
+    if (session == null || session.isStopped || session.isPaused) return;
+    TtsLog.i('pause requested');
+    await session.pause();
+    notifyListeners();
+  }
+
+  Future<void> resume() async {
+    final session = _session;
+    if (session == null || session.isStopped || !session.isPaused) return;
+    TtsLog.i('resume requested');
+    await session.resume();
+    notifyListeners();
+  }
+
+  Future<void> setRate(double value) async {
+    final rate = value.clamp(0.5, 3.0).toDouble();
+    _rate = rate;
+    final settings = await _store.load();
+    await _store.save(settings.copyWith(rate: rate));
+    await activeReaderAudioHandler?.setPlaybackRate(rate);
+    TtsLog.i('rate changed=$rate');
+    notifyListeners();
   }
 
   Future<void> _releaseSession(ReaderSpeechSession session) async {
@@ -207,7 +254,7 @@ class ReaderTtsService extends ChangeNotifier {
             source: 'system',
             voice: '',
             language: 'zh-CN',
-            rate: settings.rate,
+            rate: 1.0,
             fileExtension: 'wav',
             options: <String, Object?>{
               'engine': settings.systemEngine,
@@ -231,7 +278,7 @@ class ReaderTtsService extends ChangeNotifier {
             source: 'custom',
             voice: custom.voiceId.trim(),
             language: custom.locale.trim(),
-            rate: settings.rate,
+            rate: 1.0,
             fileExtension: 'mp3',
           ),
           synthesizer: CustomTtsSynthesizer(config: custom),
@@ -242,7 +289,7 @@ class ReaderTtsService extends ChangeNotifier {
             source: 'edge',
             voice: defaultEdgeVoice.id,
             language: defaultEdgeVoice.locale,
-            rate: settings.rate,
+            rate: 1.0,
             fileExtension: 'mp3',
             options: <String, Object?>{
               'voiceByLanguage': Map<String, String>.unmodifiable(

@@ -12,6 +12,32 @@ import '../core/reader_speech_session.dart'
 
 ReaderAudioHandler? activeReaderAudioHandler;
 
+const MediaControl _ttsPlayControl = MediaControl(
+  androidIcon: 'drawable/tts_control_play',
+  label: '播放',
+  action: MediaAction.play,
+);
+const MediaControl _ttsPauseControl = MediaControl(
+  androidIcon: 'drawable/tts_control_pause',
+  label: '暂停',
+  action: MediaAction.pause,
+);
+const MediaControl _ttsPreviousControl = MediaControl(
+  androidIcon: 'drawable/tts_control_previous',
+  label: '上一段',
+  action: MediaAction.skipToPrevious,
+);
+const MediaControl _ttsNextControl = MediaControl(
+  androidIcon: 'drawable/tts_control_next',
+  label: '下一段',
+  action: MediaAction.skipToNext,
+);
+const MediaControl _ttsStopControl = MediaControl(
+  androidIcon: 'drawable/tts_control_stop',
+  label: '停止',
+  action: MediaAction.stop,
+);
+
 class TtsMediaCallbacks {
   const TtsMediaCallbacks({
     required this.onPlay,
@@ -77,6 +103,7 @@ class ReaderAudioHandler extends BaseAudioHandler
   @visibleForTesting
   Future<bool> Function(bool active)? setAudioSessionActiveForTesting;
   bool _continuousSessionPlaying = false;
+  bool _resumeAfterFocusInterruption = false;
   List<File> _files = const [];
   List<MediaItem> _items = const [];
   bool _disposed = false;
@@ -423,9 +450,21 @@ class ReaderAudioHandler extends BaseAudioHandler
           _sessionConfigured = true;
           _subscriptions.add(
             session.interruptionEventStream.listen((event) {
+              TtsLog.i(
+                'audio focus interruption begin=${event.begin} '
+                'type=${event.type.name}',
+              );
               if (event.begin && !_disposed) {
+                _resumeAfterFocusInterruption = _speechSessionOwnerKey != null &&
+                    playbackState.value.playing;
                 _sessionActive = false;
                 unawaited(pause());
+              } else if (!event.begin &&
+                  _resumeAfterFocusInterruption &&
+                  !_disposed &&
+                  _speechSessionOwnerKey != null) {
+                _resumeAfterFocusInterruption = false;
+                unawaited(play());
               }
             }),
           );
@@ -671,7 +710,13 @@ class ReaderAudioHandler extends BaseAudioHandler
   @override
   Future<void> stop() async {
     if (_disposed) return;
-    TtsLog.i('handler.stop');
+    final frames = StackTrace.current
+        .toString()
+        .split('\n')
+        .where((line) => line.trim().isNotEmpty)
+        .take(4)
+        .join(' | ');
+    TtsLog.i('handler.stop caller=$frames');
     ++_sourceGeneration;
     ++_controlRevision;
     _continuousSessionPlaying = false;
@@ -726,9 +771,26 @@ class ReaderAudioHandler extends BaseAudioHandler
 
   @override
   Future<void> onTaskRemoved() async {
+    TtsLog.i(
+      'handler.onTaskRemoved playing=${playbackState.value.playing} '
+      'hasTtsSession=${_speechSessionOwnerKey != null}',
+    );
+    // TTS 会话存在时，切到后台/任务被系统回收不能停止朗读；
+    // 用户只能通过顶栏、悬浮条或通知里的停止明确结束。
+    if (_speechSessionOwnerKey != null) return;
     if (!playbackState.value.playing) {
       await stop();
     }
+  }
+
+  @override
+  Future<void> onNotificationDeleted() async {
+    TtsLog.i(
+      'handler.onNotificationDeleted playing=${playbackState.value.playing} '
+      'hasTtsSession=${_speechSessionOwnerKey != null}',
+    );
+    if (_speechSessionOwnerKey != null) return;
+    await stop();
   }
 
   Future<void> dispose() async {
@@ -829,10 +891,10 @@ class ReaderAudioHandler extends BaseAudioHandler
       processingState: processing,
       playing: playing,
       controls: <MediaControl>[
-        if (playing) MediaControl.pause else MediaControl.play,
-        MediaControl.skipToPrevious,
-        MediaControl.skipToNext,
-        MediaControl.stop,
+        if (playing) _ttsPauseControl else _ttsPlayControl,
+        _ttsPreviousControl,
+        _ttsNextControl,
+        _ttsStopControl,
       ],
       androidCompactActionIndices: const [0, 1, 2],
       systemActions: const {
