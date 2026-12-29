@@ -119,8 +119,6 @@ class MainActivity : AudioServiceActivity() {
             }
             if (previous != null) {
                 previous.uncaughtException(thread, throwable)
-            } else {
-                android.os.Process.killProcess(android.os.Process.myPid())
             }
         }
     }
