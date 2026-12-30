@@ -118,6 +118,20 @@ class _ChapterSearchHighlight {
   final Map<int, List<TextSearchRange>> ranges;
 }
 
+/// 方向键翻到下一页（true）还是上一页（false）；不是方向键时返回 null。
+///
+/// 从右往左翻页时下一页在左边，左右键随之互换；上下键不变。
+@visibleForTesting
+bool? arrowKeyTurnsNext(LogicalKeyboardKey key, {required bool rightToLeft}) {
+  return switch (key) {
+    LogicalKeyboardKey.arrowUp => false,
+    LogicalKeyboardKey.arrowDown => true,
+    LogicalKeyboardKey.arrowLeft => rightToLeft,
+    LogicalKeyboardKey.arrowRight => !rightToLeft,
+    _ => null,
+  };
+}
+
 /// 阅读状态里会影响正文排版的部分：任何一项变化都要重建缓存的正文。
 ///
 /// 漏掉某一项时，上下滚动模式会一直显示旧正文（字号曾因此无法调整）。
@@ -588,18 +602,20 @@ class _ReaderScreenState extends State<ReaderScreen>
     }
   }
 
-  /// 硬件键：方向键翻页（上/左=上一页，下/右=下一页，所有平台），
+  /// 硬件键：方向键翻页（见 [arrowKeyTurnsNext]，所有平台），
   /// 以及部分平台把音量键转成逻辑键时的兜底。
   bool _onHardwareKey(KeyEvent event) {
     if (event is! KeyDownEvent && event is! KeyRepeatEvent) {
       return false;
     }
     final key = event.logicalKey;
-    final previous = key == LogicalKeyboardKey.arrowUp ||
-        key == LogicalKeyboardKey.arrowLeft;
-    final next = key == LogicalKeyboardKey.arrowDown ||
-        key == LogicalKeyboardKey.arrowRight;
-    if (previous || next) {
+    final state = _blocRef?.state;
+    final next = arrowKeyTurnsNext(
+      key,
+      rightToLeft: state is ReaderScreenLoadedState &&
+          state.readerSettings.direction.isRightToLeft,
+    );
+    if (next != null) {
       if (!mounted) {
         return false;
       }
