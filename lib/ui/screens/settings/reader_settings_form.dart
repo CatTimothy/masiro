@@ -186,6 +186,27 @@ class _ReaderSettingsFormState extends State<ReaderSettingsForm> {
           _settings.copyWith(direction: direction),
         ),
       ),
+      Padding(
+        padding: const EdgeInsets.only(top: 12, bottom: 8),
+        child: Text(
+          l.readerWritingMode,
+          style: Theme.of(context).textTheme.bodyMedium,
+        ),
+      ),
+      ChoiceChipGroup<bool>(
+        values: const [false, true],
+        selected: _settings.isVerticalWriting,
+        labelOf: (vertical) => vertical
+            ? l.readerWritingModeVertical
+            : l.readerWritingModeHorizontal,
+        // 直排从右往左读，选中时一并切到对应的翻页方向。
+        onChanged: (vertical) => widget.onSettingsChanged(
+          _settings.copyWith(
+            verticalWriting: vertical,
+            direction: vertical ? ReaderDirection.horizontalRtl : null,
+          ),
+        ),
+      ),
       if (widget.showPerNovel)
         _switch(
           title: l.readerDirectionPerNovel,

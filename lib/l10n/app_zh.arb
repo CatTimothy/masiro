@@ -779,6 +779,9 @@
   "boundaryInThisChapter": "在本章",
   "boundaryAboutToSwitch": "即将切换",
   "boundarySwitching": "正在切换",
+  "readerWritingMode": "文字方向",
+  "readerWritingModeHorizontal": "横排",
+  "readerWritingModeVertical": "竖排（从右往左）",
   "desktopAutostart": "开机自动启动",
   "desktopAutostartHint": "登录系统后自动打开真白萌。"
 }

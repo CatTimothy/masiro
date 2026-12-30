@@ -772,6 +772,9 @@
   "boundaryInThisChapter": "in this chapter",
   "boundaryAboutToSwitch": "Switching soon",
   "boundarySwitching": "Switching",
+  "readerWritingMode": "Text direction",
+  "readerWritingModeHorizontal": "Horizontal",
+  "readerWritingModeVertical": "Vertical (right to left)",
   "desktopAutostart": "Launch at startup",
   "desktopAutostartHint": "Open Masiro automatically when you sign in."
 }

@@ -1,0 +1,113 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:masiro/data/repository/model/chapter_detail.dart';
+import 'package:masiro/data/repository/model/reader_direction.dart';
+import 'package:masiro/data/repository/preferences_repository.dart';
+import 'package:masiro/l10n/app_localizations.dart';
+import 'package:masiro/misc/reader_paper.dart';
+import 'package:masiro/ui/screens/reader/ruby_text.dart';
+import 'package:masiro/ui/screens/reader/vertical_text.dart';
+import 'package:masiro/ui/screens/settings/reader_settings_form.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+void main() {
+  test('汉字与句读正立，括号、破折号、西文跟着列转', () {
+    for (final char in '漢あア한。，、！？Ａ１　①😀'.runes) {
+      expect(isUprightInVertical(char), isTrue, reason: String.fromCharCode(char));
+    }
+    for (final char in '「」『』（）《》【】ー—…～：Aa1.'.runes) {
+      expect(
+        isUprightInVertical(char),
+        isFalse,
+        reason: String.fromCharCode(char),
+      );
+    }
+  });
+
+  testWidgets('转正不改变排版、不丢字，点句仍能定位', (tester) async {
+    const text = '「汉字」与 English，还有注音😀。汉字汉字汉字汉字汉字';
+    final element = TextContent(
+      text: text,
+      notes: const [RubyNote(start: 1, end: 3, note: 'かんじ')],
+    );
+    int? tapped;
+    Widget app({required bool vertical}) => MaterialApp(
+          home: Material(
+            child: Center(
+              child: SizedBox(
+                width: 200,
+                height: 200,
+                child: RotatedBox(
+                  quarterTurns: 1,
+                  child: Align(
+                    alignment: Alignment.topLeft,
+                    child: LinkedRubyText(
+                      element: element,
+                      elementIndex: 0,
+                      style: const TextStyle(fontSize: 20, height: 1.5),
+                      vertical: vertical,
+                      onTtsTapPosition: (_, offset) => tapped = offset,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+    await tester.pumpWidget(app(vertical: false));
+    final plain = tester.getSize(find.byType(LinkedRubyText));
+    await tester.pumpWidget(app(vertical: true));
+    expect(tester.takeException(), isNull);
+    expect(tester.getSize(find.byType(LinkedRubyText)), plain);
+    expect(find.text(text, findRichText: true), findsOneWidget);
+    // 第一列在最右边，第三个字从上往下数。
+    final area = tester.getRect(
+      find.ancestor(
+        of: find.byType(RotatedBox),
+        matching: find.byType(SizedBox),
+      ).first,
+    );
+    await tester.tapAt(Offset(area.right - 25, area.top + 45));
+    expect(tapped, 2);
+  });
+
+  testWidgets('选直排会切到从右往左翻页；上下滚动时不生效', (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    await PreferencesRepository.init();
+    var settings = const ReaderSettings();
+    await tester.pumpWidget(
+      MaterialApp(
+        locale: const Locale('zh'),
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: Scaffold(
+          body: SingleChildScrollView(
+            child: StatefulBuilder(
+              builder: (context, setState) => ReaderSettingsForm(
+                fontSize: 18,
+                settings: settings,
+                paper: ReaderPaper.load(),
+                onFontSizeChanged: (_) {},
+                onSettingsChanged: (next) => setState(() => settings = next),
+                onPaperChanged: (_) {},
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.ensureVisible(find.text('竖排（从右往左）'));
+    await tester.tap(find.text('竖排（从右往左）'));
+    await tester.pumpAndSettle();
+    expect(settings.isVerticalWriting, isTrue);
+    expect(settings.direction, ReaderDirection.horizontalRtl);
+
+    final prefs = PreferencesRepository();
+    await prefs.saveReaderSettings(settings, previous: const ReaderSettings());
+    expect(prefs.loadReaderSettings().isVerticalWriting, isTrue);
+    expect(
+      settings.copyWith(direction: ReaderDirection.vertical).isVerticalWriting,
+      isFalse,
+    );
+  });
+}

@@ -1047,7 +1047,9 @@ class ChapterContentScrollState extends State<ChapterContentScroll> {
   Widget build(BuildContext context) {
     _stepMode = reduceMotionOf(context);
     final list = _buildList(context);
-    return _stepMode ? _wrapStepMode(list) : list;
+    // 系统字体缩放已经算进 style，这里关掉，避免量高与实际渲染不一致。
+    final unscaled = MediaQuery.withNoTextScaling(child: list);
+    return _stepMode ? _wrapStepMode(unscaled) : unscaled;
   }
 
   Widget _buildList(BuildContext context) {

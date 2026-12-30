@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:masiro/data/repository/model/chapter_detail.dart';
 import 'package:masiro/misc/masiro_content_link.dart';
 import 'package:masiro/misc/render.dart';
+import 'package:masiro/ui/screens/reader/vertical_text.dart';
 
 /// 阅读正文文字：自动把 http(s) URL 变成可点击链接，同时保留注音。
 class LinkedRubyText extends StatefulWidget {
@@ -31,7 +32,11 @@ class LinkedRubyText extends StatefulWidget {
     this.ttsRanges,
     this.ttsHighlightColor,
     this.onTtsTapPosition,
+    this.vertical = false,
   });
+
+  /// 直排：外层已经转了 90°，这里把汉字转正。
+  final bool vertical;
 
   @override
   State<LinkedRubyText> createState() => _LinkedRubyTextState();
@@ -58,8 +63,7 @@ class _LinkedRubyTextState extends State<LinkedRubyText> {
 
   @override
   Widget build(BuildContext context) {
-    final content = RubyText(
-      span: chapterTextSpan(
+    final span = chapterTextSpan(
         widget.element,
         widget.style,
         start: widget.start,
@@ -70,15 +74,20 @@ class _LinkedRubyTextState extends State<LinkedRubyText> {
         searchHighlightColor: widget.searchHighlightColor,
         ttsRanges: widget.ttsRanges,
         ttsHighlightColor: widget.ttsHighlightColor,
-      ),
-      rubies: rubyRunsFor(
-        widget.element,
-        start: widget.start,
-        end: widget.end,
-      ),
-      noteStyle: rubyNoteStyle(widget.style),
-      baseFontSize: widget.style.fontSize ?? 16,
     );
+    final rubies = rubyRunsFor(
+      widget.element,
+      start: widget.start,
+      end: widget.end,
+    );
+    final content = widget.vertical
+        ? VerticalText(span: span, rubies: rubies)
+        : RubyText(
+            span: span,
+            rubies: rubies,
+            noteStyle: rubyNoteStyle(widget.style),
+            baseFontSize: widget.style.fontSize ?? 16,
+          );
     final onTap = widget.onTtsTapPosition;
     if (onTap == null) return content;
     return LayoutBuilder(

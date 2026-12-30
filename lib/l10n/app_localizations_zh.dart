@@ -2366,6 +2366,15 @@ class AppLocalizationsZh extends AppLocalizations {
   String get boundarySwitching => '正在切换';
 
   @override
+  String get readerWritingMode => '文字方向';
+
+  @override
+  String get readerWritingModeHorizontal => '横排';
+
+  @override
+  String get readerWritingModeVertical => '竖排（从右往左）';
+
+  @override
   String get desktopAutostart => '开机自动启动';
 
   @override
@@ -4736,6 +4745,15 @@ class AppLocalizationsZhHantHk extends AppLocalizationsZh {
   String get boundarySwitching => '正在切換';
 
   @override
+  String get readerWritingMode => '文字方向';
+
+  @override
+  String get readerWritingModeHorizontal => '橫排';
+
+  @override
+  String get readerWritingModeVertical => '直排（由右至左）';
+
+  @override
   String get desktopAutostart => '開機自動啟動';
 
   @override
@@ -7104,6 +7122,15 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
 
   @override
   String get boundarySwitching => '正在切換';
+
+  @override
+  String get readerWritingMode => '文字方向';
+
+  @override
+  String get readerWritingModeHorizontal => '橫排';
+
+  @override
+  String get readerWritingModeVertical => '直排（由右至左）';
 
   @override
   String get desktopAutostart => '開機自動啟動';

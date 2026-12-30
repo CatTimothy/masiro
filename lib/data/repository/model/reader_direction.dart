@@ -112,6 +112,9 @@ class ReaderSettings extends Equatable {
   /// 左右模式的翻页动画。
   final ReaderPageTurn pageTurn;
 
+  /// 文字直排（从上往下、从右往左）；只在左右翻页时生效。
+  final bool verticalWriting;
+
   const ReaderSettings({
     this.direction = ReaderDirection.vertical,
     this.perNovel = false,
@@ -127,7 +130,11 @@ class ReaderSettings extends Equatable {
     this.showChapterActions = true,
     this.allowTextSelection = false,
     this.pageTurn = ReaderPageTurn.none,
+    this.verticalWriting = false,
   });
+
+  /// 实际是否直排：上下滚动时始终横排。
+  bool get isVerticalWriting => verticalWriting && direction.isHorizontal;
 
   ReaderSettings copyWith({
     ReaderDirection? direction,
@@ -144,6 +151,7 @@ class ReaderSettings extends Equatable {
     bool? showChapterActions,
     bool? allowTextSelection,
     ReaderPageTurn? pageTurn,
+    bool? verticalWriting,
   }) {
     return ReaderSettings(
       direction: direction ?? this.direction,
@@ -160,6 +168,7 @@ class ReaderSettings extends Equatable {
       showChapterActions: showChapterActions ?? this.showChapterActions,
       allowTextSelection: allowTextSelection ?? this.allowTextSelection,
       pageTurn: pageTurn ?? this.pageTurn,
+      verticalWriting: verticalWriting ?? this.verticalWriting,
     );
   }
 
@@ -179,5 +188,6 @@ class ReaderSettings extends Equatable {
         showChapterActions,
         allowTextSelection,
         pageTurn,
+        verticalWriting,
       ];
 }

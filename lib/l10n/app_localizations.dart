@@ -4698,6 +4698,24 @@ abstract class AppLocalizations {
   /// **'正在切换'**
   String get boundarySwitching;
 
+  /// No description provided for @readerWritingMode.
+  ///
+  /// In zh, this message translates to:
+  /// **'文字方向'**
+  String get readerWritingMode;
+
+  /// No description provided for @readerWritingModeHorizontal.
+  ///
+  /// In zh, this message translates to:
+  /// **'横排'**
+  String get readerWritingModeHorizontal;
+
+  /// No description provided for @readerWritingModeVertical.
+  ///
+  /// In zh, this message translates to:
+  /// **'竖排（从右往左）'**
+  String get readerWritingModeVertical;
+
   /// No description provided for @desktopAutostart.
   ///
   /// In zh, this message translates to:

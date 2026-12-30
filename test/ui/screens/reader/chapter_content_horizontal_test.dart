@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:logger/logger.dart';
@@ -6,6 +8,7 @@ import 'package:masiro/data/repository/model/read_position.dart';
 import 'package:masiro/data/repository/model/reader_direction.dart';
 import 'package:masiro/data/repository/preferences_repository.dart';
 import 'package:masiro/di/get_it.dart';
+import 'package:masiro/l10n/app_localizations.dart';
 import 'package:masiro/ui/screens/reader/chapter_content_horizontal.dart';
 import 'package:masiro/ui/screens/reader/reader_image_gesture.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -173,4 +176,107 @@ void main() {
     await tester.pump();
     expect(current, first + 1);
   });
+
+  /// 逐页检查正文的上下边界。
+  Future<void> expectPagesFit(
+    WidgetTester tester, {
+    required double fontScale,
+    required double margin,
+    bool vertical = false,
+  }) async {
+    SharedPreferences.setMockInitialValues({});
+    await PreferencesRepository.init();
+    tester.view.physicalSize = const Size(400, 700);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final elements = <ChapterContentElement>[
+      for (var i = 0; i < 12; i++) ...[
+        HeadingContent(level: 1, text: '第$i节 ${'很长的标题' * 6}'),
+        TextContent(text: '　　${'正文内容，包含标点。' * (9 + i * 3)}'),
+        TextContent(text: 'Mixed latin words 123 与中文' * (i + 1)),
+      ],
+    ];
+    await tester.pumpWidget(
+      MaterialApp(
+        locale: const Locale('zh'),
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: MediaQuery(
+          data: MediaQueryData(
+            size: const Size(400, 700),
+            textScaler: TextScaler.linear(fontScale),
+          ),
+          child: Scaffold(
+            body: ChapterContentHorizontal(
+              content: ChapterContent(elements: elements),
+              padding: EdgeInsets.symmetric(horizontal: 20, vertical: margin),
+              position: startPosition,
+              direction: ReaderDirection.horizontalLtr,
+              fontSize: 20,
+              pageTurn: ReaderPageTurn.instant,
+              verticalWriting: vertical,
+              onPositionChange: (_) {},
+              onPageChanged: (page, count) {
+                current = page;
+                total = count;
+              },
+              canSwitchChapter: (_) => false,
+              onBoundary: (_) => false,
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(total, greaterThan(3));
+    final tops = <double>{};
+    for (var page = 0; page < total; page++) {
+      // 溢出时 Column 会抛 RenderFlex overflowed。
+      expect(tester.takeException(), isNull, reason: '第 $page 页');
+      final texts = find.byType(RichText).hitTestable();
+      var top = double.infinity;
+      for (final element in texts.evaluate()) {
+        final box = element.renderObject! as RenderBox;
+        final rect = MatrixUtils.transformRect(
+          box.getTransformTo(null),
+          Offset.zero & box.size,
+        );
+        top = math.min(top, rect.top);
+        expect(
+          rect.bottom,
+          lessThanOrEqualTo(700 - margin + 1),
+          reason: '第 $page 页超出下边界',
+        );
+        expect(rect.left, greaterThanOrEqualTo(19), reason: '第 $page 页');
+        expect(rect.right, lessThanOrEqualTo(381), reason: '第 $page 页');
+      }
+      tops.add(top.roundToDouble());
+      stateOf(tester).turnPage(true);
+      await tester.pumpAndSettle();
+    }
+    // 每一页（不只第一页）都从同一个上边距开始。
+    expect(tops, hasLength(1));
+    expect(tops.single, greaterThanOrEqualTo(margin));
+  }
+
+  for (final scale in [1.0, 1.3, 1.7]) {
+    testWidgets('每页文字都不超出页面（系统字体 $scale 倍）', (tester) async {
+      await expectPagesFit(tester, fontScale: scale, margin: 12);
+    });
+  }
+
+  testWidgets('上下留白对每一页生效', (tester) async {
+    await expectPagesFit(tester, fontScale: 1, margin: 80);
+  });
+
+  for (final scale in [1.0, 1.5]) {
+    testWidgets('直排：每页都在边距内（系统字体 $scale 倍）', (tester) async {
+      await expectPagesFit(
+        tester,
+        fontScale: scale,
+        margin: 30,
+        vertical: true,
+      );
+    });
+  }
 }

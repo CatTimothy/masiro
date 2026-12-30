@@ -152,6 +152,7 @@ class PreferencesRepository {
       showChapterActions: showChapterActions,
       allowTextSelection: allowTextSelection,
       pageTurn: ReaderPageTurn.fromName(readerPageTurn),
+      verticalWriting: readerVerticalWriting,
     );
   }
 
@@ -189,6 +190,9 @@ class PreferencesRepository {
     }
     if (next.pageTurn != previous.pageTurn) {
       await setReaderPageTurn(next.pageTurn.name);
+    }
+    if (next.verticalWriting != previous.verticalWriting) {
+      await setReaderVerticalWriting(next.verticalWriting);
     }
     if (next.autoNextChapter != previous.autoNextChapter) {
       await setAutoNextChapter(next.autoNextChapter);
@@ -285,6 +289,16 @@ class PreferencesRepository {
 
   Future<void> setReaderFontScaleMigrated(bool value) async {
     await _setBool(_readerFontScaleMigratedKey, value);
+  }
+
+  static const _verticalWritingKey = 'reader_vertical_writing';
+
+  /// 左右翻页时文字直排：默认关闭。
+  bool get readerVerticalWriting =>
+      _prefs.getBool(_verticalWritingKey) ?? false;
+
+  Future<void> setReaderVerticalWriting(bool value) async {
+    await _setBool(_verticalWritingKey, value);
   }
 
   static const _pageTurnKey = 'reader_page_turn';

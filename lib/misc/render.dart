@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:equatable/equatable.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
@@ -202,7 +204,9 @@ double cjkCharWidth(TextStyle style) {
   if (columns <= 0) {
     return (width: available, inset: 0);
   }
-  final width = columns * charWidth;
+  // 留半个像素：刚好等于整数个字时，浮点误差会让最后一个字换行，
+  // 实际行数比分页时算的多一行。
+  final width = math.min(columns * charWidth + 0.5, available);
   return (width: width, inset: (available - width) / 2);
 }
 

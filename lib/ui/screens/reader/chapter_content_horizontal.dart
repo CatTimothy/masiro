@@ -16,6 +16,7 @@ import 'package:masiro/misc/motion.dart';
 import 'package:masiro/misc/reader_font.dart';
 import 'package:masiro/misc/reader_paper.dart';
 import 'package:masiro/misc/render.dart';
+import 'package:masiro/misc/zh_conversion.dart';
 import 'package:masiro/tts/tts_content.dart';
 import 'package:masiro/ui/screens/reader/boundary_pull.dart';
 import 'package:masiro/ui/screens/reader/chapter_paginator.dart';
@@ -23,8 +24,12 @@ import 'package:masiro/ui/screens/reader/corner_peel.dart';
 import 'package:masiro/ui/screens/reader/page_edge_shadow.dart';
 import 'package:masiro/ui/screens/reader/reader_image_gesture.dart';
 import 'package:masiro/ui/screens/reader/ruby_text.dart';
+import 'package:masiro/ui/screens/reader/vertical_text.dart';
 import 'package:masiro/ui/widgets/cached_image.dart';
 import 'package:masiro/ui/widgets/loading_indicator.dart';
+
+/// 直排时给页面顶栏、底栏各留的高度。
+const double _verticalBarInset = 24;
 
 class ChapterContentHorizontal extends StatefulWidget {
   final ChapterContent content;
@@ -98,6 +103,9 @@ class ChapterContentHorizontal extends StatefulWidget {
   /// 翻页时要靠它把不透明背景对齐到整屏。
   final EdgeInsets pageSafeInsets;
 
+  /// 文字直排：列从右往左排，分页时宽高互换。
+  final bool verticalWriting;
+
   const ChapterContentHorizontal({
     super.key,
     required this.content,
@@ -117,6 +125,7 @@ class ChapterContentHorizontal extends StatefulWidget {
     this.pageTopBar,
     this.pageBottomBarBuilder,
     this.pageSafeInsets = EdgeInsets.zero,
+    this.verticalWriting = false,
     this.openAtEnd = false,
     this.restoreToken = 0,
     this.showOriginalBlank = false,
@@ -145,6 +154,7 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal>
   double _lastLineHeight = 0;
   String? _lastFontFamily;
   EdgeInsets? _lastPadding;
+  bool _lastVertical = false;
   int _currentPage = 0;
   bool _switching = false;
 
@@ -922,18 +932,36 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal>
         );
         final effectiveFontSize = style.fontSize!;
         // 列宽取整：可用宽度裁到整数个汉字，零头左右平分 → 满行左右边界对齐。
-        final column = cjkColumn(style, size.width - padding.horizontal);
-        final contentWidth = column.width;
-        final paperPadding = EdgeInsets.only(
-          left: padding.left + column.inset,
-          right: padding.right + column.inset,
-          top: padding.top,
-          bottom: padding.bottom,
+        final vertical = widget.verticalWriting;
+        // 直排的列会顶到页面自带的顶栏/底栏，上下各让出一条。
+        final barTop =
+            vertical && widget.pageTopBar != null ? _verticalBarInset : 0.0;
+        final barBottom = vertical && widget.pageBottomBarBuilder != null
+            ? _verticalBarInset
+            : 0.0;
+        final column = cjkColumn(
+          style,
+          vertical
+              ? size.height - padding.vertical - barTop - barBottom
+              : size.width - padding.horizontal,
         );
+        final paperPadding = EdgeInsets.only(
+          left: padding.left + (vertical ? 0 : column.inset),
+          right: padding.right + (vertical ? 0 : column.inset),
+          top: padding.top + barTop + (vertical ? column.inset : 0),
+          bottom: padding.bottom + barBottom + (vertical ? column.inset : 0),
+        );
+        // 用实际渲染的宽度分页，不用取整得到的宽度，避免浮点误差。
+        // 直排时一「行」就是一列，长度是页面高度。
+        final contentWidth = vertical
+            ? size.height - paperPadding.vertical
+            : size.width - paperPadding.horizontal;
         // 首行上方的注音要画在文字上方：留一条等高的空隙（分页高度同步扣掉），
         // 否则第一行的注音会被 ClipRect 裁掉。
         final rubyInset = style.fontSize! * 0.7;
-        final contentHeight = size.height - padding.vertical - rubyInset;
+        final contentHeight = vertical
+            ? size.width - padding.horizontal - rubyInset
+            : size.height - padding.vertical - rubyInset - 28;
 
         if (_pages.isEmpty ||
             _lastSize != size ||
@@ -941,6 +969,7 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal>
             _lastLineHeight != widget.lineHeight ||
             _lastFontFamily != activeReaderFontFamily ||
             _lastShowBlank != widget.showOriginalBlank ||
+            _lastVertical != vertical ||
             _lastPadding != padding) {
           // 旋转 / 换字号 / 切换空白开关：以「当前页第一行」为锚点重排，
           // 保证新页的第一句话跟旧页相同（羊皮纸阅读器的做法）。
@@ -967,11 +996,13 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal>
           _lastLineHeight = widget.lineHeight;
           _lastFontFamily = activeReaderFontFamily;
           _lastPadding = padding;
+          _lastVertical = vertical;
           _pages = paginateChapter(
             elements: widget.content.elements,
             style: style,
             width: contentWidth,
-            height: contentHeight - 28,
+            locale: Localizations.maybeLocaleOf(context),
+            height: contentHeight,
             includeBlankText: widget.showOriginalBlank,
             alignToStart: false,
             centerOn: null,
@@ -1227,7 +1258,10 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal>
     }
     final body = Padding(
       padding: paperPadding,
-      child: _buildPage(_pages[index], style, rubyInset),
+      // 系统字体缩放已经算进 style。
+      child: MediaQuery.withNoTextScaling(
+        child: _buildPage(_pages[index], style, rubyInset),
+      ),
     );
     if (_pageBodyCache.length >= 8) {
       _pageBodyCache.remove(_pageBodyCache.keys.first);
@@ -1338,38 +1372,57 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal>
             );
           }
         }
-        return ClipRect(
-          child: Padding(
-            padding: EdgeInsets.only(top: topInset),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                for (final fragment in page.fragments)
-                  _buildText(fragment, style),
-              ],
-            ),
+        final text = Padding(
+          padding: EdgeInsets.only(top: topInset),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              for (final fragment in page.fragments)
+                _buildText(
+                  fragment,
+                  style,
+                  isLast: identical(fragment, page.fragments.last),
+                ),
+            ],
           ),
+        );
+        return ClipRect(
+          child: widget.verticalWriting
+              // 整页顺时针转 90°：行变成从右往左的列，汉字再由 VerticalText 转正。
+              ? RotatedBox(quarterTurns: 1, child: text)
+              : text,
         );
       },
     );
   }
 
-  Widget _buildText(PageFragment fragment, TextStyle style) {
+  Widget _buildText(
+    PageFragment fragment,
+    TextStyle style, {
+    required bool isLast,
+  }) {
     final element = widget.content.elements[fragment.elementIndex];
     // 标题块整段渲染（字号层级由 chapterHeadingStyle 决定）。
     if (element is HeadingContent) {
       final ttsRanges = widget.ttsHighlights?[fragment.elementIndex];
       final headingStyle = chapterHeadingStyle(style, element.level);
-      final heading = Text(
-        element.text,
+      final span = TextSpan(
+        // 与分页量高一致，也做简繁转换。
+        text: ZhConversion.convert(element.text),
         style: ttsRanges != null && ttsRanges.isNotEmpty
             ? headingStyle.copyWith(
                 backgroundColor: widget.ttsHighlightColor,
               )
             : headingStyle,
       );
+      final heading = widget.verticalWriting
+          ? VerticalText(span: span)
+          : Text.rich(span);
       return Padding(
-        padding: EdgeInsets.only(bottom: chapterHeadingGap(headingStyle)),
+        padding: EdgeInsets.only(
+          // 标题落在页尾时，间距留给下一页，不撑出本页。
+          bottom: isLast ? 0 : chapterHeadingGap(headingStyle),
+        ),
         child: widget.onTtsTapPosition == null
             ? heading
             : GestureDetector(
@@ -1396,6 +1449,7 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal>
       ttsRanges: widget.ttsHighlights?[fragment.elementIndex],
       ttsHighlightColor: widget.ttsHighlightColor,
       onTtsTapPosition: widget.onTtsTapPosition,
+      vertical: widget.verticalWriting,
     );
   }
 }

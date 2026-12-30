@@ -126,6 +126,7 @@ int readerBodyStateKey(ReaderScreenLoadedState state) {
     state.chapterDetail.content,
     state.fontSize,
     settings.direction,
+    settings.verticalWriting,
     settings.allowTextSelection,
     settings.lineHeight,
     settings.horizontalMargin,
@@ -2138,6 +2139,7 @@ Color _actionsItemForegroundColorFor(BuildContext context, ReaderPaper paper) {
         lineHeight: state.readerSettings.lineHeight,
         content: readerContent,
         direction: direction,
+        verticalWriting: state.readerSettings.isVerticalWriting,
         padding: EdgeInsets.symmetric(
           horizontal: state.readerSettings.horizontalMargin,
           vertical: state.readerSettings.verticalMargin,

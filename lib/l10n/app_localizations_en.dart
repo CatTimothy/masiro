@@ -2437,6 +2437,15 @@ class AppLocalizationsEn extends AppLocalizations {
   String get boundarySwitching => 'Switching';
 
   @override
+  String get readerWritingMode => 'Text direction';
+
+  @override
+  String get readerWritingModeHorizontal => 'Horizontal';
+
+  @override
+  String get readerWritingModeVertical => 'Vertical (right to left)';
+
+  @override
   String get desktopAutostart => 'Launch at startup';
 
   @override
