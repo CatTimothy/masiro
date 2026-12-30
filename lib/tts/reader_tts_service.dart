@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
+import 'package:masiro/data/repository/history_repository.dart';
 import 'package:masiro/data/repository/masiro_repository.dart';
 import 'package:masiro/data/repository/model/chapter_detail.dart';
 import 'package:masiro/data/repository/model/read_position.dart';
@@ -85,6 +86,7 @@ class ReaderTtsService extends ChangeNotifier {
   int? _resumeChapterId;
   ReadPosition? _resumePosition;
   Timer? _bookmarkTimer;
+  String? _lastPlaybackKey;
 
   bool get isSupported => isTtsSupported;
   bool get isStarting => _starting;
@@ -155,6 +157,38 @@ class ReaderTtsService extends ChangeNotifier {
         updatedAt: DateTime.now(),
       ),
     );
+    final page = _alignToPageStart
+        ? (_currentTtsPageIndex != null ? _currentTtsPageIndex! + 1 : 0)
+        : 0;
+    final playbackKey = '$novelId:$chapterId:$page';
+    // 同一页的逐句通知不重复写历史；停止或切页时再更新。
+    if (playbackKey != _lastPlaybackKey || !isActive) {
+      _lastPlaybackKey = playbackKey;
+      var pageCount = 0;
+      if (_alignToPageStart) {
+        for (final boundary in _pageBoundaries) {
+          if (boundary.pageIndex + 1 > pageCount) {
+            pageCount = boundary.pageIndex + 1;
+          }
+        }
+      }
+      final segmentCount = session?.segmentCount ?? 0;
+      final progress = segmentCount > 0
+          ? (session?.position ?? 0) / segmentCount
+          : 0.0;
+      await HistoryRepository().recordPlayback(
+        userId: userId,
+        novelId: novelId,
+        chapterId: chapterId,
+        chapterTitle: chapter.title,
+        horizontal: _alignToPageStart,
+        page: page,
+        pageCount: pageCount,
+        progress: progress,
+        novelTitle: _bookTitle,
+        coverUrl: _coverUrl,
+      );
+    }
   }
   Duration get playbackPosition =>
       activeReaderAudioHandler?.currentPosition ?? Duration.zero;
@@ -218,6 +252,7 @@ class ReaderTtsService extends ChangeNotifier {
     _pageBoundaries = pageBoundaries;
     _alignToPageStart = alignToPageStart;
     _currentTtsPageIndex = null;
+    _lastPlaybackKey = null;
     final previousBookmark = _resumeNovelId == novelId &&
             _resumeChapterId == chapterDetail.chapterId
         ? _resumePosition
@@ -417,10 +452,19 @@ class ReaderTtsService extends ChangeNotifier {
     }
     final index = ttsStartIndexForPosition(_segments, position);
     final wasPaused = session.isPaused;
+    if (session.position == index && session.isPlaying) {
+      TtsLog.i('jump already at segment=$index');
+      return;
+    }
     final token = ++_jumpToken;
     _jumping = true;
     TtsLog.i('jump to segment=$index paused=$wasPaused');
     try {
+      // 先把当前句停下。系统 TTS 合成目标句可能要几秒，不能让旧句继续
+      // 播放并自动翻页，否则用户会误以为没有响应而重复点击。
+      if (!wasPaused) {
+        await session.pause();
+      }
       await session.prepareSegment(index);
       if (token != _jumpToken || !identical(_session, session)) return;
       await session.seek(index);
@@ -429,6 +473,9 @@ class ReaderTtsService extends ChangeNotifier {
       }
     } catch (error, stackTrace) {
       TtsLog.e('jump failed', error: error, stackTrace: stackTrace);
+      if (!wasPaused && !session.isStopped) {
+        await session.resume();
+      }
     } finally {
       if (token == _jumpToken) {
         _jumping = false;

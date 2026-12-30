@@ -192,10 +192,12 @@ class ReadingHistoryEntry {
 class HistoryRepository {
   static const int openHistoryLimit = 200;
   static const int readingHistoryLimit = 200;
+  static const int playbackHistoryLimit = 200;
 
   static const String _legacyHistoryKey = 'reading_history';
   static const String _openHistoryPrefix = 'open_history_v2_';
   static const String _readingHistoryPrefix = 'reading_records_v2_';
+  static const String _playbackHistoryPrefix = 'tts_playback_records_v1_';
   static const String _novelMetaPrefix = 'novel_meta_v2_';
 
   static final Set<String> _metaFetches = <String>{};
@@ -208,6 +210,7 @@ class HistoryRepository {
   static Stream<void> get readingChanges => _readingChanges.stream;
 
   String _readingKey(int userId) => '$_readingHistoryPrefix$userId';
+  String _playbackKey(int userId) => '$_playbackHistoryPrefix$userId';
   String _metaKey(int userId, int novelId) =>
       '$_novelMetaPrefix${userId}_$novelId';
 
@@ -561,6 +564,111 @@ class HistoryRepository {
     _readingChanges.add(null);
   }
 
+  Future<List<ReadingHistoryEntry>> loadPlaybackHistory(int userId) async {
+    final prefs = await _prefs;
+    final raw = prefs.getString(_playbackKey(userId));
+    if (raw == null || raw.isEmpty) {
+      return <ReadingHistoryEntry>[];
+    }
+    final entries = _parseReadingHistory(raw);
+    final enriched = <ReadingHistoryEntry>[];
+    for (final entry in entries) {
+      if (entry.novelTitle.isEmpty || entry.coverUrl.isEmpty) {
+        final meta = await loadNovelMeta(userId, entry.novelId);
+        if (meta != null) {
+          enriched.add(
+            ReadingHistoryEntry(
+              novelId: entry.novelId,
+              novelTitle:
+                  entry.novelTitle.isEmpty ? meta.title : entry.novelTitle,
+              coverUrl: entry.coverUrl.isEmpty ? meta.coverUrl : entry.coverUrl,
+              chapterId: entry.chapterId,
+              chapterTitle: entry.chapterTitle,
+              page: entry.page,
+              pageCount: entry.pageCount,
+              progress: entry.progress,
+              horizontal: entry.horizontal,
+              updatedAt: entry.updatedAt,
+            ),
+          );
+          continue;
+        }
+      }
+      enriched.add(entry);
+    }
+    return enriched;
+  }
+
+  Future<void> recordPlayback({
+    required int userId,
+    required int novelId,
+    required int chapterId,
+    required String chapterTitle,
+    required bool horizontal,
+    int page = 0,
+    int pageCount = 0,
+    double progress = 0,
+    String? novelTitle,
+    String? coverUrl,
+    DateTime? updatedAt,
+  }) async {
+    if (novelId <= 0 || chapterId <= 0) {
+      return;
+    }
+    final list = await loadPlaybackHistory(userId);
+    final existingIndex = list.indexWhere((entry) => entry.novelId == novelId);
+    final existing = existingIndex >= 0 ? list[existingIndex] : null;
+    final meta = await loadNovelMeta(userId, novelId);
+    var resolvedTitle = (novelTitle ?? '').trim();
+    if (resolvedTitle.isEmpty) {
+      resolvedTitle = existing?.novelTitle ?? meta?.title ?? '';
+    }
+    var resolvedCover = (coverUrl ?? '').trim();
+    if (resolvedCover.isEmpty) {
+      resolvedCover = existing?.coverUrl ?? meta?.coverUrl ?? '';
+    }
+    final nextPage = horizontal ? page : 0;
+    final nextPageCount = horizontal ? pageCount : 0;
+    final entry = ReadingHistoryEntry(
+      novelId: novelId,
+      novelTitle: resolvedTitle,
+      coverUrl: resolvedCover,
+      chapterId: chapterId,
+      chapterTitle: chapterTitle.trim(),
+      page: nextPage,
+      pageCount: nextPageCount,
+      progress: progress.clamp(0.0, 1.0).toDouble(),
+      horizontal: horizontal,
+      updatedAt: updatedAt ?? _nextTimestamp(list.firstOrNull?.updatedAt),
+    );
+    final next = List<ReadingHistoryEntry>.of(list)
+      ..removeWhere((item) => item.novelId == novelId)
+      ..insert(0, entry);
+    await _savePlaybackHistory(
+      userId,
+      next.take(playbackHistoryLimit).toList(),
+    );
+    if (resolvedTitle.isEmpty || resolvedCover.isEmpty) {
+      unawaited(_ensureNovelMeta(userId, novelId, force: false));
+    }
+  }
+
+  Future<void> removePlaybackHistory(int userId, int novelId) async {
+    final list = await loadPlaybackHistory(userId);
+    await _savePlaybackHistory(
+      userId,
+      list.where((entry) => entry.novelId != novelId).toList(),
+    );
+  }
+
+  Future<void> clearPlaybackHistory(int userId) async {
+    final prefs = await _prefs;
+    final key = _playbackKey(userId);
+    await prefs.remove(key);
+    SyncEvents.instance.preferenceChanged(key);
+    _readingChanges.add(null);
+  }
+
   Future<NovelMeta?> loadNovelMeta(int userId, int novelId) async {
     final prefs = await _prefs;
     final raw = prefs.getString(_metaKey(userId, novelId));
@@ -701,6 +809,22 @@ class HistoryRepository {
   ) async {
     final prefs = await _prefs;
     final key = _readingKey(userId);
+    await prefs.setString(
+      key,
+      jsonEncode(<Map<String, dynamic>>[
+        for (final entry in entries) entry.toJson(),
+      ]),
+    );
+    SyncEvents.instance.preferenceChanged(key);
+    _readingChanges.add(null);
+  }
+
+  Future<void> _savePlaybackHistory(
+    int userId,
+    List<ReadingHistoryEntry> entries,
+  ) async {
+    final prefs = await _prefs;
+    final key = _playbackKey(userId);
     await prefs.setString(
       key,
       jsonEncode(<Map<String, dynamic>>[

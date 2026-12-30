@@ -47,14 +47,15 @@ class _HistoryScreenState extends State<HistoryScreen>
   int _userId = defaultUserId;
   List<OpenHistoryEntry> _openEntries = <OpenHistoryEntry>[];
   List<ReadingHistoryEntry> _readingEntries = <ReadingHistoryEntry>[];
+  List<ReadingHistoryEntry> _playbackEntries = <ReadingHistoryEntry>[];
 
   @override
   void initState() {
     super.initState();
     _tabController = TabController(
-      length: 2,
+      length: 3,
       vsync: this,
-      initialIndex: widget.forumOnly ? 0 : widget.initialTab.clamp(0, 1),
+      initialIndex: widget.forumOnly ? 0 : widget.initialTab.clamp(0, 2),
     )
       ..addListener(() {
         if (!_tabController.indexIsChanging && mounted) {
@@ -84,6 +85,12 @@ class _HistoryScreenState extends State<HistoryScreen>
       .toList();
 
   List<ReadingHistoryEntry> get _visibleReadingEntries => _readingEntries
+      .where(
+        (entry) => !NovelBlacklistStore.instance.contains(entry.novelId),
+      )
+      .toList();
+
+  List<ReadingHistoryEntry> get _visiblePlaybackEntries => _playbackEntries
       .where(
         (entry) => !NovelBlacklistStore.instance.contains(entry.novelId),
       )
@@ -140,6 +147,7 @@ class _HistoryScreenState extends State<HistoryScreen>
       final userId = user?.userId ?? defaultUserId;
       final openEntries = await _history.loadOpenHistory(userId);
       final readingEntries = await _history.loadReadingHistory(userId);
+      final playbackEntries = await _history.loadPlaybackHistory(userId);
       if (!mounted) {
         return;
       }
@@ -154,6 +162,7 @@ class _HistoryScreenState extends State<HistoryScreen>
         _userId = userId;
         _openEntries = openEntries;
         _readingEntries = readingEntries;
+        _playbackEntries = playbackEntries;
         _loading = false;
         _failed = false;
       });
@@ -161,7 +170,11 @@ class _HistoryScreenState extends State<HistoryScreen>
       if (getIt.isRegistered<Logger>()) {
         getIt<Logger>().w('load history failed: $error');
       }
-      if (mounted && (showLoading || _openEntries.isEmpty && _readingEntries.isEmpty)) {
+      if (mounted &&
+          (showLoading ||
+              _openEntries.isEmpty &&
+                  _readingEntries.isEmpty &&
+                  _playbackEntries.isEmpty)) {
         setState(() {
           _loading = false;
           _failed = true;
@@ -193,12 +206,18 @@ class _HistoryScreenState extends State<HistoryScreen>
         return;
       }
       setState(() => _openEntries = <OpenHistoryEntry>[]);
-    } else {
+    } else if (_tabController.index == 1) {
       await _history.clearReadingHistory(_userId);
       if (!mounted) {
         return;
       }
       setState(() => _readingEntries = <ReadingHistoryEntry>[]);
+    } else {
+      await _history.clearPlaybackHistory(_userId);
+      if (!mounted) {
+        return;
+      }
+      setState(() => _playbackEntries = <ReadingHistoryEntry>[]);
     }
   }
 
@@ -226,12 +245,26 @@ class _HistoryScreenState extends State<HistoryScreen>
     });
   }
 
+  Future<void> _removePlayback(ReadingHistoryEntry entry) async {
+    await _history.removePlaybackHistory(_userId, entry.novelId);
+    if (!mounted) {
+      return;
+    }
+    setState(() {
+      _playbackEntries = _playbackEntries
+          .where((item) => item.novelId != entry.novelId)
+          .toList();
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
     final localizations = context.localizations();
     final hasCurrentItems = _tabController.index == 0
         ? _visibleOpenEntries.isNotEmpty
-        : _visibleReadingEntries.isNotEmpty;
+        : _tabController.index == 1
+            ? _visibleReadingEntries.isNotEmpty
+            : _visiblePlaybackEntries.isNotEmpty;
     return BlocListener<UserBloc, UserState>(
       listenWhen: (previous, current) =>
           previous.currentUser?.userId != current.currentUser?.userId,
@@ -266,6 +299,7 @@ class _HistoryScreenState extends State<HistoryScreen>
               tabs: [
                 Tab(text: localizations.historyOpenRecords),
                 Tab(text: localizations.historyReadingRecords),
+                const Tab(text: '播放记录'),
               ],
             ),
           Expanded(
@@ -280,6 +314,7 @@ class _HistoryScreenState extends State<HistoryScreen>
                             children: [
                               _buildOpenList(context),
                               _buildReadingList(context),
+                              _buildPlaybackList(context),
                             ],
                           ),
           ),
@@ -484,6 +519,26 @@ class _HistoryScreenState extends State<HistoryScreen>
     );
   }
 
+  Widget _buildPlaybackList(BuildContext context) {
+    final entries = _visiblePlaybackEntries;
+    return EasyRefresh(
+      header: classicHeader(context),
+      onRefresh: _refresh,
+      child: entries.isEmpty
+          ? _emptyList('暂无播放记录')
+          : ListView.separated(
+              physics: const AlwaysScrollableScrollPhysics(),
+              padding: const EdgeInsets.all(12),
+              itemCount: entries.length,
+              separatorBuilder: (_, __) => const SizedBox(height: 8),
+              itemBuilder: (context, index) {
+                final entry = entries[index];
+                return _buildReadingCard(context, entry, playback: true);
+              },
+            ),
+    );
+  }
+
   Widget _emptyList(String text) {
     return ListView(
       physics: const AlwaysScrollableScrollPhysics(),
@@ -498,8 +553,9 @@ class _HistoryScreenState extends State<HistoryScreen>
 
   Widget _buildReadingCard(
     BuildContext context,
-    ReadingHistoryEntry entry,
-  ) {
+    ReadingHistoryEntry entry, {
+    bool playback = false,
+  }) {
     final localizations = context.localizations();
     final theme = Theme.of(context);
     final title = entry.novelTitle.trim().isEmpty
@@ -521,6 +577,8 @@ class _HistoryScreenState extends State<HistoryScreen>
               'chapterId': entry.chapterId,
               'novelTitle': title,
               'coverUrl': entry.coverUrl,
+              if (playback && entry.page > 0)
+                'ttsPageIndex': entry.page - 1,
             },
           );
         },
@@ -553,7 +611,9 @@ class _HistoryScreenState extends State<HistoryScreen>
                           ),
                           _buildDeleteButton(
                             context,
-                            onPressed: () => _removeReading(entry),
+                            onPressed: () => playback
+                                ? _removePlayback(entry)
+                                : _removeReading(entry),
                           ),
                         ],
                       ),

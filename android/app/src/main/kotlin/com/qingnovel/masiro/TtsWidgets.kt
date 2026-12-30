@@ -8,6 +8,7 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.graphics.BitmapFactory
+import android.graphics.Color
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
@@ -121,11 +122,14 @@ object TtsWidgets {
         } ?: "masiro://tts/resume"
 
         views.setTextViewText(R.id.tts_widget_title, title)
+        views.setTextColor(R.id.tts_widget_title, Color.WHITE)
         views.setTextViewText(R.id.tts_widget_chapter, chapter)
+        views.setTextColor(R.id.tts_widget_chapter, Color.WHITE)
         views.setTextViewText(
             R.id.tts_widget_rate,
             if (active) String.format(java.util.Locale.US, "%.1f×", rate) else "",
         )
+        views.setTextColor(R.id.tts_widget_rate, Color.WHITE)
         views.setImageViewResource(
             R.id.tts_widget_play,
             if (playing) R.drawable.tts_control_pause else R.drawable.tts_control_play,
@@ -224,18 +228,17 @@ class TtsWidgetActionReceiver : BroadcastReceiver() {
         if (context == null || intent == null) return
         val command = intent.getStringExtra("command") ?: "resume"
         if (TtsWidgetActions.dispatch(command)) return
-        val route = if (command == "resume" || command == "toggle") {
-            "masiro://tts/resume"
-        } else {
-            "masiro://tts/resume"
+        // 卡片按钮只控制正在运行的 TTS；没有引擎时不要偷偷打开阅读页。
+        // 卡片主体区域才负责打开阅读页。
+        if (command == "resume" || command == "toggle") {
+            val launch = Intent(
+                Intent.ACTION_VIEW,
+                Uri.parse("masiro://tts/resume"),
+                context,
+                MainActivity::class.java,
+            )
+            launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+            context.startActivity(launch)
         }
-        val launch = Intent(
-            Intent.ACTION_VIEW,
-            Uri.parse(route),
-            context,
-            MainActivity::class.java,
-        )
-        launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
-        context.startActivity(launch)
     }
 }

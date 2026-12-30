@@ -18,7 +18,14 @@ struct TtsCard {
   }
 
   private action(command: string): void {
-    this.open(`masiro://tts/control?command=${command}`);
+    postCardAction(this, {
+      action: 'call',
+      abilityName: 'EntryAbility',
+      params: {
+        method: 'ttsControl',
+        command: command
+      }
+    });
   }
 
   private rate(): string {
@@ -38,39 +45,43 @@ struct TtsCard {
         .width('100%')
         .height('100%')
         .objectFit(ImageFit.Cover)
+        .onClick(() => this.open('masiro://tts/resume'))
       Column({ space: 4 }) {
         Text(this.title.length > 0 ? this.title : $r('app.string.tts_widget_name'))
           .fontSize(16)
           .fontWeight(FontWeight.Bold)
-          .fontColor($r('app.color.reading_widget_text'))
+          .fontColor(Color.White)
           .maxLines(1)
           .textOverflow({ overflow: TextOverflow.Ellipsis })
           .width('100%')
+          .onClick(() => this.open('masiro://tts/resume'))
         Text(this.subtitle)
           .fontSize(11)
-          .fontColor($r('app.color.reading_widget_secondary'))
+          .fontColor(Color.White)
           .maxLines(1)
           .textOverflow({ overflow: TextOverflow.Ellipsis })
           .width('100%')
+          .onClick(() => this.open('masiro://tts/resume'))
         Row({ space: 14 }) {
           Text('❚❚')
             .fontSize(17)
-            .fontColor($r('app.color.reading_widget_text'))
+            .fontColor(Color.White)
             .onClick(() => this.action('toggle'))
           Text('−')
             .fontSize(22)
-            .fontColor($r('app.color.reading_widget_text'))
+            .fontColor(Color.White)
             .onClick(() => this.action('speedDown'))
           Text(this.rate())
             .fontSize(12)
-            .fontColor($r('app.color.reading_widget_text'))
+            .fontColor(Color.White)
+            .onClick(() => this.open('masiro://tts/resume'))
           Text('+')
             .fontSize(20)
-            .fontColor($r('app.color.reading_widget_text'))
+            .fontColor(Color.White)
             .onClick(() => this.action('speedUp'))
           Text('■')
             .fontSize(15)
-            .fontColor($r('app.color.reading_widget_text'))
+            .fontColor(Color.White)
             .onClick(() => this.action('stop'))
         }
       }
@@ -82,6 +93,5 @@ struct TtsCard {
     .height('100%')
     .borderRadius(16)
     .clip(true)
-    .onClick(() => this.open('masiro://tts/resume'))
   }
 }

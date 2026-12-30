@@ -1896,11 +1896,10 @@ Color _actionsItemForegroundColorFor(BuildContext context, ReaderPaper paper) {
     }
     if (widget.resumeTts &&
         !_resumeTtsAttempted &&
-        !ttsTapActive &&
         chapterId == widget.chapterId) {
       _resumeTtsAttempted = true;
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) unawaited(_toggleTts(context, state));
+        if (mounted) unawaited(_resumeTtsFromEntry(context, state));
       });
     }
     final pendingTtsChapter = _pendingTtsChapter;
@@ -2415,7 +2414,7 @@ Color _actionsItemForegroundColorFor(BuildContext context, ReaderPaper paper) {
     final state = _blocRef?.state;
     if (state is! ReaderScreenLoadedState) return;
     final service = ReaderTtsService.instance;
-    if (!service.isActive ||
+    if ((!service.isActive && !service.isRecoverable) ||
         !service.isCurrentChapter(
           novelId: widget.novelId,
           chapterId: state.chapterDetail.chapterId,
@@ -2433,6 +2432,39 @@ Color _actionsItemForegroundColorFor(BuildContext context, ReaderPaper paper) {
     _lastTtsFollowKey = null;
     _lastTtsHighlightKey = null;
     unawaited(service.jumpToPosition(position));
+  }
+
+  Future<void> _resumeTtsFromEntry(
+    BuildContext context,
+    ReaderScreenLoadedState state,
+  ) async {
+    final service = ReaderTtsService.instance;
+    getIt<Logger>().i(
+      'tts resume entry active=${service.isActive} '
+      'paused=${service.isPaused} current=${service.isCurrentChapter(novelId: widget.novelId, chapterId: widget.chapterId)}',
+    );
+    if (service.isCurrentChapter(
+      novelId: widget.novelId,
+      chapterId: widget.chapterId,
+    )) {
+      if (service.isActive) {
+        if (service.isPaused) {
+          await service.resume();
+        }
+        return;
+      }
+      if (service.isRecoverable) {
+        await service.jumpToPosition(
+          widget.initialTtsPosition ?? _lastPosition ?? state.position,
+        );
+        return;
+      }
+    }
+    if (service.isActive) {
+      await service.stop();
+    }
+    if (!mounted) return;
+    await _toggleTts(context, state);
   }
 
   Future<void> _toggleTts(

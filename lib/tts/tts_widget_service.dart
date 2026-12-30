@@ -1,7 +1,9 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_cache_manager/flutter_cache_manager.dart';
 import 'package:image/image.dart' as img;
@@ -28,6 +30,8 @@ class TtsWidgetService {
   bool _started = false;
   bool _updating = false;
   bool _dirty = false;
+  String? _lastSignature;
+  final Map<String, String> _coverCache = <String, String>{};
 
   void start() {
     if (_started || (!Platform.isAndroid && !isOhos)) return;
@@ -68,8 +72,12 @@ class TtsWidgetService {
 
   Future<void> _push() async {
     final service = ReaderTtsService.instance;
-    final bookmark = await TtsBookmarkStore.instance.load();
     final active = service.isActive;
+    // 加载下一段时播放器会短暂处于 loading；不要每句都刷卡片。
+    if (active && !service.isPlaying && !service.isPaused) {
+      return;
+    }
+    final bookmark = await TtsBookmarkStore.instance.load();
     final title = (active ? service.activeBookTitle : null) ??
         bookmark?.novelTitle ??
         '';
@@ -79,16 +87,20 @@ class TtsWidgetService {
     final coverUrl = (active ? service.activeCoverUrl : null)?.trim().isNotEmpty == true
         ? service.activeCoverUrl!.trim()
         : (bookmark?.coverUrl ?? '');
-    String coverPath = '';
-    if (coverUrl.isNotEmpty) {
-      try {
-        coverPath = (await DefaultCacheManager().getSingleFile(coverUrl)).path;
-      } catch (_) {
-        coverPath = '';
-      }
-    }
     final novelId = active ? service.activeNovelId : bookmark?.novelId;
     final chapterId = active ? service.activeChapterId : bookmark?.chapterId;
+    final signature = jsonEncode(<String, Object?>{
+      'active': active,
+      'playing': service.isPlaying,
+      'paused': service.isPaused,
+      'rate': service.rate,
+      'title': title,
+      'chapter': chapter,
+      'coverUrl': coverUrl,
+      'novelId': novelId,
+      'chapterId': chapterId,
+    });
+    if (signature == _lastSignature) return;
     final route = novelId != null && chapterId != null
         ? 'masiro://reader?novel_id=$novelId&chapter_id=$chapterId'
         : 'masiro://tts/resume';
@@ -102,7 +114,16 @@ class TtsWidgetService {
         chapterId: chapterId,
         rate: service.rate,
       );
+      _lastSignature = signature;
       return;
+    }
+    String coverPath = '';
+    if (coverUrl.isNotEmpty) {
+      try {
+        coverPath = (await DefaultCacheManager().getSingleFile(coverUrl)).path;
+      } catch (_) {
+        coverPath = '';
+      }
     }
     await _updateChannel.invokeMethod<void>('update', jsonEncode(<String, Object?>{
       'active': active,
@@ -115,21 +136,27 @@ class TtsWidgetService {
       'hasBookmark': bookmark != null,
       'route': route,
     }));
+    _lastSignature = signature;
   }
 
   Future<String> _ohosCover(String coverUrl, int? novelId) async {
     if (coverUrl.isEmpty || novelId == null) return '';
+    final key = '$novelId|$coverUrl';
+    final cachedPath = _coverCache[key];
+    if (cachedPath != null && File(cachedPath).existsSync()) return cachedPath;
     try {
       final dir = await _readingWidgetChannel.invokeMethod<String>(
         'coverDirectory',
       );
       if (dir == null || dir.isEmpty) return '';
       final cached = await DefaultCacheManager().getSingleFile(coverUrl);
-      final decoded = img.decodeImage(await cached.readAsBytes());
-      if (decoded == null) return '';
-      final png = img.encodePng(decoded);
+      final bytes = await cached.readAsBytes();
+      // 封面转码不能在主 isolate 做，否则播放/返回首页时会掉帧。
+      final png = await compute(_ttsWidgetPng, bytes);
+      if (png == null) return '';
       final target = File(p.join(dir, 'tts-$novelId.png'));
       await target.writeAsBytes(png, flush: true);
+      _coverCache[key] = target.path;
       return target.path;
     } catch (_) {
       return '';
@@ -200,4 +227,10 @@ class TtsWidgetService {
     }
     _schedule();
   }
+}
+
+
+Uint8List? _ttsWidgetPng(Uint8List bytes) {
+  final decoded = img.decodeImage(bytes);
+  return decoded == null ? null : img.encodePng(decoded);
 }

@@ -25,6 +25,7 @@ import {
 import { backgroundTaskManager } from '@kit.BackgroundTasksKit';
 import { notificationManager } from '@kit.NotificationKit';
 import { BusinessError } from '@ohos.base';
+import { rpc } from '@kit.IPCKit';
 import { fileIo, picker, fileUri } from '@kit.CoreFileKit';
 import { window } from '@kit.ArkUI';
 import { geoLocationManager } from '@kit.LocationKit';
@@ -61,6 +62,7 @@ export default class EntryAbility extends FlutterAbility {
   private backgroundSyncDirection: string = '';
   private backgroundProgressTimer: number = -1;
   private ttsActive: boolean = false;
+  private pendingTtsWidgetCommand: string = '';
 
   // 鸿蒙后台保护：三种方式可叠加（定位与下载互斥），常驻通知独立。
   private backgroundProtectionDownloadEnabled: boolean = false;
@@ -727,8 +729,38 @@ export default class EntryAbility extends FlutterAbility {
     } catch (_) {
       // 注册失败时仍保留原有卡片逻辑。
     }
+    try {
+      this.callee.on('ttsControl', (data: rpc.MessageSequence) => {
+        try {
+          const raw = data.readString();
+          const params = JSON.parse(raw) as Record<string, Object>;
+          const command = `${params['command'] ?? ''}`;
+          if (command.length > 0) {
+            this.pendingTtsWidgetCommand = command;
+            this.deliverTtsWidgetCommand();
+          }
+        } catch (_) {
+          // 卡片参数格式异常时忽略本次控制。
+        }
+        return '';
+      });
+    } catch (_) {
+      // 注册失败不影响正常启动。
+    }
     super.onCreate(want, launchParam);
     this.ensureNotificationSlots();
+  }
+
+  private deliverTtsWidgetCommand(): void {
+    if (this.pendingTtsWidgetCommand.length === 0) return;
+    const channel = this.shortcutChannel;
+    if (channel === null) return;
+    const command = encodeURIComponent(this.pendingTtsWidgetCommand);
+    this.pendingTtsWidgetCommand = '';
+    channel.invokeMethod(
+      'onShortcut',
+      `masiro://tts/control?command=${command}`,
+    );
   }
 
   onDestroy(): void {
@@ -753,6 +785,11 @@ export default class EntryAbility extends FlutterAbility {
       backgroundTaskManager.off('continuousTaskCancel', this.transferCancellation);
     } catch (_) {
       // Ability 销毁时忽略监听移除失败。
+    }
+    try {
+      this.callee.off('ttsControl');
+    } catch (_) {
+      // call 监听移除失败不影响释放。
     }
     this.scanService?.dispose();
     this.scanService = undefined;
@@ -899,6 +936,7 @@ export default class EntryAbility extends FlutterAbility {
     );
     this.shortcutChannel = shortcut;
     this.shortcutService = new ShortcutService(this.context);
+    setTimeout(() => this.deliverTtsWidgetCommand(), 600);
     shortcut.setMethodCallHandler({
       onMethodCall: (call: MethodCall, result: MethodResult) => {
         if (call.method === 'getInitialRoute') {

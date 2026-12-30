@@ -38,7 +38,7 @@
     </shortcut>
     <shortcut
         android:shortcutId="tts_resume"
-        android:icon="@drawable/tts_control_play"
+        android:icon="@drawable/ic_shortcut_tts_resume"
         android:enabled="true"
         android:shortcutShortLabel="@string/shortcut_tts_resume_short"
         android:shortcutLongLabel="@string/shortcut_tts_resume_long">

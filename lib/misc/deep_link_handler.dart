@@ -92,6 +92,23 @@ Future<void> _handle(String? link) async {
     );
     return;
   }
+  // TTS 卡片控制和继续播放不能先绕首页：否则会重载 WebView，
+  // 造成卡片按钮跳到首页、首页卡顿，以及继续播放延迟。
+  if (uri.host == 'tts') {
+    if (uri.path == '/control') {
+      getIt<Logger>().i(
+        'tts control: ${uri.queryParameters['command'] ?? ''}',
+      );
+      await TtsWidgetService.instance.handleCommand(
+        uri.queryParameters['command'] ?? '',
+      );
+      return;
+    }
+    if (uri.path == '/resume') {
+      await _resumeTts(router);
+      return;
+    }
+  }
 
   // 统一先把首页建起来，等待 shell 挂载后再切到目标页，避免白屏。
   router.go(RoutePath.home);
@@ -167,14 +184,6 @@ Future<void> _handle(String? link) async {
             ? context.localizations().autoSignInDone(count).toast()
             : context.localizations().signInNothingToDo.toast();
       }
-    case 'tts':
-      if (uri.path == '/resume') {
-        await _resumeTts(router);
-      } else if (uri.path == '/control') {
-        await TtsWidgetService.instance.handleCommand(
-          uri.queryParameters['command'] ?? '',
-        );
-      }
     default:
       break;
   }
@@ -182,6 +191,11 @@ Future<void> _handle(String? link) async {
 
 Future<void> _resumeTts(GoRouter router) async {
   final bookmark = await TtsBookmarkStore.instance.load();
+  getIt<Logger>().i(
+    'tts resume bookmark novel=${bookmark?.novelId ?? 0} '
+    'chapter=${bookmark?.chapterId ?? 0} '
+    'page=${bookmark?.pageIndex ?? 0}',
+  );
   if (bookmark == null) {
     final context = shellContext;
     if (context != null && context.mounted) {
