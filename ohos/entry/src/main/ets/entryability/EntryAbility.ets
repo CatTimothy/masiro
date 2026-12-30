@@ -879,7 +879,7 @@ export default class EntryAbility extends FlutterAbility {
           result.notImplemented();
           return;
         }
-        const active = call.arguments === true;
+        const active = call.argument('active') === true;
         this.ttsActive = active;
         if (active) {
           this.stopTransferTask().then(() => result.success(true)).catch(() => {

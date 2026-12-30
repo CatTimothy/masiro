@@ -53,7 +53,7 @@ class ReaderTtsService extends ChangeNotifier {
     try {
       await _ohosTtsChannel.invokeMethod<void>(
         'setTtsActive',
-        active,
+        <String, Object>{'active': active},
       );
     } catch (_) {
       // 平台通道不可用时不影响播放；仅用于释放长时任务。

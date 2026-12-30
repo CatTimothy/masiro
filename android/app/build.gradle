@@ -57,7 +57,8 @@ android {
     defaultConfig {
         // 调试包用独立包名，可与正式版共存（CI 通过环境变量传入 .debug）。
         applicationId = "com.qingnovel.masiro" + masiroPackageSuffix
-        minSdk = flutter.minSdkVersion
+        // flutter_tts 4.2.5 的 Android 实现要求 minSdk 24。
+        minSdk = Math.max(flutter.minSdkVersion, 24)
         targetSdk = flutter.targetSdkVersion
         versionCode = flutter.versionCode
         versionName = flutter.versionName
