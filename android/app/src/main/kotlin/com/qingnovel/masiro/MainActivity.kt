@@ -222,6 +222,53 @@ class MainActivity : AudioServiceActivity() {
                         .apply { isAccessible = true }
                     val audioService = instanceField.get(null) as? android.app.Service
                     if (audioService != null) {
+                        try {
+                            val mediaSession = audioServiceClass
+                                .getDeclaredField("mediaSession")
+                                .apply { isAccessible = true }
+                                .get(audioService)
+                            if (mediaSession != null) {
+                                val stateBuilderClass = Class.forName(
+                                    "android.support.v4.media.session.PlaybackStateCompat\$Builder",
+                                )
+                                val stateBuilder = stateBuilderClass
+                                    .getDeclaredConstructor()
+                                    .newInstance()
+                                stateBuilderClass.getMethod(
+                                    "setState",
+                                    Int::class.javaPrimitiveType!!,
+                                    Long::class.javaPrimitiveType!!,
+                                    Float::class.javaPrimitiveType!!,
+                                    Long::class.javaPrimitiveType!!,
+                                ).invoke(stateBuilder, 1, -1L, 0f, 0L)
+                                val stoppedState = stateBuilderClass
+                                    .getMethod("build")
+                                    .invoke(stateBuilder)
+                                mediaSession.javaClass.getMethod(
+                                    "setPlaybackState",
+                                    Class.forName(
+                                        "android.support.v4.media.session.PlaybackStateCompat",
+                                    ),
+                                ).invoke(mediaSession, stoppedState)
+                                mediaSession.javaClass.getMethod(
+                                    "setMetadata",
+                                    Class.forName("android.support.v4.media.MediaMetadataCompat"),
+                                ).invoke(mediaSession, null)
+                                mediaSession.javaClass.getMethod(
+                                    "setQueue",
+                                    List::class.java,
+                                ).invoke(mediaSession, emptyList<Any>())
+                                mediaSession.javaClass.getMethod(
+                                    "setActive",
+                                    Boolean::class.javaPrimitiveType!!,
+                                ).invoke(mediaSession, false)
+                                appendDiagLog("tts-notification: media session stopped")
+                            }
+                        } catch (error: Exception) {
+                            appendDiagLog(
+                                "tts-notification: media session stop failed ${error.message}",
+                            )
+                        }
                         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
                             audioService.stopForeground(
                                 android.app.Service.STOP_FOREGROUND_REMOVE,

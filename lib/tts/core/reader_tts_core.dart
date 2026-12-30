@@ -56,6 +56,10 @@ List<TtsSegment> adaptReaderBlocksToTts(
         while (end < text.length && _isSentenceEnd(text.codeUnitAt(end))) {
           end++;
         }
+        while (end < text.length &&
+            _isClosingPunctuation(text.codeUnitAt(end))) {
+          end++;
+        }
         _appendRange(result, block, start, end, maxSegmentCodeUnits);
         start = end;
         i = end - 1;
@@ -74,6 +78,23 @@ bool _isSentenceEnd(int unit) =>
     unit == 0x003f ||
     unit == 0x002e ||
     unit == 0x2026;
+
+bool _isClosingPunctuation(int unit) =>
+    unit == 0x300d || // 」
+    unit == 0x300f || // 』
+    unit == 0x3009 || // 〉
+    unit == 0x300b || // 》
+    unit == 0x3011 || // 】
+    unit == 0x3015 || // 〕
+    unit == 0xff09 || // ）
+    unit == 0xff3d || // ］
+    unit == 0x201d || // ”
+    unit == 0x2019 || // ’
+    unit == 0x0029 || // )
+    unit == 0x005d || // ]
+    unit == 0x007d || // }
+    unit == 0x0022 || // "
+    unit == 0x0027; // '
 
 bool _isSpeakableUnit(int unit) {
   if (unit <= 0x20 || unit == 0x3000 || (unit >= 0x7f && unit <= 0x9f)) {

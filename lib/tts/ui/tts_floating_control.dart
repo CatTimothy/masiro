@@ -48,7 +48,7 @@ class _TtsFloatingControlState extends State<TtsFloatingControl> {
         final overlayStyle = TtsOverlayController.style.value;
         final media = MediaQuery.of(context);
         final size = media.size;
-        const width = 196.0;
+        const width = 204.0;
         const height = 52.0;
         final fallback = Offset(
           size.width - width - 12,
@@ -92,9 +92,11 @@ class _TtsFloatingControlState extends State<TtsFloatingControl> {
                 child: SizedBox(
                 width: width,
                 height: height,
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 9),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
                     _controlButton(
                       icon: service.isPaused
                           ? Icons.play_arrow_rounded
@@ -129,9 +131,11 @@ class _TtsFloatingControlState extends State<TtsFloatingControl> {
                     _controlButton(
                       icon: Icons.stop_rounded,
                       tooltip: '停止听书',
+                      iconSize: 18,
                       onPressed: service.stop,
                     ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
               ),
@@ -148,13 +152,14 @@ class _TtsFloatingControlState extends State<TtsFloatingControl> {
     required IconData icon,
     required String tooltip,
     required Future<void> Function() onPressed,
+    double iconSize = 20,
   }) {
     return IconButton(
       tooltip: tooltip,
       visualDensity: VisualDensity.compact,
       constraints: const BoxConstraints.tightFor(width: 36, height: 40),
       padding: EdgeInsets.zero,
-      iconSize: 20,
+      iconSize: iconSize,
       onPressed: () => onPressed(),
       icon: Icon(icon),
     );
