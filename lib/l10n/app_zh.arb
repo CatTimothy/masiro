@@ -696,6 +696,7 @@
   "homeWidgetEmptyForumFavorites": "还没有收藏论坛",
   "homeWidgetEmptyPostFavorites": "还没有收藏帖子",
   "readerSpacing": "间距",
+  "readerPageTurnReduceMotionOpen": "前往无动画设置",
   "readerPageTurnReduceMotionHint": "已开启「无动画模式」，请在「更多 → 设置 → 无动画模式」中关闭",
   "readerLineHeight": "行高",
   "readerFont": "字体",

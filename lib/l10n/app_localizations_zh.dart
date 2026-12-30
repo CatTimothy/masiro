@@ -2131,6 +2131,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get readerSpacing => '间距';
 
   @override
+  String get readerPageTurnReduceMotionOpen => '前往无动画设置';
+
+  @override
   String get readerPageTurnReduceMotionHint =>
       '已开启「无动画模式」，请在「更多 → 设置 → 无动画模式」中关闭';
 
@@ -4614,6 +4617,9 @@ class AppLocalizationsZhHantHk extends AppLocalizationsZh {
 
   @override
   String get readerSpacing => '間距';
+
+  @override
+  String get readerPageTurnReduceMotionOpen => '前往無動畫設定';
 
   @override
   String get readerPageTurnReduceMotionHint =>
@@ -7100,6 +7106,9 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
 
   @override
   String get readerSpacing => '間距';
+
+  @override
+  String get readerPageTurnReduceMotionOpen => '前往無動畫設定';
 
   @override
   String get readerPageTurnReduceMotionHint =>

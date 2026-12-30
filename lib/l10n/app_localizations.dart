@@ -4242,6 +4242,12 @@ abstract class AppLocalizations {
   /// **'间距'**
   String get readerSpacing;
 
+  /// No description provided for @readerPageTurnReduceMotionOpen.
+  ///
+  /// In zh, this message translates to:
+  /// **'前往无动画设置'**
+  String get readerPageTurnReduceMotionOpen;
+
   /// No description provided for @readerPageTurnReduceMotionHint.
   ///
   /// In zh, this message translates to:

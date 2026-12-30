@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:masiro/misc/context.dart';
@@ -33,8 +35,31 @@ import 'package:masiro/ui/widgets/settings_section.dart';
 /// 设置页：偏好相关的入口（主题、日志等）。
 ///
 /// 从「更多」页进入，属于二级页面，因此自带返回按钮。
-class SettingsScreen extends StatelessWidget {
-  const SettingsScreen({super.key});
+class SettingsScreen extends StatefulWidget {
+  const SettingsScreen({super.key, this.showReduceMotion = false});
+
+  /// 打开后直接定位到「无动画模式」开关。
+  final bool showReduceMotion;
+
+  @override
+  State<SettingsScreen> createState() => _SettingsScreenState();
+}
+
+class _SettingsScreenState extends State<SettingsScreen> {
+  final _reduceMotionKey = GlobalKey();
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.showReduceMotion) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        final target = _reduceMotionKey.currentContext;
+        if (target != null) {
+          unawaited(Scrollable.ensureVisible(target, alignment: 0.3));
+        }
+      });
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -57,13 +82,17 @@ class SettingsScreen extends StatelessWidget {
               persistCollapsed: true,
               title: localizations.settingsGroupAppearance,
               showDivider: false,
-              children: const [
-                ThemeCard(),
-                NovelDetailBackgroundCard(),
-                NovelDetailBackgroundTopCard(),
-                ReduceMotionCard(),
-                EinkPageFlashCard(),
-                LanguageCard(),
+              forceExpanded: widget.showReduceMotion,
+              children: [
+                const ThemeCard(),
+                const NovelDetailBackgroundCard(),
+                const NovelDetailBackgroundTopCard(),
+                ReduceMotionCard(
+                  key: _reduceMotionKey,
+                  highlighted: widget.showReduceMotion,
+                ),
+                const EinkPageFlashCard(),
+                const LanguageCard(),
               ],
             ),
             SettingsSection(

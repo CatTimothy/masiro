@@ -24,6 +24,9 @@ class SettingsSection extends StatefulWidget {
   /// 是否把展开/收起状态写入本地设置。
   final bool persistCollapsed;
 
+  /// 打开页面时一定展开（要定位到里面的某一项），不改动记住的状态。
+  final bool forceExpanded;
+
   const SettingsSection({
     super.key,
     required this.id,
@@ -32,6 +35,7 @@ class SettingsSection extends StatefulWidget {
     this.showDivider = true,
     this.initiallyExpanded = true,
     this.persistCollapsed = false,
+    this.forceExpanded = false,
   });
 
   static final Map<String, bool> _expandedById = {};
@@ -50,6 +54,9 @@ class _SettingsSectionState extends State<SettingsSection> {
   }
 
   bool _initialExpanded() {
+    if (widget.forceExpanded) {
+      return true;
+    }
     if (widget.persistCollapsed) {
       final collapsed =
           PreferencesRepository().settingsSectionCollapsed(widget.id);

@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 import 'package:masiro/data/repository/model/reader_direction.dart';
 import 'package:masiro/data/repository/preferences_repository.dart';
 import 'package:masiro/l10n/app_localizations.dart';
 import 'package:masiro/misc/reader_paper.dart';
+import 'package:masiro/misc/router.dart';
 import 'package:masiro/ui/screens/settings/reader_settings_form.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -80,5 +82,60 @@ void main() {
     await tester.pumpAndSettle();
     expect(settings.direction, ReaderDirection.vertical);
     expect(find.text('翻页动画'), findsNothing);
+  });
+
+  testWidgets('无动画模式下，翻页动画可直接跳到无动画设置', (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    await PreferencesRepository.init();
+    await PreferencesRepository().setReduceMotion(true);
+    addTearDown(() => PreferencesRepository().setReduceMotion(false));
+    tester.view.physicalSize = const Size(400, 1600);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final router = GoRouter(
+      initialLocation: '/',
+      routes: [
+        GoRoute(
+          path: '/',
+          builder: (_, __) => Scaffold(
+            body: SingleChildScrollView(
+              child: ReaderSettingsForm(
+                fontSize: 18,
+                settings: const ReaderSettings(
+                  direction: ReaderDirection.horizontalLtr,
+                ),
+                paper: ReaderPaper.load(),
+                onFontSizeChanged: (_) {},
+                onSettingsChanged: (_) {},
+                onPaperChanged: (_) {},
+              ),
+            ),
+          ),
+        ),
+        GoRoute(
+          path: RoutePath.settings,
+          builder: (_, state) => Text('设置 ${state.extra}'),
+        ),
+      ],
+    );
+    addTearDown(router.dispose);
+    await tester.pumpWidget(
+      MaterialApp.router(
+        locale: const Locale('zh'),
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        routerConfig: router,
+        builder: (context, child) => MediaQuery(
+          data: MediaQuery.of(context).copyWith(disableAnimations: true),
+          child: child!,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('翻页动画'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('前往无动画设置'));
+    await tester.pumpAndSettle();
+    expect(find.text('设置 {showReduceMotion: true}'), findsOneWidget);
   });
 }

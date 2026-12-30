@@ -689,6 +689,7 @@
   "homeWidgetEmptyForumFavorites": "還沒有收藏論壇",
   "homeWidgetEmptyPostFavorites": "還沒有收藏帖子",
   "readerSpacing": "間距",
+  "readerPageTurnReduceMotionOpen": "前往無動畫設定",
   "readerPageTurnReduceMotionHint": "已開啟「無動畫模式」，請在「更多 → 設定 → 無動畫模式」中關閉",
   "readerLineHeight": "行高",
   "readerFont": "字體",

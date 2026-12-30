@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 import 'package:masiro/data/repository/model/reader_direction.dart';
 import 'package:masiro/data/repository/preferences_repository.dart';
 import 'package:masiro/misc/context.dart';
 import 'package:masiro/misc/motion.dart';
 import 'package:masiro/misc/reader_font.dart';
 import 'package:masiro/misc/reader_paper.dart';
+import 'package:masiro/misc/router.dart';
 import 'package:masiro/ui/screens/settings/reader_paper_settings.dart';
 import 'package:masiro/ui/widgets/choice_chip_group.dart';
 import 'package:masiro/ui/widgets/loading_indicator.dart';
@@ -234,14 +236,23 @@ class _ReaderSettingsFormState extends State<ReaderSettingsForm> {
     final l = context.localizations();
     final reduceMotion = reduceMotionOf(context);
     return [
-      if (reduceMotion)
-        Padding(
-          padding: const EdgeInsets.only(bottom: 8),
-          child: Text(
-            l.readerPageTurnReduceMotionHint,
-            style: Theme.of(context).textTheme.bodySmall,
-          ),
+      if (reduceMotion) ...[
+        Text(
+          l.readerPageTurnReduceMotionHint,
+          style: Theme.of(context).textTheme.bodySmall,
         ),
+        // 动画也可能是系统的「减少动态效果」关掉的，那时应用内开关帮不上忙。
+        if (_prefs.reduceMotion)
+          TextButton.icon(
+            onPressed: () => context.push(
+              RoutePath.settings,
+              extra: {'showReduceMotion': true},
+            ),
+            icon: const Icon(Icons.animation_rounded),
+            label: Text(l.readerPageTurnReduceMotionOpen),
+          ),
+        const SizedBox(height: 8),
+      ],
       ChoiceChipGroup<ReaderPageTurn>(
         values: ReaderPageTurn.values,
         selected: _settings.pageTurn,

@@ -2195,6 +2195,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get readerSpacing => 'Spacing';
 
   @override
+  String get readerPageTurnReduceMotionOpen => 'Open Reduce motion setting';
+
+  @override
   String get readerPageTurnReduceMotionHint =>
       'Reduce motion is on. Turn it off in More → Settings → Reduce motion';
 

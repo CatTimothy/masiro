@@ -689,6 +689,7 @@
   "homeWidgetEmptyForumFavorites": "No forum favorites yet",
   "homeWidgetEmptyPostFavorites": "No post favorites yet",
   "readerSpacing": "Spacing",
+  "readerPageTurnReduceMotionOpen": "Open Reduce motion setting",
   "readerPageTurnReduceMotionHint": "Reduce motion is on. Turn it off in More → Settings → Reduce motion",
   "readerLineHeight": "Line height",
   "readerFont": "Font",
