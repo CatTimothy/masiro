@@ -12,6 +12,7 @@ import 'package:masiro/misc/sign_in_notifier.dart';
 import 'package:masiro/misc/url.dart';
 import 'package:masiro/ui/screens/user/avatar_crop_screen.dart';
 import 'package:masiro/ui/widgets/cached_image.dart';
+import 'package:masiro/ui/widgets/keyboard_control.dart';
 import 'package:masiro/ui/widgets/loading_indicator.dart';
 
 bool _isChinese(BuildContext context) =>
@@ -191,26 +192,29 @@ class _UserSettingsScreenState extends State<UserSettingsScreen> {
               cacheKind: ImageCacheKind.avatar,
             ),
           );
-    return GestureDetector(
-      onTap: _saving ? null : _pickAvatar,
-      child: Stack(
-        clipBehavior: Clip.none,
-        children: [
-          preview,
-          Positioned(
-            right: -2,
-            bottom: -2,
-            child: CircleAvatar(
-              radius: 20,
-              backgroundColor: Theme.of(context).colorScheme.primary,
-              child: Icon(
-                Icons.photo_camera_outlined,
-                color: Theme.of(context).colorScheme.onPrimary,
-                size: 20,
+    return KeyboardControl(
+      onActivate: _saving ? null : _pickAvatar,
+      child: GestureDetector(
+        onTap: _saving ? null : _pickAvatar,
+        child: Stack(
+          clipBehavior: Clip.none,
+          children: [
+            preview,
+            Positioned(
+              right: -2,
+              bottom: -2,
+              child: CircleAvatar(
+                radius: 20,
+                backgroundColor: Theme.of(context).colorScheme.primary,
+                child: Icon(
+                  Icons.photo_camera_outlined,
+                  color: Theme.of(context).colorScheme.onPrimary,
+                  size: 20,
+                ),
               ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

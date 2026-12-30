@@ -4,6 +4,7 @@ import 'package:masiro/misc/motion.dart';
 import 'package:masiro/misc/platform.dart';
 import 'package:masiro/ui/screens/reader/bar_swipe.dart';
 import 'package:masiro/ui/screens/reader/reader_progress.dart';
+import 'package:masiro/ui/widgets/keyboard_control.dart';
 
 const Duration _duration = Duration(milliseconds: 300);
 const Curve _curve = Curves.easeOutCubic;
@@ -222,11 +223,17 @@ class _ProgressRow extends StatelessWidget {
       children: [
         const SizedBox(width: 16),
         Expanded(
-          child: ReaderProgressBar(
-            ratio: ratio,
-            dotCount: total.clamp(0, 48),
-            onChanged: (value) => onSeek((value * (total - 1)).round()),
-            onChangeEnd: (value) => onSeek((value * (total - 1)).round()),
+          child: KeyboardControl(
+            onAdjust: (forward) {
+              onSeek((pageIndex + (forward ? 1 : -1)).clamp(0, total - 1));
+              return true;
+            },
+            child: ReaderProgressBar(
+              ratio: ratio,
+              dotCount: total.clamp(0, 48),
+              onChanged: (value) => onSeek((value * (total - 1)).round()),
+              onChangeEnd: (value) => onSeek((value * (total - 1)).round()),
+            ),
           ),
         ),
         const SizedBox(width: 10),

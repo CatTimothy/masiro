@@ -16,6 +16,7 @@ import 'package:masiro/misc/constant.dart';
 import 'package:masiro/misc/context.dart';
 import 'package:masiro/misc/share.dart';
 import 'package:masiro/misc/toast.dart';
+import 'package:masiro/ui/widgets/keyboard_control.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:webview_flutter/webview_flutter.dart';
@@ -299,7 +300,9 @@ class _WebViewScreenState extends State<WebViewScreen> {
           ),
         ],
       ),
-      body: WebViewWidget(controller: _controller),
+      body: KeyboardPassthrough(
+        child: WebViewWidget(controller: _controller),
+      ),
     );
   }
 }

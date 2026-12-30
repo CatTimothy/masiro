@@ -117,6 +117,16 @@ class UsageGuideScreen extends StatelessWidget {
       ],
     ),
     _GuideSection(
+      icon: Icons.keyboard_outlined,
+      title: '键盘操作',
+      bullets: <String>[
+        '方向键移动焦点或滚动页面，Enter / 空格点击，菜单键或 Shift+F10 相当于长按。',
+        'PageUp / PageDown 翻屏，Home / End 到顶部和底部，F5 刷新，Esc 或 Alt+← 返回。',
+        'F6 在导航列表与内容之间切换，Ctrl+1～4 直接切到首页、论坛、收藏、更多。',
+        '阅读页：方向键翻页，Enter 或空格呼出顶栏和底栏，Esc 收起。',
+      ],
+    ),
+    _GuideSection(
       icon: Icons.download_outlined,
       title: '离线下载',
       bullets: <String>[

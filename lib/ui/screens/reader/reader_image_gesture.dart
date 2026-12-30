@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:masiro/data/repository/model/reader_direction.dart';
+import 'package:masiro/ui/widgets/keyboard_control.dart';
 
 /// 正文图片的打开手势：长按打开，或关闭“长按图片全屏查看”后单击打开。
 ///
@@ -21,11 +22,14 @@ class ReaderImageGesture extends StatelessWidget {
       valueListenable: readerLongPressImageNotifier,
       builder: (context, longPress, _) {
         final open = onOpen;
-        return GestureDetector(
-          behavior: HitTestBehavior.opaque,
-          onTap: longPress || open == null ? null : open,
-          onLongPress: !longPress || open == null ? null : open,
-          child: child,
+        return KeyboardControl(
+          onActivate: open,
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: longPress || open == null ? null : open,
+            onLongPress: !longPress || open == null ? null : open,
+            child: child,
+          ),
         );
       },
     );

@@ -23,6 +23,7 @@ import 'package:masiro/misc/sign_in_notifier.dart';
 import 'package:masiro/misc/toast.dart';
 import 'package:masiro/misc/url.dart';
 import 'package:masiro/ui/widgets/cached_image.dart';
+import 'package:masiro/ui/widgets/keyboard_control.dart';
 import 'package:masiro/ui/widgets/loading_indicator.dart';
 
 String _resolveBannerUrl(String raw) {
@@ -739,8 +740,36 @@ class _BannerCarouselState extends State<_BannerCarousel> {
     super.dispose();
   }
 
+  VoidCallback? _openerFor(HomeBanner banner) {
+    final url = _resolveBannerUrl(banner.url);
+    return url.isEmpty
+        ? null
+        : () => unawaited(openMasiroContentLink(context, url));
+  }
+
+  /// 方向键切换上一张/下一张；到头后返回 false，让焦点离开轮播图。
+  bool _turnBanner(bool forward) {
+    final target = _current + (forward ? 1 : -1);
+    if (target < 0 || target >= widget.banners.length) {
+      return false;
+    }
+    _pageController.jumpToPage(target);
+    _startAutoPlay();
+    return true;
+  }
+
   @override
   Widget build(BuildContext context) {
+    return KeyboardControl(
+      onActivate: _current < widget.banners.length
+          ? _openerFor(widget.banners[_current])
+          : null,
+      onAdjust: _turnBanner,
+      child: _buildCarousel(context),
+    );
+  }
+
+  Widget _buildCarousel(BuildContext context) {
     return ClipRRect(
         borderRadius: BorderRadius.circular(12),
         child: Stack(
@@ -753,14 +782,7 @@ class _BannerCarouselState extends State<_BannerCarousel> {
               itemBuilder: (context, index) {
                 final banner = widget.banners[index];
                 return GestureDetector(
-                  onTap: _resolveBannerUrl(banner.url).isEmpty
-                      ? null
-                      : () async {
-                          await openMasiroContentLink(
-                            context,
-                            _resolveBannerUrl(banner.url),
-                          );
-                        },
+                  onTap: _openerFor(banner),
                   child: CachedImage(
                     url: banner.imageUrl,
                     width: double.infinity,

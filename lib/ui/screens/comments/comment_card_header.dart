@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:masiro/data/repository/model/comment.dart';
 import 'package:masiro/misc/context.dart';
+import 'package:masiro/ui/widgets/keyboard_control.dart';
 
 class CommentCardHeader extends StatelessWidget {
   final Comment comment;
@@ -45,12 +46,15 @@ class CommentCardHeader extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              GestureDetector(
-                onTap: onUserTap,
-                child: Text(
-                  comment.name,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
+              KeyboardControl(
+                onActivate: onUserTap,
+                child: GestureDetector(
+                  onTap: onUserTap,
+                  child: Text(
+                    comment.name,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
                 ),
               ),
               Text(

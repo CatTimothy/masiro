@@ -60,6 +60,8 @@ import 'package:masiro/ui/screens/reader/reader_progress.dart';
 import 'package:masiro/ui/screens/reader/reward_dialog.dart';
 import 'package:masiro/ui/screens/reader/settings_sheet.dart';
 import 'package:masiro/ui/screens/reader/top_bar.dart';
+import 'package:masiro/ui/widgets/keyboard_control.dart';
+import 'package:masiro/ui/widgets/keyboard_navigation.dart';
 import 'package:masiro/ui/widgets/loading_indicator.dart';
 import 'package:masiro/ui/widgets/system_library_dialog.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -574,6 +576,7 @@ class _ReaderScreenState extends State<ReaderScreen>
       pull: _vPull,
     );
     HardwareKeyboard.instance.addHandler(_onHardwareKey);
+    KeyboardNavigation.addPageHandler(_onPageKey);
     ReaderTtsService.instance.addListener(_onTtsStateChanged);
     TtsOverlayController.setMode(TtsOverlayMode.reader);
     _pendingInitialTtsPage = widget.initialTtsPageIndex;
@@ -602,40 +605,109 @@ class _ReaderScreenState extends State<ReaderScreen>
     }
   }
 
-  /// 硬件键：方向键翻页（见 [arrowKeyTurnsNext]，所有平台），
-  /// 以及部分平台把音量键转成逻辑键时的兜底。
+  /// 键盘操作：方向键、PageUp/PageDown 翻页（见 [arrowKeyTurnsNext]），
+  /// Enter/空格呼出顶栏底栏并把焦点放进去，此后方向键在栏内移动；Esc 收起。
+  bool _onPageKey(KeyEvent event) {
+    if (!mounted) {
+      return false;
+    }
+    final keyboard = HardwareKeyboard.instance;
+    if (keyboard.isAltPressed ||
+        keyboard.isControlPressed ||
+        keyboard.isMetaPressed ||
+        keyboard.isShiftPressed) {
+      return false;
+    }
+    final state = _blocRef?.state;
+    // 设置页/搜索/弹窗等不是当前路由时不抢按键。
+    final route = ModalRoute.of(context);
+    if (state is! ReaderScreenLoadedState ||
+        (route != null && !route.isCurrent)) {
+      return false;
+    }
+    // 正在输入时让方向键移动光标，不翻页。
+    final focusContext = FocusManager.instance.primaryFocus?.context;
+    if (focusContext?.findAncestorStateOfType<EditableTextState>() != null) {
+      return false;
+    }
+    final detail = state.chapterDetail;
+    // 付费、等级不足等提示页没有正文可翻，按钮走通用导航。
+    final hasPages = detail.paymentInfo == null &&
+        detail.content.elements.isNotEmpty;
+    final onControl = KeyboardNavigation.hasFocusedControl &&
+        (state.isHudVisible || !hasPages);
+    final key = event.logicalKey;
+
+    if (key == LogicalKeyboardKey.escape) {
+      // 选中文字时交给返回逻辑先取消选中。
+      if (!state.isHudVisible || _hasTextSelection) {
+        return false;
+      }
+      if (event is KeyDownEvent) {
+        FocusManager.instance.primaryFocus?.unfocus();
+        _blocRef?.add(ReaderScreenHudToggled());
+      }
+      return true;
+    }
+    if (key == LogicalKeyboardKey.pageDown ||
+        key == LogicalKeyboardKey.pageUp) {
+      if (!hasPages) {
+        return false;
+      }
+      _onVolumeKey(key == LogicalKeyboardKey.pageDown);
+      return true;
+    }
+    if (onControl) {
+      return false;
+    }
+    if (key == LogicalKeyboardKey.enter ||
+        key == LogicalKeyboardKey.numpadEnter ||
+        key == LogicalKeyboardKey.select ||
+        key == LogicalKeyboardKey.space) {
+      if (event is KeyDownEvent) {
+        unawaited(_openHudByKeyboard(state));
+      }
+      return true;
+    }
+    final next = arrowKeyTurnsNext(
+      key,
+      rightToLeft: state.readerSettings.direction.isRightToLeft,
+    );
+    if (next == null || !hasPages) {
+      return false;
+    }
+    _onVolumeKey(next);
+    return true;
+  }
+
+  Future<void> _openHudByKeyboard(ReaderScreenLoadedState state) async {
+    final bloc = _blocRef;
+    if (bloc == null) {
+      return;
+    }
+    if (!state.isHudVisible) {
+      bloc.add(ReaderScreenHudToggled());
+      await bloc.stream.firstWhere(
+        (next) => next is! ReaderScreenLoadedState || next.isHudVisible,
+        orElse: () => state,
+      );
+    }
+    if (!mounted) {
+      return;
+    }
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) {
+        KeyboardNavigation.focusFirstIn<TopBar>();
+      }
+    });
+  }
+
+  /// 部分平台把音量键转成逻辑键时的兜底。
   bool _onHardwareKey(KeyEvent event) {
     if (event is! KeyDownEvent && event is! KeyRepeatEvent) {
       return false;
     }
     final key = event.logicalKey;
-    final state = _blocRef?.state;
-    final next = arrowKeyTurnsNext(
-      key,
-      rightToLeft: state is ReaderScreenLoadedState &&
-          state.readerSettings.direction.isRightToLeft,
-    );
-    if (next != null) {
-      if (!mounted) {
-        return false;
-      }
-      // 设置页/搜索/弹窗等不是当前路由时不抢方向键。
-      final route = ModalRoute.of(context);
-      if (route != null && !route.isCurrent) {
-        return false;
-      }
-      // 正在输入时让方向键移动光标，不翻页。
-      final focus = FocusManager.instance.primaryFocus;
-      final focusContext = focus?.context;
-      if (focusContext != null &&
-          (focusContext.widget is EditableText ||
-              focusContext.findAncestorWidgetOfExactType<EditableText>() !=
-                  null)) {
-        return false;
-      }
-      _onVolumeKey(next);
-      return true;
-    }
     if (!_volumeKeysEnabled) {
       return false;
     }
@@ -990,6 +1062,7 @@ class _ReaderScreenState extends State<ReaderScreen>
       unawaited(_writeReadingHistory());
     }
     HardwareKeyboard.instance.removeHandler(_onHardwareKey);
+    KeyboardNavigation.removePageHandler(_onPageKey);
     VolumeKeys.detach();
     WidgetsBinding.instance.removeObserver(this);
     _rotateTimer?.cancel();
@@ -3071,15 +3144,25 @@ class _VerticalScrubber extends StatelessWidget {
         borderRadius: BorderRadius.circular(20),
       ),
       padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 2),
-      child: RotatedBox(
-        // 旋转 90°：进度 0 在顶部，随阅读向下增长（之前 270° 会让它从底部往上走）。
-        quarterTurns: 1,
-        child: ReaderProgressBar(
-          color: foregroundColor,
-          ratio: progress,
-          dotCount: 32,
-          onChanged: onSeek,
-          onChangeEnd: onSeekEnd,
+      child: KeyboardControl(
+        axis: Axis.vertical,
+        onAdjust: (forward) {
+          if (forward ? progress >= 1 : progress <= 0) {
+            return false;
+          }
+          onSeekEnd((progress + (forward ? 0.05 : -0.05)).clamp(0.0, 1.0));
+          return true;
+        },
+        child: RotatedBox(
+          // 旋转 90°：进度 0 在顶部，随阅读向下增长（之前 270° 会让它从底部往上走）。
+          quarterTurns: 1,
+          child: ReaderProgressBar(
+            color: foregroundColor,
+            ratio: progress,
+            dotCount: 32,
+            onChanged: onSeek,
+            onChangeEnd: onSeekEnd,
+          ),
         ),
       ),
     );

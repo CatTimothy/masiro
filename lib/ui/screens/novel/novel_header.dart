@@ -10,6 +10,7 @@ import 'package:masiro/misc/router.dart';
 import 'package:masiro/misc/url.dart';
 import 'package:masiro/misc/zh_conversion.dart';
 import 'package:masiro/ui/widgets/cached_image.dart';
+import 'package:masiro/ui/widgets/keyboard_control.dart';
 import 'package:masiro/ui/widgets/linkified_text.dart';
 
 class NovelHeader extends StatefulWidget {
@@ -85,16 +86,22 @@ class _NovelHeaderState extends State<NovelHeader> {
           )
         : baseTextTheme;
     const coverWidth = 160.0;
-    final cover = GestureDetector(
-      onTap: () => context.push(
+    final cover = KeyboardControl(
+      onActivate: () => context.push(
         RoutePath.imageViewer,
         extra: {'url': header.coverImg.toUrl()},
       ),
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(8),
-        child: CachedImage(
-          url: header.coverImg.toUrl(),
-          fit: BoxFit.cover,
+      child: GestureDetector(
+        onTap: () => context.push(
+          RoutePath.imageViewer,
+          extra: {'url': header.coverImg.toUrl()},
+        ),
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(8),
+          child: CachedImage(
+            url: header.coverImg.toUrl(),
+            fit: BoxFit.cover,
+          ),
         ),
       ),
     );

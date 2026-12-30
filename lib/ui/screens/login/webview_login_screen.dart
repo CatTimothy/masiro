@@ -10,6 +10,7 @@ import 'package:masiro/misc/router.dart';
 import 'package:masiro/ui/screens/login/login_browser.dart';
 import 'package:masiro/ui/screens/login/login_import.dart';
 import 'package:masiro/ui/screens/login/webdav_login_button.dart';
+import 'package:masiro/ui/widgets/keyboard_control.dart';
 import 'package:masiro/ui/widgets/loading_indicator.dart';
 
 bool _isChinese(BuildContext context) =>
@@ -181,7 +182,8 @@ class _WebViewLoginScreenState extends State<WebViewLoginScreen> {
       body: Stack(
         fit: StackFit.expand,
         children: [
-          if (browser != null) browser.buildView(context),
+          if (browser != null)
+            KeyboardPassthrough(child: browser.buildView(context)),
           if (_loading)
             const ColoredBox(
               color: Colors.white,

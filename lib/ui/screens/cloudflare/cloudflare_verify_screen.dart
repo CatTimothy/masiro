@@ -6,6 +6,7 @@ import 'package:logger/logger.dart';
 import 'package:masiro/di/get_it.dart';
 import 'package:masiro/misc/context.dart';
 import 'package:masiro/misc/webview_cookies.dart';
+import 'package:masiro/ui/widgets/keyboard_control.dart';
 import 'package:masiro/ui/widgets/loading_indicator.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 
@@ -156,7 +157,9 @@ class _CloudflareVerifyScreenState extends State<CloudflareVerifyScreen> {
             child: Stack(
               fit: StackFit.expand,
               children: [
-                WebViewWidget(controller: _controller),
+                KeyboardPassthrough(
+                  child: WebViewWidget(controller: _controller),
+                ),
                 if (_loading) const Center(child: AppLoadingIndicator()),
                 if (_failed)
                   ColoredBox(
