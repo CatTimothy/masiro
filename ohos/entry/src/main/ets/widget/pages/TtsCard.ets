@@ -64,41 +64,57 @@ struct TtsCard {
           .width('100%')
           .onClick(() => this.open('masiro://tts/resume'))
         Row({ space: 10 }) {
-          Button(this.playing ? '❚❚' : '▶')
+          Text(this.playing ? '❚❚' : '▶')
             .width(28)
             .height(28)
             .fontSize(15)
             .fontColor(Color.White)
-            .backgroundColor('#33000000')
-            .stateEffect(true)
+            .textAlign(TextAlign.Center)
+            .borderRadius(14)
+            .stateStyles({
+              normal: { .backgroundColor('#00000000') },
+              pressed: { .backgroundColor('#66FFFFFF') }
+            })
             .onClick(() => this.action('toggle'))
-          Button('−')
+          Text('−')
             .width(28)
             .height(28)
             .fontSize(19)
             .fontColor(Color.White)
-            .backgroundColor('#33000000')
-            .stateEffect(true)
+            .textAlign(TextAlign.Center)
+            .borderRadius(14)
+            .stateStyles({
+              normal: { .backgroundColor('#00000000') },
+              pressed: { .backgroundColor('#66FFFFFF') }
+            })
             .onClick(() => this.action('speedDown'))
           Text(this.rate())
             .fontSize(12)
             .fontColor(Color.White)
             .onClick(() => this.open('masiro://tts/resume'))
-          Button('+')
+          Text('+')
             .width(28)
             .height(28)
             .fontSize(17)
             .fontColor(Color.White)
-            .backgroundColor('#33000000')
-            .stateEffect(true)
+            .textAlign(TextAlign.Center)
+            .borderRadius(14)
+            .stateStyles({
+              normal: { .backgroundColor('#00000000') },
+              pressed: { .backgroundColor('#66FFFFFF') }
+            })
             .onClick(() => this.action('speedUp'))
-          Button('■')
+          Text('■')
             .width(28)
             .height(28)
             .fontSize(13)
             .fontColor(Color.White)
-            .backgroundColor('#33000000')
-            .stateEffect(true)
+            .textAlign(TextAlign.Center)
+            .borderRadius(14)
+            .stateStyles({
+              normal: { .backgroundColor('#00000000') },
+              pressed: { .backgroundColor('#66FFFFFF') }
+            })
             .onClick(() => this.action('stop'))
         }
       }

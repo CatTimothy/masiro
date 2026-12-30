@@ -7,7 +7,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_cache_manager/flutter_cache_manager.dart';
 import 'package:image/image.dart' as img;
-import 'package:masiro/misc/deep_link_handler.dart';
+import 'package:masiro/misc/desktop_notification_service.dart';
 import 'package:masiro/misc/platform.dart';
 import 'package:masiro/tts/reader_tts_service.dart';
 import 'package:masiro/tts/tts_bookmark.dart';
@@ -36,8 +36,11 @@ class TtsWidgetService {
   final Map<String, String> _coverCache = <String, String>{};
 
   void start() {
-    if (_started || (!Platform.isAndroid && !isOhos)) return;
+    if (_started || (!Platform.isAndroid && !isOhos && !Platform.isWindows)) {
+      return;
+    }
     _started = true;
+    DesktopNotificationService.instance.onTtsCommand = handleCommand;
     ReaderTtsService.instance.addListener(_schedule);
     if (Platform.isAndroid) {
       _actionChannel.setMethodCallHandler((call) async {
@@ -106,6 +109,20 @@ class TtsWidgetService {
     final route = novelId != null && chapterId != null
         ? 'masiro://reader?novel_id=$novelId&chapter_id=$chapterId'
         : 'masiro://tts/resume';
+    if (Platform.isWindows) {
+      if (active) {
+        await DesktopNotificationService.instance.showTts(
+          title: title,
+          chapter: chapter,
+          rate: service.rate,
+          playing: service.isPlaying,
+        );
+      } else {
+        await DesktopNotificationService.instance.hideTts();
+      }
+      _lastSignature = signature;
+      return;
+    }
     if (isOhos) {
       final pushed = await _pushOhos(
         active: active,
@@ -227,7 +244,7 @@ class TtsWidgetService {
         await service.stop();
       case 'toggle':
         if (!service.isActive) {
-          await handleMasiroDeepLink('masiro://tts/resume');
+          await service.resumeFromBookmark();
         } else if (service.isPaused) {
           await service.resume();
         } else {
@@ -238,16 +255,16 @@ class TtsWidgetService {
         if (service.isActive) {
           if (service.isPaused) await service.resume();
         } else {
-          await handleMasiroDeepLink('masiro://tts/resume');
+          await service.resumeFromBookmark();
         }
       case 'speedUp':
-        if (service.isActive) {
-          await service.setRate((service.rate + 0.2).clamp(0.5, 3.0).toDouble());
-        }
+        await service.setRate(
+          (service.rate + 0.2).clamp(0.5, 3.0).toDouble(),
+        );
       case 'speedDown':
-        if (service.isActive) {
-          await service.setRate((service.rate - 0.2).clamp(0.5, 3.0).toDouble());
-        }
+        await service.setRate(
+          (service.rate - 0.2).clamp(0.5, 3.0).toDouble(),
+        );
     }
     _schedule();
   }

@@ -20,6 +20,7 @@ class DesktopNotificationService {
   static const _groupId = 'masiro';
   static const _syncId = 'masiro_sync';
   static const _downloadId = 'masiro_download';
+  static const _ttsId = 'masiro_tts';
 
   DesktopNotifier? _notifier;
   Future<void>? _initFuture;
@@ -34,6 +35,9 @@ class DesktopNotificationService {
 
   /// 由 deep_link_handler 在应用启动后接入，避免桌面通知服务反向依赖路由。
   Future<void> Function(String? target)? onOpenTarget;
+
+  /// 由 TTS 模块注入；通知按钮触发 tts:xxx 时无需依赖路由。
+  Future<void> Function(String command)? onTtsCommand;
 
   String get _appId {
     const base = 'com.qingnovel.masiro';
@@ -67,6 +71,13 @@ class DesktopNotificationService {
       await notifier.setCallback((details) {
         if (details.event == NotificationEvent.activated) {
           final target = details.arguments ?? details.message.launch;
+          final ttsCommand = onTtsCommand;
+          if (target != null &&
+              target.startsWith('tts:') &&
+              ttsCommand != null) {
+            unawaited(ttsCommand(target.substring(4)));
+            return;
+          }
           unawaited(_onActivated(target));
         }
       });
@@ -173,6 +184,64 @@ class DesktopNotificationService {
       debugPrint('desktop notice notification failed: $error');
       return false;
     }
+  }
+
+  /// Windows 系统通知卡片：沿用测试通知完全相同的
+  /// flutter_desktop_notifications 通道，不用 SMTC 作为唯一入口。
+  Future<void> showTts({
+    required String title,
+    required String chapter,
+    required double rate,
+    required bool playing,
+  }) async {
+    if (!isDesktop || isOhos) {
+      return;
+    }
+    await _ensureInitialized();
+    final notifier = _notifier;
+    if (notifier == null) {
+      return;
+    }
+    final rateText = '${rate.toStringAsFixed(1)}×';
+    final body = chapter.isEmpty ? rateText : '$chapter · $rateText';
+    try {
+      await notifier.show(
+        NotificationMessage.fromPluginTemplate(
+          _ttsId,
+          title.isEmpty ? '真白萌听书' : title,
+          body,
+          launch: 'masiro://tts/resume',
+          group: _groupId,
+          duration: NotificationDuration.long,
+          audio: const NotificationAudio.silent(),
+          actions: <NotificationAction>[
+            NotificationAction(
+              content: playing ? '暂停' : '播放',
+              arguments: 'tts:toggle',
+            ),
+            NotificationAction(
+              content: '减速',
+              arguments: 'tts:speedDown',
+            ),
+            NotificationAction(
+              content: '加速',
+              arguments: 'tts:speedUp',
+            ),
+            NotificationAction(
+              content: '停止',
+              arguments: 'tts:stop',
+            ),
+          ],
+        ),
+      );
+    } catch (error) {
+      debugPrint('desktop tts notification failed: $error');
+    }
+  }
+
+  Future<void> hideTts() async {
+    if (!isDesktop || isOhos) return;
+    await _cancel(_ttsId);
   }
 
   Future<void> showDownload(String text, int percent) async {

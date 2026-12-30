@@ -2,7 +2,8 @@
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/tts_widget_root"
     android:layout_width="match_parent"
-    android:layout_height="match_parent">
+    android:layout_height="match_parent"
+    android:background="@drawable/tts_widget_card_bg">
     <ImageView
         android:id="@+id/tts_widget_cover"
         android:layout_width="match_parent"
@@ -46,7 +47,7 @@
             android:layout_marginTop="8dp"
             android:gravity="center_vertical"
             android:orientation="horizontal">
-            <ImageView
+            <ImageButton
                 android:id="@+id/tts_widget_play"
                 android:layout_width="36dp"
                 android:layout_height="36dp"
@@ -56,7 +57,7 @@
                 android:focusable="true"
                 android:padding="4dp"
                 android:src="@drawable/tts_control_pause" />
-            <ImageView
+            <ImageButton
                 android:id="@+id/tts_widget_speed_down"
                 android:layout_width="36dp"
                 android:layout_height="36dp"
@@ -74,7 +75,7 @@
                 android:text="1.0×"
                 android:textColor="#FFFFFFFF"
                 android:textSize="12sp" />
-            <ImageView
+            <ImageButton
                 android:id="@+id/tts_widget_speed_up"
                 android:layout_width="36dp"
                 android:layout_height="36dp"
@@ -84,7 +85,7 @@
                 android:focusable="true"
                 android:padding="4dp"
                 android:src="@drawable/tts_control_next" />
-            <ImageView
+            <ImageButton
                 android:id="@+id/tts_widget_stop"
                 android:layout_width="36dp"
                 android:layout_height="36dp"

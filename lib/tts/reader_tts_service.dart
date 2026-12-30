@@ -284,6 +284,7 @@ class ReaderTtsService extends ChangeNotifier {
     final session = ReaderSpeechSession(
       handler: handler,
       synthesizer: resolved.synthesizer,
+      prefetchCount: 4,
     )
       ..addListener(_onSessionChanged)
       ..onChapterCompleted = _onChapterCompleted
@@ -335,6 +336,51 @@ class ReaderTtsService extends ChangeNotifier {
         _starting = false;
         notifyListeners();
       }
+    }
+  }
+
+  /// 桌面卡片、快捷控制在没有阅读页时直接从断点启动 TTS。
+  /// 不能再绕 reader 路由：无可见窗口时路由不会构建，按钮就等于失效。
+  Future<bool> resumeFromBookmark() async {
+    if (!isSupported) return false;
+    final bookmark = await TtsBookmarkStore.instance.load();
+    if (bookmark == null) {
+      TtsLog.i('resume-from-bookmark: no bookmark');
+      return false;
+    }
+    if (isActive) {
+      if (isPaused) await resume();
+      return true;
+    }
+    try {
+      final detail = await getIt<MasiroRepository>().getChapterDetail(
+        bookmark.novelId,
+        bookmark.chapterId,
+      );
+      if (detail.levelLimited || detail.paymentInfo != null) {
+        TtsLog.i(
+          'resume-from-bookmark: chapter not available id=${bookmark.chapterId}',
+        );
+        return false;
+      }
+      await startChapter(
+        chapterDetail: detail,
+        position: bookmark.position,
+        userId: bookmark.userId,
+        bookTitle: bookmark.novelTitle,
+        novelId: bookmark.novelId,
+        coverUrl: bookmark.coverUrl,
+        respectPreviousBookmark: false,
+      );
+      _currentTtsPageIndex = bookmark.pageIndex;
+      TtsLog.i(
+        'resume-from-bookmark: started novel=${bookmark.novelId} '
+        'chapter=${bookmark.chapterId} page=${bookmark.pageIndex}',
+      );
+      return true;
+    } catch (error, stackTrace) {
+      TtsLog.e('resume-from-bookmark failed', error: error, stackTrace: stackTrace);
+      return false;
     }
   }
 
@@ -462,17 +508,12 @@ class ReaderTtsService extends ChangeNotifier {
     _jumping = true;
     TtsLog.i('jump to segment=$index paused=$wasPaused');
     try {
-      // 先把当前句停下。系统 TTS 合成目标句可能要几秒，不能让旧句继续
-      // 播放并自动翻页，否则用户会误以为没有响应而重复点击。
-      if (!wasPaused) {
-        await session.pause();
-      }
-      await session.prepareSegment(index);
-      if (token != _jumpToken || !identical(_session, session)) return;
+      // 恢复早期版本的行为：直接 seek。seek 一开始就会把位置和高亮
+      // 切到用户点击的句子，再在后台合成目标音频，不能先停在旧句上
+      // 等 prepareSegment 完成。
       await session.seek(index);
-      // 跳句时无论原来是否暂停，都要恢复到目标句播放。此前这里只
-      // 在 wasPaused=true 时恢复，播放中跳句会永远停在暂停。
-      if (!session.isStopped) {
+      // 原本暂停时 seek 不会加载目标句，这里补一次恢复。
+      if (!session.isStopped && session.isPaused) {
         await session.resume();
       }
     } catch (error, stackTrace) {

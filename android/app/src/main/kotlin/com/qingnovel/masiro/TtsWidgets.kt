@@ -7,8 +7,14 @@ import android.content.BroadcastReceiver
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.graphics.Canvas
 import android.graphics.Color
+import android.graphics.Paint
+import android.graphics.PorterDuff
+import android.graphics.PorterDuffXfermode
+import android.graphics.RectF
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
@@ -127,7 +133,7 @@ object TtsWidgets {
         views.setTextColor(R.id.tts_widget_chapter, Color.WHITE)
         views.setTextViewText(
             R.id.tts_widget_rate,
-            if (active) String.format(java.util.Locale.US, "%.1f×", rate) else "",
+            String.format(java.util.Locale.US, "%.1f×", rate),
         )
         views.setTextColor(R.id.tts_widget_rate, Color.WHITE)
         views.setImageViewResource(
@@ -135,26 +141,31 @@ object TtsWidgets {
             if (playing) R.drawable.tts_control_pause else R.drawable.tts_control_play,
         )
 
-        if (!active) {
-            views.setViewVisibility(R.id.tts_widget_speed_down, android.view.View.GONE)
-            views.setViewVisibility(R.id.tts_widget_speed_up, android.view.View.GONE)
-            views.setViewVisibility(R.id.tts_widget_stop, android.view.View.GONE)
-            views.setViewVisibility(R.id.tts_widget_rate, android.view.View.GONE)
-        } else {
-            views.setViewVisibility(R.id.tts_widget_speed_down, android.view.View.VISIBLE)
-            views.setViewVisibility(R.id.tts_widget_speed_up, android.view.View.VISIBLE)
-            views.setViewVisibility(R.id.tts_widget_stop, android.view.View.VISIBLE)
-            views.setViewVisibility(R.id.tts_widget_rate, android.view.View.VISIBLE)
-        }
+        // 桌面卡片始终显示完整控制，未激活时速度按钮也可以修改默认倍速。
+        views.setViewVisibility(R.id.tts_widget_speed_down, android.view.View.VISIBLE)
+        views.setViewVisibility(R.id.tts_widget_speed_up, android.view.View.VISIBLE)
+        views.setViewVisibility(R.id.tts_widget_stop, android.view.View.VISIBLE)
+        views.setViewVisibility(R.id.tts_widget_rate, android.view.View.VISIBLE)
 
         val coverPath = data?.optString("coverPath", "") ?: ""
-        if (coverPath.isNotEmpty()) {
-            val file = java.io.File(coverPath)
-            if (file.exists()) {
-                BitmapFactory.decodeFile(file.absolutePath)?.let {
-                    views.setImageViewBitmap(R.id.tts_widget_cover, it)
-                }
-            }
+        val cover = if (coverPath.isNotEmpty()) {
+            BitmapFactory.decodeFile(coverPath)
+                ?: BitmapFactory.decodeResource(
+                    context.resources,
+                    R.drawable.home_widget_placeholder,
+                )
+        } else {
+            BitmapFactory.decodeResource(
+                context.resources,
+                R.drawable.home_widget_placeholder,
+            )
+        }
+        if (cover != null) {
+            val radius = 18f * context.resources.displayMetrics.density
+            views.setImageViewBitmap(
+                R.id.tts_widget_cover,
+                roundedBitmap(cover, radius),
+            )
         }
 
         views.setOnClickPendingIntent(R.id.tts_widget_root, openIntent(context, route))
@@ -175,6 +186,26 @@ object TtsWidgets {
             controlIntent(context, if (hasBookmark) "stop" else "stop", 4),
         )
         manager.updateAppWidget(widgetId, views)
+    }
+
+    private fun roundedBitmap(source: Bitmap, radius: Float): Bitmap {
+        val output = Bitmap.createBitmap(
+            source.width,
+            source.height,
+            Bitmap.Config.ARGB_8888,
+        )
+        val canvas = Canvas(output)
+        val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+        val bounds = RectF(
+            0f,
+            0f,
+            source.width.toFloat(),
+            source.height.toFloat(),
+        )
+        canvas.drawRoundRect(bounds, radius, radius, paint)
+        paint.xfermode = PorterDuffXfermode(PorterDuff.Mode.SRC_IN)
+        canvas.drawBitmap(source, 0f, 0f, paint)
+        return output
     }
 
     fun controlIntentForTest(): String = ACTION_CONTROL

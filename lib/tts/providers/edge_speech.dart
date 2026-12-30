@@ -203,14 +203,14 @@ class EdgeSpeechClient {
     double rate = 1.0,
   }) async {
     Object? lastError;
-    for (var attempt = 1; attempt <= 3; attempt++) {
+    for (var attempt = 1; attempt <= 2; attempt++) {
       try {
         return await _synthesizeOnce(text, voice, rate: rate);
       } catch (error) {
         lastError = error;
-        if (attempt < 3) {
+        if (attempt < 2) {
           await Future<void>.delayed(
-            Duration(milliseconds: 280 * attempt),
+            Duration(milliseconds: 180 * attempt),
           );
         }
       }
