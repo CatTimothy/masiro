@@ -1,9 +1,9 @@
 import 'package:cookie_jar/cookie_jar.dart';
-import 'package:dio/dio.dart';
 import 'package:injectable/injectable.dart';
 import 'package:logger/logger.dart';
 import 'package:masiro/data/database/dao/user_dao.dart';
 import 'package:masiro/data/database/entity/user_entity.dart';
+import 'package:masiro/data/network/account_http_client.dart';
 import 'package:masiro/data/repository/adapter/user_entity_adapter.dart';
 import 'package:masiro/data/repository/model/user.dart';
 import 'package:masiro/data/repository/profile_repository.dart';
@@ -69,42 +69,26 @@ class UserRepository {
 
   /// 对每个已登录账号各请求一次 /admin（站点加载任意页面即签到）。
   ///
-  /// 用独立的 Dio + Cookie 头，不碰全局 cookie jar，
+  /// 用按账号的独立 Dio，不碰全局 cookie jar，
   /// 避免影响「切换账号」的行为。
   Future<int> signInAllAccounts() async {
     final users = await _userDao.getUserList();
     if (users.isEmpty) {
       return 0;
     }
-    // 必须带上和主 Dio 一致的 UA，否则会被 Cloudflare 判成机器人返回 403。
-    final dio = Dio(
-      BaseOptions(
-        connectTimeout: const Duration(seconds: 10),
-        followRedirects: false,
-        headers: const {
-          'User-Agent': 'Mozilla/5.0 (X11; Linux x86_64; rv:129.0) '
-              'Gecko/20100101 Firefox/129.0',
-          'Accept':
-              'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
-        },
-        validateStatus: (status) =>
-            status != null && status >= 200 && status < 400,
-      ),
-    );
     var signed = 0;
     for (final user in users) {
-      final cookieHeader = user.cookieList
-          .map((cookie) => '${cookie.key}=${cookie.value}')
-          .join('; ');
       try {
-        await dio.get<void>(
-          'https://masiro.me/admin',
-          options: Options(headers: {'Cookie': cookieHeader}),
-        );
+        // UserEntity.cookieList 是 CookieJar 的存储项，不能直接拼成 Cookie 头；
+        // 按账号的客户端会正确读取，并带上与 cf_clearance 匹配的 UA。
+        final dio = await createAccountDio(user.userId);
+        await dio.get<void>(MasiroUrl.adminUrl);
         signed++;
         // 记录签到时间，更多页的「签到」按钮据此显示已打卡。
         final now = DateTime.now().millisecondsSinceEpoch;
-        await _userDao.putUser(user.copyWith(lastSignInTime: now));
+        // 重新读取：响应可能刚更新了 Cookie，不能用请求前的快照覆盖。
+        final latest = await _userDao.getUser(user.userId) ?? user;
+        await _userDao.putUser(latest.copyWith(lastSignInTime: now));
         _logger.i('auto sign-in ok: user ${user.userId}');
       } catch (e) {
         _logger.w('auto sign-in failed: user ${user.userId} $e');
