@@ -26,6 +26,7 @@ import 'package:masiro/misc/zh_conversion.dart';
 import 'package:masiro/ui/widgets/cached_image.dart';
 import 'package:masiro/ui/widgets/loading_indicator.dart';
 import 'package:masiro/ui/widgets/message.dart';
+import 'package:masiro/ui/widgets/selection_overlay.dart';
 
 /// 收藏页「论坛收藏」子页：论坛/帖子两个胶囊子标签。
 class ForumCollectionView extends StatefulWidget {
@@ -33,12 +34,18 @@ class ForumCollectionView extends StatefulWidget {
     super.key,
     required this.subTab,
     this.onCountChanged,
+    this.selectedIds = const {},
+    this.onToggleSelected,
   });
 
   final int subTab;
 
   /// 当前子页的收藏数量变化时回调；没有数据时为 null。
   final ValueChanged<int?>? onCountChanged;
+
+  /// 多选中的论坛/帖子 id；非空时点击改为切换选中。
+  final Set<int> selectedIds;
+  final ValueChanged<int>? onToggleSelected;
 
   @override
   State<ForumCollectionView> createState() => ForumCollectionViewState();
@@ -217,6 +224,56 @@ class ForumCollectionViewState extends State<ForumCollectionView> {
     unawaited(_refreshController.callRefresh());
   }
 
+  /// 当前子页的全部 id，用于全选。
+  List<int> get itemIds {
+    final data = _data;
+    if (data == null) {
+      return const [];
+    }
+    return widget.subTab == 0
+        ? [for (final forum in data.forums) forum.id]
+        : [for (final post in data.posts) post.id];
+  }
+
+  /// 多选批量取消收藏用：不弹确认，也不提示单条结果。
+  Future<bool> removeItem(int id) async {
+    if (!itemIds.contains(id)) {
+      // 已经在别处取消收藏。
+      return true;
+    }
+    final isForum = widget.subTab == 0;
+    final result = isForum
+        ? await _repository.setForumFollow(
+            forumId: id,
+            follow: false,
+            csrfToken: _data?.csrfToken,
+          )
+        : await _repository.setPostCollected(postId: id, collected: false);
+    if (result.ok && mounted) {
+      await _dropItem(id, isForum: isForum);
+    }
+    return result.ok;
+  }
+
+  Future<void> _dropItem(int id, {required bool isForum}) async {
+    final current = _data;
+    if (current == null) {
+      return;
+    }
+    setState(() {
+      _data = PostCollectionData(
+        forums: isForum
+            ? current.forums.where((item) => item.id != id).toList()
+            : current.forums,
+        posts: isForum
+            ? current.posts
+            : current.posts.where((item) => item.id != id).toList(),
+        csrfToken: current.csrfToken,
+      );
+    });
+    await _saveCache();
+  }
+
   Future<void> _removeForum(ForumCollectionItem forum) async {
     final confirmed = await _confirmRemove();
     if (confirmed != true || !mounted) {
@@ -234,17 +291,7 @@ class ForumCollectionViewState extends State<ForumCollectionView> {
       (result.msg ?? context.localizations().operationFailed).toast();
       return;
     }
-    final current = _data;
-    if (current != null) {
-      setState(() {
-        _data = PostCollectionData(
-          forums: current.forums.where((item) => item.id != forum.id).toList(),
-          posts: current.posts,
-          csrfToken: current.csrfToken,
-        );
-      });
-      await _saveCache();
-    }
+    await _dropItem(forum.id, isForum: true);
     result.msg?.toast();
   }
 
@@ -264,17 +311,7 @@ class ForumCollectionViewState extends State<ForumCollectionView> {
       (result.msg ?? context.localizations().operationFailed).toast();
       return;
     }
-    final current = _data;
-    if (current != null) {
-      setState(() {
-        _data = PostCollectionData(
-          forums: current.forums,
-          posts: current.posts.where((item) => item.id != post.id).toList(),
-          csrfToken: current.csrfToken,
-        );
-      });
-      await _saveCache();
-    }
+    await _dropItem(post.id, isForum: false);
     result.msg?.toast();
   }
 
@@ -394,10 +431,14 @@ class ForumCollectionViewState extends State<ForumCollectionView> {
       ),
       itemBuilder: (context, index) {
         final forum = forums[index];
-        return Card(
+        final selecting = widget.selectedIds.isNotEmpty;
+        final card = Card(
           clipBehavior: Clip.hardEdge,
           child: InkWell(
-            onTap: () => _openForum(forum.id),
+            onTap: () => selecting
+                ? widget.onToggleSelected?.call(forum.id)
+                : _openForum(forum.id),
+            onLongPress: () => widget.onToggleSelected?.call(forum.id),
             child: Padding(
               padding: const EdgeInsets.all(10),
               child: LayoutBuilder(
@@ -446,10 +487,14 @@ class ForumCollectionViewState extends State<ForumCollectionView> {
                           ],
                         ),
                       ),
-                      IconButton(
-                        tooltip: localizations.uncollect,
-                        onPressed: () => _removeForum(forum),
-                        icon: const Icon(Icons.remove_circle_outline_rounded),
+                      // 多选时隐藏但保留占位，避免误触和文字跳动。
+                      Visibility.maintain(
+                        visible: !selecting,
+                        child: IconButton(
+                          tooltip: localizations.uncollect,
+                          onPressed: () => _removeForum(forum),
+                          icon: const Icon(Icons.remove_circle_outline_rounded),
+                        ),
                       ),
                     ],
                   );
@@ -457,6 +502,12 @@ class ForumCollectionViewState extends State<ForumCollectionView> {
               ),
             ),
           ),
+        );
+        return SelectableItemOverlay(
+          selecting: selecting,
+          selected: widget.selectedIds.contains(forum.id),
+          margin: const EdgeInsets.all(4),
+          child: card,
         );
       },
     );
@@ -492,11 +543,7 @@ class ForumCollectionViewState extends State<ForumCollectionView> {
                 if (column > 0) const SizedBox(width: 8),
                 Expanded(
                   child: column < rowPosts.length
-                      ? _PostCollectionCard(
-                          post: rowPosts[column],
-                          onTap: () => _openPost(rowPosts[column].id),
-                          onRemove: () => _removePost(rowPosts[column]),
-                        )
+                      ? _buildPostCard(rowPosts[column])
                       : const SizedBox.shrink(),
                 ),
               ],
@@ -504,6 +551,22 @@ class ForumCollectionViewState extends State<ForumCollectionView> {
           ),
         );
       },
+    );
+  }
+
+  Widget _buildPostCard(PostCollectionItem post) {
+    final selecting = widget.selectedIds.isNotEmpty;
+    return SelectableItemOverlay(
+      selecting: selecting,
+      selected: widget.selectedIds.contains(post.id),
+      child: _PostCollectionCard(
+        post: post,
+        onTap: () => selecting
+            ? widget.onToggleSelected?.call(post.id)
+            : _openPost(post.id),
+        onLongPress: () => widget.onToggleSelected?.call(post.id),
+        onRemove: selecting ? null : () => _removePost(post),
+      ),
     );
   }
 
@@ -527,12 +590,16 @@ class _PostCollectionCard extends StatelessWidget {
   const _PostCollectionCard({
     required this.post,
     required this.onTap,
+    required this.onLongPress,
     required this.onRemove,
   });
 
   final PostCollectionItem post;
   final VoidCallback onTap;
-  final VoidCallback onRemove;
+  final VoidCallback onLongPress;
+
+  /// 多选时为 `null`：隐藏按钮但保留占位。
+  final VoidCallback? onRemove;
 
   @override
   Widget build(BuildContext context) {
@@ -544,6 +611,7 @@ class _PostCollectionCard extends StatelessWidget {
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: onTap,
+        onLongPress: onLongPress,
         child: Padding(
           padding: const EdgeInsets.fromLTRB(12, 10, 4, 10),
           child: Column(
@@ -597,10 +665,13 @@ class _PostCollectionCard extends StatelessWidget {
                       ],
                     ),
                   ),
-                  IconButton(
-                    tooltip: localizations.uncollect,
-                    onPressed: onRemove,
-                    icon: const Icon(Icons.remove_circle_outline_rounded),
+                  Visibility.maintain(
+                    visible: onRemove != null,
+                    child: IconButton(
+                      tooltip: localizations.uncollect,
+                      onPressed: onRemove,
+                      icon: const Icon(Icons.remove_circle_outline_rounded),
+                    ),
                   ),
                 ],
               ),

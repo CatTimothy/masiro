@@ -27,12 +27,14 @@ class FavoritesScreenLoadedState extends FavoritesScreenState {
   final Map<int, DateTime> readAt;
   final FavoritesSort sort;
   final FavoritesFilter filter;
+  final FavoritesView view;
 
   FavoritesScreenLoadedState({
     this.novels = const [],
     this.readAt = const {},
     this.sort = FavoritesSort.recentRead,
     this.filter = FavoritesFilter.all,
+    this.view = FavoritesView.card,
   });
 
   /// 排序、筛选后的收藏。
@@ -48,15 +50,17 @@ class FavoritesScreenLoadedState extends FavoritesScreenState {
     Map<int, DateTime>? readAt,
     FavoritesSort? sort,
     FavoritesFilter? filter,
+    FavoritesView? view,
   }) {
     return FavoritesScreenLoadedState(
       novels: novels ?? this.novels,
       readAt: readAt ?? this.readAt,
       sort: sort ?? this.sort,
       filter: filter ?? this.filter,
+      view: view ?? this.view,
     );
   }
 
   @override
-  List<Object?> get props => [novels, readAt, sort, filter];
+  List<Object?> get props => [novels, readAt, sort, filter, view];
 }

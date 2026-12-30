@@ -2366,6 +2366,36 @@ class AppLocalizationsZh extends AppLocalizations {
   String get boundarySwitching => '正在切换';
 
   @override
+  String get favoritesView => '显示方式';
+
+  @override
+  String get favoritesViewCard => '卡片';
+
+  @override
+  String get favoritesViewList => '列表';
+
+  @override
+  String get favoritesViewGrid => '封面网格';
+
+  @override
+  String selectionCount(String count) {
+    return '已选 $count';
+  }
+
+  @override
+  String get clearSelection => '取消全选';
+
+  @override
+  String uncollectSelectedConfirm(String count) {
+    return '将 $count 项移出收藏？';
+  }
+
+  @override
+  String uncollectSelectedPartial(String failed) {
+    return '$failed 项取消收藏失败，已保留选中';
+  }
+
+  @override
   String get novelType => '类型';
 
   @override
@@ -4783,6 +4813,36 @@ class AppLocalizationsZhHantHk extends AppLocalizationsZh {
   String get boundarySwitching => '正在切換';
 
   @override
+  String get favoritesView => '顯示方式';
+
+  @override
+  String get favoritesViewCard => '卡片';
+
+  @override
+  String get favoritesViewList => '清單';
+
+  @override
+  String get favoritesViewGrid => '封面格狀';
+
+  @override
+  String selectionCount(String count) {
+    return '已選 $count';
+  }
+
+  @override
+  String get clearSelection => '取消全選';
+
+  @override
+  String uncollectSelectedConfirm(String count) {
+    return '將 $count 項移出收藏？';
+  }
+
+  @override
+  String uncollectSelectedPartial(String failed) {
+    return '$failed 項取消收藏失敗，已保留選取';
+  }
+
+  @override
   String get novelType => '類型';
 
   @override
@@ -7198,6 +7258,36 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
 
   @override
   String get boundarySwitching => '正在切換';
+
+  @override
+  String get favoritesView => '顯示方式';
+
+  @override
+  String get favoritesViewCard => '卡片';
+
+  @override
+  String get favoritesViewList => '清單';
+
+  @override
+  String get favoritesViewGrid => '封面格狀';
+
+  @override
+  String selectionCount(String count) {
+    return '已選 $count';
+  }
+
+  @override
+  String get clearSelection => '取消全選';
+
+  @override
+  String uncollectSelectedConfirm(String count) {
+    return '將 $count 項移出收藏？';
+  }
+
+  @override
+  String uncollectSelectedPartial(String failed) {
+    return '$failed 項取消收藏失敗，已保留選取';
+  }
 
   @override
   String get novelType => '類型';

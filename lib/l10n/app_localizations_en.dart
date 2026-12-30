@@ -2437,6 +2437,36 @@ class AppLocalizationsEn extends AppLocalizations {
   String get boundarySwitching => 'Switching';
 
   @override
+  String get favoritesView => 'View';
+
+  @override
+  String get favoritesViewCard => 'Cards';
+
+  @override
+  String get favoritesViewList => 'List';
+
+  @override
+  String get favoritesViewGrid => 'Cover grid';
+
+  @override
+  String selectionCount(String count) {
+    return '$count selected';
+  }
+
+  @override
+  String get clearSelection => 'Clear selection';
+
+  @override
+  String uncollectSelectedConfirm(String count) {
+    return 'Remove $count items from favorites?';
+  }
+
+  @override
+  String uncollectSelectedPartial(String failed) {
+    return '$failed could not be removed and are still selected';
+  }
+
+  @override
   String get novelType => 'Type';
 
   @override

@@ -151,7 +151,13 @@ class FavoritesScreenBloc extends _FavoritesScreenBloc {
   ) async {
     final current = state;
     if (current is FavoritesScreenLoadedState) {
-      emit(current.copyWith(sort: event.sort, filter: event.filter));
+      emit(
+        current.copyWith(
+          sort: event.sort,
+          filter: event.filter,
+          view: event.view,
+        ),
+      );
     }
     final sort = event.sort;
     if (sort != null) {
@@ -160,6 +166,10 @@ class FavoritesScreenBloc extends _FavoritesScreenBloc {
     final filter = event.filter;
     if (filter != null) {
       await _preferences.setFavoritesFilter(filter);
+    }
+    final view = event.view;
+    if (view != null) {
+      await _preferences.setFavoritesView(view);
     }
   }
 
@@ -181,6 +191,7 @@ class FavoritesScreenBloc extends _FavoritesScreenBloc {
       readAt: await _loadReadAt(),
       sort: _preferences.favoritesSort,
       filter: _preferences.favoritesFilter,
+      view: _preferences.favoritesView,
     );
   }
 

@@ -4698,6 +4698,54 @@ abstract class AppLocalizations {
   /// **'正在切换'**
   String get boundarySwitching;
 
+  /// No description provided for @favoritesView.
+  ///
+  /// In zh, this message translates to:
+  /// **'显示方式'**
+  String get favoritesView;
+
+  /// No description provided for @favoritesViewCard.
+  ///
+  /// In zh, this message translates to:
+  /// **'卡片'**
+  String get favoritesViewCard;
+
+  /// No description provided for @favoritesViewList.
+  ///
+  /// In zh, this message translates to:
+  /// **'列表'**
+  String get favoritesViewList;
+
+  /// No description provided for @favoritesViewGrid.
+  ///
+  /// In zh, this message translates to:
+  /// **'封面网格'**
+  String get favoritesViewGrid;
+
+  /// No description provided for @selectionCount.
+  ///
+  /// In zh, this message translates to:
+  /// **'已选 {count}'**
+  String selectionCount(String count);
+
+  /// No description provided for @clearSelection.
+  ///
+  /// In zh, this message translates to:
+  /// **'取消全选'**
+  String get clearSelection;
+
+  /// No description provided for @uncollectSelectedConfirm.
+  ///
+  /// In zh, this message translates to:
+  /// **'将 {count} 项移出收藏？'**
+  String uncollectSelectedConfirm(String count);
+
+  /// No description provided for @uncollectSelectedPartial.
+  ///
+  /// In zh, this message translates to:
+  /// **'{failed} 项取消收藏失败，已保留选中'**
+  String uncollectSelectedPartial(String failed);
+
   /// No description provided for @novelType.
   ///
   /// In zh, this message translates to:

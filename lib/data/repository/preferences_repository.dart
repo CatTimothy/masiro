@@ -615,6 +615,7 @@ class PreferencesRepository {
 
   static const _favoritesSortKey = 'favorites_sort';
   static const _favoritesFilterKey = 'favorites_filter';
+  static const _favoritesViewKey = 'favorites_view';
 
   /// 小说收藏的排序方式：默认按阅读记录。
   FavoritesSort get favoritesSort =>
@@ -629,6 +630,13 @@ class PreferencesRepository {
 
   Future<void> setFavoritesFilter(FavoritesFilter value) async {
     await _setString(_favoritesFilterKey, value.name);
+  }
+
+  FavoritesView get favoritesView =>
+      FavoritesView.fromName(_prefs.getString(_favoritesViewKey));
+
+  Future<void> setFavoritesView(FavoritesView value) async {
+    await _setString(_favoritesViewKey, value.name);
   }
 
   static const _hideR17Key = 'hide_r17';

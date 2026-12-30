@@ -5,6 +5,7 @@ import 'package:easy_refresh/easy_refresh.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
+import 'package:logger/logger.dart';
 import 'package:masiro/bloc/global/user/user_bloc.dart';
 import 'package:masiro/bloc/global/user/user_state.dart';
 import 'package:masiro/bloc/screen/favorites/favorites_screen_bloc.dart';
@@ -22,15 +23,14 @@ import 'package:masiro/misc/context.dart';
 import 'package:masiro/misc/easy_refresh.dart';
 import 'package:masiro/misc/favorites_revisit_notifier.dart';
 import 'package:masiro/misc/motion.dart';
-import 'package:masiro/misc/responsive.dart';
 import 'package:masiro/misc/router.dart';
 import 'package:masiro/misc/scroll_reset_notifier.dart';
 import 'package:masiro/misc/toast.dart';
+import 'package:masiro/ui/screens/favorites/favorite_novel_item.dart';
 import 'package:masiro/ui/screens/favorites/forum_collection_view.dart';
 import 'package:masiro/ui/widgets/error_message.dart';
 import 'package:masiro/ui/widgets/loading_indicator.dart';
 import 'package:masiro/ui/widgets/message.dart';
-import 'package:masiro/ui/widgets/novel_summary_card.dart';
 import 'package:masiro/ui/widgets/sync_status_icon.dart';
 
 class FavoritesScreen extends StatefulWidget {
@@ -52,6 +52,12 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
   int _pageIndex = 0;
   int _forumSubTab = 0;
   final Set<int> _removingNovelIds = <int>{};
+
+  /// 多选中的小说；非空即处于多选状态。
+  final Set<int> _selectedIds = <int>{};
+  bool _removingSelected = false;
+
+  bool get _selecting => _selectedIds.isNotEmpty;
   final _favoritesRepository = getIt<FavoritesRepository>();
   FavoritesScreenBloc? _favoritesBloc;
 
@@ -133,7 +139,14 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
   @override
   Widget build(BuildContext context) {
     final localizations = context.localizations();
-    return Material(
+    return PopScope(
+      canPop: !_selecting,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop && !_removingSelected) {
+          setState(_selectedIds.clear);
+        }
+      },
+      child: Material(
       child: SafeArea(
         child: BlocProvider(
           create: (_) {
@@ -151,7 +164,10 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
             },
             child: Column(
               children: [
-                _buildHeader(context, localizations),
+                if (_selecting)
+                  _buildSelectionBar(localizations)
+                else
+                  _buildHeader(context, localizations),
                 _buildCollectionTabs(context, localizations),
                 Expanded(
                   child: PageView(
@@ -162,6 +178,7 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
                       }
                       setState(() {
                         _pageIndex = index;
+                        _selectedIds.clear();
                         if (index > 0) {
                           _forumSubTab = index - 1;
                         }
@@ -184,11 +201,17 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
                         key: _forumForumKey,
                         subTab: 0,
                         onCountChanged: (count) => _setForumCount(0, count),
+                        selectedIds:
+                            _pageIndex == 1 ? _selectedIds : const {},
+                        onToggleSelected: _toggleSelected,
                       ),
                       ForumCollectionView(
                         key: _forumPostKey,
                         subTab: 1,
                         onCountChanged: (count) => _setForumCount(1, count),
+                        selectedIds:
+                            _pageIndex == 2 ? _selectedIds : const {},
+                        onToggleSelected: _toggleSelected,
                       ),
                     ],
                   ),
@@ -197,6 +220,7 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
             ),
           ),
         ),
+      ),
       ),
     );
   }
@@ -242,11 +266,190 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
                   ? localizations.favoritesCount(total)
                   : '$shown / $total',
             ),
+            _buildViewMenu(context, state, localizations),
             _buildOrderMenu(context, state, localizations),
           ],
         );
       },
     );
+  }
+
+  Widget _buildViewMenu(
+    BuildContext context,
+    FavoritesScreenLoadedState state,
+    AppLocalizations localizations,
+  ) {
+    final bloc = context.read<FavoritesScreenBloc>();
+    IconData iconOf(FavoritesView view) => switch (view) {
+          FavoritesView.card => Icons.view_agenda_outlined,
+          FavoritesView.list => Icons.view_list_rounded,
+          FavoritesView.grid => Icons.grid_view_rounded,
+        };
+    return PopupMenuButton<FavoritesView>(
+      tooltip: localizations.favoritesView,
+      icon: Icon(iconOf(state.view)),
+      initialValue: state.view,
+      onSelected: (view) => bloc.add(FavoritesScreenOrderChanged(view: view)),
+      itemBuilder: (context) => [
+        for (final view in FavoritesView.values)
+          PopupMenuItem(
+            value: view,
+            child: Row(
+              children: [
+                Icon(iconOf(view)),
+                const SizedBox(width: 12),
+                Text(
+                  switch (view) {
+                    FavoritesView.card => localizations.favoritesViewCard,
+                    FavoritesView.list => localizations.favoritesViewList,
+                    FavoritesView.grid => localizations.favoritesViewGrid,
+                  },
+                ),
+              ],
+            ),
+          ),
+      ],
+    );
+  }
+
+  void _toggleSelected(int novelId) {
+    if (_removingSelected) {
+      return;
+    }
+    setState(() {
+      if (!_selectedIds.remove(novelId)) {
+        _selectedIds.add(novelId);
+      }
+    });
+  }
+
+  /// 论坛 / 帖子收藏页；小说页返回 `null`。
+  ForumCollectionViewState? _forumViewOf(int pageIndex) => switch (pageIndex) {
+        1 => _forumForumKey.currentState,
+        2 => _forumPostKey.currentState,
+        _ => null,
+      };
+
+  /// 当前页能看到的全部条目，用于全选。
+  Iterable<int> _shownIds() {
+    if (_pageIndex > 0) {
+      return _forumViewOf(_pageIndex)?.itemIds ?? const [];
+    }
+    final state = _favoritesBloc?.state;
+    return state is FavoritesScreenLoadedState
+        ? _visibleNovels(state.arranged).map((novel) => novel.id)
+        : const [];
+  }
+
+  Future<bool> _removeOne(int pageIndex, int id) async {
+    if (pageIndex > 0) {
+      return await _forumViewOf(pageIndex)?.removeItem(id) ?? false;
+    }
+    final ok = await CollectionStore.instance.remove(id);
+    if (ok) {
+      _favoritesBloc?.add(FavoritesScreenNovelRemoved(id));
+    }
+    return ok;
+  }
+
+  /// 多选时代替标题栏：已选数量、全选、取消收藏。
+  Widget _buildSelectionBar(AppLocalizations localizations) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
+      child: SizedBox(
+        height: 48,
+        child: Row(
+          children: [
+            IconButton(
+              tooltip: localizations.cancel,
+              onPressed: _removingSelected
+                  ? null
+                  : () => setState(_selectedIds.clear),
+              icon: const Icon(Icons.close_rounded),
+            ),
+            Expanded(
+              child: Text(
+                localizations.selectionCount('${_selectedIds.length}'),
+                style: Theme.of(context).textTheme.titleMedium,
+              ),
+            ),
+            IconButton(
+              tooltip: localizations.selectAll,
+              onPressed: _removingSelected
+                  ? null
+                  : () => setState(
+                        () => _selectedIds.addAll(_shownIds()),
+                      ),
+              icon: const Icon(Icons.select_all_rounded),
+            ),
+            if (_removingSelected)
+              const SizedBox.square(
+                dimension: 48,
+                child: Padding(
+                  padding: EdgeInsets.all(12),
+                  child: AppLoadingIndicator(strokeWidth: 2.4),
+                ),
+              )
+            else
+              IconButton(
+                tooltip: localizations.uncollect,
+                onPressed: _removeSelected,
+                icon: const Icon(Icons.bookmark_remove_outlined),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  /// 逐个取消收藏；失败的保留选中，方便重试。
+  Future<void> _removeSelected() async {
+    final localizations = context.localizations();
+    final ids = _selectedIds.toList();
+    // 途中切到别的分页时，仍处理原来那一页的条目。
+    final pageIndex = _pageIndex;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(localizations.uncollect),
+        content: Text(localizations.uncollectSelectedConfirm('${ids.length}')),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: Text(localizations.cancel),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: Text(localizations.confirm),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) {
+      return;
+    }
+    setState(() => _removingSelected = true);
+    var failed = 0;
+    for (final id in ids) {
+      var ok = false;
+      try {
+        ok = await _removeOne(pageIndex, id);
+      } catch (error) {
+        getIt<Logger>().w('uncollect page=$pageIndex id=$id failed: $error');
+      }
+      if (!mounted) {
+        return;
+      }
+      if (ok) {
+        setState(() => _selectedIds.remove(id));
+      } else {
+        failed++;
+      }
+    }
+    setState(() => _removingSelected = false);
+    if (failed > 0) {
+      localizations.uncollectSelectedPartial('$failed').toast();
+    }
   }
 
   Widget _buildOrderMenu(
@@ -685,37 +888,32 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
       child: novels.isNotEmpty
           ? LayoutBuilder(
               builder: (context, constraints) => GridView.builder(
-              controller: _scrollController,
-              padding: const EdgeInsets.all(10),
-              itemCount: novels.length,
-              gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                controller: _scrollController,
+                padding: const EdgeInsets.all(10),
+                itemCount: novels.length,
                 // 与首页搜索结果保持完全一致：用窗口宽度算列数，
                 // 否则收藏页受外层约束影响会变成 1 列（卡片被放大）。
-                crossAxisCount: listGridColumns(
+                gridDelegate: favoritesGridDelegate(
+                  state.view,
                   MediaQuery.sizeOf(context).width,
+                  MediaQuery.textScalerOf(context),
                 ),
-                crossAxisSpacing: 8,
-                mainAxisSpacing: 8,
-                mainAxisExtent: 120,
+                itemBuilder: (context, index) {
+                  final n = novels[index];
+                  return FavoriteNovelItem(
+                    novel: n,
+                    view: state.view,
+                    selecting: _selecting,
+                    selected: _selectedIds.contains(n.id),
+                    onRemove: () => _removeNovel(context, n),
+                    onLongPress: () => _toggleSelected(n.id),
+                    onTap: () => _selecting
+                        ? _toggleSelected(n.id)
+                        : _navigateToNovelDetailScreen(context, n),
+                  );
+                },
               ),
-              itemBuilder: (context, index) {
-                final n = novels[index];
-                return NovelSummaryCard(
-                  title: n.title,
-                  lvLimit: n.lvLimit,
-                  coverImage: n.coverImg,
-                  author: n.author,
-                  meta: n.lastUpdated,
-                  updatedAt: n.lastUpdatedTime ?? '',
-                  // 与首页搜索结果保持一致：标题固定一行 + 省略号。
-                  titleMaxLines: 1,
-                  isCollected: true,
-                  onCollectPressed: () => _removeNovel(context, n),
-                  onTap: () => _navigateToNovelDetailScreen(context, n),
-                );
-              },
-            ),
-          )
+            )
           : LayoutBuilder(
               builder: (context, constraints) => ListView(
                 children: [

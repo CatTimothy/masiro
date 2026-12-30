@@ -32,6 +32,23 @@ enum FavoritesFilter {
       );
 }
 
+/// 小说收藏的显示方式。
+enum FavoritesView {
+  /// 封面 + 标题 + 作者 + 更新信息的卡片。
+  card,
+
+  /// 不带封面的紧凑列表，一屏能看到更多作品。
+  list,
+
+  /// 只有封面和书名的网格。
+  grid;
+
+  static FavoritesView fromName(String? name) => values.firstWhere(
+        (value) => value.name == name,
+        orElse: () => FavoritesView.card,
+      );
+}
+
 /// 按 [sort] / [filter] 整理收藏列表；[readAt] 是作品 id → 最近阅读时间。
 List<Novel> arrangeFavorites(
   List<Novel> novels, {

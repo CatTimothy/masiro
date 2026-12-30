@@ -31,15 +31,16 @@ final class FavoritesScreenNovelRemoved extends FavoritesScreenEvent {
   List<Object?> get props => [novelId];
 }
 
-/// 修改排序或筛选；未传的一项保持不变。
+/// 修改排序、筛选或显示方式；未传的一项保持不变。
 final class FavoritesScreenOrderChanged extends FavoritesScreenEvent {
-  FavoritesScreenOrderChanged({this.sort, this.filter});
+  FavoritesScreenOrderChanged({this.sort, this.filter, this.view});
 
   final FavoritesSort? sort;
   final FavoritesFilter? filter;
+  final FavoritesView? view;
 
   @override
-  List<Object?> get props => [sort, filter];
+  List<Object?> get props => [sort, filter, view];
 }
 
 final class FavoritesScreenHistoryChanged extends FavoritesScreenEvent {}
