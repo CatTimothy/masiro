@@ -6,6 +6,7 @@ import 'package:flutter_desktop_notifications/flutter_desktop_notifications.dart
 import 'package:masiro/misc/app_target.dart';
 import 'package:masiro/misc/platform.dart';
 import 'package:masiro/misc/tray_icon.dart';
+import 'package:masiro/tts/tts_log.dart';
 
 /// 桌面原生通知：WebDAV 同步、离线下载。
 ///
@@ -32,6 +33,7 @@ class DesktopNotificationService {
 
   String? _lastDownloadText;
   int? _lastDownloadPercent;
+  String? _lastTtsSignature;
 
   /// 由 deep_link_handler 在应用启动后接入，避免桌面通知服务反向依赖路由。
   Future<void> Function(String? target)? onOpenTarget;
@@ -200,10 +202,13 @@ class DesktopNotificationService {
     await _ensureInitialized();
     final notifier = _notifier;
     if (notifier == null) {
+      TtsLog.i('desktop tts notification: notifier unavailable');
       return;
     }
     final rateText = '${rate.toStringAsFixed(1)}×';
     final body = chapter.isEmpty ? rateText : '$chapter · $rateText';
+    final signature = '$title|$chapter|${rate.toStringAsFixed(1)}|$playing';
+    if (signature == _lastTtsSignature) return;
     try {
       await notifier.show(
         NotificationMessage.fromPluginTemplate(
@@ -234,13 +239,17 @@ class DesktopNotificationService {
           ],
         ),
       );
+      _lastTtsSignature = signature;
+      TtsLog.i('desktop tts notification: shown title=$title playing=$playing');
     } catch (error) {
-      debugPrint('desktop tts notification failed: $error');
+      TtsLog.e('desktop tts notification failed', error: error);
     }
   }
 
   Future<void> hideTts() async {
+    _lastTtsSignature = null;
     if (!isDesktop || isOhos) return;
+    TtsLog.i('desktop tts notification: hide');
     await _cancel(_ttsId);
   }
 

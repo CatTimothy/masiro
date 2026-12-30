@@ -229,6 +229,7 @@ class TtsWidgetService {
       'title': title,
       'subtitle': chapter,
       'playing': playing,
+      'active': active,
       'locked': false,
       'items': items,
     }));

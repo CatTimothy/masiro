@@ -19,6 +19,7 @@ import 'package:masiro/misc/back_exit_handler.dart';
 import 'package:masiro/misc/constant.dart';
 import 'package:masiro/misc/cookie.dart';
 import 'package:masiro/misc/deep_link_handler.dart';
+import 'package:masiro/misc/desktop_notification_service.dart';
 import 'package:masiro/misc/offline_download.dart';
 import 'package:masiro/misc/platform.dart';
 import 'package:masiro/misc/reader_font.dart';
@@ -73,6 +74,8 @@ Future<void> main() async {
   final startupWatch = Stopwatch()..start();
   try {
     await setupGetIt();
+    DesktopNotificationService.instance.onTtsCommand =
+        TtsWidgetService.instance.handleCommand;
   } catch (error, stackTrace) {
     // 启动失败时不要留白屏：直接显示错误，方便在真机上定位（尤其是鸿蒙）。
     runApp(BootstrapErrorApp(error: '$error', stackTrace: '$stackTrace'));

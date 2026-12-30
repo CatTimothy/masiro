@@ -154,7 +154,7 @@
         </receiver>
         <receiver
             android:name=".TtsWidgetActionReceiver"
-            android:exported="false" />
+            android:exported="true" />
         <receiver
             android:name=".UpdateInstallReceiver"
             android:exported="false" />

@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
@@ -8,6 +9,7 @@ import 'package:masiro/data/repository/model/chapter_detail.dart';
 import 'package:masiro/data/repository/model/read_position.dart';
 import 'package:masiro/di/get_it.dart';
 import 'package:masiro/misc/chapter.dart';
+import 'package:masiro/misc/desktop_notification_service.dart';
 import 'package:masiro/misc/platform.dart';
 import 'package:masiro/misc/render.dart';
 import 'package:masiro/tts/core/reader_speech_session.dart';
@@ -86,6 +88,7 @@ class ReaderTtsService extends ChangeNotifier {
   int? _resumeChapterId;
   ReadPosition? _resumePosition;
   Timer? _bookmarkTimer;
+  Timer? _windowsNotificationTimer;
   String? _lastPlaybackKey;
 
   bool get isSupported => isTtsSupported;
@@ -292,6 +295,7 @@ class ReaderTtsService extends ChangeNotifier {
     _session = session;
     _starting = true;
     _error = null;
+    _scheduleWindowsNotification();
     notifyListeners();
     handler.bindSpeechSessionControls(
       ownerKey: this,
@@ -384,6 +388,30 @@ class ReaderTtsService extends ChangeNotifier {
     }
   }
 
+  void _scheduleWindowsNotification() {
+    if (!Platform.isWindows) return;
+    _windowsNotificationTimer?.cancel();
+    _windowsNotificationTimer = Timer(
+      const Duration(milliseconds: 250),
+      () => unawaited(_syncWindowsNotification()),
+    );
+  }
+
+  Future<void> _syncWindowsNotification() async {
+    if (!Platform.isWindows) return;
+    final notification = DesktopNotificationService.instance;
+    if (!isActive) {
+      await notification.hideTts();
+      return;
+    }
+    await notification.showTts(
+      title: _bookTitle ?? '',
+      chapter: _activeChapterDetail?.title ?? '',
+      rate: _rate,
+      playing: isPlaying,
+    );
+  }
+
   Future<void> stop() async {
     TtsLog.i('stop requested');
     await _persistBookmark();
@@ -413,6 +441,7 @@ class ReaderTtsService extends ChangeNotifier {
     _firstLineIndent = false;
     _segments = const [];
     _currentTtsPageIndex = null;
+    _scheduleWindowsNotification();
     notifyListeners();
     await _releaseSession(session);
     await _setOhosTtsActive(false);
@@ -558,6 +587,7 @@ class ReaderTtsService extends ChangeNotifier {
     await _store.save(settings.copyWith(rate: rate));
     await activeReaderAudioHandler?.setPlaybackRate(rate);
     TtsLog.i('rate changed=$rate');
+    _scheduleWindowsNotification();
     notifyListeners();
   }
 
@@ -627,6 +657,7 @@ class ReaderTtsService extends ChangeNotifier {
       TtsLog.e('session reported error: ${session.error}');
       _error = session.error;
     }
+    _scheduleWindowsNotification();
     notifyListeners();
   }
 

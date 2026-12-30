@@ -8,6 +8,7 @@ struct TtsCard {
   @LocalStorageProp('title') private title: string = '';
   @LocalStorageProp('subtitle') private subtitle: string = '';
   @LocalStorageProp('playing') private playing: boolean = false;
+  @LocalStorageProp('active') private active: boolean = false;
   @LocalStorageProp('items') private items: ReadingWidgetItem[] = [];
 
   private open(uri: string): void {
@@ -19,6 +20,12 @@ struct TtsCard {
   }
 
   private action(command: string): void {
+    if (!this.active) {
+      // App 进程未运行时 call 不会创建 Flutter 引擎；改用 router 把
+      // App 启动起来执行控制，不进入阅读页。
+      this.open(`masiro://tts/control?command=${command}`);
+      return;
+    }
     postCardAction(this, {
       action: 'call',
       abilityName: 'EntryAbility',
@@ -47,7 +54,7 @@ struct TtsCard {
         .height('100%')
         .objectFit(ImageFit.Cover)
         .onClick(() => this.open('masiro://tts/resume'))
-      Column({ space: 4 }) {
+      Column({ space: 2 }) {
         Text(this.title.length > 0 ? this.title : $r('app.string.tts_widget_name'))
           .fontSize(16)
           .fontWeight(FontWeight.Bold)
@@ -63,13 +70,14 @@ struct TtsCard {
           .textOverflow({ overflow: TextOverflow.Ellipsis })
           .width('100%')
           .onClick(() => this.open('masiro://tts/resume'))
-        Row({ space: 10 }) {
-          Text(this.playing ? '❚❚' : '▶')
+        Row({ space: 8 }) {
+          Image(this.playing
+            ? $r('app.media.tts_pause_white')
+            : $r('app.media.tts_play_white'))
             .width(28)
             .height(28)
-            .fontSize(15)
-            .fontColor(Color.White)
-            .textAlign(TextAlign.Center)
+            .padding(5)
+            .objectFit(ImageFit.Contain)
             .borderRadius(14)
             .stateStyles({
               normal: { .backgroundColor('#00000000') },
@@ -104,12 +112,11 @@ struct TtsCard {
               pressed: { .backgroundColor('#66FFFFFF') }
             })
             .onClick(() => this.action('speedUp'))
-          Text('■')
+          Image($r('app.media.tts_stop_white'))
             .width(28)
             .height(28)
-            .fontSize(13)
-            .fontColor(Color.White)
-            .textAlign(TextAlign.Center)
+            .padding(6)
+            .objectFit(ImageFit.Contain)
             .borderRadius(14)
             .stateStyles({
               normal: { .backgroundColor('#00000000') },
@@ -119,7 +126,7 @@ struct TtsCard {
         }
       }
       .width('100%')
-      .padding({ left: 14, right: 14, bottom: 10, top: 18 })
+      .padding({ left: 14, right: 14, bottom: 6, top: 4 })
       .backgroundColor('#B3000000')
     }
     .width('100%')
