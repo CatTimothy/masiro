@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:easy_refresh/easy_refresh.dart';
 import 'package:flutter/material.dart';
@@ -43,6 +44,9 @@ import 'package:masiro/ui/widgets/detail_cover_background.dart';
 import 'package:masiro/ui/widgets/loading_indicator.dart';
 import 'package:masiro/ui/widgets/refreshable_error_view.dart';
 import 'package:masiro/ui/widgets/share_icon_button.dart';
+
+/// 作品信息与简介共用宽度的下限。
+const double _minDetailWidth = 600;
 
 class NovelScreen extends StatefulWidget {
   final int novelId;
@@ -612,7 +616,10 @@ class _NovelScreenState extends State<NovelScreen> {
     double contentWidth,
   ) {
     final briefWidth = _measureBriefWidth(context, brief, contentWidth);
-    return briefWidth > 0 ? briefWidth : contentWidth;
+    // 简介很短时不能把上面的作品信息也挤窄。
+    return briefWidth > 0
+        ? math.max(briefWidth, math.min(contentWidth, _minDetailWidth))
+        : contentWidth;
   }
 
   double _measureBriefWidth(

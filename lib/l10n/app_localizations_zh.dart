@@ -2411,9 +2411,6 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
-  String get novelType => '类型';
-
-  @override
   String get novelTypeOriginal => '原创';
 
   @override
@@ -2423,17 +2420,19 @@ class AppLocalizationsZh extends AppLocalizations {
   String get novelUpdated => '更新';
 
   @override
-  String get novelPopularity => '热度';
+  String get novelStatComments => '评论';
 
   @override
-  String novelPopularityValue(
-    String comments,
-    String likes,
-    String collections,
-    String views,
-  ) {
-    return '$comments 评论 · $likes 点赞 · $collections 收藏 · $views 阅读';
-  }
+  String get novelStatLikes => '点赞';
+
+  @override
+  String get novelStatCollections => '收藏';
+
+  @override
+  String get novelStatViews => '阅读';
+
+  @override
+  String get novelSource => '原作';
 
   @override
   String get novelLength => '字数';
@@ -4900,9 +4899,6 @@ class AppLocalizationsZhHantHk extends AppLocalizationsZh {
   }
 
   @override
-  String get novelType => '類型';
-
-  @override
   String get novelTypeOriginal => '原創';
 
   @override
@@ -4912,17 +4908,19 @@ class AppLocalizationsZhHantHk extends AppLocalizationsZh {
   String get novelUpdated => '更新';
 
   @override
-  String get novelPopularity => '熱度';
+  String get novelStatComments => '評論';
 
   @override
-  String novelPopularityValue(
-    String comments,
-    String likes,
-    String collections,
-    String views,
-  ) {
-    return '$comments 評論 · $likes 讚好 · $collections 收藏 · $views 閱讀';
-  }
+  String get novelStatLikes => '讚好';
+
+  @override
+  String get novelStatCollections => '收藏';
+
+  @override
+  String get novelStatViews => '閱讀';
+
+  @override
+  String get novelSource => '原作';
 
   @override
   String get novelLength => '字數';
@@ -7389,9 +7387,6 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
   }
 
   @override
-  String get novelType => '類型';
-
-  @override
   String get novelTypeOriginal => '原創';
 
   @override
@@ -7401,17 +7396,19 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
   String get novelUpdated => '更新';
 
   @override
-  String get novelPopularity => '熱度';
+  String get novelStatComments => '評論';
 
   @override
-  String novelPopularityValue(
-    String comments,
-    String likes,
-    String collections,
-    String views,
-  ) {
-    return '$comments 評論 · $likes 按讚 · $collections 收藏 · $views 閱讀';
-  }
+  String get novelStatLikes => '按讚';
+
+  @override
+  String get novelStatCollections => '收藏';
+
+  @override
+  String get novelStatViews => '閱讀';
+
+  @override
+  String get novelSource => '原作';
 
   @override
   String get novelLength => '字數';

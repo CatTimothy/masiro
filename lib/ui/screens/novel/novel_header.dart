@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:intl/intl.dart' show NumberFormat;
 import 'package:masiro/data/repository/model/novel_detail.dart';
 import 'package:masiro/misc/announcement_link.dart';
 import 'package:masiro/misc/constant.dart';
@@ -111,31 +112,58 @@ class _NovelHeaderState extends State<NovelHeader> {
       '' when header.translators.isNotEmpty => localizations.novelTypeTranslated,
       final other => zh(other),
     };
+    final muted = widget.onCoverBackground
+        ? Colors.white70
+        : context.colorScheme().onSurfaceVariant;
     Widget buildInfo({required bool centered}) {
+      final textAlign = centered ? TextAlign.center : TextAlign.start;
+      final wrapAlign = centered ? WrapAlignment.center : WrapAlignment.start;
+      final badges = [
+        if (type.isNotEmpty) type,
+        if (header.status.isNotEmpty) zh(header.status),
+      ];
+      final stats = [
+        (localizations.novelStatComments, header.comments),
+        (localizations.novelStatLikes, header.likes),
+        (localizations.novelStatCollections, header.collections),
+        (localizations.novelStatViews, header.views),
+      ].where((stat) => stat.$2 != null).toList();
       final meta = Column(
         crossAxisAlignment:
             centered ? CrossAxisAlignment.center : CrossAxisAlignment.start,
+        spacing: 8,
         children: [
-          Padding(
-            padding: const EdgeInsets.only(bottom: 10),
-            child: Text(
-              zh(header.title),
-              style: textTheme.titleLarge,
-              textAlign: centered ? TextAlign.center : TextAlign.start,
-            ),
+          Text(
+            zh(header.title),
+            style: textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w600),
+            textAlign: textAlign,
           ),
+          if (badges.isNotEmpty)
+            Wrap(
+              alignment: wrapAlign,
+              spacing: 6,
+              runSpacing: 6,
+              children: [
+                for (final badge in badges)
+                  _Badge(badge, onCoverBackground: widget.onCoverBackground),
+              ],
+            ),
           Wrap(
-            alignment: centered ? WrapAlignment.center : WrapAlignment.start,
+            alignment: wrapAlign,
             children: [
-              Text('${localizations.author}: ', style: textTheme.bodyLarge),
+              Text(
+                '${localizations.author}  ',
+                style: textTheme.bodyMedium?.copyWith(color: muted),
+              ),
               if (header.author.isEmpty)
-                Text('-', style: textTheme.bodyLarge)
+                Text('-', style: textTheme.bodyMedium)
               else
                 InkWell(
                   onTap: () => _openAuthor(header),
                   child: Text(
                     zh(header.author),
-                    style: textTheme.bodyLarge?.copyWith(
+                    textAlign: textAlign,
+                    style: textTheme.bodyMedium?.copyWith(
                       color: widget.onCoverBackground
                           ? null
                           : context.colorScheme().primary,
@@ -148,107 +176,151 @@ class _NovelHeaderState extends State<NovelHeader> {
                 ),
             ],
           ),
-          if (type.isNotEmpty)
-            Text(
-              '${localizations.novelType}: $type',
-              style: textTheme.bodyLarge,
-              textAlign: centered ? TextAlign.center : TextAlign.start,
-            ),
           if (header.translators.isNotEmpty)
-            Text(
-              '${localizations.translator}: '
-              '${zh(header.translators.join(', '))}',
-              style: textTheme.bodyLarge,
-              textAlign: centered ? TextAlign.center : TextAlign.start,
-            ),
-          Text(
-            '${localizations.status}: ${zh(header.status)}',
-            style: textTheme.bodyLarge,
-            textAlign: centered ? TextAlign.center : TextAlign.start,
-          ),
-          if (header.tags.isNotEmpty)
-            Padding(
-              // 上下留白一致，避免标签块上下间距不一样
-              padding: const EdgeInsets.symmetric(vertical: 6),
-              child: Wrap(
-                alignment:
-                    centered ? WrapAlignment.center : WrapAlignment.start,
-                spacing: 6,
-                runSpacing: 6,
+            Text.rich(
+              TextSpan(
                 children: [
-                  for (final tag in header.tags)
-                    ActionChip(
-                      label: Text(zh(tag)),
-                      onPressed: () => context.push(
-                        RoutePath.search,
-                        extra: {'tagName': tag},
-                      ),
-                      visualDensity: VisualDensity.compact,
-                      materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                      labelStyle: baseTextTheme.bodySmall,
-                    ),
+                  TextSpan(
+                    text: '${localizations.translator}  ',
+                    style: TextStyle(color: muted),
+                  ),
+                  TextSpan(text: zh(header.translators.join('、'))),
                 ],
               ),
+              style: textTheme.bodyMedium,
+              textAlign: textAlign,
+            ),
+          if (header.tags.isNotEmpty)
+            Wrap(
+              alignment: wrapAlign,
+              spacing: 6,
+              runSpacing: 6,
+              children: [
+                for (final tag in header.tags)
+                  ActionChip(
+                    label: Text(zh(tag)),
+                    onPressed: () => context.push(
+                      RoutePath.search,
+                      extra: {'tagName': tag},
+                    ),
+                    visualDensity: VisualDensity.compact,
+                    materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                    labelPadding: const EdgeInsets.symmetric(horizontal: 2),
+                    labelStyle: baseTextTheme.bodySmall,
+                  ),
+              ],
             ),
         ],
       );
-      final details = Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          if (header.updateTitle != null)
-            Text(
-              '${localizations.novelUpdated}: ${zh(header.updateTitle!)}'
-              '${header.updateTime == null ? '' : ' ${header.updateTime}'}',
-              style: textTheme.bodyLarge,
+
+      final source = header.originalBook.isNotEmpty
+          ? header.originalBook
+          : header.originalInfo ?? '';
+      final number = NumberFormat.decimalPattern();
+      String format(int? value) => value == null ? '-' : number.format(value);
+      Widget value(String text) => Text(text, style: textTheme.bodyMedium);
+      final rows = <(String, Widget)>[
+        if ((header.updateTitle ?? '').isNotEmpty)
+          (
+            localizations.novelUpdated,
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                value(zh(header.updateTitle!)),
+                if ((header.updateTime ?? '').isNotEmpty)
+                  Text(
+                    _withoutSeconds(header.updateTime!),
+                    style: textTheme.bodySmall?.copyWith(color: muted),
+                  ),
+              ],
             ),
-          if (header.comments != null ||
-              header.likes != null ||
-              header.collections != null ||
-              header.views != null)
-            Text(
-              '${localizations.novelPopularity}: '
-              '${localizations.novelPopularityValue(
-                '${header.comments ?? '-'}',
-                '${header.likes ?? '-'}',
-                '${header.collections ?? '-'}',
-                '${header.views ?? '-'}',
-              )}',
-              style: textTheme.bodyLarge,
+          ),
+        if (header.words != null || header.chapterCount != null)
+          (
+            localizations.novelLength,
+            value(
+              localizations.novelLengthValue(
+                format(header.words),
+                format(header.chapterCount),
+              ),
             ),
-          if (header.words != null || header.chapterCount != null)
-            Text(
-              '${localizations.novelLength}: '
-              '${localizations.novelLengthValue(
-                '${header.words ?? '-'}',
-                '${header.chapterCount ?? '-'}',
-              )}',
-              style: textTheme.bodyLarge,
-            ),
-          if ((header.originalInfo ?? '').isNotEmpty)
+          ),
+        if (source.isNotEmpty)
+          (
+            localizations.novelSource,
             LinkifiedText(
-              zh(header.originalInfo!),
-              style: textTheme.bodyLarge,
+              zh(source),
+              style: textTheme.bodyMedium,
               linkColor: widget.onCoverBackground ? Colors.white : null,
             ),
-          if (lastReadChapterTitle != null)
-            Text(
-              '${localizations.continueReading}: $lastReadChapterTitle',
-              style: textTheme.bodyLarge,
-            ),
-        ],
-      );
+          ),
+        if (lastReadChapterTitle != null)
+          (localizations.continueReading, value(lastReadChapterTitle)),
+      ];
+
       return SelectionArea(
         key: _infoKey,
         child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
           crossAxisAlignment: CrossAxisAlignment.start,
+          spacing: 14,
           children: [
-            if (centered)
-              SizedBox(width: double.infinity, child: meta)
-            else
-              meta,
-            // 只有封面下方的标题/作者/翻译/状态/tag 居中，下面的信息保持左对齐。
-            details,
+            // 书名到标签在封面下方时居中，数据和说明保持左对齐。
+            SizedBox(width: double.infinity, child: meta),
+            if (stats.isNotEmpty)
+              ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 480),
+                child: Row(
+                  children: [
+                    for (final (label, count) in stats)
+                      Expanded(
+                        child: Column(
+                          children: [
+                            FittedBox(
+                              fit: BoxFit.scaleDown,
+                              child: Text(
+                                format(count),
+                                style: textTheme.titleMedium,
+                              ),
+                            ),
+                            Text(
+                              label,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style:
+                                  textTheme.bodySmall?.copyWith(color: muted),
+                            ),
+                          ],
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            if (rows.isNotEmpty)
+              Table(
+                columnWidths: const {
+                  0: IntrinsicColumnWidth(),
+                  1: FlexColumnWidth(),
+                },
+                children: [
+                  for (final (label, content) in rows)
+                    TableRow(
+                      children: [
+                        Padding(
+                          padding: const EdgeInsets.only(right: 16, bottom: 6),
+                          child: Text(
+                            label,
+                            style:
+                                textTheme.bodyMedium?.copyWith(color: muted),
+                          ),
+                        ),
+                        Padding(
+                          padding: const EdgeInsets.only(bottom: 6),
+                          child: content,
+                        ),
+                      ],
+                    ),
+                ],
+              ),
           ],
         ),
       );
@@ -298,6 +370,40 @@ class _NovelHeaderState extends State<NovelHeader> {
           ],
         );
       },
+    );
+  }
+}
+
+/// 「2026-11-09 12:17:56」→「2026-11-09 12:17」；其它格式原样返回。
+String _withoutSeconds(String time) =>
+    time.replaceFirstMapped(RegExp(r'(\d{1,2}:\d{2}):\d{2}$'), (m) => m[1]!);
+
+/// 类型、状态的小标签。
+class _Badge extends StatelessWidget {
+  const _Badge(this.text, {required this.onCoverBackground});
+
+  final String text;
+  final bool onCoverBackground;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = context.colorScheme();
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: onCoverBackground ? Colors.white24 : scheme.secondaryContainer,
+        borderRadius: BorderRadius.circular(6),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+        child: Text(
+          text,
+          style: context.textTheme().labelMedium?.copyWith(
+                color: onCoverBackground
+                    ? Colors.white
+                    : scheme.onSecondaryContainer,
+              ),
+        ),
+      ),
     );
   }
 }

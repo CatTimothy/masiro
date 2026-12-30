@@ -4776,12 +4776,6 @@ abstract class AppLocalizations {
   /// **'{failed} 项取消收藏失败，已保留选中'**
   String uncollectSelectedPartial(String failed);
 
-  /// No description provided for @novelType.
-  ///
-  /// In zh, this message translates to:
-  /// **'类型'**
-  String get novelType;
-
   /// No description provided for @novelTypeOriginal.
   ///
   /// In zh, this message translates to:
@@ -4800,22 +4794,35 @@ abstract class AppLocalizations {
   /// **'更新'**
   String get novelUpdated;
 
-  /// No description provided for @novelPopularity.
+  /// No description provided for @novelStatComments.
   ///
   /// In zh, this message translates to:
-  /// **'热度'**
-  String get novelPopularity;
+  /// **'评论'**
+  String get novelStatComments;
 
-  /// No description provided for @novelPopularityValue.
+  /// No description provided for @novelStatLikes.
   ///
   /// In zh, this message translates to:
-  /// **'{comments} 评论 · {likes} 点赞 · {collections} 收藏 · {views} 阅读'**
-  String novelPopularityValue(
-    String comments,
-    String likes,
-    String collections,
-    String views,
-  );
+  /// **'点赞'**
+  String get novelStatLikes;
+
+  /// No description provided for @novelStatCollections.
+  ///
+  /// In zh, this message translates to:
+  /// **'收藏'**
+  String get novelStatCollections;
+
+  /// No description provided for @novelStatViews.
+  ///
+  /// In zh, this message translates to:
+  /// **'阅读'**
+  String get novelStatViews;
+
+  /// No description provided for @novelSource.
+  ///
+  /// In zh, this message translates to:
+  /// **'原作'**
+  String get novelSource;
 
   /// No description provided for @novelLength.
   ///

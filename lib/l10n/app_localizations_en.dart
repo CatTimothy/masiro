@@ -2485,9 +2485,6 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get novelType => 'Type';
-
-  @override
   String get novelTypeOriginal => 'Original';
 
   @override
@@ -2497,17 +2494,19 @@ class AppLocalizationsEn extends AppLocalizations {
   String get novelUpdated => 'Updated';
 
   @override
-  String get novelPopularity => 'Popularity';
+  String get novelStatComments => 'Comments';
 
   @override
-  String novelPopularityValue(
-    String comments,
-    String likes,
-    String collections,
-    String views,
-  ) {
-    return '$comments comments · $likes likes · $collections favorites · $views views';
-  }
+  String get novelStatLikes => 'Likes';
+
+  @override
+  String get novelStatCollections => 'Favorites';
+
+  @override
+  String get novelStatViews => 'Views';
+
+  @override
+  String get novelSource => 'Source';
 
   @override
   String get novelLength => 'Length';
