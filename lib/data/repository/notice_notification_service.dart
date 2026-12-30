@@ -14,6 +14,7 @@ import 'package:masiro/l10n/app_localizations.dart';
 import 'package:masiro/misc/desktop_notification_service.dart';
 import 'package:masiro/misc/platform.dart';
 import 'package:permission_handler/permission_handler.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 /// 发送系统通知：Android/iOS 走 flutter_local_notifications，桌面走现有的
 /// DesktopNotificationService。点击通知时只把 payload 交给上层路由。
@@ -29,6 +30,9 @@ class NoticeNotificationService {
   static const String _replyChannelId = 'masiro_notice_reply';
   static const String _testNotificationId = 'masiro_notice_test';
   static const int _testNotificationIntId = 4306;
+  static const int _cloudflareNotificationIntId = 4307;
+  static const String _cloudflareNoticeAtKey = 'cloudflare_notice_at';
+  static const Duration _cloudflareNoticeInterval = Duration(hours: 12);
   static const MethodChannel _ohosChannel = MethodChannel(
     'com.qingnovel.masiro/notifications',
   );
@@ -391,6 +395,37 @@ class NoticeNotificationService {
     } catch (error) {
       _log('test notification failed: $error');
       return false;
+    }
+  }
+
+  /// 后台检查被 Cloudflare 拦截时提醒用户打开应用完成验证。
+  Future<void> showCloudflareNotice() async {
+    if (!Platform.isAndroid) {
+      return;
+    }
+    final prefs = await SharedPreferences.getInstance();
+    final now = DateTime.now().millisecondsSinceEpoch;
+    final last = prefs.getInt(_cloudflareNoticeAtKey) ?? 0;
+    if (now - last < _cloudflareNoticeInterval.inMilliseconds) {
+      return;
+    }
+    final l10n = noticePushLocalizations();
+    try {
+      await _plugin.show(
+        _cloudflareNotificationIntId,
+        l10n.cloudflareVerifyTitle,
+        l10n.cloudflareNoticeBody,
+        NotificationDetails(
+          android: AndroidNotificationDetails(
+            _systemChannelId,
+            l10n.noticePushChannelSystem,
+            channelDescription: l10n.noticePushChannelDesc,
+          ),
+        ),
+      );
+      await prefs.setInt(_cloudflareNoticeAtKey, now);
+    } catch (error) {
+      _log('cloudflare notification failed: $error');
     }
   }
 

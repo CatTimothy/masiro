@@ -118,6 +118,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get cloudflareVerifyHint => '请完成下方的 Cloudflare 验证，通过后会自动返回';
 
   @override
+  String get cloudflareNoticeBody => '站点要求安全验证，消息检查已暂停。请打开应用并完成验证';
+
+  @override
   String get errorNotFound => '内容不存在或已被删除';
 
   @override
@@ -2594,6 +2597,9 @@ class AppLocalizationsZhHantHk extends AppLocalizationsZh {
 
   @override
   String get cloudflareVerifyHint => '請完成下方的 Cloudflare 驗證，通過後會自動返回';
+
+  @override
+  String get cloudflareNoticeBody => '網站要求安全驗證，訊息檢查已暫停。請開啟應用程式並完成驗證';
 
   @override
   String get errorNotFound => '內容不存在或已被刪除';
@@ -5074,6 +5080,9 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
 
   @override
   String get cloudflareVerifyHint => '請完成下方的 Cloudflare 驗證，通過後會自動返回';
+
+  @override
+  String get cloudflareNoticeBody => '網站要求安全驗證，訊息檢查已暫停。請開啟應用程式並完成驗證';
 
   @override
   String get errorNotFound => '內容不存在或已被刪除';

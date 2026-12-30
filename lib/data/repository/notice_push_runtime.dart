@@ -5,6 +5,8 @@ import 'dart:ui' show DartPluginRegistrant;
 import 'package:flutter/widgets.dart';
 import 'package:flutter_background_service/flutter_background_service.dart';
 import 'package:logger/logger.dart';
+import 'package:masiro/data/network/failure_mapper.dart';
+import 'package:masiro/data/repository/model/failure.dart';
 import 'package:masiro/data/repository/notice_notification_service.dart';
 import 'package:masiro/data/repository/notice_push_engine.dart';
 import 'package:masiro/data/repository/notice_push_store.dart';
@@ -217,6 +219,9 @@ class NoticePushRuntime {
     _polling = true;
     try {
       final result = await _engine.poll();
+      if (!_foreground) {
+        await _notifyIfChallenged(result);
+      }
       if (result.batches.isNotEmpty) {
         await NoticeNotificationService.instance.showBatches(
           result.batches,
@@ -234,6 +239,15 @@ class NoticePushRuntime {
     if (getIt.isRegistered<Logger>()) {
       getIt<Logger>().w(message);
     }
+  }
+}
+
+/// 后台不能弹出验证页，只发通知提醒用户打开应用。
+Future<void> _notifyIfChallenged(NoticePushPollResult result) async {
+  final error = result.error;
+  if (error != null &&
+      toFailure(error).type == FailureType.cloudflareChallenge) {
+    await NoticeNotificationService.instance.showCloudflareNotice();
   }
 }
 
@@ -297,6 +311,7 @@ Future<void> noticePushBackgroundEntryPoint(ServiceInstance service) async {
       polling = true;
       try {
         final result = await engine.poll();
+        await _notifyIfChallenged(result);
         if (result.batches.isNotEmpty) {
           await NoticeNotificationService.instance.showBatches(
             result.batches,

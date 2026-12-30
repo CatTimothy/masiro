@@ -122,6 +122,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'Complete the Cloudflare check below. This page closes automatically when it passes';
 
   @override
+  String get cloudflareNoticeBody =>
+      'The site requires a security check, so message checks are paused. Open the app to complete it';
+
+  @override
   String get errorNotFound => 'Content not found or removed';
 
   @override

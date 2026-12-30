@@ -35,6 +35,7 @@
   "errorCloudflareChallenge": "站点要求安全验证，请完成验证后重试",
   "cloudflareVerifyTitle": "安全验证",
   "cloudflareVerifyHint": "请完成下方的 Cloudflare 验证，通过后会自动返回",
+  "cloudflareNoticeBody": "站点要求安全验证，消息检查已暂停。请打开应用并完成验证",
   "errorNotFound": "内容不存在或已被删除",
   "errorServer": "服务器出错了，请稍后重试",
   "errorParse": "页面解析失败，站点可能已改版",

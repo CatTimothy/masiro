@@ -318,6 +318,12 @@ abstract class AppLocalizations {
   /// **'请完成下方的 Cloudflare 验证，通过后会自动返回'**
   String get cloudflareVerifyHint;
 
+  /// No description provided for @cloudflareNoticeBody.
+  ///
+  /// In zh, this message translates to:
+  /// **'站点要求安全验证，消息检查已暂停。请打开应用并完成验证'**
+  String get cloudflareNoticeBody;
+
   /// No description provided for @errorNotFound.
   ///
   /// In zh, this message translates to:

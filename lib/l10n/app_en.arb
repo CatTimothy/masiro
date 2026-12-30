@@ -35,6 +35,7 @@
   "errorCloudflareChallenge": "The site requires a security check. Complete it and try again",
   "cloudflareVerifyTitle": "Security check",
   "cloudflareVerifyHint": "Complete the Cloudflare check below. This page closes automatically when it passes",
+  "cloudflareNoticeBody": "The site requires a security check, so message checks are paused. Open the app to complete it",
   "errorNotFound": "Content not found or removed",
   "errorServer": "Server error. Try again later",
   "errorParse": "Failed to parse the page; the site may have changed",
