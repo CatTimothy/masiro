@@ -169,7 +169,7 @@ object TtsWidgets {
             // 广播接收器未送达或 Flutter 引擎未启动而消失。
             return openIntent(
                 context,
-                'masiro://tts/control?command=$command',
+                "masiro://tts/control?command=$command",
                 7001 + requestCode,
             )
         }
