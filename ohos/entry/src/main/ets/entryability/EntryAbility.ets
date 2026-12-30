@@ -39,6 +39,16 @@ import { ReadingWidgetStore } from '../widget/ReadingWidgetStore';
 import { ScanService } from '../bridge/ScanService';
 import { ShortcutService } from '../bridge/ShortcutService';
 
+class TtsControlResult implements rpc.Parcelable {
+  marshalling(_messageSequence: rpc.MessageSequence): boolean {
+    return true;
+  }
+
+  unmarshalling(_messageSequence: rpc.MessageSequence): boolean {
+    return true;
+  }
+}
+
 /**
  * 鸿蒙侧补充的两个通道：
  * - com.qingnovel.masiro/cookies：用 ArkWeb 原生读取 cookie（站点会话是 HttpOnly）。
@@ -742,7 +752,7 @@ export default class EntryAbility extends FlutterAbility {
         } catch (_) {
           // 卡片参数格式异常时忽略本次控制。
         }
-        return '';
+        return new TtsControlResult();
       });
     } catch (_) {
       // 注册失败不影响正常启动。
