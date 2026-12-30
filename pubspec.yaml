@@ -56,7 +56,6 @@ dependencies:
   flutter_cache_manager: ^3.4.1
   equatable: ^2.0.5
   dio_cache_interceptor: ^3.5.0
-  dio_cache_interceptor_isar_store: ^1.0.1
   isar: *isar_version
   isar_flutter_libs: *isar_version
   webview_flutter: ^4.9.0

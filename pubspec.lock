@@ -312,14 +312,6 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "3.5.0"
-  dio_cache_interceptor_isar_store:
-    dependency: "direct main"
-    description:
-      name: dio_cache_interceptor_isar_store
-      sha256: "420cd532a4a3de437cf979897b0416ebf2e263b797b35ad8dd0fddfe61f19a30"
-      url: "https://pub.dev"
-    source: hosted
-    version: "1.0.1"
   dio_cookie_manager:
     dependency: "direct main"
     description:
