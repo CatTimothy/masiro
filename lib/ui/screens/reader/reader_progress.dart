@@ -157,7 +157,8 @@ class _ReaderProgressPainter extends CustomPainter {
     final dotRadius = (thickness * 0.18).clamp(1.0, 3.0);
     final inset = radius + 1;
     final usable = (size.width - inset * 2).clamp(1.0, double.infinity);
-    final step = usable / (dotCount - 1);
+    // 只有一页时没有间距，除以 0 会得到 NaN 坐标。
+    final step = dotCount > 1 ? usable / (dotCount - 1) : 0.0;
     for (var i = 0; i < dotCount; i++) {
       final x = inset + i * step;
       if (x < 0 || x > size.width) {
