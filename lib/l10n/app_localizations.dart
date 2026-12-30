@@ -4338,14 +4338,6 @@ abstract class AppLocalizations {
   /// **'数据与维护'**
   String get settingsGroupData;
 
-  /// In zh, this message translates to:
-  /// **'开机自动启动'**
-  String get desktopAutostart;
-
-  /// In zh, this message translates to:
-  /// **'登录系统后自动打开真白萌。'**
-  String get desktopAutostartHint;
-
   /// No description provided for @readerOther.
   ///
   /// In zh, this message translates to:
@@ -4579,6 +4571,144 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'无法打开下载的文件，请手动选择打开方式'**
   String get updateOpenFailed;
+
+  /// No description provided for @copyText.
+  ///
+  /// In zh, this message translates to:
+  /// **'复制'**
+  String get copyText;
+
+  /// No description provided for @selectAll.
+  ///
+  /// In zh, this message translates to:
+  /// **'全选'**
+  String get selectAll;
+
+  /// No description provided for @searchInChapter.
+  ///
+  /// In zh, this message translates to:
+  /// **'文内搜索'**
+  String get searchInChapter;
+
+  /// No description provided for @searchWeb.
+  ///
+  /// In zh, this message translates to:
+  /// **'网络搜索'**
+  String get searchWeb;
+
+  /// No description provided for @searchInChapterHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'输入关键词搜索本章'**
+  String get searchInChapterHint;
+
+  /// No description provided for @searchInChapterEmpty.
+  ///
+  /// In zh, this message translates to:
+  /// **'没有找到匹配内容'**
+  String get searchInChapterEmpty;
+
+  /// No description provided for @boundaryNextChapter.
+  ///
+  /// In zh, this message translates to:
+  /// **'下一章'**
+  String get boundaryNextChapter;
+
+  /// No description provided for @boundaryPreviousChapter.
+  ///
+  /// In zh, this message translates to:
+  /// **'上一章'**
+  String get boundaryPreviousChapter;
+
+  /// No description provided for @boundaryEnter.
+  ///
+  /// In zh, this message translates to:
+  /// **'进入'**
+  String get boundaryEnter;
+
+  /// No description provided for @boundaryReleaseEnter.
+  ///
+  /// In zh, this message translates to:
+  /// **'松开进入'**
+  String get boundaryReleaseEnter;
+
+  /// No description provided for @boundaryPullLeftEnter.
+  ///
+  /// In zh, this message translates to:
+  /// **'左拉进入'**
+  String get boundaryPullLeftEnter;
+
+  /// No description provided for @boundaryPullRightEnter.
+  ///
+  /// In zh, this message translates to:
+  /// **'右拉进入'**
+  String get boundaryPullRightEnter;
+
+  /// No description provided for @boundaryPullUpEnter.
+  ///
+  /// In zh, this message translates to:
+  /// **'上拉进入'**
+  String get boundaryPullUpEnter;
+
+  /// No description provided for @boundaryPullDownEnter.
+  ///
+  /// In zh, this message translates to:
+  /// **'下拉进入'**
+  String get boundaryPullDownEnter;
+
+  /// No description provided for @boundaryPullLeftStay.
+  ///
+  /// In zh, this message translates to:
+  /// **'左拉维持'**
+  String get boundaryPullLeftStay;
+
+  /// No description provided for @boundaryPullRightStay.
+  ///
+  /// In zh, this message translates to:
+  /// **'右拉维持'**
+  String get boundaryPullRightStay;
+
+  /// No description provided for @boundaryPullUpStay.
+  ///
+  /// In zh, this message translates to:
+  /// **'上拉维持'**
+  String get boundaryPullUpStay;
+
+  /// No description provided for @boundaryPullDownStay.
+  ///
+  /// In zh, this message translates to:
+  /// **'下拉维持'**
+  String get boundaryPullDownStay;
+
+  /// No description provided for @boundaryInThisChapter.
+  ///
+  /// In zh, this message translates to:
+  /// **'在本章'**
+  String get boundaryInThisChapter;
+
+  /// No description provided for @boundaryAboutToSwitch.
+  ///
+  /// In zh, this message translates to:
+  /// **'即将切换'**
+  String get boundaryAboutToSwitch;
+
+  /// No description provided for @boundarySwitching.
+  ///
+  /// In zh, this message translates to:
+  /// **'正在切换'**
+  String get boundarySwitching;
+
+  /// No description provided for @desktopAutostart.
+  ///
+  /// In zh, this message translates to:
+  /// **'开机自动启动'**
+  String get desktopAutostart;
+
+  /// No description provided for @desktopAutostartHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'登录系统后自动打开真白萌。'**
+  String get desktopAutostartHint;
 }
 
 class _AppLocalizationsDelegate

@@ -2303,6 +2303,69 @@ class AppLocalizationsZh extends AppLocalizations {
   String get updateOpenFailed => '无法打开下载的文件，请手动选择打开方式';
 
   @override
+  String get copyText => '复制';
+
+  @override
+  String get selectAll => '全选';
+
+  @override
+  String get searchInChapter => '文内搜索';
+
+  @override
+  String get searchWeb => '网络搜索';
+
+  @override
+  String get searchInChapterHint => '输入关键词搜索本章';
+
+  @override
+  String get searchInChapterEmpty => '没有找到匹配内容';
+
+  @override
+  String get boundaryNextChapter => '下一章';
+
+  @override
+  String get boundaryPreviousChapter => '上一章';
+
+  @override
+  String get boundaryEnter => '进入';
+
+  @override
+  String get boundaryReleaseEnter => '松开进入';
+
+  @override
+  String get boundaryPullLeftEnter => '左拉进入';
+
+  @override
+  String get boundaryPullRightEnter => '右拉进入';
+
+  @override
+  String get boundaryPullUpEnter => '上拉进入';
+
+  @override
+  String get boundaryPullDownEnter => '下拉进入';
+
+  @override
+  String get boundaryPullLeftStay => '左拉维持';
+
+  @override
+  String get boundaryPullRightStay => '右拉维持';
+
+  @override
+  String get boundaryPullUpStay => '上拉维持';
+
+  @override
+  String get boundaryPullDownStay => '下拉维持';
+
+  @override
+  String get boundaryInThisChapter => '在本章';
+
+  @override
+  String get boundaryAboutToSwitch => '即将切换';
+
+  @override
+  String get boundarySwitching => '正在切换';
+
+  @override
   String get desktopAutostart => '开机自动启动';
 
   @override
@@ -4608,6 +4671,75 @@ class AppLocalizationsZhHantHk extends AppLocalizationsZh {
 
   @override
   String get updateOpenFailed => '無法開啟下載的檔案，請手動選擇開啟方式';
+
+  @override
+  String get copyText => '複製';
+
+  @override
+  String get selectAll => '全選';
+
+  @override
+  String get searchInChapter => '文內搜尋';
+
+  @override
+  String get searchWeb => '網絡搜尋';
+
+  @override
+  String get searchInChapterHint => '輸入關鍵字搜尋本章';
+
+  @override
+  String get searchInChapterEmpty => '沒有找到符合的內容';
+
+  @override
+  String get boundaryNextChapter => '下一章';
+
+  @override
+  String get boundaryPreviousChapter => '上一章';
+
+  @override
+  String get boundaryEnter => '進入';
+
+  @override
+  String get boundaryReleaseEnter => '放開進入';
+
+  @override
+  String get boundaryPullLeftEnter => '左拉進入';
+
+  @override
+  String get boundaryPullRightEnter => '右拉進入';
+
+  @override
+  String get boundaryPullUpEnter => '上拉進入';
+
+  @override
+  String get boundaryPullDownEnter => '下拉進入';
+
+  @override
+  String get boundaryPullLeftStay => '左拉維持';
+
+  @override
+  String get boundaryPullRightStay => '右拉維持';
+
+  @override
+  String get boundaryPullUpStay => '上拉維持';
+
+  @override
+  String get boundaryPullDownStay => '下拉維持';
+
+  @override
+  String get boundaryInThisChapter => '在本章';
+
+  @override
+  String get boundaryAboutToSwitch => '即將切換';
+
+  @override
+  String get boundarySwitching => '正在切換';
+
+  @override
+  String get desktopAutostart => '開機自動啟動';
+
+  @override
+  String get desktopAutostartHint => '登入系統後自動開啟真白萌。';
 }
 
 /// The translations for Chinese, as used in Taiwan, using the Han script (`zh_Hant_TW`).
@@ -6909,4 +7041,73 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
 
   @override
   String get updateOpenFailed => '無法開啟下載的檔案，請手動選擇開啟方式';
+
+  @override
+  String get copyText => '複製';
+
+  @override
+  String get selectAll => '全選';
+
+  @override
+  String get searchInChapter => '文內搜尋';
+
+  @override
+  String get searchWeb => '網路搜尋';
+
+  @override
+  String get searchInChapterHint => '輸入關鍵字搜尋本章';
+
+  @override
+  String get searchInChapterEmpty => '沒有找到符合的內容';
+
+  @override
+  String get boundaryNextChapter => '下一章';
+
+  @override
+  String get boundaryPreviousChapter => '上一章';
+
+  @override
+  String get boundaryEnter => '進入';
+
+  @override
+  String get boundaryReleaseEnter => '放開進入';
+
+  @override
+  String get boundaryPullLeftEnter => '左拉進入';
+
+  @override
+  String get boundaryPullRightEnter => '右拉進入';
+
+  @override
+  String get boundaryPullUpEnter => '上拉進入';
+
+  @override
+  String get boundaryPullDownEnter => '下拉進入';
+
+  @override
+  String get boundaryPullLeftStay => '左拉維持';
+
+  @override
+  String get boundaryPullRightStay => '右拉維持';
+
+  @override
+  String get boundaryPullUpStay => '上拉維持';
+
+  @override
+  String get boundaryPullDownStay => '下拉維持';
+
+  @override
+  String get boundaryInThisChapter => '在本章';
+
+  @override
+  String get boundaryAboutToSwitch => '即將切換';
+
+  @override
+  String get boundarySwitching => '正在切換';
+
+  @override
+  String get desktopAutostart => '開機自動啟動';
+
+  @override
+  String get desktopAutostartHint => '登入系統後自動開啟真白萌。';
 }

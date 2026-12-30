@@ -2245,13 +2245,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settingsGroupData => 'Data & maintenance';
 
   @override
-  String get desktopAutostart => 'Launch at startup';
-
-  @override
-  String get desktopAutostartHint =>
-      'Open Masiro automatically when you sign in.';
-
-  @override
   String get readerOther => 'Other';
 
   @override
@@ -2379,4 +2372,74 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get updateOpenFailed =>
       'Unable to open the downloaded file. Choose an app manually.';
+
+  @override
+  String get copyText => 'Copy';
+
+  @override
+  String get selectAll => 'Select all';
+
+  @override
+  String get searchInChapter => 'Find in chapter';
+
+  @override
+  String get searchWeb => 'Web search';
+
+  @override
+  String get searchInChapterHint => 'Enter a keyword to search this chapter';
+
+  @override
+  String get searchInChapterEmpty => 'No matches found';
+
+  @override
+  String get boundaryNextChapter => 'next chapter';
+
+  @override
+  String get boundaryPreviousChapter => 'previous chapter';
+
+  @override
+  String get boundaryEnter => 'Go to';
+
+  @override
+  String get boundaryReleaseEnter => 'Release for';
+
+  @override
+  String get boundaryPullLeftEnter => 'Pull left for';
+
+  @override
+  String get boundaryPullRightEnter => 'Pull right for';
+
+  @override
+  String get boundaryPullUpEnter => 'Pull up for';
+
+  @override
+  String get boundaryPullDownEnter => 'Pull down for';
+
+  @override
+  String get boundaryPullLeftStay => 'Pull left to stay';
+
+  @override
+  String get boundaryPullRightStay => 'Pull right to stay';
+
+  @override
+  String get boundaryPullUpStay => 'Pull up to stay';
+
+  @override
+  String get boundaryPullDownStay => 'Pull down to stay';
+
+  @override
+  String get boundaryInThisChapter => 'in this chapter';
+
+  @override
+  String get boundaryAboutToSwitch => 'Switching soon';
+
+  @override
+  String get boundarySwitching => 'Switching';
+
+  @override
+  String get desktopAutostart => 'Launch at startup';
+
+  @override
+  String get desktopAutostartHint =>
+      'Open Masiro automatically when you sign in.';
 }

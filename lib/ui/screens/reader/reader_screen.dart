@@ -3271,6 +3271,7 @@ class _ChapterSearchSheetState extends State<_ChapterSearchSheet> {
 
   @override
   Widget build(BuildContext context) {
+    final localizations = context.localizations();
     return Padding(
       padding: EdgeInsets.only(
         bottom: MediaQuery.viewInsetsOf(context).bottom,
@@ -3285,10 +3286,10 @@ class _ChapterSearchSheetState extends State<_ChapterSearchSheet> {
                 controller: _controller,
                 autofocus: true,
                 textInputAction: TextInputAction.search,
-                decoration: const InputDecoration(
-                  prefixIcon: Icon(Icons.search_rounded),
-                  hintText: '文内搜索',
-                  border: OutlineInputBorder(),
+                decoration: InputDecoration(
+                  prefixIcon: const Icon(Icons.search_rounded),
+                  hintText: localizations.searchInChapter,
+                  border: const OutlineInputBorder(),
                   isDense: true,
                 ),
                 onChanged: _search,
@@ -3300,8 +3301,8 @@ class _ChapterSearchSheetState extends State<_ChapterSearchSheet> {
                   ? Center(
                       child: Text(
                         _controller.text.isEmpty
-                            ? '输入关键词搜索本章'
-                            : '没有找到匹配内容',
+                            ? localizations.searchInChapterHint
+                            : localizations.searchInChapterEmpty,
                       ),
                     )
                   : ListView.separated(
@@ -3527,6 +3528,7 @@ class TapAwareSelectionState extends State<TapAwareSelection> {
 
     // 阅读页的 Theme 被纸张色覆盖过，选中菜单会跟着变成纸色（偏黄）。
     // 这里按应用主题（种子色）重建一层，让菜单恢复成软件主题色。
+    final localizations = context.localizations();
     final base = Theme.of(context);
     final scheme = ColorScheme.fromSeed(
       seedColor: base.colorScheme.primary,
@@ -3545,17 +3547,17 @@ class TapAwareSelectionState extends State<TapAwareSelection> {
       anchors: state.contextMenuAnchors,
       buttonItems: [
         ContextMenuButtonItem(
-          label: '复制',
+          label: localizations.copyText,
           // ignore: deprecated_member_use
           onPressed: () => state.copySelection(SelectionChangedCause.toolbar),
         ),
         ContextMenuButtonItem(
-          label: '全选',
+          label: localizations.selectAll,
           onPressed: () => state.selectAll(SelectionChangedCause.toolbar),
         ),
         if (widget.onSearchSelection != null)
           ContextMenuButtonItem(
-            label: '文内搜索',
+            label: localizations.searchInChapter,
             onPressed: () async {
               state.hideToolbar();
               final text = await selectedText();
@@ -3566,7 +3568,7 @@ class TapAwareSelectionState extends State<TapAwareSelection> {
           ),
         if (widget.onWebSearch != null)
           ContextMenuButtonItem(
-            label: '网络搜索',
+            label: localizations.searchWeb,
             onPressed: () async {
               state.hideToolbar();
               final text = await selectedText();
@@ -3576,7 +3578,7 @@ class TapAwareSelectionState extends State<TapAwareSelection> {
             },
           ),
         ContextMenuButtonItem(
-            label: '分享',
+            label: localizations.share,
             onPressed: () async {
               state.hideToolbar();
               final text = await selectedText();
