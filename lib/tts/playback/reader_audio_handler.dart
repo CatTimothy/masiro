@@ -810,6 +810,12 @@ class ReaderAudioHandler extends BaseAudioHandler
       'hasTtsSession=${_speechSessionOwnerKey != null}',
     );
     if (_speechSessionOwnerKey != null) return;
+    if (!playbackState.value.playing) {
+      // 用户手动删除残留通知时，HUD 已经停止；只抑制通知。
+      // 不能再走完整 stop，否则会触发 audio_service 更新并重新创建卡片。
+      await TtsNotificationCleanup.cancel();
+      return;
+    }
     await stop();
   }
 

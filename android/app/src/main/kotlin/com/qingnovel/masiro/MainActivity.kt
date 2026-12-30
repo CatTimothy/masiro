@@ -210,6 +210,7 @@ class MainActivity : AudioServiceActivity() {
                 result.notImplemented()
                 return@setMethodCallHandler
             }
+            val finalize = call.argument<Boolean>("finalize") ?: true
             try {
                 val manager = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
                 // audio_service 的媒体卡片由前台服务持有；只 cancel 通知不够，
@@ -222,6 +223,18 @@ class MainActivity : AudioServiceActivity() {
                         .apply { isAccessible = true }
                     val audioService = instanceField.get(null) as? android.app.Service
                     if (audioService != null) {
+                        try {
+                            audioServiceClass
+                                .getDeclaredField("notificationCreated")
+                                .apply { isAccessible = true }
+                                .setBoolean(audioService, false)
+                            appendDiagLog("tts-notification: notificationCreated=false")
+                        } catch (error: Exception) {
+                            appendDiagLog(
+                                "tts-notification: suppress flag failed ${error.message}",
+                            )
+                        }
+                        if (finalize) {
                         try {
                             val mediaSession = audioServiceClass
                                 .getDeclaredField("mediaSession")
@@ -268,6 +281,7 @@ class MainActivity : AudioServiceActivity() {
                             appendDiagLog(
                                 "tts-notification: media session stop failed ${error.message}",
                             )
+                        }
                         }
                         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
                             audioService.stopForeground(

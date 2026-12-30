@@ -131,7 +131,6 @@ class _TtsFloatingControlState extends State<TtsFloatingControl> {
                     _controlButton(
                       icon: Icons.stop_rounded,
                       tooltip: '停止听书',
-                      iconSize: 18,
                       onPressed: service.stop,
                     ),
                     ],
@@ -154,14 +153,23 @@ class _TtsFloatingControlState extends State<TtsFloatingControl> {
     required Future<void> Function() onPressed,
     double iconSize = 20,
   }) {
-    return IconButton(
-      tooltip: tooltip,
-      visualDensity: VisualDensity.compact,
-      constraints: const BoxConstraints.tightFor(width: 36, height: 40),
-      padding: EdgeInsets.zero,
-      iconSize: iconSize,
-      onPressed: () => onPressed(),
-      icon: Icon(icon),
+    return Tooltip(
+      message: tooltip,
+      child: Semantics(
+        button: true,
+        label: tooltip,
+        child: InkResponse(
+          onTap: () => onPressed(),
+          radius: 20,
+          child: SizedBox(
+            width: 36,
+            height: 40,
+            child: Center(
+              child: Icon(icon, size: iconSize),
+            ),
+          ),
+        ),
+      ),
     );
   }
 }
