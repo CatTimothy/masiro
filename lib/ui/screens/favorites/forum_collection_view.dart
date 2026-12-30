@@ -9,6 +9,7 @@ import 'package:masiro/bloc/global/user/user_state.dart';
 import 'package:masiro/data/network/failure_mapper.dart';
 import 'package:masiro/data/network/post_collection_parser.dart';
 import 'package:masiro/data/repository/masiro_repository.dart';
+import 'package:masiro/data/repository/model/failure.dart';
 import 'package:masiro/data/repository/post_collection_cache.dart';
 import 'package:masiro/data/repository/user_repository.dart';
 import 'package:masiro/di/get_it.dart';
@@ -23,6 +24,7 @@ import 'package:masiro/misc/router.dart';
 import 'package:masiro/misc/toast.dart';
 import 'package:masiro/misc/url.dart';
 import 'package:masiro/misc/zh_conversion.dart';
+import 'package:masiro/ui/widgets/cached_content_notice.dart';
 import 'package:masiro/ui/widgets/cached_image.dart';
 import 'package:masiro/ui/widgets/loading_indicator.dart';
 import 'package:masiro/ui/widgets/message.dart';
@@ -59,8 +61,11 @@ class ForumCollectionViewState extends State<ForumCollectionView> {
   late final EasyRefreshController _refreshController;
   PostCollectionData? _data;
   String? _error;
+
+  /// 有内容但最近一次更新失败的原因。
+  Failure? _staleFailure;
   bool _loading = true;
-  bool _fetching = false;
+  Future<bool>? _inFlight;
   bool _booted = false;
   int _generation = 0;
   int? _reportedCount;
@@ -139,11 +144,22 @@ class ForumCollectionViewState extends State<ForumCollectionView> {
     await _load();
   }
 
-  Future<void> _load() async {
-    if (_fetching) {
-      return;
+  /// 拉取收藏并返回是否成功；已有请求在途时等同一个结果。
+  Future<bool> _load() {
+    final inFlight = _inFlight;
+    if (inFlight != null) {
+      return inFlight;
     }
-    _fetching = true;
+    final request = _fetch();
+    _inFlight = request;
+    return request.whenComplete(() {
+      if (identical(_inFlight, request)) {
+        _inFlight = null;
+      }
+    });
+  }
+
+  Future<bool> _fetch() async {
     final generation = _generation;
     final accountId = await _currentAccountId();
     if (_data == null && mounted) {
@@ -155,10 +171,10 @@ class ForumCollectionViewState extends State<ForumCollectionView> {
     try {
       final data = await _repository.getPostCollection();
       if (!mounted || generation != _generation) {
-        return;
+        return false;
       }
       if (await _currentAccountId() != accountId) {
-        return;
+        return false;
       }
       final changed = _data == null || !_sameCollection(_data!, data);
       if (changed) {
@@ -166,19 +182,22 @@ class ForumCollectionViewState extends State<ForumCollectionView> {
           _data = data;
           _loading = false;
           _error = null;
+          _staleFailure = null;
         });
-      } else if (_loading || _error != null) {
+      } else if (_loading || _error != null || _staleFailure != null) {
         setState(() {
           _loading = false;
           _error = null;
+          _staleFailure = null;
         });
       }
       if (accountId != null) {
         await _cache.save(accountId, data);
       }
+      return true;
     } catch (error) {
       if (!mounted || generation != _generation) {
-        return;
+        return false;
       }
       if (_data == null) {
         setState(() {
@@ -186,10 +205,12 @@ class ForumCollectionViewState extends State<ForumCollectionView> {
           _error = toFailure(error).localizedMessage(context.localizations());
         });
       } else {
-        setState(() => _loading = false);
+        setState(() {
+          _loading = false;
+          _staleFailure = toFailure(error);
+        });
       }
-    } finally {
-      _fetching = false;
+      return false;
     }
   }
 
@@ -197,8 +218,9 @@ class ForumCollectionViewState extends State<ForumCollectionView> {
     ++_generation;
     _data = null;
     _error = null;
+    _staleFailure = null;
     _loading = true;
-    _fetching = false;
+    _inFlight = null;
     _booted = false;
     if (mounted) {
       setState(() {});
@@ -400,13 +422,24 @@ class ForumCollectionViewState extends State<ForumCollectionView> {
         ),
       );
     }
-    return EasyRefresh(
+    final list = EasyRefresh(
       controller: _refreshController,
       header: classicHeader(context),
-      onRefresh: _load,
+      onRefresh: () async =>
+          await _load() ? IndicatorResult.success : IndicatorResult.fail,
       child: widget.subTab == 0
           ? _buildForumList(context, _data!.forums, localizations)
           : _buildPostList(context, _data!.posts, localizations),
+    );
+    return Column(
+      children: [
+        if (_staleFailure case final failure?)
+          CachedContentNotice(
+            failure: failure,
+            onRetry: _refreshController.callRefresh,
+          ),
+        Expanded(child: list),
+      ],
     );
   }
 

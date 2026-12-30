@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -10,13 +12,17 @@ import 'package:masiro/data/repository/masiro_repository.dart';
 import 'package:masiro/data/repository/user_repository.dart';
 import 'package:masiro/l10n/app_localizations.dart';
 import 'package:masiro/ui/screens/favorites/forum_collection_view.dart';
+import 'package:masiro/ui/widgets/cached_content_notice.dart';
 
 class _FakeMasiro implements MasiroRepository {
   final removedForums = <int>[];
   final removedPosts = <int>[];
+  bool online = true;
 
   @override
-  Future<PostCollectionData> getPostCollection() async => PostCollectionData(
+  Future<PostCollectionData> getPostCollection() async => !online
+      ? throw const SocketException('offline')
+      : PostCollectionData(
         forums: [
           for (var i = 1; i <= 3; i++)
             ForumCollectionItem(id: i, title: '论坛$i', coverUrl: ''),
@@ -122,6 +128,34 @@ void main() {
     await tester.pumpAndSettle();
     return selected;
   }
+
+  testWidgets('断网下拉显示刷新失败并保留列表', (tester) async {
+    await pump(tester, 0);
+    masiro.online = false;
+    await tester.fling(find.text('论坛1'), const Offset(0, 400), 1000);
+    final failed = AppLocalizations.of(
+      tester.element(find.byType(ForumCollectionView)),
+    )!
+        .easyRefreshFailedText;
+    var shown = false;
+    for (var i = 0; i < 40 && !shown; i++) {
+      await tester.pump(const Duration(milliseconds: 50));
+      shown = find.text(failed).evaluate().isNotEmpty;
+    }
+    expect(shown, isTrue);
+    // 等下拉头收回。
+    await tester.pump(const Duration(seconds: 2));
+    await tester.pumpAndSettle();
+    expect(find.text('论坛1'), findsOneWidget);
+    expect(find.byType(CachedContentNotice), findsOneWidget);
+
+    masiro.online = true;
+    await tester.tap(find.byType(TextButton));
+    for (var i = 0; i < 50; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    expect(find.byType(CachedContentNotice), findsNothing);
+  });
 
   final mask = find.byKey(const ValueKey('selected-mask'));
 
