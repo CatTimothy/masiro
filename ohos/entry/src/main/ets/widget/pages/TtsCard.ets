@@ -21,9 +21,13 @@ struct TtsCard {
 
   private action(command: string): void {
     if (!this.active) {
-      // App 进程未运行时 call 不会创建 Flutter 引擎；改用 router 把
-      // App 启动起来执行控制，不进入阅读页。
-      this.open(`masiro://tts/control?command=${command}`);
+      // 未激活时播放键和封面一样进入阅读页并开始 TTS；其他控制
+      // 按钮只启动 App 执行控制，不进入阅读页。
+      if (command === 'toggle' || command === 'play' || command === 'resume') {
+        this.open('masiro://tts/resume');
+      } else {
+        this.open(`masiro://tts/control?command=${command}`);
+      }
       return;
     }
     postCardAction(this, {

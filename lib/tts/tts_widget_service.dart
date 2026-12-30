@@ -177,7 +177,15 @@ class TtsWidgetService {
     final cachedPath = _coverCache[key];
     if (cachedPath != null && File(cachedPath).existsSync()) return cachedPath;
     try {
-      final dir = await _readingWidgetChannel.invokeMethod<String>(
+      String? dir;
+      try {
+        dir = await _readingWidgetChannel.invokeMethod<String>(
+          'ttsCoverDirectory',
+        );
+      } catch (_) {
+        dir = null;
+      }
+      dir ??= await _readingWidgetChannel.invokeMethod<String>(
         'coverDirectory',
       );
       if (dir == null || dir.isEmpty) return '';
@@ -187,6 +195,7 @@ class TtsWidgetService {
       final png = await compute(_ttsWidgetPng, bytes);
       if (png == null) return '';
       final target = File(p.join(dir, 'tts-$novelId.png'));
+      await target.parent.create(recursive: true);
       await target.writeAsBytes(png, flush: true);
       _coverCache[key] = target.path;
       return target.path;

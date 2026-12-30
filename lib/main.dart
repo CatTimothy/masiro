@@ -26,6 +26,7 @@ import 'package:masiro/misc/reader_font.dart';
 import 'package:masiro/misc/router.dart';
 import 'package:masiro/misc/update_popup.dart';
 import 'package:masiro/misc/zh_conversion.dart';
+import 'package:masiro/tts/reader_tts_service.dart';
 import 'package:masiro/tts/tts_widget_service.dart';
 import 'package:masiro/ui/app.dart';
 import 'package:masiro/ui/widgets/loading_indicator.dart';
@@ -76,6 +77,8 @@ Future<void> main() async {
     await setupGetIt();
     DesktopNotificationService.instance.onTtsCommand =
         TtsWidgetService.instance.handleCommand;
+    DesktopNotificationService.instance.onTtsRefresh = () =>
+        ReaderTtsService.instance.refreshDesktopNotification(force: true);
   } catch (error, stackTrace) {
     // 启动失败时不要留白屏：直接显示错误，方便在真机上定位（尤其是鸿蒙）。
     runApp(BootstrapErrorApp(error: '$error', stackTrace: '$stackTrace'));

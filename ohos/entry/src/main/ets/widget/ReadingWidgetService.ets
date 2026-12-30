@@ -19,6 +19,10 @@ export class ReadingWidgetService implements MethodCallHandler {
       result.success(this.store.coverDirectory());
       return;
     }
+    if (call.method === 'ttsCoverDirectory') {
+      result.success(this.store.ttsCoverDirectory());
+      return;
+    }
     if (call.method !== 'update') {
       result.notImplemented();
       return;

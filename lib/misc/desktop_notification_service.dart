@@ -41,6 +41,9 @@ class DesktopNotificationService {
   /// 由 TTS 模块注入；通知按钮触发 tts:xxx 时无需依赖路由。
   Future<void> Function(String command)? onTtsCommand;
 
+  /// TTS 按钮点击后立即重发通知，避免 Windows 把 Toast 从消息区移除。
+  Future<void> Function()? onTtsRefresh;
+
   String get _appId {
     const base = 'com.qingnovel.masiro';
     return kDebugMode ? '$base.debug' : base;
@@ -77,7 +80,10 @@ class DesktopNotificationService {
           if (target != null &&
               target.startsWith('tts:') &&
               ttsCommand != null) {
-            unawaited(ttsCommand(target.substring(4)));
+            unawaited(() async {
+              await ttsCommand(target.substring(4));
+              await onTtsRefresh?.call();
+            }());
             return;
           }
           unawaited(_onActivated(target));
@@ -195,6 +201,7 @@ class DesktopNotificationService {
     required String chapter,
     required double rate,
     required bool playing,
+    bool force = false,
   }) async {
     if (!isDesktop || isOhos) {
       return;
@@ -208,7 +215,7 @@ class DesktopNotificationService {
     final rateText = '${rate.toStringAsFixed(1)}×';
     final body = chapter.isEmpty ? rateText : '$chapter · $rateText';
     final signature = '$title|$chapter|${rate.toStringAsFixed(1)}|$playing';
-    if (signature == _lastTtsSignature) return;
+    if (!force && signature == _lastTtsSignature) return;
     try {
       await notifier.show(
         NotificationMessage.fromPluginTemplate(
@@ -217,6 +224,7 @@ class DesktopNotificationService {
           body,
           launch: 'masiro://tts/resume',
           group: _groupId,
+          scenario: NotificationScenario.reminder,
           duration: NotificationDuration.long,
           audio: const NotificationAudio.silent(),
           actions: <NotificationAction>[

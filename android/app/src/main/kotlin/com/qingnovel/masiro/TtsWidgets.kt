@@ -7,8 +7,14 @@ import android.content.BroadcastReceiver
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.graphics.Canvas
 import android.graphics.Color
+import android.graphics.Paint
+import android.graphics.PorterDuff
+import android.graphics.PorterDuffXfermode
+import android.graphics.RectF
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
@@ -120,9 +126,14 @@ object TtsWidgets {
         val rate = data?.optDouble("rate", 1.0) ?: 1.0
         val playing = data?.optBoolean("playing", false) == true
         val active = data?.optBoolean("active", false) == true
-        val route = data?.optString("route", "")?.ifEmpty {
+        val hasBookmark = data?.optBoolean("hasBookmark", false) == true
+        val route = if (hasBookmark) {
             "masiro://tts/resume"
-        } ?: "masiro://tts/resume"
+        } else {
+            data?.optString("route", "")?.ifEmpty {
+                "masiro://tts/resume"
+            } ?: "masiro://tts/resume"
+        }
 
         views.setTextViewText(R.id.tts_widget_title, title)
         views.setTextColor(R.id.tts_widget_title, Color.WHITE)
@@ -158,18 +169,32 @@ object TtsWidgets {
             )
         }
         if (cover != null) {
-            // 外层圆角由 Android 12+ 桌面自动裁剪，不能自己再做透明圆角，
-            // 否则宿主浅色底会从透明角露出。
-            views.setImageViewBitmap(R.id.tts_widget_cover, cover)
+            val radius = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                context.resources.getDimension(
+                    android.R.dimen.system_app_widget_background_radius,
+                )
+            } else {
+                18f * context.resources.displayMetrics.density
+            }
+            views.setImageViewBitmap(
+                R.id.tts_widget_cover,
+                roundedBitmap(cover, radius),
+            )
         }
 
         fun controlFor(command: String, requestCode: Int): PendingIntent {
             if (active) return controlIntent(context, command, requestCode)
             // 冷启动时走和封面相同的 Activity 深链，命令不会因为
             // 广播接收器未送达或 Flutter 引擎未启动而消失。
+            val target = if (command == "toggle") {
+                if (hasBookmark) "masiro://tts/resume" else
+                    "masiro://tts/control?command=$command"
+            } else {
+                "masiro://tts/control?command=$command"
+            }
             return openIntent(
                 context,
-                "masiro://tts/control?command=$command",
+                target,
                 7001 + requestCode,
             )
         }
@@ -191,6 +216,26 @@ object TtsWidgets {
             controlFor("stop", 4),
         )
         manager.updateAppWidget(widgetId, views)
+    }
+
+    private fun roundedBitmap(source: Bitmap, radius: Float): Bitmap {
+        val output = Bitmap.createBitmap(
+            source.width,
+            source.height,
+            Bitmap.Config.ARGB_8888,
+        )
+        val canvas = Canvas(output)
+        val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+        val bounds = RectF(
+            0f,
+            0f,
+            source.width.toFloat(),
+            source.height.toFloat(),
+        )
+        canvas.drawRoundRect(bounds, radius, radius, paint)
+        paint.xfermode = PorterDuffXfermode(PorterDuff.Mode.SRC_IN)
+        canvas.drawBitmap(source, 0f, 0f, paint)
+        return output
     }
 
     fun controlIntentForTest(): String = ACTION_CONTROL

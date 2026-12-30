@@ -54,8 +54,20 @@ export class ReadingWidgetStore {
     return `${this.filesDir}/reading_widget_covers`;
   }
 
+  private ttsCoverDir(): string {
+    return `${this.filesDir}/tts_widget_covers`;
+  }
+
   coverDirectory(): string {
     return this.coverDir();
+  }
+
+  ttsCoverDirectory(): string {
+    return this.ttsCoverDir();
+  }
+
+  private coverDirFor(kind: string): string {
+    return kind === 'tts' ? this.ttsCoverDir() : this.coverDir();
   }
 
   private write(name: string, value: string): void {
@@ -74,8 +86,8 @@ export class ReadingWidgetStore {
     return dimension === 3 || dimension === 4 ? dimension : 2;
   }
 
-  private normalizeCoverPath(path: string): string {
-    const prefix = `${this.coverDir()}/`;
+  private normalizeCoverPath(path: string, kind: string = ''): string {
+    const prefix = `${this.coverDirFor(kind)}/`;
     if (!path.startsWith(prefix)) return '';
     const name = path.slice(prefix.length);
     // Only a generated PNG directly inside the app's own cover directory is accepted.
@@ -86,7 +98,7 @@ export class ReadingWidgetStore {
   save(json: string): string {
     const data = parseReadingWidgetData(json);
     data.items.forEach((item: ReadingWidgetItem) => {
-      if (item.coverPath.length > 0 && this.normalizeCoverPath(item.coverPath).length === 0) {
+      if (item.coverPath.length > 0 && this.normalizeCoverPath(item.coverPath, data.kind).length === 0) {
         item.coverPath = '';
       }
     });
@@ -157,7 +169,7 @@ export class ReadingWidgetStore {
 
     const files: fs.File[] = [];
     snapshot.items.forEach((item: ReadingWidgetItem) => {
-      const name = this.normalizeCoverPath(item.coverPath);
+      const name = this.normalizeCoverPath(item.coverPath, snapshot.kind);
       if (name.length === 0) return;
       const existing = snapshot.formImages[name];
       if (existing !== undefined) {
@@ -165,7 +177,7 @@ export class ReadingWidgetStore {
         return;
       }
       try {
-        const file = fs.openSync(`${this.coverDir()}/${name}`, fs.OpenMode.READ_ONLY);
+        const file = fs.openSync(`${this.coverDirFor(snapshot.kind)}/${name}`, fs.OpenMode.READ_ONLY);
         if (fs.statSync(file.fd).size > 2 * 1024 * 1024) {
           fs.closeSync(file);
           return;

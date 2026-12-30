@@ -397,7 +397,10 @@ class ReaderTtsService extends ChangeNotifier {
     );
   }
 
-  Future<void> _syncWindowsNotification() async {
+  Future<void> refreshDesktopNotification({bool force = true}) =>
+      _syncWindowsNotification(force: force);
+
+  Future<void> _syncWindowsNotification({bool force = false}) async {
     if (!Platform.isWindows) return;
     final notification = DesktopNotificationService.instance;
     if (!isActive) {
@@ -409,6 +412,7 @@ class ReaderTtsService extends ChangeNotifier {
       chapter: _activeChapterDetail?.title ?? '',
       rate: _rate,
       playing: isPlaying,
+      force: force,
     );
   }
 
