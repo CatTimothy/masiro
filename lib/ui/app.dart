@@ -34,6 +34,7 @@ import 'package:masiro/misc/router.dart';
 import 'package:masiro/misc/tray_icon.dart';
 import 'package:masiro/tts/reader_tts_service.dart';
 import 'package:masiro/tts/ui/tts_floating_control.dart';
+import 'package:masiro/tts/ui/tts_overlay_controller.dart';
 import 'package:masiro/ui/widgets/auth_expired_dialog.dart';
 import 'package:masiro/ui/widgets/long_press_haptic_detector.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -117,6 +118,14 @@ class App extends StatefulWidget {
 class _AppState extends State<App>
     with WindowListener, TrayListener, WidgetsBindingObserver {
   StreamSubscription<bool>? _notificationClickSub;
+  bool _showTtsBackground = false;
+
+  void _syncTtsBackgroundOverlay() {
+    final show = ReaderTtsService.instance.isActive &&
+        TtsOverlayController.mode.value == TtsOverlayMode.background;
+    if (show == _showTtsBackground || !mounted) return;
+    setState(() => _showTtsBackground = show);
+  }
 
   void _onNotificationClicked(bool clicked) {
     if (!clicked) return;
@@ -148,6 +157,11 @@ class _AppState extends State<App>
     _setForeground(true);
     _notificationClickSub =
         AudioService.notificationClicked.listen(_onNotificationClicked);
+    ReaderTtsService.instance.addListener(_syncTtsBackgroundOverlay);
+    TtsOverlayController.mode.addListener(_syncTtsBackgroundOverlay);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _syncTtsBackgroundOverlay();
+    });
   }
 
   @override
@@ -179,6 +193,8 @@ class _AppState extends State<App>
   @override
   void dispose() {
     _notificationClickSub?.cancel();
+    ReaderTtsService.instance.removeListener(_syncTtsBackgroundOverlay);
+    TtsOverlayController.mode.removeListener(_syncTtsBackgroundOverlay);
     WidgetsBinding.instance.removeObserver(this);
     windowManager.removeListener(this);
     trayManager.removeListener(this);
@@ -331,9 +347,12 @@ class _AppState extends State<App>
                           children: [
                             child ?? const SizedBox.shrink(),
                             HomeSectionsWebView.instance.buildHost(context),
-                            const Positioned.fill(
-                              child: TtsFloatingControl(backgroundOnly: true),
-                            ),
+                            if (_showTtsBackground)
+                              const Positioned.fill(
+                                child: TtsFloatingControl(
+                                  backgroundOnly: true,
+                                ),
+                              ),
                           ],
                         ),
                       ),

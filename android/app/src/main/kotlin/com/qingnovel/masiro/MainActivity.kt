@@ -212,6 +212,41 @@ class MainActivity : AudioServiceActivity() {
             }
             try {
                 val manager = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+                // audio_service 的媒体卡片由前台服务持有；只 cancel 通知不够，
+                // 还要先退出前台并释放媒体会话，否则停播后卡片仍会被服务保留。
+                try {
+                    val audioServiceClass =
+                        Class.forName("com.ryanheise.audioservice.AudioService")
+                    val instanceField = audioServiceClass
+                        .getDeclaredField("instance")
+                        .apply { isAccessible = true }
+                    val audioService = instanceField.get(null) as? android.app.Service
+                    if (audioService != null) {
+                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
+                            audioService.stopForeground(
+                                android.app.Service.STOP_FOREGROUND_REMOVE,
+                            )
+                        } else {
+                            @Suppress("DEPRECATION")
+                            audioService.stopForeground(true)
+                        }
+                        try {
+                            val deactivate = audioServiceClass
+                                .getDeclaredMethod("deactivateMediaSession")
+                                .apply { isAccessible = true }
+                            deactivate.invoke(audioService)
+                        } catch (error: Exception) {
+                            appendDiagLog(
+                                "tts-notification: deactivate session failed ${error.message}",
+                            )
+                        }
+                        appendDiagLog("tts-notification: stopForeground done")
+                    } else {
+                        appendDiagLog("tts-notification: service instance null")
+                    }
+                } catch (error: Exception) {
+                    appendDiagLog("tts-notification: stopForeground failed ${error.message}")
+                }
                 // audio_service 的固定通知 ID；Android 11 等系统在服务销毁后可能仍保留媒体卡片。
                 manager.cancel(1124)
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {

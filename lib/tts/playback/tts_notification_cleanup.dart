@@ -10,6 +10,7 @@ class TtsNotificationCleanup {
   static Future<void> cancel() async {
     try {
       await _channel.invokeMethod<bool>('cancelNotification');
+      TtsLog.i('tts-notification cleanup requested');
     } catch (error) {
       TtsLog.i('tts-notification cancel failed: $error');
     }
