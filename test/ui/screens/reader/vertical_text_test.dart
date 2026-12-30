@@ -71,6 +71,33 @@ void main() {
     expect(tapped, 2);
   });
 
+  testWidgets('连续的正立字合成一段绘制，不逐字绘制', (tester) async {
+    // 100 个字、每列 10 个：10 列，加底层文字一次。
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Center(
+          child: SizedBox(
+            width: 400,
+            height: 200,
+            child: RotatedBox(
+              quarterTurns: 1,
+              child: VerticalText(
+                span: TextSpan(
+                  text: '汉' * 100,
+                  style: const TextStyle(fontSize: 20, height: 1.5),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    expect(
+      find.byType(VerticalText),
+      paintsExactlyCountTimes(#drawParagraph, 11),
+    );
+  });
+
   testWidgets('选直排会切到从右往左翻页；上下滚动时不生效', (tester) async {
     SharedPreferences.setMockInitialValues({});
     await PreferencesRepository.init();

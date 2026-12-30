@@ -1389,7 +1389,10 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal>
         return ClipRect(
           child: widget.verticalWriting
               // 整页顺时针转 90°：行变成从右往左的列，汉字再由 VerticalText 转正。
-              ? RotatedBox(quarterTurns: 1, child: text)
+              // 单独成层：翻页动画的每一帧只移动图层，不重画几百个字。
+              ? RepaintBoundary(
+                  child: RotatedBox(quarterTurns: 1, child: text),
+                )
               : text,
         );
       },
@@ -1462,7 +1465,7 @@ double _lastTurnDelta = -9;
 /// 注意：页面本身是透明的（背景由 ReaderBackground 统一绘制），
 /// 所以动画过程中两页会重叠成「字叠字」。因此翻页时给每页铺一层纸张色，
 /// 动画结束再恢复透明；不能用 BoxShadow，否则会在透明页上留下黑色阴影。
-class _TurnAnimatedPage extends StatelessWidget {
+class _TurnAnimatedPage extends StatefulWidget {
   final PageController controller;
   final int index;
   final double width;
@@ -1483,6 +1486,15 @@ class _TurnAnimatedPage extends StatelessWidget {
   });
 
   @override
+  State<_TurnAnimatedPage> createState() => _TurnAnimatedPageState();
+}
+
+class _TurnAnimatedPageState extends State<_TurnAnimatedPage> {
+  /// 翻页一开始外层结构就会变（加上位移、淡出等）。用固定的 key 让正文
+  /// 整块搬过去，否则旧页会被拆掉重排一次，和新页挤在同一帧里。
+  final _contentKey = GlobalKey();
+
+  @override
   Widget build(BuildContext context) {
     return ValueListenableBuilder<ReaderPageTurn>(
       valueListenable: readerPageTurnNotifier,
@@ -1491,6 +1503,8 @@ class _TurnAnimatedPage extends StatelessWidget {
   }
 
   Widget _buildWithMode(BuildContext context, ReaderPageTurn mode) {
+    final _TurnAnimatedPage(:controller, :index, :width, :rtl, :safeInsets) =
+        widget;
     return AnimatedBuilder(
       animation: controller,
       builder: (context, child) {
@@ -1621,7 +1635,7 @@ class _TurnAnimatedPage extends StatelessWidget {
             return content;
         }
       },
-      child: child,
+      child: KeyedSubtree(key: _contentKey, child: widget.child),
     );
   }
 }

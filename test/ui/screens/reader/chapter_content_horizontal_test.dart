@@ -11,6 +11,7 @@ import 'package:masiro/di/get_it.dart';
 import 'package:masiro/l10n/app_localizations.dart';
 import 'package:masiro/ui/screens/reader/chapter_content_horizontal.dart';
 import 'package:masiro/ui/screens/reader/reader_image_gesture.dart';
+import 'package:masiro/ui/screens/reader/ruby_text.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
@@ -114,6 +115,28 @@ void main() {
     expect(imageGesture().onTap, isNotNull);
     expect(imageGesture().onLongPress, isNull);
   });
+
+  for (final mode in [
+    ReaderPageTurn.cover,
+    ReaderPageTurn.coverFade,
+    ReaderPageTurn.curl,
+    ReaderPageTurn.translate,
+  ]) {
+    testWidgets('${mode.name}：翻页开始时旧页正文不重建', (tester) async {
+      readerPageTurnNotifier.value = mode;
+      await pump(tester, pageTurn: mode);
+      final before = tester.state(find.byType(LinkedRubyText).first);
+      stateOf(tester).turnPage(true);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 60));
+      expect(
+        tester.stateList(find.byType(LinkedRubyText)),
+        contains(same(before)),
+      );
+      await tester.pumpAndSettle();
+      expect(current, 1);
+    });
+  }
 
   testWidgets('最后一章末尾再往后翻，仍能翻回上一页', (tester) async {
     await pump(tester);

@@ -128,6 +128,23 @@ class _Glyph {
   final int offset;
   final String text;
   final TextStyle style;
+
+  int get end => offset + text.length;
+}
+
+/// 一次画完的一段：正立的一列字，或跟着列转的一整条注音。
+class _GlyphRun {
+  _GlyphRun(this.painter, this.center, this.em, {required this.upright})
+      : baseline =
+            painter.computeDistanceToActualBaseline(TextBaseline.alphabetic);
+
+  final TextPainter painter;
+
+  /// 正立时是第一个字的中心，否则是整段的中心。
+  final Offset center;
+  final double em;
+  final bool upright;
+  final double baseline;
 }
 
 class _VerticalGlyphs extends SingleChildRenderObjectWidget {
@@ -162,10 +179,10 @@ class _RenderVerticalGlyphs extends RenderProxyBox {
   Locale? _locale;
 
   /// 排好的字形与它的中心；重新布局后失效。
-  List<({TextPainter painter, Offset center, double em, bool upright})>? _items;
-
-  /// 同一个字同一种样式只排一次。
-  final Map<(String, TextStyle), TextPainter> _painters = {};
+  ///
+  /// 一列里连续的正立字合成一段（每字一行）一次画完：逐字旋转绘制的话，
+  /// 一页有几百次，翻页时会掉帧。
+  List<_GlyphRun>? _items;
 
   void update(List<_Glyph> glyphs, List<RubyRun> rubies, Locale? locale) {
     _glyphs = glyphs;
@@ -176,11 +193,10 @@ class _RenderVerticalGlyphs extends RenderProxyBox {
   }
 
   void _clear() {
-    _items = null;
-    for (final painter in _painters.values) {
-      painter.dispose();
+    for (final item in _items ?? const <_GlyphRun>[]) {
+      item.painter.dispose();
     }
-    _painters.clear();
+    _items = null;
   }
 
   @override
@@ -195,15 +211,37 @@ class _RenderVerticalGlyphs extends RenderProxyBox {
     super.dispose();
   }
 
-  TextPainter _painterFor(String text, TextStyle style) =>
-      _painters.putIfAbsent(
-        (text, style),
-        () => TextPainter(
-          text: TextSpan(text: text, style: style),
-          textDirection: TextDirection.ltr,
-          locale: _locale,
-        )..layout(),
-      );
+  /// 把 [chars] 从上往下排成一列，相邻两字相距 [pitch]。
+  _GlyphRun _column(
+    List<String> chars,
+    TextStyle style,
+    Offset firstCenter,
+    double pitch,
+  ) {
+    final em = style.fontSize ?? 16;
+    final painter = TextPainter(
+      text: TextSpan(
+        text: chars.map((char) => _verticalForms[char] ?? char).join('\n'),
+        style: style.copyWith(
+          backgroundColor: Colors.transparent,
+          decoration: TextDecoration.none,
+          letterSpacing: 0,
+        ),
+      ),
+      textAlign: TextAlign.center,
+      textDirection: TextDirection.ltr,
+      locale: _locale,
+      // 强制行高等于字距，后备字体的字也不会把列撑歪。
+      strutStyle: StrutStyle(
+        fontFamily: style.fontFamily,
+        fontFamilyFallback: style.fontFamilyFallback,
+        fontSize: em,
+        height: pitch / em,
+        forceStrutHeight: true,
+      ),
+    )..layout();
+    return _GlyphRun(painter, firstCenter, em, upright: true);
+  }
 
   RenderParagraph? _paragraph() {
     RenderParagraph? found;
@@ -223,8 +261,7 @@ class _RenderVerticalGlyphs extends RenderProxyBox {
   }
 
   void _layoutGlyphs() {
-    final items =
-        <({TextPainter painter, Offset center, double em, bool upright})>[];
+    final items = <_GlyphRun>[];
     _items = items;
     final paragraph = _paragraph();
     if (paragraph == null) {
@@ -268,29 +305,58 @@ class _RenderVerticalGlyphs extends RenderProxyBox {
           : (left: box.left, right: box.right, baseline: baseline);
     }
 
-    for (final glyph in _glyphs) {
-      final box = cell(glyph.offset, glyph.offset + glyph.text.length);
-      if (box == null) {
-        continue;
+    void addRun(List<_Glyph> run) {
+      final first = cell(run.first.offset, run.first.end);
+      if (first == null) {
+        return;
       }
-      final em = glyph.style.fontSize ?? 16;
+      final pitch = first.right - first.left;
+      final last =
+          run.length == 1 ? first : cell(run.last.offset, run.last.end);
+      final span = (run.length - 1) * pitch;
+      if (run.length > 1 &&
+          (last == null ||
+              pitch <= 0 ||
+              (last.left - first.left - span).abs() > 0.5)) {
+        // 字宽不一（如表情）：逐字定位。
+        for (final glyph in run) {
+          addRun([glyph]);
+        }
+        return;
+      }
+      final em = run.first.style.fontSize ?? 16;
       items.add(
-        (
-          painter: _painterFor(
-            _verticalForms[glyph.text] ?? glyph.text,
-            glyph.style.copyWith(
-              backgroundColor: Colors.transparent,
-              decoration: TextDecoration.none,
-            ),
+        _column(
+          [for (final glyph in run) glyph.text],
+          run.first.style,
+          Offset(
+            (first.left + first.right) / 2,
+            first.baseline - em * _emCenter,
           ),
-          center: Offset(
-            (box.left + box.right) / 2,
-            box.baseline - em * _emCenter,
-          ),
-          em: em,
-          upright: true,
+          pitch > 0 ? pitch : em,
         ),
       );
+    }
+
+    // 同一行、同一样式、中间没有断开的字归为一段。
+    var run = <_Glyph>[];
+    var lineEnd = -1;
+    for (final glyph in _glyphs) {
+      if (run.isNotEmpty &&
+          (glyph.offset >= lineEnd ||
+              glyph.offset != run.last.end ||
+              glyph.style != run.last.style)) {
+        addRun(run);
+        run = [];
+      }
+      if (glyph.offset >= lineEnd) {
+        lineEnd =
+            layout.getLineBoundary(TextPosition(offset: glyph.offset)).end;
+      }
+      run.add(glyph);
+    }
+    if (run.isNotEmpty) {
+      addRun(run);
     }
 
     // 每列已画注音的末端，避免相邻注音叠在一起。
@@ -310,7 +376,13 @@ class _RenderVerticalGlyphs extends RenderProxyBox {
       final chars = ruby.note.characters.toList();
       final upright =
           chars.every((char) => isUprightInVertical(char.runes.first));
-      final whole = upright ? null : _painterFor(ruby.note, noteStyle);
+      final whole = upright
+          ? null
+          : (TextPainter(
+              text: TextSpan(text: ruby.note, style: noteStyle),
+              textDirection: TextDirection.ltr,
+              locale: _locale,
+            )..layout());
       final length = whole?.width ?? em * chars.length;
       var x = (box.left + box.right - length) / 2;
       x = x.clamp(
@@ -324,27 +396,11 @@ class _RenderVerticalGlyphs extends RenderProxyBox {
       }
       noteEnds[box.baseline] = x + length;
       final y = box.baseline - baseSize * 0.95 - em / 2;
-      if (whole != null) {
-        items.add(
-          (
-            painter: whole,
-            center: Offset(x + length / 2, y),
-            em: em,
-            upright: false,
-          ),
-        );
-        continue;
-      }
-      for (var i = 0; i < chars.length; i++) {
-        items.add(
-          (
-            painter: _painterFor(chars[i], noteStyle),
-            center: Offset(x + em * (i + 0.5), y),
-            em: em,
-            upright: true,
-          ),
-        );
-      }
+      items.add(
+        whole != null
+            ? _GlyphRun(whole, Offset(x + length / 2, y), em, upright: false)
+            : _column(chars, noteStyle, Offset(x + em / 2, y), em),
+      );
     }
     layout.dispose();
   }
@@ -368,8 +424,6 @@ class _RenderVerticalGlyphs extends RenderProxyBox {
     }
     final canvas = context.canvas;
     for (final item in _items!) {
-      final baseline = item.painter
-          .computeDistanceToActualBaseline(TextBaseline.alphabetic);
       canvas
         ..save()
         ..translate(offset.dx + item.center.dx, offset.dy + item.center.dy);
@@ -378,7 +432,7 @@ class _RenderVerticalGlyphs extends RenderProxyBox {
       }
       item.painter.paint(
         canvas,
-        Offset(-item.painter.width / 2, item.em * _emCenter - baseline),
+        Offset(-item.painter.width / 2, item.em * _emCenter - item.baseline),
       );
       canvas.restore();
     }
