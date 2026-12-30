@@ -32,6 +32,7 @@
   "errorTimeout": "請求逾時，請稍後重試",
   "errorUnauthorized": "登入狀態已失效，請重新登入",
   "errorForbidden": "沒有存取權限",
+  "errorCloudflareChallenge": "網站要求安全驗證，請完成驗證後重試",
   "errorNotFound": "內容不存在或已被刪除",
   "errorServer": "伺服器出錯了，請稍後重試",
   "errorParse": "頁面解析失敗，站點可能已改版",

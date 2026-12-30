@@ -111,6 +111,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get errorForbidden => 'No permission';
 
   @override
+  String get errorCloudflareChallenge =>
+      'The site requires a security check. Complete it and try again';
+
+  @override
   String get errorNotFound => 'Content not found or removed';
 
   @override

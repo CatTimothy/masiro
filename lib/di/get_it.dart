@@ -7,6 +7,7 @@ import 'package:get_it/get_it.dart';
 import 'package:isar/isar.dart';
 import 'package:masiro/data/database/core.dart';
 import 'package:masiro/data/database/json/json_store.dart';
+import 'package:masiro/data/network/cloudflare_challenge.dart';
 import 'package:masiro/di/injectable.dart';
 import 'package:masiro/misc/cookie.dart';
 import 'package:masiro/misc/log.dart';
@@ -79,6 +80,21 @@ Future<void> setupGetIt({bool background = false}) async {
     ..options.validateStatus =
         (status) => status != null && status >= 200 && status < 400;
   getIt.registerSingleton(dio);
+  // 后台 Isolate 无法弹出验证页，只识别、不恢复。
+  if (!background) {
+    final recovery = CloudflareRecovery(
+      loadClearance: loadCloudflareClearance,
+      storeClearance: storeCloudflareClearance,
+    );
+    getIt.registerSingleton(recovery);
+    dio.interceptors.add(
+      CloudflareChallengeInterceptor(
+        dio: dio,
+        recovery: recovery,
+        log: logger.w,
+      ),
+    );
+  }
 
   final cacheMs = watch.elapsedMilliseconds;
 

@@ -17,6 +17,9 @@ enum FailureType {
   /// 403：没有访问权限。
   forbidden,
 
+  /// 被 Cloudflare 拦截，需要用户在网页里完成安全验证。
+  cloudflareChallenge,
+
   /// 404：内容不存在或已被删除。
   notFound,
 

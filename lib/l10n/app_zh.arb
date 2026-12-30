@@ -32,6 +32,7 @@
   "errorTimeout": "请求超时，请稍后重试",
   "errorUnauthorized": "登录状态已失效，请重新登录",
   "errorForbidden": "没有访问权限",
+  "errorCloudflareChallenge": "站点要求安全验证，请完成验证后重试",
   "errorNotFound": "内容不存在或已被删除",
   "errorServer": "服务器出错了，请稍后重试",
   "errorParse": "页面解析失败，站点可能已改版",

@@ -109,6 +109,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get errorForbidden => '没有访问权限';
 
   @override
+  String get errorCloudflareChallenge => '站点要求安全验证，请完成验证后重试';
+
+  @override
   String get errorNotFound => '内容不存在或已被删除';
 
   @override
@@ -2576,6 +2579,9 @@ class AppLocalizationsZhHantHk extends AppLocalizationsZh {
 
   @override
   String get errorForbidden => '沒有存取權限';
+
+  @override
+  String get errorCloudflareChallenge => '網站要求安全驗證，請完成驗證後重試';
 
   @override
   String get errorNotFound => '內容不存在或已被刪除';
@@ -5047,6 +5053,9 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
 
   @override
   String get errorForbidden => '沒有存取權限';
+
+  @override
+  String get errorCloudflareChallenge => '網站要求安全驗證，請完成驗證後重試';
 
   @override
   String get errorNotFound => '內容不存在或已被刪除';

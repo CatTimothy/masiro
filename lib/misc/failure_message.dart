@@ -15,6 +15,8 @@ extension FailureMessage on Failure {
         return localizations.errorUnauthorized;
       case FailureType.forbidden:
         return localizations.errorForbidden;
+      case FailureType.cloudflareChallenge:
+        return localizations.errorCloudflareChallenge;
       case FailureType.notFound:
         return localizations.errorNotFound;
       case FailureType.server:

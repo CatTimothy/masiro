@@ -32,6 +32,7 @@
   "errorTimeout": "Request timed out. Try again later",
   "errorUnauthorized": "Session expired. Please log in again",
   "errorForbidden": "No permission",
+  "errorCloudflareChallenge": "The site requires a security check. Complete it and try again",
   "errorNotFound": "Content not found or removed",
   "errorServer": "Server error. Try again later",
   "errorParse": "Failed to parse the page; the site may have changed",

@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:dio/dio.dart';
+import 'package:masiro/data/network/cloudflare_challenge.dart';
 import 'package:masiro/data/repository/model/failure.dart';
 
 /// 把任意异常归一化为 [Failure]，供 Bloc 直接放进错误状态。
@@ -36,6 +37,13 @@ Failure _fromDioException(DioException exception) {
     case DioExceptionType.connectionError:
       return Failure(FailureType.network, cause: exception);
     case DioExceptionType.badResponse:
+      if (isCloudflareChallenge(exception.response)) {
+        return Failure(
+          FailureType.cloudflareChallenge,
+          statusCode: exception.response?.statusCode,
+          cause: exception,
+        );
+      }
       return _fromStatusCode(exception.response?.statusCode, cause: exception);
     case DioExceptionType.cancel:
       return Failure(FailureType.unknown, cause: exception);

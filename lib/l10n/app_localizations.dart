@@ -300,6 +300,12 @@ abstract class AppLocalizations {
   /// **'没有访问权限'**
   String get errorForbidden;
 
+  /// No description provided for @errorCloudflareChallenge.
+  ///
+  /// In zh, this message translates to:
+  /// **'站点要求安全验证，请完成验证后重试'**
+  String get errorCloudflareChallenge;
+
   /// No description provided for @errorNotFound.
   ///
   /// In zh, this message translates to:
