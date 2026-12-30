@@ -98,6 +98,12 @@ class _NovelHeaderState extends State<NovelHeader> {
         ),
       ),
     );
+    // 站点只给原创作品标类型，翻译作品从译者判断。
+    final type = switch (header.type) {
+      '原创' || '原創' => localizations.novelTypeOriginal,
+      '' when header.translators.isNotEmpty => localizations.novelTypeTranslated,
+      final other => zh(other),
+    };
     Widget buildInfo({required bool centered}) {
       final meta = Column(
         crossAxisAlignment:
@@ -135,11 +141,19 @@ class _NovelHeaderState extends State<NovelHeader> {
                 ),
             ],
           ),
-          Text(
-            '${localizations.translator}: ${zh(header.translators.join(', '))}',
-            style: textTheme.bodyLarge,
-            textAlign: centered ? TextAlign.center : TextAlign.start,
-          ),
+          if (type.isNotEmpty)
+            Text(
+              '${localizations.novelType}: $type',
+              style: textTheme.bodyLarge,
+              textAlign: centered ? TextAlign.center : TextAlign.start,
+            ),
+          if (header.translators.isNotEmpty)
+            Text(
+              '${localizations.translator}: '
+              '${zh(header.translators.join(', '))}',
+              style: textTheme.bodyLarge,
+              textAlign: centered ? TextAlign.center : TextAlign.start,
+            ),
           Text(
             '${localizations.status}: ${zh(header.status)}',
             style: textTheme.bodyLarge,
@@ -174,12 +188,6 @@ class _NovelHeaderState extends State<NovelHeader> {
       final details = Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          if (header.isOriginal case final isOriginal?)
-            Text(
-              '${localizations.novelType}: '
-              '${isOriginal ? localizations.novelTypeOriginal : localizations.novelTypeTranslated}',
-              style: textTheme.bodyLarge,
-            ),
           if (header.updateTitle != null)
             Text(
               '${localizations.novelUpdated}: ${zh(header.updateTitle!)}'

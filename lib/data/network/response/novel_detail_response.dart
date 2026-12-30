@@ -42,6 +42,9 @@ class NovelDetailHeaderResponse {
   /// 作者名字上的站点链接；没有时为空。
   String authorUrl;
   List<String> translators;
+
+  /// 站点标明的类型，如「原创」；翻译作品没有这一项，为空。
+  String type;
   String status;
   String originalBook;
   String brief;
@@ -66,6 +69,7 @@ class NovelDetailHeaderResponse {
     required this.author,
     this.authorUrl = '',
     required this.translators,
+    this.type = '',
     required this.status,
     required this.originalBook,
     required this.brief,
@@ -93,6 +97,11 @@ class NovelDetailHeaderResponse {
     final authorUrl = authorNode?.attributes['href']?.trim() ?? '';
     final translators =
         querySelectorAll('.n-translator a').map((e) => e.text.trim()).toList();
+    // 原创作品在译者的位置写「类型 : 原创」，没有译者链接。
+    final typeText = querySelector('.n-translator')?.text.trim() ?? '';
+    final type = RegExp('^(类型|類型)').hasMatch(typeText)
+        ? _afterLabel(typeText)
+        : '';
     final status = _afterLabel(querySelector('.n-status')?.text);
     final originalBook = _afterLabel(querySelector('.n-ori')?.text);
     final brief = querySelector('.brief')?.text.trim() ?? '';
@@ -112,9 +121,10 @@ class NovelDetailHeaderResponse {
         .where((e) => e.isNotEmpty)
         .toList();
     final hotText = querySelector('.n-hot')?.text ?? '';
+    // 站点格式是数字在前：「热度 : 11评论 716点赞 359收藏 1114阅读」。
     int? matchNumber(String keyword) {
-      final match = RegExp('$keyword\\s*[:：]?\\s*$_countPattern')
-          .firstMatch(hotText);
+      final match =
+          RegExp('$_countPattern\\s*$keyword').firstMatch(hotText);
       return _parseCount(match);
     }
     final comments = matchNumber('评论');
@@ -136,6 +146,7 @@ class NovelDetailHeaderResponse {
       author: author,
       authorUrl: authorUrl,
       translators: translators,
+      type: type,
       status: status,
       originalBook: originalBook,
       brief: brief,

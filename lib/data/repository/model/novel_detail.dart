@@ -56,6 +56,9 @@ class NovelDetailHeader extends Equatable {
   /// 作者名字上的站点链接；没有时为空。
   final String authorUrl;
   final List<String> translators;
+
+  /// 站点标明的类型，如「原创」；翻译作品为空。
+  final String type;
   final String status;
   final String originalBook;
   final String brief;
@@ -75,19 +78,12 @@ class NovelDetailHeader extends Equatable {
   final String? updateTime;
   final String? originalInfo;
 
-  /// 是否为原创；站点没有直接标明时为 null。
-  bool? get isOriginal {
-    if (tags.any((tag) => tag == '原创' || tag == '原創')) {
-      return true;
-    }
-    return translators.any((name) => name.isNotEmpty) ? false : null;
-  }
-
   const NovelDetailHeader({
     required this.title,
     required this.author,
     this.authorUrl = '',
     required this.translators,
+    this.type = '',
     required this.status,
     required this.originalBook,
     required this.brief,
@@ -112,6 +108,7 @@ class NovelDetailHeader extends Equatable {
         'author': author,
         'authorUrl': authorUrl,
         'translators': translators,
+        'type': type,
         'status': status,
         'originalBook': originalBook,
         'brief': brief,
@@ -130,8 +127,12 @@ class NovelDetailHeader extends Equatable {
       };
 
   factory NovelDetailHeader.fromCacheJson(Map<String, dynamic> json) {
+    // 没有 type 的旧缓存把热度错位了一格：点赞数存成了评论数，依次类推。
+    final shifted = !json.containsKey('type');
+    int? count(String key) => json[key] as int?;
     return NovelDetailHeader(
       csrfToken: '',
+      type: '${json['type'] ?? ''}',
       title: '${json['title'] ?? ''}',
       author: '${json['author'] ?? ''}',
       authorUrl: '${json['authorUrl'] ?? ''}',
@@ -146,10 +147,10 @@ class NovelDetailHeader extends Equatable {
       tags: [
         for (final value in json['tags'] as List? ?? const []) '$value',
       ],
-      comments: json['comments'] as int?,
-      likes: json['likes'] as int?,
-      collections: json['collections'] as int?,
-      views: json['views'] as int?,
+      comments: shifted ? null : count('comments'),
+      likes: count(shifted ? 'comments' : 'likes'),
+      collections: count(shifted ? 'likes' : 'collections'),
+      views: count(shifted ? 'collections' : 'views'),
       words: json['words'] as int?,
       chapterCount: json['chapterCount'] as int?,
       updateTitle: json['updateTitle'] as String?,
@@ -163,6 +164,7 @@ class NovelDetailHeader extends Equatable {
     String? author,
     String? authorUrl,
     List<String>? translators,
+    String? type,
     String? status,
     String? originalBook,
     String? brief,
@@ -185,6 +187,7 @@ class NovelDetailHeader extends Equatable {
       author: author ?? this.author,
       authorUrl: authorUrl ?? this.authorUrl,
       translators: translators ?? this.translators,
+      type: type ?? this.type,
       status: status ?? this.status,
       originalBook: originalBook ?? this.originalBook,
       brief: brief ?? this.brief,
@@ -210,6 +213,7 @@ class NovelDetailHeader extends Equatable {
         author,
         authorUrl,
         translators,
+        type,
         status,
         originalBook,
         brief,
