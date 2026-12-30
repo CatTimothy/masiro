@@ -25,19 +25,19 @@ class _TtsFloatingControlState extends State<TtsFloatingControl> {
       listenable: Listenable.merge(<Listenable>[
         service,
         TtsOverlayController.style,
-        TtsOverlayController.readerVisible,
+        TtsOverlayController.mode,
       ]),
       builder: (context, _) {
-        final show = widget.backgroundOnly
-            ? service.isActive &&
-                !TtsOverlayController.readerVisible.value &&
-                service.playAfterLeavingReader
-            : service.isActive;
+        final mode = TtsOverlayController.mode.value;
+        final show = service.isActive &&
+            (widget.backgroundOnly
+                ? mode == TtsOverlayMode.background
+                : mode == TtsOverlayMode.reader);
         if (_lastShown != show) {
           _lastShown = show;
           TtsLog.i(
             'overlay background=${widget.backgroundOnly} show=$show '
-            'readerVisible=${TtsOverlayController.readerVisible.value} '
+            'mode=${mode.name} '
             'active=${service.isActive} '
             'continue=${service.playAfterLeavingReader}',
           );

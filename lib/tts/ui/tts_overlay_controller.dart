@@ -19,11 +19,14 @@ class TtsOverlayStyle {
   int get hashCode => Object.hash(backgroundColor, foregroundColor);
 }
 
-/// 悬浮条显隐和阅读页配色。TTS 是全局会话，但悬浮条只在阅读页显示。
+enum TtsOverlayMode { hidden, reader, background }
+
+/// 悬浮条显隐和阅读页配色。显式模式切换，避免路由状态不同步。
 class TtsOverlayController {
   TtsOverlayController._();
 
-  static final ValueNotifier<bool> readerVisible = ValueNotifier<bool>(false);
+  static final ValueNotifier<TtsOverlayMode> mode =
+      ValueNotifier<TtsOverlayMode>(TtsOverlayMode.hidden);
   static final ValueNotifier<TtsOverlayStyle> style = ValueNotifier<TtsOverlayStyle>(
     const TtsOverlayStyle(
       backgroundColor: Color(0xFF1E1E1E),
@@ -37,9 +40,9 @@ class TtsOverlayController {
     }
   }
 
-  static void setReaderVisible(bool value) {
-    if (readerVisible.value != value) {
-      readerVisible.value = value;
+  static void setMode(TtsOverlayMode value) {
+    if (mode.value != value) {
+      mode.value = value;
     }
   }
 }

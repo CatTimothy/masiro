@@ -292,22 +292,22 @@ class _ReaderScreenState extends State<ReaderScreen>
 
   @override
   void didPush() {
-    TtsOverlayController.setReaderVisible(true);
+    TtsOverlayController.setMode(TtsOverlayMode.reader);
   }
 
   @override
   void didPushNext() {
-    TtsOverlayController.setReaderVisible(false);
+    TtsOverlayController.setMode(TtsOverlayMode.hidden);
   }
 
   @override
   void didPopNext() {
-    TtsOverlayController.setReaderVisible(true);
+    TtsOverlayController.setMode(TtsOverlayMode.reader);
   }
 
   @override
   void didPop() {
-    TtsOverlayController.setReaderVisible(false);
+    TtsOverlayController.setMode(TtsOverlayMode.hidden);
     unawaited(_handleReaderExit());
   }
 
@@ -552,7 +552,7 @@ class _ReaderScreenState extends State<ReaderScreen>
     );
     HardwareKeyboard.instance.addHandler(_onHardwareKey);
     ReaderTtsService.instance.addListener(_onTtsStateChanged);
-    TtsOverlayController.setReaderVisible(true);
+    TtsOverlayController.setMode(TtsOverlayMode.reader);
     _pendingInitialTtsPage = widget.initialTtsPageIndex;
     if (ReaderTtsService.instance.isActive) {
       _lastTtsChapterSeen = null;
@@ -727,12 +727,13 @@ class _ReaderScreenState extends State<ReaderScreen>
   Future<void> _handleReaderExit() async {
     if (_ttsExitHandled) return;
     _ttsExitHandled = true;
-    TtsOverlayController.setReaderVisible(false);
     final service = ReaderTtsService.instance;
-    if (service.playAfterLeavingReader) {
-      TtsLog.i('reader exit: keep TTS because continue setting is on');
+    if (service.isActive && service.playAfterLeavingReader) {
+      TtsLog.i('reader exit: keep TTS, switch overlay to background');
+      TtsOverlayController.setMode(TtsOverlayMode.background);
       return;
     }
+    TtsOverlayController.setMode(TtsOverlayMode.hidden);
     if (service.isActive && service.activeNovelId == widget.novelId) {
       TtsLog.i('reader exit: stopping TTS');
       await service.stop();
@@ -955,7 +956,6 @@ class _ReaderScreenState extends State<ReaderScreen>
   @override
   void dispose() {
     appRouteObserver.unsubscribe(this);
-    TtsOverlayController.setReaderVisible(false);
     _ttsPageTimer?.cancel();
     unawaited(_handleReaderExit());
     ReaderTtsService.instance.removeListener(_onTtsStateChanged);

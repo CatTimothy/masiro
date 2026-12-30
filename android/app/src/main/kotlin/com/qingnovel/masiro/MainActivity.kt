@@ -3,6 +3,7 @@ package com.qingnovel.masiro
 import android.app.Activity
 import android.app.ActivityManager
 import android.app.ApplicationExitInfo
+import android.app.NotificationManager
 import android.Manifest
 import android.content.ClipData
 import android.content.Context
@@ -43,6 +44,7 @@ class MainActivity : AudioServiceActivity() {
     private val shareChannelName = "com.qingnovel.masiro/share"
     private val shortcutChannelName = "com.qingnovel.masiro/shortcut"
     private val volumeChannelName = "com.qingnovel.masiro/volume"
+    private val ttsChannelName = "com.qingnovel.masiro/tts"
     private var volumeChannel: EventChannel? = null
     /** Dart 侧订阅时置 true，退订置 false（与 VeneraX 的做法一致）。 */
     private var volumeListening = false
@@ -198,6 +200,32 @@ class MainActivity : AudioServiceActivity() {
                 result.success(ShortcutManagerCompat.requestPinShortcut(this, shortcut, null))
             } catch (error: Exception) {
                 result.error("shortcut_error", error.message, null)
+            }
+        }
+        MethodChannel(
+            flutterEngine.dartExecutor.binaryMessenger,
+            ttsChannelName,
+        ).setMethodCallHandler { call, result ->
+            if (call.method != "cancelNotification") {
+                result.notImplemented()
+                return@setMethodCallHandler
+            }
+            try {
+                val manager = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+                // audio_service 的固定通知 ID；Android 11 等系统在服务销毁后可能仍保留媒体卡片。
+                manager.cancel(1124)
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+                    for (notification in manager.activeNotifications) {
+                        if (notification.notification.channelId == "com.qingnovel.masiro.tts") {
+                            manager.cancel(notification.id)
+                        }
+                    }
+                }
+                appendDiagLog("tts-notification: cancel requested")
+                result.success(true)
+            } catch (error: Exception) {
+                appendDiagLog("tts-notification: cancel failed ${error.message}")
+                result.error("tts_notification_error", error.message, null)
             }
         }
         // 冷启动进来的快捷方式、外部链接或系统分享。

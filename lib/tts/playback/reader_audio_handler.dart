@@ -7,6 +7,7 @@ import 'package:just_audio/just_audio.dart' as ja;
 import 'package:path_provider/path_provider.dart';
 
 import '../tts_log.dart';
+import 'tts_notification_cleanup.dart';
 import '../core/reader_speech_session.dart'
     show SeamlessSpeechFilesHandler;
 
@@ -742,6 +743,7 @@ class ReaderAudioHandler extends BaseAudioHandler
     _completionSent = true;
     _onQueueCompleted = null;
     await _invokeOwnerStopOrLocalStop();
+    await TtsNotificationCleanup.cancel();
     final preview = _previewFile;
     _previewFile = null;
     if (preview != null && await preview.exists()) await preview.delete();
