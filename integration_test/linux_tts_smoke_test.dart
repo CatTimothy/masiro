@@ -58,7 +58,7 @@ void main() {
     expect(service.isActive, isFalse);
 
     // Linux 系统引擎走 espeak-ng，不应再被隐藏。
-    final store = TtsSettingsStore();
+    const store = TtsSettingsStore();
     await tester.runAsync(
       () => store.save(
         const TtsSettings(
