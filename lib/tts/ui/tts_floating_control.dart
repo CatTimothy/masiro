@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:masiro/tts/reader_tts_service.dart';
 import 'package:masiro/tts/tts_log.dart';
 import 'package:masiro/tts/ui/tts_overlay_controller.dart';
@@ -153,14 +154,15 @@ class _TtsFloatingControlState extends State<TtsFloatingControl> {
     required Future<void> Function() onPressed,
     double iconSize = 20,
   }) {
-    return Tooltip(
-      message: tooltip,
-      child: Semantics(
-        button: true,
-        label: tooltip,
+    return Semantics(
+      button: true,
+      label: tooltip,
+      child: MouseRegion(
+        cursor: SystemMouseCursors.click,
         child: InkResponse(
           onTap: () => onPressed(),
           radius: 20,
+          hoverColor: Colors.white24,
           child: SizedBox(
             width: 36,
             height: 40,

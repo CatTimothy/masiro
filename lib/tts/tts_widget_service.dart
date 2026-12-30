@@ -27,6 +27,8 @@ class TtsWidgetService {
       MethodChannel('com.qingnovel.masiro/widgets');
 
   Timer? _timer;
+  Timer? _coverRetryTimer;
+  int _coverRetryCount = 0;
   bool _started = false;
   bool _updating = false;
   bool _dirty = false;
@@ -105,7 +107,7 @@ class TtsWidgetService {
         ? 'masiro://reader?novel_id=$novelId&chapter_id=$chapterId'
         : 'masiro://tts/resume';
     if (isOhos) {
-      await _pushOhos(
+      final pushed = await _pushOhos(
         active: active,
         title: title,
         chapter: chapter,
@@ -113,7 +115,20 @@ class TtsWidgetService {
         novelId: novelId,
         chapterId: chapterId,
         rate: service.rate,
+        playing: service.isPlaying,
       );
+      if (!pushed) {
+        _lastSignature = null;
+        if (_coverRetryCount < 3) {
+          _coverRetryCount++;
+          _coverRetryTimer?.cancel();
+          _coverRetryTimer = Timer(const Duration(milliseconds: 1500), () {
+            unawaited(_run());
+          });
+        }
+        return;
+      }
+      _coverRetryCount = 0;
       _lastSignature = signature;
       return;
     }
@@ -163,7 +178,7 @@ class TtsWidgetService {
     }
   }
 
-  Future<void> _pushOhos({
+  Future<bool> _pushOhos({
     required bool active,
     required String title,
     required String chapter,
@@ -171,8 +186,15 @@ class TtsWidgetService {
     required int? novelId,
     required int? chapterId,
     required double rate,
+    required bool playing,
   }) async {
     final coverPath = await _ohosCover(coverUrl, novelId);
+    if (coverUrl.isNotEmpty && coverPath.isEmpty) {
+      // 未拿到封面时不能把没有封面的快照发布出去，否则动态预览会
+      // 永久停在占位图，而实际卡片之后才补到封面。
+      TtsLog.i('tts-widget wait for cover novel=$novelId');
+      return false;
+    }
     final items = <Map<String, Object?>>[];
     if (novelId != null && chapterId != null) {
       items.add(<String, Object?>{
@@ -189,9 +211,11 @@ class TtsWidgetService {
       'kind': 'tts',
       'title': title,
       'subtitle': chapter,
+      'playing': playing,
       'locked': false,
       'items': items,
     }));
+    return true;
   }
 
   Future<void> handleCommand(String command) async {

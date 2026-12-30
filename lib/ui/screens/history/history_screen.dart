@@ -579,6 +579,7 @@ class _HistoryScreenState extends State<HistoryScreen>
               'coverUrl': entry.coverUrl,
               if (playback && entry.page > 0)
                 'ttsPageIndex': entry.page - 1,
+              if (playback) 'ttsResume': true,
             },
           );
         },

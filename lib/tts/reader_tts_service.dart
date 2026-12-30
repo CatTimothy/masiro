@@ -213,6 +213,7 @@ class ReaderTtsService extends ChangeNotifier {
     List<TtsPageBoundary> pageBoundaries = const [],
     bool firstLineIndent = false,
     bool alignToPageStart = false,
+    bool respectPreviousBookmark = true,
     String? coverUrl,
   }) async {
     if (!isSupported) {
@@ -253,7 +254,8 @@ class ReaderTtsService extends ChangeNotifier {
     _alignToPageStart = alignToPageStart;
     _currentTtsPageIndex = null;
     _lastPlaybackKey = null;
-    final previousBookmark = _resumeNovelId == novelId &&
+    final previousBookmark = respectPreviousBookmark &&
+            _resumeNovelId == novelId &&
             _resumeChapterId == chapterDetail.chapterId
         ? _resumePosition
         : null;
@@ -468,7 +470,9 @@ class ReaderTtsService extends ChangeNotifier {
       await session.prepareSegment(index);
       if (token != _jumpToken || !identical(_session, session)) return;
       await session.seek(index);
-      if (wasPaused) {
+      // 跳句时无论原来是否暂停，都要恢复到目标句播放。此前这里只
+      // 在 wasPaused=true 时恢复，播放中跳句会永远停在暂停。
+      if (!session.isStopped) {
         await session.resume();
       }
     } catch (error, stackTrace) {

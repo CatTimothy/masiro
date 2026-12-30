@@ -17,6 +17,7 @@ export class ReadingWidgetData {
   locked: boolean = false;
   title: string = '';
   subtitle: string = '';
+  playing: boolean = false;
   emptyText: string = '';
   uri: string = 'masiro://favorites';
   items: ReadingWidgetItem[] = [];
@@ -74,6 +75,7 @@ export function parseReadingWidgetData(json: string): ReadingWidgetData {
   result.uri = readingWidgetHeaderUri(result.kind);
   result.title = typeof parsed.title === 'string' ? parsed.title : '';
   result.subtitle = typeof parsed.subtitle === 'string' ? parsed.subtitle : '';
+  result.playing = parsed.playing === true;
   result.emptyText = typeof parsed.emptyText === 'string' ? parsed.emptyText : '';
   // A locked snapshot deliberately carries no reading data.
   if (result.locked) return result;

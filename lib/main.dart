@@ -1,6 +1,8 @@
 import 'dart:async';
 import 'dart:io';
 import 'dart:ui' show PlatformDispatcher;
+import 'package:audio_service_mpris/audio_service_mpris.dart';
+import 'package:audio_service_win/audio_service_win.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:just_audio_media_kit/just_audio_media_kit.dart';
@@ -33,6 +35,10 @@ Future<void> main() async {
 
   if (Platform.isWindows || Platform.isLinux) {
     JustAudioMediaKit.ensureInitialized(windows: true, linux: true);
+    // 桌面媒体会话的 Dart 平台实现显式注册，避免只编译了原生插件却没有
+    // 接管 audio_service_platform_interface。
+    if (Platform.isWindows) AudioServiceWin.registerWith();
+    if (Platform.isLinux) AudioServiceMpris.registerWith();
   }
 
   if (isDesktop) {

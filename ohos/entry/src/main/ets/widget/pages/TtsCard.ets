@@ -7,6 +7,7 @@ const storage = new LocalStorage();
 struct TtsCard {
   @LocalStorageProp('title') private title: string = '';
   @LocalStorageProp('subtitle') private subtitle: string = '';
+  @LocalStorageProp('playing') private playing: boolean = false;
   @LocalStorageProp('items') private items: ReadingWidgetItem[] = [];
 
   private open(uri: string): void {
@@ -62,26 +63,42 @@ struct TtsCard {
           .textOverflow({ overflow: TextOverflow.Ellipsis })
           .width('100%')
           .onClick(() => this.open('masiro://tts/resume'))
-        Row({ space: 14 }) {
-          Text('❚❚')
-            .fontSize(17)
+        Row({ space: 10 }) {
+          Button(this.playing ? '❚❚' : '▶')
+            .width(28)
+            .height(28)
+            .fontSize(15)
             .fontColor(Color.White)
+            .backgroundColor('#33000000')
+            .stateEffect(true)
             .onClick(() => this.action('toggle'))
-          Text('−')
-            .fontSize(22)
+          Button('−')
+            .width(28)
+            .height(28)
+            .fontSize(19)
             .fontColor(Color.White)
+            .backgroundColor('#33000000')
+            .stateEffect(true)
             .onClick(() => this.action('speedDown'))
           Text(this.rate())
             .fontSize(12)
             .fontColor(Color.White)
             .onClick(() => this.open('masiro://tts/resume'))
-          Text('+')
-            .fontSize(20)
+          Button('+')
+            .width(28)
+            .height(28)
+            .fontSize(17)
             .fontColor(Color.White)
+            .backgroundColor('#33000000')
+            .stateEffect(true)
             .onClick(() => this.action('speedUp'))
-          Text('■')
-            .fontSize(15)
+          Button('■')
+            .width(28)
+            .height(28)
+            .fontSize(13)
             .fontColor(Color.White)
+            .backgroundColor('#33000000')
+            .stateEffect(true)
             .onClick(() => this.action('stop'))
         }
       }

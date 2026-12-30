@@ -2434,43 +2434,75 @@ Color _actionsItemForegroundColorFor(BuildContext context, ReaderPaper paper) {
     unawaited(service.jumpToPosition(position));
   }
 
+  ReadPosition? _resumeTargetPosition(ReaderScreenLoadedState state) {
+    final explicit = widget.initialTtsPosition;
+    if (explicit != null) return explicit;
+    final page = widget.initialTtsPageIndex;
+    if (page == null) return null;
+    final boundaries = _horizontalKeys[widget.chapterId]
+        ?.currentState
+        ?.ttsPageBoundaries();
+    if (boundaries == null) return null;
+    for (final boundary in boundaries) {
+      if (boundary.pageIndex == page) {
+        return ReadPosition(
+          elementIndex: boundary.elementIndex,
+          elementTopOffset: 0,
+          elementCharacterIndex: boundary.characterIndex,
+          articleCharacterIndex: boundary.characterIndex,
+        );
+      }
+    }
+    return null;
+  }
+
   Future<void> _resumeTtsFromEntry(
     BuildContext context,
     ReaderScreenLoadedState state,
   ) async {
     final service = ReaderTtsService.instance;
+    final target = _resumeTargetPosition(state);
+    if (target != null) _lastPosition = target;
     getIt<Logger>().i(
       'tts resume entry active=${service.isActive} '
-      'paused=${service.isPaused} current=${service.isCurrentChapter(novelId: widget.novelId, chapterId: widget.chapterId)}',
+      'paused=${service.isPaused} '
+      'current=${service.isCurrentChapter(novelId: widget.novelId, chapterId: widget.chapterId)} '
+      'target=${target?.elementIndex}/${target?.elementCharacterIndex}',
     );
-    if (service.isCurrentChapter(
+    final sameChapter = service.isCurrentChapter(
       novelId: widget.novelId,
       chapterId: widget.chapterId,
-    )) {
-      if (service.isActive) {
-        if (service.isPaused) {
-          await service.resume();
-        }
-        return;
+    );
+    if (sameChapter && service.isActive) {
+      if (target != null) {
+        await service.jumpToPosition(target);
+      } else if (service.isPaused) {
+        await service.resume();
       }
-      if (service.isRecoverable) {
-        await service.jumpToPosition(
-          widget.initialTtsPosition ?? _lastPosition ?? state.position,
-        );
-        return;
-      }
+      return;
+    }
+    if (sameChapter && service.isRecoverable) {
+      await service.jumpToPosition(
+        target ?? widget.initialTtsPosition ?? _lastPosition ?? state.position,
+      );
+      return;
     }
     if (service.isActive) {
       await service.stop();
     }
     if (!context.mounted) return;
-    await _toggleTts(context, state);
+    await _toggleTts(
+      context,
+      state,
+      respectPreviousBookmark: target == null,
+    );
   }
 
   Future<void> _toggleTts(
     BuildContext context,
-    ReaderScreenLoadedState state,
-  ) async {
+    ReaderScreenLoadedState state, {
+    bool respectPreviousBookmark = false,
+  }) async {
     final service = ReaderTtsService.instance;
     if (!service.isSupported) return;
     if (service.isActive) {
@@ -2509,6 +2541,7 @@ Color _actionsItemForegroundColorFor(BuildContext context, ReaderPaper paper) {
         pageBoundaries: pageBoundaries,
         firstLineIndent: state.readerSettings.firstLineIndent,
         alignToPageStart: state.readerSettings.direction.isHorizontal,
+        respectPreviousBookmark: respectPreviousBookmark,
         coverUrl: widget.coverUrl,
       );
     } catch (error) {

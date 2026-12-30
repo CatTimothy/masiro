@@ -73,6 +73,7 @@ export default class EntryAbility extends FlutterAbility {
   private backgroundProgressTimer: number = -1;
   private ttsActive: boolean = false;
   private pendingTtsWidgetCommand: string = '';
+  private static sharedShortcutChannel: MethodChannel | null = null;
 
   // 鸿蒙后台保护：三种方式可叠加（定位与下载互斥），常驻通知独立。
   private backgroundProtectionDownloadEnabled: boolean = false;
@@ -763,7 +764,7 @@ export default class EntryAbility extends FlutterAbility {
 
   private deliverTtsWidgetCommand(): void {
     if (this.pendingTtsWidgetCommand.length === 0) return;
-    const channel = this.shortcutChannel;
+    const channel = this.shortcutChannel ?? EntryAbility.sharedShortcutChannel;
     if (channel === null) return;
     const command = encodeURIComponent(this.pendingTtsWidgetCommand);
     this.pendingTtsWidgetCommand = '';
@@ -945,6 +946,7 @@ export default class EntryAbility extends FlutterAbility {
       'com.qingnovel.masiro/shortcut',
     );
     this.shortcutChannel = shortcut;
+    EntryAbility.sharedShortcutChannel = shortcut;
     this.shortcutService = new ShortcutService(this.context);
     setTimeout(() => this.deliverTtsWidgetCommand(), 600);
     shortcut.setMethodCallHandler({

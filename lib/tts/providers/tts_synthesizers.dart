@@ -66,6 +66,9 @@ class SystemTtsBridge {
   }
 
   static Future<void> ensureReady() {
+    if (Platform.isLinux || Platform.isWindows) {
+      return Future<void>.value();
+    }
     return _warmup ??= () async {
       try {
         await _tts.awaitSpeakCompletion(true);
@@ -91,6 +94,7 @@ class SystemTtsBridge {
   }
 
   static Future<List<SystemTtsVoiceOption>> voices() async {
+    if (Platform.isLinux) return _linuxSystemTtsVoices();
     try {
       final raw = await _tts.getVoices;
       if (raw is! List) return const [];
@@ -211,6 +215,12 @@ class SystemTtsSynthesizer implements SpeechAudioSynthesizer {
     if (config.source != 'system') {
       throw ArgumentError.value(config.source, 'source', 'Expected system TTS');
     }
+    if (Platform.isLinux) {
+      return _synthesizeLinux(text, config, cachePath);
+    }
+    if (Platform.isWindows) {
+      return _synthesizeWindows(text, config, cachePath);
+    }
     await SystemTtsBridge.ensureReady();
     final voiceMaps = _stringMap(config.options['voiceByLanguage']);
     final localeMaps = _stringMap(config.options['localeByLanguage']);
@@ -251,7 +261,7 @@ class SystemTtsSynthesizer implements SpeechAudioSynthesizer {
             'name': selectedVoice,
             if (selectedLocale.isNotEmpty) 'locale': selectedLocale,
           });
-        } else {
+        } else if (Platform.isAndroid || Platform.isIOS) {
           await tts.clearVoice();
         }
         await tts.setSpeechRate(config.rate.clamp(0.5, 3.0).toDouble());
@@ -279,6 +289,111 @@ class SystemTtsSynthesizer implements SpeechAudioSynthesizer {
     throw lastError is TtsSynthesisException
         ? lastError
         : TtsSynthesisException('系统语音合成失败：$lastError');
+  }
+
+  Future<File> _synthesizeLinux(
+    String text,
+    SpeechSynthesisConfig config,
+    String cachePath,
+  ) async {
+    final exe = await _linuxTtsExecutable();
+    if (exe == null) {
+      throw const TtsSynthesisException(
+        'Linux 系统语音合成需要安装 espeak-ng 或 espeak',
+      );
+    }
+    final selectedVoice = _selectedSystemVoice(text, config);
+    final file = File(cachePath);
+    await file.parent.create(recursive: true);
+    if (await file.exists()) {
+      try {
+        await file.delete();
+      } catch (_) {}
+    }
+    final args = <String>[
+      '-w',
+      cachePath,
+      '-s',
+      '${(175 * config.rate.clamp(0.5, 3.0)).round().clamp(80, 450)}',
+    ];
+    if (selectedVoice.isNotEmpty) args.addAll(<String>['-v', selectedVoice]);
+    args.add(text);
+    final result = await Process.run(
+      exe,
+      args,
+      stdoutEncoding: utf8,
+      stderrEncoding: utf8,
+    ).timeout(const Duration(seconds: 20));
+    if (result.exitCode != 0 || !await file.exists() || await file.length() <= 44) {
+      throw TtsSynthesisException(
+        'Linux 系统语音合成失败：${result.stderr.toString().trim()}',
+      );
+    }
+    return file;
+  }
+
+  Future<File> _synthesizeWindows(
+    String text,
+    SpeechSynthesisConfig config,
+    String cachePath,
+  ) async {
+    final selectedVoice = _selectedSystemVoice(text, config);
+    final file = File(cachePath);
+    await file.parent.create(recursive: true);
+    if (await file.exists()) {
+      try {
+        await file.delete();
+      } catch (_) {}
+    }
+    final encoded = base64Encode(utf8.encode(text));
+    final rate = ((config.rate.clamp(0.5, 3.0) - 1.0) * 5).round().clamp(-10, 10);
+    final voiceArg = selectedVoice.isEmpty
+        ? ''
+        : "try { \$s.SelectVoice('${selectedVoice.replaceAll("'", "''")}') } catch { }";
+    final pathArg = cachePath.replaceAll("'", "''");
+    final script = '''
+\$ErrorActionPreference = 'Stop'
+Add-Type -AssemblyName System.Speech
+\$s = New-Object System.Speech.Synthesis.SpeechSynthesizer
+\$s.Rate = $rate
+$voiceArg
+\$s.SetOutputToWaveFile('$pathArg')
+\$text = [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String('$encoded'))
+\$s.Speak(\$text)
+\$s.Dispose()
+''';
+    final result = await Process.run(
+      'powershell',
+      <String>['-NoProfile', '-NonInteractive', '-Command', script],
+      stdoutEncoding: utf8,
+      stderrEncoding: utf8,
+    ).timeout(const Duration(seconds: 30));
+    if (result.exitCode != 0 || !await file.exists() || await file.length() <= 44) {
+      throw TtsSynthesisException(
+        'Windows 系统语音合成失败：${result.stderr.toString().trim()}',
+      );
+    }
+    return file;
+  }
+
+  String _selectedSystemVoice(
+    String text,
+    SpeechSynthesisConfig config,
+  ) {
+    final voiceMaps = _stringMap(config.options['voiceByLanguage']);
+    final language = const ReaderLanguageSegments()
+        .classify(<TtsSegment>[
+          TtsSegment(
+            blockIndex: 0,
+            startOffset: 0,
+            endOffset: text.length,
+            text: text,
+          ),
+        ])
+        .first
+        .language
+        .name;
+    return voiceMaps[language]?.trim() ?? '';
   }
 
   Future<File?> _waitForValidWav(File file) async {
@@ -376,7 +491,7 @@ class SystemTtsSynthesizer implements SpeechAudioSynthesizer {
           'name': selectedVoice,
           if (selectedLocale.isNotEmpty) 'locale': selectedLocale,
         });
-      } else {
+      } else if (Platform.isAndroid || Platform.isIOS) {
         await tts.clearVoice();
       }
       await tts.setSpeechRate(config.rate.clamp(0.5, 3.0).toDouble());
@@ -393,6 +508,52 @@ class SystemTtsSynthesizer implements SpeechAudioSynthesizer {
       throw const TtsSynthesisException('系统语音合成没有生成音频文件');
     }
     return file;
+  }
+}
+
+Future<String?> _linuxTtsExecutable() async {
+  for (final name in <String>['espeak-ng', 'espeak']) {
+    try {
+      final result = await Process.run(
+        'which',
+        <String>[name],
+        stdoutEncoding: utf8,
+        stderrEncoding: utf8,
+      ).timeout(const Duration(seconds: 3));
+      if (result.exitCode == 0 && result.stdout.toString().trim().isNotEmpty) {
+        return result.stdout.toString().trim();
+      }
+    } catch (_) {
+      // 尝试下一个可执行文件。
+    }
+  }
+  return null;
+}
+
+Future<List<SystemTtsVoiceOption>> _linuxSystemTtsVoices() async {
+  final exe = await _linuxTtsExecutable();
+  if (exe == null) return const <SystemTtsVoiceOption>[];
+  try {
+    final result = await Process.run(
+      exe,
+      <String>['--voices'],
+      stdoutEncoding: utf8,
+      stderrEncoding: utf8,
+    ).timeout(const Duration(seconds: 5));
+    if (result.exitCode != 0) return const <SystemTtsVoiceOption>[];
+    final lines = result.stdout.toString().split('\n');
+    final voices = <SystemTtsVoiceOption>[];
+    for (final line in lines.skip(1)) {
+      final parts = line.trim().split(RegExp(r'\s+'));
+      if (parts.length < 3) continue;
+      final language = parts[1].trim();
+      if (language.isEmpty) continue;
+      voices.add(SystemTtsVoiceOption(name: language, locale: language));
+    }
+    voices.sort((a, b) => a.name.compareTo(b.name));
+    return voices;
+  } catch (_) {
+    return const <SystemTtsVoiceOption>[];
   }
 }
 
