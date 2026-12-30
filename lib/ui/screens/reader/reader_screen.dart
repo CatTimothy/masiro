@@ -2463,7 +2463,7 @@ Color _actionsItemForegroundColorFor(BuildContext context, ReaderPaper paper) {
     if (service.isActive) {
       await service.stop();
     }
-    if (!mounted) return;
+    if (!context.mounted) return;
     await _toggleTts(context, state);
   }
 
