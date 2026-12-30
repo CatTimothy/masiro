@@ -3,7 +3,9 @@ package com.qingnovel.masiro
 import android.app.Activity
 import android.app.ActivityManager
 import android.app.ApplicationExitInfo
+import android.app.Notification
 import android.app.NotificationManager
+import android.service.notification.StatusBarNotification
 import android.Manifest
 import android.content.ClipData
 import android.content.Context
@@ -74,6 +76,37 @@ class MainActivity : AudioServiceActivity() {
         } catch (_: Throwable) {
             // 日志失败不能再触发崩溃。
         }
+    }
+
+    private fun isTtsNotification(notification: StatusBarNotification): Boolean {
+        val content = notification.notification
+        return notification.id == 1124 ||
+            (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O &&
+                content.channelId == "com.qingnovel.masiro.tts") ||
+            content.category == Notification.CATEGORY_TRANSPORT
+    }
+
+    private fun cancelActiveTtsNotifications(manager: NotificationManager): Int {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.M) {
+            manager.cancel(1124)
+            return -1
+        }
+        for (notification in manager.activeNotifications) {
+            if (!isTtsNotification(notification)) continue
+            val tag = notification.tag
+            val channelId = notification.notification.channelId
+            appendDiagLog(
+                "tts-notification: cancel id=${notification.id} " +
+                    "tag=$tag channel=$channelId",
+            )
+            if (tag != null) {
+                manager.cancel(tag, notification.id)
+            } else {
+                manager.cancel(notification.id)
+            }
+        }
+        manager.cancel(1124)
+        return manager.activeNotifications.count { isTtsNotification(it) }
     }
 
     /// Android 11+ 的退出原因，用来区分 Java 崩溃、native 崩溃、ANR、系统杀进程。
@@ -308,17 +341,10 @@ class MainActivity : AudioServiceActivity() {
                 } catch (error: Exception) {
                     appendDiagLog("tts-notification: stopForeground failed ${error.message}")
                 }
-                // audio_service 的固定通知 ID；Android 11 等系统在服务销毁后可能仍保留媒体卡片。
-                manager.cancel(1124)
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-                    for (notification in manager.activeNotifications) {
-                        if (notification.notification.channelId == "com.qingnovel.masiro.tts") {
-                            manager.cancel(notification.id)
-                        }
-                    }
-                }
-                appendDiagLog("tts-notification: cancel requested")
-                result.success(true)
+                // 以实际活动通知为准取消，兼容带 tag 的媒体通知。
+                val remaining = cancelActiveTtsNotifications(manager)
+                appendDiagLog("tts-notification: cancel requested remaining=$remaining")
+                result.success(remaining)
             } catch (error: Exception) {
                 appendDiagLog("tts-notification: cancel failed ${error.message}")
                 result.error("tts_notification_error", error.message, null)

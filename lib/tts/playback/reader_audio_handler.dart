@@ -736,6 +736,7 @@ class ReaderAudioHandler extends BaseAudioHandler
         .take(4)
         .join(' | ');
     TtsLog.i('handler.stop caller=$frames');
+    await TtsNotificationCleanup.suppressBeforeStop();
     ++_sourceGeneration;
     ++_controlRevision;
     _continuousSessionPlaying = false;
@@ -743,7 +744,7 @@ class ReaderAudioHandler extends BaseAudioHandler
     _completionSent = true;
     _onQueueCompleted = null;
     await _invokeOwnerStopOrLocalStop();
-    await TtsNotificationCleanup.cancel();
+    await TtsNotificationCleanup.finalizeAfterIdle();
     final preview = _previewFile;
     _previewFile = null;
     if (preview != null && await preview.exists()) await preview.delete();
