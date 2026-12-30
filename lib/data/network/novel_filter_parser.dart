@@ -82,9 +82,10 @@ NovelFilterOptions parseNovelFilterOptions(String html) {
   // 静态 HTML 里没有排序区时（JS 渲染），用站点固定的三项兜底。
   if (orders.isEmpty && html.contains('nv-order')) {
     orders.addAll(const [
-      FilterOption(value: '1', label: '按收藏数排序'),
-      FilterOption(value: '2', label: '按字数排序'),
-      FilterOption(value: '3', label: '按更新时间排序'),
+      // 取值与页面上的先后不一致，按接口实际返回的顺序核对过。
+      FilterOption(value: NovelFilter.orderCollections, label: '按收藏数排序'),
+      FilterOption(value: NovelFilter.orderWords, label: '按字数排序'),
+      FilterOption(value: NovelFilter.orderUpdated, label: '按更新时间排序'),
     ]);
   }
 

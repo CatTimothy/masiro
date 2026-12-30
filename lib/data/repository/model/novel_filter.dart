@@ -74,6 +74,15 @@ class NovelFilter extends Equatable {
 
   static const none = NovelFilter();
 
+  /// 站点的排序取值，都是从大到小 / 从新到旧。
+  static const orderUpdated = '1';
+  static const orderCollections = '2';
+  static const orderWords = '3';
+
+  /// 站点的连载状态取值。
+  static const statusOngoing = '0';
+  static const statusCompleted = '1';
+
   bool get isEmpty =>
       status == null && order == null && original == null && tags.isEmpty;
 
