@@ -6,6 +6,7 @@ import android.app.ApplicationExitInfo
 import android.app.Notification
 import android.app.NotificationManager
 import android.service.notification.StatusBarNotification
+import android.speech.tts.TextToSpeech
 import android.Manifest
 import android.content.ClipData
 import android.content.Context
@@ -163,6 +164,8 @@ class MainActivity : AudioServiceActivity() {
         // 桌面小组件的数据与刷新通道；JSON 解析和封面解码放在后台任务队列。
         try {
             HomeWidgets.register(applicationContext, flutterEngine.dartExecutor.binaryMessenger)
+        TtsWidgets.register(applicationContext, flutterEngine.dartExecutor.binaryMessenger)
+        TtsWidgetActions.attach(flutterEngine)
         } catch (error: Exception) {
             Log.e("MasiroWidgets", "register widget channel failed", error)
         }
@@ -239,6 +242,44 @@ class MainActivity : AudioServiceActivity() {
             flutterEngine.dartExecutor.binaryMessenger,
             ttsChannelName,
         ).setMethodCallHandler { call, result ->
+            if (call.method == "ttsEngineLabels") {
+                val packages = call.argument<List<String>>("packages") ?: emptyList()
+                fun fallbackLabel(pkg: String): String = try {
+                    val info = packageManager.getApplicationInfo(pkg, 0)
+                    packageManager.getApplicationLabel(info).toString()
+                        .trim()
+                        .ifEmpty { pkg }
+                } catch (_: Exception) {
+                    pkg
+                }
+
+                val labels = linkedMapOf<String, String>()
+                try {
+                    var engineTts: TextToSpeech? = null
+                    engineTts = TextToSpeech(this) { status ->
+                        if (status == TextToSpeech.SUCCESS) {
+                            engineTts?.engines?.forEach { engine ->
+                                val pkg = engine.name
+                                if (packages.contains(pkg)) {
+                                    val label = engine.label?.trim().orEmpty()
+                                    if (label.isNotEmpty()) labels[pkg] = label
+                                }
+                            }
+                        }
+                        packages.forEach { pkg ->
+                            labels.putIfAbsent(pkg, fallbackLabel(pkg))
+                        }
+                        result.success(labels)
+                        engineTts?.shutdown()
+                    }
+                } catch (_: Exception) {
+                    packages.forEach { pkg ->
+                        labels[pkg] = fallbackLabel(pkg)
+                    }
+                    result.success(labels)
+                }
+                return@setMethodCallHandler
+            }
             if (call.method != "cancelNotification") {
                 result.notImplemented()
                 return@setMethodCallHandler

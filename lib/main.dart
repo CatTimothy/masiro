@@ -23,6 +23,7 @@ import 'package:masiro/misc/reader_font.dart';
 import 'package:masiro/misc/router.dart';
 import 'package:masiro/misc/update_popup.dart';
 import 'package:masiro/misc/zh_conversion.dart';
+import 'package:masiro/tts/tts_widget_service.dart';
 import 'package:masiro/ui/app.dart';
 import 'package:masiro/ui/widgets/loading_indicator.dart';
 import 'package:window_manager/window_manager.dart';
@@ -159,6 +160,7 @@ Future<void> main() async {
     HomeWidgetService.instance.scheduleUpdate(
       delay: const Duration(seconds: 4),
     );
+    TtsWidgetService.instance.start();
   });
 }
 

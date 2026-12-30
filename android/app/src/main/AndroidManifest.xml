@@ -142,6 +142,20 @@
                 android:resource="@xml/home_widget_list" />
         </receiver>
         <receiver
+            android:name=".TtsWidgetProvider"
+            android:exported="false"
+            android:label="@string/tts_widget_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/tts_widget_provider" />
+        </receiver>
+        <receiver
+            android:name=".TtsWidgetActionReceiver"
+            android:exported="false" />
+        <receiver
             android:name=".UpdateInstallReceiver"
             android:exported="false" />
         <provider

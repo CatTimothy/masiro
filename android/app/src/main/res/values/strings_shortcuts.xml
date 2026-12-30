@@ -6,4 +6,6 @@
     <string name="shortcut_favorites_long">收藏</string>
     <string name="shortcut_signin_short">签到</string>
     <string name="shortcut_signin_long">签到</string>
+    <string name="shortcut_tts_resume_short">继续播放</string>
+    <string name="shortcut_tts_resume_long">继续播放</string>
 </resources>

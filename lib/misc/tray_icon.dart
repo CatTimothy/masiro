@@ -9,6 +9,10 @@ import 'package:window_manager/window_manager.dart';
 class MenuItemKey {
   static const String show = 'show_window';
   static const String hide = 'hide_window';
+  static const String history = 'history';
+  static const String favorites = 'favorites';
+  static const String signIn = 'sign_in';
+  static const String resumeTts = 'resume_tts';
   static const String exit = 'exit_app';
 }
 
@@ -46,6 +50,23 @@ Future<void> updateTrayMenu({required bool windowVisible}) async {
           key: MenuItemKey.show,
           label: localizations.showWindow,
         ),
+      MenuItem.separator(),
+      MenuItem(
+        key: MenuItemKey.history,
+        label: localizations.history,
+      ),
+      MenuItem(
+        key: MenuItemKey.favorites,
+        label: localizations.favorites,
+      ),
+      MenuItem(
+        key: MenuItemKey.signIn,
+        label: localizations.signIn,
+      ),
+      MenuItem(
+        key: MenuItemKey.resumeTts,
+        label: '继续播放',
+      ),
       MenuItem.separator(),
       MenuItem(
         key: MenuItemKey.exit,

@@ -115,6 +115,10 @@ dependency_overrides:
       url: https://github.com/emil485h/audio_service.git
       ref: bfb838b6d089f9fe20ece5d3d246bf0b9da081e6
       path: audio_service
+  # HarmonyOS just_audio 插件把 volume/speed/pitch 以整数传回，
+  # 官方 platform interface 的 as double? 会直接抛类型异常。
+  just_audio_platform_interface:
+    path: third_party/just_audio_platform_interface
   # 用本地 fork 给 webview_cef 增加 CEF locale / Accept-Language 设置。
   webview_cef:
     path: third_party/webview_cef

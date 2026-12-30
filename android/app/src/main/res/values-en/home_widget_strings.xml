@@ -21,4 +21,8 @@
     <string name="home_widget_reading_list_name">Recent reading · List</string>
     <string name="home_widget_preview_covers">Covers</string>
     <string name="home_widget_preview_list">List</string>
+    <string name="tts_widget_name">Listen</string>
+    <string name="tts_widget_description">Shows the novel cover, chapter and TTS controls for the current reading.</string>
+    <string name="tts_widget_continue">Resume</string>
+    <string name="tts_widget_loading">Loading</string>
 </resources>

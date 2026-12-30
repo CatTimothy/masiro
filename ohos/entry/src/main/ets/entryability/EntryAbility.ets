@@ -60,6 +60,7 @@ export default class EntryAbility extends FlutterAbility {
   private backgroundSyncActive: boolean = false;
   private backgroundSyncDirection: string = '';
   private backgroundProgressTimer: number = -1;
+  private ttsActive: boolean = false;
 
   // 鸿蒙后台保护：三种方式可叠加（定位与下载互斥），常驻通知独立。
   private backgroundProtectionDownloadEnabled: boolean = false;
@@ -294,6 +295,13 @@ export default class EntryAbility extends FlutterAbility {
   }
 
   private async reconcileTransfer(): Promise<void> {
+    if (this.ttsActive) {
+      await this.stopTransferTask();
+      if (this.backgroundProtectionLocationRunning) {
+        await this.stopBackgroundLocation();
+      }
+      return;
+    }
     if (!this.hasActiveTransfer()) {
       await this.stopTransferTask();
       await this.maybeStartBackgroundLocation();
@@ -357,7 +365,8 @@ export default class EntryAbility extends FlutterAbility {
   }
 
   private async maybeStartBackgroundLocation(): Promise<void> {
-    if (this.backgroundProtectionForeground ||
+    if (this.ttsActive ||
+      this.backgroundProtectionForeground ||
       !this.backgroundProtectionLocationEnabled ||
       this.backgroundProtectionLocationRunning ||
       this.backgroundProtectionDownloadEnabled ||
@@ -857,6 +866,30 @@ export default class EntryAbility extends FlutterAbility {
           return;
         }
         result.notImplemented();
+      },
+    });
+
+    const ttsControl = new MethodChannel(
+      flutterEngine.dartExecutor,
+      'com.qingnovel.masiro/tts',
+    );
+    ttsControl.setMethodCallHandler({
+      onMethodCall: (call: MethodCall, result: MethodResult) => {
+        if (call.method !== 'setTtsActive') {
+          result.notImplemented();
+          return;
+        }
+        const active = call.arguments === true;
+        this.ttsActive = active;
+        if (active) {
+          this.stopTransferTask().then(() => result.success(true)).catch(() => {
+            result.success(true);
+          });
+        } else {
+          this.reconcileTransfer().then(() => result.success(true)).catch(() => {
+            result.success(true);
+          });
+        }
       },
     });
 

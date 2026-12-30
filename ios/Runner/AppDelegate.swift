@@ -108,6 +108,32 @@ import UserNotifications
     consumePendingShare()
   }
 
+  override func application(
+    _ application: UIApplication,
+    performActionFor shortcutItem: UIApplicationShortcutItem,
+    completionHandler: @escaping (Bool) -> Void
+  ) {
+    let link: String?
+    switch shortcutItem.type {
+    case "masiro.history":
+      link = "masiro://history"
+    case "masiro.favorites":
+      link = "masiro://favorites"
+    case "masiro.signin":
+      link = "masiro://signin"
+    case "masiro.tts.resume":
+      link = "masiro://tts/resume"
+    default:
+      link = nil
+    }
+    if let link {
+      handleDeepLink(link)
+      completionHandler(true)
+    } else {
+      completionHandler(false)
+    }
+  }
+
   private func consumePendingShare() {
     guard let defaults = UserDefaults(suiteName: "group.com.qingnovel.masiro"),
           let link = defaults.string(forKey: "masiro_pending_share_link"),

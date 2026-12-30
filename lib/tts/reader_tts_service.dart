@@ -1,11 +1,13 @@
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:masiro/data/repository/masiro_repository.dart';
 import 'package:masiro/data/repository/model/chapter_detail.dart';
 import 'package:masiro/data/repository/model/read_position.dart';
 import 'package:masiro/di/get_it.dart';
 import 'package:masiro/misc/chapter.dart';
+import 'package:masiro/misc/platform.dart';
 import 'package:masiro/misc/render.dart';
 import 'package:masiro/tts/core/reader_speech_session.dart';
 import 'package:masiro/tts/core/reader_tts_core.dart';
@@ -13,6 +15,7 @@ import 'package:masiro/tts/playback/reader_audio_bootstrap.dart';
 import 'package:masiro/tts/playback/reader_audio_handler.dart';
 import 'package:masiro/tts/providers/edge_speech.dart';
 import 'package:masiro/tts/providers/tts_synthesizers.dart';
+import 'package:masiro/tts/tts_bookmark.dart';
 import 'package:masiro/tts/tts_content.dart';
 import 'package:masiro/tts/tts_log.dart';
 import 'package:masiro/tts/tts_platform.dart';
@@ -42,6 +45,20 @@ class ReaderTtsService extends ChangeNotifier {
 
   static final ReaderTtsService instance = ReaderTtsService._();
   static const _store = TtsSettingsStore();
+  static const MethodChannel _ohosTtsChannel =
+      MethodChannel('com.qingnovel.masiro/tts');
+
+  Future<void> _setOhosTtsActive(bool active) async {
+    if (!isOhos) return;
+    try {
+      await _ohosTtsChannel.invokeMethod<void>(
+        'setTtsActive',
+        active,
+      );
+    } catch (_) {
+      // 平台通道不可用时不影响播放；仅用于释放长时任务。
+    }
+  }
 
   ReaderSpeechSession? _session;
   bool _starting = false;
@@ -51,6 +68,8 @@ class ReaderTtsService extends ChangeNotifier {
   int? _activeChapterId;
   double _rate = 1.0;
   List<TtsSegment> _segments = const [];
+  List<TtsPageBoundary> _pageBoundaries = const [];
+  bool _alignToPageStart = false;
   ChapterDetail? _activeChapterDetail;
   int? _userId;
   String? _bookTitle;
@@ -60,10 +79,12 @@ class ReaderTtsService extends ChangeNotifier {
   int _jumpToken = 0;
   int? _currentTtsPageIndex;
   bool _jumping = false;
+  ReadPosition? _pendingJumpPosition;
   bool _playAfterLeavingReader = false;
   int? _resumeNovelId;
   int? _resumeChapterId;
   ReadPosition? _resumePosition;
+  Timer? _bookmarkTimer;
 
   bool get isSupported => isTtsSupported;
   bool get isStarting => _starting;
@@ -75,6 +96,7 @@ class ReaderTtsService extends ChangeNotifier {
   int? get activeNovelId => _activeNovelId;
   int? get activeChapterId => _activeChapterId;
   String? get activeBookTitle => _bookTitle;
+  String? get activeChapterTitle => _activeChapterDetail?.title;
   String? get activeCoverUrl => _coverUrl;
   int? get currentTtsPageIndex => _currentTtsPageIndex;
   bool get isJumping => _jumping;
@@ -94,6 +116,45 @@ class ReaderTtsService extends ChangeNotifier {
     _resumeChapterId = _activeChapterId;
     _resumePosition = position;
     if (pageIndex != null) _currentTtsPageIndex = pageIndex;
+    _scheduleBookmarkSave();
+  }
+
+  void _scheduleBookmarkSave() {
+    _bookmarkTimer?.cancel();
+    _bookmarkTimer = Timer(
+      const Duration(milliseconds: 800),
+      () => unawaited(_persistBookmark()),
+    );
+  }
+
+  Future<void> _persistBookmark() async {
+    final novelId = _activeNovelId;
+    final chapterId = _activeChapterId;
+    final userId = _userId;
+    final position = _resumePosition;
+    final chapter = _activeChapterDetail;
+    if (novelId == null ||
+        chapterId == null ||
+        userId == null ||
+        position == null ||
+        chapter == null) {
+      return;
+    }
+    final session = _session;
+    await TtsBookmarkStore.instance.save(
+      TtsBookmark(
+        novelId: novelId,
+        chapterId: chapterId,
+        userId: userId,
+        novelTitle: _bookTitle ?? '',
+        chapterTitle: chapter.title,
+        coverUrl: _coverUrl ?? '',
+        position: position,
+        pageIndex: _currentTtsPageIndex ?? 0,
+        segmentIndex: session?.position ?? 0,
+        updatedAt: DateTime.now(),
+      ),
+    );
   }
   Duration get playbackPosition =>
       activeReaderAudioHandler?.currentPosition ?? Duration.zero;
@@ -102,6 +163,8 @@ class ReaderTtsService extends ChangeNotifier {
 
   bool get isActive =>
       _starting || (_session != null && !_session!.isStopped);
+  bool get isRecoverable =>
+      _activeChapterDetail != null && _error != null;
 
   bool isCurrentChapter({required int novelId, required int chapterId}) =>
       _activeNovelId == novelId && _activeChapterId == chapterId;
@@ -152,6 +215,8 @@ class ReaderTtsService extends ChangeNotifier {
     _coverUrl = coverUrl;
     _firstLineIndent = firstLineIndent;
     _segments = segments;
+    _pageBoundaries = pageBoundaries;
+    _alignToPageStart = alignToPageStart;
     _currentTtsPageIndex = null;
     final previousBookmark = _resumeNovelId == novelId &&
             _resumeChapterId == chapterDetail.chapterId
@@ -173,6 +238,7 @@ class ReaderTtsService extends ChangeNotifier {
       'rate=${resolved.config.rate} startIndex=$startIndex '
       'titleLength=${chapterDetail.title.length}',
     );
+    await _setOhosTtsActive(true);
     TtsLog.i('audio service init begin');
     final handler = await ensureReaderAudioHandler();
     TtsLog.i('audio service init ok handler=${handler.runtimeType}');
@@ -225,6 +291,7 @@ class ReaderTtsService extends ChangeNotifier {
       TtsLog.e('start failed', error: error, stackTrace: stackTrace);
       _error = error.toString();
       await _releaseSession(session);
+      await _setOhosTtsActive(false);
       rethrow;
     } finally {
       if (identical(_session, session)) {
@@ -236,6 +303,7 @@ class ReaderTtsService extends ChangeNotifier {
 
   Future<void> stop() async {
     TtsLog.i('stop requested');
+    await _persistBookmark();
     ++_jumpToken;
     _jumping = false;
     final session = _session;
@@ -243,6 +311,7 @@ class ReaderTtsService extends ChangeNotifier {
       try {
         await activeReaderAudioHandler?.stop();
       } catch (_) {}
+      await _setOhosTtsActive(false);
       if (_error != null) {
         _error = null;
         notifyListeners();
@@ -263,6 +332,7 @@ class ReaderTtsService extends ChangeNotifier {
     _currentTtsPageIndex = null;
     notifyListeners();
     await _releaseSession(session);
+    await _setOhosTtsActive(false);
     if (_error != null) {
       _error = null;
       notifyListeners();
@@ -317,7 +387,34 @@ class ReaderTtsService extends ChangeNotifier {
 
   Future<void> jumpToPosition(ReadPosition position) async {
     final session = _session;
-    if (session == null || session.isStopped || _segments.isEmpty) return;
+    if (session == null || _segments.isEmpty) return;
+    if (_jumping) {
+      _pendingJumpPosition = position;
+      return;
+    }
+    if (session.isStopped) {
+      final detail = _activeChapterDetail;
+      final novelId = _activeNovelId;
+      final userId = _userId;
+      if (detail == null || novelId == null || userId == null) return;
+      try {
+        await startChapter(
+          chapterDetail: detail,
+          position: position,
+          userId: userId,
+          bookTitle: _bookTitle ?? detail.title,
+          novelId: novelId,
+          content: applyFirstLineIndent(detail.content, _firstLineIndent),
+          pageBoundaries: _pageBoundaries,
+          firstLineIndent: _firstLineIndent,
+          alignToPageStart: _alignToPageStart,
+          coverUrl: _coverUrl,
+        );
+      } catch (error, stackTrace) {
+        TtsLog.e('jump restart failed', error: error, stackTrace: stackTrace);
+      }
+      return;
+    }
     final index = ttsStartIndexForPosition(_segments, position);
     final wasPaused = session.isPaused;
     final token = ++_jumpToken;
@@ -336,6 +433,11 @@ class ReaderTtsService extends ChangeNotifier {
       if (token == _jumpToken) {
         _jumping = false;
         notifyListeners();
+        final pending = _pendingJumpPosition;
+        _pendingJumpPosition = null;
+        if (pending != null) {
+          unawaited(jumpToPosition(pending));
+        }
       }
     }
   }
@@ -345,6 +447,7 @@ class ReaderTtsService extends ChangeNotifier {
     if (session == null || session.isStopped || session.isPaused) return;
     TtsLog.i('pause requested');
     await session.pause();
+    await _persistBookmark();
     notifyListeners();
   }
 
@@ -364,6 +467,31 @@ class ReaderTtsService extends ChangeNotifier {
     await activeReaderAudioHandler?.setPlaybackRate(rate);
     TtsLog.i('rate changed=$rate');
     notifyListeners();
+  }
+
+  /// 切换引擎/音色时按新配置重启当前章节，恢复当前句。
+  Future<void> restartForSettingsChange({bool resumeAfter = true}) async {
+    if (!isActive) return;
+    final detail = _activeChapterDetail;
+    final novelId = _activeNovelId;
+    final userId = _userId;
+    if (detail == null || novelId == null || userId == null) return;
+    final position = _resumePosition ?? startPosition;
+    await startChapter(
+      chapterDetail: detail,
+      position: position,
+      userId: userId,
+      bookTitle: _bookTitle ?? detail.title,
+      novelId: novelId,
+      content: applyFirstLineIndent(detail.content, _firstLineIndent),
+      pageBoundaries: _pageBoundaries,
+      firstLineIndent: _firstLineIndent,
+      alignToPageStart: _alignToPageStart,
+      coverUrl: _coverUrl,
+    );
+    if (!resumeAfter) {
+      await pause();
+    }
   }
 
   Future<void> _releaseSession(ReaderSpeechSession session) async {
@@ -392,6 +520,8 @@ class ReaderTtsService extends ChangeNotifier {
         elementCharacterIndex: segment.startOffset,
         articleCharacterIndex: segment.startOffset,
       );
+      if (segment.pageIndex != null) _currentTtsPageIndex = segment.pageIndex;
+      _scheduleBookmarkSave();
     }
     final status = _sessionStatus(session);
     if (status != _lastSessionStatus) {

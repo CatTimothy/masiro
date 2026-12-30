@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:logger/logger.dart';
 import 'package:masiro/data/repository/model/notice_center.dart';
 import 'package:masiro/data/repository/model/novel_filter.dart';
+import 'package:masiro/data/repository/model/read_position.dart';
 import 'package:masiro/data/repository/model/ranking_category.dart';
 import 'package:masiro/data/repository/model/shop_kind.dart';
 import 'package:masiro/di/get_it.dart';
@@ -210,6 +211,8 @@ GoRouter buildRouter({required String initialLocation}) => GoRouter(
                         novelTitle: params['novelTitle'] as String?,
                         coverUrl: params['coverUrl'] as String?,
                         initialTtsPageIndex: params['ttsPageIndex'] as int?,
+                        initialTtsPosition: params['ttsPosition'] as ReadPosition?,
+                        resumeTts: params['ttsResume'] == true,
                       ),
                     ],
                   ),

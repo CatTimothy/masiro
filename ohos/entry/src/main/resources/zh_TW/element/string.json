@@ -21,6 +21,10 @@
       "value": "簽到"
     },
     {
+      "name": "shortcut_tts_resume",
+      "value": "繼續播放"
+    },
+    {
       "name": "reading_widget_favorites",
       "value": "小說收藏"
     },

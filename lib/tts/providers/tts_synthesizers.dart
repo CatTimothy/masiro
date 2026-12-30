@@ -32,12 +32,24 @@ class SystemTtsVoiceOption {
   String get label => '$name ($locale)';
 }
 
+class SystemTtsEngineOption {
+  const SystemTtsEngineOption({
+    required this.package,
+    required this.label,
+  });
+
+  final String package;
+  final String label;
+}
+
 /// 与系统 TTS 插件交互的共享入口：设置页列音色、朗读时合成分段都走这里，
 /// 避免创建多个 FlutterTts 实例。
 class SystemTtsBridge {
   SystemTtsBridge._();
 
   static final FlutterTts _tts = FlutterTts();
+  static const MethodChannel _engineChannel =
+      MethodChannel('com.qingnovel.masiro/tts');
   static Future<void> _tail = Future<void>.value();
   static Future<void>? _warmup;
   static String? _configuredEngine;
@@ -108,23 +120,42 @@ class SystemTtsBridge {
     }
   }
 
-  static Future<List<String>> engines() async {
+  static Future<List<SystemTtsEngineOption>> engines() async {
     if (!Platform.isAndroid) return const [];
     try {
       final raw = await _tts.getEngines;
       if (raw is! List) return const [];
-      final result = <String>[];
+      final packages = <String>[];
       for (final item in raw) {
         if (item is String && item.trim().isNotEmpty) {
-          result.add(item.trim());
+          packages.add(item.trim());
         } else if (item is Map) {
-          final label = item['label'] ?? item['name'];
-          if (label is String && label.trim().isNotEmpty) {
-            result.add(label.trim());
+          final name = item['name'] ?? item['label'];
+          if (name is String && name.trim().isNotEmpty) {
+            packages.add(name.trim());
           }
         }
       }
-      result.sort();
+      if (packages.isEmpty) return const [];
+      Map<dynamic, dynamic> labels = const {};
+      try {
+        final rawLabels = await _engineChannel.invokeMethod<Object>(
+          'ttsEngineLabels',
+          <String, Object>{'packages': packages},
+        );
+        if (rawLabels is Map) labels = rawLabels;
+      } catch (_) {
+        labels = const {};
+      }
+      final result = <SystemTtsEngineOption>[];
+      for (final package in packages) {
+        final rawLabel = labels[package];
+        final label = rawLabel is String && rawLabel.trim().isNotEmpty
+            ? rawLabel.trim()
+            : package;
+        result.add(SystemTtsEngineOption(package: package, label: label));
+      }
+      result.sort((a, b) => a.label.compareTo(b.label));
       return result;
     } catch (_) {
       return const [];

@@ -44,6 +44,21 @@
           }
         }
       ]
+    },
+    {
+      "shortcutId": "tts_resume",
+      "label": "$string:shortcut_tts_resume",
+      "icon": "$media:shortcut_tts_resume",
+      "wants": [
+        {
+          "bundleName": "com.qingnovel.masiro.harmony",
+          "moduleName": "entry",
+          "abilityName": "EntryAbility",
+          "parameters": {
+            "masiroRoute": "masiro://tts/resume"
+          }
+        }
+      ]
     }
   ]
 }

@@ -141,6 +141,8 @@ class ReaderScreen extends StatefulWidget {
   final String? novelTitle;
   final String? coverUrl;
   final int? initialTtsPageIndex;
+  final ReadPosition? initialTtsPosition;
+  final bool resumeTts;
 
   const ReaderScreen({
     super.key,
@@ -149,6 +151,8 @@ class ReaderScreen extends StatefulWidget {
     this.novelTitle,
     this.coverUrl,
     this.initialTtsPageIndex,
+    this.initialTtsPosition,
+    this.resumeTts = false,
   });
 
   @override
@@ -176,6 +180,7 @@ class _ReaderScreenState extends State<ReaderScreen>
   bool _ttsWasActive = false;
   DateTime? _lastTtsTextTapAt;
   int? _pendingInitialTtsPage;
+  bool _resumeTtsAttempted = false;
   bool _ttsExitHandled = false;
 
   Size? _lastMetricsSize;
@@ -1866,7 +1871,8 @@ Color _actionsItemForegroundColorFor(BuildContext context, ReaderPaper paper) {
     final loadingStatus = state.loadingStatus;
     final fontSize = state.fontSize;
     final chapterId = chapterDetail.chapterId;
-    final ttsTapActive = ReaderTtsService.instance.isActive &&
+    final ttsTapActive = (ReaderTtsService.instance.isActive ||
+            ReaderTtsService.instance.isRecoverable) &&
         ReaderTtsService.instance.isCurrentChapter(
           novelId: widget.novelId,
           chapterId: chapterId,
@@ -1886,6 +1892,15 @@ Color _actionsItemForegroundColorFor(BuildContext context, ReaderPaper paper) {
     if (ttsTapActive && _ttsHighlightChapterId != chapterId) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) _syncTtsHighlight();
+      });
+    }
+    if (widget.resumeTts &&
+        !_resumeTtsAttempted &&
+        !ttsTapActive &&
+        chapterId == widget.chapterId) {
+      _resumeTtsAttempted = true;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) unawaited(_toggleTts(context, state));
       });
     }
     final pendingTtsChapter = _pendingTtsChapter;
@@ -1947,6 +1962,12 @@ Color _actionsItemForegroundColorFor(BuildContext context, ReaderPaper paper) {
       );
       _lastPositionChapterId = chapterId;
       _lastPosition = null;
+      if (widget.resumeTts &&
+          !_resumeTtsAttempted &&
+          widget.initialTtsPosition != null &&
+          chapterId == widget.chapterId) {
+        _lastPosition = widget.initialTtsPosition;
+      }
       _modePositions.clear();
       _vPull.reset(notify: false);
       if (_ttsHighlightChapterId != chapterId) {

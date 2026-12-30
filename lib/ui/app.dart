@@ -27,6 +27,7 @@ import 'package:masiro/di/get_it.dart';
 import 'package:masiro/l10n/app_localizations.dart';
 import 'package:masiro/misc/constant.dart';
 import 'package:masiro/misc/debug_tools.dart';
+import 'package:masiro/misc/deep_link_handler.dart';
 import 'package:masiro/misc/motion.dart';
 import 'package:masiro/misc/reader_font.dart';
 import 'package:masiro/misc/reader_paper.dart';
@@ -233,9 +234,22 @@ class _AppState extends State<App>
         showDesktopWindow();
       case MenuItemKey.hide:
         _hideWindow();
+      case MenuItemKey.history:
+        unawaited(_openTrayTarget('masiro://history'));
+      case MenuItemKey.favorites:
+        unawaited(_openTrayTarget('masiro://favorites'));
+      case MenuItemKey.signIn:
+        unawaited(_openTrayTarget('masiro://signin'));
+      case MenuItemKey.resumeTts:
+        unawaited(_openTrayTarget('masiro://tts/resume'));
       case MenuItemKey.exit:
         windowManager.close();
     }
+  }
+
+  Future<void> _openTrayTarget(String link) async {
+    await showDesktopWindow();
+    await handleMasiroDeepLink(link);
   }
 
   @override

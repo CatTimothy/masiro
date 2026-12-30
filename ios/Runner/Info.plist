@@ -70,5 +70,40 @@
 	<false/>
 	<key>NSCameraUsageDescription</key>
 	<string>扫描 WebDAV 配置二维码</string>
+	<key>UIApplicationShortcutItems</key>
+	<array>
+		<dict>
+			<key>UIApplicationShortcutItemType</key>
+			<string>masiro.history</string>
+			<key>UIApplicationShortcutItemTitle</key>
+			<string>历史记录</string>
+			<key>UIApplicationShortcutItemIconType</key>
+			<string>UIApplicationShortcutIconTypeTime</string>
+		</dict>
+		<dict>
+			<key>UIApplicationShortcutItemType</key>
+			<string>masiro.favorites</string>
+			<key>UIApplicationShortcutItemTitle</key>
+			<string>收藏</string>
+			<key>UIApplicationShortcutItemIconType</key>
+			<string>UIApplicationShortcutIconTypeFavorite</string>
+		</dict>
+		<dict>
+			<key>UIApplicationShortcutItemType</key>
+			<string>masiro.signin</string>
+			<key>UIApplicationShortcutItemTitle</key>
+			<string>签到</string>
+			<key>UIApplicationShortcutItemIconType</key>
+			<string>UIApplicationShortcutIconTypeMarkLocation</string>
+		</dict>
+		<dict>
+			<key>UIApplicationShortcutItemType</key>
+			<string>masiro.tts.resume</string>
+			<key>UIApplicationShortcutItemTitle</key>
+			<string>继续播放</string>
+			<key>UIApplicationShortcutItemIconType</key>
+			<string>UIApplicationShortcutIconTypePlay</string>
+		</dict>
+	</array>
 </dict>
 </plist>

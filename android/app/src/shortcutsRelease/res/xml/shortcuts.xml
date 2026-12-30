@@ -36,4 +36,16 @@
             android:targetPackage="com.qingnovel.masiro"
             android:targetClass="com.qingnovel.masiro.MainActivity" />
     </shortcut>
+    <shortcut
+        android:shortcutId="tts_resume"
+        android:icon="@drawable/tts_control_play"
+        android:enabled="true"
+        android:shortcutShortLabel="@string/shortcut_tts_resume_short"
+        android:shortcutLongLabel="@string/shortcut_tts_resume_long">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:data="masiro://tts/resume"
+            android:targetPackage="com.qingnovel.masiro"
+            android:targetClass="com.qingnovel.masiro.MainActivity" />
+    </shortcut>
 </shortcuts>

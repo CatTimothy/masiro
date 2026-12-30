@@ -30,10 +30,15 @@ GIT_DEPENDENCIES = [
     (
         'audio_service_ohos',
         """  audio_service_ohos:
+    path: third_party/audio_service_ohos
+""",
+    ),
+    (
+        'flutter_tts_ohos',
+        """  flutter_tts_ohos:
     git:
-      url: https://github.com/NaivG/bilimusic.git
-      ref: 2e3c77fe66f1fbcb4074bfc89b0b0eed0352c314
-      path: packages/audio_service_ohos
+      url: https://atomgit.com/oh-flutter/flutter_tts_ohos.git
+      ref: 46703c6056c71737652fa4a104a54bf15935b87f
 """,
     ),
 ]

@@ -21,6 +21,10 @@
       "value": "Check in"
     },
     {
+      "name": "shortcut_tts_resume",
+      "value": "Resume playback"
+    },
+    {
       "name": "reading_widget_favorites",
       "value": "Novel favorites"
     },

@@ -2,12 +2,16 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
+import 'package:masiro/misc/toast.dart';
 import 'package:masiro/tts/providers/edge_speech.dart';
 import 'package:masiro/tts/providers/tts_synthesizers.dart';
 import 'package:masiro/tts/reader_tts_service.dart';
 import 'package:masiro/tts/tts_custom_config.dart';
 import 'package:masiro/tts/tts_platform.dart';
 import 'package:masiro/tts/tts_settings_store.dart';
+
+const _ttsSwitchLoadingTag = 'masiro-tts-switch-loading';
 
 class TtsSettingsScreen extends StatefulWidget {
   const TtsSettingsScreen({super.key});
@@ -28,10 +32,11 @@ class _TtsSettingsScreenState extends State<TtsSettingsScreen> {
 
   TtsSettings? _settings;
   List<SystemTtsVoiceOption> _systemVoices = const [];
-  List<String> _systemEngines = const [];
+  List<SystemTtsEngineOption> _systemEngines = const [];
   bool _loadingSystem = true;
   Timer? _saveTimer;
   bool _dirty = false;
+  int _switchSerial = 0;
 
   final _endpointController = TextEditingController();
   final _customVoiceController = TextEditingController();
@@ -70,7 +75,7 @@ class _TtsSettingsScreenState extends State<TtsSettingsScreen> {
     if (!mounted) return;
     setState(() {
       _systemVoices = results[0] as List<SystemTtsVoiceOption>;
-      _systemEngines = results[1] as List<String>;
+      _systemEngines = results[1] as List<SystemTtsEngineOption>;
       _loadingSystem = false;
     });
   }
@@ -114,8 +119,9 @@ class _TtsSettingsScreenState extends State<TtsSettingsScreen> {
   }
 
   void _update(TtsSettings next) {
-    final previousRate = _settings?.rate;
-    final previousContinue = _settings?.playAfterLeavingReader;
+    final previous = _settings;
+    final previousRate = previous?.rate;
+    final previousContinue = previous?.playAfterLeavingReader;
     setState(() => _settings = next);
     _scheduleSave();
     if (previousContinue != next.playAfterLeavingReader) {
@@ -126,6 +132,60 @@ class _TtsSettingsScreenState extends State<TtsSettingsScreen> {
         (next.rate - previousRate).abs() > 0.0001 &&
         ReaderTtsService.instance.isActive) {
       unawaited(ReaderTtsService.instance.setRate(next.rate));
+    }
+    if (previous != null &&
+        _synthesisChanged(previous, next) &&
+        ReaderTtsService.instance.isActive) {
+      unawaited(_restartTtsForSynthesisChange(next));
+    }
+  }
+
+  bool _synthesisChanged(TtsSettings previous, TtsSettings next) {
+    return previous.source != next.source ||
+        previous.systemEngine != next.systemEngine ||
+        previous.systemVoiceByLanguage.toString() !=
+            next.systemVoiceByLanguage.toString() ||
+        previous.systemLocaleByLanguage.toString() !=
+            next.systemLocaleByLanguage.toString() ||
+        previous.edgeVoiceByLanguage.toString() !=
+            next.edgeVoiceByLanguage.toString() ||
+        previous.custom.encode() != next.custom.encode();
+  }
+
+  Future<void> _restartTtsForSynthesisChange(TtsSettings next) async {
+    final serial = ++_switchSerial;
+    final wasPaused = ReaderTtsService.instance.isPaused;
+    _saveTimer?.cancel();
+    _dirty = false;
+    await ReaderTtsService.instance.pause();
+    await _store.save(next);
+    if (!mounted) return;
+    await SmartDialog.dismiss(tag: _ttsSwitchLoadingTag);
+    if (serial != _switchSerial) return;
+    unawaited(
+      SmartDialog.show<void>(
+        tag: _ttsSwitchLoadingTag,
+        alignment: Alignment.bottomCenter,
+        animationType: SmartAnimationType.fade,
+        animationTime: const Duration(milliseconds: 160),
+        maskColor: Colors.transparent,
+        usePenetrate: true,
+        clickMaskDismiss: false,
+        keepSingle: true,
+        backDismiss: false,
+        builder: (_) => const _TtsSwitchLoadingPill(),
+      ),
+    );
+    try {
+      await ReaderTtsService.instance.restartForSettingsChange(
+        resumeAfter: !wasPaused,
+      );
+    } catch (error) {
+      if (mounted) error.toString().toast();
+    } finally {
+      if (serial == _switchSerial) {
+        await SmartDialog.dismiss(tag: _ttsSwitchLoadingTag);
+      }
     }
   }
 
@@ -348,10 +408,11 @@ class _TtsSettingsScreenState extends State<TtsSettingsScreen> {
   }
 
   Widget _systemCard(TtsSettings settings) {
-    final engineValue =
-        _systemEngines.contains(settings.systemEngine)
-            ? settings.systemEngine
-            : '';
+    final engineValue = _systemEngines.any(
+      (engine) => engine.package == settings.systemEngine,
+    )
+        ? settings.systemEngine
+        : '';
     return Card(
       child: Padding(
         padding: const EdgeInsets.all(16),
@@ -370,7 +431,10 @@ class _TtsSettingsScreenState extends State<TtsSettingsScreen> {
                 items: [
                   const DropdownMenuItem(value: '', child: Text('系统默认')),
                   for (final engine in _systemEngines)
-                    DropdownMenuItem(value: engine, child: Text(engine)),
+                    DropdownMenuItem(
+                      value: engine.package,
+                      child: Text(engine.label),
+                    ),
                 ],
                 onChanged: (selected) => _update(
                   settings.copyWith(systemEngine: selected ?? ''),
@@ -540,6 +604,45 @@ class _TtsSettingsScreenState extends State<TtsSettingsScreen> {
               style: Theme.of(context).textTheme.bodySmall,
             ),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+class _TtsSwitchLoadingPill extends StatelessWidget {
+  const _TtsSwitchLoadingPill();
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(24, 0, 24, 88),
+      child: Material(
+        color: Colors.black87,
+        elevation: 8,
+        borderRadius: BorderRadius.circular(24),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const SizedBox(
+                width: 18,
+                height: 18,
+                child: CircularProgressIndicator(
+                  strokeWidth: 2,
+                  color: Colors.white,
+                ),
+              ),
+              const SizedBox(width: 10),
+              Text(
+                '正在加载语音…',
+                style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                      color: Colors.white,
+                    ),
+              ),
+            ],
+          ),
         ),
       ),
     );

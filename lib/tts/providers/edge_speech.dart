@@ -202,6 +202,27 @@ class EdgeSpeechClient {
     EdgeVoice voice, {
     double rate = 1.0,
   }) async {
+    Object? lastError;
+    for (var attempt = 1; attempt <= 3; attempt++) {
+      try {
+        return await _synthesizeOnce(text, voice, rate: rate);
+      } catch (error) {
+        lastError = error;
+        if (attempt < 3) {
+          await Future<void>.delayed(
+            Duration(milliseconds: 280 * attempt),
+          );
+        }
+      }
+    }
+    throw lastError ?? const EdgeSpeechException('在线语音加载失败');
+  }
+
+  Future<Uint8List> _synthesizeOnce(
+    String text,
+    EdgeVoice voice, {
+    double rate = 1.0,
+  }) async {
     final spoken = text.trim();
     if (spoken.isEmpty) {
       throw const EdgeSpeechException('这一段没有可朗读的文本');

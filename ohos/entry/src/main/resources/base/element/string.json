@@ -25,6 +25,10 @@
       "value": "签到"
     },
     {
+      "name": "shortcut_tts_resume",
+      "value": "继续播放"
+    },
+    {
       "name": "reading_widget_favorites",
       "value": "小说收藏"
     },

@@ -18,6 +18,7 @@ import 'package:masiro/misc/platform.dart';
 import 'package:masiro/misc/router.dart';
 import 'package:masiro/misc/sign_in_notifier.dart';
 import 'package:masiro/misc/toast.dart';
+import 'package:masiro/tts/tts_bookmark.dart';
 
 const _channel = MethodChannel('com.qingnovel.masiro/deeplink');
 const _shortcutChannel = MethodChannel('com.qingnovel.masiro/shortcut');
@@ -165,9 +166,36 @@ Future<void> _handle(String? link) async {
             ? context.localizations().autoSignInDone(count).toast()
             : context.localizations().signInNothingToDo.toast();
       }
+    case 'tts':
+      if (uri.path == '/resume') {
+        await _resumeTts(router);
+      }
     default:
       break;
   }
+}
+
+Future<void> _resumeTts(GoRouter router) async {
+  final bookmark = await TtsBookmarkStore.instance.load();
+  if (bookmark == null) {
+    final context = shellContext;
+    if (context != null && context.mounted) {
+      '暂无可继续播放的听书'.toast();
+    }
+    return;
+  }
+  await router.push(
+    RoutePath.reader,
+    extra: <String, Object?>{
+      'novelId': bookmark.novelId,
+      'chapterId': bookmark.chapterId,
+      'novelTitle': bookmark.novelTitle,
+      'coverUrl': bookmark.coverUrl,
+      'ttsPageIndex': bookmark.pageIndex,
+      'ttsPosition': bookmark.position,
+      'ttsResume': true,
+    },
+  );
 }
 
 Future<void> _handleMasiroHttp(GoRouter router, String link) async {
