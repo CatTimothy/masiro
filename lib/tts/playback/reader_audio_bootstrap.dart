@@ -22,7 +22,7 @@ Future<ReaderAudioHandler> ensureReaderAudioHandler() async {
       androidNotificationChannelDescription: '听书语音播放控制',
       androidNotificationIcon: 'drawable/ic_stat_listening',
       androidNotificationClickStartsActivity: true,
-      androidResumeOnClick: true,
+      androidResumeOnClick: false,
       androidNotificationOngoing: false,
       androidStopForegroundOnPause: false,
     ),

@@ -115,6 +115,7 @@ class ReaderTtsService extends ChangeNotifier {
     ChapterContent? content,
     List<TtsPageBoundary> pageBoundaries = const [],
     bool firstLineIndent = false,
+    bool alignToPageStart = false,
     String? coverUrl,
   }) async {
     if (!isSupported) {
@@ -163,9 +164,12 @@ class ReaderTtsService extends ChangeNotifier {
     _resumeNovelId = novelId;
     _resumeChapterId = chapterDetail.chapterId;
     _resumePosition = effectivePosition;
-    final startIndex = ttsStartIndexForPosition(segments, effectivePosition);
+    final startIndex = alignToPageStart
+        ? ttsStartIndexForPageStart(segments, effectivePosition)
+        : ttsStartIndexForPosition(segments, effectivePosition);
     TtsLog.i(
       'resolved source=${resolved.config.source} '
+      'pageAligned=$alignToPageStart '
       'rate=${resolved.config.rate} startIndex=$startIndex '
       'titleLength=${chapterDetail.title.length}',
     );

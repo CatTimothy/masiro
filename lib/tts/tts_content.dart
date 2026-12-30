@@ -131,6 +131,25 @@ List<TtsSegment> splitTtsSegmentsByPage(
 bool ttsChapterHasSpeech(ChapterDetail detail) =>
     ttsSegmentsForChapter(detail).isNotEmpty;
 
+/// 从分页顶部开始朗读：如果当前页开头位于上一页开始的句子中间，跳过该句，
+/// 从本页第一个真正开始的 TTS 段读起；找不到时退回包含位置的段。
+int ttsStartIndexForPageStart(
+  List<TtsSegment> segments,
+  ReadPosition position,
+) {
+  final elementIndex = position.elementIndex;
+  final character = position.elementCharacterIndex ?? 0;
+  for (var i = 0; i < segments.length; i++) {
+    final segment = segments[i];
+    if (segment.blockIndex > elementIndex ||
+        (segment.blockIndex == elementIndex &&
+            segment.startOffset >= character)) {
+      return i;
+    }
+  }
+  return ttsStartIndexForPosition(segments, position);
+}
+
 /// 当前阅读位置所在的 TTS 分段。优先找同一元素内包含字符位置的分段；
 /// 找不到时退回该元素之前最近的分段；都没有则从第一段开始。
 int ttsStartIndexForPosition(

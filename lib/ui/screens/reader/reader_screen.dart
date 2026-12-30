@@ -44,7 +44,6 @@ import 'package:masiro/misc/volume_keys.dart';
 import 'package:masiro/tts/reader_tts_service.dart';
 import 'package:masiro/tts/tts_content.dart';
 import 'package:masiro/tts/tts_log.dart';
-import 'package:masiro/tts/tts_settings_store.dart';
 import 'package:masiro/tts/ui/tts_floating_control.dart';
 import 'package:masiro/tts/ui/tts_overlay_controller.dart';
 import 'package:masiro/ui/screens/reader/bottom_bar.dart';
@@ -728,10 +727,14 @@ class _ReaderScreenState extends State<ReaderScreen>
   Future<void> _handleReaderExit() async {
     if (_ttsExitHandled) return;
     _ttsExitHandled = true;
-    final settings = await const TtsSettingsStore().load();
-    if (settings.playAfterLeavingReader) return;
+    TtsOverlayController.setReaderVisible(false);
     final service = ReaderTtsService.instance;
+    if (service.playAfterLeavingReader) {
+      TtsLog.i('reader exit: keep TTS because continue setting is on');
+      return;
+    }
     if (service.isActive && service.activeNovelId == widget.novelId) {
+      TtsLog.i('reader exit: stopping TTS');
       await service.stop();
     }
   }
@@ -2452,6 +2455,7 @@ Color _actionsItemForegroundColorFor(BuildContext context, ReaderPaper paper) {
         content: preparedContent,
         pageBoundaries: pageBoundaries,
         firstLineIndent: state.readerSettings.firstLineIndent,
+        alignToPageStart: state.readerSettings.direction.isHorizontal,
         coverUrl: widget.coverUrl,
       );
     } catch (error) {
