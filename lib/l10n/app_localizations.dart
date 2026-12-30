@@ -4838,8 +4838,14 @@ abstract class AppLocalizations {
   /// No description provided for @readerWritingModeVertical.
   ///
   /// In zh, this message translates to:
-  /// **'竖排（从右往左）'**
+  /// **'竖排'**
   String get readerWritingModeVertical;
+
+  /// No description provided for @readerDirectionVerticalWritingHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'竖排时只能左右翻页，列的顺序与翻页方向一致'**
+  String get readerDirectionVerticalWritingHint;
 
   /// No description provided for @systemLibraryMissingTitle.
   ///

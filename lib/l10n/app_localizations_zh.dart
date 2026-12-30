@@ -2447,7 +2447,10 @@ class AppLocalizationsZh extends AppLocalizations {
   String get readerWritingModeHorizontal => '横排';
 
   @override
-  String get readerWritingModeVertical => '竖排（从右往左）';
+  String get readerWritingModeVertical => '竖排';
+
+  @override
+  String get readerDirectionVerticalWritingHint => '竖排时只能左右翻页，列的顺序与翻页方向一致';
 
   @override
   String get systemLibraryMissingTitle => '缺少系统组件';
@@ -4930,7 +4933,10 @@ class AppLocalizationsZhHantHk extends AppLocalizationsZh {
   String get readerWritingModeHorizontal => '橫排';
 
   @override
-  String get readerWritingModeVertical => '直排（由右至左）';
+  String get readerWritingModeVertical => '直排';
+
+  @override
+  String get readerDirectionVerticalWritingHint => '直排時只能左右翻頁，直行的順序與翻頁方向一致';
 
   @override
   String get systemLibraryMissingTitle => '缺少系統元件';
@@ -7413,7 +7419,10 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
   String get readerWritingModeHorizontal => '橫排';
 
   @override
-  String get readerWritingModeVertical => '直排（由右至左）';
+  String get readerWritingModeVertical => '直排';
+
+  @override
+  String get readerDirectionVerticalWritingHint => '直排時只能左右翻頁，直行的順序與翻頁方向一致';
 
   @override
   String get systemLibraryMissingTitle => '缺少系統元件';

@@ -8,6 +8,7 @@ class ChoiceChipGroup<T> extends StatelessWidget {
     required this.selected,
     required this.labelOf,
     required this.onChanged,
+    this.isEnabled,
   });
 
   final List<T> values;
@@ -16,6 +17,9 @@ class ChoiceChipGroup<T> extends StatelessWidget {
 
   /// 只在选中其它项时回调；为 null 时整组禁用。
   final ValueChanged<T>? onChanged;
+
+  /// 单独禁用某一项；为 null 时全部可选。
+  final bool Function(T value)? isEnabled;
 
   @override
   Widget build(BuildContext context) {
@@ -28,7 +32,7 @@ class ChoiceChipGroup<T> extends StatelessWidget {
           ChoiceChip(
             label: Text(labelOf(value)),
             selected: value == selected,
-            onSelected: onChanged == null
+            onSelected: onChanged == null || !(isEnabled?.call(value) ?? true)
                 ? null
                 : (isSelected) {
                     if (isSelected) {

@@ -103,7 +103,7 @@ class ChapterContentHorizontal extends StatefulWidget {
   /// 翻页时要靠它把不透明背景对齐到整屏。
   final EdgeInsets pageSafeInsets;
 
-  /// 文字直排：列从右往左排，分页时宽高互换。
+  /// 文字直排：列的顺序跟随 [direction]，分页时宽高互换。
   final bool verticalWriting;
 
   const ChapterContentHorizontal({
@@ -813,12 +813,22 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal>
     );
   }
 
+  /// 点在左右翻页区时是否翻到下一页；中间区域返回 null。
+  ///
+  /// 从右往左读时下一页在左边，与滑动、方向键一致。
+  bool? _tapTurnsNext(double dx, double width) {
+    final ratio = dx / width;
+    if (ratio >= 0.3 && ratio <= 0.7) {
+      return null;
+    }
+    return (ratio > 0.7) != widget.direction.isRightToLeft;
+  }
+
   void _handleTap(Offset localPosition, double width) {
     _suppressStableAnchor = false;
     if (_switching) {
       return;
     }
-    final ratio = localPosition.dx / width;
     final hasSearchHighlight = widget.searchHighlightActive;
     if (hasSearchHighlight) {
       // 搜索高亮：点击正文先清高亮。左右翻页区继续翻页；中间/非翻页区
@@ -829,14 +839,10 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal>
     if (controller == null) {
       return;
     }
-    if (ratio < 0.3) {
+    final next = _tapTurnsNext(localPosition.dx, width);
+    if (next != null) {
       widget.onUserBrowse?.call();
-      turnPage(false, edge: true);
-      return;
-    }
-    if (ratio > 0.7) {
-      widget.onUserBrowse?.call();
-      turnPage(true, edge: true);
+      turnPage(next, edge: true);
       return;
     }
     if (!hasSearchHighlight) {
@@ -850,11 +856,9 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal>
     if (_switching || _lastWidth <= 0) {
       return;
     }
-    final ratio = localPosition.dx / _lastWidth;
-    if (ratio < 0.3) {
-      turnPage(false, edge: true);
-    } else if (ratio > 0.7) {
-      turnPage(true, edge: true);
+    final next = _tapTurnsNext(localPosition.dx, _lastWidth);
+    if (next != null) {
+      turnPage(next, edge: true);
     }
   }
 
@@ -1372,8 +1376,12 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal>
             );
           }
         }
+        final mirrored = _mirroredColumns;
         final text = Padding(
-          padding: EdgeInsets.only(top: topInset),
+          // 镜像后注音画在行的另一侧，空隙也留到末尾。
+          padding: mirrored
+              ? EdgeInsets.only(bottom: topInset)
+              : EdgeInsets.only(top: topInset),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -1391,13 +1399,21 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal>
               // 整页顺时针转 90°：行变成从右往左的列，汉字再由 VerticalText 转正。
               // 单独成层：翻页动画的每一帧只移动图层，不重画几百个字。
               ? RepaintBoundary(
-                  child: RotatedBox(quarterTurns: 1, child: text),
+                  // 从左往右读时再左右镜像一次，列就从左往右排。
+                  child: Transform.flip(
+                    flipX: mirrored,
+                    child: RotatedBox(quarterTurns: 1, child: text),
+                  ),
                 )
               : text,
         );
       },
     );
   }
+
+  /// 直排且从左往右读：列从左往右排。
+  bool get _mirroredColumns =>
+      widget.verticalWriting && !widget.direction.isRightToLeft;
 
   Widget _buildText(
     PageFragment fragment,
@@ -1419,7 +1435,7 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal>
             : headingStyle,
       );
       final heading = widget.verticalWriting
-          ? VerticalText(span: span)
+          ? VerticalText(span: span, mirrored: _mirroredColumns)
           : Text.rich(span);
       return Padding(
         padding: EdgeInsets.only(
@@ -1453,6 +1469,7 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal>
       ttsHighlightColor: widget.ttsHighlightColor,
       onTtsTapPosition: widget.onTtsTapPosition,
       vertical: widget.verticalWriting,
+      mirrored: _mirroredColumns,
     );
   }
 }

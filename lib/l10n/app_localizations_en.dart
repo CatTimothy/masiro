@@ -2521,7 +2521,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String get readerWritingModeHorizontal => 'Horizontal';
 
   @override
-  String get readerWritingModeVertical => 'Vertical (right to left)';
+  String get readerWritingModeVertical => 'Vertical';
+
+  @override
+  String get readerDirectionVerticalWritingHint =>
+      'Vertical text only works with horizontal page turns; columns follow the same direction';
 
   @override
   String get systemLibraryMissingTitle => 'System components missing';

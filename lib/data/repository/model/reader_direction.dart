@@ -112,7 +112,7 @@ class ReaderSettings extends Equatable {
   /// 左右模式的翻页动画。
   final ReaderPageTurn pageTurn;
 
-  /// 文字直排（从上往下、从右往左）；只在左右翻页时生效。
+  /// 文字直排，列的顺序跟随 [direction]；只在左右翻页时生效。
   final bool verticalWriting;
 
   const ReaderSettings({

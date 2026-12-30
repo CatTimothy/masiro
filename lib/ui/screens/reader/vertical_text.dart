@@ -55,12 +55,23 @@ bool isUprightInVertical(int rune) {
 /// 换行、点击、高亮都由普通横排文字负责，整块转 90° 后行就成了从右往左的列；
 /// 这里只把需要正立的字转回来画。分页因此可以沿用横排的量法，只是宽高互换。
 class VerticalText extends StatelessWidget {
-  const VerticalText({super.key, required this.span, this.rubies = const []});
+  const VerticalText({
+    super.key,
+    required this.span,
+    this.rubies = const [],
+    this.mirrored = false,
+  });
 
   final TextSpan span;
 
   /// 注音区间（相对 [span] 的纯文字下标），画在列的右侧。
   final List<RubyRun> rubies;
+
+  /// 外层在旋转之后又做了左右镜像，列从左往右排。
+  ///
+  /// 点击和高亮随镜像自动对应；字形要翻回来画，所以底层文字全部透明，
+  /// 括号、西文等跟着列转的字也由这里画。
+  final bool mirrored;
 
   @override
   Widget build(BuildContext context) {
@@ -82,7 +93,7 @@ class VerticalText extends StatelessWidget {
         parts.add(
           TextSpan(
             text: buffer.toString(),
-            style: upright ?? false
+            style: mirrored || (upright ?? false)
                 ? const TextStyle(color: Colors.transparent)
                 : null,
             recognizer: source.recognizer,
@@ -98,8 +109,8 @@ class VerticalText extends StatelessWidget {
           upright = isUpright;
         }
         buffer.write(char);
-        if (isUpright && char.trim().isNotEmpty) {
-          glyphs.add(_Glyph(offset, char, style));
+        if ((isUpright || mirrored) && char.trim().isNotEmpty) {
+          glyphs.add(_Glyph(offset, char, style, upright: isUpright));
         }
         offset += char.length;
       }
@@ -116,6 +127,7 @@ class VerticalText extends StatelessWidget {
     return _VerticalGlyphs(
       glyphs: glyphs,
       rubies: rubies,
+      mirrored: mirrored,
       locale: Localizations.maybeLocaleOf(context),
       child: Text.rich(hidden),
     );
@@ -123,16 +135,17 @@ class VerticalText extends StatelessWidget {
 }
 
 class _Glyph {
-  const _Glyph(this.offset, this.text, this.style);
+  const _Glyph(this.offset, this.text, this.style, {required this.upright});
 
   final int offset;
   final String text;
   final TextStyle style;
+  final bool upright;
 
   int get end => offset + text.length;
 }
 
-/// 一次画完的一段：正立的一列字，或跟着列转的一整条注音。
+/// 一次画完的一段：正立的一列字，或跟着列转的一段字、一整条注音。
 class _GlyphRun {
   _GlyphRun(this.painter, this.center, this.em, {required this.upright})
       : baseline =
@@ -151,31 +164,39 @@ class _VerticalGlyphs extends SingleChildRenderObjectWidget {
   const _VerticalGlyphs({
     required this.glyphs,
     required this.rubies,
+    required this.mirrored,
     required this.locale,
     required super.child,
   });
 
   final List<_Glyph> glyphs;
   final List<RubyRun> rubies;
+  final bool mirrored;
   final Locale? locale;
 
   @override
   _RenderVerticalGlyphs createRenderObject(BuildContext context) =>
-      _RenderVerticalGlyphs(glyphs, rubies, locale);
+      _RenderVerticalGlyphs(glyphs, rubies, mirrored, locale);
 
   @override
   void updateRenderObject(
     BuildContext context,
     _RenderVerticalGlyphs renderObject,
   ) =>
-      renderObject.update(glyphs, rubies, locale);
+      renderObject.update(glyphs, rubies, mirrored, locale);
 }
 
 class _RenderVerticalGlyphs extends RenderProxyBox {
-  _RenderVerticalGlyphs(this._glyphs, this._rubies, this._locale);
+  _RenderVerticalGlyphs(
+    this._glyphs,
+    this._rubies,
+    this._mirrored,
+    this._locale,
+  );
 
   List<_Glyph> _glyphs;
   List<RubyRun> _rubies;
+  bool _mirrored;
   Locale? _locale;
 
   /// 排好的字形与它的中心；重新布局后失效。
@@ -184,9 +205,15 @@ class _RenderVerticalGlyphs extends RenderProxyBox {
   /// 一页有几百次，翻页时会掉帧。
   List<_GlyphRun>? _items;
 
-  void update(List<_Glyph> glyphs, List<RubyRun> rubies, Locale? locale) {
+  void update(
+    List<_Glyph> glyphs,
+    List<RubyRun> rubies,
+    bool mirrored,
+    Locale? locale,
+  ) {
     _glyphs = glyphs;
     _rubies = rubies;
+    _mirrored = mirrored;
     _locale = locale;
     _clear();
     markNeedsPaint();
@@ -310,6 +337,32 @@ class _RenderVerticalGlyphs extends RenderProxyBox {
       if (first == null) {
         return;
       }
+      if (!run.first.upright) {
+        // 跟着列转的字整段画，保留字体自己的字距。
+        final style = run.first.style;
+        final painter = TextPainter(
+          text: TextSpan(
+            text: run.map((glyph) => glyph.text).join(),
+            style: style.copyWith(backgroundColor: Colors.transparent),
+          ),
+          textDirection: TextDirection.ltr,
+          textScaler: paragraph.textScaler,
+          locale: _locale,
+        )..layout();
+        final em = style.fontSize ?? 16;
+        items.add(
+          _GlyphRun(
+            painter,
+            Offset(
+              first.left + painter.width / 2,
+              first.baseline - em * _emCenter,
+            ),
+            em,
+            upright: false,
+          ),
+        );
+        return;
+      }
       final pitch = first.right - first.left;
       final last =
           run.length == 1 ? first : cell(run.last.offset, run.last.end);
@@ -345,6 +398,7 @@ class _RenderVerticalGlyphs extends RenderProxyBox {
       if (run.isNotEmpty &&
           (glyph.offset >= lineEnd ||
               glyph.offset != run.last.end ||
+              glyph.upright != run.last.upright ||
               glyph.style != run.last.style)) {
         addRun(run);
         run = [];
@@ -395,7 +449,11 @@ class _RenderVerticalGlyphs extends RenderProxyBox {
         x = previous + 2;
       }
       noteEnds[box.baseline] = x + length;
-      final y = box.baseline - baseSize * 0.95 - em / 2;
+      // 注音始终在列的右侧；镜像后右侧对应行的下方。
+      final above = baseSize * 0.95 + em / 2;
+      final y = _mirrored
+          ? box.baseline - baseSize * _emCenter * 2 + above
+          : box.baseline - above;
       items.add(
         whole != null
             ? _GlyphRun(whole, Offset(x + length / 2, y), em, upright: false)
@@ -427,6 +485,10 @@ class _RenderVerticalGlyphs extends RenderProxyBox {
       canvas
         ..save()
         ..translate(offset.dx + item.center.dx, offset.dy + item.center.dy);
+      if (_mirrored) {
+        // 抵消外层的镜像。
+        canvas.scale(1, -1);
+      }
       if (item.upright) {
         canvas.rotate(-1.5707963267948966);
       }

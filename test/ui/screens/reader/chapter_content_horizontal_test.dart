@@ -200,12 +200,44 @@ void main() {
     expect(current, first + 1);
   });
 
+  for (final (direction, nextSide) in [
+    (ReaderDirection.horizontalLtr, 0.9),
+    (ReaderDirection.horizontalRtl, 0.1),
+  ]) {
+    testWidgets('${direction.name}：点击翻页区与阅读方向一致', (tester) async {
+      await pump(
+        tester,
+        pageTurn: ReaderPageTurn.instant,
+        direction: direction,
+      );
+      final rect = tester.getRect(find.byType(ChapterContentHorizontal));
+      Future<void> tapAt(double ratio) async {
+        await tester.tapAt(
+          Offset(rect.left + rect.width * ratio, rect.center.dy),
+        );
+        await tester.pumpAndSettle();
+      }
+
+      await tapAt(nextSide);
+      expect(current, 1);
+      await tapAt(0.5);
+      expect(current, 1);
+      await tapAt(1 - nextSide);
+      expect(current, 0);
+      // 取消文字选区后的点击走同一套规则。
+      stateOf(tester).tapAfterDismiss(Offset(rect.width * nextSide, 100));
+      await tester.pumpAndSettle();
+      expect(current, 1);
+    });
+  }
+
   /// 逐页检查正文的上下边界。
   Future<void> expectPagesFit(
     WidgetTester tester, {
     required double fontScale,
     required double margin,
     bool vertical = false,
+    ReaderDirection direction = ReaderDirection.horizontalLtr,
   }) async {
     SharedPreferences.setMockInitialValues({});
     await PreferencesRepository.init();
@@ -234,7 +266,7 @@ void main() {
               content: ChapterContent(elements: elements),
               padding: EdgeInsets.symmetric(horizontal: 20, vertical: margin),
               position: startPosition,
-              direction: ReaderDirection.horizontalLtr,
+              direction: direction,
               fontSize: 20,
               pageTurn: ReaderPageTurn.instant,
               verticalWriting: vertical,
@@ -292,14 +324,55 @@ void main() {
     await expectPagesFit(tester, fontScale: 1, margin: 80);
   });
 
-  for (final scale in [1.0, 1.5]) {
-    testWidgets('直排：每页都在边距内（系统字体 $scale 倍）', (tester) async {
-      await expectPagesFit(
-        tester,
-        fontScale: scale,
-        margin: 30,
-        vertical: true,
+  for (final direction in [
+    ReaderDirection.horizontalLtr,
+    ReaderDirection.horizontalRtl,
+  ]) {
+    testWidgets('直排 ${direction.name}：直行顺序跟随阅读方向', (tester) async {
+      SharedPreferences.setMockInitialValues({});
+      await PreferencesRepository.init();
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: ChapterContentHorizontal(
+              content: ChapterContent(
+                elements: [TextContent(text: '第一段'), TextContent(text: '第二段')],
+              ),
+              padding: const EdgeInsets.all(16),
+              position: startPosition,
+              direction: direction,
+              fontSize: 20,
+              verticalWriting: true,
+              onPositionChange: (_) {},
+              onPageChanged: (_, __) {},
+              canSwitchChapter: (_) => false,
+              onBoundary: (_) => false,
+            ),
+          ),
+        ),
       );
+      await tester.pumpAndSettle();
+      final first = tester.getCenter(find.text('第一段', findRichText: true)).dx;
+      final second = tester.getCenter(find.text('第二段', findRichText: true)).dx;
+      expect(first > second, direction.isRightToLeft);
     });
+  }
+
+  for (final direction in [
+    ReaderDirection.horizontalLtr,
+    ReaderDirection.horizontalRtl,
+  ]) {
+    for (final scale in [1.0, 1.5]) {
+      testWidgets('直排 ${direction.name}：每页都在边距内（系统字体 $scale 倍）',
+          (tester) async {
+        await expectPagesFit(
+          tester,
+          fontScale: scale,
+          margin: 30,
+          vertical: true,
+          direction: direction,
+        );
+      });
+    }
   }
 }

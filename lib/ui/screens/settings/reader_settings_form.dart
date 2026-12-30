@@ -182,10 +182,21 @@ class _ReaderSettingsFormState extends State<ReaderSettingsForm> {
           ReaderDirection.horizontalLtr => l.readerDirectionLtr,
           ReaderDirection.horizontalRtl => l.readerDirectionRtl,
         },
+        // 直排只能左右翻页。
+        isEnabled: (direction) =>
+            direction.isHorizontal || !_settings.isVerticalWriting,
         onChanged: (direction) => widget.onSettingsChanged(
           _settings.copyWith(direction: direction),
         ),
       ),
+      if (_settings.isVerticalWriting)
+        Padding(
+          padding: const EdgeInsets.only(top: 8),
+          child: Text(
+            l.readerDirectionVerticalWritingHint,
+            style: Theme.of(context).textTheme.bodySmall,
+          ),
+        ),
       Padding(
         padding: const EdgeInsets.only(top: 12, bottom: 8),
         child: Text(
@@ -199,11 +210,13 @@ class _ReaderSettingsFormState extends State<ReaderSettingsForm> {
         labelOf: (vertical) => vertical
             ? l.readerWritingModeVertical
             : l.readerWritingModeHorizontal,
-        // 直排从右往左读，选中时一并切到对应的翻页方向。
+        // 切到该排法惯用的方向：直排从右往左，横排从左往右；之后仍可手动改。
         onChanged: (vertical) => widget.onSettingsChanged(
           _settings.copyWith(
             verticalWriting: vertical,
-            direction: vertical ? ReaderDirection.horizontalRtl : null,
+            direction: vertical
+                ? ReaderDirection.horizontalRtl
+                : ReaderDirection.horizontalLtr,
           ),
         ),
       ),

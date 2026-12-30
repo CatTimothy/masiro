@@ -33,10 +33,14 @@ class LinkedRubyText extends StatefulWidget {
     this.ttsHighlightColor,
     this.onTtsTapPosition,
     this.vertical = false,
+    this.mirrored = false,
   });
 
   /// 直排：外层已经转了 90°，这里把汉字转正。
   final bool vertical;
+
+  /// 见 [VerticalText.mirrored]。
+  final bool mirrored;
 
   @override
   State<LinkedRubyText> createState() => _LinkedRubyTextState();
@@ -81,7 +85,11 @@ class _LinkedRubyTextState extends State<LinkedRubyText> {
       end: widget.end,
     );
     final content = widget.vertical
-        ? VerticalText(span: span, rubies: rubies)
+        ? VerticalText(
+            span: span,
+            rubies: rubies,
+            mirrored: widget.mirrored,
+          )
         : RubyText(
             span: span,
             rubies: rubies,

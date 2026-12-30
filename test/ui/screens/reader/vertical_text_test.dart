@@ -123,11 +123,30 @@ void main() {
         ),
       ),
     );
-    await tester.ensureVisible(find.text('竖排（从右往左）'));
-    await tester.tap(find.text('竖排（从右往左）'));
+    await tester.ensureVisible(find.text('竖排'));
+    await tester.tap(find.text('竖排'));
     await tester.pumpAndSettle();
     expect(settings.isVerticalWriting, isTrue);
     expect(settings.direction, ReaderDirection.horizontalRtl);
+
+    // 直排时上下滚动不可选，两个左右方向都可选。
+    ChoiceChip chip(String label) =>
+        tester.widget(find.widgetWithText(ChoiceChip, label));
+    expect(chip('上下滚动').onSelected, isNull);
+    await tester.tap(find.text('左右翻页（从左往右）'));
+    await tester.pumpAndSettle();
+    expect(settings.isVerticalWriting, isTrue);
+    expect(settings.direction, ReaderDirection.horizontalLtr);
+
+    // 切回横排后恢复。
+    await tester.tap(find.text('左右翻页（从右往左）'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('横排'));
+    await tester.pumpAndSettle();
+    expect(settings.direction, ReaderDirection.horizontalLtr);
+    expect(chip('上下滚动').onSelected, isNotNull);
+    await tester.tap(find.text('竖排'));
+    await tester.pumpAndSettle();
 
     final prefs = PreferencesRepository();
     await prefs.saveReaderSettings(settings, previous: const ReaderSettings());
