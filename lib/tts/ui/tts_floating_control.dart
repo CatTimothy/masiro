@@ -4,7 +4,10 @@ import 'package:masiro/tts/ui/tts_overlay_controller.dart';
 
 /// App 内听书悬浮控制条。使用真正的 ReaderTtsService 状态，不依赖某个阅读页。
 class TtsFloatingControl extends StatefulWidget {
-  const TtsFloatingControl({super.key});
+  const TtsFloatingControl({super.key, this.backgroundOnly = false});
+
+  /// true：只在阅读页不可见且开启“退出后继续播放”时显示。
+  final bool backgroundOnly;
 
   @override
   State<TtsFloatingControl> createState() => _TtsFloatingControlState();
@@ -20,9 +23,15 @@ class _TtsFloatingControlState extends State<TtsFloatingControl> {
       listenable: Listenable.merge(<Listenable>[
         service,
         TtsOverlayController.style,
+        TtsOverlayController.readerVisible,
       ]),
       builder: (context, _) {
-        if (!service.isActive) {
+        final show = widget.backgroundOnly
+            ? service.isActive &&
+                !TtsOverlayController.readerVisible.value &&
+                service.playAfterLeavingReader
+            : service.isActive;
+        if (!show) {
           return const SizedBox.shrink();
         }
         final overlayStyle = TtsOverlayController.style.value;

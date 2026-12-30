@@ -418,6 +418,18 @@ class ReaderAudioHandler extends BaseAudioHandler
     mediaItem.add(null);
     queue.add(const []);
     queueTitle.add('');
+    if (playbackState.value.processingState == AudioProcessingState.idle) {
+      // audio_service 只在 non-idle -> idle 时真正 stop service。
+      // 如果此前已经是 idle，先发一个空 ready，确保后台服务和通知被清理。
+      playbackState.add(PlaybackState(
+        processingState: AudioProcessingState.ready,
+        playing: false,
+        controls: const <MediaControl>[],
+        systemActions: const <MediaAction>{},
+        updatePosition: Duration.zero,
+      ));
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+    }
     _publishState(
         processingState: AudioProcessingState.idle, position: Duration.zero);
     await _deactivateSession();
@@ -893,25 +905,31 @@ class ReaderAudioHandler extends BaseAudioHandler
                 processing != AudioProcessingState.completed &&
                 processing != AudioProcessingState.idle &&
                 processing != AudioProcessingState.error;
+    final idle = processing == AudioProcessingState.idle;
     playbackState.add(PlaybackState(
       processingState: processing,
       playing: playing,
-      controls: <MediaControl>[
-        if (playing) _ttsPauseControl else _ttsPlayControl,
-        _ttsPreviousControl,
-        _ttsNextControl,
-        _ttsStopControl,
-      ],
-      androidCompactActionIndices: const [0, 1, 2],
-      systemActions: const {
-        MediaAction.play,
-        MediaAction.pause,
-        MediaAction.playPause,
-        MediaAction.skipToPrevious,
-        MediaAction.skipToNext,
-        MediaAction.stop,
-        MediaAction.seek,
-      },
+      controls: idle
+          ? const <MediaControl>[]
+          : <MediaControl>[
+              if (playing) _ttsPauseControl else _ttsPlayControl,
+              _ttsPreviousControl,
+              _ttsNextControl,
+              _ttsStopControl,
+            ],
+      androidCompactActionIndices:
+          idle ? const <int>[] : const <int>[0, 1, 2],
+      systemActions: idle
+          ? const <MediaAction>{}
+          : const {
+              MediaAction.play,
+              MediaAction.pause,
+              MediaAction.playPause,
+              MediaAction.skipToPrevious,
+              MediaAction.skipToNext,
+              MediaAction.stop,
+              MediaAction.seek,
+            },
       updatePosition: effectivePosition,
       bufferedPosition: _player.bufferedPosition,
       speed: _playbackRate,

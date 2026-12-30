@@ -332,7 +332,7 @@ class _AppState extends State<App>
                             child ?? const SizedBox.shrink(),
                             HomeSectionsWebView.instance.buildHost(context),
                             const Positioned.fill(
-                              child: TtsFloatingControl(),
+                              child: TtsFloatingControl(backgroundOnly: true),
                             ),
                           ],
                         ),

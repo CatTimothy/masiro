@@ -45,6 +45,7 @@ import 'package:masiro/tts/reader_tts_service.dart';
 import 'package:masiro/tts/tts_content.dart';
 import 'package:masiro/tts/tts_log.dart';
 import 'package:masiro/tts/tts_settings_store.dart';
+import 'package:masiro/tts/ui/tts_floating_control.dart';
 import 'package:masiro/tts/ui/tts_overlay_controller.dart';
 import 'package:masiro/ui/screens/reader/bottom_bar.dart';
 import 'package:masiro/ui/screens/reader/boundary_pull.dart';
@@ -277,8 +278,7 @@ class _ReaderScreenState extends State<ReaderScreen>
       if (route != null) {
         appRouteObserver.subscribe(this, route);
       }
-      TtsOverlayController.setReaderVisible(route?.isCurrent ?? false);
-    }
+      }
     if (!_paperPrecached) {
       _paperPrecached = true;
       // 放到首帧之后再解码，避免和首帧抢时间（进入时那 562ms 的空档）
@@ -553,6 +553,7 @@ class _ReaderScreenState extends State<ReaderScreen>
     );
     HardwareKeyboard.instance.addHandler(_onHardwareKey);
     ReaderTtsService.instance.addListener(_onTtsStateChanged);
+    TtsOverlayController.setReaderVisible(true);
     _pendingInitialTtsPage = widget.initialTtsPageIndex;
     if (ReaderTtsService.instance.isActive) {
       _lastTtsChapterSeen = null;
@@ -802,7 +803,15 @@ class _ReaderScreenState extends State<ReaderScreen>
       );
       if (position >= target) {
         _ttsFiredPages.add(key);
-        tts.updateCurrentTtsPage(boundary.pageIndex);
+        tts.updateCurrentTtsPosition(
+          ReadPosition(
+            elementIndex: segment.blockIndex,
+            elementTopOffset: 0,
+            elementCharacterIndex: segment.startOffset,
+            articleCharacterIndex: segment.startOffset,
+          ),
+          pageIndex: boundary.pageIndex,
+        );
         _horizontalKeys[state.chapterDetail.chapterId]
             ?.currentState
             ?.revealPage(boundary.pageIndex);
@@ -917,7 +926,9 @@ class _ReaderScreenState extends State<ReaderScreen>
       final page = _horizontalKeys[chapterId]
           ?.currentState
           ?.pageIndexForPosition(position);
-      if (page != null) tts.updateCurrentTtsPage(page);
+      if (page != null) {
+        tts.updateCurrentTtsPosition(position, pageIndex: page);
+      }
     }
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
@@ -1132,6 +1143,8 @@ class _ReaderScreenState extends State<ReaderScreen>
           ),
             // 翻页时整屏页边阴影（在顶栏/底栏之上）
             const Positioned.fill(child: PageEdgeShadow()),
+            // 阅读页内悬浮条；退出后续播由根层背景悬浮条承接。
+            const Positioned.fill(child: TtsFloatingControl()),
             // 旋转过程中盖一层纸张色，避免动画期间露出灰底（放最上层）
             if (_rotating)
               Positioned.fill(
@@ -2432,7 +2445,7 @@ Color _actionsItemForegroundColorFor(BuildContext context, ReaderPaper paper) {
       final userId = await _historyUserIdValue();
       await service.startChapter(
         chapterDetail: detail,
-        position: state.position,
+        position: _lastPosition ?? state.position,
         userId: userId,
         bookTitle: widget.novelTitle ?? detail.title,
         novelId: widget.novelId,

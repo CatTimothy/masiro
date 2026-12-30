@@ -60,6 +60,10 @@ class ReaderTtsService extends ChangeNotifier {
   int _jumpToken = 0;
   int? _currentTtsPageIndex;
   bool _jumping = false;
+  bool _playAfterLeavingReader = false;
+  int? _resumeNovelId;
+  int? _resumeChapterId;
+  ReadPosition? _resumePosition;
 
   bool get isSupported => isTtsSupported;
   bool get isStarting => _starting;
@@ -74,9 +78,22 @@ class ReaderTtsService extends ChangeNotifier {
   String? get activeCoverUrl => _coverUrl;
   int? get currentTtsPageIndex => _currentTtsPageIndex;
   bool get isJumping => _jumping;
+  bool get playAfterLeavingReader => _playAfterLeavingReader;
+
+  void setPlayAfterLeavingReader(bool value) {
+    _playAfterLeavingReader = value;
+    notifyListeners();
+  }
 
   void updateCurrentTtsPage(int? pageIndex) {
     _currentTtsPageIndex = pageIndex;
+  }
+
+  void updateCurrentTtsPosition(ReadPosition position, {int? pageIndex}) {
+    _resumeNovelId = _activeNovelId;
+    _resumeChapterId = _activeChapterId;
+    _resumePosition = position;
+    if (pageIndex != null) _currentTtsPageIndex = pageIndex;
   }
   Duration get playbackPosition =>
       activeReaderAudioHandler?.currentPosition ?? Duration.zero;
@@ -119,6 +136,7 @@ class ReaderTtsService extends ChangeNotifier {
       throw const ReaderTtsException('当前章节没有可朗读内容');
     }
     final settings = await _store.load();
+    _playAfterLeavingReader = settings.playAfterLeavingReader;
     TtsLog.i(
       'start chapter=${chapterDetail.chapterId} user=$userId '
       'source=${settings.source} segments=${segments.length}',
@@ -134,7 +152,18 @@ class ReaderTtsService extends ChangeNotifier {
     _firstLineIndent = firstLineIndent;
     _segments = segments;
     _currentTtsPageIndex = null;
-    final startIndex = ttsStartIndexForPosition(segments, position);
+    final previousBookmark = _resumeNovelId == novelId &&
+            _resumeChapterId == chapterDetail.chapterId
+        ? _resumePosition
+        : null;
+    final atChapterStart = position.elementIndex == 0 &&
+        (position.elementCharacterIndex ?? 0) == 0;
+    final effectivePosition =
+        previousBookmark != null && atChapterStart ? previousBookmark : position;
+    _resumeNovelId = novelId;
+    _resumeChapterId = chapterDetail.chapterId;
+    _resumePosition = effectivePosition;
+    final startIndex = ttsStartIndexForPosition(segments, effectivePosition);
     TtsLog.i(
       'resolved source=${resolved.config.source} '
       'rate=${resolved.config.rate} startIndex=$startIndex '
@@ -349,6 +378,17 @@ class ReaderTtsService extends ChangeNotifier {
   void _onSessionChanged() {
     final session = _session;
     if (session == null) return;
+    final segment = session.currentSegment;
+    if (segment != null && _activeChapterId != null) {
+      _resumeNovelId = _activeNovelId;
+      _resumeChapterId = _activeChapterId;
+      _resumePosition = ReadPosition(
+        elementIndex: segment.blockIndex,
+        elementTopOffset: 0,
+        elementCharacterIndex: segment.startOffset,
+        articleCharacterIndex: segment.startOffset,
+      );
+    }
     final status = _sessionStatus(session);
     if (status != _lastSessionStatus) {
       _lastSessionStatus = status;

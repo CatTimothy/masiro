@@ -104,8 +104,13 @@ class _TtsSettingsScreenState extends State<TtsSettingsScreen> {
 
   void _update(TtsSettings next) {
     final previousRate = _settings?.rate;
+    final previousContinue = _settings?.playAfterLeavingReader;
     setState(() => _settings = next);
     _scheduleSave();
+    if (previousContinue != next.playAfterLeavingReader) {
+      ReaderTtsService.instance
+          .setPlayAfterLeavingReader(next.playAfterLeavingReader);
+    }
     if (previousRate != null &&
         (next.rate - previousRate).abs() > 0.0001 &&
         ReaderTtsService.instance.isActive) {
