@@ -272,29 +272,24 @@ class _CommentsScreenState extends State<CommentsScreen> {
     await blocContext.read<CommentsScreenBloc>().reloadLastPage();
   }
 
-  void _selectPage(CommentsScreenState state) {
-    final currentPage = state.page;
-    final totalPages = state.totalPages;
-
-    showDialog(
+  Future<void> _selectPage(CommentsScreenState state) async {
+    final page = await showDialog<int>(
       context: context,
-      builder: (context) {
-        return PaginationDialog(
-          totalPages: totalPages,
-          currentPage: currentPage,
-          onPageChanged: (int page) {
-            // 之前是设置 _targetPage 再触发下拉刷新去消费它：
-            // 只要刷新控制器不在 idle（比如刚手动下拉过），callRefresh 就会被忽略，
-            // 于是「刷新后再跳楼层」永远不生效。这里直接调用 bloc。
-            _targetPage = null;
-            context.pop();
-            final bloc = _bloc;
-            if (bloc != null) {
-              unawaited(bloc.jumpToPage(page));
-            }
-          },
-        );
-      },
+      builder: (_) => PaginationDialog(
+        totalPages: state.totalPages,
+        currentPage: state.page,
+      ),
     );
+    if (page == null || !mounted) {
+      return;
+    }
+    // 之前是设置 _targetPage 再触发下拉刷新去消费它：
+    // 只要刷新控制器不在 idle（比如刚手动下拉过），callRefresh 就会被忽略，
+    // 于是「刷新后再跳楼层」永远不生效。这里直接调用 bloc。
+    _targetPage = null;
+    final bloc = _bloc;
+    if (bloc != null) {
+      unawaited(bloc.jumpToPage(page));
+    }
   }
 }

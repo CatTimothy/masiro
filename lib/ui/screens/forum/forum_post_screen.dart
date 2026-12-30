@@ -22,20 +22,19 @@ import 'package:masiro/misc/desktop_shortcut.dart';
 import 'package:masiro/misc/easy_refresh.dart';
 import 'package:masiro/misc/failure_message.dart';
 import 'package:masiro/misc/html_linkify.dart';
-import 'package:masiro/misc/image_cache.dart';
 import 'package:masiro/misc/masiro_content_link.dart';
 import 'package:masiro/misc/router.dart';
 import 'package:masiro/misc/share.dart';
 import 'package:masiro/misc/time_ago.dart';
 import 'package:masiro/misc/toast.dart';
-import 'package:masiro/misc/url.dart';
 import 'package:masiro/misc/zh_conversion.dart';
 import 'package:masiro/ui/screens/comments/comment_card.dart';
 import 'package:masiro/ui/screens/comments/comment_composer.dart';
+import 'package:masiro/ui/screens/comments/pagination_dialog.dart';
 import 'package:masiro/ui/screens/forum/forum_post_paywall_view.dart';
 import 'package:masiro/ui/screens/forum/forum_rate_dialog.dart';
+import 'package:masiro/ui/screens/forum/forum_widgets.dart';
 import 'package:masiro/ui/screens/reader/reward_dialog.dart';
-import 'package:masiro/ui/widgets/cached_image.dart';
 import 'package:masiro/ui/widgets/loading_indicator.dart';
 import 'package:masiro/ui/widgets/share_icon_button.dart';
 
@@ -829,27 +828,12 @@ class _ForumPostScreenState extends State<ForumPostScreen> {
                 children: [
                   Row(
                     children: [
-                      if (post.authorAvatar.isNotEmpty)
-                        ClipOval(
-                          child: CachedImage(
-                            url: post.authorAvatar.toUrl(),
-              cacheKind: ImageCacheKind.avatar,
-                            width: 36,
-                            height: 36,
-                          ),
-                        )
-                      else
-                        Icon(
-                          Icons.account_circle_outlined,
-                          size: 36,
-                          color: theme.colorScheme.onSurfaceVariant,
-                        ),
-                      const SizedBox(width: 10),
                       Expanded(
-                        child: Text(
-                          ZhConversion.convert(post.authorName),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
+                        child: ForumAuthor(
+                          userId: post.userId,
+                          name: post.authorName,
+                          avatar: post.authorAvatar,
+                          avatarSize: 36,
                           style: theme.textTheme.titleSmall,
                         ),
                       ),
@@ -977,14 +961,11 @@ class _ForumPostScreenState extends State<ForumPostScreen> {
                         : null,
                     child: Text(localizations.previousPage),
                   ),
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 10),
-                    child: Text(
-                      localizations.historyPageOf(
-                        _commentPage,
-                        _commentTotalPages,
-                      ),
-                    ),
+                  PageIndicatorButton(
+                    page: _commentPage,
+                    totalPages: _commentTotalPages,
+                    onPageSelected: (page) =>
+                        unawaited(_loadComments(page: page)),
                   ),
                   TextButton(
                     onPressed: _commentPage < _commentTotalPages

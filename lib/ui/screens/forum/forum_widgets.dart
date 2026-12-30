@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 import 'package:masiro/data/network/forum_parser.dart';
 import 'package:masiro/misc/context.dart';
 import 'package:masiro/misc/html_text.dart';
 import 'package:masiro/misc/image_cache.dart';
+import 'package:masiro/misc/router.dart';
 import 'package:masiro/misc/time_ago.dart';
 import 'package:masiro/misc/url.dart';
 import 'package:masiro/misc/zh_conversion.dart';
@@ -17,6 +19,71 @@ String forumPostTypeLabel(BuildContext context, int type) {
     4 => localizations.forumTypeCoin,
     _ => localizations.forumTypeChat,
   };
+}
+
+/// 帖子作者的头像 + 名字，点击进入作者的个人主页。
+class ForumAuthor extends StatelessWidget {
+  const ForumAuthor({
+    super.key,
+    required this.userId,
+    required this.name,
+    required this.avatar,
+    required this.avatarSize,
+    this.style,
+  });
+
+  /// 作者 uid；小于等于 0 表示站点没给，此时不可点击。
+  final int userId;
+  final String name;
+  final String avatar;
+  final double avatarSize;
+  final TextStyle? style;
+
+  @override
+  Widget build(BuildContext context) {
+    final author = Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        if (avatar.isNotEmpty)
+          ClipOval(
+            child: CachedImage(
+              url: avatar.toUrl(),
+              cacheKind: ImageCacheKind.avatar,
+              width: avatarSize,
+              height: avatarSize,
+            ),
+          )
+        else
+          Icon(
+            Icons.account_circle_outlined,
+            size: avatarSize,
+            color: Theme.of(context).colorScheme.onSurfaceVariant,
+          ),
+        const SizedBox(width: 8),
+        Flexible(
+          child: Text(
+            ZhConversion.convert(name),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: style,
+          ),
+        ),
+      ],
+    );
+    // 只占头像和名字的宽度，右侧空白仍属于帖子卡片。
+    return Align(
+      alignment: AlignmentDirectional.centerStart,
+      heightFactor: 1,
+      child: userId <= 0
+          ? author
+          : InkWell(
+              onTap: () =>
+                  context.push('${RoutePath.userCenter}?user_id=$userId'),
+              borderRadius: BorderRadius.circular(avatarSize / 2),
+              child: author,
+            ),
+    );
+  }
 }
 
 class ForumPostCard extends StatelessWidget {
@@ -51,27 +118,12 @@ class ForumPostCard extends StatelessWidget {
             children: [
               Row(
                 children: [
-                  if (post.authorAvatar.isNotEmpty)
-                    ClipOval(
-                      child: CachedImage(
-                        url: post.authorAvatar.toUrl(),
-              cacheKind: ImageCacheKind.avatar,
-                        width: 30,
-                        height: 30,
-                      ),
-                    )
-                  else
-                    Icon(
-                      Icons.account_circle_outlined,
-                      size: 30,
-                      color: theme.colorScheme.onSurfaceVariant,
-                    ),
-                  const SizedBox(width: 8),
                   Expanded(
-                    child: Text(
-                      ZhConversion.convert(post.authorName),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
+                    child: ForumAuthor(
+                      userId: post.userId,
+                      name: post.authorName,
+                      avatar: post.authorAvatar,
+                      avatarSize: 30,
                       style: theme.textTheme.labelLarge,
                     ),
                   ),
