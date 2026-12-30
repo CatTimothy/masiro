@@ -19,6 +19,7 @@ import 'package:masiro/misc/router.dart';
 import 'package:masiro/misc/sign_in_notifier.dart';
 import 'package:masiro/misc/toast.dart';
 import 'package:masiro/tts/tts_bookmark.dart';
+import 'package:masiro/tts/tts_widget_service.dart';
 
 const _channel = MethodChannel('com.qingnovel.masiro/deeplink');
 const _shortcutChannel = MethodChannel('com.qingnovel.masiro/shortcut');
@@ -169,6 +170,10 @@ Future<void> _handle(String? link) async {
     case 'tts':
       if (uri.path == '/resume') {
         await _resumeTts(router);
+      } else if (uri.path == '/control') {
+        await TtsWidgetService.instance.handleCommand(
+          uri.queryParameters['command'] ?? '',
+        );
       }
     default:
       break;

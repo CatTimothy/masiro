@@ -67,6 +67,14 @@
     {
       "name": "reading_widget_empty_post_favorites",
       "value": "No post favorites yet"
+    },
+    {
+      "name": "tts_widget_name",
+      "value": "Listen"
+    },
+    {
+      "name": "tts_widget_description",
+      "value": "Shows the novel cover, chapter and TTS controls."
     }
   ]
 }

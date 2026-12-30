@@ -67,6 +67,14 @@
     {
       "name": "reading_widget_empty_post_favorites",
       "value": "暫無收藏帖子"
+    },
+    {
+      "name": "tts_widget_name",
+      "value": "聽書"
+    },
+    {
+      "name": "tts_widget_description",
+      "value": "顯示正在朗讀的小說封面、章節和聽書控制。"
     }
   ]
 }

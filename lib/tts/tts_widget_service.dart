@@ -4,10 +4,13 @@ import 'dart:io';
 
 import 'package:flutter/services.dart';
 import 'package:flutter_cache_manager/flutter_cache_manager.dart';
+import 'package:image/image.dart' as img;
 import 'package:masiro/misc/deep_link_handler.dart';
+import 'package:masiro/misc/platform.dart';
 import 'package:masiro/tts/reader_tts_service.dart';
 import 'package:masiro/tts/tts_bookmark.dart';
 import 'package:masiro/tts/tts_log.dart';
+import 'package:path/path.dart' as p;
 
 /// 把 TTS 状态同步给 Android 桌面卡片，并接收卡片按钮发回的命令。
 class TtsWidgetService {
@@ -18,6 +21,8 @@ class TtsWidgetService {
       MethodChannel('com.qingnovel.masiro/tts_widget');
   static const MethodChannel _actionChannel =
       MethodChannel('com.qingnovel.masiro/tts_actions');
+  static const MethodChannel _readingWidgetChannel =
+      MethodChannel('com.qingnovel.masiro/widgets');
 
   Timer? _timer;
   bool _started = false;
@@ -25,15 +30,17 @@ class TtsWidgetService {
   bool _dirty = false;
 
   void start() {
-    if (_started || !Platform.isAndroid) return;
+    if (_started || (!Platform.isAndroid && !isOhos)) return;
     _started = true;
     ReaderTtsService.instance.addListener(_schedule);
-    _actionChannel.setMethodCallHandler((call) async {
-      if (call.method == 'command') {
-        await _handleCommand(call.arguments as String? ?? '');
-      }
-      return null;
-    });
+    if (Platform.isAndroid) {
+      _actionChannel.setMethodCallHandler((call) async {
+        if (call.method == 'command') {
+          await handleCommand(call.arguments as String? ?? '');
+        }
+        return null;
+      });
+    }
     _schedule();
   }
 
@@ -85,6 +92,18 @@ class TtsWidgetService {
     final route = novelId != null && chapterId != null
         ? 'masiro://reader?novel_id=$novelId&chapter_id=$chapterId'
         : 'masiro://tts/resume';
+    if (isOhos) {
+      await _pushOhos(
+        active: active,
+        title: title,
+        chapter: chapter,
+        coverUrl: coverUrl,
+        novelId: novelId,
+        chapterId: chapterId,
+        rate: service.rate,
+      );
+      return;
+    }
     await _updateChannel.invokeMethod<void>('update', jsonEncode(<String, Object?>{
       'active': active,
       'playing': service.isPlaying,
@@ -98,7 +117,57 @@ class TtsWidgetService {
     }));
   }
 
-  Future<void> _handleCommand(String command) async {
+  Future<String> _ohosCover(String coverUrl, int? novelId) async {
+    if (coverUrl.isEmpty || novelId == null) return '';
+    try {
+      final dir = await _readingWidgetChannel.invokeMethod<String>(
+        'coverDirectory',
+      );
+      if (dir == null || dir.isEmpty) return '';
+      final cached = await DefaultCacheManager().getSingleFile(coverUrl);
+      final decoded = img.decodeImage(await cached.readAsBytes());
+      if (decoded == null) return '';
+      final png = img.encodePng(decoded);
+      final target = File(p.join(dir, 'tts-$novelId.png'));
+      await target.writeAsBytes(png, flush: true);
+      return target.path;
+    } catch (_) {
+      return '';
+    }
+  }
+
+  Future<void> _pushOhos({
+    required bool active,
+    required String title,
+    required String chapter,
+    required String coverUrl,
+    required int? novelId,
+    required int? chapterId,
+    required double rate,
+  }) async {
+    final coverPath = await _ohosCover(coverUrl, novelId);
+    final items = <Map<String, Object?>>[];
+    if (novelId != null && chapterId != null) {
+      items.add(<String, Object?>{
+        'id': '$novelId',
+        'type': chapterId,
+        'title': title,
+        'progress': '${rate.toStringAsFixed(1)}×',
+        'coverPath': coverPath,
+        'sourceName': chapter,
+        'uri': 'masiro://tts/resume',
+      });
+    }
+    await _readingWidgetChannel.invokeMethod<void>('update', jsonEncode({
+      'kind': 'tts',
+      'title': title,
+      'subtitle': chapter,
+      'locked': false,
+      'items': items,
+    }));
+  }
+
+  Future<void> handleCommand(String command) async {
     final service = ReaderTtsService.instance;
     switch (command) {
       case 'pause':

@@ -26,7 +26,7 @@ export class ReadingWidgetData {
 
 export function isReadingWidgetKind(kind: string): boolean {
   return kind === 'favorites' || kind === 'updates' || kind === 'reading' ||
-    kind === 'forumFavorites' || kind === 'postFavorites';
+    kind === 'forumFavorites' || kind === 'postFavorites' || kind === 'tts';
 }
 
 export function readingWidgetHeaderUri(kind: string): string {
@@ -35,6 +35,8 @@ export function readingWidgetHeaderUri(kind: string): string {
       return 'masiro://home';
     case 'reading':
       return 'masiro://history';
+    case 'tts':
+      return 'masiro://tts/resume';
     case 'forumFavorites':
       return 'masiro://favorites?page=1';
     case 'postFavorites':
