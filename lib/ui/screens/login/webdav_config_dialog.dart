@@ -68,16 +68,13 @@ class _WebDavConfigDialogState extends State<_WebDavConfigDialog> {
     super.dispose();
   }
 
-  SyncConfig get _config => SyncConfig(
+  /// 弹窗只改连接信息；同步模式、范围等沿用最新的已保存配置，
+  /// 不能用打开弹窗时的快照覆盖回去。
+  SyncConfig get _config => context.read<SyncCubit>().state.config.copyWith(
         url: _urlController.text.trim(),
         username: _usernameController.text,
         password: _passwordController.text,
         syncPassword: _syncPasswordController.text,
-        mode: widget.initial.mode,
-        retentionMode: widget.initial.retentionMode,
-        retentionAll: widget.initial.retentionAll,
-        retentionPerPlatform: widget.initial.retentionPerPlatform,
-        enabledCategories: widget.initial.enabledCategories,
       );
 
   bool _validate() {

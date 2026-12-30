@@ -87,6 +87,9 @@ class SyncCubit extends Cubit<SyncViewState> with WidgetsBindingObserver {
   Future<void> _initialize() async {
     await _service.initialize();
     _service.addListener(_onServiceChanged);
+    // 启动同步可能要等网络；先发布已保存的配置，避免界面拿默认配置
+    // （实时模式）当成当前配置再存回去。
+    _onServiceChanged();
     if (!_started) {
       _started = true;
       await _service.onAppStarted();

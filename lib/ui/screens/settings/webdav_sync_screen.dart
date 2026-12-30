@@ -44,8 +44,8 @@ class _WebDavSyncScreenState extends State<WebDavSyncScreen> {
   Set<SyncCategory> _categories = <SyncCategory>{};
   bool _restoreLoginCookies = true;
 
-  /// 同步范围开关的自动保存串行队列，避免连续切换时旧保存覆盖新状态。
-  Future<void> _scopeSave = Future<void>.value();
+  /// 同步模式与范围的自动保存串行队列，避免连续切换时旧保存覆盖新状态。
+  Future<void> _optionSave = Future<void>.value();
 
   @override
   void initState() {
@@ -139,10 +139,13 @@ class _WebDavSyncScreenState extends State<WebDavSyncScreen> {
     }
   }
 
-  void _persistScope() {
+  /// 同步模式和范围选完就保存。模式以前只改界面，离开页面后又变回
+  /// 原来的「实时」。连接信息仍要点「保存」才生效。
+  void _persistOptions() {
     final cubit = context.read<SyncCubit>();
-    _scopeSave = _scopeSave.then((_) async {
+    _optionSave = _optionSave.then((_) async {
       final next = cubit.state.config.copyWith(
+        mode: _mode,
         enabledCategories: Set<SyncCategory>.of(_categories),
         restoreLoginCookies: _restoreLoginCookies,
       );
@@ -598,6 +601,7 @@ class _WebDavSyncScreenState extends State<WebDavSyncScreen> {
               onSelectionChanged: (selection) {
                 if (selection.isNotEmpty) {
                   setState(() => _mode = selection.first);
+                  _persistOptions();
                 }
               },
             ),
@@ -744,7 +748,7 @@ class _WebDavSyncScreenState extends State<WebDavSyncScreen> {
                       _categories.remove(category);
                     }
                   });
-                  _persistScope();
+                  _persistOptions();
                 },
               ),
             const Divider(),
@@ -755,7 +759,7 @@ class _WebDavSyncScreenState extends State<WebDavSyncScreen> {
               value: _restoreLoginCookies,
               onChanged: (value) {
                 setState(() => _restoreLoginCookies = value);
-                _persistScope();
+                _persistOptions();
               },
             ),
           ],
