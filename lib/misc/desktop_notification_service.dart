@@ -219,15 +219,15 @@ class DesktopNotificationService {
               content: playing ? '暂停' : '播放',
               arguments: 'tts:toggle',
             ),
-            NotificationAction(
+            const NotificationAction(
               content: '减速',
               arguments: 'tts:speedDown',
             ),
-            NotificationAction(
+            const NotificationAction(
               content: '加速',
               arguments: 'tts:speedUp',
             ),
-            NotificationAction(
+            const NotificationAction(
               content: '停止',
               arguments: 'tts:stop',
             ),
