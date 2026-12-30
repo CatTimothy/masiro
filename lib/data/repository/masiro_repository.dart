@@ -42,14 +42,17 @@ import 'package:masiro/data/repository/model/profile.dart';
 import 'package:masiro/data/repository/model/ranking_category.dart';
 import 'package:masiro/data/repository/model/shop_kind.dart';
 import 'package:masiro/data/repository/model/user_center.dart';
+import 'package:masiro/data/repository/novel_detail_cache.dart';
 import 'package:masiro/data/repository/novel_notice_store.dart';
 import 'package:masiro/data/repository/preferences_repository.dart';
 import 'package:masiro/data/repository/site_form_cache.dart';
+import 'package:masiro/data/repository/user_repository.dart';
 import 'package:masiro/di/get_it.dart';
 import 'package:masiro/misc/constant.dart';
 import 'package:masiro/misc/filter_form_dump.dart';
 import 'package:masiro/misc/forum_comment_read.dart';
 import 'package:masiro/misc/html_entities.dart';
+import 'package:masiro/misc/offline_download.dart';
 import 'package:masiro/misc/paging.dart';
 import 'package:masiro/misc/platform.dart';
 import 'package:masiro/misc/zh_conversion.dart';
@@ -104,9 +107,46 @@ class MasiroRepository {
     return filtered;
   }
 
+  /// 本机保存的详情；没有时返回 `null`。
+  Future<CachedNovelDetail?> getCachedNovelDetail(int novelId) async =>
+      NovelDetailCacheStore.instance.load(
+        novelId,
+        userId: await _currentUserIdOrDefault(),
+      );
+
+  /// 保存详情供断网时查看；失败只记日志，不影响当前页面。
+  Future<void> saveNovelDetailLocally(int novelId, NovelDetail detail) async {
+    try {
+      await OfflineDownloadManager.instance.ensureLoaded();
+      await NovelDetailCacheStore.instance.save(
+        novelId,
+        detail,
+        userId: await _currentUserIdOrDefault(),
+        keepIds: {
+          for (final task in OfflineDownloadManager.instance.tasks)
+            task.novelId,
+        },
+      );
+    } catch (error) {
+      getIt<Logger>().w('save novel detail failed: $error');
+    }
+  }
+
+  Future<int> _currentUserIdOrDefault() async {
+    try {
+      final user = await getIt<UserRepository>().getCurrentUser();
+      return user?.userId ?? defaultUserId;
+    } catch (_) {
+      // 读不到当前账号时按未登录处理。
+      return defaultUserId;
+    }
+  }
+
   Future<NovelDetail> getNovelDetail(int novelId) async {
     final response = await MasiroApi.getNovelDetail(novelId);
-    return novelDetailResponseToNovelDetail(response);
+    final detail = novelDetailResponseToNovelDetail(response);
+    unawaited(saveNovelDetailLocally(novelId, detail));
+    return detail;
   }
 
   Future<ChapterDetail> getChapterDetail(int novelId, int chapterId) async {

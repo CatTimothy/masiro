@@ -792,6 +792,8 @@
   "readerWritingMode": "文字方向",
   "readerWritingModeHorizontal": "横排",
   "readerWritingModeVertical": "竖排（从右往左）",
+  "novelDetailCachedAt": "显示的是 {time} 保存的内容",
+  "@novelDetailCachedAt": {"placeholders": {"time": {"type": "String"}}},
   "desktopAutostart": "开机自动启动",
   "desktopAutostartHint": "登录系统后自动打开真白萌。"
 }

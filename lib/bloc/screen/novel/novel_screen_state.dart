@@ -21,12 +21,29 @@ class NovelScreenErrorState extends NovelScreenState {
 class NovelScreenLoadedState extends NovelScreenState {
   final NovelDetail novelDetail;
 
-  NovelScreenLoadedState({required this.novelDetail});
+  /// 当前显示的是本机缓存时，它的保存时间；离线目录拼出来的没有时间。
+  final DateTime? savedAt;
 
-  NovelScreenLoadedState copyWith({NovelDetail? novelDetail}) {
-    return NovelScreenLoadedState(novelDetail: novelDetail ?? this.novelDetail);
+  /// 最近一次刷新失败的原因；内容仍是之前的。
+  final Failure? refreshFailure;
+
+  NovelScreenLoadedState({
+    required this.novelDetail,
+    this.savedAt,
+    this.refreshFailure,
+  });
+
+  NovelScreenLoadedState copyWith({
+    NovelDetail? novelDetail,
+    Failure? refreshFailure,
+  }) {
+    return NovelScreenLoadedState(
+      novelDetail: novelDetail ?? this.novelDetail,
+      savedAt: savedAt,
+      refreshFailure: refreshFailure ?? this.refreshFailure,
+    );
   }
 
   @override
-  List<Object?> get props => [novelDetail];
+  List<Object?> get props => [novelDetail, savedAt, refreshFailure];
 }

@@ -24,6 +24,27 @@ class NovelDetail extends Equatable {
     );
   }
 
+  Map<String, dynamic> toCacheJson() => {
+        'header': header.toCacheJson(),
+        'volumes': [for (final volume in volumes) volume.toCacheJson()],
+        'lastReadChapterId': lastReadChapterId,
+      };
+
+  factory NovelDetail.fromCacheJson(Map<String, dynamic> json) {
+    return NovelDetail(
+      header: NovelDetailHeader.fromCacheJson(
+        json['header'] as Map<String, dynamic>,
+      ),
+      volumes: [
+        for (final raw in json['volumes'] as List)
+          if (Volume.fromCacheJson(raw as Map<String, dynamic>)
+              case final volume?)
+            volume,
+      ],
+      lastReadChapterId: json['lastReadChapterId'] as int? ?? 0,
+    );
+  }
+
   @override
   List<Object?> get props => [header, volumes, lastReadChapterId];
 }
@@ -84,6 +105,58 @@ class NovelDetailHeader extends Equatable {
     this.updateTime,
     this.originalInfo,
   });
+
+  /// 不含 [csrfToken]：它是会话凭证，不能落盘，也很快失效。
+  Map<String, dynamic> toCacheJson() => {
+        'title': title,
+        'author': author,
+        'authorUrl': authorUrl,
+        'translators': translators,
+        'status': status,
+        'originalBook': originalBook,
+        'brief': brief,
+        'isFavorite': isFavorite,
+        'coverImg': coverImg,
+        'tags': tags,
+        'comments': comments,
+        'likes': likes,
+        'collections': collections,
+        'views': views,
+        'words': words,
+        'chapterCount': chapterCount,
+        'updateTitle': updateTitle,
+        'updateTime': updateTime,
+        'originalInfo': originalInfo,
+      };
+
+  factory NovelDetailHeader.fromCacheJson(Map<String, dynamic> json) {
+    return NovelDetailHeader(
+      csrfToken: '',
+      title: '${json['title'] ?? ''}',
+      author: '${json['author'] ?? ''}',
+      authorUrl: '${json['authorUrl'] ?? ''}',
+      translators: [
+        for (final value in json['translators'] as List? ?? const []) '$value',
+      ],
+      status: '${json['status'] ?? ''}',
+      originalBook: '${json['originalBook'] ?? ''}',
+      brief: '${json['brief'] ?? ''}',
+      isFavorite: json['isFavorite'] == true,
+      coverImg: '${json['coverImg'] ?? ''}',
+      tags: [
+        for (final value in json['tags'] as List? ?? const []) '$value',
+      ],
+      comments: json['comments'] as int?,
+      likes: json['likes'] as int?,
+      collections: json['collections'] as int?,
+      views: json['views'] as int?,
+      words: json['words'] as int?,
+      chapterCount: json['chapterCount'] as int?,
+      updateTitle: json['updateTitle'] as String?,
+      updateTime: json['updateTime'] as String?,
+      originalInfo: json['originalInfo'] as String?,
+    );
+  }
 
   NovelDetailHeader copyWith({
     String? title,

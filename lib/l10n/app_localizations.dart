@@ -4733,7 +4733,11 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'{comments} 评论 · {likes} 点赞 · {collections} 收藏 · {views} 阅读'**
   String novelPopularityValue(
-      String comments, String likes, String collections, String views);
+    String comments,
+    String likes,
+    String collections,
+    String views,
+  );
 
   /// No description provided for @novelLength.
   ///
@@ -4764,6 +4768,12 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'竖排（从右往左）'**
   String get readerWritingModeVertical;
+
+  /// No description provided for @novelDetailCachedAt.
+  ///
+  /// In zh, this message translates to:
+  /// **'显示的是 {time} 保存的内容'**
+  String novelDetailCachedAt(String time);
 
   /// No description provided for @desktopAutostart.
   ///

@@ -2453,7 +2453,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String novelPopularityValue(
-      String comments, String likes, String collections, String views) {
+    String comments,
+    String likes,
+    String collections,
+    String views,
+  ) {
     return '$comments comments · $likes likes · $collections favorites · $views views';
   }
 
@@ -2473,6 +2477,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get readerWritingModeVertical => 'Vertical (right to left)';
+
+  @override
+  String novelDetailCachedAt(String time) {
+    return 'Showing the copy saved $time';
+  }
 
   @override
   String get desktopAutostart => 'Launch at startup';

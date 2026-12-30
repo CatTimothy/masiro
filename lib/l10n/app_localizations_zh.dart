@@ -2382,7 +2382,11 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String novelPopularityValue(
-      String comments, String likes, String collections, String views) {
+    String comments,
+    String likes,
+    String collections,
+    String views,
+  ) {
     return '$comments 评论 · $likes 点赞 · $collections 收藏 · $views 阅读';
   }
 
@@ -2402,6 +2406,11 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get readerWritingModeVertical => '竖排（从右往左）';
+
+  @override
+  String novelDetailCachedAt(String time) {
+    return '显示的是 $time 保存的内容';
+  }
 
   @override
   String get desktopAutostart => '开机自动启动';
@@ -4790,7 +4799,11 @@ class AppLocalizationsZhHantHk extends AppLocalizationsZh {
 
   @override
   String novelPopularityValue(
-      String comments, String likes, String collections, String views) {
+    String comments,
+    String likes,
+    String collections,
+    String views,
+  ) {
     return '$comments 評論 · $likes 讚好 · $collections 收藏 · $views 閱讀';
   }
 
@@ -4810,6 +4823,11 @@ class AppLocalizationsZhHantHk extends AppLocalizationsZh {
 
   @override
   String get readerWritingModeVertical => '直排（由右至左）';
+
+  @override
+  String novelDetailCachedAt(String time) {
+    return '顯示的是 $time 儲存的內容';
+  }
 
   @override
   String get desktopAutostart => '開機自動啟動';
@@ -7198,7 +7216,11 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
 
   @override
   String novelPopularityValue(
-      String comments, String likes, String collections, String views) {
+    String comments,
+    String likes,
+    String collections,
+    String views,
+  ) {
     return '$comments 評論 · $likes 按讚 · $collections 收藏 · $views 閱讀';
   }
 
@@ -7218,6 +7240,11 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
 
   @override
   String get readerWritingModeVertical => '直排（由右至左）';
+
+  @override
+  String novelDetailCachedAt(String time) {
+    return '顯示的是 $time 儲存的內容';
+  }
 
   @override
   String get desktopAutostart => '開機自動啟動';

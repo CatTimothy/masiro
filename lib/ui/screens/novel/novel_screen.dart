@@ -13,6 +13,7 @@ import 'package:masiro/bloc/screen/novel/novel_screen_event.dart';
 import 'package:masiro/bloc/screen/novel/novel_screen_state.dart';
 import 'package:masiro/data/repository/history_repository.dart';
 import 'package:masiro/data/repository/home_widget_service.dart';
+import 'package:masiro/data/repository/model/failure.dart';
 import 'package:masiro/data/repository/model/novel_detail.dart';
 import 'package:masiro/data/repository/model/volume.dart';
 import 'package:masiro/data/repository/novel_blacklist_store.dart';
@@ -26,6 +27,7 @@ import 'package:masiro/misc/constant.dart';
 import 'package:masiro/misc/context.dart';
 import 'package:masiro/misc/desktop_shortcut.dart';
 import 'package:masiro/misc/easy_refresh.dart';
+import 'package:masiro/misc/failure_message.dart';
 import 'package:masiro/misc/motion.dart';
 import 'package:masiro/misc/offline_download.dart';
 import 'package:masiro/misc/router.dart';
@@ -240,6 +242,14 @@ class _NovelScreenState extends State<NovelScreen> {
         novelDetail,
         topExtensionEnabled,
       ),
+      bottomNavigationBar: state.refreshFailure == null
+          ? null
+          : _CachedDetailNotice(
+              failure: state.refreshFailure!,
+              savedAt: state.savedAt,
+              onRetry: () =>
+                  context.read<NovelScreenBloc>().add(NovelScreenRefreshed()),
+            ),
       body: PopScope(
         canPop: false,
         onPopInvokedWithResult: (didPop, result) {
@@ -818,5 +828,58 @@ class _NovelScreenState extends State<NovelScreen> {
 
   void _backToPrevScreen(BuildContext context) {
     context.pop(_isFavoriteToggled);
+  }
+}
+
+/// 刷新失败、页面显示的是之前保存的内容时，在底部说明原因。
+class _CachedDetailNotice extends StatelessWidget {
+  const _CachedDetailNotice({
+    required this.failure,
+    required this.savedAt,
+    required this.onRetry,
+  });
+
+  final Failure failure;
+  final DateTime? savedAt;
+  final VoidCallback onRetry;
+
+  @override
+  Widget build(BuildContext context) {
+    final localizations = context.localizations();
+    final scheme = Theme.of(context).colorScheme;
+    final time = savedAt?.toLocal();
+    final material = MaterialLocalizations.of(context);
+    return Material(
+      color: scheme.surfaceContainerHighest,
+      child: SafeArea(
+        top: false,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 4, 8, 4),
+          child: Row(
+            children: [
+              const Icon(Icons.cloud_off_rounded, size: 20),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Text(
+                  [
+                    failure.localizedMessage(localizations),
+                    if (time != null)
+                      localizations.novelDetailCachedAt(
+                        '${material.formatShortDate(time)} '
+                        '${material.formatTimeOfDay(TimeOfDay.fromDateTime(time))}',
+                      ),
+                  ].join('\n'),
+                  style: Theme.of(context).textTheme.bodySmall,
+                ),
+              ),
+              TextButton(
+                onPressed: onRetry,
+                child: Text(localizations.retry),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
   }
 }

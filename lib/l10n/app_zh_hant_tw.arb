@@ -783,6 +783,7 @@
   "readerWritingMode": "文字方向",
   "readerWritingModeHorizontal": "橫排",
   "readerWritingModeVertical": "直排（由右至左）",
+  "novelDetailCachedAt": "顯示的是 {time} 儲存的內容",
   "desktopAutostart": "開機自動啟動",
   "desktopAutostartHint": "登入系統後自動開啟真白萌。"
 }
