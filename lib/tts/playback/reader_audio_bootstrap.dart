@@ -10,7 +10,9 @@ Future<ReaderAudioHandler>? _initialization;
 Future<ReaderAudioHandler> ensureReaderAudioHandler() async {
   final active = activeReaderAudioHandler;
   if (active != null) return active;
-  if (kIsWeb || Platform.environment.containsKey('FLUTTER_TEST')) {
+  const ttsSmokeTest = bool.fromEnvironment('MASIRO_TTS_SMOKE_TEST');
+  if (kIsWeb ||
+      (Platform.environment.containsKey('FLUTTER_TEST') && !ttsSmokeTest)) {
     throw UnsupportedError('AudioService is unavailable in headless tests');
   }
   if (_initialization != null) return _initialization!;
