@@ -418,6 +418,9 @@ class ReaderTtsService extends ChangeNotifier {
   }
 
   _ResolvedReaderTts _resolve(TtsSettings settings) {
+    if (settings.source == 'system' && !isTtsSystemSupported) {
+      settings = settings.copyWith(source: 'online');
+    }
     switch (settings.source) {
       case 'system':
         return _ResolvedReaderTts(

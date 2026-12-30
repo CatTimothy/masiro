@@ -17,6 +17,27 @@ DEPENDENCIES = [
     ('webview_flutter_ohos', '^3.15.0'),
 ]
 
+# git 依赖需要保留多行 YAML，不能走上面的单行约束插入。
+GIT_DEPENDENCIES = [
+    (
+        'just_audio_ohos',
+        """  just_audio_ohos:
+    git:
+      url: https://github.com/ClosedHarmony/just_audio_ohos.git
+      ref: 6f251f641aeb5cb4e07e6b6edbb87b5983f4b2d0
+""",
+    ),
+    (
+        'audio_service_ohos',
+        """  audio_service_ohos:
+    git:
+      url: https://github.com/NaivG/bilimusic.git
+      ref: 2e3c77fe66f1fbcb4074bfc89b0b0eed0352c314
+      path: packages/audio_service_ohos
+""",
+    ),
+]
+
 
 def add(name: str, constraint: str) -> bool:
     path = 'pubspec.yaml'
@@ -32,6 +53,16 @@ def add(name: str, constraint: str) -> bool:
     return True
 
 
+def add_git(name: str, block: str) -> bool:
+    path = 'pubspec.yaml'
+    text = open(path, encoding='utf-8').read()
+    if f'\n  {name}:' in text:
+        return False
+    text = text.replace('dependencies:\n', f'dependencies:\n{block}', 1)
+    open(path, 'w', encoding='utf-8').write(text)
+    return True
+
+
 def main() -> None:
     skip_webview = '--without-webview' in sys.argv
     for name, constraint in DEPENDENCIES:
@@ -39,6 +70,9 @@ def main() -> None:
             continue
         if add(name, constraint):
             print(f'added {name}: {constraint}')
+    for name, block in GIT_DEPENDENCIES:
+        if add_git(name, block):
+            print(f'added {name}: git')
 
 
 if __name__ == '__main__':

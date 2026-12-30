@@ -32,7 +32,8 @@
         "exported": true,
         "backgroundModes": [
           "dataTransfer",
-          "location"
+          "location",
+          "audioPlayback"
         ],
         "skills": [
           {

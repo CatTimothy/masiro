@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter/services.dart';
 import 'package:masiro/tts/tts_log.dart';
 
@@ -8,6 +10,7 @@ class TtsNotificationCleanup {
       MethodChannel('com.qingnovel.masiro/tts');
 
   static Future<int?> _cancelNow() async {
+    if (!Platform.isAndroid) return null;
     try {
       final remaining = await _channel.invokeMethod<int>(
         'cancelNotification',

@@ -6,6 +6,7 @@ import 'package:masiro/tts/providers/edge_speech.dart';
 import 'package:masiro/tts/providers/tts_synthesizers.dart';
 import 'package:masiro/tts/reader_tts_service.dart';
 import 'package:masiro/tts/tts_custom_config.dart';
+import 'package:masiro/tts/tts_platform.dart';
 import 'package:masiro/tts/tts_settings_store.dart';
 
 class TtsSettingsScreen extends StatefulWidget {
@@ -46,12 +47,22 @@ class _TtsSettingsScreenState extends State<TtsSettingsScreen> {
   }
 
   Future<void> _load() async {
-    final settings = await _store.load();
+    var settings = await _store.load();
+    if (!isTtsSystemSupported && settings.source == 'system') {
+      settings = settings.copyWith(source: 'online');
+      unawaited(_store.save(settings));
+    }
     if (!mounted) return;
     setState(() {
       _settings = settings;
       _fillCustomControllers(settings.custom);
     });
+    if (!isTtsSystemSupported) {
+      if (mounted) {
+        setState(() => _loadingSystem = false);
+      }
+      return;
+    }
     final results = await Future.wait<Object>([
       SystemTtsBridge.voices(),
       SystemTtsBridge.engines(),
@@ -185,8 +196,8 @@ class _TtsSettingsScreenState extends State<TtsSettingsScreen> {
             SegmentedButton<String>(
               showSelectedIcon: false,
               expandedInsets: EdgeInsets.zero,
-              segments: const [
-                ButtonSegment(
+              segments: [
+                const ButtonSegment(
                   value: 'online',
                   label: Text(
                     '在线自然音',
@@ -194,11 +205,12 @@ class _TtsSettingsScreenState extends State<TtsSettingsScreen> {
                     softWrap: false,
                   ),
                 ),
-                ButtonSegment(
-                  value: 'system',
-                  label: Text('系统引擎', maxLines: 1, softWrap: false),
-                ),
-                ButtonSegment(
+                if (isTtsSystemSupported)
+                  const ButtonSegment(
+                    value: 'system',
+                    label: Text('系统引擎', maxLines: 1, softWrap: false),
+                  ),
+                const ButtonSegment(
                   value: 'custom',
                   label: Text('自定义', maxLines: 1, softWrap: false),
                 ),
