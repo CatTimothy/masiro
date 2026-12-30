@@ -4824,6 +4824,30 @@ abstract class AppLocalizations {
   /// **'原作'**
   String get novelSource;
 
+  /// No description provided for @novelStatusOngoing.
+  ///
+  /// In zh, this message translates to:
+  /// **'连载中'**
+  String get novelStatusOngoing;
+
+  /// No description provided for @novelStatusCompleted.
+  ///
+  /// In zh, this message translates to:
+  /// **'已完结'**
+  String get novelStatusCompleted;
+
+  /// No description provided for @novelOrderCollections.
+  ///
+  /// In zh, this message translates to:
+  /// **'按收藏数'**
+  String get novelOrderCollections;
+
+  /// No description provided for @novelOrderWords.
+  ///
+  /// In zh, this message translates to:
+  /// **'按字数'**
+  String get novelOrderWords;
+
   /// No description provided for @novelLength.
   ///
   /// In zh, this message translates to:

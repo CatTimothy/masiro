@@ -50,6 +50,14 @@ class NovelResponse {
   /// 是否带 R17 标签。
   bool r17;
 
+  /// 是否原创；接口没给时为 null。
+  bool? isOriginal;
+
+  /// 连载状态，取值与筛选表单一致。
+  String? status;
+  int words;
+  int collections;
+
   NovelResponse({
     required this.id,
     required this.title,
@@ -62,6 +70,10 @@ class NovelResponse {
     required this.lvLimit,
     required this.tags,
     required this.r17,
+    this.isOriginal,
+    this.status,
+    this.words = 0,
+    this.collections = 0,
   });
 
   factory NovelResponse.fromJson(Map<String, dynamic> json) {
@@ -90,6 +102,14 @@ class NovelResponse {
       lvLimit: lvLimit,
       tags: tags,
       r17: r17,
+      isOriginal: switch ('${json['is_ori']}') {
+        '1' => true,
+        '0' => false,
+        _ => null,
+      },
+      status: json['status']?.toString(),
+      words: int.tryParse('${json['words']}') ?? 0,
+      collections: int.tryParse('${json['collect_nums']}') ?? 0,
     );
   }
 }

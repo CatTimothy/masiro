@@ -15,5 +15,9 @@ Novel novelResponseToNovel(NovelResponse n) {
     lvLimit: n.lvLimit,
     tags: n.tags,
     r17: n.r17,
+    isOriginal: n.isOriginal,
+    status: n.status,
+    words: n.words,
+    collections: n.collections,
   );
 }

@@ -15,6 +15,7 @@ import 'package:masiro/data/repository/collection_store.dart';
 import 'package:masiro/data/repository/favorites_repository.dart';
 import 'package:masiro/data/repository/model/favorites_order.dart';
 import 'package:masiro/data/repository/model/novel.dart';
+import 'package:masiro/data/repository/model/novel_filter.dart';
 import 'package:masiro/data/repository/model/search_request.dart';
 import 'package:masiro/data/repository/novel_blacklist_store.dart';
 import 'package:masiro/di/get_it.dart';
@@ -26,8 +27,13 @@ import 'package:masiro/misc/motion.dart';
 import 'package:masiro/misc/router.dart';
 import 'package:masiro/misc/scroll_reset_notifier.dart';
 import 'package:masiro/misc/toast.dart';
+import 'package:masiro/misc/zh_conversion.dart';
 import 'package:masiro/ui/screens/favorites/favorite_novel_item.dart';
+import 'package:masiro/ui/screens/favorites/favorites_filter_options.dart';
 import 'package:masiro/ui/screens/favorites/forum_collection_view.dart';
+import 'package:masiro/ui/screens/search/novel_filter_labels.dart';
+import 'package:masiro/ui/screens/search/search_filter_sheet.dart';
+import 'package:masiro/ui/widgets/cached_content_notice.dart';
 import 'package:masiro/ui/widgets/error_message.dart';
 import 'package:masiro/ui/widgets/loading_indicator.dart';
 import 'package:masiro/ui/widgets/message.dart';
@@ -231,6 +237,88 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
     }
   }
 
+  Future<IndicatorResult> _refreshNovels(FavoritesScreenBloc bloc) async =>
+      await bloc.refresh() ? IndicatorResult.success : IndicatorResult.fail;
+
+  /// 打开与搜索相同的面板：排序、已读与其它条件都在这里，全部在本机处理。
+  Future<void> _openFilter() async {
+    final state = _favoritesBloc?.state;
+    if (state is! FavoritesScreenLoadedState) {
+      return;
+    }
+    final filter = await SearchFilterSheet.show(
+      context,
+      state.panelFilter,
+      options: _filterOptions(state),
+    );
+    if (filter != null && mounted) {
+      _applyFilter(filter);
+    }
+  }
+
+  NovelFilterOptions _filterOptions(FavoritesScreenLoadedState state) =>
+      favoritesFilterOptions(
+        context.localizations(),
+        _visibleNovels(state.novels),
+      );
+
+  void _applyFilter(NovelFilter filter) {
+    _favoritesBloc
+      ?..add(
+        FavoritesScreenOrderChanged(
+          sort: FavoritesSort.fromName(filter.order),
+          filter: FavoritesFilter.fromRead(filter.read),
+        ),
+      )
+      ..add(
+        FavoritesScreenNovelFilterChanged(
+          filter.copyWith(clearOrder: true, clearRead: true),
+        ),
+      );
+    if (_scrollController.hasClients) {
+      _scrollController.jumpTo(0);
+    }
+  }
+
+  /// 正在生效的筛选条件；点叉去掉一项。
+  Widget _buildActiveFilters(
+    FavoritesScreenLoadedState state,
+    AppLocalizations localizations,
+  ) {
+    return SizedBox(
+      height: 48,
+      child: ListView(
+        scrollDirection: Axis.horizontal,
+        padding: const EdgeInsets.symmetric(horizontal: 12),
+        children: [
+          for (final item in activeNovelFilters(
+            localizations,
+            state.panelFilter,
+            _filterOptions(state),
+          ))
+            // 排序总有一项生效，不当作筛选条件列出。
+            if (item.without.order != null)
+              Padding(
+                padding: const EdgeInsets.only(right: 8),
+                child: Center(
+                  child: InputChip(
+                    label: Text(ZhConversion.convert(item.label)),
+                    onPressed: _openFilter,
+                    onDeleted: () => _applyFilter(item.without),
+                  ),
+                ),
+              ),
+          Center(
+            child: TextButton(
+              onPressed: () => _applyFilter(NovelFilter(order: state.sort.name)),
+              child: Text(localizations.reset),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   List<Novel> _visibleNovels(List<Novel> novels) => novels
       .where((novel) => !NovelBlacklistStore.instance.contains(novel.id))
       .toList();
@@ -248,7 +336,10 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
     );
   }
 
-  /// 小说收藏右侧：总数 + 排序/筛选菜单。
+  bool _isFiltering(FavoritesScreenLoadedState state) =>
+      !state.novelFilter.isEmpty || state.filter != FavoritesFilter.all;
+
+  /// 小说收藏右侧：总数、显示方式、筛选与排序。
   Widget _buildNovelTools(AppLocalizations localizations) {
     return BlocBuilder<FavoritesScreenBloc, FavoritesScreenState>(
       builder: (context, state) {
@@ -257,17 +348,26 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
         }
         final total = _visibleNovels(state.novels).length;
         final shown = _visibleNovels(state.arranged).length;
+        final filtering = _isFiltering(state);
         return Row(
           mainAxisSize: MainAxisSize.min,
           children: [
             _buildCount(
               context,
-              state.filter == FavoritesFilter.all
-                  ? localizations.favoritesCount(total)
-                  : '$shown / $total',
+              filtering
+                  ? '$shown / $total'
+                  : localizations.favoritesCount(total),
             ),
             _buildViewMenu(context, state, localizations),
-            _buildOrderMenu(context, state, localizations),
+            IconButton(
+              tooltip: localizations.filterOptions,
+              onPressed: _openFilter,
+              icon: Icon(
+                filtering
+                    ? Icons.filter_list_off_rounded
+                    : Icons.filter_list_rounded,
+              ),
+            ),
           ],
         );
       },
@@ -450,53 +550,6 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
     if (failed > 0) {
       localizations.uncollectSelectedPartial('$failed').toast();
     }
-  }
-
-  Widget _buildOrderMenu(
-    BuildContext context,
-    FavoritesScreenLoadedState state,
-    AppLocalizations localizations,
-  ) {
-    final bloc = context.read<FavoritesScreenBloc>();
-    return PopupMenuButton<FavoritesScreenOrderChanged>(
-      tooltip: localizations.sortBy,
-      icon: const Icon(Icons.sort_rounded),
-      onSelected: (event) {
-        bloc.add(event);
-        if (_scrollController.hasClients) {
-          _scrollController.jumpTo(0);
-        }
-      },
-      itemBuilder: (context) => [
-        for (final sort in FavoritesSort.values)
-          CheckedPopupMenuItem(
-            value: FavoritesScreenOrderChanged(sort: sort),
-            checked: sort == state.sort,
-            child: Text(
-              switch (sort) {
-                FavoritesSort.recentRead =>
-                  localizations.favoritesSortRecentRead,
-                FavoritesSort.updated => localizations.favoritesSortUpdated,
-                FavoritesSort.title => localizations.favoritesSortTitle,
-                FavoritesSort.site => localizations.favoritesSortSite,
-              },
-            ),
-          ),
-        const PopupMenuDivider(),
-        for (final filter in FavoritesFilter.values)
-          CheckedPopupMenuItem(
-            value: FavoritesScreenOrderChanged(filter: filter),
-            checked: filter == state.filter,
-            child: Text(
-              switch (filter) {
-                FavoritesFilter.all => localizations.favoritesFilterAll,
-                FavoritesFilter.read => localizations.favoritesFilterRead,
-                FavoritesFilter.unread => localizations.favoritesFilterUnread,
-              },
-            ),
-          ),
-      ],
-    );
   }
 
   /// 小说收藏进阅读记录；论坛收藏只看打开过的论坛和帖子。
@@ -799,9 +852,7 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
     return EasyRefresh(
       controller: _easyRefreshController,
       header: classicHeader(context),
-      onRefresh: () {
-        bloc.add(FavoritesScreenRefreshed());
-      },
+      onRefresh: () => _refreshNovels(bloc),
       child: LayoutBuilder(
         builder: (context, constraints) => ListView(
           physics: const AlwaysScrollableScrollPhysics(),
@@ -859,7 +910,11 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
   Future<void> _openSearch(BuildContext context) async {
     final request = await context.push<SearchRequest>(
       RoutePath.searchInput,
-      extra: {'popWithResult': true},
+      extra: {
+        'popWithResult': true,
+        if (_favoritesBloc?.state case final FavoritesScreenLoadedState state)
+          'filterOptions': _filterOptions(state),
+      },
     );
     if (request == null || !context.mounted) {
       return;
@@ -870,7 +925,19 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
   }
 
   Widget buildBody(BuildContext context, FavoritesScreenLoadedState state) {
-    return _buildList(context, state, _visibleNovels(state.arranged));
+    final list = _buildList(context, state, _visibleNovels(state.arranged));
+    return Column(
+      children: [
+        if (state.staleFailure case final failure?)
+          CachedContentNotice(
+            failure: failure,
+            onRetry: _easyRefreshController.callRefresh,
+          ),
+        if (_isFiltering(state))
+          _buildActiveFilters(state, context.localizations()),
+        Expanded(child: list),
+      ],
+    );
   }
 
   Widget _buildList(
@@ -882,9 +949,7 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
     return EasyRefresh(
       controller: _easyRefreshController,
       header: classicHeader(context),
-      onRefresh: () {
-        context.read<FavoritesScreenBloc>().add(FavoritesScreenRefreshed());
-      },
+      onRefresh: () => _refreshNovels(context.read<FavoritesScreenBloc>()),
       child: novels.isNotEmpty
           ? LayoutBuilder(
               builder: (context, constraints) => GridView.builder(

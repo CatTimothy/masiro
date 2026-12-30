@@ -26,6 +26,7 @@ class SearchInputScreen extends StatefulWidget {
     this.editing = false,
     this.initialKeyword = '',
     this.initialFilter = NovelFilter.none,
+    this.filterOptions,
   });
 
   /// true 时提交后进入收藏搜索结果，false 时进入全站搜索结果。
@@ -37,6 +38,9 @@ class SearchInputScreen extends StatefulWidget {
 
   final String initialKeyword;
   final NovelFilter initialFilter;
+
+  /// 筛选面板的选项；null 时从站点获取。收藏搜索传入本机收藏的选项。
+  final NovelFilterOptions? filterOptions;
 
   @override
   State<SearchInputScreen> createState() => _SearchInputScreenState();
@@ -98,7 +102,11 @@ class _SearchInputScreenState extends State<SearchInputScreen> {
     if (widget.popWithResult) {
       context.pushReplacement(
         RoutePath.favoritesSearch,
-        extra: {'keyword': keyword, 'filter': _filter},
+        extra: {
+          'keyword': keyword,
+          'filter': _filter,
+          'filterOptions': widget.filterOptions,
+        },
       );
       return;
     }
@@ -109,7 +117,11 @@ class _SearchInputScreenState extends State<SearchInputScreen> {
   }
 
   Future<void> _openFilter() async {
-    final selected = await SearchFilterSheet.show(context, _filter);
+    final selected = await SearchFilterSheet.show(
+      context,
+      _filter,
+      options: widget.filterOptions,
+    );
     if (selected == null || !mounted) {
       return;
     }

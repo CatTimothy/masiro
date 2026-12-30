@@ -325,7 +325,12 @@ class MasiroApi {
         'collection': collection,
         if (keyword != null && keyword.isNotEmpty) 'keyword': keyword,
       },
-      options: Options(headers: {'Referer': MasiroUrl.collectionUrl}),
+      // 收藏有自己的本地缓存；断网时不能拿 HTTP 旧响应当作刷新成功。
+      options: Options(
+        headers: {'Referer': MasiroUrl.collectionUrl},
+        extra: const CacheOptions(policy: CachePolicy.refresh, store: null)
+            .toExtra(),
+      ),
     );
     return PagedNovelResponse.fromJson(response.data);
   }

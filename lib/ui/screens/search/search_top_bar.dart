@@ -7,6 +7,7 @@ import 'package:masiro/bloc/screen/search/search_screen_state.dart';
 import 'package:masiro/data/repository/model/search_request.dart';
 import 'package:masiro/misc/context.dart';
 import 'package:masiro/misc/router.dart';
+import 'package:masiro/ui/screens/search/novel_filter_labels.dart';
 import 'package:masiro/ui/screens/search/search_bar_filters.dart';
 import 'package:masiro/ui/screens/search/search_filter_sheet.dart';
 
@@ -91,18 +92,13 @@ class SearchTopBar extends StatelessWidget {
     BuildContext context,
     SearchScreenLoadedState state,
   ) {
-    final localizations = context.localizations();
-    final filter = state.filter;
-    final options = state.filterOptions;
     return [
-      if (filter.original case final original?)
-        original ? localizations.originalBook : localizations.translatedWork,
-      for (final option in options.statuses)
-        if (option.value == filter.status) option.label,
-      for (final option in options.orders)
-        if (option.value == filter.order) option.label,
-      for (final tag in options.tags)
-        if (filter.tags.contains(tag.id)) tag.name,
+      for (final item in activeNovelFilters(
+        context.localizations(),
+        state.filter,
+        state.filterOptions,
+      ))
+        item.label,
     ];
   }
 

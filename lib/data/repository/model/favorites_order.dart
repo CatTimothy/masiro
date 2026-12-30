@@ -1,4 +1,5 @@
 import 'package:masiro/data/repository/model/novel.dart';
+import 'package:masiro/data/repository/model/novel_filter.dart';
 
 /// 小说收藏的排序方式。
 enum FavoritesSort {
@@ -10,6 +11,12 @@ enum FavoritesSort {
 
   /// 按书名。
   title,
+
+  /// 收藏数多的在前。
+  collections,
+
+  /// 字数多的在前。
+  words,
 
   /// 站点返回的收藏顺序。
   site;
@@ -30,6 +37,19 @@ enum FavoritesFilter {
         (value) => value.name == name,
         orElse: () => FavoritesFilter.all,
       );
+
+  /// 对应筛选面板里的已读条件。
+  static FavoritesFilter fromRead(bool? read) => switch (read) {
+        null => all,
+        true => FavoritesFilter.read,
+        false => unread,
+      };
+
+  bool? get asRead => switch (this) {
+        all => null,
+        FavoritesFilter.read => true,
+        unread => false,
+      };
 }
 
 /// 小说收藏的显示方式。
@@ -48,6 +68,18 @@ enum FavoritesView {
         orElse: () => FavoritesView.card,
       );
 }
+
+/// 在本机按筛选面板的条件过滤收藏；规则与站点一致，多个标签要同时具备。
+///
+/// 排序与已读状态由 [arrangeFavorites] 处理。
+List<Novel> filterFavorites(List<Novel> novels, NovelFilter filter) => [
+      for (final novel in novels)
+        if ((filter.original == null || novel.isOriginal == filter.original) &&
+            (filter.status == null || novel.status == filter.status) &&
+            (filter.tags.isEmpty ||
+                novel.tagsById.keys.toSet().containsAll(filter.tags)))
+          novel,
+    ];
 
 /// 按 [sort] / [filter] 整理收藏列表；[readAt] 是作品 id → 最近阅读时间。
 List<Novel> arrangeFavorites(
@@ -82,6 +114,9 @@ List<Novel> arrangeFavorites(
           _emptyToNull(b.$2.lastUpdatedTime),
         ),
       FavoritesSort.title => a.$2.title.compareTo(b.$2.title),
+      FavoritesSort.collections =>
+        b.$2.collections.compareTo(a.$2.collections),
+      FavoritesSort.words => b.$2.words.compareTo(a.$2.words),
       FavoritesSort.site => 0,
     };
     return order != 0 ? order : a.$1.compareTo(b.$1);

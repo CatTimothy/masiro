@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:masiro/data/repository/masiro_repository.dart';
 import 'package:masiro/data/repository/model/novel_filter.dart';
@@ -7,19 +8,25 @@ import 'package:masiro/ui/widgets/loading_indicator.dart';
 
 /// 搜索筛选面板：状态 / 排序 / 原创翻译 / 标签。
 ///
-/// 选项来自「所有小说」页表单（见 `parseNovelFilterOptions`），不写死取值。
+/// 选项默认来自「所有小说」页表单（见 `parseNovelFilterOptions`），不写死取值；
+/// 收藏页传入由本机收藏生成的选项，不需要网络。
 class SearchFilterSheet extends StatefulWidget {
-  const SearchFilterSheet({super.key, required this.initial});
+  const SearchFilterSheet({super.key, required this.initial, this.options});
 
   final NovelFilter initial;
+  final NovelFilterOptions? options;
 
   /// 弹出面板；返回 null 表示用户取消。
-  static Future<NovelFilter?> show(BuildContext context, NovelFilter initial) {
+  static Future<NovelFilter?> show(
+    BuildContext context,
+    NovelFilter initial, {
+    NovelFilterOptions? options,
+  }) {
     return showModalBottomSheet<NovelFilter>(
       context: context,
       isScrollControlled: true,
       showDragHandle: true,
-      builder: (context) => SearchFilterSheet(initial: initial),
+      builder: (context) => SearchFilterSheet(initial: initial, options: options),
     );
   }
 
@@ -34,7 +41,10 @@ class _SearchFilterSheetState extends State<SearchFilterSheet> {
   @override
   void initState() {
     super.initState();
-    _optionsFuture = getIt<MasiroRepository>().getFilterOptions();
+    final options = widget.options;
+    _optionsFuture = options == null
+        ? getIt<MasiroRepository>().getFilterOptions()
+        : SynchronousFuture(options);
   }
 
   @override
@@ -82,6 +92,27 @@ class _SearchFilterSheetState extends State<SearchFilterSheet> {
                     padding: const EdgeInsets.symmetric(horizontal: 20),
                     children: [
                       _buildOriginalSection(context),
+                      if (options.hasReadState)
+                        _buildOptionsSection(
+                          context,
+                          title: localizations.historyReadingRecords,
+                          options: [
+                            FilterOption(
+                              value: 'true',
+                              label: localizations.favoritesFilterRead,
+                            ),
+                            FilterOption(
+                              value: 'false',
+                              label: localizations.favoritesFilterUnread,
+                            ),
+                          ],
+                          selected: _filter.read?.toString(),
+                          onSelected: (value) => setState(() {
+                            _filter = value == null
+                                ? _filter.copyWith(clearRead: true)
+                                : _filter.copyWith(read: value == 'true');
+                          }),
+                        ),
                       if (options.statuses.isNotEmpty)
                         _buildOptionsSection(
                           context,

@@ -2435,6 +2435,18 @@ class AppLocalizationsZh extends AppLocalizations {
   String get novelSource => '原作';
 
   @override
+  String get novelStatusOngoing => '连载中';
+
+  @override
+  String get novelStatusCompleted => '已完结';
+
+  @override
+  String get novelOrderCollections => '按收藏数';
+
+  @override
+  String get novelOrderWords => '按字数';
+
+  @override
   String get novelLength => '字数';
 
   @override
@@ -4923,6 +4935,18 @@ class AppLocalizationsZhHantHk extends AppLocalizationsZh {
   String get novelSource => '原作';
 
   @override
+  String get novelStatusOngoing => '連載中';
+
+  @override
+  String get novelStatusCompleted => '已完結';
+
+  @override
+  String get novelOrderCollections => '按收藏數';
+
+  @override
+  String get novelOrderWords => '按字數';
+
+  @override
   String get novelLength => '字數';
 
   @override
@@ -7409,6 +7433,18 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
 
   @override
   String get novelSource => '原作';
+
+  @override
+  String get novelStatusOngoing => '連載中';
+
+  @override
+  String get novelStatusCompleted => '已完結';
+
+  @override
+  String get novelOrderCollections => '按收藏數';
+
+  @override
+  String get novelOrderWords => '按字數';
 
   @override
   String get novelLength => '字數';

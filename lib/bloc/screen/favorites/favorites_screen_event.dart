@@ -1,5 +1,8 @@
+import 'dart:async';
+
 import 'package:equatable/equatable.dart';
 import 'package:masiro/data/repository/model/favorites_order.dart';
+import 'package:masiro/data/repository/model/novel_filter.dart';
 
 sealed class FavoritesScreenEvent extends Equatable {
   @override
@@ -8,18 +11,40 @@ sealed class FavoritesScreenEvent extends Equatable {
 
 final class FavoritesScreenRequested extends FavoritesScreenEvent {}
 
-final class FavoritesScreenRefreshed extends FavoritesScreenEvent {}
+final class FavoritesScreenRefreshed extends FavoritesScreenEvent {
+  FavoritesScreenRefreshed({this.completer});
+
+  /// 刷新结束时给出是否成功。
+  final Completer<bool>? completer;
+
+  @override
+  List<Object?> get props => [completer];
+}
+
+/// 修改筛选面板的条件；只在本次打开期间有效。
+final class FavoritesScreenNovelFilterChanged extends FavoritesScreenEvent {
+  FavoritesScreenNovelFilterChanged(this.filter);
+
+  final NovelFilter filter;
+
+  @override
+  List<Object?> get props => [filter];
+}
 
 final class FavoritesScreenRevalidationRequested
     extends FavoritesScreenEvent {}
 
 final class FavoritesScreenSearched extends FavoritesScreenEvent {
-  FavoritesScreenSearched({this.keyword = ''});
+  FavoritesScreenSearched({
+    this.keyword = '',
+    this.filter = NovelFilter.none,
+  });
 
   final String keyword;
+  final NovelFilter filter;
 
   @override
-  List<Object?> get props => [keyword];
+  List<Object?> get props => [keyword, filter];
 }
 
 final class FavoritesScreenNovelRemoved extends FavoritesScreenEvent {

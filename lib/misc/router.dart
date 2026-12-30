@@ -271,6 +271,7 @@ GoRouter buildRouter({required String initialLocation}) => GoRouter(
           initialKeyword: params['keyword'] as String? ?? '',
           initialFilter:
               params['filter'] as NovelFilter? ?? NovelFilter.none,
+          filterOptions: params['filterOptions'] as NovelFilterOptions?,
         );
       },
     ),
@@ -532,6 +533,8 @@ GoRouter buildRouter({required String initialLocation}) => GoRouter(
         final params = state.extra as Map? ?? const {};
         return FavoritesSearchScreen(
           keyword: params['keyword'] as String? ?? '',
+          filter: params['filter'] as NovelFilter? ?? NovelFilter.none,
+          filterOptions: params['filterOptions'] as NovelFilterOptions?,
         );
       },
     ),

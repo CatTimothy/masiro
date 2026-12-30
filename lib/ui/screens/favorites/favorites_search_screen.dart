@@ -7,21 +7,36 @@ import 'package:go_router/go_router.dart';
 import 'package:masiro/bloc/screen/favorites/favorites_screen_bloc.dart';
 import 'package:masiro/bloc/screen/favorites/favorites_screen_event.dart';
 import 'package:masiro/bloc/screen/favorites/favorites_screen_state.dart';
+import 'package:masiro/data/repository/model/favorites_order.dart';
 import 'package:masiro/data/repository/model/novel.dart';
+import 'package:masiro/data/repository/model/novel_filter.dart';
 import 'package:masiro/data/repository/model/search_request.dart';
 import 'package:masiro/data/repository/novel_blacklist_store.dart';
 import 'package:masiro/misc/context.dart';
 import 'package:masiro/misc/responsive.dart';
 import 'package:masiro/misc/router.dart';
+import 'package:masiro/ui/screens/favorites/favorites_filter_options.dart';
+import 'package:masiro/ui/screens/search/novel_filter_labels.dart';
+import 'package:masiro/ui/screens/search/search_bar_filters.dart';
+import 'package:masiro/ui/screens/search/search_filter_sheet.dart';
 import 'package:masiro/ui/widgets/error_message.dart';
 import 'package:masiro/ui/widgets/loading_indicator.dart';
 import 'package:masiro/ui/widgets/novel_summary_card.dart';
 
 /// 收藏页搜索结果：直接展示筛选后的收藏，避免闪回收藏列表。
 class FavoritesSearchScreen extends StatefulWidget {
-  const FavoritesSearchScreen({super.key, required this.keyword});
+  const FavoritesSearchScreen({
+    super.key,
+    required this.keyword,
+    this.filter = NovelFilter.none,
+    this.filterOptions,
+  });
 
   final String keyword;
+  final NovelFilter filter;
+
+  /// 全部收藏的筛选选项；null 时只用搜索结果里的。
+  final NovelFilterOptions? filterOptions;
 
   @override
   State<FavoritesSearchScreen> createState() => _FavoritesSearchScreenState();
@@ -29,13 +44,14 @@ class FavoritesSearchScreen extends StatefulWidget {
 
 class _FavoritesSearchScreenState extends State<FavoritesSearchScreen> {
   late String _keyword = widget.keyword;
+  late NovelFilter _filter = widget.filter;
   late final FavoritesScreenBloc _bloc;
 
   @override
   void initState() {
     super.initState();
     _bloc = FavoritesScreenBloc()
-      ..add(FavoritesScreenSearched(keyword: _keyword));
+      ..add(FavoritesScreenSearched(keyword: _keyword, filter: _filter));
   }
 
   @override
@@ -48,14 +64,45 @@ class _FavoritesSearchScreenState extends State<FavoritesSearchScreen> {
   Future<void> _searchAgain(BuildContext context) async {
     final request = await context.push<SearchRequest>(
       RoutePath.searchInput,
-      extra: {'editing': true, 'keyword': _keyword},
+      extra: {
+        'editing': true,
+        'keyword': _keyword,
+        'filter': _filter,
+        'filterOptions': _filterOptions(_bloc.state),
+      },
     );
     if (request == null || !mounted) {
       return;
     }
-    setState(() => _keyword = request.keyword);
-    _bloc.add(FavoritesScreenSearched(keyword: request.keyword));
+    _search(request.keyword, request.filter);
   }
+
+  void _search(String keyword, NovelFilter filter) {
+    setState(() {
+      _keyword = keyword;
+      _filter = filter;
+    });
+    _bloc.add(FavoritesScreenSearched(keyword: keyword, filter: filter));
+  }
+
+  Future<void> _pickFilter() async {
+    final filter = await SearchFilterSheet.show(
+      context,
+      _filter,
+      options: _filterOptions(_bloc.state),
+    );
+    if (filter != null && mounted) {
+      setState(() => _filter = filter);
+      _bloc.add(FavoritesScreenNovelFilterChanged(filter));
+    }
+  }
+
+  NovelFilterOptions _filterOptions(FavoritesScreenState state) =>
+      widget.filterOptions ??
+      favoritesFilterOptions(
+        context.localizations(),
+        state is FavoritesScreenLoadedState ? state.novels : const [],
+      );
 
   @override
   Widget build(BuildContext context) {
@@ -84,17 +131,35 @@ class _FavoritesSearchScreenState extends State<FavoritesSearchScreen> {
                     const Icon(Icons.search),
                     const SizedBox(width: 12),
                     Expanded(
-                      child: Text(
-                        _keyword.isEmpty
-                            ? localizations.searchHint
-                            : _keyword,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: Theme.of(context).textTheme.bodyLarge,
+                      child: BlocBuilder<FavoritesScreenBloc,
+                          FavoritesScreenState>(
+                        bloc: _bloc,
+                        builder: (context, state) => SearchBarFilters(
+                          text: _keyword.isEmpty
+                              ? localizations.searchHint
+                              : _keyword,
+                          textStyle: Theme.of(context).textTheme.bodyLarge,
+                          labels: [
+                            for (final item in activeNovelFilters(
+                              localizations,
+                              _filter,
+                              _filterOptions(state),
+                            ))
+                              item.label,
+                          ],
+                        ),
                       ),
                     ),
-                    const Icon(Icons.filter_list_rounded),
-                    const SizedBox(width: 16),
+                    IconButton(
+                      tooltip: localizations.filterOptions,
+                      onPressed: _pickFilter,
+                      icon: Icon(
+                        _filter.isEmpty
+                            ? Icons.filter_list_rounded
+                            : Icons.filter_list_off_rounded,
+                      ),
+                    ),
+                    const SizedBox(width: 4),
                   ],
                 ),
               ),
@@ -112,7 +177,18 @@ class _FavoritesSearchScreenState extends State<FavoritesSearchScreen> {
               case FavoritesScreenErrorState():
                 return ErrorMessage(failure: state.failure);
               case FavoritesScreenLoadedState():
-                return _buildList(context, state.novels);
+                return _buildList(
+                  context,
+                  arrangeFavorites(
+                    state.matching,
+                    readAt: state.readAt,
+                    // 没选排序时保持搜索结果的顺序。
+                    sort: _filter.order == null
+                        ? FavoritesSort.site
+                        : FavoritesSort.fromName(_filter.order),
+                    filter: FavoritesFilter.fromRead(_filter.read),
+                  ),
+                );
             }
           },
         ),

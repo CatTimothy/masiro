@@ -2509,6 +2509,18 @@ class AppLocalizationsEn extends AppLocalizations {
   String get novelSource => 'Source';
 
   @override
+  String get novelStatusOngoing => 'Ongoing';
+
+  @override
+  String get novelStatusCompleted => 'Completed';
+
+  @override
+  String get novelOrderCollections => 'Most collected';
+
+  @override
+  String get novelOrderWords => 'Longest';
+
+  @override
   String get novelLength => 'Length';
 
   @override
