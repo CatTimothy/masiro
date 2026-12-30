@@ -33,6 +33,8 @@
   "errorUnauthorized": "Session expired. Please log in again",
   "errorForbidden": "No permission",
   "errorCloudflareChallenge": "The site requires a security check. Complete it and try again",
+  "cloudflareVerifyTitle": "Security check",
+  "cloudflareVerifyHint": "Complete the Cloudflare check below. This page closes automatically when it passes",
   "errorNotFound": "Content not found or removed",
   "errorServer": "Server error. Try again later",
   "errorParse": "Failed to parse the page; the site may have changed",

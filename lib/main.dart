@@ -5,8 +5,10 @@ import 'package:audio_service_mpris/audio_service_mpris.dart';
 import 'package:audio_service_win/audio_service_win.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:go_router/go_router.dart';
 import 'package:logger/logger.dart';
 import 'package:masiro/data/database/migration/migration.dart';
+import 'package:masiro/data/network/cloudflare_challenge.dart';
 import 'package:masiro/data/repository/home_widget_service.dart';
 import 'package:masiro/data/repository/image_cache_cleaner.dart';
 import 'package:masiro/data/repository/notice_notification_service.dart';
@@ -202,6 +204,9 @@ Future<void> _startUi() async {
   final router = buildRouter(initialLocation: _initialLocation);
   appRouter = router;
   deepLinkRouter = router;
+  if (isAndroid) {
+    _setupCloudflareRecovery(router);
+  }
   runApp(App(router: router));
   WidgetsBinding.instance.addPostFrameCallback((_) {
     unawaited(
@@ -237,6 +242,22 @@ Future<void> _startUi() async {
     );
     TtsWidgetService.instance.start();
   });
+}
+
+/// 直连请求被 Cloudflare 拦截时，打开验证页让用户完成验证。
+void _setupCloudflareRecovery(GoRouter router) {
+  getIt<CloudflareRecovery>()
+    ..canVerify = (() =>
+        WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed)
+    ..verifier = (uri, staleClearance) async {
+      final clearance = await router.push<String>(
+        RoutePath.cloudflareVerify,
+        extra: {'url': '$uri', 'staleClearance': staleClearance},
+      );
+      return clearance == null
+          ? null
+          : CloudflareVerifyResult(clearance.isEmpty ? null : clearance);
+    };
 }
 
 /// Routes uncaught errors to the logger so that they end up in the log file.

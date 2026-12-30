@@ -115,6 +115,13 @@ class AppLocalizationsEn extends AppLocalizations {
       'The site requires a security check. Complete it and try again';
 
   @override
+  String get cloudflareVerifyTitle => 'Security check';
+
+  @override
+  String get cloudflareVerifyHint =>
+      'Complete the Cloudflare check below. This page closes automatically when it passes';
+
+  @override
   String get errorNotFound => 'Content not found or removed';
 
   @override

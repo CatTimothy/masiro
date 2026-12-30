@@ -306,6 +306,18 @@ abstract class AppLocalizations {
   /// **'站点要求安全验证，请完成验证后重试'**
   String get errorCloudflareChallenge;
 
+  /// No description provided for @cloudflareVerifyTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'安全验证'**
+  String get cloudflareVerifyTitle;
+
+  /// No description provided for @cloudflareVerifyHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'请完成下方的 Cloudflare 验证，通过后会自动返回'**
+  String get cloudflareVerifyHint;
+
   /// No description provided for @errorNotFound.
   ///
   /// In zh, this message translates to:

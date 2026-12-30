@@ -33,6 +33,8 @@
   "errorUnauthorized": "登入狀態已失效，請重新登入",
   "errorForbidden": "沒有存取權限",
   "errorCloudflareChallenge": "網站要求安全驗證，請完成驗證後重試",
+  "cloudflareVerifyTitle": "安全驗證",
+  "cloudflareVerifyHint": "請完成下方的 Cloudflare 驗證，通過後會自動返回",
   "errorNotFound": "內容不存在或已被刪除",
   "errorServer": "伺服器出錯了，請稍後重試",
   "errorParse": "頁面解析失敗，站點可能已改版",
