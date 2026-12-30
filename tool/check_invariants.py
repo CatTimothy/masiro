@@ -96,8 +96,8 @@ for path, expected_pkg in shortcut_files:
         tree = ElementTree.parse(os.path.join(ROOT, path))
         shortcuts = tree.getroot().findall("shortcut")
         ids = [s.get("{http://schemas.android.com/apk/res/android}shortcutId") for s in shortcuts]
-        if ids == ["history", "favorites", "signin"]:
-            ok(f"{path} 快捷方式顺序为 历史/收藏/签到")
+        if ids == ["history", "favorites", "signin", "tts_resume"]:
+            ok(f"{path} 快捷方式顺序为 历史/收藏/签到/继续播放")
         else:
             bad(f"{path} 快捷方式顺序", f"实际为 {ids}")
 
@@ -106,13 +106,13 @@ for path, expected_pkg in shortcut_files:
             for s in shortcuts
         ]
         if all(i.startswith("@drawable/") for i in icons):
-            ok(f"{path} 三个快捷方式都有自定义图标")
+            ok(f"{path} 四个快捷方式都有自定义图标")
         else:
             bad(f"{path} 快捷方式图标", f"实际为 {icons}")
 
         intents = [i for s in shortcuts for i in s.findall("intent")]
         datas = [i.get("{http://schemas.android.com/apk/res/android}data") for i in intents]
-        expected = ["masiro://history", "masiro://favorites", "masiro://signin"]
+        expected = ["masiro://history", "masiro://favorites", "masiro://signin", "masiro://tts/resume"]
         if datas == expected:
             ok(f"{path} 快捷方式深链地址正确")
         else:
