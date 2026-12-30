@@ -31,6 +31,9 @@ class NovelDetail extends Equatable {
 class NovelDetailHeader extends Equatable {
   final String title;
   final String author;
+
+  /// 作者名字上的站点链接；没有时为空。
+  final String authorUrl;
   final List<String> translators;
   final String status;
   final String originalBook;
@@ -51,9 +54,18 @@ class NovelDetailHeader extends Equatable {
   final String? updateTime;
   final String? originalInfo;
 
+  /// 是否为原创；站点没有直接标明时为 null。
+  bool? get isOriginal {
+    if (tags.any((tag) => tag == '原创' || tag == '原創')) {
+      return true;
+    }
+    return translators.any((name) => name.isNotEmpty) ? false : null;
+  }
+
   const NovelDetailHeader({
     required this.title,
     required this.author,
+    this.authorUrl = '',
     required this.translators,
     required this.status,
     required this.originalBook,
@@ -76,6 +88,7 @@ class NovelDetailHeader extends Equatable {
   NovelDetailHeader copyWith({
     String? title,
     String? author,
+    String? authorUrl,
     List<String>? translators,
     String? status,
     String? originalBook,
@@ -97,6 +110,7 @@ class NovelDetailHeader extends Equatable {
     return NovelDetailHeader(
       title: title ?? this.title,
       author: author ?? this.author,
+      authorUrl: authorUrl ?? this.authorUrl,
       translators: translators ?? this.translators,
       status: status ?? this.status,
       originalBook: originalBook ?? this.originalBook,
@@ -121,6 +135,7 @@ class NovelDetailHeader extends Equatable {
   List<Object?> get props => [
         title,
         author,
+        authorUrl,
         translators,
         status,
         originalBook,

@@ -4698,6 +4698,55 @@ abstract class AppLocalizations {
   /// **'正在切换'**
   String get boundarySwitching;
 
+  /// No description provided for @novelType.
+  ///
+  /// In zh, this message translates to:
+  /// **'类型'**
+  String get novelType;
+
+  /// No description provided for @novelTypeOriginal.
+  ///
+  /// In zh, this message translates to:
+  /// **'原创'**
+  String get novelTypeOriginal;
+
+  /// No description provided for @novelTypeTranslated.
+  ///
+  /// In zh, this message translates to:
+  /// **'翻译'**
+  String get novelTypeTranslated;
+
+  /// No description provided for @novelUpdated.
+  ///
+  /// In zh, this message translates to:
+  /// **'更新'**
+  String get novelUpdated;
+
+  /// No description provided for @novelPopularity.
+  ///
+  /// In zh, this message translates to:
+  /// **'热度'**
+  String get novelPopularity;
+
+  /// No description provided for @novelPopularityValue.
+  ///
+  /// In zh, this message translates to:
+  /// **'{comments} 评论 · {likes} 点赞 · {collections} 收藏 · {views} 阅读'**
+  String novelPopularityValue(
+      String comments, String likes, String collections, String views);
+
+  /// No description provided for @novelLength.
+  ///
+  /// In zh, this message translates to:
+  /// **'字数'**
+  String get novelLength;
+
+  /// No description provided for @novelLengthValue.
+  ///
+  /// In zh, this message translates to:
+  /// **'{words} 字 · 共 {chapters} 话'**
+  String novelLengthValue(String words, String chapters);
+
   /// No description provided for @readerWritingMode.
   ///
   /// In zh, this message translates to:

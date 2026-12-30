@@ -38,6 +38,9 @@ class NovelDetailResponse {
 class NovelDetailHeaderResponse {
   String title;
   String author;
+
+  /// 作者名字上的站点链接；没有时为空。
+  String authorUrl;
   List<String> translators;
   String status;
   String originalBook;
@@ -61,6 +64,7 @@ class NovelDetailHeaderResponse {
   NovelDetailHeaderResponse({
     required this.title,
     required this.author,
+    this.authorUrl = '',
     required this.translators,
     required this.status,
     required this.originalBook,
@@ -84,12 +88,13 @@ class NovelDetailHeaderResponse {
     final querySelector = document.querySelector;
     final querySelectorAll = document.querySelectorAll;
     final title = querySelector('.novel-title')?.text.trim() ?? '';
-    final author = querySelector('.author a')?.text.trim() ?? '';
+    final authorNode = querySelector('.author a');
+    final author = authorNode?.text.trim() ?? '';
+    final authorUrl = authorNode?.attributes['href']?.trim() ?? '';
     final translators =
         querySelectorAll('.n-translator a').map((e) => e.text.trim()).toList();
-    final status = querySelector('.n-status')?.text.split(':')[1].trim() ?? '';
-    final originalBook =
-        querySelector('.n-ori')?.text.trim().substring(5) ?? '';
+    final status = _afterLabel(querySelector('.n-status')?.text);
+    final originalBook = _afterLabel(querySelector('.n-ori')?.text);
     final brief = querySelector('.brief')?.text.trim() ?? '';
     final isFavorite = querySelector('.btn-collect')
             ?.attributes
@@ -108,15 +113,16 @@ class NovelDetailHeaderResponse {
         .toList();
     final hotText = querySelector('.n-hot')?.text ?? '';
     int? matchNumber(String keyword) {
-      final match = RegExp('$keyword\\s*(\\d+)').firstMatch(hotText);
-      return match == null ? null : int.tryParse(match.group(1)!);
+      final match = RegExp('$keyword\\s*[:：]?\\s*$_countPattern')
+          .firstMatch(hotText);
+      return _parseCount(match);
     }
     final comments = matchNumber('评论');
     final likes = matchNumber('点赞');
     final collections = matchNumber('收藏');
     final views = matchNumber('阅读');
     final chaptersText = querySelector('.n-chapters')?.text ?? '';
-    final wordsMatch = RegExp(r'(\d+)\s*字').firstMatch(chaptersText);
+    final wordsMatch = RegExp('$_countPattern\\s*字').firstMatch(chaptersText);
     final chapterCountMatch = RegExp(r'共\s*(\d+)\s*话').firstMatch(
       chaptersText,
     );
@@ -128,6 +134,7 @@ class NovelDetailHeaderResponse {
     return NovelDetailHeaderResponse(
       title: title,
       author: author,
+      authorUrl: authorUrl,
       translators: translators,
       status: status,
       originalBook: originalBook,
@@ -140,7 +147,7 @@ class NovelDetailHeaderResponse {
       likes: likes,
       collections: collections,
       views: views,
-      words: wordsMatch == null ? null : int.tryParse(wordsMatch.group(1)!),
+      words: _parseCount(wordsMatch),
       chapterCount: chapterCountMatch == null
           ? null
           : int.tryParse(chapterCountMatch.group(1)!),
@@ -149,4 +156,26 @@ class NovelDetailHeaderResponse {
       originalInfo: originalInfo,
     );
   }
+}
+
+/// 数量：可能带千分位逗号，或写成「1.2万」。
+const _countPattern = r'(\d[\d,]*(?:\.\d+)?)\s*([万萬wW]?)';
+
+int? _parseCount(RegExpMatch? match) {
+  if (match == null) {
+    return null;
+  }
+  final value = double.tryParse(match.group(1)!.replaceAll(',', ''));
+  if (value == null) {
+    return null;
+  }
+  return (match.group(2)!.isEmpty ? value : value * 10000).round();
+}
+
+/// 「标签：内容」里的内容；没有冒号时返回整段，不能因为格式变了就抛异常
+/// 让整个详情页打不开。
+String _afterLabel(String? raw) {
+  final text = raw?.trim() ?? '';
+  final colon = text.indexOf(RegExp('[:：]'));
+  return colon < 0 ? text : text.substring(colon + 1).trim();
 }

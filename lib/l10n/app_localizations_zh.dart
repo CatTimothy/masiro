@@ -2366,6 +2366,35 @@ class AppLocalizationsZh extends AppLocalizations {
   String get boundarySwitching => '正在切换';
 
   @override
+  String get novelType => '类型';
+
+  @override
+  String get novelTypeOriginal => '原创';
+
+  @override
+  String get novelTypeTranslated => '翻译';
+
+  @override
+  String get novelUpdated => '更新';
+
+  @override
+  String get novelPopularity => '热度';
+
+  @override
+  String novelPopularityValue(
+      String comments, String likes, String collections, String views) {
+    return '$comments 评论 · $likes 点赞 · $collections 收藏 · $views 阅读';
+  }
+
+  @override
+  String get novelLength => '字数';
+
+  @override
+  String novelLengthValue(String words, String chapters) {
+    return '$words 字 · 共 $chapters 话';
+  }
+
+  @override
   String get readerWritingMode => '文字方向';
 
   @override
@@ -4745,6 +4774,35 @@ class AppLocalizationsZhHantHk extends AppLocalizationsZh {
   String get boundarySwitching => '正在切換';
 
   @override
+  String get novelType => '類型';
+
+  @override
+  String get novelTypeOriginal => '原創';
+
+  @override
+  String get novelTypeTranslated => '翻譯';
+
+  @override
+  String get novelUpdated => '更新';
+
+  @override
+  String get novelPopularity => '熱度';
+
+  @override
+  String novelPopularityValue(
+      String comments, String likes, String collections, String views) {
+    return '$comments 評論 · $likes 讚好 · $collections 收藏 · $views 閱讀';
+  }
+
+  @override
+  String get novelLength => '字數';
+
+  @override
+  String novelLengthValue(String words, String chapters) {
+    return '$words 字 · 共 $chapters 話';
+  }
+
+  @override
   String get readerWritingMode => '文字方向';
 
   @override
@@ -7122,6 +7180,35 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
 
   @override
   String get boundarySwitching => '正在切換';
+
+  @override
+  String get novelType => '類型';
+
+  @override
+  String get novelTypeOriginal => '原創';
+
+  @override
+  String get novelTypeTranslated => '翻譯';
+
+  @override
+  String get novelUpdated => '更新';
+
+  @override
+  String get novelPopularity => '熱度';
+
+  @override
+  String novelPopularityValue(
+      String comments, String likes, String collections, String views) {
+    return '$comments 評論 · $likes 按讚 · $collections 收藏 · $views 閱讀';
+  }
+
+  @override
+  String get novelLength => '字數';
+
+  @override
+  String novelLengthValue(String words, String chapters) {
+    return '$words 字 · 共 $chapters 話';
+  }
 
   @override
   String get readerWritingMode => '文字方向';

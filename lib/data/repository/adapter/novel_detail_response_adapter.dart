@@ -6,6 +6,7 @@ NovelDetail novelDetailResponseToNovelDetail(NovelDetailResponse d) {
   final header = NovelDetailHeader(
     title: d.header.title,
     author: d.header.author,
+    authorUrl: d.header.authorUrl,
     translators: d.header.translators,
     status: d.header.status,
     originalBook: d.header.originalBook,

@@ -2437,6 +2437,35 @@ class AppLocalizationsEn extends AppLocalizations {
   String get boundarySwitching => 'Switching';
 
   @override
+  String get novelType => 'Type';
+
+  @override
+  String get novelTypeOriginal => 'Original';
+
+  @override
+  String get novelTypeTranslated => 'Translation';
+
+  @override
+  String get novelUpdated => 'Updated';
+
+  @override
+  String get novelPopularity => 'Popularity';
+
+  @override
+  String novelPopularityValue(
+      String comments, String likes, String collections, String views) {
+    return '$comments comments · $likes likes · $collections favorites · $views views';
+  }
+
+  @override
+  String get novelLength => 'Length';
+
+  @override
+  String novelLengthValue(String words, String chapters) {
+    return '$words characters · $chapters chapters';
+  }
+
+  @override
   String get readerWritingMode => 'Text direction';
 
   @override

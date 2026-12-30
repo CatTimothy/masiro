@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:masiro/data/repository/model/novel_detail.dart';
+import 'package:masiro/misc/announcement_link.dart';
 import 'package:masiro/misc/constant.dart';
 import 'package:masiro/misc/context.dart';
-import 'package:masiro/misc/platform.dart';
+import 'package:masiro/misc/masiro_content_link.dart';
+import 'package:masiro/misc/masiro_link_target.dart';
 import 'package:masiro/misc/router.dart';
 import 'package:masiro/misc/url.dart';
 import 'package:masiro/misc/zh_conversion.dart';
@@ -52,6 +54,23 @@ class _NovelHeaderState extends State<NovelHeader> {
     });
   }
 
+  /// 作者链接有对应的原生页（如个人主页）就打开；站点给的是作品列表链接、
+  /// 或没有链接时，用作者名搜索。
+  void _openAuthor(NovelDetailHeader header) {
+    final url = header.authorUrl;
+    if (url.isNotEmpty) {
+      final absolute = absoluteMasiroUrl(url);
+      final location = masiroLinkTargetFromUrl(absolute)?.location;
+      final isListing = location == RoutePath.home ||
+          (location == null && isMasiroInternalUrl(absolute));
+      if (!isListing) {
+        openMasiroContentLink(context, url);
+        return;
+      }
+    }
+    context.push(RoutePath.search, extra: {'keyword': header.author});
+  }
+
   @override
   Widget build(BuildContext context) {
     final header = widget.header;
@@ -92,10 +111,29 @@ class _NovelHeaderState extends State<NovelHeader> {
               textAlign: centered ? TextAlign.center : TextAlign.start,
             ),
           ),
-          Text(
-            '${localizations.author}: ${zh(header.author)}',
-            style: textTheme.bodyLarge,
-            textAlign: centered ? TextAlign.center : TextAlign.start,
+          Wrap(
+            alignment: centered ? WrapAlignment.center : WrapAlignment.start,
+            children: [
+              Text('${localizations.author}: ', style: textTheme.bodyLarge),
+              if (header.author.isEmpty)
+                Text('-', style: textTheme.bodyLarge)
+              else
+                InkWell(
+                  onTap: () => _openAuthor(header),
+                  child: Text(
+                    zh(header.author),
+                    style: textTheme.bodyLarge?.copyWith(
+                      color: widget.onCoverBackground
+                          ? null
+                          : context.colorScheme().primary,
+                      decoration: TextDecoration.underline,
+                      decorationColor: widget.onCoverBackground
+                          ? Colors.white
+                          : context.colorScheme().primary,
+                    ),
+                  ),
+                ),
+            ],
           ),
           Text(
             '${localizations.translator}: ${zh(header.translators.join(', '))}',
@@ -136,9 +174,15 @@ class _NovelHeaderState extends State<NovelHeader> {
       final details = Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          if (header.isOriginal case final isOriginal?)
+            Text(
+              '${localizations.novelType}: '
+              '${isOriginal ? localizations.novelTypeOriginal : localizations.novelTypeTranslated}',
+              style: textTheme.bodyLarge,
+            ),
           if (header.updateTitle != null)
             Text(
-              '更新: ${header.updateTitle}'
+              '${localizations.novelUpdated}: ${zh(header.updateTitle!)}'
               '${header.updateTime == null ? '' : ' ${header.updateTime}'}',
               style: textTheme.bodyLarge,
             ),
@@ -147,17 +191,22 @@ class _NovelHeaderState extends State<NovelHeader> {
               header.collections != null ||
               header.views != null)
             Text(
-              '热度: '
-              '${header.comments ?? '-'}评论 '
-              '${header.likes ?? '-'}点赞 '
-              '${header.collections ?? '-'}收藏 '
-              '${header.views ?? '-'}阅读',
+              '${localizations.novelPopularity}: '
+              '${localizations.novelPopularityValue(
+                '${header.comments ?? '-'}',
+                '${header.likes ?? '-'}',
+                '${header.collections ?? '-'}',
+                '${header.views ?? '-'}',
+              )}',
               style: textTheme.bodyLarge,
             ),
           if (header.words != null || header.chapterCount != null)
             Text(
-              '字数: ${header.words ?? '-'}字'
-              '共 ${header.chapterCount ?? '-'}话',
+              '${localizations.novelLength}: '
+              '${localizations.novelLengthValue(
+                '${header.words ?? '-'}',
+                '${header.chapterCount ?? '-'}',
+              )}',
               style: textTheme.bodyLarge,
             ),
           if ((header.originalInfo ?? '').isNotEmpty)
@@ -169,11 +218,6 @@ class _NovelHeaderState extends State<NovelHeader> {
           if (lastReadChapterTitle != null)
             Text(
               '${localizations.continueReading}: $lastReadChapterTitle',
-              style: textTheme.bodyLarge,
-            ),
-          if (isDesktop)
-            Text(
-              '${localizations.originalBook}: ${header.originalBook}',
               style: textTheme.bodyLarge,
             ),
         ],
