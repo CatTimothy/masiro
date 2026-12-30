@@ -807,6 +807,9 @@ class PreferencesRepository {
   /// 无动画模式：关闭页面转场、翻页、工具栏滑入等动画（默认关闭）。
   bool get reduceMotion => _prefs.getBool(_reduceMotionKey) ?? false;
 
+  /// 是否已经有明确的无动画设置（用户改过，或墨水屏自动开启过）。
+  bool get hasReduceMotionPreference => _prefs.containsKey(_reduceMotionKey);
+
   Future<void> setReduceMotion(bool value) async {
     await _prefs.setBool(_reduceMotionKey, value);
   }

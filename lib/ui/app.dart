@@ -35,6 +35,7 @@ import 'package:masiro/misc/platform.dart';
 import 'package:masiro/misc/reader_font.dart';
 import 'package:masiro/misc/reader_paper.dart';
 import 'package:masiro/misc/router.dart';
+import 'package:masiro/misc/step_scroll.dart';
 import 'package:masiro/misc/tray_icon.dart';
 import 'package:masiro/tts/reader_tts_service.dart';
 import 'package:masiro/tts/tts_widget_service.dart';
@@ -386,6 +387,7 @@ class _AppState extends State<App>
             ],
             supportedLocales: AppLocalizations.supportedLocales,
             routerConfig: widget.router,
+            scrollBehavior: const StepScrollBehavior(),
             // 系统栏底色透明 + 图标亮度跟随主题：
             // 之前把 systemOverlayStyle 写死成常量，浅色主题下也是浅色图标
             // （Android 10 上就是白底白字）。这里按当前主题动态计算。

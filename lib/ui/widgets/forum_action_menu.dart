@@ -5,6 +5,7 @@ import 'package:masiro/data/repository/post_collection_cache.dart';
 import 'package:masiro/di/get_it.dart';
 import 'package:masiro/misc/haptic.dart';
 import 'package:masiro/misc/toast.dart';
+import 'package:masiro/ui/widgets/loading_indicator.dart';
 
 /// 论坛卡片长按菜单：收藏/取消收藏论坛。
 Future<void> showForumActionMenu(
@@ -46,7 +47,7 @@ Future<void> showForumActionMenu(
                     leading: SizedBox(
                       width: 24,
                       height: 24,
-                      child: CircularProgressIndicator(strokeWidth: 2),
+                      child: AppLoadingIndicator(strokeWidth: 2),
                     ),
                     title: Text('读取论坛状态…'),
                     enabled: false,

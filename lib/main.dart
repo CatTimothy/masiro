@@ -21,10 +21,12 @@ import 'package:masiro/misc/cookie.dart';
 import 'package:masiro/misc/deep_link_handler.dart';
 import 'package:masiro/misc/desktop_autostart.dart';
 import 'package:masiro/misc/desktop_notification_service.dart';
+import 'package:masiro/misc/eink_device.dart';
 import 'package:masiro/misc/offline_download.dart';
 import 'package:masiro/misc/platform.dart';
 import 'package:masiro/misc/reader_font.dart';
 import 'package:masiro/misc/router.dart';
+import 'package:masiro/misc/step_scroll.dart';
 import 'package:masiro/misc/update_popup.dart';
 import 'package:masiro/misc/zh_conversion.dart';
 import 'package:masiro/tts/reader_tts_service.dart';
@@ -153,6 +155,7 @@ Future<void> _prepareCore(Stopwatch startupWatch) async {
 Future<void> _startUi() async {
   if (_uiStarted) return;
   _uiStarted = true;
+  await enableReduceMotionOnEink(PreferencesRepository());
   // 非手机旧字号归一化：只做一次，手机不改写。
   try {
     await migrateReaderFontSizeIfNeeded();
@@ -187,6 +190,7 @@ Future<void> _startUi() async {
     );
   });
 
+  installStepScrollForEasyRefresh();
   final router = buildRouter(initialLocation: _initialLocation);
   appRouter = router;
   deepLinkRouter = router;

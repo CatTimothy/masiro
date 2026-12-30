@@ -11,6 +11,7 @@ import 'package:masiro/di/get_it.dart';
 import 'package:masiro/misc/easy_refresh.dart';
 import 'package:masiro/misc/masiro_content_link.dart';
 import 'package:masiro/misc/router.dart';
+import 'package:masiro/ui/widgets/loading_indicator.dart';
 
 /// 排行榜原生页面。
 class RankingScreen extends StatefulWidget {
@@ -123,7 +124,7 @@ class _RankingScreenState extends State<RankingScreen>
       body: SafeArea(
         top: false,
         child: _loading
-            ? const Center(child: CircularProgressIndicator())
+            ? const Center(child: AppLoadingIndicator())
             : page == null || controller == null
                 ? _ErrorView(
                     message: _error?.toString() ?? '排行榜加载失败',

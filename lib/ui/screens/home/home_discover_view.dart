@@ -23,6 +23,7 @@ import 'package:masiro/misc/sign_in_notifier.dart';
 import 'package:masiro/misc/toast.dart';
 import 'package:masiro/misc/url.dart';
 import 'package:masiro/ui/widgets/cached_image.dart';
+import 'package:masiro/ui/widgets/loading_indicator.dart';
 
 String _resolveBannerUrl(String raw) {
   final value = raw.trim();
@@ -534,7 +535,7 @@ class _DiscoverLandscapeRefreshState
       icon = const SizedBox(
         width: 20,
         height: 20,
-        child: CircularProgressIndicator(strokeWidth: 2.4),
+        child: AppLoadingIndicator(strokeWidth: 2.4),
       );
     } else if (_showRefreshResult) {
       title = _refreshFailed

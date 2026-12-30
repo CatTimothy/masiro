@@ -12,6 +12,7 @@ import 'package:masiro/misc/easy_refresh.dart';
 import 'package:masiro/misc/router.dart';
 import 'package:masiro/misc/url.dart';
 import 'package:masiro/ui/widgets/cached_image.dart';
+import 'package:masiro/ui/widgets/loading_indicator.dart';
 
 /// 蛋池页面（四个蛋池标签）。
 class GachaScreen extends StatefulWidget {
@@ -201,7 +202,7 @@ class _GachaScreenState extends State<GachaScreen>
       body: SafeArea(
         top: false,
         child: _loading
-          ? const Center(child: CircularProgressIndicator())
+          ? const Center(child: AppLoadingIndicator())
           : page == null || controller == null
               ? _RetryView(
                   message: _error?.toString() ?? '蛋池加载失败',
@@ -465,7 +466,7 @@ class _HtmlRecordsScreenState extends State<HtmlRecordsScreen> {
       body: SafeArea(
         top: false,
         child: _loading
-          ? const Center(child: CircularProgressIndicator())
+          ? const Center(child: AppLoadingIndicator())
           : data == null
               ? _RetryView(
                   message: _error?.toString() ?? '记录加载失败',
@@ -668,7 +669,7 @@ class _WishingScreenState extends State<WishingScreen> {
       body: SafeArea(
         top: false,
         child: _loading
-          ? const Center(child: CircularProgressIndicator())
+          ? const Center(child: AppLoadingIndicator())
           : page == null
               ? _RetryView(
                   message: _error?.toString() ?? '祈愿池加载失败',
@@ -962,7 +963,7 @@ class _ShopScreenState extends State<ShopScreen> {
       body: SafeArea(
         top: false,
         child: _loading && _items.isEmpty
-          ? const Center(child: CircularProgressIndicator())
+          ? const Center(child: AppLoadingIndicator())
           : _error != null && _items.isEmpty
               ? _RetryView(
                   message: _error.toString(),

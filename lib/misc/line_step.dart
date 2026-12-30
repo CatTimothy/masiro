@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'dart:ui' show BoxHeightStyle;
 
 import 'package:flutter/gestures.dart';
@@ -19,14 +20,29 @@ const double stepDragThreshold = 24;
 /// 视口内的一行文字或一张图片（坐标相对视口顶端）。
 @immutable
 class LineBox {
-  const LineBox(this.top, this.bottom, {this.isText = true});
+  const LineBox(this.top, this.bottom, {this.isText = true, this.blockTop});
 
   final double top;
   final double bottom;
   final bool isText;
+
+  /// 所在段落的顶边；不按段落断开时为 `null`。
+  final double? blockTop;
 }
 
 const double _epsilon = 1;
+
+/// 段落被切断时，若它从屏幕这个比例以下才开始，就整段留到下一屏；
+/// 更早开始的长段落按行断开，避免留下大片空白。
+const double _paragraphRatio = 0.6;
+
+/// 这一屏的断点：被切断的 [line] 所在段落的开头，或这一行本身。
+double _breakTop(LineBox line, double viewport) {
+  final blockTop = line.blockTop;
+  return blockTop != null && blockTop >= viewport * _paragraphRatio
+      ? blockTop
+      : line.top;
+}
 
 /// 单屏放不下的图片每次翻动的比例，留一点重叠方便衔接。
 const double _tallStep = 0.9;
@@ -34,7 +50,8 @@ const double _tallStep = 0.9;
 /// 翻一屏要滚动的像素（向下为正）；`null` 表示该方向没有更多内容行。
 ///
 /// 往后翻：把第一行「没显示完整」的内容移到顶端；往前翻：让当前顶端那一行
-/// 正好落到屏幕外。两个方向的落点都在行首，不会把字切成两半。
+/// 正好落到屏幕外。两个方向的落点都在行首，不会把字切成两半；
+/// 离段落开头不远时改为落在段首。
 double? stepScrollDelta(
   List<LineBox> lines,
   double viewport, {
@@ -51,8 +68,9 @@ double? stepScrollDelta(
         final step = viewport * _tallStep;
         return line.bottom < step ? line.bottom : step;
       }
-      if (target == null || line.top < target) {
-        target = line.top;
+      final top = _breakTop(line, viewport);
+      if (target == null || top < target) {
+        target = top;
       }
     }
     return target;
@@ -75,6 +93,7 @@ double? stepScrollDelta(
   }
   final from = cut?.bottom ?? edge ?? 0;
   double? target;
+  double? paragraph;
   var hasAbove = false;
   for (final line in lines) {
     if (line.top >= -_epsilon) {
@@ -85,27 +104,60 @@ double? stepScrollDelta(
         (target == null || line.top < target)) {
       target = line.top;
     }
+    if (line.blockTop == line.top &&
+        from - line.top <= viewport + _epsilon &&
+        (paragraph == null || line.top < paragraph)) {
+      paragraph = line.top;
+    }
   }
   if (!hasAbove) {
     return null;
   }
   if (target != null) {
-    return target;
+    return paragraph != null &&
+            paragraph - target <= viewport * (1 - _paragraphRatio)
+        ? paragraph
+        : target;
   }
   final step = -viewport * _tallStep;
   return cut != null && cut.top > step ? cut.top : step;
 }
 
-/// 屏幕底部被切到一半的文字行的顶边；没有时返回 `null`。
+/// 章节末尾那一屏往上补满需要的位移（负数）；不需要补时返回 `null`。
+///
+/// 从后一章翻回来、或恢复到末尾附近时用：不然最后一段会顶到屏幕顶端，
+/// 下面全是空白。
+double? fillLastScreenDelta(List<LineBox> lines, double viewport) {
+  if (lines.isEmpty) {
+    return null;
+  }
+  final end = lines.map((line) => line.bottom).reduce(math.max);
+  if (end >= viewport - _epsilon) {
+    return null;
+  }
+  double? target;
+  for (final line in lines) {
+    if (line.top < -_epsilon &&
+        end - line.top <= viewport + _epsilon &&
+        (target == null || line.top < target)) {
+      target = line.top;
+    }
+  }
+  return target;
+}
+
+/// 屏幕底部被切到一半的文字行的顶边（按段落断开时是段落顶边）；没有时返回 `null`。
 double? cutLineTop(List<LineBox> lines, double viewport) {
   double? top;
   for (final line in lines) {
     if (line.isText &&
         line.top > _epsilon &&
         line.top < viewport &&
-        line.bottom > viewport + _epsilon &&
-        (top == null || line.top < top)) {
-      top = line.top;
+        line.bottom > viewport + _epsilon) {
+      final breakTop = _breakTop(line, viewport);
+      if (top == null || breakTop < top) {
+        top = breakTop;
+      }
     }
   }
   return top;
@@ -125,7 +177,7 @@ List<LineBox> collectLineBoxes(RenderBox viewport) {
           return;
         }
         if (object is RenderParagraph) {
-          _addTextLines(object, top, result);
+          addTextLines(object, top, result);
         } else if (object.size.height > 0) {
           result.add(
             LineBox(top, top + object.size.height, isText: false),
@@ -142,7 +194,8 @@ List<LineBox> collectLineBoxes(RenderBox viewport) {
   return result;
 }
 
-void _addTextLines(
+/// 把 [paragraph] 的每一行加进 [result]；[top] 是它在视口里的顶边。
+void addTextLines(
   RenderParagraph paragraph,
   double top,
   List<LineBox> result,
@@ -155,6 +208,14 @@ void _addTextLines(
     TextSelection(baseOffset: 0, extentOffset: length),
     boxHeightStyle: BoxHeightStyle.max,
   );
+  double? firstTop;
+  void add(double lineTop, double lineBottom) {
+    final blockTop = firstTop ??= top + lineTop;
+    result.add(
+      LineBox(top + lineTop, top + lineBottom, blockTop: blockTop),
+    );
+  }
+
   double? lineTop;
   var lineBottom = 0.0;
   for (final box in boxes) {
@@ -165,13 +226,13 @@ void _addTextLines(
       continue;
     }
     if (lineTop != null) {
-      result.add(LineBox(top + lineTop, top + lineBottom));
+      add(lineTop, lineBottom);
     }
     lineTop = box.top;
     lineBottom = box.bottom;
   }
   if (lineTop != null) {
-    result.add(LineBox(top + lineTop, top + lineBottom));
+    add(lineTop, lineBottom);
   }
 }
 

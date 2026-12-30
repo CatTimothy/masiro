@@ -502,6 +502,16 @@ class MainActivity : AudioServiceActivity() {
                         stopService(Intent(this, DownloadForegroundService::class.java))
                         result.success(true)
                     }
+                    "deviceIdentity" -> {
+                        // 只在本机用来识别墨水屏设备，不上传。
+                        result.success(
+                            mapOf(
+                                "manufacturer" to Build.MANUFACTURER,
+                                "brand" to Build.BRAND,
+                                "model" to Build.MODEL,
+                            )
+                        )
+                    }
                     "androidAbi" -> {
                         result.success(Build.SUPPORTED_ABIS.firstOrNull())
                     }

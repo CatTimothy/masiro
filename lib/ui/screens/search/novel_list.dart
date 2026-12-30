@@ -15,6 +15,7 @@ import 'package:masiro/misc/easy_refresh.dart';
 import 'package:masiro/misc/responsive.dart';
 import 'package:masiro/misc/router.dart';
 import 'package:masiro/misc/toast.dart';
+import 'package:masiro/ui/widgets/loading_indicator.dart';
 import 'package:masiro/ui/widgets/message.dart';
 import 'package:masiro/ui/widgets/novel_action_menu.dart';
 import 'package:masiro/ui/widgets/novel_summary_card.dart';
@@ -103,7 +104,7 @@ class _NovelListState extends State<NovelList> {
             _autoLoadFailed = result == IndicatorResult.fail;
           });
         });
-        return const Center(child: CircularProgressIndicator());
+        return const Center(child: AppLoadingIndicator());
       }
       return Message(message: localizations.noContentMessage);
     }

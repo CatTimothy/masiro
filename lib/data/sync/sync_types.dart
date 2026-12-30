@@ -117,6 +117,8 @@ const Set<String> deviceLocalPreferenceKeys = <String>{
   'last_auto_sign_in',
   'home_tab_index',
   'reader_font_scale_v1_migrated',
+  // 墨水屏会自动打开无动画模式：不同步给手机，也不被手机的值覆盖。
+  'reduce_motion',
   'notice_push_app_foreground',
   'notice_background_keepalive',
   'desktop_autostart',

@@ -140,7 +140,7 @@ class _NovelScreenState extends State<NovelScreen> {
   Widget build(BuildContext context) {
     if (!_blacklistReady) {
       return const Material(
-        child: SafeArea(child: Center(child: CircularProgressIndicator())),
+        child: SafeArea(child: Center(child: AppLoadingIndicator())),
       );
     }
     if (NovelBlacklistStore.instance.contains(widget.novelId)) {

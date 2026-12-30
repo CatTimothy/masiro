@@ -7,6 +7,7 @@ import 'package:masiro/data/repository/image_cache_usage.dart';
 import 'package:masiro/di/get_it.dart';
 import 'package:masiro/misc/image_cache.dart';
 import 'package:masiro/misc/platform.dart';
+import 'package:masiro/ui/widgets/loading_indicator.dart';
 
 class CachedImage extends StatelessWidget {
   final String url;
@@ -94,10 +95,13 @@ class CachedImage extends StatelessWidget {
           child: SizedBox(
             width: 36,
             height: 36,
-            child: CircularProgressIndicator(
-              strokeWidth: 2.5,
-              value: progress.progress,
-            ),
+            // 服务器没给总大小时进度为 null，会一直转圈。
+            child: progress.progress == null
+                ? const AppLoadingIndicator(strokeWidth: 2.5)
+                : CircularProgressIndicator(
+                    strokeWidth: 2.5,
+                    value: progress.progress,
+                  ),
           ),
         );
       },

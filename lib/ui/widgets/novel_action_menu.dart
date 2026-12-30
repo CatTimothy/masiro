@@ -9,6 +9,7 @@ import 'package:masiro/di/get_it.dart';
 import 'package:masiro/misc/debug_tools.dart';
 import 'package:masiro/misc/haptic.dart';
 import 'package:masiro/misc/toast.dart';
+import 'package:masiro/ui/widgets/loading_indicator.dart';
 
 /// 小说卡片长按菜单：收藏 / 屏蔽。
 Future<void> showNovelActionMenu(
@@ -59,7 +60,7 @@ Future<void> showNovelActionMenu(
                       width: 24,
                       height: 24,
                       child: collection.isLoading
-                          ? const CircularProgressIndicator(strokeWidth: 2)
+                          ? const AppLoadingIndicator(strokeWidth: 2)
                           : const Icon(Icons.error_outline_rounded),
                     ),
                     title: Text(
