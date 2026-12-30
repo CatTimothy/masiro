@@ -103,6 +103,13 @@ flutter:
 # 鸿蒙（OHOS Flutter）兼容：官方 3.x 的 TargetPlatform switch 缺 default 分支，
 # 编译到 HarmonyOS 会因 TargetPlatform.ohos 报 exhaustiveness 错误。
 dependency_overrides:
+  # audio_service 0.18.19 的 stop() 在服务仍被 MediaBrowser 绑定时不会退出前台，
+  # 通知会残留；固定到包含停止时 stopForeground(REMOVE) 修复的 PR #1168 提交。
+  audio_service:
+    git:
+      url: https://github.com/emil485h/audio_service.git
+      ref: bfb838b6d089f9fe20ece5d3d246bf0b9da081e6
+      path: audio_service
   # 用本地 fork 给 webview_cef 增加 CEF locale / Accept-Language 设置。
   webview_cef:
     path: third_party/webview_cef
