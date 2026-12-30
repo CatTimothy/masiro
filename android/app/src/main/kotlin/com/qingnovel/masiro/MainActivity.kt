@@ -512,6 +512,16 @@ class MainActivity : AudioServiceActivity() {
                             )
                         )
                     }
+                    "webViewUserAgent" -> {
+                        result.success(
+                            try {
+                                android.webkit.WebSettings.getDefaultUserAgent(this)
+                            } catch (_: Exception) {
+                                // 系统 WebView 缺失或正在更新时保留 Dart 侧的 UA。
+                                null
+                            }
+                        )
+                    }
                     "androidAbi" -> {
                         result.success(Build.SUPPORTED_ABIS.firstOrNull())
                     }

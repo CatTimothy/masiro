@@ -55,6 +55,7 @@ import 'package:masiro/misc/html_entities.dart';
 import 'package:masiro/misc/offline_download.dart';
 import 'package:masiro/misc/paging.dart';
 import 'package:masiro/misc/platform.dart';
+import 'package:masiro/misc/site_user_agent.dart';
 import 'package:masiro/misc/zh_conversion.dart';
 // TODO(qixiao): Create error handlers or interceptors to globally handle errors.
 
@@ -556,7 +557,7 @@ class MasiroRepository {
   Future<int> dumpAnnouncementPages() async {
     final logger = getIt<Logger>();
     final headers = <String, String>{
-      'User-Agent': mobileChromeUserAgent,
+      'User-Agent': siteMobileUserAgent,
       'Accept':
           'text/html,application/xhtml+xml,application/xml;q=0.9,'
           'image/avif,image/webp,*/*;q=0.8',
@@ -1296,7 +1297,7 @@ class MasiroRepository {
   }
 
   Map<String, String> get _announcementHeaders => <String, String>{
-        'User-Agent': mobileChromeUserAgent,
+        'User-Agent': siteMobileUserAgent,
         'Accept':
             'text/html,application/xhtml+xml,application/xml;q=0.9,'
             'image/avif,image/webp,*/*;q=0.8',

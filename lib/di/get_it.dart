@@ -11,13 +11,10 @@ import 'package:masiro/di/injectable.dart';
 import 'package:masiro/misc/cookie.dart';
 import 'package:masiro/misc/log.dart';
 import 'package:masiro/misc/platform.dart';
+import 'package:masiro/misc/site_user_agent.dart';
 import 'package:masiro/misc/url.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
-
-// TODO(qixiao): Configurable user-agent header
-const _userAgent =
-    'Mozilla/5.0 (X11; Linux x86_64; rv:129.0) Gecko/20100101 Firefox/129.0';
 
 final getIt = GetIt.instance;
 
@@ -48,6 +45,14 @@ Future<void> setupGetIt({bool background = false}) async {
   getIt.registerSingleton(logger);
   getIt.registerSingleton(logStore);
 
+  // 必须早于创建 Dio：cf_clearance 只对通过验证时的 UA 有效。
+  await initSiteUserAgent(
+    background: background,
+    onChanged: (userAgent) {
+      getIt<Dio>().options.headers[HttpHeaders.userAgentHeader] = userAgent;
+    },
+  );
+
   // Register dio
   // 用内存缓存代替 Isar 缓存库：后者会在启动时再打开一个数据库，
   // 强杀后需要 journal 回放，冷启动会卡好几秒。
@@ -69,7 +74,7 @@ Future<void> setupGetIt({bool background = false}) async {
         logPrint: (object) => logger.i(object),
       ),
     )
-    ..options.headers[HttpHeaders.userAgentHeader] = _userAgent
+    ..options.headers[HttpHeaders.userAgentHeader] = siteUserAgent
     ..options.followRedirects = false
     ..options.validateStatus =
         (status) => status != null && status >= 200 && status < 400;

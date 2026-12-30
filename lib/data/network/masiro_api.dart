@@ -14,9 +14,9 @@ import 'package:masiro/data/network/response/profile_response.dart';
 import 'package:masiro/data/network/response/recent_updates_response.dart';
 import 'package:masiro/data/network/response/user_center_response.dart';
 import 'package:masiro/di/get_it.dart';
-import 'package:masiro/misc/constant.dart';
 import 'package:masiro/misc/forum_comment_read.dart';
 import 'package:masiro/misc/forum_like.dart';
+import 'package:masiro/misc/site_user_agent.dart';
 import 'package:masiro/misc/url.dart';
 
 class MasiroApi {
@@ -264,8 +264,8 @@ class MasiroApi {
     return fetchPlain(
       'https://masiro.me/admin?_=$cacheBust',
       forceRefresh: true,
-      headers: const {
-        'User-Agent': mobileChromeUserAgent,
+      headers: {
+        'User-Agent': siteMobileUserAgent,
         'Accept':
             'text/html,application/xhtml+xml,application/xml;q=0.9,'
             'image/avif,image/webp,*/*;q=0.8',

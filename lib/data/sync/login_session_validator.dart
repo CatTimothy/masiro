@@ -3,8 +3,8 @@ import 'dart:io';
 import 'package:dio/dio.dart';
 import 'package:masiro/data/database/entity/current_cookie_entity.dart';
 import 'package:masiro/data/database/entity/user_entity.dart';
-import 'package:masiro/data/network/account_http_client.dart';
 import 'package:masiro/misc/cookie.dart';
+import 'package:masiro/misc/site_user_agent.dart';
 import 'package:masiro/misc/url.dart';
 
 typedef LoginCookieProbe = Future<bool> Function(
@@ -70,7 +70,7 @@ class LoginSessionValidator {
         receiveTimeout: const Duration(seconds: 6),
         followRedirects: false,
         headers: <String, dynamic>{
-          'User-Agent': masiroAccountUserAgent,
+          'User-Agent': siteUserAgent,
           'Cookie': cookieHeader,
         },
         validateStatus: (status) =>

@@ -1,11 +1,8 @@
 import 'package:dio/dio.dart';
 import 'package:dio_cookie_manager/dio_cookie_manager.dart';
 import 'package:masiro/misc/cookie.dart';
+import 'package:masiro/misc/site_user_agent.dart';
 import 'package:masiro/misc/url.dart';
-
-/// 与主 Dio 保持一致；站点对 Cloudflare 的 User-Agent 比较敏感。
-const String masiroAccountUserAgent =
-    'Mozilla/5.0 (X11; Linux x86_64; rv:129.0) Gecko/20100101 Firefox/129.0';
 
 /// 创建一个只属于 [userId] 的网络客户端。
 ///
@@ -20,8 +17,8 @@ Future<Dio> createAccountDio(int userId) async {
       sendTimeout: const Duration(seconds: 30),
       receiveTimeout: const Duration(seconds: 30),
       followRedirects: false,
-      headers: const <String, dynamic>{
-        'User-Agent': masiroAccountUserAgent,
+      headers: <String, dynamic>{
+        'User-Agent': siteUserAgent,
       },
       validateStatus: (status) =>
           status != null && status >= 200 && status < 400,
