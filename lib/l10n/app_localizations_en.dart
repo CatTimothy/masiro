@@ -2509,6 +2509,35 @@ class AppLocalizationsEn extends AppLocalizations {
   String get readerWritingModeVertical => 'Vertical (right to left)';
 
   @override
+  String get systemLibraryMissingTitle => 'System components missing';
+
+  @override
+  String get systemLibraryMpv =>
+      '• libmpv: read-aloud (TTS) can\'t play sound.';
+
+  @override
+  String get systemLibraryEspeak =>
+      '• espeak-ng: the system voice for read-aloud is unavailable. Online voices still work.';
+
+  @override
+  String get systemLibraryXdgOpen =>
+      '• xdg-open: downloaded update files can\'t be opened automatically.';
+
+  @override
+  String get systemLibraryOthersFine => 'Everything else works normally.';
+
+  @override
+  String get systemLibraryInstallHint =>
+      'Run this command in a terminal, then restart the app:';
+
+  @override
+  String get systemLibraryInstallGeneric =>
+      'Install these with your system\'s package manager, then restart the app.';
+
+  @override
+  String get systemLibraryShowInstall => 'Show how to install';
+
+  @override
   String novelDetailCachedAt(String time) {
     return 'Showing the copy saved $time';
   }

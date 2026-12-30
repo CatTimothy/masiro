@@ -3,6 +3,8 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
+import 'package:masiro/misc/context.dart';
+import 'package:masiro/misc/system_library.dart';
 import 'package:masiro/misc/toast.dart';
 import 'package:masiro/tts/providers/edge_speech.dart';
 import 'package:masiro/tts/providers/tts_synthesizers.dart';
@@ -10,6 +12,8 @@ import 'package:masiro/tts/reader_tts_service.dart';
 import 'package:masiro/tts/tts_custom_config.dart';
 import 'package:masiro/tts/tts_platform.dart';
 import 'package:masiro/tts/tts_settings_store.dart';
+import 'package:masiro/ui/widgets/loading_indicator.dart';
+import 'package:masiro/ui/widgets/system_library_dialog.dart';
 
 const _ttsSwitchLoadingTag = 'masiro-tts-switch-loading';
 
@@ -223,7 +227,7 @@ class _TtsSettingsScreenState extends State<TtsSettingsScreen> {
         title: const Text('听书与 TTS'),
       ),
       body: settings == null
-          ? const Center(child: CircularProgressIndicator())
+          ? const Center(child: AppLoadingIndicator())
           : ListView(
               padding: const EdgeInsets.fromLTRB(20, 12, 20, 32),
               children: [
@@ -442,9 +446,11 @@ class _TtsSettingsScreenState extends State<TtsSettingsScreen> {
               ),
             const SizedBox(height: 8),
             if (_loadingSystem)
-              const LinearProgressIndicator()
+              const AppLinearLoadingIndicator()
             else if (_systemVoices.isEmpty)
-              const Text('没有读取到系统语音列表，将使用系统默认语音。')
+              SystemLibraries.isMissing(SystemLibrary.espeak)
+                  ? _missingEspeak()
+                  : const Text('没有读取到系统语音列表，将使用系统默认语音。')
             else
               for (final language in _languages) ...[
                 _systemVoiceField(settings, language),
@@ -453,6 +459,27 @@ class _TtsSettingsScreenState extends State<TtsSettingsScreen> {
           ],
         ),
       ),
+    );
+  }
+
+  /// Linux 没装 espeak 时系统语音不能用：直接给出安装方法。
+  Widget _missingEspeak() {
+    const missing = [SystemLibrary.espeak];
+    final l = context.localizations();
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(l.systemLibraryEspeak),
+        TextButton.icon(
+          onPressed: () => showSystemLibraryDialog(
+            context,
+            missing: missing,
+            installCommand: SystemLibraries.installCommand(missing),
+          ),
+          icon: const Icon(Icons.download_outlined),
+          label: Text(l.systemLibraryShowInstall),
+        ),
+      ],
     );
   }
 
@@ -629,7 +656,7 @@ class _TtsSwitchLoadingPill extends StatelessWidget {
               const SizedBox(
                 width: 18,
                 height: 18,
-                child: CircularProgressIndicator(
+                child: AppLoadingIndicator(
                   strokeWidth: 2,
                   color: Colors.white,
                 ),

@@ -4817,6 +4817,54 @@ abstract class AppLocalizations {
   /// **'竖排（从右往左）'**
   String get readerWritingModeVertical;
 
+  /// No description provided for @systemLibraryMissingTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'缺少系统组件'**
+  String get systemLibraryMissingTitle;
+
+  /// No description provided for @systemLibraryMpv.
+  ///
+  /// In zh, this message translates to:
+  /// **'• libmpv：朗读（TTS）无法播放声音。'**
+  String get systemLibraryMpv;
+
+  /// No description provided for @systemLibraryEspeak.
+  ///
+  /// In zh, this message translates to:
+  /// **'• espeak-ng：朗读的「系统引擎」不可用，在线语音不受影响。'**
+  String get systemLibraryEspeak;
+
+  /// No description provided for @systemLibraryXdgOpen.
+  ///
+  /// In zh, this message translates to:
+  /// **'• xdg-open：无法自动打开下载好的更新文件。'**
+  String get systemLibraryXdgOpen;
+
+  /// No description provided for @systemLibraryOthersFine.
+  ///
+  /// In zh, this message translates to:
+  /// **'其它功能不受影响。'**
+  String get systemLibraryOthersFine;
+
+  /// No description provided for @systemLibraryInstallHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'在终端执行以下命令，然后重新启动应用：'**
+  String get systemLibraryInstallHint;
+
+  /// No description provided for @systemLibraryInstallGeneric.
+  ///
+  /// In zh, this message translates to:
+  /// **'请用系统的软件包管理器安装以上组件，然后重新启动应用。'**
+  String get systemLibraryInstallGeneric;
+
+  /// No description provided for @systemLibraryShowInstall.
+  ///
+  /// In zh, this message translates to:
+  /// **'查看安装方法'**
+  String get systemLibraryShowInstall;
+
   /// No description provided for @novelDetailCachedAt.
   ///
   /// In zh, this message translates to:

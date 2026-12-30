@@ -591,6 +591,16 @@ class PreferencesRepository {
     await _setBool(_updatePopupDontRemindKey, value);
   }
 
+  static const _systemLibraryDontRemindKey = 'system_library_dont_remind';
+
+  /// 启动时不再提醒缺少系统库；设备本地。
+  bool get systemLibraryDontRemind =>
+      _prefs.getBool(_systemLibraryDontRemindKey) ?? false;
+
+  Future<void> setSystemLibraryDontRemind(bool value) async {
+    await _setBool(_systemLibraryDontRemindKey, value);
+  }
+
   static const _settingsSectionCollapsedPrefix =
       'settings_section_collapsed_v1_';
 

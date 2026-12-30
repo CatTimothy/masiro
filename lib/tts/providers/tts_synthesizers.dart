@@ -6,6 +6,7 @@ import 'dart:typed_data';
 import 'package:flutter/services.dart';
 import 'package:flutter_tts/flutter_tts.dart';
 import 'package:http/http.dart' as http;
+import 'package:masiro/misc/system_library.dart';
 import 'package:masiro/tts/core/reader_language_segments.dart';
 import 'package:masiro/tts/core/reader_speech_session.dart';
 import 'package:masiro/tts/core/reader_tts_core.dart';
@@ -513,18 +514,8 @@ $voiceArg
 
 Future<String?> _linuxTtsExecutable() async {
   for (final name in <String>['espeak-ng', 'espeak']) {
-    try {
-      final result = await Process.run(
-        'which',
-        <String>[name],
-        stdoutEncoding: utf8,
-        stderrEncoding: utf8,
-      ).timeout(const Duration(seconds: 3));
-      if (result.exitCode == 0 && result.stdout.toString().trim().isNotEmpty) {
-        return result.stdout.toString().trim();
-      }
-    } catch (_) {
-      // 尝试下一个可执行文件。
+    if (hasExecutable(name)) {
+      return name;
     }
   }
   return null;

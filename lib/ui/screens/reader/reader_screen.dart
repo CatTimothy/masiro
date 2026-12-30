@@ -39,11 +39,13 @@ import 'package:masiro/misc/reader_paper.dart';
 import 'package:masiro/misc/render.dart';
 import 'package:masiro/misc/router.dart';
 import 'package:masiro/misc/share.dart';
+import 'package:masiro/misc/system_library.dart';
 import 'package:masiro/misc/toast.dart';
 import 'package:masiro/misc/volume_keys.dart';
 import 'package:masiro/tts/reader_tts_service.dart';
 import 'package:masiro/tts/tts_content.dart';
 import 'package:masiro/tts/tts_log.dart';
+import 'package:masiro/tts/tts_settings_store.dart';
 import 'package:masiro/tts/ui/tts_floating_control.dart';
 import 'package:masiro/tts/ui/tts_overlay_controller.dart';
 import 'package:masiro/ui/screens/reader/bottom_bar.dart';
@@ -59,6 +61,7 @@ import 'package:masiro/ui/screens/reader/reward_dialog.dart';
 import 'package:masiro/ui/screens/reader/settings_sheet.dart';
 import 'package:masiro/ui/screens/reader/top_bar.dart';
 import 'package:masiro/ui/widgets/loading_indicator.dart';
+import 'package:masiro/ui/widgets/system_library_dialog.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 const _filesChannel = MethodChannel('com.qingnovel.masiro/files');
@@ -2509,6 +2512,22 @@ Color _actionsItemForegroundColorFor(BuildContext context, ReaderPaper paper) {
     if (!service.isSupported) return;
     if (service.isActive) {
       await service.stop();
+      return;
+    }
+    final ttsSource = (await const TtsSettingsStore().load()).source;
+    if (!context.mounted) return;
+    final missing = [
+      if (SystemLibraries.isMissing(SystemLibrary.mpv)) SystemLibrary.mpv,
+      if (ttsSource == 'system' &&
+          SystemLibraries.isMissing(SystemLibrary.espeak))
+        SystemLibrary.espeak,
+    ];
+    if (missing.isNotEmpty) {
+      await showSystemLibraryDialog(
+        context,
+        missing: missing,
+        installCommand: SystemLibraries.installCommand(missing),
+      );
       return;
     }
     final detail = state.chapterDetail;

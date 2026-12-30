@@ -6,6 +6,7 @@ import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:masiro/data/network/update_checker.dart';
 import 'package:masiro/misc/context.dart';
+import 'package:masiro/misc/system_library.dart';
 import 'package:masiro/misc/update_file_opener.dart';
 import 'package:path_provider/path_provider.dart';
 
@@ -127,7 +128,16 @@ class _UpdateDownloadDialogState extends State<UpdateDownloadDialog> {
       }
       final message = error is _VerifyException
           ? localizations.updateVerifyFailed
-          : '${localizations.updateOpenFailed}\n${target.path}';
+          : [
+              localizations.updateOpenFailed,
+              target.path,
+              // Linux 缺少 xdg-open 时说明原因和安装命令。
+              if (SystemLibraries.isMissing(SystemLibrary.xdgOpen)) ...[
+                localizations.systemLibraryXdgOpen,
+                SystemLibraries.installCommand([SystemLibrary.xdgOpen]) ??
+                    localizations.systemLibraryInstallGeneric,
+              ],
+            ].join('\n');
       setState(() {
         _opening = false;
         _error = message;

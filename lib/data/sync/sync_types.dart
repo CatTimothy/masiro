@@ -127,6 +127,7 @@ const Set<String> deviceLocalPreferenceKeys = <String>{
   'reader_eink_page_flash',
   'update_popup_last_version',
   'update_popup_dont_remind',
+  'system_library_dont_remind',
 };
 
 /// 消息历史是设备本地缓存，跟原站 localStorage 一样不随 WebDAV 跨设备同步。
@@ -188,6 +189,7 @@ const Set<String> localBackupExcludedPreferenceKeys = <String>{
   'reader_eink_page_flash',
   'update_popup_last_version',
   'update_popup_dont_remind',
+  'system_library_dont_remind',
 };
 
 const List<String> localBackupExcludedPreferencePrefixes = <String>[

@@ -5,7 +5,6 @@ import 'package:audio_service_mpris/audio_service_mpris.dart';
 import 'package:audio_service_win/audio_service_win.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:just_audio_media_kit/just_audio_media_kit.dart';
 import 'package:logger/logger.dart';
 import 'package:masiro/data/database/migration/migration.dart';
 import 'package:masiro/data/repository/home_widget_service.dart';
@@ -27,6 +26,7 @@ import 'package:masiro/misc/platform.dart';
 import 'package:masiro/misc/reader_font.dart';
 import 'package:masiro/misc/router.dart';
 import 'package:masiro/misc/step_scroll.dart';
+import 'package:masiro/misc/system_library.dart';
 import 'package:masiro/misc/update_popup.dart';
 import 'package:masiro/misc/zh_conversion.dart';
 import 'package:masiro/tts/reader_tts_service.dart';
@@ -44,8 +44,9 @@ String _initialLocation = RoutePath.login;
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
+  // 桌面缺少 libmpv 时只停用朗读，不能挡住界面启动。
+  SystemLibraries.initializeAudio();
   if (Platform.isWindows || Platform.isLinux) {
-    JustAudioMediaKit.ensureInitialized(windows: true, linux: true);
     // 桌面媒体会话的 Dart 平台实现显式注册，避免只编译了原生插件却没有
     // 接管 audio_service_platform_interface。
     if (Platform.isWindows) AudioServiceWin.registerWith();
@@ -130,6 +131,13 @@ Future<void> _prepareCore(Stopwatch startupWatch) async {
   final getItMs = startupWatch.elapsedMilliseconds;
 
   _setupErrorHandling(getIt<Logger>());
+  if (SystemLibraries.isMissing(SystemLibrary.mpv)) {
+    getIt<Logger>().e(
+      '音频初始化失败，朗读不可用（Linux 请安装 libmpv）',
+      error: SystemLibraries.audioError,
+      stackTrace: SystemLibraries.audioStackTrace,
+    );
+  }
 
   try {
     await performMigrationIfNeeded();
@@ -196,7 +204,10 @@ Future<void> _startUi() async {
   deepLinkRouter = router;
   runApp(App(router: router));
   WidgetsBinding.instance.addPostFrameCallback((_) {
-    unawaited(UpdatePopupService.maybeShow());
+    unawaited(
+      UpdatePopupService.maybeShow()
+          .then((_) => SystemLibraries.maybeRemindOnStartup()),
+    );
   });
   ImageCacheCleaner.scheduleStartup();
   final noticeService = NoticeNotificationService.instance;

@@ -2438,6 +2438,30 @@ class AppLocalizationsZh extends AppLocalizations {
   String get readerWritingModeVertical => '竖排（从右往左）';
 
   @override
+  String get systemLibraryMissingTitle => '缺少系统组件';
+
+  @override
+  String get systemLibraryMpv => '• libmpv：朗读（TTS）无法播放声音。';
+
+  @override
+  String get systemLibraryEspeak => '• espeak-ng：朗读的「系统引擎」不可用，在线语音不受影响。';
+
+  @override
+  String get systemLibraryXdgOpen => '• xdg-open：无法自动打开下载好的更新文件。';
+
+  @override
+  String get systemLibraryOthersFine => '其它功能不受影响。';
+
+  @override
+  String get systemLibraryInstallHint => '在终端执行以下命令，然后重新启动应用：';
+
+  @override
+  String get systemLibraryInstallGeneric => '请用系统的软件包管理器安装以上组件，然后重新启动应用。';
+
+  @override
+  String get systemLibraryShowInstall => '查看安装方法';
+
+  @override
   String novelDetailCachedAt(String time) {
     return '显示的是 $time 保存的内容';
   }
@@ -4885,6 +4909,30 @@ class AppLocalizationsZhHantHk extends AppLocalizationsZh {
   String get readerWritingModeVertical => '直排（由右至左）';
 
   @override
+  String get systemLibraryMissingTitle => '缺少系統元件';
+
+  @override
+  String get systemLibraryMpv => '• libmpv：朗讀（TTS）無法播放聲音。';
+
+  @override
+  String get systemLibraryEspeak => '• espeak-ng：朗讀的「系統引擎」無法使用，線上語音不受影響。';
+
+  @override
+  String get systemLibraryXdgOpen => '• xdg-open：無法自動開啟下載好的更新檔。';
+
+  @override
+  String get systemLibraryOthersFine => '其他功能不受影響。';
+
+  @override
+  String get systemLibraryInstallHint => '請在終端機執行以下指令，然後重新啟動應用程式：';
+
+  @override
+  String get systemLibraryInstallGeneric => '請用系統的套件管理工具安裝以上元件，然後重新啟動應用程式。';
+
+  @override
+  String get systemLibraryShowInstall => '查看安裝方法';
+
+  @override
   String novelDetailCachedAt(String time) {
     return '顯示的是 $time 儲存的內容';
   }
@@ -7330,6 +7378,30 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
 
   @override
   String get readerWritingModeVertical => '直排（由右至左）';
+
+  @override
+  String get systemLibraryMissingTitle => '缺少系統元件';
+
+  @override
+  String get systemLibraryMpv => '• libmpv：朗讀（TTS）無法播放聲音。';
+
+  @override
+  String get systemLibraryEspeak => '• espeak-ng：朗讀的「系統引擎」無法使用，線上語音不受影響。';
+
+  @override
+  String get systemLibraryXdgOpen => '• xdg-open：無法自動開啟下載好的更新檔。';
+
+  @override
+  String get systemLibraryOthersFine => '其他功能不受影響。';
+
+  @override
+  String get systemLibraryInstallHint => '請在終端機執行以下指令，然後重新啟動應用程式：';
+
+  @override
+  String get systemLibraryInstallGeneric => '請用系統的套件管理工具安裝以上元件，然後重新啟動應用程式。';
+
+  @override
+  String get systemLibraryShowInstall => '查看安裝方法';
 
   @override
   String novelDetailCachedAt(String time) {
