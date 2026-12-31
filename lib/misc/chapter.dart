@@ -53,3 +53,16 @@ Chapter? getNextChapter(List<Volume> volumes, int chapterId) {
   }
   return null;
 }
+
+/// 按 [reversed] 排好显示顺序：倒序时卷和卷里的章节都倒过来。
+List<Volume> orderedVolumes(List<Volume> volumes, {required bool reversed}) =>
+    !reversed
+        ? volumes
+        : [
+            for (final volume in volumes.reversed)
+              Volume(
+                id: volume.id,
+                title: volume.title,
+                chapters: volume.chapters.reversed.toList(),
+              ),
+          ];

@@ -1,7 +1,18 @@
+import 'dart:ui' as ui;
+
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:masiro/data/repository/model/volume.dart';
+import 'package:masiro/l10n/app_localizations.dart';
 import 'package:masiro/ui/screens/reader/chapter_list_sheet.dart';
+
+Widget _app({required Widget home}) => MaterialApp(
+      locale: const Locale('zh'),
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      supportedLocales: AppLocalizations.supportedLocales,
+      home: home,
+    );
 
 void main() {
   Volume volume(int id, int chapters) => Volume(
@@ -25,7 +36,7 @@ void main() {
   testWidgets('按卷分组，默认展开；点卷名收起，点章节返回 id', (tester) async {
     int? picked;
     await tester.pumpWidget(
-      MaterialApp(
+      _app(
         home: Builder(
           builder: (context) => TextButton(
             onPressed: () async {
@@ -63,7 +74,7 @@ void main() {
 
   testWidgets('打开时滚到当前章节', (tester) async {
     await tester.pumpWidget(
-      MaterialApp(
+      _app(
         home: Material(
           child: ChapterListSheet(
             volumes: [volume(1, 50), volume(2, 50)],
@@ -75,10 +86,50 @@ void main() {
     expect(find.text('2-30 话'), findsOneWidget);
   });
 
+  testWidgets('滚到当前章节后，每一行都画在自己的位置上', (tester) async {
+    // 元件树里有这一行不代表画出来了：Flutter 3.29 的 TreeSliver 绘制时
+    // 不算滚动量，整个目录是空白的。所以这里直接看像素。
+    final boundary = GlobalKey();
+    await tester.pumpWidget(
+      _app(
+        home: RepaintBoundary(
+          key: boundary,
+          child: Material(
+            child: Padding(
+              padding: const EdgeInsets.only(top: 100),
+              child: ChapterListSheet(
+                volumes: [volume(1, 50), volume(2, 50)],
+                currentChapterId: 230,
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    final render =
+        boundary.currentContext!.findRenderObject()! as RenderRepaintBoundary;
+    final (width, pixels) = (await tester.runAsync(() async {
+      final image = await render.toImage();
+      final data = await image.toByteData(format: ui.ImageByteFormat.rawRgba);
+      final width = image.width;
+      image.dispose();
+      return (width, data!);
+    }))!;
+    for (final title in ['2-29 话', '2-30 话', '2-35 话']) {
+      final rect = tester.getRect(find.text(title));
+      final y = rect.center.dy.round();
+      final colors = {
+        for (var x = 0; x < rect.right.round(); x++)
+          pixels.getUint32((y * width + x) * 4),
+      };
+      expect(colors.length, greaterThan(1), reason: '$title 没有画出来');
+    }
+  });
+
   testWidgets('收起、展开平时有动画，无动画模式直接到位', (tester) async {
     for (final reduceMotion in [false, true]) {
       await tester.pumpWidget(
-        MaterialApp(
+        _app(
           home: MediaQuery(
             data: MediaQueryData(
               size: const Size(800, 600),
@@ -114,7 +165,7 @@ void main() {
 
   testWidgets('几百章的卷收起、展开时只构建看得到的行', (tester) async {
     await tester.pumpWidget(
-      MaterialApp(
+      _app(
         home: Material(
           child: ChapterListSheet(
             volumes: [volume(1, 500), volume(2, 1)],
@@ -132,5 +183,49 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('1-1 话'), visible);
     }
+  });
+
+  testWidgets('全部收起、展开；切换倒序后仍停在当前章节', (tester) async {
+    final orders = <bool>[];
+    await tester.pumpWidget(
+      _app(
+        home: Material(
+          child: ChapterListSheet(
+            volumes: [volume(1, 50), volume(2, 50)],
+            currentChapterId: 230,
+            onOrderChanged: orders.add,
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.byTooltip('全部收起'));
+    await tester.pumpAndSettle();
+    expect(find.text('第1卷'), findsOneWidget);
+    expect(find.text('第2卷'), findsOneWidget);
+    expect(find.textContaining(' 话'), findsNothing);
+
+    await tester.tap(find.byTooltip('全部展开'));
+    await tester.pumpAndSettle();
+    expect(find.text('2-30 话').hitTestable(), findsOneWidget);
+
+    await tester.tap(find.byTooltip('倒序排列'));
+    await tester.pumpAndSettle();
+    expect(orders, [true]);
+    expect(
+      tester.getTopLeft(find.text('2-31 话')).dy,
+      lessThan(tester.getTopLeft(find.text('2-30 话')).dy),
+    );
+    expect(find.text('2-30 话').hitTestable(), findsOneWidget);
+
+    // 收起的卷在切换顺序后保持收起。
+    await tester.tap(find.byTooltip('全部收起'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('第1卷'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('正序排列'));
+    await tester.pumpAndSettle();
+    expect(orders, [true, false]);
+    expect(find.text('1-1 话'), findsOneWidget);
+    expect(find.textContaining('2-'), findsNothing);
   });
 }

@@ -3055,6 +3055,13 @@ Color _actionsItemForegroundColorFor(BuildContext context, ReaderPaper paper) {
           child: ChapterListSheet(
             volumes: state.chapterDetail.volumes,
             currentChapterId: currentId,
+            // 和详情页的章节列表共用同一个设置。
+            initialReversed: PreferencesRepository()
+                .novelChapterOrderReversed(widget.novelId),
+            onOrderChanged: (reversed) => unawaited(
+              PreferencesRepository()
+                  .setNovelChapterOrderReversed(widget.novelId, reversed),
+            ),
           ),
         ),
       ),

@@ -127,20 +127,6 @@ class _NovelScreenState extends State<NovelScreen> {
     );
   }
 
-  List<Volume> _displayVolumes(List<Volume> volumes) {
-    if (!_chapterOrderReversed) {
-      return volumes;
-    }
-    return [
-      for (final volume in volumes.reversed)
-        Volume(
-          id: volume.id,
-          title: volume.title,
-          chapters: volume.chapters.reversed.toList(),
-        ),
-    ];
-  }
-
   @override
   Widget build(BuildContext context) {
     if (!_blacklistReady) {
@@ -563,7 +549,10 @@ class _NovelScreenState extends State<NovelScreen> {
                   child: SizedBox(
                     width: sharedWidth,
                     child: VolumeList(
-                      volumes: _displayVolumes(volumes),
+                      volumes: orderedVolumes(
+                        volumes,
+                        reversed: _chapterOrderReversed,
+                      ),
                       lastReadChapterId: lastReadChapterId,
                       reversed: _chapterOrderReversed,
                       onToggleOrder: _toggleChapterOrder,
@@ -848,6 +837,13 @@ class _NovelScreenState extends State<NovelScreen> {
       },
     );
     bloc.add(NovelScreenChapterRead(chapterId: lastReadChapterId ?? chapterId));
+    if (mounted) {
+      // 阅读页的目录里也能切换顺序。
+      setState(() {
+        _chapterOrderReversed =
+            PreferencesRepository().novelChapterOrderReversed(widget.novelId);
+      });
+    }
   }
 
   void _backToPrevScreen(BuildContext context) {
