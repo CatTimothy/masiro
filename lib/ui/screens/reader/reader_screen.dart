@@ -90,8 +90,11 @@ class _ReaderLoadingPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const Scaffold(
-      body: Center(child: AppLoadingIndicator()),
+    // 桌面端没有系统返回键，加载慢时也要能退出。
+    return Scaffold(
+      extendBodyBehindAppBar: true,
+      appBar: AppBar(backgroundColor: Colors.transparent),
+      body: const Center(child: AppLoadingIndicator()),
     );
   }
 }
@@ -1374,27 +1377,41 @@ class _ReaderScreenState extends State<ReaderScreen>
       left: false,
       right: false,
       bottom: false,
-      child: EasyRefresh(
-        header: classicHeader(context),
-        onRefresh: () => _retryCurrentChapter(context),
-        child: CustomScrollView(
-          physics: const AlwaysScrollableScrollPhysics(),
-          slivers: [
-            SliverFillRemaining(
-              hasScrollBody: false,
-              child: Center(
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 40),
-                  child: Text(
-                    message,
-                    textAlign: TextAlign.center,
-                    style: Theme.of(context).textTheme.bodyLarge,
+      child: Stack(
+        children: [
+          EasyRefresh(
+            header: classicHeader(context),
+            onRefresh: () => _retryCurrentChapter(context),
+            child: CustomScrollView(
+              physics: const AlwaysScrollableScrollPhysics(),
+              slivers: [
+                SliverFillRemaining(
+                  hasScrollBody: false,
+                  child: Center(
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 40),
+                      child: Text(
+                        message,
+                        textAlign: TextAlign.center,
+                        style: Theme.of(context).textTheme.bodyLarge,
+                      ),
+                    ),
                   ),
                 ),
+              ],
+            ),
+          ),
+          // 错误页没有顶栏，桌面端又没有系统返回键，必须自带返回按钮。
+          Align(
+            alignment: AlignmentDirectional.topStart,
+            child: Padding(
+              padding: const EdgeInsets.all(4),
+              child: BackButton(
+                onPressed: () => unawaited(_backToPrevScreen(context)),
               ),
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }

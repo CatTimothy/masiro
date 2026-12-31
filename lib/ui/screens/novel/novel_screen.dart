@@ -159,15 +159,25 @@ class _NovelScreenState extends State<NovelScreen> {
           builder: (context, state) {
             switch (state) {
               case NovelScreenInitialState():
-                return const SafeArea(child: Center(child: AppLoadingIndicator()));
+                return _buildPlainScreen(
+                  const Center(child: AppLoadingIndicator()),
+                );
               case NovelScreenErrorState():
-                return SafeArea(child: buildErrorScreen(context, state));
+                return _buildPlainScreen(buildErrorScreen(context, state));
               case NovelScreenLoadedState():
                 return buildLoadedScreen(context, state);
             }
           },
         ),
       ),
+    );
+  }
+
+  /// 加载中/失败页：桌面端没有系统返回键，用顶栏提供返回按钮。
+  Widget _buildPlainScreen(Widget body) {
+    return Scaffold(
+      appBar: AppBar(),
+      body: SafeArea(top: false, child: body),
     );
   }
 
