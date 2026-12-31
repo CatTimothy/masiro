@@ -18,6 +18,8 @@ COPY = {
     'web_view_screen.dart.tmpl': 'lib/ui/screens/web_view/web_view_screen.dart',
     'webview_cookies.dart.tmpl': 'lib/misc/webview_cookies.dart',
     'chrome.dart.tmpl': 'lib/misc/chrome.dart',
+    'cloudflare_verify_screen.dart.tmpl':
+        'lib/ui/screens/cloudflare/cloudflare_verify_screen.dart',
     'home_sections_webview.dart.tmpl': 'lib/data/repository/home_sections_webview.dart',
 }
 
@@ -27,8 +29,29 @@ DELETE = [
     'lib/ui/screens/login/webview_login_screen.dart',
 ]
 
+WEBVIEW_IMPORT = re.compile(r'''(?m)^\s*(?:import|export)\s+['"]package:webview_''')
+
+
+def uncovered_webview_files() -> list[str]:
+    """引用了 WebView 插件、却没有替代文件的源码；有的话无 WebView 版无法编译。"""
+    covered = {*COPY.values(), *DELETE}
+    return [
+        path
+        for path in (
+            file.relative_to(ROOT).as_posix()
+            for file in sorted((ROOT / 'lib').rglob('*.dart'))
+            if WEBVIEW_IMPORT.search(file.read_text(encoding='utf-8'))
+        )
+        if path not in covered
+    ]
+
 
 def main() -> None:
+    missing = uncovered_webview_files()
+    if missing:
+        raise RuntimeError(
+            'no-webview build has no replacement for: ' + ', '.join(missing)
+        )
     for source_name, target in COPY.items():
         source = OVERLAY / source_name
         if not source.exists():

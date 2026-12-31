@@ -1,0 +1,33 @@
+import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
+
+/// 无 WebView 版：应用内验证只在 Android 上启用，桌面端不会打开这一页。
+/// 保留同一构造签名供路由引用；万一被打开就直接返回，视为没有完成验证。
+class CloudflareVerifyScreen extends StatefulWidget {
+  const CloudflareVerifyScreen({
+    super.key,
+    required this.url,
+    this.staleClearance,
+  });
+
+  final String url;
+  final String? staleClearance;
+
+  @override
+  State<CloudflareVerifyScreen> createState() => _CloudflareVerifyScreenState();
+}
+
+class _CloudflareVerifyScreenState extends State<CloudflareVerifyScreen> {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && context.canPop()) {
+        context.pop();
+      }
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) => const Scaffold();
+}
