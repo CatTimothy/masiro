@@ -233,6 +233,7 @@ void main() {
     bool showEndComments = false,
     bool verticalWriting = false,
     bool allowTextSelection = true,
+    ReaderPageTurn pageTurn = ReaderPageTurn.none,
   }) async {
     await PreferencesRepository().saveReaderSettings(
       ReaderSettings(
@@ -241,6 +242,7 @@ void main() {
         showEndComments: showEndComments,
         verticalWriting: verticalWriting,
         allowTextSelection: allowTextSelection,
+        pageTurn: pageTurn,
       ),
       previous: PreferencesRepository().loadReaderSettings(),
     );
@@ -537,4 +539,29 @@ void main() {
       });
     }
   }
+
+  testWidgets('翻页动画选「无动画」时，换章也不淡入淡出', (tester) async {
+    for (final (pageTurn, animated) in [
+      (ReaderPageTurn.instant, false),
+      (ReaderPageTurn.none, true),
+    ]) {
+      await open(
+        tester,
+        direction: ReaderDirection.horizontalLtr,
+        pageTurn: pageTurn,
+      );
+      final switcher = tester.widget<AnimatedSwitcher>(
+        find
+            .ancestor(
+              of: find.byType(ChapterContentHorizontal),
+              matching: find.byType(AnimatedSwitcher),
+            )
+            .first,
+      );
+      expect(switcher.duration > Duration.zero, animated);
+      await tester.pumpWidget(const SizedBox());
+      await tester.pump(const Duration(seconds: 1));
+      await getIt.reset();
+    }
+  });
 }

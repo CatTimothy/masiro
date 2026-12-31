@@ -1626,10 +1626,11 @@ class _ReaderScreenState extends State<ReaderScreen>
           bottom: !state.readerSettings.direction.isHorizontal,
           child: SizedBox.expand(
           child: AnimatedSwitcher(
-            duration: motionDuration(
-              context,
-              const Duration(milliseconds: 260),
-            ),
+            // 翻页动画选了「无动画」时，翻到上一章、下一章也直接切换。
+            duration: state.readerSettings.direction.isHorizontal &&
+                    state.readerSettings.pageTurn == ReaderPageTurn.instant
+                ? Duration.zero
+                : motionDuration(context, const Duration(milliseconds: 260)),
             switchInCurve: Curves.easeOut,
             switchOutCurve: Curves.easeIn,
             // 过渡中的旧内容只负责淡出，绝对不能接收手势：
