@@ -119,6 +119,7 @@ dependency_overrides:
   just_audio_platform_interface:
     path: third_party/just_audio_platform_interface
   # 用本地 fork 给 webview_cef 增加 CEF locale / Accept-Language 设置。
+  # 上游版本：0.7.0 + 36ba733（Linux 画面缓冲修复，尚未发版）。
   webview_cef:
     path: third_party/webview_cef
   flex_color_picker:
