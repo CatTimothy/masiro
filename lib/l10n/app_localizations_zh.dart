@@ -2561,6 +2561,18 @@ class AppLocalizationsZh extends AppLocalizations {
   String userPageNotFound(String name) {
     return '没有找到「$name」的用户主页';
   }
+
+  @override
+  String get novelReadCache => '读过自动保存的章节';
+
+  @override
+  String get downloadedNovels => '已下载的小说';
+
+  @override
+  String get downloadedNovelsHint => '手动下载的不算缓存，只能在下载管理里删除';
+
+  @override
+  String get manage => '管理';
 }
 
 /// The translations for Chinese, as used in Hong Kong, using the Han script (`zh_Hant_HK`).
@@ -5122,6 +5134,18 @@ class AppLocalizationsZhHantHk extends AppLocalizationsZh {
   String userPageNotFound(String name) {
     return '沒有找到「$name」的用戶主頁';
   }
+
+  @override
+  String get novelReadCache => '讀過自動儲存的章節';
+
+  @override
+  String get downloadedNovels => '已下載的小說';
+
+  @override
+  String get downloadedNovelsHint => '手動下載的不算快取，只能在下載管理裡刪除';
+
+  @override
+  String get manage => '管理';
 }
 
 /// The translations for Chinese, as used in Taiwan, using the Han script (`zh_Hant_TW`).
@@ -7683,4 +7707,16 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
   String userPageNotFound(String name) {
     return '沒有找到「$name」的使用者主頁';
   }
+
+  @override
+  String get novelReadCache => '讀過自動儲存的章節';
+
+  @override
+  String get downloadedNovels => '已下載的小說';
+
+  @override
+  String get downloadedNovelsHint => '手動下載的不算快取，只能在下載管理裡刪除';
+
+  @override
+  String get manage => '管理';
 }

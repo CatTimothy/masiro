@@ -846,5 +846,9 @@
   "desktopAutostart": "开机自动启动",
   "desktopAutostartHint": "登录系统后自动打开真白萌。",
   "userPageNotFound": "没有找到「{name}」的用户主页",
-  "@userPageNotFound": {"placeholders": {"name": {"type": "String"}}}
+  "@userPageNotFound": {"placeholders": {"name": {"type": "String"}}},
+  "novelReadCache": "读过自动保存的章节",
+  "downloadedNovels": "已下载的小说",
+  "downloadedNovelsHint": "手动下载的不算缓存，只能在下载管理里删除",
+  "manage": "管理"
 }

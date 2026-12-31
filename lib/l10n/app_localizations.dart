@@ -5063,6 +5063,30 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'没有找到「{name}」的用户主页'**
   String userPageNotFound(String name);
+
+  /// No description provided for @novelReadCache.
+  ///
+  /// In zh, this message translates to:
+  /// **'读过自动保存的章节'**
+  String get novelReadCache;
+
+  /// No description provided for @downloadedNovels.
+  ///
+  /// In zh, this message translates to:
+  /// **'已下载的小说'**
+  String get downloadedNovels;
+
+  /// No description provided for @downloadedNovelsHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'手动下载的不算缓存，只能在下载管理里删除'**
+  String get downloadedNovelsHint;
+
+  /// No description provided for @manage.
+  ///
+  /// In zh, this message translates to:
+  /// **'管理'**
+  String get manage;
 }
 
 class _AppLocalizationsDelegate

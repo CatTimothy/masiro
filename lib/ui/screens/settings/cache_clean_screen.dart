@@ -10,6 +10,7 @@ import 'package:masiro/misc/context.dart';
 import 'package:masiro/misc/image_cache.dart';
 import 'package:masiro/misc/offline_download.dart';
 import 'package:masiro/misc/reader_font.dart';
+import 'package:masiro/misc/router.dart';
 import 'package:masiro/misc/toast.dart';
 import 'package:masiro/ui/widgets/loading_indicator.dart';
 import 'package:path/path.dart' as p;
@@ -29,6 +30,9 @@ class CacheCleanScreen extends StatefulWidget {
 class _CacheCleanScreenState extends State<CacheCleanScreen> {
   var _loading = true;
   var _sizes = <String, int>{};
+
+  /// 手动下载的小说：不算缓存，只能在下载管理里删除。
+  var _downloadedSize = 0;
   final _prefs = PreferencesRepository();
   late bool _autoCleanImageCache;
   late int _autoCleanImageSeconds;
@@ -203,13 +207,14 @@ class _CacheCleanScreenState extends State<CacheCleanScreen> {
         }
       }
     }
+    final offline = await OfflineDownloadManager.instance.storageUsage();
     final sizes = <String, int>{
       _otherImageLabel: await _dirSize(otherImageDir),
       _avatarImageLabel: await _dirSize(avatarImageDir),
       '背景图片': await _dirSize(Directory(p.join(support.path, 'reader_paper'))),
       '字体缓存': await _dirSize(Directory(p.join(support.path, 'reader_fonts'))) +
           await _dirSize(Directory(p.join(support.path, 'app_fonts'))),
-      '小说缓存': await _dirSize(await offlineStorageDirectory()),
+      '小说缓存': offline.autoSaved,
       '日志': await _dirSize(Directory(p.join(support.path, 'logs'))),
       '数据库': dbSize,
     };
@@ -218,6 +223,7 @@ class _CacheCleanScreenState extends State<CacheCleanScreen> {
     }
     setState(() {
       _sizes = sizes;
+      _downloadedSize = offline.downloaded;
       _loading = false;
     });
   }
@@ -265,8 +271,7 @@ class _CacheCleanScreenState extends State<CacheCleanScreen> {
         readerFontFamilyNotifier.value = 'system';
         uiFontFamilyNotifier.value = 'system';
       case '小说缓存':
-        // 同时停掉正在跑的下载并清掉下载列表，否则清完文件任务还显示在列表里。
-        await OfflineDownloadManager.instance.clearAll();
+        await OfflineDownloadManager.instance.clearAutoSaved();
       case '日志':
         final dir = Directory(p.join(support.path, 'logs'));
         if (await dir.exists()) {
@@ -361,7 +366,11 @@ class _CacheCleanScreenState extends State<CacheCleanScreen> {
                             ],
                           ),
                         _ => ListTile(
-                            title: Text(entry.key),
+                            title: Text(
+                              entry.key == '小说缓存'
+                                  ? localizations.novelReadCache
+                                  : entry.key,
+                            ),
                             subtitle: Text(_mb(entry.value)),
                             trailing: TextButton(
                               onPressed: () => _clear(entry.key),
@@ -370,6 +379,25 @@ class _CacheCleanScreenState extends State<CacheCleanScreen> {
                           ),
                       },
                     ),
+                Card(
+                  child: ListTile(
+                    title: Text(localizations.downloadedNovels),
+                    subtitle: Text(
+                      '${_mb(_downloadedSize)}\n'
+                      '${localizations.downloadedNovelsHint}',
+                    ),
+                    isThreeLine: true,
+                    trailing: TextButton(
+                      onPressed: () async {
+                        await context.push(RoutePath.downloads);
+                        if (mounted) {
+                          await _measure();
+                        }
+                      },
+                      child: Text(localizations.manage),
+                    ),
+                  ),
+                ),
                 if (_sizes.containsKey('数据库'))
                   Card(
                     child: ListTile(

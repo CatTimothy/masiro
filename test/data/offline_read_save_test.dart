@@ -133,4 +133,59 @@ void main() {
     await save(_detail(1));
     expect(manager.taskForNovel(1)!.completedChapterIds, {1});
   });
+
+  test('清理缓存只删自动保存的章节，手动下载的保留', () async {
+    await save(_detail(1));
+    await save(_detail(2));
+    // 第 1 章改成手动下载；另一本全是自动保存的。
+    manager.taskForNovel(1)!.autoChapterIds.remove(1);
+    await manager.saveReadChapter(
+      novelId: 2,
+      detail: _detail(3),
+      loadMeta: () async => (title: '另一本', coverUrl: ''),
+    );
+    final images = Directory('${support.path}/offline/1/images')
+      ..createSync(recursive: true);
+    File('${images.path}/1_0.jpg').writeAsBytesSync(List.filled(1000, 0));
+    File('${images.path}/2_0.jpg').writeAsBytesSync(List.filled(5000, 0));
+    final before = await manager.storageUsage();
+    expect(before.downloaded, inInclusiveRange(1000, 4999));
+    expect(before.autoSaved, greaterThan(5000));
+
+    await manager.clearAutoSaved();
+
+    final after = await manager.storageUsage();
+    expect(after.autoSaved, 0);
+    expect(after.downloaded, before.downloaded);
+    expect(manager.taskForNovel(2), isNull);
+    expect(manager.taskForNovel(1)!.chapterIds, [1]);
+    expect(manager.taskForNovel(1)!.isCompleted, isTrue);
+    expect((await manager.readChapter(1, 1))!.textContent, '正文');
+    expect(await manager.readChapter(1, 2), isNull);
+    expect(images.listSync().single.path, endsWith('1_0.jpg'));
+  });
+
+  test('离线章节保留正文里的链接', () async {
+    const link = TextLink(start: 0, end: 2, url: '/admin/novelView?novel_id=5');
+    final plain = _detail(1);
+    await save(plain);
+    // 以前存的没有链接，重读时补上。
+    await save(
+      ChapterDetail(
+        chapterId: 1,
+        title: plain.title,
+        content: ChapterContent(
+          elements: [
+            TextContent(text: '正文', links: const [link]),
+          ],
+        ),
+        textContent: plain.textContent,
+        csrfToken: '',
+        volumes: plain.volumes,
+        paymentInfo: null,
+      ),
+    );
+    final saved = (await manager.readChapter(1, 1))!;
+    expect((saved.content.elements.single as TextContent).links, [link]);
+  });
 }

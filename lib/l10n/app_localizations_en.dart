@@ -2645,4 +2645,17 @@ class AppLocalizationsEn extends AppLocalizations {
   String userPageNotFound(String name) {
     return 'No user page found for “$name”';
   }
+
+  @override
+  String get novelReadCache => 'Chapters saved while reading';
+
+  @override
+  String get downloadedNovels => 'Downloaded novels';
+
+  @override
+  String get downloadedNovelsHint =>
+      'Your own downloads are not cache. Delete them in Downloads.';
+
+  @override
+  String get manage => 'Manage';
 }

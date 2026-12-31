@@ -834,5 +834,9 @@
   "desktopAutostart": "Launch at startup",
   "desktopAutostartHint": "Open Masiro automatically when you sign in.",
   "userPageNotFound": "No user page found for “{name}”",
-  "@userPageNotFound": {"placeholders": {"name": {"type": "String"}}}
+  "@userPageNotFound": {"placeholders": {"name": {"type": "String"}}},
+  "novelReadCache": "Chapters saved while reading",
+  "downloadedNovels": "Downloaded novels",
+  "downloadedNovelsHint": "Your own downloads are not cache. Delete them in Downloads.",
+  "manage": "Manage"
 }

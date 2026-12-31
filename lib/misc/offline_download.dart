@@ -1254,7 +1254,82 @@ class OfflineDownloadManager extends ChangeNotifier
     }
   }
 
-  /// 缓存清理页使用：清掉所有下载和任务状态。
+  /// 占用空间：阅读时自动存下的（可当缓存清理）和手动下载的分开算。
+  Future<({int autoSaved, int downloaded})> storageUsage() async {
+    await ensureLoaded();
+    var autoSaved = 0;
+    var downloaded = 0;
+    for (final task in List.of(_tasks)) {
+      final dir = await _novelDir(task.novelId, create: false);
+      if (!await dir.exists()) {
+        continue;
+      }
+      final onlyAuto = _onlyAutoSaved(task);
+      await for (final entity
+          in dir.list(recursive: true, followLinks: false)) {
+        if (entity is! File) {
+          continue;
+        }
+        final int size;
+        try {
+          size = await entity.length();
+        } on FileSystemException {
+          // 统计途中被删掉的文件不算。
+          continue;
+        }
+        // 正文是 `<章节>.json`，图片是 `<章节>_<序号>.*`。
+        final chapterId =
+            int.tryParse(p.basename(entity.path).split(RegExp('[._]')).first);
+        if (onlyAuto || task.autoChapterIds.contains(chapterId)) {
+          autoSaved += size;
+        } else {
+          downloaded += size;
+        }
+      }
+    }
+    return (autoSaved: autoSaved, downloaded: downloaded);
+  }
+
+  bool _onlyAutoSaved(OfflineDownloadTask task) =>
+      task.chapterIds.every(task.autoChapterIds.contains);
+
+  /// 缓存清理页使用：只清掉阅读时自动存下的章节，手动下载的保留。
+  Future<void> clearAutoSaved() {
+    // 和自动保存排队，避免边存边删。
+    final clear = _readSaveQueue.then((_) => _clearAutoSaved());
+    _readSaveQueue = clear.catchError((Object error) {
+      _logger?.w('offline auto clear failed: $error');
+    });
+    return clear;
+  }
+
+  Future<void> _clearAutoSaved() async {
+    await ensureLoaded();
+    for (final task in List.of(_tasks)) {
+      if (_onlyAutoSaved(task)) {
+        await deleteTask(task.novelId);
+        continue;
+      }
+      for (final chapterId in Set.of(task.autoChapterIds)) {
+        // 清理途中用户可能手动选了这一章。
+        if (!task.autoChapterIds.remove(chapterId)) {
+          continue;
+        }
+        task.chapterIds.remove(chapterId);
+        task.completedChapterIds.remove(chapterId);
+        task.chapterModes.remove(chapterId);
+        task.chapterTitles.remove(chapterId);
+        await _deleteChapterFiles(task.novelId, chapterId);
+      }
+    }
+    await _saveTasks();
+    await NovelDetailCacheStore.instance.clear(
+      keepIds: {for (final task in _tasks) task.novelId},
+    );
+    notifyListeners();
+  }
+
+  /// 清掉所有下载和任务状态，包括手动下载的。
   Future<void> clearAll() async {
     await ensureLoaded();
     for (final task in _tasks) {

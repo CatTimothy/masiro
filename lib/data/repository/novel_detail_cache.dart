@@ -96,11 +96,22 @@ class NovelDetailCacheStore {
     return write;
   }
 
-  Future<void> clear() {
+  /// 清空缓存，[keepIds] 里的小说除外。
+  Future<void> clear({Set<int> keepIds = const {}}) {
     final write = _writes.then((_) async {
       final directory = await _directory();
-      if (await directory.exists()) {
+      if (!await directory.exists()) {
+        return;
+      }
+      if (keepIds.isEmpty) {
         await directory.delete(recursive: true);
+        return;
+      }
+      await for (final entity in directory.list()) {
+        final id = int.tryParse(p.basenameWithoutExtension(entity.path));
+        if (!keepIds.contains(id)) {
+          await entity.delete(recursive: true);
+        }
       }
     });
     _writes = write.catchError((Object _) {});
