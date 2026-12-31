@@ -2301,6 +2301,12 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get updateOpenFailed => '无法打开下载的文件，请手动选择打开方式';
+
+  @override
+  String get desktopAutostart => '开机自动启动';
+
+  @override
+  String get desktopAutostartHint => '登录系统后自动打开真白萌。';
 }
 
 /// The translations for Chinese, as used in Hong Kong, using the Han script (`zh_Hant_HK`).

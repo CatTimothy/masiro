@@ -27,7 +27,7 @@ import { notificationManager } from '@kit.NotificationKit';
 import { BusinessError } from '@ohos.base';
 import { rpc } from '@kit.IPCKit';
 import { fileIo, picker, fileUri } from '@kit.CoreFileKit';
-import { window } from '@kit.ArkUI';
+import { promptAction, window } from '@kit.ArkUI';
 import { geoLocationManager } from '@kit.LocationKit';
 import { vibrator } from '@kit.SensorServiceKit';
 import { PipManager } from './PipManager';
@@ -72,6 +72,9 @@ export default class EntryAbility extends FlutterAbility {
   private backgroundSyncDirection: string = '';
   private backgroundProgressTimer: number = -1;
   private ttsActive: boolean = false;
+  private ttsStarting: boolean = false;
+  private ttsStartingToastTimer: number = -1;
+  private ttsStartingTimeoutTimer: number = -1;
   private ttsBackgroundRunning: boolean = false;
   private ttsBackgroundNotificationId: number = 0;
   private ttsBackgroundTaskId: number = 0;
@@ -847,7 +850,7 @@ export default class EntryAbility extends FlutterAbility {
           const raw = data.readString();
           const params = JSON.parse(raw) as Record<string, Object>;
           const command = `${params['command'] ?? ''}`;
-          if (command.length > 0) {
+          if (command.length > 0 && this.beginTtsCommand(command)) {
             this.pendingTtsWidgetCommand = command;
             this.deliverTtsWidgetCommand();
           }
@@ -861,6 +864,42 @@ export default class EntryAbility extends FlutterAbility {
     }
     super.onCreate(want, launchParam);
     this.ensureNotificationSlots();
+  }
+
+  private beginTtsCommand(command: string): boolean {
+    if (this.ttsStarting) return false;
+    if ((command === 'toggle' || command === 'play' || command === 'resume') &&
+      !this.ttsActive) {
+      this.ttsStarting = true;
+      this.ttsStartingToastTimer = setTimeout(() => {
+        if (!this.ttsStarting) return;
+        try {
+          promptAction.showToast({
+            message: '正在启动听书，请稍候…',
+            duration: 2000,
+            bottom: 80,
+          });
+        } catch (_) {
+          // 后台没有窗口上下文时系统 Toast 可能不可用；不阻断 TTS 启动。
+        }
+      }, 600);
+      this.ttsStartingTimeoutTimer = setTimeout(() => {
+        this.clearTtsStarting();
+      }, 30000);
+    }
+    return true;
+  }
+
+  private clearTtsStarting(): void {
+    this.ttsStarting = false;
+    if (this.ttsStartingToastTimer !== -1) {
+      clearTimeout(this.ttsStartingToastTimer);
+      this.ttsStartingToastTimer = -1;
+    }
+    if (this.ttsStartingTimeoutTimer !== -1) {
+      clearTimeout(this.ttsStartingTimeoutTimer);
+      this.ttsStartingTimeoutTimer = -1;
+    }
   }
 
   private deliverTtsUi(): void {
@@ -1051,6 +1090,7 @@ export default class EntryAbility extends FlutterAbility {
         const active = call.argument('active') === true;
         this.ttsActive = active;
         if (active) {
+          this.clearTtsStarting();
           if (this.ttsBackgroundTimeout !== -1) {
             clearTimeout(this.ttsBackgroundTimeout);
             this.ttsBackgroundTimeout = -1;
@@ -1060,6 +1100,7 @@ export default class EntryAbility extends FlutterAbility {
               result.success(true);
             });
         } else {
+          this.clearTtsStarting();
           this.stopTtsBackgroundTask().then(() => this.reconcileTransfer())
             .then(() => result.success(true)).catch(() => {
               result.success(true);

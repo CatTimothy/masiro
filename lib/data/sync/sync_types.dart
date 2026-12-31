@@ -118,6 +118,8 @@ const Set<String> deviceLocalPreferenceKeys = <String>{
   'home_tab_index',
   'reader_font_scale_v1_migrated',
   'notice_push_app_foreground',
+  'notice_background_keepalive',
+  'desktop_autostart',
   'reader_eink_page_flash',
   'update_popup_last_version',
   'update_popup_dont_remind',
@@ -175,6 +177,8 @@ bool isNoticeCachePreferenceKey(String key) =>
 
 /// Device-specific settings that should not be carried into backups.
 const Set<String> localBackupExcludedPreferenceKeys = <String>{
+  'notice_background_keepalive',
+  'desktop_autostart',
   'reader_eink_page_flash',
   'update_popup_last_version',
   'update_popup_dont_remind',
@@ -182,6 +186,8 @@ const Set<String> localBackupExcludedPreferenceKeys = <String>{
 
 const List<String> localBackupExcludedPreferencePrefixes = <String>[
   'settings_section_collapsed_v1_',
+  // 后台保活是设备能力开关，不跟随本地备份迁移。
+  'ohos_background_',
 ];
 
 bool isLocalBackupExcludedPreferenceKey(String key) =>

@@ -25,7 +25,7 @@ object TtsWidgets {
 
     private const val PREFS = "tts_widget"
     private const val SNAPSHOT_KEY = "snapshot"
-    private const val ACTION_CONTROL = "com.qingnovel.masiro.action.TTS_WIDGET_CONTROL"
+    const val ACTION_CONTROL = "com.qingnovel.masiro.action.TTS_WIDGET_CONTROL"
 
     fun register(context: Context, messenger: BinaryMessenger) {
         val appContext = context.applicationContext
@@ -256,6 +256,7 @@ class TtsWidgetActionReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context?, intent: Intent?) {
         if (context == null || intent == null) return
         val command = intent.getStringExtra("command") ?: "resume"
+        if (!TtsBackgroundBridge.tryBeginCommand(context, command)) return
         if (TtsBackgroundBridge.ready && TtsWidgetActions.dispatch(command)) {
             return
         }

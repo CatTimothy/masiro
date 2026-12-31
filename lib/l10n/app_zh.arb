@@ -757,5 +757,7 @@
   "updateVerifying": "正在校验安装包",
   "updateDownloadComplete": "下载完成，正在打开安装包",
   "updateVerifyFailed": "安装包校验失败，请重新下载",
-  "updateOpenFailed": "无法打开下载的文件，请手动选择打开方式"
+  "updateOpenFailed": "无法打开下载的文件，请手动选择打开方式",
+  "desktopAutostart": "开机自动启动",
+  "desktopAutostartHint": "登录系统后自动打开真白萌。"
 }

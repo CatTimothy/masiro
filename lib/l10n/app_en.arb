@@ -750,5 +750,7 @@
   "updateVerifying": "Verifying package",
   "updateDownloadComplete": "Download complete, opening installer",
   "updateVerifyFailed": "Package verification failed. Please download again.",
-  "updateOpenFailed": "Unable to open the downloaded file. Choose an app manually."
+  "updateOpenFailed": "Unable to open the downloaded file. Choose an app manually.",
+  "desktopAutostart": "Launch at startup",
+  "desktopAutostartHint": "Open Masiro automatically when you sign in."
 }

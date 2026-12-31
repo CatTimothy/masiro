@@ -4338,6 +4338,14 @@ abstract class AppLocalizations {
   /// **'数据与维护'**
   String get settingsGroupData;
 
+  /// In zh, this message translates to:
+  /// **'开机自动启动'**
+  String get desktopAutostart;
+
+  /// In zh, this message translates to:
+  /// **'登录系统后自动打开真白萌。'**
+  String get desktopAutostartHint;
+
   /// No description provided for @readerOther.
   ///
   /// In zh, this message translates to:

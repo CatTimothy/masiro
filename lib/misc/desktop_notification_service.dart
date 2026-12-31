@@ -1,6 +1,8 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'package:flutter/services.dart';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter_desktop_notifications/flutter_desktop_notifications.dart';
 import 'package:masiro/misc/app_target.dart';
@@ -22,8 +24,11 @@ class DesktopNotificationService {
   static const _syncId = 'masiro_sync';
   static const _downloadId = 'masiro_download';
   static const _ttsId = 'masiro_tts';
+  static const MethodChannel _windowsTtsCardChannel =
+      MethodChannel('com.qingnovel.masiro/tts_card');
 
   DesktopNotifier? _notifier;
+  bool _windowsTtsCardReady = false;
   Future<void>? _initFuture;
 
   Timer? _syncTimer;
@@ -47,6 +52,18 @@ class DesktopNotificationService {
   String get _appId {
     const base = 'com.qingnovel.masiro';
     return kDebugMode ? '$base.debug' : base;
+  }
+
+  Future<void> _ensureWindowsTtsCard() async {
+    if (Platform.isWindows == false || _windowsTtsCardReady) return;
+    _windowsTtsCardReady = true;
+    _windowsTtsCardChannel.setMethodCallHandler((call) async {
+      if (call.method != 'command') return null;
+      final command = call.arguments as String?;
+      if (command == null || command.isEmpty) return null;
+      await onTtsCommand?.call(command);
+      return null;
+    });
   }
 
   Future<void> _ensureInitialized() {
@@ -206,16 +223,32 @@ class DesktopNotificationService {
     if (!isDesktop || isOhos) {
       return;
     }
+    final rateText = '${rate.toStringAsFixed(1)}×';
+    final body = chapter.isEmpty ? rateText : '$chapter · $rateText';
+    final signature = '$title|$chapter|${rate.toStringAsFixed(1)}|$playing';
+    if (!force && signature == _lastTtsSignature) return;
+    if (Platform.isWindows) {
+      await _ensureWindowsTtsCard();
+      try {
+        await _windowsTtsCardChannel.invokeMethod<void>('show', <String, Object>{
+          'title': title.isEmpty ? '真白萌听书' : title,
+          'chapter': chapter,
+          'rate': rate,
+          'playing': playing,
+        });
+        _lastTtsSignature = signature;
+        TtsLog.i('windows tts card: shown title=$title playing=$playing');
+      } catch (error) {
+        TtsLog.e('windows tts card failed', error: error);
+      }
+      return;
+    }
     await _ensureInitialized();
     final notifier = _notifier;
     if (notifier == null) {
       TtsLog.i('desktop tts notification: notifier unavailable');
       return;
     }
-    final rateText = '${rate.toStringAsFixed(1)}×';
-    final body = chapter.isEmpty ? rateText : '$chapter · $rateText';
-    final signature = '$title|$chapter|${rate.toStringAsFixed(1)}|$playing';
-    if (!force && signature == _lastTtsSignature) return;
     try {
       await notifier.show(
         NotificationMessage.fromPluginTemplate(
@@ -257,6 +290,15 @@ class DesktopNotificationService {
   Future<void> hideTts() async {
     _lastTtsSignature = null;
     if (!isDesktop || isOhos) return;
+    if (Platform.isWindows) {
+      await _ensureWindowsTtsCard();
+      try {
+        await _windowsTtsCardChannel.invokeMethod<void>('hide');
+      } catch (error) {
+        TtsLog.e('windows tts card hide failed', error: error);
+      }
+      return;
+    }
     TtsLog.i('desktop tts notification: hide');
     await _cancel(_ttsId);
   }

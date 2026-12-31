@@ -37,6 +37,7 @@ class TtsWidgetService {
   bool _dirty = false;
   String? _lastSignature;
   DateTime? _lastStartAt;
+  bool _startInFlight = false;
   Future<void> _commandChain = Future<void>.value();
   final Map<String, String> _coverCache = <String, String>{};
 
@@ -299,6 +300,7 @@ class TtsWidgetService {
   }
 
   Future<void> _handleCommand(String command) async {
+    if (_startInFlight) return;
     final service = ReaderTtsService.instance;
     final now = DateTime.now();
     final withinStartWindow = _lastStartAt != null &&
@@ -312,8 +314,13 @@ class TtsWidgetService {
         if (!service.isActive) {
           if (withinStartWindow) return;
           _lastStartAt = now;
-          await service.resumeFromBookmark();
-          _lastStartAt = DateTime.now();
+          _startInFlight = true;
+          try {
+            await service.resumeFromBookmark();
+          } finally {
+            _startInFlight = false;
+            _lastStartAt = DateTime.now();
+          }
         } else if (withinStartWindow) {
           // 双击播放键时，第二次 toggle 不能把刚开始的播放暂停。
           return;
@@ -330,8 +337,13 @@ class TtsWidgetService {
         } else {
           if (withinStartWindow) return;
           _lastStartAt = now;
-          await service.resumeFromBookmark();
-          _lastStartAt = DateTime.now();
+          _startInFlight = true;
+          try {
+            await service.resumeFromBookmark();
+          } finally {
+            _startInFlight = false;
+            _lastStartAt = DateTime.now();
+          }
         }
       case 'speedUp':
         await service.setRate(

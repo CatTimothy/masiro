@@ -55,7 +55,7 @@
           "moduleName": "entry",
           "abilityName": "EntryAbility",
           "parameters": {
-            "masiroRoute": "masiro://tts/resume"
+            "masiroRoute": "masiro://tts/control?command=resume"
           }
         }
       ]

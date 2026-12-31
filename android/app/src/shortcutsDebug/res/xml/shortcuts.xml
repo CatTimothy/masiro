@@ -44,8 +44,8 @@
         android:shortcutLongLabel="@string/shortcut_tts_resume_long">
         <intent
             android:action="android.intent.action.VIEW"
-            android:data="masiro://tts/resume"
+            android:data="masiro://tts/control?command=resume"
             android:targetPackage="com.qingnovel.masiro.debug"
-            android:targetClass="com.qingnovel.masiro.MainActivity" />
+            android:targetClass="com.qingnovel.masiro.TtsShortcutActivity" />
     </shortcut>
 </shortcuts>

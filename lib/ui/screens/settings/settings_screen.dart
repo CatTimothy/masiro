@@ -10,6 +10,7 @@ import 'package:masiro/ui/screens/settings/backup_card.dart';
 import 'package:masiro/ui/screens/settings/blocked_novels_card.dart';
 import 'package:masiro/ui/screens/settings/brief_link_card.dart';
 import 'package:masiro/ui/screens/settings/cache_card.dart';
+import 'package:masiro/ui/screens/settings/desktop_autostart_card.dart';
 import 'package:masiro/ui/screens/settings/eink_page_flash_card.dart';
 import 'package:masiro/ui/screens/settings/hide_r17_card.dart';
 import 'package:masiro/ui/screens/settings/home_refresh_card.dart';
@@ -110,12 +111,13 @@ class SettingsScreen extends StatelessWidget {
               id: 'settings-data',
               persistCollapsed: true,
               title: localizations.settingsGroupData,
-              children: const [
-                WebDavSyncCard(),
-                BackupCard(),
-                CacheCard(),
-                LogsCard(),
-                UpdatePopupCard(),
+              children: [
+                const WebDavSyncCard(),
+                const BackupCard(),
+                const CacheCard(),
+                const LogsCard(),
+                const UpdatePopupCard(),
+                if (isDesktop) const DesktopAutostartCard(),
               ],
             ),
           ],

@@ -2245,6 +2245,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settingsGroupData => 'Data & maintenance';
 
   @override
+  String get desktopAutostart => 'Launch at startup';
+
+  @override
+  String get desktopAutostartHint =>
+      'Open Masiro automatically when you sign in.';
+
+  @override
   String get readerOther => 'Other';
 
   @override

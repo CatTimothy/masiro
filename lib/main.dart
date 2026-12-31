@@ -19,6 +19,7 @@ import 'package:masiro/misc/back_exit_handler.dart';
 import 'package:masiro/misc/constant.dart';
 import 'package:masiro/misc/cookie.dart';
 import 'package:masiro/misc/deep_link_handler.dart';
+import 'package:masiro/misc/desktop_autostart.dart';
 import 'package:masiro/misc/desktop_notification_service.dart';
 import 'package:masiro/misc/offline_download.dart';
 import 'package:masiro/misc/platform.dart';
@@ -136,6 +137,9 @@ Future<void> _prepareCore(Stopwatch startupWatch) async {
   final migrationMs = startupWatch.elapsedMilliseconds - getItMs;
 
   await PreferencesRepository.init();
+  if (isDesktop) {
+    await DesktopAutostart.reapplyIfEnabled();
+  }
   final cookies = await getCookies();
   _initialLocation =
       cookies.isEmpty ? RoutePath.login : PreferencesRepository().initialRoute;

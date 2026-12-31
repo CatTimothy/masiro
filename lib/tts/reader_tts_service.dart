@@ -65,6 +65,11 @@ class ReaderTtsService extends ChangeNotifier {
 
   ReaderSpeechSession? _session;
   Future<bool>? _resumeInFlight;
+  ChapterDetail? _cachedChapterDetail;
+  int? _cachedChapterNovelId;
+  int? _cachedChapterId;
+  int? _cachedChapterUserId;
+  DateTime? _cachedChapterAt;
   bool _starting = false;
   String? _error;
   String? _lastSessionStatus;
@@ -249,6 +254,11 @@ class ReaderTtsService extends ChangeNotifier {
     _activeNovelId = novelId;
     _activeChapterId = chapterDetail.chapterId;
     _activeChapterDetail = chapterDetail;
+    _cachedChapterDetail = chapterDetail;
+    _cachedChapterNovelId = novelId;
+    _cachedChapterId = chapterDetail.chapterId;
+    _cachedChapterUserId = userId;
+    _cachedChapterAt = DateTime.now();
     _userId = userId;
     _bookTitle = bookTitle;
     _coverUrl = coverUrl;
@@ -370,10 +380,23 @@ class ReaderTtsService extends ChangeNotifier {
       return true;
     }
     try {
-      final detail = await getIt<MasiroRepository>().getChapterDetail(
-        bookmark.novelId,
-        bookmark.chapterId,
-      );
+      final cachedAt = _cachedChapterAt;
+      final cached = _cachedChapterDetail;
+      final useCache = cached != null &&
+          cachedAt != null &&
+          DateTime.now().difference(cachedAt) < const Duration(minutes: 10) &&
+          _cachedChapterNovelId == bookmark.novelId &&
+          _cachedChapterId == bookmark.chapterId &&
+          _cachedChapterUserId == bookmark.userId;
+      final ChapterDetail detail;
+      if (useCache) {
+        detail = cached!;
+      } else {
+        detail = await getIt<MasiroRepository>().getChapterDetail(
+          bookmark.novelId,
+          bookmark.chapterId,
+        );
+      }
       if (detail.levelLimited || detail.paymentInfo != null) {
         TtsLog.i(
           'resume-from-bookmark: chapter not available id=${bookmark.chapterId}',

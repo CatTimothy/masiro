@@ -122,7 +122,7 @@ import UserNotifications
     case "masiro.signin":
       link = "masiro://signin"
     case "masiro.tts.resume":
-      link = "masiro://tts/resume"
+      link = "masiro://tts/control?command=resume"
     default:
       link = nil
     }

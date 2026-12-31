@@ -11,6 +11,7 @@ import android.os.Build
 import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
+import android.widget.Toast
 import androidx.core.app.NotificationCompat
 import com.ryanheise.audioservice.AudioServicePlugin
 import io.flutter.embedding.engine.FlutterEngine
@@ -33,6 +34,15 @@ object TtsBackgroundBridge {
 
     @Volatile
     var headlessEngine: Boolean = false
+
+    @Volatile
+    private var ttsActive: Boolean = false
+    @Volatile
+    private var starting: Boolean = false
+    private var startingToast: Toast? = null
+    private val mainHandler = Handler(Looper.getMainLooper())
+    private var startingToastRunnable: Runnable? = null
+    private var startingTimeoutRunnable: Runnable? = null
 
     private var showUiRequested = false
     private var uiChannel: MethodChannel? = null
@@ -67,8 +77,12 @@ object TtsBackgroundBridge {
                 }
                 "active" -> {
                     val active = call.arguments == true
+                    ttsActive = active
+                    if (active) {
+                        clearStarting()
+                        onTtsActive?.invoke()
+                    }
                     result.success(true)
-                    if (active) onTtsActive?.invoke()
                 }
                 else -> result.notImplemented()
             }
@@ -96,6 +110,40 @@ object TtsBackgroundBridge {
             override fun error(code: String, message: String?, details: Any?) {}
             override fun notImplemented() {}
         })
+    }
+
+    /// 启动期间锁住全部卡片/快捷方式输入；600ms 后仍没开始播放才弹底部提示。
+    fun tryBeginCommand(context: Context, command: String): Boolean {
+        if (starting) return false
+        if ((command == "toggle" || command == "play" || command == "resume") &&
+            !ttsActive
+        ) {
+            starting = true
+            val appContext = context.applicationContext
+            mainHandler.postDelayed({
+                if (starting && startingToast == null) {
+                    startingToast = Toast.makeText(
+                        appContext,
+                        "正在启动听书，请稍候…",
+                        Toast.LENGTH_SHORT,
+                    ).also { it.show() }
+                }
+            }.also { startingToastRunnable = it }, 600)
+            mainHandler.postDelayed({
+                if (starting) clearStarting()
+            }.also { startingTimeoutRunnable = it }, 30_000)
+        }
+        return true
+    }
+
+    private fun clearStarting() {
+        starting = false
+        startingToastRunnable?.let { mainHandler.removeCallbacks(it) }
+        startingTimeoutRunnable?.let { mainHandler.removeCallbacks(it) }
+        startingToastRunnable = null
+        startingTimeoutRunnable = null
+        startingToast?.cancel()
+        startingToast = null
     }
 
     fun enqueue(command: String) {
