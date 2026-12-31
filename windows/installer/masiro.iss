@@ -30,15 +30,15 @@
 
 [Setup]
 AppId={{7F6AA2E6-6B7A-49F8-867B-F26E17A05774}
-AppName={#MyAppName}
+AppName={cm:AppName}
 AppVersion={#AppVersion}
-AppVerName={#MyAppName} {#AppVersion}
+AppVerName={cm:AppName} {#AppVersion}
 AppPublisher={#MyAppPublisher}
 AppPublisherURL={#MyAppURL}
 AppSupportURL={#MyAppURL}/issues
 AppUpdatesURL={#MyAppURL}/releases
-DefaultDirName={autopf}\Masiro
-DefaultGroupName=Masiro
+DefaultDirName={autopf}\{cm:AppName}
+DefaultGroupName={cm:AppName}
 DisableProgramGroupPage=yes
 OutputDir={#OutputDir}
 OutputBaseFilename={#OutputName}
@@ -61,14 +61,28 @@ Name: "chinesesimplified"; MessagesFile: "{#LangDir}\ChineseSimplified.isl"
 Name: "chinesetraditional"; MessagesFile: "{#LangDir}\ChineseTraditional.isl"
 
 [Tasks]
-Name: "desktopicon"; Description: "Create a desktop shortcut"; GroupDescription: "Additional icons:"; Flags: unchecked
+Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"; Flags: unchecked
+
+[CustomMessages]
+english.AppName=Masiro
+english.CreateDesktopIcon=Create a desktop shortcut
+english.AdditionalIcons=Additional icons:
+english.LaunchApp=Launch Masiro
+chinesesimplified.AppName=真白萌
+chinesesimplified.CreateDesktopIcon=创建桌面快捷方式
+chinesesimplified.AdditionalIcons=附加图标：
+chinesesimplified.LaunchApp=启动真白萌
+chinesetraditional.AppName=真白萌
+chinesetraditional.CreateDesktopIcon=建立桌面捷徑
+chinesetraditional.AdditionalIcons=其他圖示：
+chinesetraditional.LaunchApp=啟動真白萌
 
 [Files]
 Source: "{#SourceDir}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 
 [Icons]
-Name: "{autoprograms}\Masiro"; Filename: "{app}\{#MyAppExeName}"
-Name: "{autodesktop}\Masiro"; Filename: "{app}\{#MyAppExeName}"; Tasks: desktopicon
+Name: "{autoprograms}\{cm:AppName}"; Filename: "{app}\{#MyAppExeName}"
+Name: "{autodesktop}\{cm:AppName}"; Filename: "{app}\{#MyAppExeName}"; Tasks: desktopicon
 
 [Run]
-Filename: "{app}\{#MyAppExeName}"; Description: "Launch Masiro"; Flags: nowait postinstall skipifsilent
+Filename: "{app}\{#MyAppExeName}"; Description: "{cm:LaunchApp}"; Flags: nowait postinstall skipifsilent

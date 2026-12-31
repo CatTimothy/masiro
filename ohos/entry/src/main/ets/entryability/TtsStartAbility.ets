@@ -1,15 +1,14 @@
 import { AbilityConstant, Caller, UIAbility, Want } from '@kit.AbilityKit';
 import { window } from '@kit.ArkUI';
 
-/// 两个用途：
-/// 1. 快捷菜单「继续播放」：只拉起 headless TTS，不加载页面。
-/// 2. 卡片启动超时后的 Toast 宿主：只显示底部提示，不负责启动 TTS。
+/// 快速开始 TTS / 显示启动 Toast 的轻量入口。
+/// 不再加载任何页面，窗口背景直接透明；Toast 使用窗口 UIContext 的官方接口。
 export default class TtsStartAbility extends UIAbility {
   private started: boolean = false;
   private command: string = 'resume';
   private toastOnly: boolean = false;
-  private stage: window.WindowStage | null = null;
   private toastShown: boolean = false;
+  private stage: window.WindowStage | null = null;
 
   onCreate(want: Want, _launchParam: AbilityConstant.LaunchParam): void {
     const params = want.parameters as Record<string, Object> | undefined;
@@ -22,22 +21,16 @@ export default class TtsStartAbility extends UIAbility {
 
   onWindowStageCreate(windowStage: window.WindowStage): void {
     this.stage = windowStage;
-    windowStage.loadContent('pages/TtsStartPage', () => {
-      try {
-        windowStage.getMainWindowSync().setWindowBackgroundColor('#00000000');
-      } catch (_) {
-        // 背景透明失败不影响启动或提示。
-      }
-    });
+    try {
+      windowStage.getMainWindowSync().setWindowBackgroundColor('#00000000');
+    } catch (_) {
+      // 背景透明失败不影响启动或提示。
+    }
+    this.showToast();
     if (this.toastOnly) {
-      // Toast 也不依赖页面回调：等窗口和 UIContext 就绪后显示。
-      setTimeout(() => {
-        this.showToast();
-        this.finishSoon();
-      }, 300);
+      this.finishSoon();
       return;
     }
-    // 快捷菜单路径：TTS 启动不等待页面加载。
     this.startTts();
   }
 
@@ -52,7 +45,7 @@ export default class TtsStartAbility extends UIAbility {
         bottom: 80,
       });
     } catch (_) {
-      // 提示失败不影响已经开始的 TTS。
+      // 提示失败不影响 TTS。
     }
   }
 

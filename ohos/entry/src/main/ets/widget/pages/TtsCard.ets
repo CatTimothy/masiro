@@ -21,6 +21,16 @@ struct TtsCard {
   }
 
   private action(command: string): void {
+    const playRequest = command === 'play' || command === 'resume' ||
+      (command === 'toggle' && !this.playing);
+    if (playRequest) {
+      // Toast 宿主独立于 TTS 控制；先起宿主，再直接启动 TTS。
+      postCardAction(this, {
+        action: 'router',
+        abilityName: 'TtsStartAbility',
+        params: { toastOnly: true }
+      });
+    }
     postCardAction(this, {
       action: 'call',
       abilityName: 'EntryAbility',
