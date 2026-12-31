@@ -11,6 +11,7 @@ import 'package:masiro/ui/screens/settings/blocked_novels_card.dart';
 import 'package:masiro/ui/screens/settings/brief_link_card.dart';
 import 'package:masiro/ui/screens/settings/cache_card.dart';
 import 'package:masiro/ui/screens/settings/desktop_autostart_card.dart';
+import 'package:masiro/ui/screens/settings/desktop_close_behavior_card.dart';
 import 'package:masiro/ui/screens/settings/eink_page_flash_card.dart';
 import 'package:masiro/ui/screens/settings/hide_r17_card.dart';
 import 'package:masiro/ui/screens/settings/home_refresh_card.dart';
@@ -117,6 +118,7 @@ class SettingsScreen extends StatelessWidget {
                 const CacheCard(),
                 const UpdatePopupCard(),
                 if (isDesktop) const DesktopAutostartCard(),
+                if (isDesktop) const DesktopCloseBehaviorCard(),
                 const LogsCard(),
               ],
             ),

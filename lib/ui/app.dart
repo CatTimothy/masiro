@@ -29,7 +29,9 @@ import 'package:masiro/misc/back_exit_handler.dart';
 import 'package:masiro/misc/constant.dart';
 import 'package:masiro/misc/debug_tools.dart';
 import 'package:masiro/misc/deep_link_handler.dart';
+import 'package:masiro/misc/desktop_close_behavior.dart';
 import 'package:masiro/misc/motion.dart';
+import 'package:masiro/misc/platform.dart';
 import 'package:masiro/misc/reader_font.dart';
 import 'package:masiro/misc/reader_paper.dart';
 import 'package:masiro/misc/router.dart';
@@ -122,6 +124,8 @@ class _AppState extends State<App>
     with WindowListener, TrayListener, WidgetsBindingObserver {
   StreamSubscription<bool>? _notificationClickSub;
   bool _showTtsBackground = false;
+  bool _closePromptOpen = false;
+  bool _exiting = false;
 
   void _syncTtsBackgroundOverlay() {
     final show = ReaderTtsService.instance.isActive &&
@@ -157,6 +161,7 @@ class _AppState extends State<App>
     WidgetsBinding.instance.addObserver(this);
     windowManager.addListener(this);
     trayManager.addListener(this);
+    if (isDesktop) unawaited(windowManager.setPreventClose(true));
     _setForeground(true);
     _notificationClickSub =
         AudioService.notificationClicked.listen(_onNotificationClicked);
@@ -206,7 +211,44 @@ class _AppState extends State<App>
 
   @override
   void onWindowClose() {
-    _hideWindow();
+    if (_exiting) return;
+    unawaited(_handleCloseRequest());
+  }
+
+  Future<void> _handleCloseRequest() async {
+    if (_closePromptOpen || _exiting) return;
+    final remembered = await DesktopCloseBehavior.loadRemembered();
+    if (!mounted) return;
+    if (remembered != null) {
+      await _performCloseAction(remembered);
+      return;
+    }
+    _closePromptOpen = true;
+    final choice = await showDialog<_CloseChoice>(
+      context: context,
+      builder: (dialogContext) => _CloseBehaviorDialog(),
+    );
+    _closePromptOpen = false;
+    if (choice == null || !mounted) return;
+    if (choice.remember) {
+      await DesktopCloseBehavior.remember(choice.action);
+    }
+    await _performCloseAction(choice.action);
+  }
+
+  Future<void> _performCloseAction(DesktopCloseAction action) async {
+    if (action == DesktopCloseAction.minimize) {
+      await _hideWindow();
+      return;
+    }
+    await _exitApp();
+  }
+
+  Future<void> _exitApp() async {
+    if (_exiting) return;
+    _exiting = true;
+    await windowManager.setPreventClose(false);
+    await windowManager.close();
   }
 
   Future<void> _hideWindow() async {
@@ -247,7 +289,7 @@ class _AppState extends State<App>
       case MenuItemKey.settings:
         unawaited(_openTraySettings());
       case MenuItemKey.exit:
-        windowManager.close();
+        unawaited(_exitApp());
     }
   }
 
@@ -394,6 +436,62 @@ class _AppState extends State<App>
         },
       ),
       ),
+    );
+  }
+}
+
+
+class _CloseChoice {
+  const _CloseChoice(this.action, this.remember);
+  final DesktopCloseAction action;
+  final bool remember;
+}
+
+class _CloseBehaviorDialog extends StatefulWidget {
+  @override
+  State<_CloseBehaviorDialog> createState() => _CloseBehaviorDialogState();
+}
+
+class _CloseBehaviorDialogState extends State<_CloseBehaviorDialog> {
+  bool _remember = false;
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: const Text('关闭真白萌'),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text('请选择关闭窗口时的操作。'),
+          const SizedBox(height: 8),
+          CheckboxListTile(
+            contentPadding: EdgeInsets.zero,
+            value: _remember,
+            onChanged: (value) => setState(() => _remember = value ?? false),
+            title: const Text('记住我的选择'),
+            controlAffinity: ListTileControlAffinity.leading,
+          ),
+        ],
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: const Text('取消'),
+        ),
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(
+            _CloseChoice(DesktopCloseAction.minimize, _remember),
+          ),
+          child: const Text('最小化到托盘'),
+        ),
+        FilledButton(
+          onPressed: () => Navigator.of(context).pop(
+            _CloseChoice(DesktopCloseAction.exit, _remember),
+          ),
+          child: const Text('退出程序'),
+        ),
+      ],
     );
   }
 }

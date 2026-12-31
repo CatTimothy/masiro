@@ -120,6 +120,8 @@ const Set<String> deviceLocalPreferenceKeys = <String>{
   'notice_push_app_foreground',
   'notice_background_keepalive',
   'desktop_autostart',
+  'desktop_close_action',
+  'desktop_close_remember',
   'reader_eink_page_flash',
   'update_popup_last_version',
   'update_popup_dont_remind',
@@ -179,6 +181,8 @@ bool isNoticeCachePreferenceKey(String key) =>
 const Set<String> localBackupExcludedPreferenceKeys = <String>{
   'notice_background_keepalive',
   'desktop_autostart',
+  'desktop_close_action',
+  'desktop_close_remember',
   'reader_eink_page_flash',
   'update_popup_last_version',
   'update_popup_dont_remind',

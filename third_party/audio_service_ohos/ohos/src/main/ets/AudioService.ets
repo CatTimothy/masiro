@@ -389,30 +389,8 @@ export default class AudioService {
         Log.e(TAG, "sessionCallback setSpeed catch " + JSON.stringify(e));
       }
     });
-    session.on('setLoopMode', (mode) => {
-      Log.i(TAG, `on setLoopMode , the loop mode is ${mode}`);
-      try {
-        if (this.sessionCallback) {
-          this.sessionCallback({
-            type: 'setLoopMode', params: mode == 2 ? 0 : mode + 1
-          })
-        }
-      } catch (e) {
-        Log.e(TAG, "sessionCallback setLoopMode catch " + JSON.stringify(e));
-      }
-    });
-    session.on('toggleFavorite', (assetId) => {
-      Log.i(TAG, `on toggleFavorite , the target asset Id is ${assetId}`);
-      try {
-        if (this.sessionCallback) {
-          this.sessionCallback({
-            type: 'toggleFavorite', params: assetId
-          })
-        }
-      } catch (e) {
-        Log.e(TAG, "sessionCallback toggleFavorite catch " + JSON.stringify(e));
-      }
-    });
+    // TTS 没有播放顺序/收藏概念。不注册这两个 AVSession 监听，
+    // 系统播控卡片就不会显示可点击的循环和收藏按钮。
   }
 
 

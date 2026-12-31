@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
@@ -26,6 +27,8 @@ class DesktopNotificationService {
   static const _ttsMirrorId = 'masiro_tts_mirror';
   static const MethodChannel _windowsTtsCardChannel =
       MethodChannel('com.qingnovel.masiro/tts_card');
+  static const MethodChannel _windowsNotificationChannel =
+      MethodChannel('windows_notification');
 
   DesktopNotifier? _notifier;
   bool _windowsTtsCardReady = false;
@@ -369,18 +372,30 @@ class DesktopNotificationService {
         ? '$rateText · $stateText'
         : '$chapter · $rateText · $stateText';
     try {
-      await notifier.show(
-        NotificationMessage.fromPluginTemplate(
-          _ttsMirrorId,
-          title,
-          body,
-          launch: 'masiro://tts/resume',
-          group: _groupId,
-          scenario: NotificationScenario.reminder,
-          duration: NotificationDuration.long,
-          audio: const NotificationAudio.silent(),
-        ),
-      );
+      // 原生 Windows 通知支持 suppress_popup：只进通知中心，不弹系统卡片，
+      // 避免盖住右下角自己的 TTS 常驻浮窗。
+      final xml = '<toast scenario="reminder" duration="long">'
+          '<visual><binding template="ToastGeneric">'
+          '<text>${_xmlEscape(title)}</text>'
+          '<text>${_xmlEscape(body)}</text>'
+          '</binding></visual><audio silent="true"/></toast>';
+      await _windowsNotificationChannel.invokeMethod<void>('show_toast', {
+        'tag': _ttsMirrorId,
+        'template': xml,
+        'payload': jsonEncode({
+          'title': title,
+          'body': body,
+          'tag': _ttsMirrorId,
+          'templateType': 'plugin',
+          'payload': const <String, Object?>{},
+          'group': _groupId,
+          'launch': 'masiro://tts/resume',
+        }),
+        'group': _groupId,
+        'launch': 'masiro://tts/resume',
+        'application_id': _appId,
+        'suppress_popup': true,
+      });
       _windowsTtsMirrorShown = true;
     } catch (error) {
       TtsLog.e('windows tts mirror failed', error: error);
@@ -391,6 +406,15 @@ class DesktopNotificationService {
     if (!_windowsTtsMirrorShown) return;
     _windowsTtsMirrorShown = false;
     await _cancel(_ttsMirrorId);
+  }
+
+  static String _xmlEscape(String value) {
+    return value
+        .replaceAll('&', '&amp;')
+        .replaceAll('<', '&lt;')
+        .replaceAll('>', '&gt;')
+        .replaceAll('"', '&quot;')
+        .replaceAll("'", '&apos;');
   }
 
   Future<void> _cancel(String id) async {

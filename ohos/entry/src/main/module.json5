@@ -72,8 +72,8 @@
         ]
       },
       {
-        "name": "TtsShortcutAbility",
-        "srcEntry": "./ets/entryability/TtsShortcutAbility.ets",
+        "name": "TtsStartAbility",
+        "srcEntry": "./ets/entryability/TtsStartAbility.ets",
         "description": "$string:EntryAbility_desc",
         "icon": "$media:icon_default",
         "label": "$string:EntryAbility_label",

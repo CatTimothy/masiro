@@ -79,6 +79,7 @@ export default class EntryAbility extends FlutterAbility {
   private ttsBackgroundTaskId: number = 0;
   private ttsBackgroundTimeout: number = -1;
   private ttsBackgroundLaunch: boolean = false;
+  private ttsShortcutLaunch: boolean = false;
   private ttsUiPending: boolean = false;
   private ttsUiChannel: MethodChannel | null = null;
   private pendingTtsWidgetCommand: string = '';
@@ -144,7 +145,7 @@ export default class EntryAbility extends FlutterAbility {
   onWindowStageCreate(windowStage: window.WindowStage): void {
     this.applyWindowBackground(windowStage);
     super.onWindowStageCreate(windowStage);
-    if (this.ttsBackgroundLaunch) {
+    if (this.ttsBackgroundLaunch && !this.ttsShortcutLaunch) {
       this.ttsUiPending = true;
       this.deliverTtsUi();
     }
@@ -831,6 +832,7 @@ export default class EntryAbility extends FlutterAbility {
       typeof launchMethod === 'string' && launchMethod === 'ttsControl';
     const shortcutCommand = launchParams?.['command'];
     const shortcutLaunch = launchParams?.['shortcut'] === true;
+    this.ttsShortcutLaunch = shortcutLaunch;
     if (shortcutLaunch && typeof shortcutCommand === 'string' &&
       shortcutCommand.length > 0 && this.beginTtsCommand(shortcutCommand)) {
       this.pendingTtsWidgetCommand = shortcutCommand;

@@ -128,3 +128,6 @@ dependency_overrides:
   # 源码本身是 null-safe 的，放宽 SDK 上限后可在 Dart 3 下解析。
   desktop_notifications:
     path: third_party/desktop_notifications
+  # 本地加 suppress_popup，供 Windows TTS 通知中心镜像静默更新。
+  flutter_desktop_notifications:
+    path: third_party/flutter_desktop_notifications
