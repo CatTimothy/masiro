@@ -1075,6 +1075,7 @@ class OfflineDownloadManager extends ChangeNotifier
       final saved = await readChapter(novelId, chapterId);
       if (saved != null &&
           saved.textContent == detail.textContent &&
+          listEquals(_linksOf(saved), _linksOf(detail)) &&
           saved.updatedAt == detail.updatedAt) {
         return;
       }
@@ -1606,6 +1607,11 @@ class OfflineDownloadManager extends ChangeNotifier
   }
 }
 
+List<TextLink> _linksOf(ChapterDetail detail) => [
+      for (final element in detail.content.elements)
+        if (element is TextContent) ...element.links,
+    ];
+
 String _absoluteImageUrl(String src) {
   if (src.startsWith('http://') || src.startsWith('https://')) {
     return src;
@@ -1727,6 +1733,11 @@ Map<String, dynamic> _elementToJson(ChapterContentElement element) {
               'note': note.note,
             },
         ],
+        if (element.links.isNotEmpty)
+          'links': [
+            for (final link in element.links)
+              {'start': link.start, 'end': link.end, 'url': link.url},
+          ],
       },
     HeadingContent() => {
         'type': 'heading',
@@ -1766,6 +1777,15 @@ ChapterContentElement? _elementFromJson(
       return TextContent(
         text: '${json['text'] ?? ''}',
         notes: notes,
+        links: [
+          if (json['links'] case final List<dynamic> rawLinks)
+            for (final raw in rawLinks.whereType<Map<dynamic, dynamic>>())
+              TextLink(
+                start: _intValue(raw['start']) ?? 0,
+                end: _intValue(raw['end']) ?? 0,
+                url: '${raw['url'] ?? ''}',
+              ),
+        ],
       );
     case 'heading':
       return HeadingContent(

@@ -1,10 +1,62 @@
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:masiro/data/network/response/chapter_detail_response.dart';
+import 'package:masiro/data/repository/adapter/chapter_detail_response_adapter.dart';
 import 'package:masiro/data/repository/model/chapter_detail.dart';
 import 'package:masiro/misc/render.dart';
 
+List<(String, String)> _links(TextContent element, {int? start, int? end}) {
+  final result = <(String, String)>[];
+  final recognizers = <TapGestureRecognizer, String>{};
+  chapterTextSpan(
+    element,
+    const TextStyle(fontSize: 16),
+    start: start,
+    end: end,
+    linkRecognizer: (url) {
+      final recognizer = TapGestureRecognizer();
+      recognizers[recognizer] = url;
+      return recognizer;
+    },
+  ).visitChildren((span) {
+    if (span is TextSpan && span.recognizer != null) {
+      result.add((span.text!, recognizers[span.recognizer]!));
+    }
+    return true;
+  });
+  for (final recognizer in recognizers.keys) {
+    recognizer.dispose();
+  }
+  return result;
+}
+
 void main() {
+  test('正文里 <a> 的文字可以点击，缩进后位置仍对得上', () {
+    final detail = chapterDetailResponseToChapterDetail(
+      ChapterDetailResponse.fromHtml(
+        '<div class="nvl-content"><p>前文<a href="/admin/novelView?novel_id=5">'
+        '<b>上一</b>部</a>和<a href="#top">顶部</a></p></div>',
+      ),
+    );
+    final content = applyFirstLineIndent(detail.content, true);
+    final text = content.elements.whereType<TextContent>().single;
+    expect(text.text, '　　前文上一部和顶部');
+    expect(_links(text), [
+      ('上一', '/admin/novelView?novel_id=5'),
+      ('部', '/admin/novelView?novel_id=5'),
+    ]);
+    final vertical = applyVerticalPunctuation(content);
+    expect(_links(vertical.elements.last as TextContent), hasLength(2));
+  });
+
+  test('网址跨页时两半都指向完整网址', () {
+    final text = TextContent(text: '看https://example.com/abc');
+    const url = 'https://example.com/abc';
+    expect(_links(text, end: 10), [('https://e', url)]);
+    expect(_links(text, start: 10), [('xample.com/abc', url)]);
+  });
+
   test('linkifies URLs and keeps ruby runs', () {
     final element = TextContent(
       text: '看 https://example.com/a?b=1 和 https://x.test 结束',

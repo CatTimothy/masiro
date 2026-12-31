@@ -168,19 +168,20 @@ ChapterContent _htmlToChapterContent(String html) {
 /// - [contentElementList]: A list that will store the extracted `ChapterContentElement` objects.
 void _traverseNodeToExtractContent(
   Node node,
-  List<ChapterContentElement> contentElementList,
-) {
+  List<ChapterContentElement> contentElementList, {
+  String? link,
+}) {
   final nodeType = node.nodeType;
 
   if (nodeType == Node.TEXT_NODE) {
-    _appendText(contentElementList, node.text ?? '', const []);
+    _appendText(contentElementList, node.text ?? '', const [], link: link);
     return;
   }
 
   // <ruby>同胞<rp>(</rp><rt>Friend</rt><rp>)</rp></ruby>：保留「同胞(Friend)」，
   // 括号内的标注文字用小一号字渲染（见 misc/render.dart 的 chapterTextSpan）。
   if (nodeType == Node.ELEMENT_NODE && (node as Element).localName == 'ruby') {
-    _appendRuby(node, contentElementList);
+    _appendRuby(node, contentElementList, link: link);
     return;
   }
 
@@ -197,17 +198,36 @@ void _traverseNodeToExtractContent(
     return;
   }
 
+  final href = nodeType == Node.ELEMENT_NODE &&
+          (node as Element).localName == 'a'
+      ? _webHref(node)
+      : null;
   for (final e in node.nodes) {
-    _traverseNodeToExtractContent(e, contentElementList);
+    _traverseNodeToExtractContent(e, contentElementList, link: href ?? link);
   }
+}
+
+/// `<a>` 指向的网页地址；页内锚点、脚本等打不开的返回 null。
+String? _webHref(Element node) {
+  final href = node.attributes['href']?.trim() ?? '';
+  if (href.isEmpty || href.startsWith('#')) {
+    return null;
+  }
+  final scheme = Uri.tryParse(href)?.scheme;
+  return const {'', 'http', 'https'}.contains(scheme) ? href : null;
 }
 
 /// 追加一段文字（含注音区间），并合并到上一个 [TextContent] 上。
 void _appendText(
   List<ChapterContentElement> list,
   String text,
-  List<RubyNote> notes,
-) {
+  List<RubyNote> notes, {
+  String? link,
+}) {
+  final links = [
+    if (link != null && text.trim().isNotEmpty)
+      TextLink(start: 0, end: text.length, url: link),
+  ];
   if (list.isNotEmpty && list.last is TextContent) {
     final last = list.removeLast() as TextContent;
     final offset = last.text.length;
@@ -223,15 +243,28 @@ void _appendText(
               note: note.note,
             ),
         ],
+        links: [
+          ...last.links,
+          for (final link in links)
+            TextLink(
+              start: link.start + offset,
+              end: link.end + offset,
+              url: link.url,
+            ),
+        ],
       ),
     );
     return;
   }
-  list.add(TextContent(text: text, notes: notes));
+  list.add(TextContent(text: text, notes: notes, links: links));
 }
 
 /// 解析 `<ruby>`：正文取 `<ruby>` 的文字，标注取 `<rt>` 的文字，忽略 `<rp>` 括号。
-void _appendRuby(Element node, List<ChapterContentElement> list) {
+void _appendRuby(
+  Element node,
+  List<ChapterContentElement> list, {
+  String? link,
+}) {
   final base = StringBuffer();
   final note = StringBuffer();
   for (final child in node.nodes) {
@@ -252,7 +285,7 @@ void _appendRuby(Element node, List<ChapterContentElement> list) {
   final baseText = base.toString();
   final noteText = note.toString().trim();
   if (noteText.isEmpty) {
-    _appendText(list, baseText, const []);
+    _appendText(list, baseText, const [], link: link);
     return;
   }
   // 正文只保留被注音的文字，标注单独存起来（渲染时画在文字上方）。
@@ -260,6 +293,7 @@ void _appendRuby(Element node, List<ChapterContentElement> list) {
     list,
     baseText,
     [RubyNote(start: 0, end: baseText.length, note: noteText)],
+    link: link,
   );
 }
 

@@ -61,6 +61,7 @@ import 'package:masiro/ui/screens/reader/page_edge_shadow.dart';
 import 'package:masiro/ui/screens/reader/payment_detail.dart';
 import 'package:masiro/ui/screens/reader/reader_progress.dart';
 import 'package:masiro/ui/screens/reader/reward_dialog.dart';
+import 'package:masiro/ui/screens/reader/ruby_text.dart';
 import 'package:masiro/ui/screens/reader/settings_sheet.dart';
 import 'package:masiro/ui/screens/reader/top_bar.dart';
 import 'package:masiro/ui/screens/reader/vertical_selection_delegate.dart';
@@ -2544,7 +2545,8 @@ Color _actionsItemForegroundColorFor(BuildContext context, ReaderPaper paper) {
             ? Listener(
                 behavior: HitTestBehavior.opaque,
                 onPointerDown: (event) {
-                  if (ChapterEndComments.ownsPointer(event.pointer)) {
+                  if (ChapterEndComments.ownsPointer(event.pointer) ||
+                      LinkedRubyText.ownsPointer(event.pointer)) {
                     return;
                   }
                   if (_searchHighlight != null) {
@@ -3750,7 +3752,8 @@ class TapAwareSelectionState extends State<TapAwareSelection> {
           clearSelection();
           return;
         }
-        if (ChapterEndComments.ownsPointer(event.pointer)) {
+        if (ChapterEndComments.ownsPointer(event.pointer) ||
+            LinkedRubyText.ownsPointer(event.pointer)) {
           return;
         }
         widget.onTap();

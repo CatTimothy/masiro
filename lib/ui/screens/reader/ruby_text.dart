@@ -37,6 +37,10 @@ class LinkedRubyText extends StatefulWidget {
     this.mirrored = false,
   });
 
+  /// 指针是否按在链接上。
+  static bool ownsPointer(int pointer) =>
+      _LinkTapRecognizer._pointer == pointer;
+
   /// 直排：外层已经转了 90°，这里把汉字转正。
   final bool vertical;
 
@@ -47,12 +51,23 @@ class LinkedRubyText extends StatefulWidget {
   State<LinkedRubyText> createState() => _LinkedRubyTextState();
 }
 
+/// 记下落在链接上的指针，阅读页据此不把它当成翻页或呼出顶栏的点击。
+class _LinkTapRecognizer extends TapGestureRecognizer {
+  static int? _pointer;
+
+  @override
+  void addAllowedPointer(PointerDownEvent event) {
+    _pointer = event.pointer;
+    super.addAllowedPointer(event);
+  }
+}
+
 class _LinkedRubyTextState extends State<LinkedRubyText> {
   final Map<String, TapGestureRecognizer> _recognizers = {};
 
   TapGestureRecognizer _recognizerFor(String url) {
     return _recognizers.putIfAbsent(url, () {
-      final recognizer = TapGestureRecognizer();
+      final recognizer = _LinkTapRecognizer();
       recognizer.onTap = () => openMasiroContentLink(context, url);
       return recognizer;
     });

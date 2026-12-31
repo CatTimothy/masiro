@@ -106,20 +106,47 @@ class RubyNote extends Equatable {
   List<Object?> get props => [start, end, note];
 }
 
+/// 正文里的链接：`text` 的 [start, end) 点击后打开 [url]。
+class TextLink extends Equatable {
+  final int start;
+  final int end;
+  final String url;
+
+  const TextLink({required this.start, required this.end, required this.url});
+
+  @override
+  List<Object?> get props => [start, end, url];
+}
+
 class TextContent extends ChapterContentElement {
   final String text;
 
   /// 行内注音标注（可以为空）。
   final List<RubyNote> notes;
 
-  TextContent({required this.text, this.notes = const []});
+  /// 站点用 `<a href>` 写的链接（可以为空）；直接写在正文里的网址不在这里。
+  final List<TextLink> links;
 
-  TextContent copyWith({String? text, List<RubyNote>? notes}) {
-    return TextContent(text: text ?? this.text, notes: notes ?? this.notes);
+  TextContent({
+    required this.text,
+    this.notes = const [],
+    this.links = const [],
+  });
+
+  TextContent copyWith({
+    String? text,
+    List<RubyNote>? notes,
+    List<TextLink>? links,
+  }) {
+    return TextContent(
+      text: text ?? this.text,
+      notes: notes ?? this.notes,
+      links: links ?? this.links,
+    );
   }
 
   @override
-  List<Object?> get props => [text, notes];
+  List<Object?> get props => [text, notes, links];
 }
 
 class ImageContent extends ChapterContentElement {

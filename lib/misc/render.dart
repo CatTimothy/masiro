@@ -181,10 +181,8 @@ ChapterContent applyVerticalPunctuation(ChapterContent content) =>
       elements: [
         for (final element in content.elements)
           switch (element) {
-            TextContent() => TextContent(
-                text: toVerticalPunctuation(element.text),
-                notes: element.notes,
-              ),
+            TextContent() =>
+              element.copyWith(text: toVerticalPunctuation(element.text)),
             HeadingContent() => HeadingContent(
                 level: element.level,
                 text: toVerticalPunctuation(element.text),
@@ -240,6 +238,14 @@ ChapterContent applyFirstLineIndent(ChapterContent content, bool enabled) {
               start: (note.start + delta).clamp(0, newText.length),
               end: (note.end + delta).clamp(0, newText.length),
               note: note.note,
+            ),
+        ],
+        links: [
+          for (final link in element.links)
+            TextLink(
+              start: (link.start + delta).clamp(0, newText.length),
+              end: (link.end + delta).clamp(0, newText.length),
+              url: link.url,
             ),
         ],
       ),
@@ -382,7 +388,7 @@ TextSpan chapterTextSpan(
   final runs = rubyRunsFor(element, start: from, end: to);
   final links = linkRecognizer == null
       ? const <({int start, int end, String url})>[]
-      : _webLinkRanges(text);
+      : _linkRanges(element, from, to);
   final highlights = _mapSearchRanges(
     searchRanges,
     from: from,
@@ -438,16 +444,33 @@ TextSpan chapterTextSpan(
   return TextSpan(children: children);
 }
 
-List<({int start, int end, String url})> _webLinkRanges(String text) {
-  final ranges = <({int start, int end, String url})>[];
-  for (final match in webLinkPattern.allMatches(text)) {
-    final url = match.group(0);
-    if (url == null || url.isEmpty) {
-      continue;
-    }
-    ranges.add((start: match.start, end: match.end, url: url));
-  }
-  return ranges;
+/// [from, to) 里的链接，下标相对 [from]。
+///
+/// 按整段原文找网址：跨页时两半都指向完整网址，也不受简繁转换影响。
+List<({int start, int end, String url})> _linkRanges(
+  TextContent element,
+  int from,
+  int to,
+) {
+  final all = [
+    for (final link in element.links)
+      (start: link.start, end: link.end, url: link.url),
+    // `<a>` 里的文字以 href 为准。
+    for (final match in webLinkPattern.allMatches(element.text))
+      if (!element.links.any(
+        (link) => match.start < link.end && match.end > link.start,
+      ))
+        (start: match.start, end: match.end, url: match[0]!),
+  ];
+  return [
+    for (final link in all)
+      if (link.start < to && link.end > from)
+        (
+          start: math.max(link.start, from) - from,
+          end: math.min(link.end, to) - from,
+          url: link.url,
+        ),
+  ];
 }
 
 TextSpan _chapterTextSpanSegmented({
