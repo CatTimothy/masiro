@@ -15,6 +15,7 @@ import 'package:masiro/misc/failure_message.dart';
 import 'package:masiro/misc/router.dart';
 import 'package:masiro/ui/screens/comments/comment_card.dart';
 import 'package:masiro/ui/screens/comments/comment_composer.dart';
+import 'package:masiro/ui/screens/comments/pagination_dialog.dart';
 import 'package:masiro/ui/widgets/loading_indicator.dart';
 
 /// 章末评论区。
@@ -49,6 +50,8 @@ class ChapterEndComments extends StatefulWidget {
 }
 
 class _ChapterEndCommentsState extends State<ChapterEndComments> {
+  final _scrollController = ScrollController();
+  final _headerKey = GlobalKey();
   bool _busy = false;
   String? _error;
 
@@ -59,6 +62,39 @@ class _ChapterEndCommentsState extends State<ChapterEndComments> {
     if (widget.bloc.state.pagedComments.isEmpty) {
       unawaited(_run(widget.bloc.loadPrevPage));
     }
+  }
+
+  @override
+  void dispose() {
+    _scrollController.dispose();
+    super.dispose();
+  }
+
+  /// 选一页直接跳过去，并回到评论区开头。
+  Future<void> _selectPage(CommentsScreenState state) async {
+    final page = await showDialog<int>(
+      context: context,
+      builder: (_) => PaginationDialog(
+        totalPages: state.totalPages,
+        currentPage: state.page,
+      ),
+    );
+    if (page == null || !mounted) {
+      return;
+    }
+    await _run(() => widget.bloc.jumpToPage(page));
+    if (!mounted || _error != null) {
+      return;
+    }
+    // 等这一页的评论排好再滚。
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (_scrollController.hasClients) {
+        _scrollController.jumpTo(0);
+      } else if (_headerKey.currentContext case final header?) {
+        // 留出顶栏的位置，标题不会被盖住。
+        unawaited(Scrollable.ensureVisible(header, alignment: 0.2));
+      }
+    });
   }
 
   /// 自己的评论才显示「删除」。
@@ -162,6 +198,7 @@ class _ChapterEndCommentsState extends State<ChapterEndComments> {
               return true;
             },
             child: ListView.builder(
+              controller: _scrollController,
               padding: EdgeInsets.zero,
               itemCount: comments.length + 1,
               itemBuilder: (context, index) => index < comments.length
@@ -177,6 +214,7 @@ class _ChapterEndCommentsState extends State<ChapterEndComments> {
   Widget _buildHeader(BuildContext context, CommentsScreenState state) {
     final localizations = context.localizations();
     return Row(
+      key: _headerKey,
       children: [
         // 点标题进完整的评论页。
         Expanded(
@@ -213,6 +251,12 @@ class _ChapterEndCommentsState extends State<ChapterEndComments> {
             ),
           ),
         ),
+        if (state.totalPages > 1)
+          IconButton(
+            tooltip: localizations.jumpTo,
+            onPressed: _busy ? null : () => unawaited(_selectPage(state)),
+            icon: const Icon(Icons.receipt_long_rounded),
+          ),
         IconButton(
           tooltip: localizations.comment,
           onPressed: _compose,

@@ -27,6 +27,7 @@ import 'package:masiro/data/repository/user_repository.dart';
 import 'package:masiro/di/get_it.dart';
 import 'package:masiro/l10n/app_localizations.dart';
 import 'package:masiro/misc/router.dart';
+import 'package:masiro/ui/screens/comments/pagination_dialog.dart';
 import 'package:masiro/ui/screens/reader/chapter_content_horizontal.dart';
 import 'package:masiro/ui/screens/reader/chapter_content_scroll.dart';
 import 'package:masiro/ui/screens/reader/chapter_end_comments.dart';
@@ -466,6 +467,69 @@ void main() {
     expect(tester.takeException(), isNull);
     await tester.pump(const Duration(seconds: 3));
   });
+
+  for (final direction in [
+    ReaderDirection.vertical,
+    ReaderDirection.horizontalLtr,
+  ]) {
+    testWidgets('章末评论可以直接跳到某一页（${direction.name}）', (tester) async {
+      await open(tester, direction: direction, showEndComments: true);
+      Future<void> settleFrames() async {
+        for (var i = 0; i < 5; i++) {
+          await tester.pump(const Duration(milliseconds: 300));
+        }
+      }
+
+      if (direction.isHorizontal) {
+        final reader = tester.state<ChapterContentHorizontalState>(
+          find.byType(ChapterContentHorizontal),
+        );
+        reader.seekToPage(reader.ttsPageBoundaries().length + 5);
+        await settleFrames();
+        reader.turnPage(true);
+      } else {
+        tester
+            .state<ChapterContentScrollState>(find.byType(ChapterContentScroll))
+            .seekToRatio(1);
+      }
+      await settleFrames();
+      final jump = find.descendant(
+        of: find.byType(ChapterEndComments),
+        matching: find.byTooltip('跳转到'),
+      );
+      for (var i = 0; i < 6 && jump.evaluate().isEmpty; i++) {
+        await tester.drag(
+          find.byType(ChapterContentScroll),
+          const Offset(0, -400),
+        );
+        await settleFrames();
+      }
+      await Scrollable.ensureVisible(tester.element(jump), alignment: 0.5);
+      await settleFrames();
+      await tester.tap(jump);
+      await settleFrames();
+      await tester.tap(
+        find.descendant(
+          of: find.byType(PaginationDialog),
+          matching: find.text('2'),
+        ),
+      );
+      await settleFrames();
+      expect(masiro.commentPages.last, 2);
+      expect(
+        find.textContaining('第2页评论1', findRichText: true),
+        findsWidgets,
+      );
+      expect(
+        find.textContaining('第1页评论', findRichText: true),
+        findsNothing,
+      );
+      expect(jump.hitTestable(), findsOneWidget);
+      expect(tester.takeException(), isNull);
+      await tester.pumpWidget(const SizedBox());
+      await tester.pump(const Duration(seconds: 3));
+    });
+  }
 
   testWidgets('点章末评论的标题进完整评论页', (tester) async {
     await open(
