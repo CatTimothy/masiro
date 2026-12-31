@@ -120,7 +120,7 @@ object TtsBackgroundBridge {
         ) {
             starting = true
             val appContext = context.applicationContext
-            mainHandler.postDelayed({
+            val toastRunnable = Runnable {
                 if (starting && startingToast == null) {
                     startingToast = Toast.makeText(
                         appContext,
@@ -128,10 +128,14 @@ object TtsBackgroundBridge {
                         Toast.LENGTH_SHORT,
                     ).also { it.show() }
                 }
-            }.also { startingToastRunnable = it }, 600)
-            mainHandler.postDelayed({
+            }
+            startingToastRunnable = toastRunnable
+            mainHandler.postDelayed(toastRunnable, 600)
+            val timeoutRunnable = Runnable {
                 if (starting) clearStarting()
-            }.also { startingTimeoutRunnable = it }, 30_000)
+            }
+            startingTimeoutRunnable = timeoutRunnable
+            mainHandler.postDelayed(timeoutRunnable, 30_000)
         }
         return true
     }
