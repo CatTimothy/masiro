@@ -1,9 +1,12 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart' show TreeSliverIndentationType;
 import 'package:masiro/data/repository/model/novel_detail.dart';
 import 'package:masiro/data/repository/model/volume.dart';
 import 'package:masiro/misc/context.dart';
+import 'package:masiro/misc/motion.dart';
 import 'package:masiro/misc/offline_download.dart';
 
 /// 详情页下载弹窗的选择结果。
@@ -33,8 +36,18 @@ class DownloadChapterSheet extends StatefulWidget {
 }
 
 class _DownloadChapterSheetState extends State<DownloadChapterSheet> {
-  /// 收起的卷（在 `widget.novel.volumes` 里的下标）。
-  final _collapsed = <int>{};
+  /// 卷和章节；收起状态由 [TreeSliver] 记在节点里。
+  late final List<TreeSliverNode<Object>> _tree = [
+    for (final volume in _volumes)
+      TreeSliverNode<Object>(
+        volume,
+        expanded: true,
+        children: [
+          for (final chapter in volume.chapters)
+            TreeSliverNode<Object>(chapter),
+        ],
+      ),
+  ];
   final _manager = OfflineDownloadManager.instance;
   final Set<int> _selected = <int>{};
   bool _includeImages = true;
@@ -69,16 +82,6 @@ class _DownloadChapterSheetState extends State<DownloadChapterSheet> {
   Iterable<Chapter> get _allChapters =>
       _volumes.expand((volume) => volume.chapters);
 
-  /// 展开后的所有行；`chapter` 为 null 的是卷名。
-  List<({int volume, Chapter? chapter})> _rows() => [
-        for (final (index, volume) in _volumes.indexed) ...[
-          (volume: index, chapter: null),
-          if (!_collapsed.contains(index))
-            for (final chapter in volume.chapters)
-              (volume: index, chapter: chapter),
-        ],
-      ];
-
   bool get _allSelected {
     final all = _allChapters;
     return all.isNotEmpty && all.every((chapter) => _selected.contains(chapter.id));
@@ -98,16 +101,19 @@ class _DownloadChapterSheetState extends State<DownloadChapterSheet> {
   }
 
   /// 卷名：勾选框选整卷，点其它位置收起或展开。
-  Widget _volumeRow(BuildContext context, int index) {
+  Widget _volumeRow(
+    BuildContext context,
+    TreeSliverNode<Object?> node,
+    Volume volume,
+    AnimationStyle style,
+  ) {
     final theme = Theme.of(context);
-    final volume = _volumes[index];
     final total = volume.chapters.length;
     final selected = volume.chapters
         .where((chapter) => _selected.contains(chapter.id))
         .length;
-    final expanded = !_collapsed.contains(index);
     return Semantics(
-      expanded: expanded,
+      expanded: node.isExpanded,
       child: ListTile(
         dense: true,
         tileColor: theme.colorScheme.surfaceContainerLowest,
@@ -135,16 +141,14 @@ class _DownloadChapterSheetState extends State<DownloadChapterSheet> {
           children: [
             Text('$selected/$total', style: theme.textTheme.bodySmall),
             const SizedBox(width: 8),
-            Icon(
-              expanded ? Icons.expand_less_rounded : Icons.expand_more_rounded,
+            AnimatedRotation(
+              turns: node.isExpanded ? 0.5 : 0,
+              duration: style.duration ?? TreeSliver.defaultAnimationDuration,
+              child: const Icon(Icons.expand_more_rounded),
             ),
           ],
         ),
-        onTap: () => setState(() {
-          if (!_collapsed.remove(index)) {
-            _collapsed.add(index);
-          }
-        }),
+        onTap: () => TreeSliverController.of(context).toggleNode(node),
       ),
     );
   }
@@ -173,10 +177,51 @@ class _DownloadChapterSheetState extends State<DownloadChapterSheet> {
     );
   }
 
+  Widget _chapterRow(
+    BuildContext context,
+    Chapter chapter, {
+    required bool downloaded,
+  }) {
+    final theme = Theme.of(context);
+    return CheckboxListTile(
+      contentPadding:
+          const EdgeInsets.only(left: 32, right: 16),
+      value: _selected.contains(chapter.id),
+      onChanged: (value) {
+        setState(() {
+          if (value ?? false) {
+            _selected.add(chapter.id);
+          } else {
+            _selected.remove(chapter.id);
+          }
+        });
+      },
+      title: Text(
+        chapter.title,
+        maxLines: 2,
+        overflow: TextOverflow.ellipsis,
+      ),
+      secondary: downloaded
+          ? Text(
+              context.localizations().chapterDownloaded,
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: theme.colorScheme.primary,
+              ),
+            )
+          : null,
+      controlAffinity: ListTileControlAffinity.leading,
+      dense: true,
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final rows = _rows();
+    // 放得下两行标题；字体放大时跟着变高。
+    final rowHeight = math.max(
+      56.0,
+      MediaQuery.textScalerOf(context).scale(48),
+    );
     final downloaded =
         _manager.taskForNovel(widget.novelId)?.completedChapterIds ??
             const <int>{};
@@ -237,46 +282,30 @@ class _DownloadChapterSheetState extends State<DownloadChapterSheet> {
             const SizedBox(height: 6),
             const Divider(height: 1),
             Expanded(
-              child: rows.isEmpty
+              child: _volumes.isEmpty
                   ? const Center(child: Text('没有可下载的章节'))
-                  : ListView.builder(
-                      itemCount: rows.length,
-                      itemBuilder: (context, index) {
-                        final row = rows[index];
-                        final chapter = row.chapter;
-                        if (chapter == null) {
-                          return _volumeRow(context, row.volume);
-                        }
-                        return CheckboxListTile(
-                          contentPadding:
-                              const EdgeInsets.only(left: 32, right: 16),
-                          value: _selected.contains(chapter.id),
-                          onChanged: (value) {
-                            setState(() {
-                              if (value ?? false) {
-                                _selected.add(chapter.id);
-                              } else {
-                                _selected.remove(chapter.id);
-                              }
-                            });
+                  : CustomScrollView(
+                      slivers: [
+                        TreeSliver<Object>(
+                          tree: _tree,
+                          indentation: TreeSliverIndentationType.none,
+                          toggleAnimationStyle:
+                              expansionAnimationStyle(context),
+                          treeRowExtentBuilder: (_, __) => rowHeight,
+                          treeNodeBuilder: (context, node, style) =>
+                              switch (node.content) {
+                            final Volume volume =>
+                              _volumeRow(context, node, volume, style),
+                            final Object? chapter => _chapterRow(
+                                context,
+                                chapter! as Chapter,
+                                downloaded: downloaded.contains(
+                                  (chapter as Chapter).id,
+                                ),
+                              ),
                           },
-                          title: Text(
-                            chapter.title,
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                          secondary: downloaded.contains(chapter.id)
-                              ? Text(
-                                  context.localizations().chapterDownloaded,
-                                  style: theme.textTheme.bodySmall?.copyWith(
-                                    color: theme.colorScheme.primary,
-                                  ),
-                                )
-                              : null,
-                          controlAffinity: ListTileControlAffinity.leading,
-                          dense: true,
-                        );
-                      },
+                        ),
+                      ],
                     ),
             ),
             const Divider(height: 1),

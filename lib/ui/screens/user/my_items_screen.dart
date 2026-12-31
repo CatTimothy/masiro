@@ -7,6 +7,7 @@ import 'package:masiro/data/repository/masiro_repository.dart';
 import 'package:masiro/di/get_it.dart';
 import 'package:masiro/l10n/app_localizations.dart';
 import 'package:masiro/misc/context.dart';
+import 'package:masiro/misc/motion.dart';
 import 'package:masiro/misc/toast.dart';
 import 'package:masiro/ui/widgets/loading_indicator.dart';
 
@@ -304,6 +305,7 @@ class _MyItemsScreenState extends State<MyItemsScreen> {
     final localizations = context.localizations();
     final page = _page;
     return DefaultTabController(
+      animationDuration: tabAnimationDuration(context),
       length: page?.tabs.length ?? 1,
       child: Scaffold(
         appBar: AppBar(

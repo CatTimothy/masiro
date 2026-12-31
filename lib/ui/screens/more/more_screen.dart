@@ -236,49 +236,33 @@ class _MoreScreenState extends State<MoreScreen> {
 }
 
 /// 竖屏/大屏竖向：折叠的站点功能入口。
-class SiteFeaturesCard extends StatefulWidget {
+class SiteFeaturesCard extends StatelessWidget {
   const SiteFeaturesCard({super.key});
-
-  @override
-  State<SiteFeaturesCard> createState() => _SiteFeaturesCardState();
-}
-
-class _SiteFeaturesCardState extends State<SiteFeaturesCard> {
-  bool _expanded = false;
 
   @override
   Widget build(BuildContext context) {
     return Card(
       clipBehavior: Clip.hardEdge,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
+      child: ExpansionTile(
+        leading: const Icon(Icons.widgets_outlined),
+        title: const Text('站点功能'),
+        shape: const Border(),
+        expansionAnimationStyle: expansionAnimationStyle(context),
         children: [
+          const Divider(height: 1),
           ListTile(
-            leading: const Icon(Icons.widgets_outlined),
-            title: const Text('站点功能'),
-            trailing: Icon(
-              _expanded
-                  ? Icons.expand_less_rounded
-                  : Icons.expand_more_rounded,
-            ),
-            onTap: () => setState(() => _expanded = !_expanded),
+            leading: const Icon(Icons.emoji_events_outlined),
+            title: Text(context.localizations().siteRanking),
+            trailing: const Icon(Icons.chevron_right_rounded),
+            onTap: () => showRankingMenu(context),
           ),
-          if (_expanded) ...[
-            const Divider(height: 1),
-            ListTile(
-              leading: const Icon(Icons.emoji_events_outlined),
-              title: Text(context.localizations().siteRanking),
-              trailing: const Icon(Icons.chevron_right_rounded),
-              onTap: () => showRankingMenu(context),
-            ),
-            const Divider(height: 1, indent: 20, endIndent: 20),
-            ListTile(
-              leading: const Icon(Icons.casino_outlined),
-              title: Text(context.localizations().siteGacha),
-              trailing: const Icon(Icons.chevron_right_rounded),
-              onTap: () => showGachaMenu(context),
-            ),
-          ],
+          const Divider(height: 1, indent: 20, endIndent: 20),
+          ListTile(
+            leading: const Icon(Icons.casino_outlined),
+            title: Text(context.localizations().siteGacha),
+            trailing: const Icon(Icons.chevron_right_rounded),
+            onTap: () => showGachaMenu(context),
+          ),
         ],
       ),
     );

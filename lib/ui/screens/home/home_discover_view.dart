@@ -18,6 +18,7 @@ import 'package:masiro/misc/easy_refresh.dart';
 import 'package:masiro/misc/home_quick_menu.dart';
 import 'package:masiro/misc/home_tab_notifier.dart';
 import 'package:masiro/misc/masiro_content_link.dart';
+import 'package:masiro/misc/motion.dart';
 import 'package:masiro/misc/router.dart';
 import 'package:masiro/misc/sign_in_notifier.dart';
 import 'package:masiro/misc/toast.dart';
@@ -137,7 +138,8 @@ class _HomeDiscoverViewState extends State<HomeDiscoverView> {
       case HomeQuickMenuActionType.discover:
         final controller = widget.controller;
         if (controller != null && controller.hasClients) {
-          await controller.animateTo(
+          await controller.animateOrJumpTo(
+            context,
             0,
             duration: const Duration(milliseconds: 250),
             curve: Curves.easeOut,
@@ -483,12 +485,14 @@ class _DiscoverLandscapeRefreshState
   }
 
   void _animatePull(double target) {
+    _pullController.stop();
+    if (reduceMotionOf(context)) {
+      setState(() => _pullOffset = target);
+      return;
+    }
     _pullFrom = _pullOffset;
     _pullTo = target;
-    _pullController
-      ..stop()
-      ..reset()
-      ..forward();
+    _pullController.forward(from: 0);
   }
 
   Future<void> _startPageRefresh() async {
@@ -552,7 +556,7 @@ class _DiscoverLandscapeRefreshState
           : localizations.easyRefreshDragText;
       icon = AnimatedRotation(
         turns: armed ? 0.5 : 0,
-        duration: const Duration(milliseconds: 200),
+        duration: motionDuration(context, const Duration(milliseconds: 200)),
         curve: Curves.easeOut,
         child: const Icon(Icons.arrow_downward_rounded, size: 24),
       );
@@ -725,12 +729,20 @@ class _BannerCarouselState extends State<_BannerCarousel> {
         return;
       }
       final next = (_current + 1) % widget.banners.length;
-      _pageController.animateToPage(
-        next,
-        duration: const Duration(milliseconds: 350),
-        curve: Curves.easeOut,
-      );
+      _showBanner(next);
     });
+  }
+
+  void _showBanner(int index) {
+    if (reduceMotionOf(context)) {
+      _pageController.jumpToPage(index);
+      return;
+    }
+    _pageController.animateToPage(
+      index,
+      duration: const Duration(milliseconds: 350),
+      curve: Curves.easeOut,
+    );
   }
 
   @override
@@ -753,7 +765,7 @@ class _BannerCarouselState extends State<_BannerCarousel> {
     if (target < 0 || target >= widget.banners.length) {
       return false;
     }
-    _pageController.jumpToPage(target);
+    _showBanner(target);
     _startAutoPlay();
     return true;
   }

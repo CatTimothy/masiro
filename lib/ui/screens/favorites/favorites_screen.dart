@@ -599,7 +599,7 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
     _goToPage(index + 1);
   }
 
-  /// 点标签直接切换，不播放动画；左右滑动仍然跟手。
+  /// 点标签切换；无动画模式下直接跳过去。
   void _goToPage(int index) {
     if (_pageIndex == index) {
       return;
@@ -611,7 +611,15 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
       }
     });
     if (_pageController.hasClients) {
-      _pageController.jumpToPage(index);
+      if (reduceMotionOf(context)) {
+        _pageController.jumpToPage(index);
+        return;
+      }
+      _pageController.animateToPage(
+        index,
+        duration: const Duration(milliseconds: 300),
+        curve: Curves.ease,
+      );
     }
   }
 

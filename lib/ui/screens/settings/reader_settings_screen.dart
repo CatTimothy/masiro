@@ -7,6 +7,7 @@ import 'package:masiro/data/repository/model/reader_direction.dart';
 import 'package:masiro/data/repository/preferences_repository.dart';
 import 'package:masiro/di/get_it.dart';
 import 'package:masiro/misc/context.dart';
+import 'package:masiro/misc/motion.dart';
 import 'package:masiro/misc/reader_paper.dart';
 import 'package:masiro/ui/screens/settings/online_reading_settings.dart';
 import 'package:masiro/ui/screens/settings/reader_settings_form.dart';
@@ -61,6 +62,7 @@ class _ReaderSettingsScreenState extends State<ReaderSettingsScreen> {
   Widget build(BuildContext context) {
     final localizations = context.localizations();
     return DefaultTabController(
+      animationDuration: tabAnimationDuration(context),
       length: 2,
       child: Scaffold(
         appBar: AppBar(

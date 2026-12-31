@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:masiro/data/repository/model/reader_direction.dart';
 import 'package:masiro/misc/context.dart';
+import 'package:masiro/misc/motion.dart';
 import 'package:masiro/misc/reader_paper.dart';
 import 'package:masiro/ui/screens/settings/online_reading_settings.dart';
 import 'package:masiro/ui/screens/settings/reader_settings_form.dart';
@@ -64,6 +65,7 @@ class _SettingsSheetState extends State<SettingsSheet> {
             ? constraints.maxHeight
             : MediaQuery.sizeOf(context).height * 9 / 16;
         return DefaultTabController(
+          animationDuration: tabAnimationDuration(context),
           length: 2,
           child: SizedBox(
             height: height,

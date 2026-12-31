@@ -19,6 +19,7 @@ import 'package:masiro/misc/failure_message.dart';
 import 'package:masiro/misc/image_cache.dart';
 import 'package:masiro/misc/masiro_content_link.dart';
 import 'package:masiro/misc/masiro_link_target.dart';
+import 'package:masiro/misc/motion.dart';
 import 'package:masiro/misc/router.dart';
 import 'package:masiro/misc/time_ago.dart';
 import 'package:masiro/misc/toast.dart';
@@ -74,6 +75,7 @@ class _NoticeCenterScreenState extends State<NoticeCenterScreen>
   void initState() {
     super.initState();
     _tabController = TabController(
+      animationDuration: tabAnimationDuration(context),
       length: _tabs.length,
       vsync: this,
       initialIndex: _tabs.indexOf(widget.initialTab),

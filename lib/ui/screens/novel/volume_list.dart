@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:masiro/data/repository/model/volume.dart';
 import 'package:masiro/misc/context.dart';
+import 'package:masiro/misc/motion.dart';
 import 'package:masiro/misc/zh_conversion.dart';
 import 'package:masiro/ui/widgets/manual_tooltip.dart';
 
@@ -182,6 +183,7 @@ class _VolumeListState extends State<VolumeList> {
             ),
           ),
         ExpansionPanelList(
+          animationDuration: motionDuration(context, kThemeAnimationDuration),
           expansionCallback: (int index, bool isExpanded) {
             _setExpanded(index, isExpanded);
           },

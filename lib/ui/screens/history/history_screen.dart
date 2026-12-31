@@ -17,6 +17,7 @@ import 'package:masiro/misc/context.dart';
 import 'package:masiro/misc/easy_refresh.dart';
 import 'package:masiro/misc/masiro_content_link.dart';
 import 'package:masiro/misc/masiro_link_target.dart';
+import 'package:masiro/misc/motion.dart';
 import 'package:masiro/misc/router.dart';
 import 'package:masiro/ui/widgets/cached_image.dart';
 import 'package:masiro/ui/widgets/loading_indicator.dart';
@@ -53,6 +54,7 @@ class _HistoryScreenState extends State<HistoryScreen>
   void initState() {
     super.initState();
     _tabController = TabController(
+      animationDuration: tabAnimationDuration(context),
       length: 3,
       vsync: this,
       initialIndex: widget.forumOnly ? 0 : widget.initialTab.clamp(0, 2),

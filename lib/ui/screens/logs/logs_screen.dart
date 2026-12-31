@@ -17,6 +17,7 @@ import 'package:masiro/misc/desktop_save.dart';
 import 'package:masiro/misc/failure_message.dart';
 import 'package:masiro/misc/haptic.dart';
 import 'package:masiro/misc/log.dart';
+import 'package:masiro/misc/motion.dart';
 import 'package:masiro/misc/platform.dart';
 import 'package:masiro/misc/profile_probe.dart';
 import 'package:masiro/misc/router.dart';
@@ -62,7 +63,11 @@ class _LogsScreenState extends State<LogsScreen>
   void initState() {
     super.initState();
     _logStore = getIt<LogStore>();
-    _tabController = TabController(length: 2, vsync: this)
+    _tabController = TabController(
+      length: 2,
+      vsync: this,
+      animationDuration: tabAnimationDuration(context),
+    )
       ..addListener(_onTabChanged);
     _lastSessionCount = _logStore.sessionLineCount;
     _reload();

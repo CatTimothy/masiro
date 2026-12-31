@@ -20,6 +20,7 @@ import 'package:masiro/misc/easy_refresh.dart';
 import 'package:masiro/misc/failure_message.dart';
 import 'package:masiro/misc/html_text.dart';
 import 'package:masiro/misc/image_cache.dart';
+import 'package:masiro/misc/motion.dart';
 import 'package:masiro/misc/responsive.dart';
 import 'package:masiro/misc/router.dart';
 import 'package:masiro/misc/step_scroll.dart';
@@ -238,7 +239,8 @@ class ForumCollectionViewState extends State<ForumCollectionView> {
     }
     final scrollController = _currentScrollController;
     if (scrollController.hasClients && scrollController.offset > 0) {
-      scrollController.animateTo(
+      scrollController.animateOrJumpTo(
+        context,
         0,
         duration: const Duration(milliseconds: 250),
         curve: Curves.easeOut,

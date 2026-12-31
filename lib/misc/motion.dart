@@ -11,6 +11,29 @@ bool reduceMotionOf(BuildContext context) =>
 Duration motionDuration(BuildContext context, Duration duration) =>
     reduceMotionOf(context) ? Duration.zero : duration;
 
+/// 新建 `TabController` 时用的切换动画时长。
+///
+/// 标签控件自己不看无动画设置；这里不建立依赖，可以在 `initState` 里调用。
+Duration tabAnimationDuration(BuildContext context) =>
+    context.getInheritedWidgetOfExactType<MediaQuery>()?.data.disableAnimations ??
+            false
+        ? Duration.zero
+        : kTabScrollDuration;
+
+/// 内容变多变少时用内置的 [AnimatedSize] 过渡；无动画模式下不套，直接到位。
+Widget animatedSize(BuildContext context, Widget child) =>
+    reduceMotionOf(context)
+        ? child
+        : AnimatedSize(
+            duration: kThemeAnimationDuration,
+            alignment: Alignment.topCenter,
+            child: child,
+          );
+
+/// 折叠、展开类内置控件的动画；`null` 表示用控件自带的。
+AnimationStyle? expansionAnimationStyle(BuildContext context) =>
+    reduceMotionOf(context) ? AnimationStyle.noAnimation : null;
+
 /// 不带任何动画的页面转场。
 class NoTransitionsBuilder extends PageTransitionsBuilder {
   const NoTransitionsBuilder();

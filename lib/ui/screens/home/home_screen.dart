@@ -509,6 +509,7 @@ class _HomeScreenState extends State<HomeScreen>
     if (_tabController == null || _tabController!.length != tabs.length) {
       _tabController?.dispose();
       final controller = TabController(
+        animationDuration: tabAnimationDuration(context),
         length: tabs.length,
         initialIndex: initialIndex,
         vsync: this,

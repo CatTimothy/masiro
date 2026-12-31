@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:masiro/misc/context.dart';
+import 'package:masiro/misc/motion.dart';
 import 'package:masiro/misc/platform.dart';
 import 'package:masiro/tts/tts_platform.dart';
 import 'package:masiro/ui/screens/settings/app_links_card.dart';
@@ -55,7 +56,15 @@ class _SettingsScreenState extends State<SettingsScreen> {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         final target = _reduceMotionKey.currentContext;
         if (target != null) {
-          unawaited(Scrollable.ensureVisible(target, alignment: 0.3));
+          unawaited(
+            Scrollable.ensureVisible(
+              target,
+              alignment: 0.3,
+              duration:
+                  motionDuration(context, const Duration(milliseconds: 300)),
+              curve: Curves.easeOut,
+            ),
+          );
         }
       });
     }

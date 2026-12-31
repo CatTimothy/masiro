@@ -148,15 +148,23 @@ void main() {
     expect(find.text('网络连接失败，请检查网络后重试'), findsOneWidget);
     expect(find.text('书1'), findsOneWidget);
 
-    // 点标签直接切换，下一帧就到位。
+    // 点标签切换有动画；无动画模式下，下一帧就到位。
     PageController pages() =>
         tester.widget<PageView>(find.byType(PageView)).controller!;
     await tester.tap(find.text('论坛收藏'));
     await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(pages().page, allOf(greaterThan(0), lessThan(1)));
+    await settle();
     expect(pages().page, 1);
+    tester.platformDispatcher.accessibilityFeaturesTestValue =
+        const FakeAccessibilityFeatures(disableAnimations: true);
+    addTearDown(tester.platformDispatcher.clearAllTestValues);
+    await tester.pump();
     await tester.tap(find.text('小说收藏'));
     await tester.pump();
     expect(pages().page, 0);
+    tester.platformDispatcher.clearAccessibilityFeaturesTestValue();
     await settle();
 
     // 只有第二行这一个筛选按钮。

@@ -10,6 +10,7 @@ import 'package:masiro/data/repository/novel_blacklist_store.dart';
 import 'package:masiro/di/get_it.dart';
 import 'package:masiro/misc/easy_refresh.dart';
 import 'package:masiro/misc/masiro_content_link.dart';
+import 'package:masiro/misc/motion.dart';
 import 'package:masiro/misc/router.dart';
 import 'package:masiro/ui/widgets/loading_indicator.dart';
 
@@ -100,6 +101,7 @@ class _RankingScreenState extends State<RankingScreen>
     }
     old?.dispose();
     final controller = TabController(
+      animationDuration: tabAnimationDuration(context),
       length: page.tabs.length,
       initialIndex: _tabIndex.clamp(0, page.tabs.length - 1),
       vsync: this,

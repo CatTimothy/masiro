@@ -10,6 +10,7 @@ import 'package:masiro/bloc/global/user/user_bloc.dart';
 import 'package:masiro/misc/context.dart';
 import 'package:masiro/misc/debug_tools.dart';
 import 'package:masiro/misc/failure_message.dart';
+import 'package:masiro/misc/motion.dart';
 import 'package:masiro/misc/platform.dart';
 import 'package:masiro/misc/router.dart';
 import 'package:masiro/misc/webview_cookies.dart';
@@ -1483,22 +1484,26 @@ class _NativeLoginScreenState extends State<NativeLoginScreen> {
           onPressed: _busy
               ? null
               : () => setState(() => _showActivation = !_showActivation),
-          icon: Icon(
-            _showActivation
-                ? Icons.expand_less_rounded
-                : Icons.expand_more_rounded,
+          icon: AnimatedRotation(
+            turns: _showActivation ? 0.5 : 0,
+            duration: motionDuration(context, kThemeAnimationDuration),
+            child: const Icon(Icons.expand_more_rounded),
           ),
           label: Text(activationLabel),
         ),
       ),
-      if (_showActivation)
-        _authField(
-          controller: _activationCodeController,
-          label: activationLabel,
-          icon: Icons.vpn_key_outlined,
-          textInputAction: TextInputAction.done,
-          onSubmitted: (_) => _onLoginPressed(),
-        ),
+      animatedSize(
+        context,
+        _showActivation
+            ? _authField(
+                controller: _activationCodeController,
+                label: activationLabel,
+                icon: Icons.vpn_key_outlined,
+                textInputAction: TextInputAction.done,
+                onSubmitted: (_) => _onLoginPressed(),
+              )
+            : const SizedBox(width: double.infinity),
+      ),
       CheckboxListTile(
         value: _remember,
         onChanged: _busy

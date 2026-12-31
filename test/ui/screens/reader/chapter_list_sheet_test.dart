@@ -49,11 +49,11 @@ void main() {
     expect(find.text('2-2 话'), findsOneWidget);
 
     await tester.tap(find.text('第1卷'));
-    await tester.pump();
+    await tester.pumpAndSettle();
     expect(find.text('1-1 话'), findsNothing);
     expect(find.text('2-1 话'), findsOneWidget);
     await tester.tap(find.text('第1卷'));
-    await tester.pump();
+    await tester.pumpAndSettle();
     expect(find.text('1-1 话'), findsOneWidget);
 
     await tester.tap(find.text('2-1 话'));
@@ -73,5 +73,64 @@ void main() {
       ),
     );
     expect(find.text('2-30 话'), findsOneWidget);
+  });
+
+  testWidgets('收起、展开平时有动画，无动画模式直接到位', (tester) async {
+    for (final reduceMotion in [false, true]) {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: MediaQuery(
+            data: MediaQueryData(
+              size: const Size(800, 600),
+              disableAnimations: reduceMotion,
+            ),
+            child: Material(
+              child: ChapterListSheet(
+                key: ValueKey(reduceMotion),
+                volumes: [volume(1, 5), volume(2, 1)],
+                currentChapterId: 101,
+              ),
+            ),
+          ),
+        ),
+      );
+      final second = find.text('第2卷');
+      final expanded = tester.getTopLeft(second).dy;
+      await tester.tap(find.text('第1卷'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 60));
+      final middle = tester.getTopLeft(second).dy;
+      await tester.pumpAndSettle();
+      final collapsed = tester.getTopLeft(second).dy;
+      expect(collapsed, expanded - 5 * 48);
+      expect(middle, reduceMotion ? collapsed : greaterThan(collapsed));
+      expect(middle, lessThan(expanded));
+      expect(find.text('1-1 话'), findsNothing);
+      await tester.tap(find.text('第1卷'));
+      await tester.pumpAndSettle();
+      expect(tester.getTopLeft(second).dy, expanded);
+    }
+  });
+
+  testWidgets('几百章的卷收起、展开时只构建看得到的行', (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Material(
+          child: ChapterListSheet(
+            volumes: [volume(1, 500), volume(2, 1)],
+            currentChapterId: 101,
+          ),
+        ),
+      ),
+    );
+    for (final visible in [findsNothing, findsOneWidget]) {
+      await tester.tap(find.text('第1卷'));
+      for (var i = 0; i < 12; i++) {
+        await tester.pump(const Duration(milliseconds: 16));
+        expect(find.byType(ListTile).evaluate().length, lessThan(100));
+      }
+      await tester.pumpAndSettle();
+      expect(find.text('1-1 话'), visible);
+    }
   });
 }

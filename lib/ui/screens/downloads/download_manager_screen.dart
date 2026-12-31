@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:masiro/data/repository/novel_blacklist_store.dart';
+import 'package:masiro/misc/motion.dart';
 import 'package:masiro/misc/offline_download.dart';
 import 'package:masiro/misc/router.dart';
 import 'package:masiro/ui/widgets/cached_image.dart';
@@ -62,6 +63,7 @@ class _DownloadManagerScreenState extends State<DownloadManagerScreen> {
       );
     }
     return DefaultTabController(
+      animationDuration: tabAnimationDuration(context),
       length: 2,
       // 没有正在下载的任务时直接看「已下载」。
       initialIndex: _visible(_manager.activeTasks).isEmpty ? 1 : 0,

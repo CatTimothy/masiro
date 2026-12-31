@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart' show TreeSliverIndentationType;
 import 'package:masiro/data/repository/model/volume.dart';
+import 'package:masiro/misc/motion.dart';
 
 /// 阅读页的章节目录：按卷分组，默认全部展开，点卷名收起或展开。
 ///
@@ -21,16 +23,36 @@ class ChapterListSheet extends StatefulWidget {
 class _ChapterListSheetState extends State<ChapterListSheet> {
   static const double _rowHeight = 48;
 
-  /// 收起的卷（在 [ChapterListSheet.volumes] 里的下标）。
-  final _collapsed = <int>{};
+  /// 卷和章节；收起状态由 [TreeSliver] 记在节点里。
+  late final List<TreeSliverNode<Object>> _tree;
   late final ScrollController _controller;
 
   @override
   void initState() {
     super.initState();
-    final current = _rows().indexWhere(
-      (row) => row.chapter?.id == widget.currentChapterId,
-    );
+    _tree = [
+      for (final volume in widget.volumes)
+        // 没有卷名就直接列出章节。
+        if (volume.title.trim().isEmpty)
+          for (final chapter in volume.chapters)
+            TreeSliverNode<Object>(chapter)
+        else
+          TreeSliverNode<Object>(
+            volume,
+            expanded: true,
+            children: [
+              for (final chapter in volume.chapters)
+                TreeSliverNode<Object>(chapter),
+            ],
+          ),
+    ];
+    final current = _tree
+        .expand((node) => [node, ...node.children])
+        .map((node) => node.content)
+        .toList()
+        .indexWhere(
+          (row) => row is Chapter && row.id == widget.currentChapterId,
+        );
     // 上面留一行，能看到前一章或所在的卷名。
     _controller = ScrollController(
       initialScrollOffset: current > 1 ? (current - 1) * _rowHeight : 0,
@@ -43,53 +65,47 @@ class _ChapterListSheetState extends State<ChapterListSheet> {
     super.dispose();
   }
 
-  /// 展开后的所有行；`chapter` 为 null 的是卷名。
-  List<({int volume, Chapter? chapter})> _rows() => [
-        for (final (index, volume) in widget.volumes.indexed) ...[
-          if (volume.title.trim().isNotEmpty) (volume: index, chapter: null),
-          if (!_collapsed.contains(index))
-            for (final chapter in volume.chapters)
-              (volume: index, chapter: chapter),
-        ],
-      ];
-
   @override
   Widget build(BuildContext context) {
-    final rows = _rows();
-    return ListView.builder(
+    return CustomScrollView(
       controller: _controller,
-      itemExtent: _rowHeight,
-      itemCount: rows.length,
-      itemBuilder: (context, index) {
-        final row = rows[index];
-        final chapter = row.chapter;
-        return chapter == null
-            ? _volumeRow(context, row.volume)
-            : _chapterRow(context, chapter);
-      },
+      slivers: [
+        TreeSliver<Object>(
+          tree: _tree,
+          indentation: TreeSliverIndentationType.none,
+          toggleAnimationStyle: expansionAnimationStyle(context),
+          treeRowExtentBuilder: (_, __) => _rowHeight,
+          treeNodeBuilder: (context, node, style) => switch (node.content) {
+            final Volume volume => _volumeRow(context, node, volume, style),
+            final Object? chapter => _chapterRow(context, chapter! as Chapter),
+          },
+        ),
+      ],
     );
   }
 
-  Widget _volumeRow(BuildContext context, int index) {
-    final expanded = !_collapsed.contains(index);
+  Widget _volumeRow(
+    BuildContext context,
+    TreeSliverNode<Object?> node,
+    Volume volume,
+    AnimationStyle style,
+  ) {
     return Semantics(
-      expanded: expanded,
+      expanded: node.isExpanded,
       child: ListTile(
         dense: true,
         title: Text(
-          widget.volumes[index].title,
+          volume.title,
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
           style: Theme.of(context).textTheme.titleSmall,
         ),
-        trailing: Icon(
-          expanded ? Icons.expand_less_rounded : Icons.expand_more_rounded,
+        trailing: AnimatedRotation(
+          turns: node.isExpanded ? 0.5 : 0,
+          duration: style.duration ?? TreeSliver.defaultAnimationDuration,
+          child: const Icon(Icons.expand_more_rounded),
         ),
-        onTap: () => setState(() {
-          if (!_collapsed.remove(index)) {
-            _collapsed.add(index);
-          }
-        }),
+        onTap: () => TreeSliverController.of(context).toggleNode(node),
       ),
     );
   }

@@ -130,7 +130,7 @@ void main() {
     expect(find.text('3/3'), findsOneWidget);
 
     await tester.tap(find.text('卷一'));
-    await tester.pump();
+    await tester.pumpAndSettle();
     expect(find.text('第1话'), findsNothing);
     // 收起不影响已经勾选的章节，收起时也能整卷取消。
     expect(volumeValue(), isTrue);
@@ -138,7 +138,7 @@ void main() {
     await tester.pump();
     expect(find.text('0/3'), findsOneWidget);
     await tester.tap(find.text('卷一'));
-    await tester.pump();
+    await tester.pumpAndSettle();
     expect(find.text('第1话'), findsOneWidget);
   });
 }

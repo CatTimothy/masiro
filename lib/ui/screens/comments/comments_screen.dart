@@ -11,6 +11,7 @@ import 'package:masiro/data/repository/masiro_repository.dart';
 import 'package:masiro/di/get_it.dart';
 import 'package:masiro/misc/context.dart';
 import 'package:masiro/misc/easy_refresh.dart';
+import 'package:masiro/misc/motion.dart';
 import 'package:masiro/misc/platform.dart';
 import 'package:masiro/ui/screens/comments/comment_card.dart';
 import 'package:masiro/ui/screens/comments/comment_composer.dart';
@@ -220,7 +221,10 @@ class _CommentsScreenState extends State<CommentsScreen> {
       unawaited(
         Scrollable.ensureVisible(
           targetContext,
-          duration: const Duration(milliseconds: 350),
+          duration: motionDuration(
+            context,
+            const Duration(milliseconds: 350),
+          ),
           curve: Curves.easeOutCubic,
           alignment: 0.25,
         ),

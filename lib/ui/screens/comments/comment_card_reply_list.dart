@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:masiro/data/repository/model/comment.dart';
 import 'package:masiro/misc/context.dart';
 import 'package:masiro/misc/list.dart';
+import 'package:masiro/misc/motion.dart';
 import 'package:masiro/ui/screens/comments/comment_card.dart';
 
 const _defaultSize = 3;
@@ -73,7 +74,9 @@ class _CommentCardReplyListState extends State<CommentCardReplyList> {
       child: Container(
         padding: const EdgeInsets.all(10),
         color: colorScheme.surfaceContainer,
-        child: Column(
+        child: animatedSize(
+          context,
+          Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             ...indexedMap(truncatedList, (index, reply) {
@@ -99,6 +102,7 @@ class _CommentCardReplyListState extends State<CommentCardReplyList> {
                 ),
               ),
           ],
+          ),
         ),
       ),
     );
