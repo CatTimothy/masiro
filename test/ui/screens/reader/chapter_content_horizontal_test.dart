@@ -117,6 +117,73 @@ void main() {
     expect(imageGesture().onLongPress, isNull);
   });
 
+  testWidgets('停下后先排好前后页，翻页时直接使用', (tester) async {
+    await pump(tester);
+    final all = find.byType(LinkedRubyText, skipOffstage: false);
+    expect(all, findsOneWidget);
+    await tester.pump(const Duration(milliseconds: 150));
+    await tester.pump();
+    expect(all, findsNWidgets(2));
+    final next = tester.stateList(all).last;
+    stateOf(tester).turnPage(true);
+    await tester.pumpAndSettle();
+    expect(current, 1);
+    expect(tester.state(find.byType(LinkedRubyText)), same(next));
+  });
+
+  testWidgets('全选只选到看得见的这一页', (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    await PreferencesRepository.init();
+    String? selected;
+    final region = GlobalKey<SelectionAreaState>();
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: SelectionArea(
+            key: region,
+            onSelectionChanged: (value) => selected = value?.plainText,
+            child: ChapterContentHorizontal(
+              content: ChapterContent(
+                elements: [
+                  for (var i = 0; i < 200; i++) TextContent(text: '<$i>'),
+                ],
+              ),
+              padding: const EdgeInsets.all(16),
+              position: startPosition,
+              direction: ReaderDirection.horizontalLtr,
+              fontSize: 20,
+              onPositionChange: (_) {},
+              onPageChanged: (_, __) {},
+              canSwitchChapter: (_) => false,
+              onBoundary: (_) => false,
+            ),
+          ),
+        ),
+      ),
+    );
+    Future<String> selectAll() async {
+      for (var i = 0; i < 4; i++) {
+        await tester.pump(const Duration(milliseconds: 150));
+      }
+      region.currentState!.selectableRegion.selectAll();
+      await tester.pump();
+      return selected!;
+    }
+
+    final first = await selectAll();
+    expect(first, startsWith('<0>'));
+    tester
+        .state<ChapterContentHorizontalState>(
+          find.byType(ChapterContentHorizontal),
+        )
+        .turnPage(true);
+    await tester.pumpAndSettle();
+    final second = await selectAll();
+    expect(second, isNot(contains('<0>')));
+    expect(second.length, lessThan(first.length * 2));
+    expect(tester.takeException(), isNull);
+  });
+
   for (final mode in [
     ReaderPageTurn.cover,
     ReaderPageTurn.coverFade,

@@ -1032,6 +1032,9 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal>
           clipBehavior: Clip.none,
           controller: controller,
           reverse: rtl,
+          // 前后各多放一页，由 _PreparedPage 趁停下时排好；仿真翻页要截取
+          // 整页画面，不预先准备。
+          allowImplicitScrolling: !_isPeelMode,
           physics: _switching || instant
               ? const NeverScrollableScrollPhysics()
               : (_isPeelMode ? _peelPhysics : _boundaryPhysics),
@@ -1065,7 +1068,13 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal>
               rtl: rtl,
               pageTurn: widget.pageTurn,
               safeInsets: safe,
-              child: content,
+              child: isPeel
+                  ? content
+                  : _PreparedPage(
+                      controller: controller,
+                      index: index,
+                      child: content,
+                    ),
             );
           },
         );
@@ -1480,6 +1489,170 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal>
       vertical: widget.verticalWriting,
       mirrored: _mirroredColumns,
     );
+  }
+}
+
+/// 前后页趁停下时先排好。
+///
+/// 排一页直排文字要几十毫秒，留到翻页动画的第一帧才做就会顿一下。
+/// 看不见时先占位，停下来以后再逐页放入；已经看得见就立刻放入。
+class _PreparedPage extends StatefulWidget {
+  final PageController controller;
+  final int index;
+  final Widget child;
+
+  const _PreparedPage({
+    required this.controller,
+    required this.index,
+    required this.child,
+  });
+
+  @override
+  State<_PreparedPage> createState() => _PreparedPageState();
+}
+
+class _PreparedPageState extends State<_PreparedPage> {
+  static const _idle = Duration(milliseconds: 120);
+
+  final _registrar = _PageSelectionRegistrar();
+  Widget? _shown;
+  Timer? _timer;
+
+  double get _distance {
+    final controller = widget.controller;
+    // 首次布局途中还没有滚动范围，此时只会用到初始页。
+    if (controller.positions.length != 1 ||
+        !controller.position.hasContentDimensions) {
+      return (controller.initialPage - widget.index).toDouble();
+    }
+    return (controller.page ?? controller.initialPage.toDouble()) -
+        widget.index;
+  }
+
+  bool get _visible => _distance.abs() < 0.999;
+
+  @override
+  void initState() {
+    super.initState();
+    widget.controller.addListener(_onScroll);
+    _refresh();
+  }
+
+  @override
+  void didUpdateWidget(_PreparedPage oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.controller != widget.controller) {
+      oldWidget.controller.removeListener(_onScroll);
+      widget.controller.addListener(_onScroll);
+    }
+    _refresh();
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _registrar.parent = SelectionContainer.maybeOf(context);
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    widget.controller.removeListener(_onScroll);
+    super.dispose();
+  }
+
+  void _refresh() {
+    if (_visible) {
+      _shown = widget.child;
+      _registrar.active = true;
+    }
+    _schedule();
+  }
+
+  void _onScroll() {
+    if (_visible && !identical(_shown, widget.child)) {
+      setState(() => _shown = widget.child);
+    }
+    _schedule();
+  }
+
+  void _schedule() {
+    _timer?.cancel();
+    if (_visible && _registrar.active) {
+      return;
+    }
+    // 先准备下一页，再准备上一页，不挤在同一帧。
+    _timer = Timer(_distance > 0 ? _idle * 2 : _idle, () {
+      _registrar.active = _visible;
+      if (!identical(_shown, widget.child)) {
+        setState(() => _shown = widget.child);
+      }
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return SelectionRegistrarScope(
+      registrar: _registrar,
+      child: _shown ?? const SizedBox.expand(),
+    );
+  }
+}
+
+/// 只把看得见的页交给外层的选区，否则「全选」会选到前后页的文字。
+class _PageSelectionRegistrar implements SelectionRegistrar {
+  final _selectables = <Selectable>{};
+  SelectionRegistrar? _parent;
+  var _active = false;
+
+  set parent(SelectionRegistrar? value) {
+    if (identical(value, _parent)) {
+      return;
+    }
+    _detach();
+    _parent = value;
+    _attach();
+  }
+
+  bool get active => _active;
+  set active(bool value) {
+    if (value == _active) {
+      return;
+    }
+    _detach();
+    _active = value;
+    _attach();
+  }
+
+  void _attach() {
+    if (_active) {
+      for (final selectable in _selectables) {
+        _parent?.add(selectable);
+      }
+    }
+  }
+
+  void _detach() {
+    if (_active) {
+      for (final selectable in _selectables) {
+        _parent?.remove(selectable);
+      }
+    }
+  }
+
+  @override
+  void add(Selectable selectable) {
+    _selectables.add(selectable);
+    if (_active) {
+      _parent?.add(selectable);
+    }
+  }
+
+  @override
+  void remove(Selectable selectable) {
+    if (_selectables.remove(selectable) && _active) {
+      _parent?.remove(selectable);
+    }
   }
 }
 

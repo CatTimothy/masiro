@@ -394,6 +394,8 @@ class _RenderVerticalGlyphs extends RenderProxyBox {
   void performLayout() {
     super.performLayout();
     _clear();
+    // 现在就排好，不留到第一次绘制：预先准备的页面在翻页动画开始时才会画。
+    _layoutGlyphs();
   }
 
   @override
