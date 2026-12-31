@@ -39,9 +39,12 @@ class StepScrollBehavior extends MaterialScrollBehavior {
     Widget child,
     ScrollableDetails details,
   ) =>
+      // 无动画模式下到头就停住，不要拉伸或发光。
       _wrapRegion(
         context,
-        super.buildOverscrollIndicator(context, child, details),
+        reduceMotionOf(context)
+            ? child
+            : super.buildOverscrollIndicator(context, child, details),
       );
 }
 
@@ -131,9 +134,12 @@ class _StepRefreshScrollBehavior extends ERScrollBehavior {
     Widget child,
     ScrollableDetails details,
   ) =>
+      // 无动画模式下到头就停住，不要拉伸或发光。
       _wrapRegion(
         context,
-        super.buildOverscrollIndicator(context, child, details),
+        reduceMotionOf(context)
+            ? child
+            : super.buildOverscrollIndicator(context, child, details),
       );
 }
 
@@ -171,7 +177,7 @@ class _StepState {
 /// 没登记就照常滚动，不会变成滑不动。
 final Expando<_StepState> _stepStates = Expando<_StepState>();
 
-/// 列表范围内的拖动只累计、不移动；越界方向（下拉刷新、上拉加载）照旧。
+/// 拖动只累计、不移动，到底后也停住不回弹；只有顶端的下拉刷新照旧。
 class _StepScrollPhysics extends ScrollPhysics {
   const _StepScrollPhysics({super.parent});
 
@@ -186,9 +192,8 @@ class _StepScrollPhysics extends ScrollPhysics {
   @override
   double applyPhysicsToUserOffset(ScrollMetrics position, double offset) {
     final state = _stepStates[position];
-    final outward = (offset > 0 && position.extentBefore <= 0) ||
-        (offset < 0 && position.extentAfter <= 0);
-    if (state == null || position.outOfRange || outward) {
+    final pullToRefresh = offset > 0 && position.extentBefore <= 0;
+    if (state == null || position.outOfRange || pullToRefresh) {
       return super.applyPhysicsToUserOffset(position, offset);
     }
     state.drag += offset;
@@ -245,13 +250,33 @@ class _StepScrollRegion extends StatelessWidget {
       if (drag.abs() >= stepDragThreshold) {
         // 正在切换滚动状态，等它结束再跳。
         scheduleMicrotask(() {
-          if (context.mounted) {
-            stepScrollPage(context, position, next: drag < 0);
+          if (!context.mounted) {
+            return;
           }
+          if (drag < 0 && position.extentAfter <= 0) {
+            _loadMore(context);
+            return;
+          }
+          stepScrollPage(context, position, next: drag < 0);
         });
       }
     }
     return false;
+  }
+}
+
+/// 已经到底时再翻：有下一页就加载，否则什么都不做。
+void _loadMore(BuildContext context) {
+  final refresh = context.findAncestorWidgetOfExactType<EasyRefresh>();
+  final onLoad = refresh?.onLoad;
+  if (onLoad == null) {
+    return;
+  }
+  final controller = refresh!.controller;
+  if (controller == null) {
+    onLoad();
+  } else {
+    unawaited(controller.callLoad());
   }
 }
 

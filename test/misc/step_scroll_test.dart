@@ -10,6 +10,7 @@ void main() {
     WidgetTester tester, {
     bool reduceMotion = true,
     Future<void> Function()? onRefresh,
+    Future<void> Function()? onLoad,
   }) async {
     tester.view.physicalSize = const Size(400, 600);
     tester.view.devicePixelRatio = 1;
@@ -36,7 +37,11 @@ void main() {
         home: Material(
           child: onRefresh == null
               ? list
-              : EasyRefresh(onRefresh: onRefresh, child: list),
+              : EasyRefresh(
+                  onRefresh: onRefresh,
+                  onLoad: onLoad,
+                  child: list,
+                ),
         ),
       ),
     );
@@ -96,6 +101,34 @@ void main() {
     }
     expect(controller.offset, controller.position.maxScrollExtent);
   });
+
+  for (final platform in [TargetPlatform.android, TargetPlatform.iOS]) {
+    testWidgets('到底后再拖不回弹也不拉伸（$platform）', (tester) async {
+      for (final refresh in [false, true]) {
+        var loaded = 0;
+        final controller = await pump(
+          tester,
+          onRefresh: refresh ? () async {} : null,
+          onLoad: () async => loaded++,
+        );
+        controller.jumpTo(controller.position.maxScrollExtent);
+        await tester.pump();
+        final end = controller.offset;
+        final gesture = await tester.startGesture(const Offset(200, 500));
+        for (var i = 0; i < 10; i++) {
+          await gesture.moveBy(const Offset(0, -30));
+          await tester.pump(const Duration(milliseconds: 16));
+          expect(controller.offset, end);
+        }
+        expect(find.byType(StretchingOverscrollIndicator), findsNothing);
+        await gesture.up();
+        await tester.pump();
+        expect(controller.offset, end);
+        expect(loaded, refresh ? 1 : 0);
+        await tester.pumpWidget(const SizedBox());
+      }
+    }, variant: TargetPlatformVariant.only(platform),);
+  }
 
   testWidgets('关闭无动画模式时照常跟手', (tester) async {
     final controller = await pump(tester, reduceMotion: false);

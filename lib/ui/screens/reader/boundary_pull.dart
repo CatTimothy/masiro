@@ -56,6 +56,9 @@ class ChapterBoundaryPull extends ChangeNotifier {
 
   final AnimationController _animation;
 
+  /// 无动画模式：拖动时页面不动，松手后直接切章或留在原处，没有回弹。
+  bool instant = false;
+
   double _raw = 0;
 
   /// 当前页面让出的距离（像素），所有布局都只用这个值。
@@ -77,7 +80,7 @@ class ChapterBoundaryPull extends ChangeNotifier {
   bool get ready =>
       phase == BoundaryPullPhase.committed ||
       phase == BoundaryPullPhase.tap ||
-      (phase == BoundaryPullPhase.dragging && travel >= readyTravel);
+      (phase == BoundaryPullPhase.dragging && damp(_raw) >= readyTravel);
 
   bool get isTap => phase == BoundaryPullPhase.tap;
 
@@ -127,7 +130,7 @@ class ChapterBoundaryPull extends ChangeNotifier {
           return next ? offset - before : offset + before;
         }
       }
-      travel = damp(_raw);
+      travel = instant ? 0 : damp(_raw);
       notifyListeners();
       return 0;
     }
@@ -146,7 +149,7 @@ class ChapterBoundaryPull extends ChangeNotifier {
       return offset;
     }
     _raw = offset.abs();
-    travel = damp(_raw);
+    travel = instant ? 0 : damp(_raw);
     phase = BoundaryPullPhase.dragging;
     notifyListeners();
     return 0;
@@ -157,13 +160,23 @@ class ChapterBoundaryPull extends ChangeNotifier {
     if (_disposed || phase != BoundaryPullPhase.dragging) {
       return;
     }
-    if (travel >= readyTravel && canSwitch) {
+    if (damp(_raw) >= readyTravel && canSwitch) {
+      if (instant) {
+        travel = tapTravel;
+      }
       phase = BoundaryPullPhase.committed;
       notifyListeners();
       onCommitted(next);
       return;
     }
     final invalid = !canSwitch;
+    if (instant) {
+      reset();
+      if (invalid) {
+        onInvalid(next);
+      }
+      return;
+    }
     _animateTo(
       0,
       newPhase: BoundaryPullPhase.canceling,

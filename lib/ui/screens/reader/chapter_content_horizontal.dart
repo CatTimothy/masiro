@@ -1028,6 +1028,7 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal>
 
         final rtl = widget.direction.isRightToLeft;
         final instant = _isInstant;
+        _pull.instant = instant;
         final pageView = PageView.builder(
           clipBehavior: Clip.none,
           controller: controller,
