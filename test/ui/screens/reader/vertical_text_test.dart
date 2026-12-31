@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:masiro/data/repository/model/chapter_detail.dart';
 import 'package:masiro/data/repository/model/reader_direction.dart';
@@ -13,10 +14,10 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
   test('汉字与句读正立，括号、破折号、西文跟着列转', () {
-    for (final char in '漢あア한。，、；！？Ａ１　①😀'.runes) {
+    for (final char in '漢あア한。，、；：！？Ａ１　①😀'.runes) {
       expect(isUprightInVertical(char), isTrue, reason: String.fromCharCode(char));
     }
-    for (final char in '「」『』（）《》【】ー—…～：Aa1.'.runes) {
+    for (final char in '「」『』（）《》【】ー—…～Aa1.'.runes) {
       expect(
         isUprightInVertical(char),
         isFalse,
@@ -166,9 +167,74 @@ void main() {
       ('Hello, ok? 3.14 1:2', 'Hello, ok？ 3.14 1:2'),
       ('a.com/?q=1', 'a.com/?q=1'),
       ('他说，好。', '他说，好。'),
+      ('他说“你好”‘嗯’', '他说『你好』「嗯」'),
+      ('I don’t “know”', 'I don’t “know”'),
     ]) {
       expect(toVerticalPunctuation(source), expected);
       expect(expected.length, source.length);
     }
+  });
+
+  testWidgets('标点按笔迹摆放：句号靠右上，省略号在列正中', (tester) async {
+    final key = GlobalKey();
+    // 测试字体每个字都是实心方块，量出来的中心就是方块中心。
+    Future<Rect> ink(String mark) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Center(
+            child: RepaintBoundary(
+              key: key,
+              child: SizedBox(
+                width: 100,
+                height: 100,
+                child: RotatedBox(
+                  quarterTurns: 1,
+                  child: Center(
+                    child: VerticalText(
+                      span: TextSpan(
+                        text: mark,
+                        style: const TextStyle(
+                          fontSize: 40,
+                          height: 1,
+                          color: Color(0xFF000000),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      // 等量好并重画。
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 200)),
+      );
+      await tester.pump();
+      return (await tester.runAsync(() async {
+        final boundary =
+            key.currentContext!.findRenderObject()! as RenderRepaintBoundary;
+        final image = await boundary.toImage();
+        final data = (await image.toByteData())!;
+        var rect = Rect.zero;
+        for (var y = 0; y < 100; y++) {
+          for (var x = 0; x < 100; x++) {
+            if (data.getUint8((y * 100 + x) * 4 + 3) > 128) {
+              final pixel = Rect.fromLTWH(x * 1.0, y * 1.0, 1, 1);
+              rect = rect.isEmpty ? pixel : rect.expandToInclude(pixel);
+            }
+          }
+        }
+        return rect;
+      }))!;
+    }
+
+    final center = (await ink('！')).center;
+    final period = (await ink('。')).center;
+    expect(period.dx - center.dx, moreOrLessEquals(40 * 0.28, epsilon: 1.5));
+    expect(period.dy - center.dy, moreOrLessEquals(-40 * 0.28, epsilon: 1.5));
+    final ellipsis = (await ink('…')).center;
+    expect(ellipsis.dx, moreOrLessEquals(center.dx, epsilon: 1.5));
   });
 }

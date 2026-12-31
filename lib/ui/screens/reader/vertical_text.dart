@@ -1,3 +1,6 @@
+import 'dart:async';
+import 'dart:ui' as ui;
+
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:masiro/misc/render.dart';
@@ -5,7 +8,7 @@ import 'package:masiro/misc/render.dart';
 /// 汉字字面中心在基线上方的高度（字号的倍数）。
 const double _emCenter = 0.38;
 
-/// 句读的直排字形（靠右上）。
+/// 句读的直排字形（靠右上），只在量出笔迹位置之前临时使用。
 ///
 /// 不用字体的 `vert` 特性：部分字体的对应关系是错的，会画成别的字。
 const Map<String, String> _verticalForms = {
@@ -14,6 +17,159 @@ const Map<String, String> _verticalForms = {
   '。': '\uFE12',
   '；': '\uFE14',
 };
+
+/// 正立、按笔迹位置单独摆放的标点：值是笔迹中心相对字格中心的偏移
+/// （字号的倍数）。逗号、句号、顿号靠右上，其余居中。
+const Map<String, Offset> _uprightMarks = {
+  '，': _corner,
+  '、': _corner,
+  '。': _corner,
+  '．': _corner,
+  '；': Offset.zero,
+  '：': Offset.zero,
+  '！': Offset.zero,
+  '？': Offset.zero,
+};
+const _corner = Offset(0.28, -0.28);
+
+/// 跟着列转、但笔迹要落在列正中的标点。西文字体把它们画在基线附近，
+/// 直接转 90° 会偏到列的左侧。
+const _centeredMarks = {'…', '‥', '—', '―', '–', '─', '·', '•', '・', '～', '~'};
+
+enum _GlyphKind {
+  /// 正立的字，连续的合成一列画。
+  upright,
+
+  /// 跟着列转的字。
+  sideways,
+
+  /// [_uprightMarks]
+  uprightMark,
+
+  /// [_centeredMarks]
+  centeredMark;
+
+  static _GlyphKind of(String char) {
+    if (_uprightMarks.containsKey(char)) {
+      return uprightMark;
+    }
+    if (_centeredMarks.contains(char)) {
+      return centeredMark;
+    }
+    return isUprightInVertical(char.runes.first) ? upright : sideways;
+  }
+}
+
+/// 标点的笔迹在字体里的实际位置。
+///
+/// 同一个标点在各字体里的位置差别很大（简体靠左下、繁体居中、西文贴基线），
+/// 字体又没有接口可查，所以每种字体画一次、量出来后缓存。
+class _MarkInk {
+  static final _cache = <Object, Offset?>{};
+  static final _pending = <Object, Future<void>>{};
+
+  static Object _key(String char, TextStyle style, Locale? locale) => (
+        char,
+        style.fontFamily,
+        style.fontFamilyFallback?.join(','),
+        style.fontWeight,
+        style.fontStyle,
+        locale,
+      );
+
+  /// 笔迹中心相对「文字左端、基线」的位置（字号的倍数）；还没量好时返回
+  /// null，并在量好后调用 [onReady]。
+  static Offset? centerOf(
+    String char,
+    TextStyle style,
+    Locale? locale,
+    VoidCallback onReady,
+  ) {
+    final key = _key(char, style, locale);
+    if (_cache.containsKey(key)) {
+      return _cache[key];
+    }
+    final pending = _pending[key] ??= _measureInto(key, char, style, locale);
+    unawaited(pending.whenComplete(onReady));
+    return null;
+  }
+
+  static Future<void> _measureInto(
+    Object key,
+    String char,
+    TextStyle style,
+    Locale? locale,
+  ) async {
+    Offset? center;
+    try {
+      center = await _measure(char, style, locale);
+    } catch (error) {
+      // 量不出来就一直用后备画法。
+      debugPrint('measure punctuation failed: $error');
+    }
+    _cache[key] = center;
+    unawaited(_pending.remove(key));
+  }
+
+  static Future<Offset?> _measure(
+    String char,
+    TextStyle style,
+    Locale? locale,
+  ) async {
+    const em = 64.0;
+    const side = 192;
+    const origin = 64.0;
+    final painter = TextPainter(
+      text: TextSpan(
+        text: char,
+        style: TextStyle(
+          fontSize: em,
+          height: 1,
+          color: Colors.black,
+          fontFamily: style.fontFamily,
+          fontFamilyFallback: style.fontFamilyFallback,
+          fontWeight: style.fontWeight,
+          fontStyle: style.fontStyle,
+        ),
+      ),
+      textDirection: TextDirection.ltr,
+      locale: locale,
+    )..layout();
+    final baseline =
+        painter.computeDistanceToActualBaseline(TextBaseline.alphabetic);
+    final recorder = ui.PictureRecorder();
+    painter
+      ..paint(Canvas(recorder), Offset(origin, origin * 2 - baseline))
+      ..dispose();
+    final picture = recorder.endRecording();
+    final image = await picture.toImage(side, side);
+    picture.dispose();
+    final data = await image.toByteData();
+    image.dispose();
+    if (data == null) {
+      return null;
+    }
+    var left = side, right = -1, top = side, bottom = -1;
+    for (var y = 0; y < side; y++) {
+      for (var x = 0; x < side; x++) {
+        if (data.getUint8((y * side + x) * 4 + 3) < 64) {
+          continue;
+        }
+        left = x < left ? x : left;
+        right = x > right ? x : right;
+        top = y < top ? y : top;
+        bottom = y;
+      }
+    }
+    if (right < 0) {
+      return null;
+    }
+    return Offset(
+      ((left + right + 1) / 2 - origin) / em,
+      ((top + bottom + 1) / 2 - origin * 2) / em,
+    );
+  }
+}
 
 /// 直排时是否保持正立。
 ///
@@ -28,12 +184,11 @@ bool isUprightInVertical(int rune) {
       rune == 0x30FC) {
     return false;
   }
-  // 全角：括号、冒号、等号、方括号、下划线、花括号、波浪线等。
+  // 全角：括号、等号、方括号、下划线、花括号、波浪线等。
   if (rune >= 0xFF00 && rune <= 0xFFEF) {
     return !(rune == 0xFF08 ||
         rune == 0xFF09 ||
         rune == 0xFF0D ||
-        rune == 0xFF1A ||
         (rune >= 0xFF1C && rune <= 0xFF1E) ||
         rune == 0xFF3B ||
         rune == 0xFF3D ||
@@ -87,7 +242,7 @@ class VerticalText extends StatelessWidget {
       final parts = <InlineSpan>[];
       final text = source.text ?? '';
       final buffer = StringBuffer();
-      bool? upright;
+      bool? hidden;
       void flush() {
         if (buffer.isEmpty) {
           return;
@@ -95,7 +250,7 @@ class VerticalText extends StatelessWidget {
         parts.add(
           TextSpan(
             text: buffer.toString(),
-            style: mirrored || (upright ?? false)
+            style: hidden ?? false
                 ? const TextStyle(color: Colors.transparent)
                 : null,
             recognizer: source.recognizer,
@@ -105,14 +260,15 @@ class VerticalText extends StatelessWidget {
       }
 
       for (final char in text.characters) {
-        final isUpright = isUprightInVertical(char.runes.first);
-        if (isUpright != upright) {
+        final kind = _GlyphKind.of(char);
+        final drawn = mirrored || kind != _GlyphKind.sideways;
+        if (drawn != hidden) {
           flush();
-          upright = isUpright;
+          hidden = drawn;
         }
         buffer.write(char);
-        if ((isUpright || mirrored) && char.trim().isNotEmpty) {
-          glyphs.add(_Glyph(offset, char, style, upright: isUpright));
+        if (drawn && char.trim().isNotEmpty) {
+          glyphs.add(_Glyph(offset, char, style, kind));
         }
         offset += char.length;
       }
@@ -137,21 +293,32 @@ class VerticalText extends StatelessWidget {
 }
 
 class _Glyph {
-  const _Glyph(this.offset, this.text, this.style, {required this.upright});
+  const _Glyph(this.offset, this.text, this.style, this.kind);
 
   final int offset;
   final String text;
   final TextStyle style;
-  final bool upright;
+  final _GlyphKind kind;
+
+  bool get upright =>
+      kind == _GlyphKind.upright || kind == _GlyphKind.uprightMark;
 
   int get end => offset + text.length;
 }
 
 /// 一次画完的一段：正立的一列字，或跟着列转的一段字、一整条注音。
 class _GlyphRun {
-  _GlyphRun(this.painter, this.center, this.em, {required this.upright})
-      : baseline =
-            painter.computeDistanceToActualBaseline(TextBaseline.alphabetic);
+  _GlyphRun(
+    this.painter,
+    this.center,
+    this.em, {
+    required this.upright,
+    Offset? shift,
+  }) : origin = Offset(
+          shift?.dx ?? -painter.width / 2,
+          (shift?.dy ?? em * _emCenter) -
+              painter.computeDistanceToActualBaseline(TextBaseline.alphabetic),
+        );
 
   final TextPainter painter;
 
@@ -159,7 +326,9 @@ class _GlyphRun {
   final Offset center;
   final double em;
   final bool upright;
-  final double baseline;
+
+  /// 相对 [center] 的绘制位置；构造时的 `shift` 是文字左端、基线的位置。
+  final Offset origin;
 }
 
 class _VerticalGlyphs extends SingleChildRenderObjectWidget {
@@ -239,6 +408,18 @@ class _RenderVerticalGlyphs extends RenderProxyBox {
     _clear();
     super.dispose();
   }
+
+  Offset? _inkCenter(_Glyph glyph) => _MarkInk.centerOf(
+        glyph.text,
+        glyph.style,
+        _locale,
+        () {
+          if (attached) {
+            _clear();
+            markNeedsPaint();
+          }
+        },
+      );
 
   /// 把 [chars] 从上往下排成一列，相邻两字相距 [pitch]。
   _GlyphRun _column(
@@ -339,6 +520,39 @@ class _RenderVerticalGlyphs extends RenderProxyBox {
       if (first == null) {
         return;
       }
+      final kind = run.first.kind;
+      final ink = kind == _GlyphKind.uprightMark ||
+              kind == _GlyphKind.centeredMark
+          ? _inkCenter(run.first)
+          : null;
+      if (kind == _GlyphKind.uprightMark && ink != null) {
+        final style = run.first.style;
+        final em = style.fontSize ?? 16;
+        items.add(
+          _GlyphRun(
+            TextPainter(
+              text: TextSpan(
+                text: run.first.text,
+                style: style.copyWith(
+                  backgroundColor: Colors.transparent,
+                  decoration: TextDecoration.none,
+                  letterSpacing: 0,
+                ),
+              ),
+              textDirection: TextDirection.ltr,
+              locale: _locale,
+            )..layout(),
+            Offset(
+              (first.left + first.right) / 2,
+              first.baseline - em * _emCenter,
+            ),
+            em,
+            upright: true,
+            shift: (_uprightMarks[run.first.text]! - ink) * em,
+          ),
+        );
+        return;
+      }
       if (!run.first.upright) {
         // 跟着列转的字整段画，保留字体自己的字距。
         final style = run.first.style;
@@ -361,6 +575,7 @@ class _RenderVerticalGlyphs extends RenderProxyBox {
             ),
             em,
             upright: false,
+            shift: ink == null ? null : Offset(-painter.width / 2, -ink.dy * em),
           ),
         );
         return;
@@ -400,7 +615,10 @@ class _RenderVerticalGlyphs extends RenderProxyBox {
       if (run.isNotEmpty &&
           (glyph.offset >= lineEnd ||
               glyph.offset != run.last.end ||
-              glyph.upright != run.last.upright ||
+              glyph.kind != run.last.kind ||
+              glyph.kind == _GlyphKind.uprightMark ||
+              (glyph.kind == _GlyphKind.centeredMark &&
+                  glyph.text != run.last.text) ||
               glyph.style != run.last.style)) {
         addRun(run);
         run = [];
@@ -494,10 +712,7 @@ class _RenderVerticalGlyphs extends RenderProxyBox {
       if (item.upright) {
         canvas.rotate(-1.5707963267948966);
       }
-      item.painter.paint(
-        canvas,
-        Offset(-item.painter.width / 2, item.em * _emCenter - item.baseline),
-      );
+      item.painter.paint(canvas, item.origin);
       canvas.restore();
     }
   }

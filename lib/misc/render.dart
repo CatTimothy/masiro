@@ -62,6 +62,9 @@ const _fullWidthPunctuation = {
   ';': '；',
 };
 
+/// 弯引号没有直排写法，按国标换成直角引号。
+const _verticalQuotes = {'“': '『', '”': '』', '‘': '「', '’': '」'};
+
 bool _isWideChar(String char) {
   final code = char.codeUnitAt(0);
   // 弯引号、破折号、省略号，以及中日韩文字与全角符号。
@@ -76,8 +79,18 @@ bool _isAsciiAlnum(String char) => RegExp('[0-9A-Za-z]').hasMatch(char);
 /// 保持原样；`!` `?` 除了网址这类紧跟字母数字的，一律换成正立的全角。
 String toVerticalPunctuation(String text) {
   final chars = text.split('');
+  final hasWide = chars.any((char) => char.codeUnitAt(0) >= 0x2E80);
   for (var i = 0; i < chars.length; i++) {
     final char = chars[i];
+    final quote = _verticalQuotes[char];
+    if (quote != null) {
+      // don’t 这类撇号和纯英文段落保持原样。
+      final apostrophe = char == '’' && i > 0 && _isAsciiAlnum(chars[i - 1]);
+      if (hasWide && !apostrophe) {
+        chars[i] = quote;
+      }
+      continue;
+    }
     final wide = _fullWidthPunctuation[char];
     if (wide == null) {
       continue;
