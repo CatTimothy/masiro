@@ -10,6 +10,10 @@ Chapter? getChapterFromVolumes(List<Volume> volumes, int chapterId) {
   return null;
 }
 
+/// 是否是所在卷的第一章。
+bool isFirstChapterOfVolume(List<Volume> volumes, int chapterId) =>
+    volumes.any((volume) => volume.chapters.firstOrNull?.id == chapterId);
+
 Chapter? getPreviousChapter(List<Volume> volumes, int chapterId) {
   for (var vIndex = 0; vIndex < volumes.length; vIndex++) {
     final v = volumes[vIndex];

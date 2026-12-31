@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:masiro/data/repository/model/chapter_detail.dart';
+import 'package:masiro/misc/render.dart';
 import 'package:masiro/ui/screens/reader/chapter_content_scroll.dart';
 
 /// 取 Text 的纯文字（Text.rich 的 data 为 null，需要从 textSpan 取）。
@@ -143,5 +144,37 @@ void main() {
       await tester.pumpAndSettle();
       expect(topParagraph(), before);
     }
+  });
+
+  testWidgets('卷名页占满一屏并居中，正文从下一屏开始', (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: ChapterContentScroll(
+            content: applyVolumeTitlePage(
+              ChapterContent(
+                elements: [
+                  HeadingContent(level: 1, text: '第一卷'),
+                  HeadingContent(level: 2, text: '第一话'),
+                  TextContent(text: '正文。'),
+                ],
+              ),
+            ),
+            fontSize: 16,
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+    final screen = tester.getSize(find.byType(ChapterContentScroll));
+    final title = tester.getCenter(find.text('第一卷'));
+    expect(title.dx, moreOrLessEquals(screen.width / 2, epsilon: 1));
+    expect(title.dy, moreOrLessEquals(screen.height / 2, epsilon: 30));
+    expect(
+      tester
+          .getTopLeft(find.text('第一话', skipOffstage: false))
+          .dy,
+      greaterThanOrEqualTo(screen.height),
+    );
   });
 }

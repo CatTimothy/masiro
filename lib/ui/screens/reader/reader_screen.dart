@@ -416,29 +416,34 @@ class _ReaderScreenState extends State<ReaderScreen>
   /// 首行缩进处理后的内容缓存（每章 + 开关组合一次）。
   int? _contentCacheSource;
   bool? _contentCacheIndent;
-  bool? _contentCacheNarrow;
+  bool? _contentCacheVertical;
   ChapterContent? _contentCache;
 
-  /// 首行缩进 + 窄屏注音换行处理后的内容（同一章只算一次）。
+  /// 首行缩进、卷名页、直排标点处理后的内容（同一章只算一次）。
   ChapterContent _preparedContent(
-    ChapterContent content, {
-    required bool indent,
-    required bool narrow,
+    ChapterDetail detail, {
+    required ReaderSettings settings,
   }) {
+    final content = detail.content;
+    final indent = settings.firstLineIndent;
+    final vertical = settings.isVerticalWriting;
     final source = identityHashCode(content);
     if (_contentCacheSource == source &&
         _contentCacheIndent == indent &&
-        _contentCacheNarrow == narrow &&
+        _contentCacheVertical == vertical &&
         _contentCache != null) {
       return _contentCache!;
     }
     var prepared = applyFirstLineIndent(content, indent);
-    if (narrow) {
-      prepared = applyRubyLineBreaks(prepared);
+    if (isFirstChapterOfVolume(detail.volumes, detail.chapterId)) {
+      prepared = applyVolumeTitlePage(prepared);
+    }
+    if (vertical) {
+      prepared = applyVerticalPunctuation(prepared);
     }
     _contentCacheSource = source;
     _contentCacheIndent = indent;
-    _contentCacheNarrow = narrow;
+    _contentCacheVertical = vertical;
     _contentCache = prepared;
     return prepared;
   }
@@ -1975,15 +1980,10 @@ Color _actionsItemForegroundColorFor(BuildContext context, ReaderPaper paper) {
   }) {
     final bloc = context.read<ReaderScreenBloc>();
     final chapterDetail = state.chapterDetail;
+    // 注音保持行内：只有真的放不下时才需要换行，目前不做强制换行。
     final readerContent = _preparedContent(
-      chapterDetail.content,
-      indent: state.readerSettings.firstLineIndent,
-      // 手机（最短边 < 600）上每组注音独占一行；平板/桌面保持行内。
-      // 用最短边而不是宽度：横竖屏切换时判定不变，内容对象不变，
-      // 左右模式的旋转锚点才不会失效。
-      // 注音保持行内（与旧版一致）：只有真的放不下时才需要换行，
-      // 目前不做强制换行，避免「能放下也另起一行」与内容重复。
-      narrow: false,
+      chapterDetail,
+      settings: state.readerSettings,
     );
     final paymentInfo = chapterDetail.paymentInfo;
     final loadingStatus = state.loadingStatus;
@@ -2652,9 +2652,8 @@ Color _actionsItemForegroundColorFor(BuildContext context, ReaderPaper paper) {
       return;
     }
     final preparedContent = _preparedContent(
-      detail.content,
-      indent: state.readerSettings.firstLineIndent,
-      narrow: false,
+      detail,
+      settings: state.readerSettings,
     );
     final pageBoundaries = state.readerSettings.direction.isHorizontal
         ? _horizontalKeys[detail.chapterId]
@@ -2695,9 +2694,8 @@ Color _actionsItemForegroundColorFor(BuildContext context, ReaderPaper paper) {
     String? query,
   }) async {
     final content = _preparedContent(
-      state.chapterDetail.content,
-      indent: state.readerSettings.firstLineIndent,
-      narrow: false,
+      state.chapterDetail,
+      settings: state.readerSettings,
     );
     // 选中文字后打开搜索时，先结束当前选区。否则关闭搜索面板后正文仍在
     // AbsorbPointer 后面，看起来像页面无法触摸。

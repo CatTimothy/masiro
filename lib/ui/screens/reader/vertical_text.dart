@@ -12,6 +12,7 @@ const Map<String, String> _verticalForms = {
   '，': '\uFE10',
   '、': '\uFE11',
   '。': '\uFE12',
+  '；': '\uFE14',
 };
 
 /// 直排时是否保持正立。
@@ -27,12 +28,13 @@ bool isUprightInVertical(int rune) {
       rune == 0x30FC) {
     return false;
   }
-  // 全角：括号、冒号分号、等号、方括号、下划线、花括号、波浪线等。
+  // 全角：括号、冒号、等号、方括号、下划线、花括号、波浪线等。
   if (rune >= 0xFF00 && rune <= 0xFFEF) {
     return !(rune == 0xFF08 ||
         rune == 0xFF09 ||
         rune == 0xFF0D ||
-        (rune >= 0xFF1A && rune <= 0xFF1E) ||
+        rune == 0xFF1A ||
+        (rune >= 0xFF1C && rune <= 0xFF1E) ||
         rune == 0xFF3B ||
         rune == 0xFF3D ||
         rune == 0xFF3F ||

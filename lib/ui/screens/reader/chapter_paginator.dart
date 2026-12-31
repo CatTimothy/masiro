@@ -26,8 +26,8 @@ class ReaderPage {
   PageFragment get anchor => fragments.first;
 }
 
-/// 排版单元：一行文字、一张图片、或标题后的固定间距。
-enum _BlockKind { text, image, gap }
+/// 排版单元：一行文字、一张图片、标题后的固定间距，或强制换页。
+enum _BlockKind { text, image, gap, pageBreak }
 
 class _Block {
   final _BlockKind kind;
@@ -106,7 +106,8 @@ List<ReaderPage> paginateChapter({
   var used = alignToStart ? height : 0.0;
   while (!alignToStart && startIndex > 0 && used < height / 2) {
     final previous = blocks[startIndex - 1];
-    if (previous.kind == _BlockKind.image) {
+    if (previous.kind == _BlockKind.image ||
+        previous.kind == _BlockKind.pageBreak) {
       break;
     }
     used += previous.height;
@@ -145,6 +146,18 @@ List<_Block> _buildBlocks({
         );
       case HeadingContent():
         _addHeadingBlock(blocks, index, element, style, width, locale);
+        if (element.ownPage) {
+          blocks.add(
+            const _Block(
+              kind: _BlockKind.pageBreak,
+              elementIndex: -1,
+              start: 0,
+              end: 0,
+              height: 0,
+            ),
+          );
+          continue;
+        }
         blocks.add(
           _Block(
             kind: _BlockKind.gap,
@@ -434,6 +447,11 @@ List<ReaderPage> _packForward(
       i++;
       continue;
     }
+    if (block.kind == _BlockKind.pageBreak) {
+      flush();
+      i++;
+      continue;
+    }
     if (block.kind == _BlockKind.gap) {
       if (current.isNotEmpty && used + block.height > height) {
         flush();
@@ -494,6 +512,11 @@ List<ReaderPage> _packBackward(
           ),
         ]),
       );
+      i--;
+      continue;
+    }
+    if (block.kind == _BlockKind.pageBreak) {
+      flush();
       i--;
       continue;
     }

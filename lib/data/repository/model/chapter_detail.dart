@@ -139,10 +139,17 @@ class HeadingContent extends ChapterContentElement {
   final int level;
   final String text;
 
-  HeadingContent({required this.level, required this.text});
+  /// 单独占一页（每卷第一章前的卷名页）。只影响显示，不保存。
+  final bool ownPage;
+
+  HeadingContent({
+    required this.level,
+    required this.text,
+    this.ownPage = false,
+  });
 
   @override
-  List<Object?> get props => [level, text];
+  List<Object?> get props => [level, text, ownPage];
 }
 
 class PaymentInfo extends Equatable {

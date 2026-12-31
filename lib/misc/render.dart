@@ -38,6 +38,92 @@ TextStyle rubyNoteStyle(TextStyle base) => base.copyWith(
 
 
 
+/// 让开头的卷名单独占一页。只标记已有的标题，不插入元素，
+/// 已保存的阅读位置（元素下标）不受影响。
+ChapterContent applyVolumeTitlePage(ChapterContent content) {
+  final first = content.elements.firstOrNull;
+  if (first is! HeadingContent || first.level != 1) {
+    return content;
+  }
+  return ChapterContent(
+    elements: [
+      HeadingContent(level: first.level, text: first.text, ownPage: true),
+      ...content.elements.skip(1),
+    ],
+  );
+}
+
+const _fullWidthPunctuation = {
+  ',': '，',
+  '.': '。',
+  '!': '！',
+  '?': '？',
+  ':': '：',
+  ';': '；',
+};
+
+bool _isWideChar(String char) {
+  final code = char.codeUnitAt(0);
+  // 弯引号、破折号、省略号，以及中日韩文字与全角符号。
+  return (code >= 0x2014 && code <= 0x2026) || code >= 0x2E80;
+}
+
+bool _isAsciiAlnum(String char) => RegExp('[0-9A-Za-z]').hasMatch(char);
+
+/// 直排用：把中文里的半角标点换成全角，否则会跟着西文横躺、偏到列的一侧。
+///
+/// 逐字替换，长度不变，位置索引不受影响。英文句子和数字里的 `,` `.` `:`
+/// 保持原样；`!` `?` 除了网址这类紧跟字母数字的，一律换成正立的全角。
+String toVerticalPunctuation(String text) {
+  final chars = text.split('');
+  for (var i = 0; i < chars.length; i++) {
+    final char = chars[i];
+    final wide = _fullWidthPunctuation[char];
+    if (wide == null) {
+      continue;
+    }
+    final previous = i > 0 ? chars[i - 1] : '';
+    final next = i + 1 < chars.length ? chars[i + 1] : '';
+    if (char == '.' && (next == '.' || previous == '.' || previous == '·')) {
+      // 「...」当省略号用：居中的点转过来仍在列中间。
+      chars[i] = '·';
+      continue;
+    }
+    final beforeAlnum = next.isNotEmpty && _isAsciiAlnum(next);
+    final afterWide = previous.isNotEmpty && _isWideChar(previous);
+    final beforeWide = next.isNotEmpty && _isWideChar(next);
+    final convert = switch (char) {
+      '!' || '?' => afterWide || !beforeAlnum,
+      '.' => afterWide && !beforeAlnum,
+      _ => afterWide || beforeWide,
+    };
+    if (convert) {
+      chars[i] = wide;
+    }
+  }
+  return chars.join();
+}
+
+/// 对整章（含标题）做 [toVerticalPunctuation]。
+ChapterContent applyVerticalPunctuation(ChapterContent content) =>
+    ChapterContent(
+      elements: [
+        for (final element in content.elements)
+          switch (element) {
+            TextContent() => TextContent(
+                text: toVerticalPunctuation(element.text),
+                notes: element.notes,
+              ),
+            HeadingContent() => HeadingContent(
+                level: element.level,
+                text: toVerticalPunctuation(element.text),
+                ownPage: element.ownPage,
+              ),
+            ImageContent() => element,
+          },
+      ],
+    );
+
 /// 首行缩进：开启时给没有空格的段落补两个全角空格；
 /// 关闭时把段首的空格去掉（视觉上不缩进）。
 ///
@@ -87,47 +173,6 @@ ChapterContent applyFirstLineIndent(ChapterContent content, bool enabled) {
         ],
       ),
     );
-  }
-  return ChapterContent(elements: elements);
-}
-
-/// 窄屏时让每一组注音独占一行：在每组注音的文字前补一个换行，
-/// 标注才有完整的横向空间，不会被裁掉或叠在一起。
-///
-/// 宽屏（平板/桌面）不处理，保持原来的行内排版。
-ChapterContent applyRubyLineBreaks(ChapterContent content) {
-  final elements = <ChapterContentElement>[];
-  for (final element in content.elements) {
-    if (element is! TextContent || element.notes.isEmpty) {
-      elements.add(element);
-      continue;
-    }
-    final text = element.text;
-    final buffer = StringBuffer();
-    final notes = <RubyNote>[];
-    var cursor = 0;
-    for (final note in element.notes) {
-      if (note.start < cursor || note.start > text.length) {
-        continue;
-      }
-      buffer.write(text.substring(cursor, note.start));
-      final needsBreak = buffer.isNotEmpty && !buffer.toString().endsWith('\n');
-      if (needsBreak) {
-        buffer.write('\n');
-      }
-      final noteStart = buffer.length;
-      buffer.write(text.substring(note.start, note.end));
-      notes.add(
-        RubyNote(
-          start: noteStart,
-          end: buffer.length,
-          note: note.note,
-        ),
-      );
-      cursor = note.end;
-    }
-    buffer.write(text.substring(cursor));
-    elements.add(TextContent(text: buffer.toString(), notes: notes));
   }
   return ChapterContent(elements: elements);
 }

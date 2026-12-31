@@ -9,6 +9,7 @@ import 'package:masiro/data/repository/model/reader_direction.dart';
 import 'package:masiro/data/repository/preferences_repository.dart';
 import 'package:masiro/di/get_it.dart';
 import 'package:masiro/l10n/app_localizations.dart';
+import 'package:masiro/misc/render.dart';
 import 'package:masiro/ui/screens/reader/chapter_content_horizontal.dart';
 import 'package:masiro/ui/screens/reader/reader_image_gesture.dart';
 import 'package:masiro/ui/screens/reader/ruby_text.dart';
@@ -374,5 +375,46 @@ void main() {
         );
       });
     }
+  }
+
+  for (final vertical in [false, true]) {
+    testWidgets('卷名页单独一页且居中（直排：$vertical）', (tester) async {
+      SharedPreferences.setMockInitialValues({});
+      await PreferencesRepository.init();
+      var pages = 0;
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: ChapterContentHorizontal(
+              content: applyVolumeTitlePage(
+                ChapterContent(
+                  elements: [
+                    HeadingContent(level: 1, text: '第一卷'),
+                    HeadingContent(level: 2, text: '第一话'),
+                    TextContent(text: '正文。'),
+                  ],
+                ),
+              ),
+              padding: const EdgeInsets.all(16),
+              position: startPosition,
+              direction: ReaderDirection.horizontalRtl,
+              verticalWriting: vertical,
+              fontSize: 20,
+              onPositionChange: (_) {},
+              onPageChanged: (_, count) => pages = count,
+              onBoundary: (_) => false,
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      expect(pages, 2);
+      final screen = tester.getSize(find.byType(ChapterContentHorizontal));
+      final title =
+          tester.getCenter(find.text('第一卷', findRichText: true).first);
+      expect(title.dx, moreOrLessEquals(screen.width / 2, epsilon: 30));
+      expect(title.dy, moreOrLessEquals(screen.height / 2, epsilon: 30));
+    });
   }
 }

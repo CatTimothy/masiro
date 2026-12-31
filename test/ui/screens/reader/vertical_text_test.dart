@@ -5,6 +5,7 @@ import 'package:masiro/data/repository/model/reader_direction.dart';
 import 'package:masiro/data/repository/preferences_repository.dart';
 import 'package:masiro/l10n/app_localizations.dart';
 import 'package:masiro/misc/reader_paper.dart';
+import 'package:masiro/misc/render.dart';
 import 'package:masiro/ui/screens/reader/ruby_text.dart';
 import 'package:masiro/ui/screens/reader/vertical_text.dart';
 import 'package:masiro/ui/screens/settings/reader_settings_form.dart';
@@ -12,7 +13,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
   test('汉字与句读正立，括号、破折号、西文跟着列转', () {
-    for (final char in '漢あア한。，、！？Ａ１　①😀'.runes) {
+    for (final char in '漢あア한。，、；！？Ａ１　①😀'.runes) {
       expect(isUprightInVertical(char), isTrue, reason: String.fromCharCode(char));
     }
     for (final char in '「」『』（）《》【】ー—…～：Aa1.'.runes) {
@@ -155,5 +156,19 @@ void main() {
       settings.copyWith(direction: ReaderDirection.vertical).isVerticalWriting,
       isFalse,
     );
+  });
+
+  test('直排时中文里的半角标点换成全角，英文和数字不变，长度不变', () {
+    for (final (source, expected) in [
+      ('你好,真的?是!好.', '你好，真的？是！好。'),
+      ('说:嗯;好', '说：嗯；好'),
+      ('等...嗯', '等···嗯'),
+      ('Hello, ok? 3.14 1:2', 'Hello, ok？ 3.14 1:2'),
+      ('a.com/?q=1', 'a.com/?q=1'),
+      ('他说，好。', '他说，好。'),
+    ]) {
+      expect(toVerticalPunctuation(source), expected);
+      expect(expected.length, source.length);
+    }
   });
 }

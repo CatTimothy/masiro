@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:masiro/data/repository/model/chapter_detail.dart';
+import 'package:masiro/data/repository/model/volume.dart';
+import 'package:masiro/misc/chapter.dart';
 import 'package:masiro/misc/render.dart';
 import 'package:masiro/ui/screens/reader/chapter_paginator.dart';
 
@@ -314,5 +316,69 @@ void main() {
       height: 0,
     );
     expect(pages, isEmpty);
+  });
+
+  test('卷名页单独占一页，元素下标不变', () {
+    final content = ChapterContent(
+      elements: [
+        HeadingContent(level: 1, text: '第一卷'),
+        HeadingContent(level: 2, text: '第一话'),
+        TextContent(text: '正文。'),
+      ],
+    );
+    List<List<int>> pagesOf(ChapterContent content, {int? centerOn}) => [
+          for (final page in paginateChapter(
+            elements: content.elements,
+            style: _style,
+            width: 320,
+            height: 480,
+            centerOn: centerOn == null
+                ? null
+                : (elementIndex: centerOn, charIndex: 0),
+          ))
+            [for (final fragment in page.fragments) fragment.elementIndex],
+        ];
+    expect(pagesOf(content), [
+      [0, 1, 2],
+    ]);
+    final titled = applyVolumeTitlePage(content);
+    expect(titled.elements, hasLength(3));
+    expect(pagesOf(titled), [
+      [0],
+      [1, 2],
+    ]);
+    expect(pagesOf(titled, centerOn: 2), [
+      [0],
+      [1, 2],
+    ]);
+  });
+
+  test('只有每卷第一章才有卷名页', () {
+    Volume volume(int id, List<int> chapters) => Volume(
+          id: id,
+          title: '卷$id',
+          chapters: [
+            for (final chapter in chapters)
+              Chapter(
+                id: chapter,
+                novelId: 1,
+                volumeId: id,
+                title: '话$chapter',
+                limitLv: 0,
+                cost: 0,
+                createdTime: DateTime(2026),
+                updatedTime: DateTime(2026),
+              ),
+          ],
+        );
+    final volumes = [
+      volume(1, [11, 12]),
+      volume(2, []),
+      volume(3, [31]),
+    ];
+    expect(
+      [11, 12, 31, 99].where((id) => isFirstChapterOfVolume(volumes, id)),
+      [11, 31],
+    );
   });
 }

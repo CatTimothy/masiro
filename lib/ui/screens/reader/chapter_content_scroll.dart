@@ -153,7 +153,7 @@ class ChapterContentScrollState extends State<ChapterContentScroll> {
             builder: (context) {
               final ttsRanges = widget.ttsHighlights?[index];
               final headingStyle = chapterHeadingStyle(style, element.level);
-              return Padding(
+              final heading = Padding(
                 padding: EdgeInsets.only(
                   left: horizontalPadding.left,
                   right: horizontalPadding.right,
@@ -182,6 +182,17 @@ class ChapterContentScrollState extends State<ChapterContentScroll> {
                               : headingStyle,
                         ),
                       ),
+              );
+              if (!element.ownPage) {
+                return heading;
+              }
+              // 卷名单独占满一屏，居中显示。
+              return ConstrainedBox(
+                constraints: BoxConstraints(
+                  minWidth: double.infinity,
+                  minHeight: windowSize.height,
+                ),
+                child: Center(heightFactor: 1, child: heading),
               );
             },
           ),

@@ -1377,14 +1377,23 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal>
           }
         }
         final mirrored = _mirroredColumns;
+        final first = widget.content.elements[page.anchor.elementIndex];
+        final titlePage = first is HeadingContent && first.ownPage;
         final text = Padding(
           // 镜像后注音画在行的另一侧，空隙也留到末尾。
           padding: mirrored
               ? EdgeInsets.only(bottom: topInset)
               : EdgeInsets.only(top: topInset),
           child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+            // 卷名页居中。
+            mainAxisAlignment: titlePage
+                ? MainAxisAlignment.center
+                : MainAxisAlignment.start,
+            crossAxisAlignment: titlePage
+                ? CrossAxisAlignment.center
+                : CrossAxisAlignment.start,
             children: [
+              if (titlePage) const SizedBox(width: double.infinity),
               for (final fragment in page.fragments)
                 _buildText(
                   fragment,
