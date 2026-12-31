@@ -1677,7 +1677,7 @@ class _ReaderScreenState extends State<ReaderScreen>
               foregroundColor: _paper.hasBackground
                   ? _paper.barForeground(context)
                   : null,
-              onNavigateBack: () => unawaited(_confirmExit(context)),
+              onNavigateBack: () => unawaited(_backToPrevScreen(context)),
               onTts: tts.isSupported
                   ? () => unawaited(_toggleTts(context, state))
                   : null,
@@ -3074,7 +3074,8 @@ Color _actionsItemForegroundColorFor(BuildContext context, ReaderPaper paper) {
 
   bool _confirmingExit = false;
 
-  /// 正在阅读时先确认再退出；加载中和错误页直接退出。
+  /// 系统返回键：正在阅读时先确认再退出；加载中和错误页直接退出。
+  /// 顶栏的返回按钮不经过这里，直接退出。
   Future<void> _confirmExit(BuildContext context) async {
     if (_confirmingExit) {
       return;

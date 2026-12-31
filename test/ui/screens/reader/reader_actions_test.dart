@@ -277,21 +277,30 @@ void main() {
     await showHud(tester);
   }
 
-  testWidgets('不是卷首的章节不显示卷名；返回先确认再退出', (tester) async {
+  testWidgets('不是卷首的章节不显示卷名；系统返回键先确认再退出', (tester) async {
     await open(tester);
     expect(find.text('第一卷'), findsNothing);
 
-    await tester.tap(find.byIcon(Icons.arrow_back_rounded));
+    await tester.binding.handlePopRoute();
     await tester.pump(const Duration(seconds: 1));
     expect(find.text('退出阅读'), findsOneWidget);
     await tester.tap(find.text('取消'));
     await tester.pump(const Duration(seconds: 1));
     expect(find.byType(ReaderScreen), findsOneWidget);
 
-    await tester.tap(find.byIcon(Icons.arrow_back_rounded));
+    await tester.binding.handlePopRoute();
     await tester.pump(const Duration(seconds: 1));
     await tester.tap(find.text('退出'));
     await settle(tester, () => find.text('main page').evaluate().isNotEmpty);
+    expect(find.byType(ReaderScreen), findsNothing);
+    await tester.pump(const Duration(seconds: 3));
+  });
+
+  testWidgets('顶栏的返回按钮直接退出，不用确认', (tester) async {
+    await open(tester);
+    await tester.tap(find.byIcon(Icons.arrow_back_rounded));
+    await settle(tester, () => find.text('main page').evaluate().isNotEmpty);
+    expect(find.text('退出阅读'), findsNothing);
     expect(find.byType(ReaderScreen), findsNothing);
     await tester.pump(const Duration(seconds: 3));
   });
