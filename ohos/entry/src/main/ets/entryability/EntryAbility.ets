@@ -770,7 +770,7 @@ export default class EntryAbility extends FlutterAbility {
     if (actionChannel === null || !this.ttsActionsReady) return;
     const command = this.pendingTtsWidgetCommand;
     this.pendingTtsWidgetCommand = '';
-    actionChannel.invokeMethod('command', command).catch(() => {});
+    actionChannel.invokeMethod('command', command);
   }
 
   onDestroy(): void {
@@ -961,7 +961,7 @@ export default class EntryAbility extends FlutterAbility {
       },
     });
     // Dart 可能已经启动完成；主动询问一次，避免漏掉 ready。
-    ttsBackground.invokeMethod('checkReady').catch(() => {});
+    ttsBackground.invokeMethod('checkReady', null);
 
     const shortcut = new MethodChannel(
       flutterEngine.dartExecutor,
