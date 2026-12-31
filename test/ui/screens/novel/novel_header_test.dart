@@ -7,6 +7,7 @@ import 'package:go_router/go_router.dart';
 import 'package:logger/logger.dart';
 import 'package:masiro/data/repository/masiro_repository.dart';
 import 'package:masiro/data/repository/model/novel_detail.dart';
+import 'package:masiro/data/repository/model/user_center.dart';
 import 'package:masiro/data/repository/preferences_repository.dart';
 import 'package:masiro/di/get_it.dart';
 import 'package:masiro/l10n/app_localizations.dart';
@@ -69,7 +70,11 @@ void main() {
           child: Scaffold(
             body: SingleChildScrollView(
               padding: const EdgeInsets.all(20),
-              child: NovelHeader(header: header, lastReadChapterTitle: '1-2'),
+              child: NovelHeader(
+                novelId: 1,
+                header: header,
+                lastReadChapterTitle: '1-2',
+              ),
             ),
           ),
         ),
@@ -173,6 +178,7 @@ void main() {
           path: '/',
           builder: (_, __) => const Scaffold(
             body: NovelHeader(
+              novelId: 1,
               header: NovelDetailHeader(
                 title: '书名',
                 author: '作者甲（b站UID是1）',
@@ -240,16 +246,34 @@ void main() {
     await tester.pump(const Duration(seconds: 1));
   });
 
-  test('按名字找用户：只认同名，去掉括号里的备注再找一次', () async {
+  test('按名字找用户：只认同名且资历里有这部作品的', () async {
     final masiro = _FakeMasiro();
-    expect(await masiro.findUserIdByName('作者甲（b站UID是1）'), 7);
+    expect(
+      await masiro.findUserIdByName('作者甲（b站UID是1）', novelId: 1),
+      7,
+    );
     expect(masiro.keywords, ['作者甲（b站UID是1）', '作者甲']);
-    expect(await masiro.findUserIdByName('作者'), isNull);
+    expect(masiro.checked, [6, 7]);
+    expect(await masiro.findUserIdByName('作者', novelId: 1), isNull);
+    // 同名但没有参与这部作品。
+    expect(await masiro.findUserIdByName('作者甲', novelId: 2), isNull);
   });
 }
 
 class _FakeMasiro extends MasiroRepository {
   final keywords = <String>[];
+  final checked = <int>[];
+
+  @override
+  Future<UserCenterBooks> getUserCenterBooks(int userId) async {
+    checked.add(userId);
+    return UserCenterBooks(
+      translated: const [],
+      original: [
+        UserCenterBook(id: userId == 7 ? 1 : 99, title: '', original: true),
+      ],
+    );
+  }
 
   @override
   Future<List<({int id, String name, String? avatar})>> searchUsers(
@@ -259,6 +283,7 @@ class _FakeMasiro extends MasiroRepository {
     return [
       if ('作者甲乙'.startsWith(keyword)) ...[
         (id: 8, name: '作者甲乙', avatar: null),
+        (id: 6, name: '作者甲', avatar: null),
         (id: 7, name: '作者甲', avatar: null),
       ],
     ];

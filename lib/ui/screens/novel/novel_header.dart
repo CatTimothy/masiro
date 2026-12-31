@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart' show NumberFormat;
+import 'package:masiro/data/network/failure_mapper.dart';
 import 'package:masiro/data/repository/masiro_repository.dart';
 import 'package:masiro/data/repository/model/novel_detail.dart';
 import 'package:masiro/di/get_it.dart';
@@ -10,6 +11,7 @@ import 'package:masiro/misc/announcement_link.dart';
 import 'package:masiro/misc/approximate_count.dart';
 import 'package:masiro/misc/constant.dart';
 import 'package:masiro/misc/context.dart';
+import 'package:masiro/misc/failure_message.dart';
 import 'package:masiro/misc/masiro_content_link.dart';
 import 'package:masiro/misc/masiro_link_target.dart';
 import 'package:masiro/misc/router.dart';
@@ -21,6 +23,7 @@ import 'package:masiro/ui/widgets/keyboard_control.dart';
 import 'package:masiro/ui/widgets/linkified_text.dart';
 
 class NovelHeader extends StatefulWidget {
+  final int novelId;
   final NovelDetailHeader header;
 
   /// 上次读到的章节名，为空时不显示。
@@ -31,6 +34,7 @@ class NovelHeader extends StatefulWidget {
 
   const NovelHeader({
     super.key,
+    required this.novelId,
     required this.header,
     this.lastReadChapterTitle,
     this.onCoverBackground = false,
@@ -98,7 +102,14 @@ class _NovelHeaderState extends State<NovelHeader> {
     _findingUser = true;
     final int? userId;
     try {
-      userId = await getIt<MasiroRepository>().findUserIdByName(name);
+      userId = await getIt<MasiroRepository>()
+          .findUserIdByName(name, novelId: widget.novelId);
+    } catch (error) {
+      // 资历没查到就不能确定是本人，不打开。
+      if (mounted) {
+        toFailure(error).localizedMessage(context.localizations()).toast();
+      }
+      return;
     } finally {
       _findingUser = false;
     }

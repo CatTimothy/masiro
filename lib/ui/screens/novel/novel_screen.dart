@@ -696,6 +696,7 @@ class _NovelScreenState extends State<NovelScreen> {
               width: sharedWidth,
               child: NovelHeader(
                 key: _novelHeaderKey,
+                novelId: widget.novelId,
                 header: header,
                 lastReadChapterTitle: 
                     _lastReadChapterTitle(novelDetail, chapterProgress),

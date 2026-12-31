@@ -1737,18 +1737,26 @@ class MasiroRepository {
     return MasiroApi.searchUsers(keyword);
   }
 
-  /// 按名字找用户 ID，只认同名的用户，找不到返回 null。
+  /// 按名字找作品 [novelId] 的作者或译者，找不到返回 null。
   ///
+  /// 同名的未必是本人（如翻译作品的原作者），要资历里有这部作品才算。
   /// 作品的作者名常带备注（如「某某（b站UID…）」），全名找不到时去掉括号再找。
-  Future<int?> findUserIdByName(String name) async {
+  Future<int?> findUserIdByName(String name, {required int novelId}) async {
     final full = name.trim();
     final plain = full.replaceAll(RegExp(r'[（(【\[].*$'), '').trim();
+    final checked = <int>{};
     for (final keyword in {full, plain}) {
       if (keyword.isEmpty) {
         continue;
       }
       for (final user in await searchUsers(keyword)) {
-        if (user.name.trim().toLowerCase() == keyword.toLowerCase()) {
+        if (user.name.trim().toLowerCase() != keyword.toLowerCase() ||
+            !checked.add(user.id)) {
+          continue;
+        }
+        final books = await getUserCenterBooks(user.id);
+        if ([...books.original, ...books.translated]
+            .any((book) => book.id == novelId)) {
           return user.id;
         }
       }
