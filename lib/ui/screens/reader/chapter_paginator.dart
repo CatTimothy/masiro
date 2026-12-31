@@ -21,7 +21,10 @@ class PageFragment {
 class ReaderPage {
   final List<PageFragment> fragments;
 
-  const ReaderPage(this.fragments);
+  /// 文字占用的高度（图片页为 0），章末评论区据此接在正文后面。
+  final double used;
+
+  const ReaderPage(this.fragments, {this.used = 0});
 
   PageFragment get anchor => fragments.first;
 }
@@ -57,6 +60,9 @@ class _Block {
 ///
 /// [centerOn] 用于「换字号 / 旋转屏幕 / 切换空白开关」后的重排：传当前位置时，
 /// 分页会以它为锚点、往前后各排半页，让它落在这一页的**中间**。
+///
+/// [tailReserve] 大于 0 时，最后一页正文之后至少留出这么高的空白（放章末
+/// 评论区）；放不下就把末尾几行移到新的一页。图片页由调用方缩小图片让位。
 List<ReaderPage> paginateChapter({
   required List<ChapterContentElement> elements,
   required TextStyle style,
@@ -65,6 +71,7 @@ List<ReaderPage> paginateChapter({
   bool includeBlankText = false,
   ({int elementIndex, int charIndex})? centerOn,
   bool alignToStart = false,
+  double tailReserve = 0,
   Locale? locale,
 }) {
   if (width <= 0 || height <= 0) {
@@ -81,11 +88,11 @@ List<ReaderPage> paginateChapter({
     return const [];
   }
   if (centerOn == null) {
-    return _packForward(blocks, 0, height);
+    return _packForward(blocks, 0, height, tailReserve);
   }
   final anchorIndex = _blockIndexFor(blocks, centerOn);
   if (anchorIndex == null) {
-    return _packForward(blocks, 0, height);
+    return _packForward(blocks, 0, height, tailReserve);
   }
   if (alignToStart) {
     // 旋转/换字号：从锚点字符处切一行，保证新页第一行从同一个字开始。
@@ -114,7 +121,7 @@ List<ReaderPage> paginateChapter({
     startIndex--;
   }
   final before = _packBackward(blocks, startIndex, height);
-  final after = _packForward(blocks, startIndex, height);
+  final after = _packForward(blocks, startIndex, height, tailReserve);
   return <ReaderPage>[...before, ...after];
 }
 
@@ -408,17 +415,23 @@ ReaderPage _pageOf(List<_Block> blocks) {
       ),
     );
   }
-  return ReaderPage(fragments);
+  return ReaderPage(
+    fragments,
+    used: blocks.fold(0, (sum, block) => sum + block.height),
+  );
 }
 
 List<ReaderPage> _packForward(
   List<_Block> blocks,
   int from,
   double height,
+  double tailReserve,
 ) {
   final pages = <ReaderPage>[];
   var current = <_Block>[];
   var used = 0.0;
+  // 最后一页的所有块（含间距）；图片页为空。
+  var last = const <_Block>[];
 
   void flush() {
     if (current.isEmpty) {
@@ -427,6 +440,7 @@ List<ReaderPage> _packForward(
     final page = _pageOf(current);
     if (page.fragments.isNotEmpty) {
       pages.add(page);
+      last = current;
     }
     current = <_Block>[];
     used = 0;
@@ -437,6 +451,7 @@ List<ReaderPage> _packForward(
     final block = blocks[i];
     if (block.kind == _BlockKind.image) {
       flush();
+      last = const [];
       pages.add(
         ReaderPage([
           PageFragment(
@@ -459,6 +474,9 @@ List<ReaderPage> _packForward(
       if (current.isNotEmpty && used + block.height > height) {
         flush();
       }
+      if (current.isNotEmpty) {
+        current.add(block);
+      }
       used += block.height;
       i++;
       continue;
@@ -474,7 +492,44 @@ List<ReaderPage> _packForward(
     }
   }
   flush();
+  if (tailReserve > 0 && last.isNotEmpty) {
+    pages
+      ..removeLast()
+      ..addAll(_splitForTail(last, height, tailReserve));
+  }
   return pages;
+}
+
+/// 最后一页放不下章末评论区时，把末尾最多三行移到新的一页。
+List<ReaderPage> _splitForTail(
+  List<_Block> blocks,
+  double height,
+  double tailReserve,
+) {
+  double heightOf(Iterable<_Block> part) =>
+      part.fold(0, (sum, block) => sum + block.height);
+  if (heightOf(blocks) + tailReserve <= height) {
+    return [_pageOf(blocks)];
+  }
+  var split = blocks.length;
+  var lines = 0;
+  while (split > 1 && lines < 3) {
+    if (lines > 0 &&
+        heightOf(blocks.skip(split - 1)) + tailReserve > height) {
+      break;
+    }
+    split--;
+    if (blocks[split].kind == _BlockKind.text) {
+      lines++;
+    }
+  }
+  if (lines == 0 || split == blocks.length) {
+    return [_pageOf(blocks)];
+  }
+  return [
+    _pageOf(blocks.sublist(0, split)),
+    _pageOf(blocks.sublist(split)),
+  ];
 }
 
 /// 从 [to] 往前排页（只排 [to] 之前的内容），返回按顺序排列的页。

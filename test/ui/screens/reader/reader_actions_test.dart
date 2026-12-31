@@ -216,11 +216,13 @@ void main() {
   Future<void> open(
     WidgetTester tester, {
     ReaderDirection direction = ReaderDirection.vertical,
+    bool verticalWriting = false,
     bool showEndComments = false,
   }) async {
     await PreferencesRepository().saveReaderSettings(
       ReaderSettings(
         direction: direction,
+        verticalWriting: verticalWriting,
         autoDownloadRead: false,
         showEndComments: showEndComments,
       ),
@@ -381,56 +383,73 @@ void main() {
     await tester.pump(const Duration(seconds: 3));
   });
 
-  testWidgets('左右模式：评论在正文后单独一页，不计入页码，关闭后回到最后一页',
-      (tester) async {
-    await open(
-      tester,
-      direction: ReaderDirection.horizontalLtr,
-      showEndComments: true,
-    );
-    final reader = tester.state<ChapterContentHorizontalState>(
-      find.byType(ChapterContentHorizontal),
-    );
-    final pages = reader.ttsPageBoundaries().length;
-    reader.seekToPage(pages + 5);
-    await tester.pump();
-    await tester.pump(const Duration(seconds: 1));
-    final last = reader.currentPagePosition();
+  for (final (name, writing, size) in [
+    ('横排', false, const Size(800, 600)),
+    ('直排', true, const Size(800, 600)),
+    ('直排手机', true, const Size(360, 720)),
+  ]) {
+    testWidgets('左右模式（$name）：评论接在最后一页正文后面，不另占一页',
+        (tester) async {
+      tester.view
+        ..physicalSize = size
+        ..devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await open(
+        tester,
+        direction: ReaderDirection.horizontalRtl,
+        verticalWriting: writing,
+        showEndComments: true,
+      );
+      final reader = tester.state<ChapterContentHorizontalState>(
+        find.byType(ChapterContentHorizontal),
+      );
+      final pages = reader.ttsPageBoundaries().length;
+      reader.seekToPage(pages - 1);
+      for (var i = 0; i < 5; i++) {
+        await tester.pump(const Duration(milliseconds: 300));
+      }
+      final comments = find.byType(ChapterEndComments);
+      expect(comments.hitTestable(), findsOneWidget);
+      expect(
+        find.descendant(
+          of: comments,
+          matching: find.textContaining('评论1', findRichText: true),
+        ),
+        findsWidgets,
+      );
+      final last = reader.currentPagePosition();
+      expect(last, isNotNull);
+      // 同一页上还有正文，评论区只占一部分且留在屏幕内。
+      final area = tester.getRect(comments);
+      expect((Offset.zero & size).contains(area.topLeft), isTrue);
+      expect(area.right, lessThanOrEqualTo(size.width));
+      expect(area.bottom, lessThanOrEqualTo(size.height));
+      expect(
+        area.width * area.height,
+        lessThan(size.width * size.height * 0.9),
+      );
+      expect(tester.takeException(), isNull);
 
-    reader.turnPage(true);
-    await tester.pump();
-    await tester.pump(const Duration(seconds: 1));
-    expect(find.byType(ChapterEndComments).hitTestable(), findsOneWidget);
-    await tester.pump(const Duration(milliseconds: 300));
-    expect(find.textContaining('评论1', findRichText: true), findsWidgets);
-    // 停在评论页时，阅读位置仍是正文最后一页。
-    expect(reader.currentPagePosition(), last);
+      // 点评论区的空白处不翻页，只收起顶栏、底栏。
+      await tester.tapAt(area.centerLeft + const Offset(2, 0));
+      for (var i = 0; i < 5; i++) {
+        await tester.pump(const Duration(milliseconds: 300));
+      }
+      expect(reader.currentPagePosition(), last);
 
-    // 点评论区的空白处不翻页，只收起顶栏、底栏。
-    final area = tester.getRect(find.byType(ChapterEndComments));
-    await tester.tapAt(area.centerLeft + const Offset(4, 0));
-    await tester.pump();
-    await tester.pump();
-    await tester.pump(const Duration(seconds: 1));
-    expect(find.byType(ChapterEndComments), findsOneWidget);
-    expect(reader.currentPagePosition(), last);
-    expect(
-      tester.getTopLeft(find.byIcon(Icons.arrow_back_rounded)).dy,
-      lessThan(0),
-    );
-
-    await tester.tap(
-      find.descendant(
-        of: find.byType(ChapterEndComments),
-        matching: find.byIcon(Icons.close_rounded),
-      ),
-    );
-    await tester.pump();
-    await tester.pump(const Duration(seconds: 1));
-    await tester.pump(const Duration(milliseconds: 300));
-    expect(find.byType(ChapterEndComments), findsNothing);
-    expect(reader.currentPagePosition(), last);
-    expect(tester.takeException(), isNull);
-    await tester.pump(const Duration(seconds: 3));
-  });
+      await tester.tap(
+        find.descendant(
+          of: comments,
+          matching: find.byIcon(Icons.close_rounded),
+        ),
+      );
+      for (var i = 0; i < 5; i++) {
+        await tester.pump(const Duration(milliseconds: 300));
+      }
+      expect(comments, findsNothing);
+      expect(reader.ttsPageBoundaries().length, lessThanOrEqualTo(pages));
+      expect(tester.takeException(), isNull);
+      await tester.pump(const Duration(seconds: 3));
+    });
+  }
 }

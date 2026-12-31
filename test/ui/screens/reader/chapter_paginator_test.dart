@@ -45,6 +45,25 @@ void main() {
     expect(_flattenText(pages, elements), original);
   });
 
+  test('tailReserve：最后一页留出空白，放不下时移走末尾几行，文字不丢', () {
+    for (var length = 1; length < 60; length++) {
+      final elements = <ChapterContentElement>[
+        HeadingContent(level: 1, text: '标题'),
+        TextContent(text: '一二三四五六七八九十。' * length),
+      ];
+      final pages = paginateChapter(
+        elements: elements,
+        style: _style,
+        width: 320,
+        height: 480,
+        tailReserve: 200,
+      );
+      expect(pages.last.used, greaterThan(0));
+      expect(pages.last.used + 200, lessThanOrEqualTo(480));
+      expect(_flattenText(pages, elements), '一二三四五六七八九十。' * length);
+    }
+  });
+
   test('一页可以包含多个短段落（不会每段单独成页）', () {
     final elements = List<ChapterContentElement>.generate(
       10,

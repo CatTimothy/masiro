@@ -17,8 +17,8 @@ import 'package:masiro/ui/widgets/loading_indicator.dart';
 
 /// 章末评论区。
 ///
-/// 上下模式接在正文后面（[scrollable] 为 false），左右模式单独占一页、
-/// 在页内滚动。右上角可以关闭，之后在阅读设置里重新打开。
+/// 上下模式接在正文后面（[scrollable] 为 false）；左右模式放在最后一页正文
+/// 剩下的空白里，在里面滚动。右上角可以关闭，之后在阅读设置里重新打开。
 class ChapterEndComments extends StatefulWidget {
   const ChapterEndComments({
     super.key,
