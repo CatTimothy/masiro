@@ -225,7 +225,7 @@ class _AppState extends State<App>
     }
     _closePromptOpen = true;
     final dialogContext = appRootNavigatorKey.currentContext;
-    if (dialogContext == null) {
+    if (dialogContext == null || !dialogContext.mounted) {
       _closePromptOpen = false;
       await _performCloseAction(DesktopCloseAction.minimize);
       return;
