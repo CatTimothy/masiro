@@ -73,7 +73,6 @@ export default class EntryAbility extends FlutterAbility {
   private backgroundProgressTimer: number = -1;
   private ttsActive: boolean = false;
   private ttsStarting: boolean = false;
-  private ttsStartingToastTimer: number = -1;
   private ttsStartingTimeoutTimer: number = -1;
   private ttsBackgroundRunning: boolean = false;
   private ttsBackgroundNotificationId: number = 0;
@@ -830,6 +829,12 @@ export default class EntryAbility extends FlutterAbility {
     const launchMethod = launchParams?.['method'];
     this.ttsBackgroundLaunch =
       typeof launchMethod === 'string' && launchMethod === 'ttsControl';
+    const shortcutCommand = launchParams?.['command'];
+    const shortcutLaunch = launchParams?.['shortcut'] === true;
+    if (shortcutLaunch && typeof shortcutCommand === 'string' &&
+      shortcutCommand.length > 0 && this.beginTtsCommand(shortcutCommand)) {
+      this.pendingTtsWidgetCommand = shortcutCommand;
+    }
     // 桌面长按快捷方式、外部链接或系统分享：把目标页面记下来，交给 Flutter 启动后跳转。
     const route = this.routeFromWant(want);
     console.info(`MasiroIncoming cold action=${want.action ?? ''} route=${route}`);
@@ -871,18 +876,7 @@ export default class EntryAbility extends FlutterAbility {
     if ((command === 'toggle' || command === 'play' || command === 'resume') &&
       !this.ttsActive) {
       this.ttsStarting = true;
-      this.ttsStartingToastTimer = setTimeout(() => {
-        if (!this.ttsStarting) return;
-        try {
-          promptAction.showToast({
-            message: '正在启动听书，请稍候…',
-            duration: 2000,
-            bottom: 80,
-          });
-        } catch (_) {
-          // 后台没有窗口上下文时系统 Toast 可能不可用；不阻断 TTS 启动。
-        }
-      }, 600);
+      this.showTtsStartingToast();
       this.ttsStartingTimeoutTimer = setTimeout(() => {
         this.clearTtsStarting();
       }, 30000);
@@ -890,12 +884,20 @@ export default class EntryAbility extends FlutterAbility {
     return true;
   }
 
+  private showTtsStartingToast(): void {
+    try {
+      promptAction.showToast({
+        message: '正在启动听书，请稍候…',
+        duration: 2000,
+        bottom: 80,
+      });
+    } catch (_) {
+      // 后台没有窗口上下文时系统 Toast 可能不可用；不阻断 TTS 启动。
+    }
+  }
+
   private clearTtsStarting(): void {
     this.ttsStarting = false;
-    if (this.ttsStartingToastTimer !== -1) {
-      clearTimeout(this.ttsStartingToastTimer);
-      this.ttsStartingToastTimer = -1;
-    }
     if (this.ttsStartingTimeoutTimer !== -1) {
       clearTimeout(this.ttsStartingTimeoutTimer);
       this.ttsStartingTimeoutTimer = -1;
@@ -964,6 +966,12 @@ export default class EntryAbility extends FlutterAbility {
 
   onNewWant(want: Want, launchParam: AbilityConstant.LaunchParam): void {
     const wantParams = want.parameters as Record<string, Object> | undefined;
+    const wantCommand = wantParams?.['command'];
+    if (wantParams?.['shortcut'] === true && typeof wantCommand === 'string' &&
+      wantCommand.length > 0 && this.beginTtsCommand(wantCommand)) {
+      this.pendingTtsWidgetCommand = wantCommand;
+      this.deliverTtsWidgetCommand();
+    }
     if (wantParams?.['method'] !== 'ttsControl' && this.ttsBackgroundLaunch) {
       this.ttsUiPending = true;
       this.deliverTtsUi();

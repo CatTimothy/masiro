@@ -13,6 +13,7 @@ class MenuItemKey {
   static const String favorites = 'favorites';
   static const String signIn = 'sign_in';
   static const String resumeTts = 'resume_tts';
+  static const String settings = 'settings';
   static const String exit = 'exit_app';
 }
 
@@ -66,6 +67,10 @@ Future<void> updateTrayMenu({required bool windowVisible}) async {
       MenuItem(
         key: MenuItemKey.resumeTts,
         label: '继续播放',
+      ),
+      MenuItem(
+        key: MenuItemKey.settings,
+        label: localizations.settings,
       ),
       MenuItem.separator(),
       MenuItem(

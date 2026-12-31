@@ -25,6 +25,7 @@ import 'package:masiro/data/repository/notice_push_runtime.dart';
 import 'package:masiro/data/repository/notice_push_store.dart';
 import 'package:masiro/di/get_it.dart';
 import 'package:masiro/l10n/app_localizations.dart';
+import 'package:masiro/misc/back_exit_handler.dart';
 import 'package:masiro/misc/constant.dart';
 import 'package:masiro/misc/debug_tools.dart';
 import 'package:masiro/misc/deep_link_handler.dart';
@@ -34,6 +35,7 @@ import 'package:masiro/misc/reader_paper.dart';
 import 'package:masiro/misc/router.dart';
 import 'package:masiro/misc/tray_icon.dart';
 import 'package:masiro/tts/reader_tts_service.dart';
+import 'package:masiro/tts/tts_widget_service.dart';
 import 'package:masiro/tts/ui/tts_floating_control.dart';
 import 'package:masiro/tts/ui/tts_overlay_controller.dart';
 import 'package:masiro/ui/widgets/auth_expired_dialog.dart';
@@ -241,7 +243,9 @@ class _AppState extends State<App>
       case MenuItemKey.signIn:
         unawaited(_openTrayTarget('masiro://signin'));
       case MenuItemKey.resumeTts:
-        unawaited(_openTrayTarget('masiro://tts/resume'));
+        unawaited(TtsWidgetService.instance.handleCommand('resume'));
+      case MenuItemKey.settings:
+        unawaited(_openTraySettings());
       case MenuItemKey.exit:
         windowManager.close();
     }
@@ -250,6 +254,16 @@ class _AppState extends State<App>
   Future<void> _openTrayTarget(String link) async {
     await showDesktopWindow();
     await handleMasiroDeepLink(link);
+  }
+
+  Future<void> _openTraySettings() async {
+    await showDesktopWindow();
+    final router = appRouter;
+    if (router == null) return;
+    router.go(RoutePath.more);
+    await Future<void>.delayed(const Duration(milliseconds: 120));
+    if (appRouter == null) return;
+    await appRouter!.push(RoutePath.settings);
   }
 
   @override

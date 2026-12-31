@@ -29,6 +29,13 @@ class TtsCardWindow {
   void UpdateState(const flutter::EncodableMap& state);
   void ShowCard();
   void HideCard();
+  void ApplySize(bool show);
+  void SetCollapsed(bool collapsed);
+  bool IsCollapsed() const;
+  int CardWidth() const;
+  int CardHeight() const;
+  RECT ToggleRect() const;
+  RECT CollapsedPlayRect() const;
   void SendCommand(const char* command);
   void Paint();
   void PaintButton(HDC dc, const RECT& rect, const wchar_t* glyph);
@@ -43,6 +50,7 @@ class TtsCardWindow {
   double rate_ = 1.0;
   bool playing_ = false;
   bool visible_ = false;
+  bool collapsed_ = false;
   double scale_ = 1.0;
   HFONT title_font_ = nullptr;
   HFONT body_font_ = nullptr;

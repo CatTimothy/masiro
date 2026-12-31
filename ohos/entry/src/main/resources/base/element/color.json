@@ -27,6 +27,10 @@
     {
       "name": "reading_widget_badge",
       "value": "#B45309"
+    },
+    {
+      "name": "shortcut_window_background",
+      "value": "#00000000"
     }
   ]
 }

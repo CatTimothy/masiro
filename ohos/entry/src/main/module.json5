@@ -70,6 +70,17 @@
             ]
           }
         ]
+      },
+      {
+        "name": "TtsShortcutAbility",
+        "srcEntry": "./ets/entryability/TtsShortcutAbility.ets",
+        "description": "$string:EntryAbility_desc",
+        "icon": "$media:icon_default",
+        "label": "$string:EntryAbility_label",
+        "launchType": "singleton",
+        "startWindowIcon": "$media:shortcut_transparent",
+        "startWindowBackground": "$color:shortcut_window_background",
+        "exported": true
       }
     ],
     "extensionAbilities": [

@@ -23,11 +23,13 @@ class DesktopNotificationService {
   static const _syncId = 'masiro_sync';
   static const _downloadId = 'masiro_download';
   static const _ttsId = 'masiro_tts';
+  static const _ttsMirrorId = 'masiro_tts_mirror';
   static const MethodChannel _windowsTtsCardChannel =
       MethodChannel('com.qingnovel.masiro/tts_card');
 
   DesktopNotifier? _notifier;
   bool _windowsTtsCardReady = false;
+  bool _windowsTtsMirrorShown = false;
   Future<void>? _initFuture;
 
   Timer? _syncTimer;
@@ -235,6 +237,12 @@ class DesktopNotificationService {
           'rate': rate,
           'playing': playing,
         });
+        await _showWindowsTtsMirror(
+          title: title.isEmpty ? '真白萌听书' : title,
+          chapter: chapter,
+          rate: rate,
+          playing: playing,
+        );
         _lastTtsSignature = signature;
         TtsLog.i('windows tts card: shown title=$title playing=$playing');
       } catch (error) {
@@ -296,6 +304,7 @@ class DesktopNotificationService {
       } catch (error) {
         TtsLog.e('windows tts card hide failed', error: error);
       }
+      await _hideWindowsTtsMirror();
       return;
     }
     TtsLog.i('desktop tts notification: hide');
@@ -343,6 +352,45 @@ class DesktopNotificationService {
     if (isDesktop && !isOhos) {
       await _cancel(_downloadId);
     }
+  }
+
+  Future<void> _showWindowsTtsMirror({
+    required String title,
+    required String chapter,
+    required double rate,
+    required bool playing,
+  }) async {
+    await _ensureInitialized();
+    final notifier = _notifier;
+    if (notifier == null) return;
+    final rateText = '${rate.toStringAsFixed(1)}×';
+    final stateText = playing ? '播放中' : '已暂停';
+    final body = chapter.isEmpty
+        ? '$rateText · $stateText'
+        : '$chapter · $rateText · $stateText';
+    try {
+      await notifier.show(
+        NotificationMessage.fromPluginTemplate(
+          _ttsMirrorId,
+          title,
+          body,
+          launch: 'masiro://tts/resume',
+          group: _groupId,
+          scenario: NotificationScenario.reminder,
+          duration: NotificationDuration.long,
+          audio: const NotificationAudio.silent(),
+        ),
+      );
+      _windowsTtsMirrorShown = true;
+    } catch (error) {
+      TtsLog.e('windows tts mirror failed', error: error);
+    }
+  }
+
+  Future<void> _hideWindowsTtsMirror() async {
+    if (!_windowsTtsMirrorShown) return;
+    _windowsTtsMirrorShown = false;
+    await _cancel(_ttsMirrorId);
   }
 
   Future<void> _cancel(String id) async {

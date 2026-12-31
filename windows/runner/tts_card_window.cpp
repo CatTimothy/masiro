@@ -12,6 +12,8 @@ namespace {
 constexpr wchar_t kWindowClassName[] = L"MasiroTtsCardWindow";
 constexpr double kCardWidth = 360.0;
 constexpr double kCardHeight = 126.0;
+constexpr double kCollapsedWidth = 280.0;
+constexpr double kCollapsedHeight = 52.0;
 
 std::wstring GetString(const flutter::EncodableMap& map, const char* key) {
   const auto iterator = map.find(flutter::EncodableValue(std::string(key)));
@@ -109,8 +111,8 @@ void TtsCardWindow::EnsureWindow() {
 
   RECT work_area = {};
   SystemParametersInfoW(SPI_GETWORKAREA, 0, &work_area, 0);
-  const int width = static_cast<int>(kCardWidth * scale_ + 0.5);
-  const int height = static_cast<int>(kCardHeight * scale_ + 0.5);
+  const int width = CardWidth();
+  const int height = CardHeight();
   const int x = std::max(0, static_cast<int>(work_area.right) - width - 16);
   const int y = std::max(0, static_cast<int>(work_area.bottom) - height - 16);
   hwnd_ = CreateWindowExW(
@@ -123,6 +125,54 @@ void TtsCardWindow::EnsureWindow() {
                          static_cast<int>(22 * scale_),
                          static_cast<int>(22 * scale_)),
       TRUE);
+}
+
+bool TtsCardWindow::IsCollapsed() const { return collapsed_; }
+
+int TtsCardWindow::CardWidth() const {
+  return static_cast<int>(
+      (collapsed_ ? kCollapsedWidth : kCardWidth) * scale_ + 0.5);
+}
+
+int TtsCardWindow::CardHeight() const {
+  return static_cast<int>(
+      (collapsed_ ? kCollapsedHeight : kCardHeight) * scale_ + 0.5);
+}
+
+void TtsCardWindow::ApplySize(bool show) {
+  if (hwnd_ == nullptr) return;
+  RECT work_area = {};
+  SystemParametersInfoW(SPI_GETWORKAREA, 0, &work_area, 0);
+  const int width = CardWidth();
+  const int height = CardHeight();
+  const int x = std::max(0, static_cast<int>(work_area.right) - width - 16);
+  const int y = std::max(0, static_cast<int>(work_area.bottom) - height - 16);
+  UINT flags = SWP_NOACTIVATE | SWP_NOOWNERZORDER;
+  if (show) flags |= SWP_SHOWWINDOW;
+  SetWindowPos(hwnd_, HWND_TOPMOST, x, y, width, height, flags);
+  SetWindowRgn(
+      hwnd_,
+      CreateRoundRectRgn(0, 0, width + 1, height + 1,
+                         static_cast<int>(22 * scale_),
+                         static_cast<int>(22 * scale_)),
+      TRUE);
+}
+
+void TtsCardWindow::SetCollapsed(bool collapsed) {
+  if (collapsed_ == collapsed) return;
+  collapsed_ = collapsed;
+  if (hwnd_ != nullptr) ApplySize(visible_);
+  if (hwnd_ != nullptr) InvalidateRect(hwnd_, nullptr, FALSE);
+}
+
+RECT TtsCardWindow::ToggleRect() const {
+  return LogicalRect(CardWidth() / scale_ - 42, 8, CardWidth() / scale_ - 12,
+                     34);
+}
+
+RECT TtsCardWindow::CollapsedPlayRect() const {
+  return LogicalRect(CardWidth() / scale_ - 84, 8,
+                     CardWidth() / scale_ - 50, 42);
 }
 
 void TtsCardWindow::UpdateState(const flutter::EncodableMap& state) {
@@ -139,14 +189,17 @@ void TtsCardWindow::ShowCard() {
   if (hwnd_ == nullptr) return;
   visible_ = true;
   ShowWindow(hwnd_, SW_SHOWNOACTIVATE);
-  SetWindowPos(hwnd_, HWND_TOPMOST, 0, 0, 0, 0,
-               SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE | SWP_SHOWWINDOW);
+  ApplySize(true);
   InvalidateRect(hwnd_, nullptr, FALSE);
 }
 
 void TtsCardWindow::HideCard() {
+  collapsed_ = false;
   visible_ = false;
-  if (hwnd_ != nullptr) ShowWindow(hwnd_, SW_HIDE);
+  if (hwnd_ != nullptr) {
+    ApplySize(false);
+    ShowWindow(hwnd_, SW_HIDE);
+  }
 }
 
 void TtsCardWindow::SendCommand(const char* command) {
@@ -177,6 +230,16 @@ RECT TtsCardWindow::ButtonRect(int index) const {
 
 void TtsCardWindow::OnClick(int x, int y) {
   const POINT point{x, y};
+  RECT toggle = ToggleRect();
+  if (PtInRect(&toggle, point) != FALSE) {
+    SetCollapsed(!collapsed_);
+    return;
+  }
+  if (collapsed_) {
+    RECT play = CollapsedPlayRect();
+    if (PtInRect(&play, point) != FALSE) SendCommand("toggle");
+    return;
+  }
   for (int index = 0; index < 4; ++index) {
     const RECT rect = ButtonRect(index);
     if (PtInRect(&rect, point) == FALSE) continue;
@@ -253,28 +316,41 @@ void TtsCardWindow::Paint() {
         CLEARTYPE_QUALITY, DEFAULT_PITCH | FF_DONTCARE, L"Segoe UI");
   }
   SetBkMode(dc, TRANSPARENT);
-  const HGDIOBJ old_font = SelectObject(dc, title_font_);
-  SetTextColor(dc, RGB(255, 255, 255));
-  RECT title_rect = LogicalRect(18, 14, kCardWidth - 18, 42);
-  DrawTextW(dc, title_.c_str(), -1, &title_rect,
-            DT_LEFT | DT_SINGLELINE | DT_END_ELLIPSIS);
+  if (collapsed_) {
+    const HGDIOBJ old_font = SelectObject(dc, title_font_);
+    SetTextColor(dc, RGB(255, 255, 255));
+    RECT title_rect = LogicalRect(16, 8, kCollapsedWidth - 96, 44);
+    DrawTextW(dc, title_.c_str(), -1, &title_rect,
+              DT_LEFT | DT_VCENTER | DT_SINGLELINE | DT_END_ELLIPSIS);
+    SelectObject(dc, old_font);
+    PaintButton(dc, CollapsedPlayRect(),
+                playing_ ? L"\u275A\u275A" : L"\u25B6");
+    PaintButton(dc, ToggleRect(), L"\u25B4");
+  } else {
+    const HGDIOBJ old_font = SelectObject(dc, title_font_);
+    SetTextColor(dc, RGB(255, 255, 255));
+    RECT title_rect = LogicalRect(18, 14, kCardWidth - 48, 42);
+    DrawTextW(dc, title_.c_str(), -1, &title_rect,
+              DT_LEFT | DT_SINGLELINE | DT_END_ELLIPSIS);
 
-  SelectObject(dc, body_font_);
-  SetTextColor(dc, RGB(190, 190, 196));
-  RECT body_rect = LogicalRect(18, 42, kCardWidth - 18, 72);
-  std::wstring body = chapter_;
-  if (!body.empty()) body += L" · ";
-  wchar_t rate_text[32] = {};
-  swprintf_s(rate_text, L"%.1f\u00D7", rate_);
-  body += rate_text;
-  DrawTextW(dc, body.c_str(), -1, &body_rect,
-            DT_LEFT | DT_SINGLELINE | DT_END_ELLIPSIS);
-  SelectObject(dc, old_font);
+    SelectObject(dc, body_font_);
+    SetTextColor(dc, RGB(190, 190, 196));
+    RECT body_rect = LogicalRect(18, 42, kCardWidth - 48, 72);
+    std::wstring body = chapter_;
+    if (!body.empty()) body += L" · ";
+    wchar_t rate_text[32] = {};
+    swprintf_s(rate_text, L"%.1f\u00D7", rate_);
+    body += rate_text;
+    DrawTextW(dc, body.c_str(), -1, &body_rect,
+              DT_LEFT | DT_SINGLELINE | DT_END_ELLIPSIS);
+    SelectObject(dc, old_font);
 
-  PaintButton(dc, ButtonRect(0), playing_ ? L"\u275A\u275A" : L"\u25B6");
-  PaintButton(dc, ButtonRect(1), L"\u2212");
-  PaintButton(dc, ButtonRect(2), L"+");
-  PaintButton(dc, ButtonRect(3), L"\u25A0");
+    PaintButton(dc, ButtonRect(0), playing_ ? L"\u275A\u275A" : L"\u25B6");
+    PaintButton(dc, ButtonRect(1), L"\u2212");
+    PaintButton(dc, ButtonRect(2), L"+");
+    PaintButton(dc, ButtonRect(3), L"\u25A0");
+    PaintButton(dc, ToggleRect(), L"\u25BE");
+  }
   EndPaint(hwnd_, &paint);
 }
 
