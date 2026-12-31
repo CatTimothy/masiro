@@ -89,7 +89,23 @@ void main() {
       );
       expect(
         syncCategoryForPreferenceKey('notice_background_keepalive'),
-        SyncCategory.appSettings,
+        isNull,
+      );
+      expect(
+        isLocalBackupExcludedPreferenceKey('notice_background_keepalive'),
+        isTrue,
+      );
+      expect(
+        isLocalBackupExcludedPreferenceKey('ohos_background_download'),
+        isTrue,
+      );
+      expect(
+        syncCategoryForPreferenceKey('desktop_autostart'),
+        isNull,
+      );
+      expect(
+        isLocalBackupExcludedPreferenceKey('desktop_autostart'),
+        isTrue,
       );
       expect(
         syncCategoryForPreferenceKey('notice_push_state_v1_155185'),
