@@ -154,4 +154,53 @@ void main() {
       expect(controller.offset, greaterThan(before));
     });
   }
+
+  testWidgets('停稳后预建下一屏，翻屏那一帧不再新建一整屏', (tester) async {
+    tester.view.physicalSize = const Size(400, 600);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final controller = ScrollController();
+    addTearDown(controller.dispose);
+    final built = <int>{};
+    await tester.pumpWidget(
+      MaterialApp(
+        scrollBehavior: const StepScrollBehavior(),
+        builder: (context, child) => MediaQuery(
+          data: MediaQuery.of(context).copyWith(disableAnimations: true),
+          child: child!,
+        ),
+        home: Material(
+          child: StepPrebuild(
+            builder: (context, cacheExtent) => ListView.builder(
+              controller: controller,
+              cacheExtent: cacheExtent,
+              itemCount: 60,
+              itemBuilder: (_, index) {
+                built.add(index);
+                return SizedBox(
+                  height: 70,
+                  child: Card(child: Text('第$index项')),
+                );
+              },
+            ),
+          ),
+        ),
+      ),
+    );
+    for (var swipe = 0; swipe < 3; swipe++) {
+      await tester.pump(const Duration(milliseconds: 200));
+      await tester.pump();
+      final before = built.length;
+      final offset = controller.offset;
+      final gesture = await tester.startGesture(const Offset(200, 500));
+      await gesture.moveBy(const Offset(0, -40));
+      await gesture.moveBy(const Offset(0, -60));
+      await gesture.up();
+      await tester.pump();
+      expect(controller.offset, greaterThan(offset));
+      // 只剩默认预建范围（250 像素）内的几项，不再是一整屏。
+      expect(built.length - before, lessThanOrEqualTo(4));
+    }
+    await tester.pumpWidget(const SizedBox());
+  });
 }

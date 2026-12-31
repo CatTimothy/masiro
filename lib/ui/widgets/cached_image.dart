@@ -22,6 +22,9 @@ class CachedImage extends StatelessWidget {
   final Duration fadeInDuration;
   final ImageCacheKind cacheKind;
 
+  /// 解码宽度（物理像素）。列表里的小封面按显示尺寸解码，省内存和上传时间。
+  final int? decodeWidth;
+
   const CachedImage({
     super.key,
     required this.url,
@@ -35,6 +38,7 @@ class CachedImage extends StatelessWidget {
     this.onError,
     this.fadeInDuration = const Duration(milliseconds: 200),
     this.cacheKind = ImageCacheKind.other,
+    this.decodeWidth,
   });
 
   bool get _isRemote => url.startsWith('http://') || url.startsWith('https://');
@@ -63,6 +67,7 @@ class CachedImage extends StatelessWidget {
       imageUrl: url,
       fit: fit,
       fadeInDuration: fadeInDuration,
+      memCacheWidth: decodeWidth,
       imageBuilder: (context, imageProvider) {
         ImageCacheUsageTracker.touch(url, kind: cacheKind);
         if (onLoaded != null) {
@@ -71,7 +76,8 @@ class CachedImage extends StatelessWidget {
           });
         }
         return Image(
-          image: imageProvider,
+          // 传进来的是原图；用同样的尺寸才会命中上面已解码的那张。
+          image: ResizeImage.resizeIfNeeded(decodeWidth, null, imageProvider),
           width: width,
           height: height,
           fit: fit,

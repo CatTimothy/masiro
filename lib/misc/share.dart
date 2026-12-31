@@ -1,9 +1,27 @@
 import 'package:flutter/services.dart';
 import 'package:masiro/misc/platform.dart';
+import 'package:masiro/misc/toast.dart';
 import 'package:share_plus/share_plus.dart';
 
 const MethodChannel _filesChannel = MethodChannel('com.qingnovel.masiro/files');
 const MethodChannel _shareChannel = MethodChannel('com.qingnovel.masiro/share');
+
+/// 一次分享多个条目，每个一行「标题 链接」；不能系统分享时改为复制，
+/// 并提示 [copiedMessage]。
+Future<void> shareItems(
+  Iterable<({String title, String link})> items, {
+  required String copiedMessage,
+}) async {
+  final text = [
+    for (final item in items)
+      item.title.isEmpty ? item.link : '${item.title} ${item.link}',
+  ].join('\n');
+  if (text.isEmpty || await trySystemShare(text)) {
+    return;
+  }
+  await Clipboard.setData(ClipboardData(text: text));
+  copiedMessage.toast();
+}
 
 /// 系统分享：
 /// - 鸿蒙：走原生通道 `shareText`（与日志分享同一个原生方法）

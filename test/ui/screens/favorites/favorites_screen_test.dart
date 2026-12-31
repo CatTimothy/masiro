@@ -4,6 +4,7 @@ import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:logger/logger.dart';
 import 'package:masiro/bloc/global/sync_cubit.dart';
@@ -193,4 +194,80 @@ void main() {
     expect(find.byType(CachedContentNotice), findsNothing);
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets('多选后分享：每本一行标题和链接，桌面复制到剪贴板', (tester) async {
+    SharedPreferences.setMockInitialValues({'favorites_view': 'list'});
+    await PreferencesRepository.init();
+    await PreferencesRepository().setFavoritesView(FavoritesView.list);
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(
+      const MethodChannel('plugins.flutter.io/path_provider'),
+      (_) async => Directory.systemTemp.path,
+    );
+    final favorites = _FakeFavorites();
+    getIt
+      ..registerSingleton<Logger>(Logger(level: Level.off))
+      ..registerSingleton<FavoritesRepository>(favorites)
+      ..registerSingleton<MasiroRepository>(_FakeMasiro())
+      ..registerSingleton<UserDao>(_FakeUserDao())
+      ..registerSingleton<UserRepository>(_SignedOutUsers());
+    tester.view
+      ..physicalSize = const Size(390, 844)
+      ..devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final userBloc = _FakeUserBloc();
+    addTearDown(userBloc.close);
+    final syncCubit = _FakeSyncCubit();
+    addTearDown(syncCubit.close);
+    await tester.pumpWidget(
+      MaterialApp(
+        builder: FlutterSmartDialog.init(),
+        locale: const Locale('zh'),
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: MultiBlocProvider(
+          providers: [
+            BlocProvider<UserBloc>.value(value: userBloc),
+            BlocProvider<SyncCubit>.value(value: syncCubit),
+          ],
+          child: const FavoritesScreen(),
+        ),
+      ),
+    );
+    Future<void> settle() async {
+      for (var i = 0; i < 30; i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+    }
+
+    String? copied;
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      SystemChannels.platform,
+      (call) async {
+        if (call.method == 'Clipboard.setData') {
+          copied = (call.arguments as Map)['text'] as String;
+        }
+        return null;
+      },
+    );
+    await settle();
+    await tester.longPress(find.text('书3'));
+    await settle();
+    await tester.tap(find.text('书1'));
+    await settle();
+    await tester.tap(find.byIcon(Icons.share_outlined));
+    await settle();
+    expect(
+      copied!.split('\n'),
+      unorderedEquals([
+        '书1 https://masi.ro/n1',
+        '书3 https://masi.ro/n3',
+      ]),
+    );
+    await tester.pump(const Duration(seconds: 3));
+    // 分享后保留选中，可以接着做别的操作。
+    expect(find.byIcon(Icons.share_outlined), findsOneWidget);
+    },
+    variant: TargetPlatformVariant.only(TargetPlatform.linux),
+  );
 }

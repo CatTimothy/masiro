@@ -93,6 +93,9 @@ class NovelSummaryCard extends StatelessWidget {
                           width: coverWidth,
                           height: coverHeight,
                           fit: BoxFit.cover,
+                          decodeWidth: (coverWidth *
+                                  MediaQuery.devicePixelRatioOf(context))
+                              .ceil(),
                         ),
                 ),
               ),

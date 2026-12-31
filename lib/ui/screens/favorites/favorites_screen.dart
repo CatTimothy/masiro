@@ -20,12 +20,15 @@ import 'package:masiro/data/repository/model/search_request.dart';
 import 'package:masiro/data/repository/novel_blacklist_store.dart';
 import 'package:masiro/di/get_it.dart';
 import 'package:masiro/l10n/app_localizations.dart';
+import 'package:masiro/misc/announcement_link.dart';
 import 'package:masiro/misc/context.dart';
 import 'package:masiro/misc/easy_refresh.dart';
 import 'package:masiro/misc/favorites_revisit_notifier.dart';
 import 'package:masiro/misc/motion.dart';
 import 'package:masiro/misc/router.dart';
 import 'package:masiro/misc/scroll_reset_notifier.dart';
+import 'package:masiro/misc/share.dart';
+import 'package:masiro/misc/step_scroll.dart';
 import 'package:masiro/misc/toast.dart';
 import 'package:masiro/misc/zh_conversion.dart';
 import 'package:masiro/ui/screens/favorites/favorite_novel_item.dart';
@@ -482,6 +485,11 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
                       ),
               icon: const Icon(Icons.select_all_rounded),
             ),
+            IconButton(
+              tooltip: localizations.share,
+              onPressed: _removingSelected ? null : _shareSelected,
+              icon: const Icon(Icons.share_outlined),
+            ),
             if (_removingSelected)
               const SizedBox.square(
                 dimension: 48,
@@ -500,6 +508,26 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
         ),
       ),
     );
+  }
+
+  /// 按列表顺序分享选中的条目。
+  Future<void> _shareSelected() {
+    final items = _pageIndex > 0
+        ? _forumViewOf(_pageIndex)?.shareItemsOf(_selectedIds) ?? const []
+        : _selectedNovelLinks();
+    return shareItems(items, copiedMessage: context.localizations().copied);
+  }
+
+  List<({String title, String link})> _selectedNovelLinks() {
+    final state = _favoritesBloc?.state;
+    if (state is! FavoritesScreenLoadedState) {
+      return const [];
+    }
+    return [
+      for (final novel in _visibleNovels(state.arranged))
+        if (_selectedIds.contains(novel.id))
+          (title: novel.title, link: novelShareLink(novel.id)),
+    ];
   }
 
   /// 逐个取消收藏；失败的保留选中，方便重试。
@@ -951,9 +979,10 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
       header: classicHeader(context),
       onRefresh: () => _refreshNovels(context.read<FavoritesScreenBloc>()),
       child: novels.isNotEmpty
-          ? LayoutBuilder(
-              builder: (context, constraints) => GridView.builder(
+          ? StepPrebuild(
+              builder: (context, cacheExtent) => GridView.builder(
                 controller: _scrollController,
+                cacheExtent: cacheExtent,
                 padding: const EdgeInsets.all(10),
                 itemCount: novels.length,
                 // 与首页搜索结果保持完全一致：用窗口宽度算列数，

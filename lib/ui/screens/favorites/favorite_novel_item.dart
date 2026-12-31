@@ -162,9 +162,14 @@ class FavoriteNovelItem extends StatelessWidget {
                         color: theme.colorScheme.surfaceContainerHighest,
                         child: const Icon(Icons.menu_book_rounded),
                       )
-                    : CachedImage(
-                        url: novel.coverImg.toUrl(),
-                        fit: BoxFit.cover,
+                    : LayoutBuilder(
+                        builder: (context, constraints) => CachedImage(
+                          url: novel.coverImg.toUrl(),
+                          fit: BoxFit.cover,
+                          decodeWidth: (constraints.maxWidth *
+                                  MediaQuery.devicePixelRatioOf(context))
+                              .ceil(),
+                        ),
                       ),
               ),
             ),

@@ -14,6 +14,7 @@ import 'package:masiro/data/repository/post_collection_cache.dart';
 import 'package:masiro/data/repository/user_repository.dart';
 import 'package:masiro/di/get_it.dart';
 import 'package:masiro/l10n/app_localizations.dart';
+import 'package:masiro/misc/announcement_link.dart';
 import 'package:masiro/misc/context.dart';
 import 'package:masiro/misc/easy_refresh.dart';
 import 'package:masiro/misc/failure_message.dart';
@@ -21,6 +22,7 @@ import 'package:masiro/misc/html_text.dart';
 import 'package:masiro/misc/image_cache.dart';
 import 'package:masiro/misc/responsive.dart';
 import 'package:masiro/misc/router.dart';
+import 'package:masiro/misc/step_scroll.dart';
 import 'package:masiro/misc/toast.dart';
 import 'package:masiro/misc/url.dart';
 import 'package:masiro/misc/zh_conversion.dart';
@@ -255,6 +257,25 @@ class ForumCollectionViewState extends State<ForumCollectionView> {
     return widget.subTab == 0
         ? [for (final forum in data.forums) forum.id]
         : [for (final post in data.posts) post.id];
+  }
+
+  /// 多选分享用：按列表顺序给出标题和链接。
+  List<({String title, String link})> shareItemsOf(Set<int> ids) {
+    final data = _data;
+    if (data == null) {
+      return const [];
+    }
+    return widget.subTab == 0
+        ? [
+            for (final forum in data.forums)
+              if (ids.contains(forum.id))
+                (title: forum.title, link: forumShareLink(forum.id)),
+          ]
+        : [
+            for (final post in data.posts)
+              if (ids.contains(post.id))
+                (title: post.title, link: postShareLink(post.id)),
+          ];
   }
 
   /// 多选批量取消收藏用：不弹确认，也不提示单条结果。
@@ -556,34 +577,37 @@ class ForumCollectionViewState extends State<ForumCollectionView> {
     }
     final columns = listGridColumns(MediaQuery.sizeOf(context).width);
     final rowCount = (posts.length / columns).ceil();
-    return ListView.separated(
-      controller: _postScrollController,
-      physics: const AlwaysScrollableScrollPhysics(),
-      padding: const EdgeInsets.fromLTRB(10, 10, 10, 18),
-      itemCount: rowCount,
-      separatorBuilder: (_, __) => const SizedBox(height: 8),
-      itemBuilder: (context, rowIndex) {
-        final start = rowIndex * columns;
-        final end = start + columns > posts.length ? posts.length : start + columns;
-        final rowPosts = posts.sublist(start, end);
-        // 每行按内容自然高度排列，只有多列时才分栏；
-        // 不用固定 GridView 高度，避免单列/大屏下卡片被拉高留空。
-        return IntrinsicHeight(
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              for (var column = 0; column < columns; column++) ...[
-                if (column > 0) const SizedBox(width: 8),
-                Expanded(
-                  child: column < rowPosts.length
-                      ? _buildPostCard(rowPosts[column])
-                      : const SizedBox.shrink(),
-                ),
+    return StepPrebuild(
+      builder: (context, cacheExtent) => ListView.separated(
+        controller: _postScrollController,
+        cacheExtent: cacheExtent,
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding: const EdgeInsets.fromLTRB(10, 10, 10, 18),
+        itemCount: rowCount,
+        separatorBuilder: (_, __) => const SizedBox(height: 8),
+        itemBuilder: (context, rowIndex) {
+          final start = rowIndex * columns;
+          final end = start + columns > posts.length ? posts.length : start + columns;
+          final rowPosts = posts.sublist(start, end);
+          // 每行按内容自然高度排列，只有多列时才分栏；
+          // 不用固定 GridView 高度，避免单列/大屏下卡片被拉高留空。
+          return IntrinsicHeight(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                for (var column = 0; column < columns; column++) ...[
+                  if (column > 0) const SizedBox(width: 8),
+                  Expanded(
+                    child: column < rowPosts.length
+                        ? _buildPostCard(rowPosts[column])
+                        : const SizedBox.shrink(),
+                  ),
+                ],
               ],
-            ],
-          ),
-        );
-      },
+            ),
+          );
+        },
+      ),
     );
   }
 

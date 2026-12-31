@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:easy_refresh/easy_refresh.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
+import 'package:flutter/scheduler.dart';
 import 'package:masiro/misc/line_step.dart';
 import 'package:masiro/misc/motion.dart';
 
@@ -42,6 +43,78 @@ class StepScrollBehavior extends MaterialScrollBehavior {
         context,
         super.buildOverscrollIndicator(context, child, details),
       );
+}
+
+/// 无动画模式下趁停住时先把下一屏建好，翻屏那一帧就不用现建一整屏控件。
+///
+/// 翻动时先收回预建范围，否则那一帧还要再多建一屏；停稳后再重新预建。
+class StepPrebuild extends StatefulWidget {
+  const StepPrebuild({super.key, required this.builder});
+
+  /// `cacheExtent` 传给列表；`null` 表示用默认值。
+  final Widget Function(BuildContext context, double? cacheExtent) builder;
+
+  @override
+  State<StepPrebuild> createState() => _StepPrebuildState();
+}
+
+class _StepPrebuildState extends State<StepPrebuild> {
+  static const _settle = Duration(milliseconds: 120);
+
+  Timer? _timer;
+  bool _prebuild = false;
+
+  void _schedule() {
+    _timer?.cancel();
+    _timer = Timer(_settle, () {
+      if (mounted) {
+        setState(() => _prebuild = true);
+      }
+    });
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _timer?.cancel();
+    _prebuild = false;
+    if (reduceMotionOf(context)) {
+      _schedule();
+    }
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  bool _onScroll(ScrollUpdateNotification notification) {
+    if (notification.depth == 0 && reduceMotionOf(context)) {
+      if (_prebuild &&
+          SchedulerBinding.instance.schedulerPhase !=
+              SchedulerPhase.persistentCallbacks) {
+        setState(() => _prebuild = false);
+      }
+      _schedule();
+    }
+    return false;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return NotificationListener<ScrollUpdateNotification>(
+      onNotification: _onScroll,
+      child: LayoutBuilder(
+        builder: (context, constraints) => widget.builder(
+          context,
+          _prebuild && constraints.maxHeight.isFinite
+              ? constraints.maxHeight
+              : null,
+        ),
+      ),
+    );
+  }
 }
 
 /// EasyRefresh 有自己的滚动物理，只在它外面加一层翻屏。
