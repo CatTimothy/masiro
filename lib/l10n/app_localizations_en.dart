@@ -2595,6 +2595,46 @@ class AppLocalizationsEn extends AppLocalizations {
   String get readerReward => 'Reward';
 
   @override
+  String get siteRanking => 'Rankings';
+
+  @override
+  String get siteGacha => 'Gacha';
+
+  @override
+  String get giveawayTotal => 'Total';
+
+  @override
+  String get giveawayCount => 'Shares';
+
+  @override
+  String get giveawayEach => 'Per share';
+
+  @override
+  String get giveawayRate => 'Win rate';
+
+  @override
+  String get giveawayRemaining => 'Left';
+
+  @override
+  String giveawayWon(String amount) {
+    return 'You got $amount';
+  }
+
+  @override
+  String get readerMoreComments => 'Load more comments';
+
+  @override
+  String get readerShowEndComments => 'Comments after each chapter';
+
+  @override
+  String get readerShowEndCommentsHint =>
+      'Show the comments at the end of every chapter';
+
+  @override
+  String get readerEndCommentsClosed =>
+      'Closed. You can turn it back on in reader settings';
+
+  @override
   String get desktopAutostart => 'Launch at startup';
 
   @override

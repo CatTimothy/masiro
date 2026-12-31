@@ -16,6 +16,7 @@ import 'package:masiro/misc/scroll_reset_notifier.dart';
 import 'package:masiro/misc/sign_in_notifier.dart';
 import 'package:masiro/misc/url.dart';
 import 'package:masiro/ui/widgets/cached_image.dart';
+import 'package:masiro/ui/widgets/site_features.dart';
 
 class NavBar extends StatefulWidget {
   const NavBar({super.key});
@@ -144,6 +145,22 @@ class _NavBarState extends State<NavBar> {
             labelType: NavigationRailLabelType.all,
               selectedIndex: _calculateSelectedIndex(context),
               onDestinationSelected: _onDestinationSelected,
+              trailing: railShowsSiteFeatures(context)
+                  ? Column(
+                      children: [
+                        _RailAction(
+                          icon: Icons.emoji_events_outlined,
+                          label: localizations.siteRanking,
+                          onTap: () => showRankingMenu(context),
+                        ),
+                        _RailAction(
+                          icon: Icons.casino_outlined,
+                          label: localizations.siteGacha,
+                          onTap: () => showGachaMenu(context),
+                        ),
+                      ],
+                    )
+                  : null,
             ),
           ),
         ],
@@ -182,6 +199,45 @@ class _NavBarState extends State<NavBar> {
   }
 }
 
+/// 导航栏里的站点功能入口：外观与导航项一致，点击弹出菜单而不是切换页面。
+class _RailAction extends StatelessWidget {
+  const _RailAction({
+    required this.icon,
+    required this.label,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final String label;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(16),
+      child: SizedBox(
+        width: 72,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 8),
+          child: Column(
+            children: [
+              Icon(icon, color: theme.colorScheme.onSurfaceVariant),
+              const SizedBox(height: 8),
+              Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: theme.textTheme.labelMedium,
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
 
 class _NavProfileAvatar extends StatefulWidget {
   const _NavProfileAvatar({super.key, this.userId});

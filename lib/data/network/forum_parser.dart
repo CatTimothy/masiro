@@ -191,6 +191,11 @@ class ForumPostDetail {
     this.noticeClosed = false,
     this.levelLimited = false,
     this.costLimited = false,
+    this.canSetNotice = false,
+    this.canLimitLevel = false,
+    this.canLimitCost = false,
+    this.canDelete = false,
+    this.giveaway,
   });
 
   final int id;
@@ -213,6 +218,15 @@ class ForumPostDetail {
   final bool noticeClosed;
   final bool levelLimited;
   final bool costLimited;
+
+  /// 站点页面上实际提供的管理操作；没有权限的不显示。
+  final bool canSetNotice;
+  final bool canLimitLevel;
+  final bool canLimitCost;
+  final bool canDelete;
+
+  /// 撒币帖的发放情况；普通帖子为空。
+  final ForumGiveaway? giveaway;
 
   ForumPostDetail copyWith({
     int? likeCount,
@@ -238,8 +252,71 @@ class ForumPostDetail {
       noticeClosed: noticeClosed,
       levelLimited: levelLimited,
       costLimited: costLimited,
+      canSetNotice: canSetNotice,
+      canLimitLevel: canLimitLevel,
+      canLimitCost: canLimitCost,
+      canDelete: canDelete,
+      giveaway: giveaway,
     );
   }
+}
+
+/// 撒币帖的发放情况。站点没给的项目为空。
+class ForumGiveaway {
+  const ForumGiveaway({
+    this.total,
+    this.count,
+    this.each,
+    this.rate,
+    this.remaining,
+    this.won,
+  });
+
+  /// 总金币。
+  final int? total;
+
+  /// 发放份数。
+  final int? count;
+
+  /// 每份金币。
+  final int? each;
+
+  /// 获得率（百分比）。
+  final num? rate;
+
+  /// 剩余份数。
+  final int? remaining;
+
+  /// 当前账号获得的金币。
+  final int? won;
+}
+
+/// 从页面文字里识别撒币信息，简体、繁体都支持。
+///
+/// 只按文字标签匹配，不依赖站点的 class；至少认出两项才算撒币帖。
+ForumGiveaway? parseForumGiveaway(String text) {
+  final compact = text.replaceAll(RegExp(r'\s+'), '');
+  num? read(String label) {
+    final match = RegExp('(?:$label)[:：]([0-9][0-9,]*(?:\\.[0-9]+)?)')
+        .firstMatch(compact);
+    return match == null ? null : num.tryParse(match[1]!.replaceAll(',', ''));
+  }
+
+  final giveaway = ForumGiveaway(
+    total: read('总金币|總金幣')?.toInt(),
+    count: read('发放数量|發放數量')?.toInt(),
+    each: read('每份')?.toInt(),
+    rate: read('获得率|獲得率'),
+    remaining: read('剩余数量|剩餘數量')?.toInt(),
+    won: read('获得|獲得')?.toInt(),
+  );
+  final found = [
+    giveaway.total,
+    giveaway.count,
+    giveaway.each,
+    giveaway.remaining,
+  ].nonNulls.length;
+  return found >= 2 ? giveaway : null;
 }
 
 /// 付费帖的支付页数据。
@@ -456,6 +533,8 @@ ForumPostDetail? parseForumPostDetail(
   final collect = document.querySelector('.collect');
   final canManage = document.querySelector('.tag-list') != null ||
       document.querySelector('.delete-post') != null;
+  bool offers(String selector) =>
+      document.querySelectorAll(selector).any((e) => !_isHidden(e));
   final noticeClosed = !_isHidden(document.querySelector('.open_notice'));
   final levelLimited = !_isHidden(document.querySelector('.unlimit_lv'));
   final costLimited = !_isHidden(document.querySelector('.uncost'));
@@ -487,7 +566,7 @@ ForumPostDetail? parseForumPostDetail(
     ),
     liked: thumb?.classes.contains('cancel-thumbs-up') ?? false,
     collected: collected,
-    canRate: document.querySelector('.u-create-rating') != null,
+    canRate: offers('.u-create-rating'),
     shareUrl: _clean(
       document.querySelector('.share-hide')?.attributes['value'] ?? '',
     ),
@@ -495,7 +574,27 @@ ForumPostDetail? parseForumPostDetail(
     noticeClosed: noticeClosed,
     levelLimited: levelLimited,
     costLimited: costLimited,
+    canSetNotice: offers('.close_notice, .open_notice'),
+    canLimitLevel: offers('.limit_lv, .unlimit_lv'),
+    canLimitCost: offers('.tag-list .cost, .tag-list .uncost'),
+    canDelete: offers('.delete-post'),
+    giveaway: _giveawayOutsideContent(document, top),
   );
+}
+
+/// 正文之外的撒币信息。正文和评论里的文字是用户写的，不能当真。
+ForumGiveaway? _giveawayOutsideContent(Document document, Element top) {
+  final own = top.clone(true)
+    ..querySelectorAll('.u-comment-content, .top-title, script, style')
+        .forEach((e) => e.remove());
+  final inTop = parseForumGiveaway(own.text);
+  if (inTop != null) {
+    return inTop;
+  }
+  final rest = document.body?.clone(true)
+    ?..querySelectorAll('.u-comment, .u-comment-content, script, style')
+        .forEach((e) => e.remove());
+  return rest == null ? null : parseForumGiveaway(rest.text);
 }
 
 /// 解析帖子页：正常帖子优先，否则识别付费墙。

@@ -2514,6 +2514,44 @@ class AppLocalizationsZh extends AppLocalizations {
   String get readerReward => '打赏';
 
   @override
+  String get siteRanking => '排行榜';
+
+  @override
+  String get siteGacha => '扭蛋';
+
+  @override
+  String get giveawayTotal => '总金币';
+
+  @override
+  String get giveawayCount => '发放数量';
+
+  @override
+  String get giveawayEach => '每份';
+
+  @override
+  String get giveawayRate => '获得率';
+
+  @override
+  String get giveawayRemaining => '剩余数量';
+
+  @override
+  String giveawayWon(String amount) {
+    return '获得 $amount';
+  }
+
+  @override
+  String get readerMoreComments => '加载更多评论';
+
+  @override
+  String get readerShowEndComments => '章末评论区';
+
+  @override
+  String get readerShowEndCommentsHint => '在每章最后显示评论';
+
+  @override
+  String get readerEndCommentsClosed => '已关闭，可在阅读设置中重新打开';
+
+  @override
   String get desktopAutostart => '开机自动启动';
 
   @override
@@ -5032,6 +5070,44 @@ class AppLocalizationsZhHantHk extends AppLocalizationsZh {
   String get readerReward => '打賞';
 
   @override
+  String get siteRanking => '排行榜';
+
+  @override
+  String get siteGacha => '扭蛋';
+
+  @override
+  String get giveawayTotal => '總金幣';
+
+  @override
+  String get giveawayCount => '發放數量';
+
+  @override
+  String get giveawayEach => '每份';
+
+  @override
+  String get giveawayRate => '獲得率';
+
+  @override
+  String get giveawayRemaining => '剩餘數量';
+
+  @override
+  String giveawayWon(String amount) {
+    return '獲得 $amount';
+  }
+
+  @override
+  String get readerMoreComments => '載入更多評論';
+
+  @override
+  String get readerShowEndComments => '章末評論區';
+
+  @override
+  String get readerShowEndCommentsHint => '在每章最後顯示評論';
+
+  @override
+  String get readerEndCommentsClosed => '已關閉，可在閱讀設定中重新開啟';
+
+  @override
   String get desktopAutostart => '開機自動啟動';
 
   @override
@@ -7548,6 +7624,44 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
 
   @override
   String get readerReward => '打賞';
+
+  @override
+  String get siteRanking => '排行榜';
+
+  @override
+  String get siteGacha => '扭蛋';
+
+  @override
+  String get giveawayTotal => '總金幣';
+
+  @override
+  String get giveawayCount => '發放數量';
+
+  @override
+  String get giveawayEach => '每份';
+
+  @override
+  String get giveawayRate => '獲得率';
+
+  @override
+  String get giveawayRemaining => '剩餘數量';
+
+  @override
+  String giveawayWon(String amount) {
+    return '獲得 $amount';
+  }
+
+  @override
+  String get readerMoreComments => '載入更多評論';
+
+  @override
+  String get readerShowEndComments => '章末評論區';
+
+  @override
+  String get readerShowEndCommentsHint => '在每章最後顯示評論';
+
+  @override
+  String get readerEndCommentsClosed => '已關閉，可在閱讀設定中重新開啟';
 
   @override
   String get desktopAutostart => '開機自動啟動';

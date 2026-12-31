@@ -132,6 +132,77 @@ void main() {
     expect(post.noticeClosed, isFalse);
     expect(post.levelLimited, isFalse);
     expect(post.costLimited, isFalse);
+    expect(post.canSetNotice, isTrue);
+    expect(post.canLimitLevel, isTrue);
+    expect(post.canLimitCost, isTrue);
+    expect(post.canDelete, isFalse);
+    expect(post.giveaway, isNull);
+  });
+
+  test('没有权限的管理操作不提供', () {
+    const html = '''
+<div class="tag-list"><ul>
+  <li class="close_notice">关闭消息</li>
+  <li class="limit_lv" style="display:none">限制等级</li>
+  <li class="unlimit_lv" style="display: none;">解除限制</li>
+</ul></div>
+<input class="cost" type="hidden" value="20">
+<div class="u-comment top-comment" data-id="1" data-uid="1">
+  <h4 class="top-title">标题</h4>
+  <div class="u-comment-content"><p>正文</p></div>
+</div>
+''';
+    final post = parseForumPostDetail(html, postId: 1)!;
+    expect(post.canSetNotice, isTrue);
+    expect(post.canLimitLevel, isFalse);
+    expect(post.canLimitCost, isFalse);
+    expect(post.canRate, isFalse);
+  });
+
+  test('撒币信息：正文下方的发放情况', () {
+    final giveaway = parseForumGiveaway(
+      '總金幣:50000G 發放數量:100 每份:500G 獲得 率:100% 剩餘數量:31\n獲得:500G',
+    )!;
+    expect(giveaway.total, 50000);
+    expect(giveaway.count, 100);
+    expect(giveaway.each, 500);
+    expect(giveaway.rate, 100);
+    expect(giveaway.remaining, 31);
+    expect(giveaway.won, 500);
+
+    final notWon = parseForumGiveaway(
+      '总金币：1,000G发放数量：10每份：100G获得率：2.5%剩余数量：0',
+    )!;
+    expect(notWon.total, 1000);
+    expect(notWon.rate, 2.5);
+    expect(notWon.remaining, 0);
+    expect(notWon.won, isNull);
+    expect(parseForumGiveaway('每份:500G'), isNull);
+  });
+
+  test('正文和评论里的撒币文字不算', () {
+    String page(String content, String below) => '''
+<div class="u-comment top-comment" data-id="1" data-uid="1">
+  <h4 class="top-title">标题</h4>
+  <div class="u-comment-content"><p>$content</p></div>$below
+</div>
+<div class="u-comment" data-id="2">总金币:1G 每份:1G</div>
+''';
+    const text = '总金币:500G 发放数量:5 每份:100G';
+    expect(
+      parseForumPostDetail(page(text, ''), postId: 1)!.giveaway,
+      isNull,
+    );
+    expect(
+      parseForumPostDetail(page('', '<p>$text</p>'), postId: 1)!.giveaway!.each,
+      100,
+    );
+    expect(
+      parseForumPostDetail('${page('', '')}<p>$text</p>', postId: 1)!
+          .giveaway!
+          .total,
+      500,
+    );
   });
 
   test('帖子主楼解析', () {

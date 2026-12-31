@@ -4974,6 +4974,78 @@ abstract class AppLocalizations {
   /// **'打赏'**
   String get readerReward;
 
+  /// No description provided for @siteRanking.
+  ///
+  /// In zh, this message translates to:
+  /// **'排行榜'**
+  String get siteRanking;
+
+  /// No description provided for @siteGacha.
+  ///
+  /// In zh, this message translates to:
+  /// **'扭蛋'**
+  String get siteGacha;
+
+  /// No description provided for @giveawayTotal.
+  ///
+  /// In zh, this message translates to:
+  /// **'总金币'**
+  String get giveawayTotal;
+
+  /// No description provided for @giveawayCount.
+  ///
+  /// In zh, this message translates to:
+  /// **'发放数量'**
+  String get giveawayCount;
+
+  /// No description provided for @giveawayEach.
+  ///
+  /// In zh, this message translates to:
+  /// **'每份'**
+  String get giveawayEach;
+
+  /// No description provided for @giveawayRate.
+  ///
+  /// In zh, this message translates to:
+  /// **'获得率'**
+  String get giveawayRate;
+
+  /// No description provided for @giveawayRemaining.
+  ///
+  /// In zh, this message translates to:
+  /// **'剩余数量'**
+  String get giveawayRemaining;
+
+  /// No description provided for @giveawayWon.
+  ///
+  /// In zh, this message translates to:
+  /// **'获得 {amount}'**
+  String giveawayWon(String amount);
+
+  /// No description provided for @readerMoreComments.
+  ///
+  /// In zh, this message translates to:
+  /// **'加载更多评论'**
+  String get readerMoreComments;
+
+  /// No description provided for @readerShowEndComments.
+  ///
+  /// In zh, this message translates to:
+  /// **'章末评论区'**
+  String get readerShowEndComments;
+
+  /// No description provided for @readerShowEndCommentsHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'在每章最后显示评论'**
+  String get readerShowEndCommentsHint;
+
+  /// No description provided for @readerEndCommentsClosed.
+  ///
+  /// In zh, this message translates to:
+  /// **'已关闭，可在阅读设置中重新打开'**
+  String get readerEndCommentsClosed;
+
   /// No description provided for @desktopAutostart.
   ///
   /// In zh, this message translates to:
