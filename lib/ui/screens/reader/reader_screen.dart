@@ -3772,11 +3772,10 @@ class TapAwareSelectionState extends State<TapAwareSelection> {
             label: localizations.share,
             onPressed: () async {
               state.hideToolbar();
-              final text = await selectedText();
-              if (text.isEmpty) {
-                return;
-              }
-              await trySystemShare(text);
+              await shareText(
+                await selectedText(),
+                copiedMessage: localizations.copied,
+              );
             },
           ),
         ],

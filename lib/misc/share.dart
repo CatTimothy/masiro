@@ -16,6 +16,11 @@ Future<void> shareItems(
     for (final item in items)
       item.title.isEmpty ? item.link : '${item.title} ${item.link}',
   ].join('\n');
+  await shareText(text, copiedMessage: copiedMessage);
+}
+
+/// 分享一段文字；不能系统分享时（桌面）改为复制，并提示 [copiedMessage]。
+Future<void> shareText(String text, {required String copiedMessage}) async {
   if (text.isEmpty || await trySystemShare(text)) {
     return;
   }

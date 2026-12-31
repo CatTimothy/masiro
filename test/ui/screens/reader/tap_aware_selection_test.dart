@@ -1,5 +1,7 @@
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:masiro/l10n/app_localizations.dart';
 import 'package:masiro/ui/screens/reader/reader_screen.dart';
@@ -111,4 +113,45 @@ void main() {
       expect(tester.takeException(), isNull);
     });
   }
+
+  testWidgets(
+    '桌面端点选字菜单的分享：复制选中文字并提示',
+    (tester) async {
+      String? copied;
+      tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        SystemChannels.platform,
+        (call) async {
+          if (call.method == 'Clipboard.setData') {
+            copied = (call.arguments as Map)['text'] as String;
+          }
+          return null;
+        },
+      );
+      await tester.pumpWidget(
+        MaterialApp(
+          builder: FlutterSmartDialog.init(),
+          locale: const Locale('zh'),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: Scaffold(
+            body: TapAwareSelection(
+              onTap: () {},
+              child: const Center(child: Text('Hello')),
+            ),
+          ),
+        ),
+      );
+      await tester.longPress(find.text('Hello'));
+      await tester.pumpAndSettle();
+      final l10n = lookupAppLocalizations(const Locale('zh'));
+      await tester.tap(find.text(l10n.share));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(copied, 'Hello');
+      expect(find.text(l10n.copied), findsOneWidget);
+      await tester.pump(const Duration(seconds: 3));
+      await tester.pumpAndSettle();
+    },
+    variant: TargetPlatformVariant.only(TargetPlatform.linux),
+  );
 }
