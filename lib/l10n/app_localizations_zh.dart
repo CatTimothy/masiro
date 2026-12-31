@@ -2556,6 +2556,11 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get desktopAutostartHint => '登录系统后自动打开真白萌。';
+
+  @override
+  String userPageNotFound(String name) {
+    return '没有找到「$name」的用户主页';
+  }
 }
 
 /// The translations for Chinese, as used in Hong Kong, using the Han script (`zh_Hant_HK`).
@@ -5112,6 +5117,11 @@ class AppLocalizationsZhHantHk extends AppLocalizationsZh {
 
   @override
   String get desktopAutostartHint => '登入系統後自動開啟真白萌。';
+
+  @override
+  String userPageNotFound(String name) {
+    return '沒有找到「$name」的用戶主頁';
+  }
 }
 
 /// The translations for Chinese, as used in Taiwan, using the Han script (`zh_Hant_TW`).
@@ -7668,4 +7678,9 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
 
   @override
   String get desktopAutostartHint => '登入系統後自動開啟真白萌。';
+
+  @override
+  String userPageNotFound(String name) {
+    return '沒有找到「$name」的使用者主頁';
+  }
 }

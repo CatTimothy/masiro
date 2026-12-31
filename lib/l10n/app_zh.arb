@@ -844,5 +844,7 @@
   "readerShowEndCommentsHint": "在每章最后显示评论",
   "readerEndCommentsClosed": "已关闭，可在阅读设置中重新打开",
   "desktopAutostart": "开机自动启动",
-  "desktopAutostartHint": "登录系统后自动打开真白萌。"
+  "desktopAutostartHint": "登录系统后自动打开真白萌。",
+  "userPageNotFound": "没有找到「{name}」的用户主页",
+  "@userPageNotFound": {"placeholders": {"name": {"type": "String"}}}
 }

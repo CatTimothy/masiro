@@ -1,10 +1,17 @@
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
+import 'package:logger/logger.dart';
+import 'package:masiro/data/repository/masiro_repository.dart';
 import 'package:masiro/data/repository/model/novel_detail.dart';
 import 'package:masiro/data/repository/preferences_repository.dart';
+import 'package:masiro/di/get_it.dart';
 import 'package:masiro/l10n/app_localizations.dart';
 import 'package:masiro/misc/approximate_count.dart';
+import 'package:masiro/misc/router.dart';
 import 'package:masiro/ui/screens/novel/novel_header.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -153,4 +160,107 @@ void main() {
       expect(tester.takeException(), isNull);
     }
   });
+
+  testWidgets('长按作者、译者进用户主页；找不到用户时提示', (tester) async {
+    final masiro = _FakeMasiro();
+    getIt
+      ..registerSingleton<Logger>(Logger(level: Level.off))
+      ..registerSingleton<MasiroRepository>(masiro);
+    addTearDown(getIt.reset);
+    final router = GoRouter(
+      routes: [
+        GoRoute(
+          path: '/',
+          builder: (_, __) => const Scaffold(
+            body: NovelHeader(
+              header: NovelDetailHeader(
+                title: '书名',
+                author: '作者甲（b站UID是1）',
+                authorUrl: '/admin/novelIndex?title=&author=x',
+                translators: ['译者乙', '路人'],
+                translatorUrls: ['/admin/userCenterShow?user_id=9', ''],
+                status: '',
+                originalBook: '',
+                brief: '',
+                isFavorite: false,
+                csrfToken: '',
+                coverImg: '',
+              ),
+            ),
+          ),
+        ),
+        GoRoute(
+          path: RoutePath.userCenter,
+          builder: (_, state) =>
+              Text('user ${state.uri.queryParameters['user_id']}'),
+        ),
+      ],
+    );
+    addTearDown(router.dispose);
+    await tester.pumpWidget(
+      MaterialApp.router(
+        locale: const Locale('zh'),
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        builder: FlutterSmartDialog.init(),
+        routerConfig: router,
+      ),
+    );
+    Future<void> longPress(String text, PointerDeviceKind kind) async {
+      final gesture = await tester.startGesture(
+        tester.getCenter(find.text(text)),
+        kind: kind,
+      );
+      await tester.pump(const Duration(seconds: 1));
+      await gesture.up();
+      for (var i = 0; i < 4; i++) {
+        await tester.pump(const Duration(milliseconds: 300));
+      }
+    }
+
+    for (final kind in [PointerDeviceKind.touch, PointerDeviceKind.mouse]) {
+      await longPress('作者甲（b站UID是1）', kind);
+      expect(find.text('user 7'), findsOneWidget, reason: '$kind');
+      router.pop();
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+
+      final searches = masiro.keywords.length;
+      await longPress('译者乙', kind);
+      expect(find.text('user 9'), findsOneWidget, reason: '$kind');
+      expect(masiro.keywords.length, searches);
+      router.pop();
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+    }
+
+    await longPress('路人', PointerDeviceKind.touch);
+    expect(find.text('没有找到「路人」的用户主页'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 3));
+    await tester.pump(const Duration(seconds: 1));
+  });
+
+  test('按名字找用户：只认同名，去掉括号里的备注再找一次', () async {
+    final masiro = _FakeMasiro();
+    expect(await masiro.findUserIdByName('作者甲（b站UID是1）'), 7);
+    expect(masiro.keywords, ['作者甲（b站UID是1）', '作者甲']);
+    expect(await masiro.findUserIdByName('作者'), isNull);
+  });
+}
+
+class _FakeMasiro extends MasiroRepository {
+  final keywords = <String>[];
+
+  @override
+  Future<List<({int id, String name, String? avatar})>> searchUsers(
+    String keyword,
+  ) async {
+    keywords.add(keyword);
+    return [
+      if ('作者甲乙'.startsWith(keyword)) ...[
+        (id: 8, name: '作者甲乙', avatar: null),
+        (id: 7, name: '作者甲', avatar: null),
+      ],
+    ];
+  }
 }

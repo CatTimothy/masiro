@@ -1737,6 +1737,25 @@ class MasiroRepository {
     return MasiroApi.searchUsers(keyword);
   }
 
+  /// 按名字找用户 ID，只认同名的用户，找不到返回 null。
+  ///
+  /// 作品的作者名常带备注（如「某某（b站UID…）」），全名找不到时去掉括号再找。
+  Future<int?> findUserIdByName(String name) async {
+    final full = name.trim();
+    final plain = full.replaceAll(RegExp(r'[（(【\[].*$'), '').trim();
+    for (final keyword in {full, plain}) {
+      if (keyword.isEmpty) {
+        continue;
+      }
+      for (final user in await searchUsers(keyword)) {
+        if (user.name.trim().toLowerCase() == keyword.toLowerCase()) {
+          return user.id;
+        }
+      }
+    }
+    return null;
+  }
+
   /// 回查第一页评论，确认内容是否已经发出去（用于「500 但实际成功」）。
   Future<bool> _commentExists({
     required int? chapterId,

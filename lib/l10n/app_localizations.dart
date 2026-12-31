@@ -5057,6 +5057,12 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'登录系统后自动打开真白萌。'**
   String get desktopAutostartHint;
+
+  /// No description provided for @userPageNotFound.
+  ///
+  /// In zh, this message translates to:
+  /// **'没有找到「{name}」的用户主页'**
+  String userPageNotFound(String name);
 }
 
 class _AppLocalizationsDelegate

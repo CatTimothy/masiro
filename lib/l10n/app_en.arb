@@ -832,5 +832,7 @@
   "readerShowEndCommentsHint": "Show the comments at the end of every chapter",
   "readerEndCommentsClosed": "Closed. You can turn it back on in reader settings",
   "desktopAutostart": "Launch at startup",
-  "desktopAutostartHint": "Open Masiro automatically when you sign in."
+  "desktopAutostartHint": "Open Masiro automatically when you sign in.",
+  "userPageNotFound": "No user page found for “{name}”",
+  "@userPageNotFound": {"placeholders": {"name": {"type": "String"}}}
 }

@@ -2640,4 +2640,9 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get desktopAutostartHint =>
       'Open Masiro automatically when you sign in.';
+
+  @override
+  String userPageNotFound(String name) {
+    return 'No user page found for “$name”';
+  }
 }
