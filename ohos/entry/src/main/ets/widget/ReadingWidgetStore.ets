@@ -67,7 +67,7 @@ export class ReadingWidgetStore {
   }
 
   private coverDirFor(kind: string): string {
-    return kind === 'tts' ? this.ttsCoverDir() : this.coverDir();
+    return kind === 'tts' || kind === 'ttsGradient' ? this.ttsCoverDir() : this.coverDir();
   }
 
   private write(name: string, value: string): void {

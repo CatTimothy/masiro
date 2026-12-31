@@ -36,6 +36,8 @@ class TtsWidgetService {
   bool _updating = false;
   bool _dirty = false;
   String? _lastSignature;
+  DateTime? _lastStartAt;
+  Future<void> _commandChain = Future<void>.value();
   final Map<String, String> _coverCache = <String, String>{};
 
   void start() {
@@ -201,6 +203,13 @@ class TtsWidgetService {
       'route': route,
     }));
     _lastSignature = signature;
+    if (Platform.isAndroid) {
+      unawaited(
+        _backgroundChannel
+            .invokeMethod<void>('active', active)
+            .catchError((Object _) {}),
+      );
+    }
   }
 
   Future<String> _ohosCover(String coverUrl, int? novelId) async {
@@ -266,21 +275,34 @@ class TtsWidgetService {
         'uri': 'masiro://tts/resume',
       });
     }
-    await _readingWidgetChannel.invokeMethod<void>('update', jsonEncode({
-      'kind': 'tts',
-      'title': title,
-      'subtitle': chapter,
-      'playing': playing,
-      'active': active,
-      'style': style,
-      'locked': false,
-      'items': items,
-    }));
+    // 两张独立听书卡片：tts 是黑色遮罩，ttsGradient 是渐变遮罩。
+    for (final kind in const ['tts', 'ttsGradient']) {
+      await _readingWidgetChannel.invokeMethod<void>('update', jsonEncode({
+        'kind': kind,
+        'title': title,
+        'subtitle': chapter,
+        'playing': playing,
+        'active': active,
+        'style': kind == 'tts' ? 'mask' : 'gradient',
+        'locked': false,
+        'items': items,
+      }));
+    }
     return true;
   }
 
-  Future<void> handleCommand(String command) async {
+  Future<void> handleCommand(String command) {
+    // 卡片按钮可能在同一秒内连续到达；串行处理，避免并发 startChapter。
+    final next = _commandChain.then((_) => _handleCommand(command));
+    _commandChain = next.catchError((Object _) {});
+    return next;
+  }
+
+  Future<void> _handleCommand(String command) async {
     final service = ReaderTtsService.instance;
+    final now = DateTime.now();
+    final withinStartWindow = _lastStartAt != null &&
+        now.difference(_lastStartAt!) < const Duration(milliseconds: 1200);
     switch (command) {
       case 'pause':
         await service.pause();
@@ -288,7 +310,13 @@ class TtsWidgetService {
         await service.stop();
       case 'toggle':
         if (!service.isActive) {
+          if (withinStartWindow) return;
+          _lastStartAt = now;
           await service.resumeFromBookmark();
+          _lastStartAt = DateTime.now();
+        } else if (withinStartWindow) {
+          // 双击播放键时，第二次 toggle 不能把刚开始的播放暂停。
+          return;
         } else if (service.isPaused) {
           await service.resume();
         } else {
@@ -297,9 +325,13 @@ class TtsWidgetService {
       case 'resume':
       case 'play':
         if (service.isActive) {
+          if (withinStartWindow) return;
           if (service.isPaused) await service.resume();
         } else {
+          if (withinStartWindow) return;
+          _lastStartAt = now;
           await service.resumeFromBookmark();
+          _lastStartAt = DateTime.now();
         }
       case 'speedUp':
         await service.setRate(

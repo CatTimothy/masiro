@@ -15,6 +15,7 @@ import androidx.core.app.NotificationCompat
 import com.ryanheise.audioservice.AudioServicePlugin
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.embedding.engine.FlutterEngineCache
+import io.flutter.FlutterInjector
 import io.flutter.embedding.engine.dart.DartExecutor
 import io.flutter.plugin.common.MethodChannel
 import java.util.ArrayDeque
@@ -30,9 +31,17 @@ object TtsBackgroundBridge {
     var ready: Boolean = false
         private set
 
+    @Volatile
+    var headlessEngine: Boolean = false
+
+    private var showUiRequested = false
+    private var uiChannel: MethodChannel? = null
+
     private var registeredEngine: FlutterEngine? = null
     private var channel: MethodChannel? = null
     private val pendingCommands = ArrayDeque<String>()
+
+    var onTtsActive: (() -> Unit)? = null
 
     fun register(engine: FlutterEngine) {
         if (registeredEngine === engine && channel != null) {
@@ -40,21 +49,49 @@ object TtsBackgroundBridge {
         }
         registeredEngine = engine
         ready = false
+        uiChannel = MethodChannel(
+            engine.dartExecutor.binaryMessenger,
+            "com.qingnovel.masiro/ui",
+        )
         channel = MethodChannel(
             engine.dartExecutor.binaryMessenger,
             "com.qingnovel.masiro/tts_background",
         )
         channel?.setMethodCallHandler { call, result ->
-            if (call.method == "ready") {
-                ready = true
-                result.success(true)
-                flush()
-            } else {
-                result.notImplemented()
+            when (call.method) {
+                "ready" -> {
+                    ready = true
+                    result.success(true)
+                    flush()
+                    maybeShowUi()
+                }
+                "active" -> {
+                    val active = call.arguments == true
+                    result.success(true)
+                    if (active) onTtsActive?.invoke()
+                }
+                else -> result.notImplemented()
             }
         }
         // 引擎可能已经在跑（或 Dart 的 ready 早于通道注册），主动询问一次。
         channel?.invokeMethod("checkReady", null, object : MethodChannel.Result {
+            override fun success(result: Any?) {}
+            override fun error(code: String, message: String?, details: Any?) {}
+            override fun notImplemented() {}
+        })
+    }
+
+    fun requestShowUi(engine: FlutterEngine) {
+        if (!headlessEngine) return
+        register(engine)
+        showUiRequested = true
+        maybeShowUi()
+    }
+
+    private fun maybeShowUi() {
+        if (!headlessEngine || !ready || !showUiRequested) return
+        showUiRequested = false
+        uiChannel?.invokeMethod("showUi", null, object : MethodChannel.Result {
             override fun success(result: Any?) {}
             override fun error(code: String, message: String?, details: Any?) {}
             override fun notImplemented() {}
@@ -81,6 +118,19 @@ class TtsBackgroundService : Service() {
         super.onCreate()
         ensureChannel()
         startForeground(NOTIFICATION_ID, buildNotification())
+        // TTS 已开始后，媒体通知由 audio_service 接管；启动通知必须退出，
+        // 否则停止播放时“正在准备听书”会残留。
+        TtsBackgroundBridge.onTtsActive = {
+            handler.postDelayed({
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
+                    stopForeground(STOP_FOREGROUND_REMOVE)
+                } else {
+                    @Suppress("DEPRECATION")
+                    stopForeground(true)
+                }
+                stopSelf()
+            }, 500)
+        }
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -93,6 +143,7 @@ class TtsBackgroundService : Service() {
     }
 
     override fun onDestroy() {
+        TtsBackgroundBridge.onTtsActive = null
         handler.removeCallbacksAndMessages(null)
         super.onDestroy()
     }
@@ -110,8 +161,12 @@ class TtsBackgroundService : Service() {
             TtsWidgetActions.attach(engine)
             TtsBackgroundBridge.register(engine)
             cache.put(engineId, engine)
+            TtsBackgroundBridge.headlessEngine = true
             engine.dartExecutor.executeDartEntrypoint(
-                DartExecutor.DartEntrypoint.createDefault(),
+                DartExecutor.DartEntrypoint(
+                    FlutterInjector.instance().flutterLoader().findAppBundlePath(),
+                    "ttsBackgroundMain",
+                ),
             )
         } else {
             TtsWidgetActions.attach(engine)
@@ -154,6 +209,6 @@ class TtsBackgroundService : Service() {
     companion object {
         const val EXTRA_COMMAND = "command"
         private const val CHANNEL_ID = "com.qingnovel.masiro.tts_background"
-        private const val NOTIFICATION_ID = 1124
+        private const val NOTIFICATION_ID = 1125
     }
 }

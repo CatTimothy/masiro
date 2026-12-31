@@ -167,6 +167,7 @@ class MainActivity : AudioServiceActivity() {
         TtsWidgets.register(applicationContext, flutterEngine.dartExecutor.binaryMessenger)
         TtsWidgetActions.attach(flutterEngine)
             TtsBackgroundBridge.register(flutterEngine)
+            TtsBackgroundBridge.requestShowUi(flutterEngine)
         } catch (error: Exception) {
             Log.e("MasiroWidgets", "register widget channel failed", error)
         }

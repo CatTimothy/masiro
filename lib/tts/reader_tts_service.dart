@@ -64,6 +64,7 @@ class ReaderTtsService extends ChangeNotifier {
   }
 
   ReaderSpeechSession? _session;
+  Future<bool>? _resumeInFlight;
   bool _starting = false;
   String? _error;
   String? _lastSessionStatus;
@@ -345,7 +346,19 @@ class ReaderTtsService extends ChangeNotifier {
 
   /// 桌面卡片、快捷控制在没有阅读页时直接从断点启动 TTS。
   /// 不能再绕 reader 路由：无可见窗口时路由不会构建，按钮就等于失效。
-  Future<bool> resumeFromBookmark() async {
+  Future<bool> resumeFromBookmark() {
+    final existing = _resumeInFlight;
+    if (existing != null) return existing;
+    final future = _resumeFromBookmark();
+    _resumeInFlight = future;
+    return future.whenComplete(() {
+      if (identical(_resumeInFlight, future)) {
+        _resumeInFlight = null;
+      }
+    });
+  }
+
+  Future<bool> _resumeFromBookmark() async {
     if (!isSupported) return false;
     final bookmark = await TtsBookmarkStore.instance.load();
     if (bookmark == null) {

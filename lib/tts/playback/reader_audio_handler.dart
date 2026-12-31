@@ -736,7 +736,6 @@ class ReaderAudioHandler extends BaseAudioHandler
         .take(4)
         .join(' | ');
     TtsLog.i('handler.stop caller=$frames');
-    await TtsNotificationCleanup.suppressBeforeStop();
     ++_sourceGeneration;
     ++_controlRevision;
     _continuousSessionPlaying = false;
@@ -744,7 +743,6 @@ class ReaderAudioHandler extends BaseAudioHandler
     _completionSent = true;
     _onQueueCompleted = null;
     await _invokeOwnerStopOrLocalStop();
-    await TtsNotificationCleanup.finalizeAfterIdle();
     final preview = _previewFile;
     _previewFile = null;
     if (preview != null && await preview.exists()) await preview.delete();
@@ -812,9 +810,8 @@ class ReaderAudioHandler extends BaseAudioHandler
     );
     if (_speechSessionOwnerKey != null) return;
     if (!playbackState.value.playing) {
-      // 用户手动删除残留通知时，HUD 已经停止；只抑制通知。
-      // 不能再走完整 stop，否则会触发 audio_service 更新并重新创建卡片。
-      await TtsNotificationCleanup.cancel();
+      // 用户手动删除残留通知时，HUD 已经停止；audio_service 的 stop 路径
+      // 会处理服务停止，这里不能重新发布一次通知。
       return;
     }
     await stop();

@@ -69,12 +69,14 @@ object TtsWidgets {
 
     fun updateAll(context: Context) {
         val manager = AppWidgetManager.getInstance(context)
-        val ids = manager.getAppWidgetIds(
-            ComponentName(context, TtsWidgetProvider::class.java),
-        )
-        if (ids.isEmpty()) return
         val data = snapshot(context)
-        ids.forEach { render(context, manager, it, data) }
+        listOf(
+            TtsWidgetProvider::class.java to "gradient",
+            TtsMaskWidgetProvider::class.java to "mask",
+        ).forEach { (provider, style) ->
+            val ids = manager.getAppWidgetIds(ComponentName(context, provider))
+            ids.forEach { render(context, manager, it, data, style) }
+        }
     }
 
     private fun pendingFlags(immutable: Boolean): Int {
@@ -112,6 +114,7 @@ object TtsWidgets {
         manager: AppWidgetManager,
         widgetId: Int,
         data: JSONObject?,
+        styleOverride: String? = null,
     ) {
         val views = RemoteViews(context.packageName, R.layout.tts_widget)
         val title = data?.optString("title", "")?.ifEmpty { context.getString(R.string.tts_widget_name) }
@@ -120,7 +123,7 @@ object TtsWidgets {
         val rate = data?.optDouble("rate", 1.0) ?: 1.0
         val playing = data?.optBoolean("playing", false) == true
         val active = data?.optBoolean("active", false) == true
-        val style = data?.optString("style", "gradient") ?: "gradient"
+        val style = styleOverride ?: data?.optString("style", "gradient") ?: "gradient"
         val hasBookmark = data?.optBoolean("hasBookmark", false) == true
         val route = if (hasBookmark) {
             "masiro://tts/resume"
@@ -204,7 +207,9 @@ object TtsWidgets {
     fun controlIntentForTest(): String = ACTION_CONTROL
 }
 
-class TtsWidgetProvider : AppWidgetProvider() {
+class TtsMaskWidgetProvider : TtsWidgetProvider()
+
+open class TtsWidgetProvider : AppWidgetProvider() {
     override fun onUpdate(
         context: Context,
         appWidgetManager: AppWidgetManager,

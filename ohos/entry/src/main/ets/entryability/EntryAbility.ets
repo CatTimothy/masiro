@@ -72,6 +72,13 @@ export default class EntryAbility extends FlutterAbility {
   private backgroundSyncDirection: string = '';
   private backgroundProgressTimer: number = -1;
   private ttsActive: boolean = false;
+  private ttsBackgroundRunning: boolean = false;
+  private ttsBackgroundNotificationId: number = 0;
+  private ttsBackgroundTaskId: number = 0;
+  private ttsBackgroundTimeout: number = -1;
+  private ttsBackgroundLaunch: boolean = false;
+  private ttsUiPending: boolean = false;
+  private ttsUiChannel: MethodChannel | null = null;
   private pendingTtsWidgetCommand: string = '';
   private static sharedShortcutChannel: MethodChannel | null = null;
 
@@ -96,6 +103,12 @@ export default class EntryAbility extends FlutterAbility {
       info.id === this.backgroundProtectionLocationTaskId) {
       this.backgroundProtectionLocationRunning = false;
       this.backgroundProtectionLocationTaskId = 0;
+      return;
+    }
+    if (this.ttsBackgroundRunning && info.id === this.ttsBackgroundTaskId) {
+      this.ttsBackgroundRunning = false;
+      this.ttsBackgroundNotificationId = 0;
+      this.ttsBackgroundTaskId = 0;
       return;
     }
     if (!this.backgroundTransferRunning ||
@@ -129,6 +142,10 @@ export default class EntryAbility extends FlutterAbility {
   onWindowStageCreate(windowStage: window.WindowStage): void {
     this.applyWindowBackground(windowStage);
     super.onWindowStageCreate(windowStage);
+    if (this.ttsBackgroundLaunch) {
+      this.ttsUiPending = true;
+      this.deliverTtsUi();
+    }
     // 页面加载完成后再设一次，覆盖引擎初始化期间可能的重置。
     this.applyWindowBackground(windowStage);
     // PiP 需要主窗口的 UIContext；放在 Flutter 引擎初始化完成之后创建。
@@ -265,7 +282,81 @@ export default class EntryAbility extends FlutterAbility {
     }
   }
 
+  private async startTtsBackgroundTask(): Promise<void> {
+    if (this.ttsBackgroundRunning) return;
+    try {
+      await notificationManager.requestEnableNotification(this.context);
+    } catch (_) {
+      // 通知权限缺失时由 startBackgroundRunning 返回具体错误。
+    }
+    if (this.backgroundTransferRunning) {
+      await this.stopTransferTask();
+    }
+    if (this.backgroundProtectionLocationRunning) {
+      await this.stopBackgroundLocation();
+    }
+    try {
+      const agent = await this.createTransferAgent('tts');
+      const notification = await backgroundTaskManager.startBackgroundRunning(
+        this.context,
+        ['audioPlayback'],
+        agent,
+      );
+      this.ttsBackgroundRunning = true;
+      this.ttsBackgroundNotificationId = notification.notificationId;
+      this.ttsBackgroundTaskId = notification.continuousTaskId ?? 0;
+      this.ttsBackgroundTimeout = setTimeout(() => {
+        if (!this.ttsActive) {
+          this.stopTtsBackgroundTask().catch(() => {});
+        }
+      }, 60000);
+    } catch (error) {
+      // 章节请求发生在真正出声之前；audioPlayback 任务若暂时不可用，
+      // 退回到 dataTransfer 保活，至少先让后台能取到章节和书签。
+      try {
+        const agent = await this.createTransferAgent('tts');
+        const notification = await backgroundTaskManager.startBackgroundRunning(
+          this.context,
+          ['dataTransfer'],
+          agent,
+        );
+        this.ttsBackgroundRunning = true;
+        this.ttsBackgroundNotificationId = notification.notificationId;
+        this.ttsBackgroundTaskId = notification.continuousTaskId ?? 0;
+        this.ttsBackgroundTimeout = setTimeout(() => {
+          if (!this.ttsActive) {
+            this.stopTtsBackgroundTask().catch(() => {});
+          }
+        }, 60000);
+      } catch (fallbackError) {
+        console.error('start TTS background task failed:',
+          this.errorText(fallbackError));
+      }
+    }
+  }
+
+  private async stopTtsBackgroundTask(): Promise<void> {
+    if (this.ttsBackgroundTimeout !== -1) {
+      clearTimeout(this.ttsBackgroundTimeout);
+      this.ttsBackgroundTimeout = -1;
+    }
+    if (!this.ttsBackgroundRunning) return;
+    this.ttsBackgroundRunning = false;
+    const notificationId = this.ttsBackgroundNotificationId;
+    this.ttsBackgroundNotificationId = 0;
+    this.ttsBackgroundTaskId = 0;
+    if (notificationId !== 0) {
+      notificationManager.cancel(notificationId).catch(() => {});
+    }
+    try {
+      await backgroundTaskManager.stopBackgroundRunning(this.context);
+    } catch (error) {
+      console.error('stop TTS background task failed:', this.errorText(error));
+    }
+  }
+
   private async startTransferTask(): Promise<void> {
+    if (this.ttsActive || this.ttsBackgroundRunning) return;
     // API 17 一个 UIAbility 同时只允许一个长时任务；定位模式让位给真实数据传输。
     if (this.backgroundProtectionLocationRunning) {
       await this.stopBackgroundLocation();
@@ -310,7 +401,7 @@ export default class EntryAbility extends FlutterAbility {
   }
 
   private async reconcileTransfer(): Promise<void> {
-    if (this.ttsActive) {
+    if (this.ttsActive || this.ttsBackgroundRunning) {
       await this.stopTransferTask();
       if (this.backgroundProtectionLocationRunning) {
         await this.stopBackgroundLocation();
@@ -727,7 +818,15 @@ export default class EntryAbility extends FlutterAbility {
     return '';
   }
 
+  getDartEntrypointFunctionName(): string {
+    return this.ttsBackgroundLaunch ? 'ttsBackgroundMain' : 'main';
+  }
+
   onCreate(want: Want, launchParam: AbilityConstant.LaunchParam): void {
+    const launchParams = want.parameters as Record<string, Object> | undefined;
+    const launchMethod = launchParams?.['method'];
+    this.ttsBackgroundLaunch =
+      typeof launchMethod === 'string' && launchMethod === 'ttsControl';
     // 桌面长按快捷方式、外部链接或系统分享：把目标页面记下来，交给 Flutter 启动后跳转。
     const route = this.routeFromWant(want);
     console.info(`MasiroIncoming cold action=${want.action ?? ''} route=${route}`);
@@ -764,12 +863,29 @@ export default class EntryAbility extends FlutterAbility {
     this.ensureNotificationSlots();
   }
 
+  private deliverTtsUi(): void {
+    if (!this.ttsUiPending || !this.ttsActionsReady) return;
+    const channel = this.ttsUiChannel;
+    if (channel === null) return;
+    this.ttsUiPending = false;
+    channel.invokeMethod('showUi', null);
+  }
+
   private deliverTtsWidgetCommand(): void {
     if (this.pendingTtsWidgetCommand.length === 0) return;
     const actionChannel = this.ttsActionsChannel;
     if (actionChannel === null || !this.ttsActionsReady) return;
     const command = this.pendingTtsWidgetCommand;
     this.pendingTtsWidgetCommand = '';
+    if (command === 'toggle' || command === 'play' || command === 'resume') {
+      // 先保活再取章节；否则鸿蒙后台进程可能在网络请求返回前被挂起。
+      this.startTtsBackgroundTask().then(() => {
+        actionChannel.invokeMethod('command', command);
+      }).catch(() => {
+        actionChannel.invokeMethod('command', command);
+      });
+      return;
+    }
     actionChannel.invokeMethod('command', command);
   }
 
@@ -801,12 +917,18 @@ export default class EntryAbility extends FlutterAbility {
     } catch (_) {
       // call 监听移除失败不影响释放。
     }
+    this.stopTtsBackgroundTask().catch(() => {});
     this.scanService?.dispose();
     this.scanService = undefined;
     super.onDestroy();
   }
 
   onNewWant(want: Want, launchParam: AbilityConstant.LaunchParam): void {
+    const wantParams = want.parameters as Record<string, Object> | undefined;
+    if (wantParams?.['method'] !== 'ttsControl' && this.ttsBackgroundLaunch) {
+      this.ttsUiPending = true;
+      this.deliverTtsUi();
+    }
     const route = this.routeFromWant(want);
     console.info(`MasiroIncoming warm action=${want.action ?? ''} route=${route}`);
     if (route.length > 0) {
@@ -929,13 +1051,19 @@ export default class EntryAbility extends FlutterAbility {
         const active = call.argument('active') === true;
         this.ttsActive = active;
         if (active) {
-          this.stopTransferTask().then(() => result.success(true)).catch(() => {
-            result.success(true);
-          });
+          if (this.ttsBackgroundTimeout !== -1) {
+            clearTimeout(this.ttsBackgroundTimeout);
+            this.ttsBackgroundTimeout = -1;
+          }
+          this.startTtsBackgroundTask().then(() => this.stopTransferTask())
+            .then(() => result.success(true)).catch(() => {
+              result.success(true);
+            });
         } else {
-          this.reconcileTransfer().then(() => result.success(true)).catch(() => {
-            result.success(true);
-          });
+          this.stopTtsBackgroundTask().then(() => this.reconcileTransfer())
+            .then(() => result.success(true)).catch(() => {
+              result.success(true);
+            });
         }
       },
     });
@@ -958,8 +1086,14 @@ export default class EntryAbility extends FlutterAbility {
         this.ttsActionsReady = true;
         result.success(true);
         this.deliverTtsWidgetCommand();
+        this.deliverTtsUi();
       },
     });
+    const ttsUi = new MethodChannel(
+      flutterEngine.dartExecutor,
+      'com.qingnovel.masiro/ui',
+    );
+    this.ttsUiChannel = ttsUi;
     // Dart 可能已经启动完成；主动询问一次，避免漏掉 ready。
     ttsBackground.invokeMethod('checkReady', null);
 

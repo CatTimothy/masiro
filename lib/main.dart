@@ -32,6 +32,12 @@ import 'package:masiro/ui/app.dart';
 import 'package:masiro/ui/widgets/loading_indicator.dart';
 import 'package:window_manager/window_manager.dart';
 
+const MethodChannel _showUiChannel =
+    MethodChannel('com.qingnovel.masiro/ui');
+
+bool _uiStarted = false;
+String _initialLocation = RoutePath.login;
+
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
@@ -79,16 +85,45 @@ Future<void> main() async {
 
   final startupWatch = Stopwatch()..start();
   try {
-    await setupGetIt();
-    DesktopNotificationService.instance.onTtsCommand =
-        TtsWidgetService.instance.handleCommand;
-    DesktopNotificationService.instance.onTtsRefresh = () =>
-        ReaderTtsService.instance.refreshDesktopNotification(force: true);
+    await _prepareCore(startupWatch);
   } catch (error, stackTrace) {
     // 启动失败时不要留白屏：直接显示错误，方便在真机上定位（尤其是鸿蒙）。
     runApp(BootstrapErrorApp(error: '$error', stackTrace: '$stackTrace'));
     return;
   }
+  await _startUi();
+}
+
+/// 后台 TTS 入口：只初始化数据和 TTS，不执行 runApp。
+/// 用户之后打开 App 时，原生侧通知同一个引擎 showUi，再复用这里的初始化。
+@pragma('vm:entry-point')
+Future<void> ttsBackgroundMain() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  final startupWatch = Stopwatch()..start();
+  try {
+    await _prepareCore(startupWatch);
+  } catch (error, stackTrace) {
+    debugPrint('background TTS prepare failed: $error\n$stackTrace');
+    return;
+  }
+  _showUiChannel.setMethodCallHandler((call) async {
+    if (call.method == 'showUi') {
+      await _startUi();
+      return true;
+    }
+    return null;
+  });
+  // 必须在安装 showUi 处理器之后才发送 ready，保证原生侧看到 ready 时
+  // 已经可以把无窗口引擎切到前台 UI。
+  TtsWidgetService.instance.start();
+}
+
+Future<void> _prepareCore(Stopwatch startupWatch) async {
+  await setupGetIt();
+  DesktopNotificationService.instance.onTtsCommand =
+      TtsWidgetService.instance.handleCommand;
+  DesktopNotificationService.instance.onTtsRefresh = () =>
+      ReaderTtsService.instance.refreshDesktopNotification(force: true);
   final getItMs = startupWatch.elapsedMilliseconds;
 
   _setupErrorHandling(getIt<Logger>());
@@ -101,6 +136,19 @@ Future<void> main() async {
   final migrationMs = startupWatch.elapsedMilliseconds - getItMs;
 
   await PreferencesRepository.init();
+  final cookies = await getCookies();
+  _initialLocation =
+      cookies.isEmpty ? RoutePath.login : PreferencesRepository().initialRoute;
+  getIt<Logger>().i(
+    '$appName started. getIt=${getItMs}ms migration=${migrationMs}ms '
+    'total=${startupWatch.elapsedMilliseconds}ms '
+    'os=${Platform.operatingSystem} ohos=$isOhos mobile=$isMobilePhone',
+  );
+}
+
+Future<void> _startUi() async {
+  if (_uiStarted) return;
+  _uiStarted = true;
   // 非手机旧字号归一化：只做一次，手机不改写。
   try {
     await migrateReaderFontSizeIfNeeded();
@@ -117,17 +165,8 @@ Future<void> main() async {
   ZhConversion.apply(PreferencesRepository().zhVariant);
   // 离线下载任务（不自动继续，上次没下完的会以暂停状态出现在下载页）
   await OfflineDownloadManager.instance.ensureLoaded();
-  // 未登录（没有 cookie）时直接进登录页，避免首页/收藏以游客身份请求报错。
-  final cookies = await getCookies();
-  final initialLocation = cookies.isEmpty
-      ? RoutePath.login
-      : PreferencesRepository().initialRoute;
 
-  getIt<Logger>().i(
-    '$appName started. getIt=${getItMs}ms migration=${migrationMs}ms '
-    'total=${startupWatch.elapsedMilliseconds}ms '
-    'os=${Platform.operatingSystem} ohos=$isOhos mobile=$isMobilePhone',
-  );
+  TtsWidgetService.instance.start();
 
   // 首帧后再设置一次：部分平台（Android/鸿蒙）在首帧后会重置系统栏样式，
   // 导致底部手势条区域又变回纯色块。
@@ -144,11 +183,7 @@ Future<void> main() async {
     );
   });
 
-  // 后台 FlutterEngine 也走同一个 main：必须在 runApp 之前注册 TTS
-  // 控制和卡片更新通道，否则卡片按钮在无窗口时会没有执行入口。
-  TtsWidgetService.instance.start();
-
-  final router = buildRouter(initialLocation: initialLocation);
+  final router = buildRouter(initialLocation: _initialLocation);
   appRouter = router;
   deepLinkRouter = router;
   runApp(App(router: router));

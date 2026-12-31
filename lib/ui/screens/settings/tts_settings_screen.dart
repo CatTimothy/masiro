@@ -3,7 +3,6 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
-import 'package:masiro/misc/platform.dart';
 import 'package:masiro/misc/toast.dart';
 import 'package:masiro/tts/providers/edge_speech.dart';
 import 'package:masiro/tts/providers/tts_synthesizers.dart';
@@ -11,7 +10,6 @@ import 'package:masiro/tts/reader_tts_service.dart';
 import 'package:masiro/tts/tts_custom_config.dart';
 import 'package:masiro/tts/tts_platform.dart';
 import 'package:masiro/tts/tts_settings_store.dart';
-import 'package:masiro/tts/tts_widget_service.dart';
 
 const _ttsSwitchLoadingTag = 'masiro-tts-switch-loading';
 
@@ -124,7 +122,6 @@ class _TtsSettingsScreenState extends State<TtsSettingsScreen> {
     final previous = _settings;
     final previousRate = previous?.rate;
     final previousContinue = previous?.playAfterLeavingReader;
-    final previousWidgetStyle = previous?.ttsWidgetStyle;
     setState(() => _settings = next);
     _scheduleSave();
     if (previousContinue != next.playAfterLeavingReader) {
@@ -135,9 +132,6 @@ class _TtsSettingsScreenState extends State<TtsSettingsScreen> {
         (next.rate - previousRate).abs() > 0.0001 &&
         ReaderTtsService.instance.isActive) {
       unawaited(ReaderTtsService.instance.setRate(next.rate));
-    }
-    if (previousWidgetStyle != next.ttsWidgetStyle) {
-      TtsWidgetService.instance.refresh();
     }
     if (previous != null &&
         _synthesisChanged(previous, next) &&
@@ -239,8 +233,6 @@ class _TtsSettingsScreenState extends State<TtsSettingsScreen> {
                 const SizedBox(height: 12),
                 _readerExitCard(settings),
                 const SizedBox(height: 12),
-                _cardStyleCard(settings),
-                const SizedBox(height: 12),
                 if (settings.source == 'online')
                   _onlineCard(settings)
                 else if (settings.source == 'system')
@@ -316,48 +308,6 @@ class _TtsSettingsScreenState extends State<TtsSettingsScreen> {
         value: settings.playAfterLeavingReader,
         onChanged: (value) => _update(
           settings.copyWith(playAfterLeavingReader: value),
-        ),
-      ),
-    );
-  }
-
-  Widget _cardStyleCard(TtsSettings settings) {
-    final effective = settings.ttsWidgetStyle.isNotEmpty
-        ? settings.ttsWidgetStyle
-        : (isOhos ? 'mask' : 'gradient');
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text('桌面听书卡片样式', style: Theme.of(context).textTheme.titleMedium),
-            const SizedBox(height: 12),
-            SegmentedButton<String>(
-              showSelectedIcon: false,
-              expandedInsets: EdgeInsets.zero,
-              segments: const [
-                ButtonSegment(
-                  value: 'mask',
-                  label: Text('黑色遮罩'),
-                ),
-                ButtonSegment(
-                  value: 'gradient',
-                  label: Text('渐变遮罩'),
-                ),
-              ],
-              selected: {effective},
-              onSelectionChanged: (selection) {
-                if (selection.isEmpty) return;
-                _update(settings.copyWith(ttsWidgetStyle: selection.first));
-              },
-            ),
-            const SizedBox(height: 8),
-            Text(
-              '黑色遮罩只盖住底部控制区；渐变遮罩从透明渐变到黑色。',
-              style: Theme.of(context).textTheme.bodySmall,
-            ),
-          ],
         ),
       ),
     );
