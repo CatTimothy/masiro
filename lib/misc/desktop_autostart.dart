@@ -163,7 +163,7 @@ X-GNOME-Autostart-enabled=true
 
   static String _desktopExec(String path) {
     final slash = String.fromCharCode(92);
-    final quote = '"';
+    const quote = '"';
     final escaped = path
         .replaceAll(slash, slash + slash)
         .replaceAll(quote, slash + quote);
