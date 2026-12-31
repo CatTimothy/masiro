@@ -1,16 +1,15 @@
 import { AbilityConstant, Caller, UIAbility, Want } from '@kit.AbilityKit';
 import { window } from '@kit.ArkUI';
-import { fileIo as fs } from '@kit.CoreFileKit';
 
-/// 桌面卡片播放键和快捷菜单「继续播放」的最小 UI 入口。
-///
-/// 它带一个透明页面，因此能拿到 UIContext 显示系统底部 Toast；实际 TTS
-/// 仍然由无窗口的 EntryAbility headless 运行时执行，不创建首页/阅读页。
+/// 两个用途：
+/// 1. 快捷菜单「继续播放」：只拉起 headless TTS，不加载页面。
+/// 2. 卡片启动超时后的 Toast 宿主：只显示底部提示，不负责启动 TTS。
 export default class TtsStartAbility extends UIAbility {
   private started: boolean = false;
   private command: string = 'resume';
-  private fromCard: boolean = false;
+  private toastOnly: boolean = false;
   private stage: window.WindowStage | null = null;
+  private toastShown: boolean = false;
 
   onCreate(want: Want, _launchParam: AbilityConstant.LaunchParam): void {
     const params = want.parameters as Record<string, Object> | undefined;
@@ -18,34 +17,33 @@ export default class TtsStartAbility extends UIAbility {
     if (typeof command === 'string' && command.length > 0) {
       this.command = command;
     }
-    this.fromCard = params?.['fromCard'] === true;
+    this.toastOnly = params?.['toastOnly'] === true;
   }
 
   onWindowStageCreate(windowStage: window.WindowStage): void {
     this.stage = windowStage;
     windowStage.loadContent('pages/TtsStartPage', () => {
       try {
-        // 必须在 loadContent 生效后设置，否则窗口仍是不透明的空白页。
         windowStage.getMainWindowSync().setWindowBackgroundColor('#00000000');
       } catch (_) {
-        // 透明设置失败不阻断启动。
+        // 背景透明失败不影响启动或提示。
       }
-      this.startTts();
     });
-  }
-
-  private isTtsActive(): boolean {
-    try {
-      const text = fs.readTextSync(
-        `${this.context.filesDir}/reading_widget_tts.json`);
-      const data = JSON.parse(text) as Record<string, Object>;
-      return data?.['active'] === true;
-    } catch (_) {
-      return false;
+    if (this.toastOnly) {
+      // Toast 也不依赖页面回调：等窗口和 UIContext 就绪后显示。
+      setTimeout(() => {
+        this.showToast();
+        this.finishSoon();
+      }, 300);
+      return;
     }
+    // 快捷菜单路径：TTS 启动不等待页面加载。
+    this.startTts();
   }
 
-  private showTtsStartingToast(): void {
+  private showToast(): void {
+    if (this.toastShown) return;
+    this.toastShown = true;
     try {
       const mainWindow = this.stage?.getMainWindowSync();
       mainWindow?.getUIContext().getPromptAction().showToast({
@@ -54,7 +52,7 @@ export default class TtsStartAbility extends UIAbility {
         bottom: 80,
       });
     } catch (_) {
-      // 提示失败不阻断 TTS。
+      // 提示失败不影响已经开始的 TTS。
     }
   }
 
@@ -86,18 +84,8 @@ export default class TtsStartAbility extends UIAbility {
         // 释放失败不影响已发送的命令。
       }
     } catch (_error) {
-      // 不再回退 startAbility；否则会拉起主界面/首页。
+      // 不回退 startAbility，避免进入主界面或首页。
     }
-    if (!this.fromCard) {
-      this.finishSoon();
-      return;
-    }
-    // 与 Android 一致：启动后 600ms 仍未 active 才显示底部提示。
-    setTimeout(() => {
-      if (!this.isTtsActive()) {
-        this.showTtsStartingToast();
-      }
-      this.finishSoon();
-    }, 600);
+    this.finishSoon();
   }
 }

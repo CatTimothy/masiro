@@ -74,6 +74,7 @@ export default class EntryAbility extends FlutterAbility {
   private ttsActive: boolean = false;
   private ttsStarting: boolean = false;
   private ttsStartingTimeoutTimer: number = -1;
+  private ttsStartingToastTimer: number = -1;
   private ttsBackgroundRunning: boolean = false;
   private ttsBackgroundNotificationId: number = 0;
   private ttsBackgroundTaskId: number = 0;
@@ -881,8 +882,26 @@ export default class EntryAbility extends FlutterAbility {
       this.ttsStartingTimeoutTimer = setTimeout(() => {
         this.clearTtsStarting();
       }, 30000);
+      // 与 Android 一致：卡片直连 TTS 后，600ms 仍未 active 才起 Toast 宿主。
+      // 快捷方式启动不重复弹这个提示。
+      if (!this.ttsShortcutLaunch) {
+        this.ttsStartingToastTimer = setTimeout(() => {
+          this.ttsStartingToastTimer = -1;
+          if (this.ttsStarting) this.showTtsStartingToastHost();
+        }, 600);
+      }
     }
     return true;
+  }
+
+  private showTtsStartingToastHost(): void {
+    const want: Want = {
+      bundleName: this.context.abilityInfo.bundleName,
+      moduleName: 'entry',
+      abilityName: 'TtsStartAbility',
+      parameters: { toastOnly: true },
+    };
+    this.context.startAbility(want).catch(() => {});
   }
 
   private clearTtsStarting(): void {
@@ -890,6 +909,10 @@ export default class EntryAbility extends FlutterAbility {
     if (this.ttsStartingTimeoutTimer !== -1) {
       clearTimeout(this.ttsStartingTimeoutTimer);
       this.ttsStartingTimeoutTimer = -1;
+    }
+    if (this.ttsStartingToastTimer !== -1) {
+      clearTimeout(this.ttsStartingToastTimer);
+      this.ttsStartingToastTimer = -1;
     }
   }
 

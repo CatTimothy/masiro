@@ -21,16 +21,6 @@ struct TtsCard {
   }
 
   private action(command: string): void {
-    const playRequest = command === 'play' || command === 'resume' ||
-      (command === 'toggle' && !this.playing);
-    if (playRequest) {
-      postCardAction(this, {
-        action: 'router',
-        abilityName: 'TtsStartAbility',
-        params: { method: 'ttsControl', command: command, fromCard: true }
-      });
-      return;
-    }
     postCardAction(this, {
       action: 'call',
       abilityName: 'EntryAbility',
