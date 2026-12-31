@@ -112,7 +112,7 @@ for path, expected_pkg in shortcut_files:
 
         intents = [i for s in shortcuts for i in s.findall("intent")]
         datas = [i.get("{http://schemas.android.com/apk/res/android}data") for i in intents]
-        expected = ["masiro://history", "masiro://favorites", "masiro://signin", "masiro://tts/resume"]
+        expected = ["masiro://history", "masiro://favorites", "masiro://signin", "masiro://tts/control?command=resume"]
         if datas == expected:
             ok(f"{path} 快捷方式深链地址正确")
         else:
@@ -124,8 +124,14 @@ for path, expected_pkg in shortcut_files:
             ok(f"{path} targetPackage={expected_pkg}")
         else:
             bad(f"{path} targetPackage", f"实际为 {packages}")
-        if classes and all(c == "com.qingnovel.masiro.MainActivity" for c in classes):
-            ok(f"{path} targetClass 指向真实 MainActivity")
+        expected_classes = [
+            "com.qingnovel.masiro.MainActivity",
+            "com.qingnovel.masiro.MainActivity",
+            "com.qingnovel.masiro.MainActivity",
+            "com.qingnovel.masiro.TtsShortcutActivity",
+        ]
+        if classes == expected_classes:
+            ok(f"{path} targetClass 指向真实入口")
         else:
             bad(f"{path} targetClass", f"实际为 {classes}")
     except Exception as e:  # noqa: BLE001
