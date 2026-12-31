@@ -25,6 +25,7 @@ import 'package:masiro/misc/context.dart';
 import 'package:masiro/misc/easy_refresh.dart';
 import 'package:masiro/misc/favorites_revisit_notifier.dart';
 import 'package:masiro/misc/motion.dart';
+import 'package:masiro/misc/open_novel.dart';
 import 'package:masiro/misc/router.dart';
 import 'package:masiro/misc/scroll_reset_notifier.dart';
 import 'package:masiro/misc/share.dart';
@@ -1003,7 +1004,7 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
                     onLongPress: () => _toggleSelected(n.id),
                     onTap: () => _selecting
                         ? _toggleSelected(n.id)
-                        : _navigateToNovelDetailScreen(context, n),
+                        : _openNovel(context, n),
                   );
                 },
               ),
@@ -1022,6 +1023,12 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
               ),
             ),
     );
+  }
+
+  Future<void> _openNovel(BuildContext context, Novel novel) async {
+    if (await openFavoriteNovel(context, novel) && mounted) {
+      await _easyRefreshController.callRefresh();
+    }
   }
 
   Future<void> _removeNovel(BuildContext context, Novel novel) async {
@@ -1068,19 +1075,5 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
     } finally {
       _removingNovelIds.remove(novel.id);
     }
-  }
-
-  Future<void> _navigateToNovelDetailScreen(
-    BuildContext context,
-    Novel n,
-  ) async {
-    final bool? needRefresh = await context.push(
-      RoutePath.novel,
-      extra: {'novelId': n.id},
-    );
-    if (needRefresh == null || needRefresh == false) {
-      return;
-    }
-    await _easyRefreshController.callRefresh();
   }
 }

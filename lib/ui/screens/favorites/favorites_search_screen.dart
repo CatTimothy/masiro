@@ -13,6 +13,7 @@ import 'package:masiro/data/repository/model/novel_filter.dart';
 import 'package:masiro/data/repository/model/search_request.dart';
 import 'package:masiro/data/repository/novel_blacklist_store.dart';
 import 'package:masiro/misc/context.dart';
+import 'package:masiro/misc/open_novel.dart';
 import 'package:masiro/misc/responsive.dart';
 import 'package:masiro/misc/router.dart';
 import 'package:masiro/ui/screens/favorites/favorites_filter_options.dart';
@@ -225,7 +226,7 @@ class _FavoritesSearchScreenState extends State<FavoritesSearchScreen> {
             meta: n.lastUpdated,
             updatedAt: n.lastUpdatedTime ?? '',
             titleMaxLines: 1,
-            onTap: () => context.push('/novel', extra: {'novelId': n.id}),
+            onTap: () => openFavoriteNovel(context, n),
           );
         },
       ),
