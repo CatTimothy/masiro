@@ -271,4 +271,38 @@ void main() {
     expect(await history.loadReadingHistory(1), isEmpty);
     expect(await history.loadNovelMeta(1, 2), isNull);
   });
+
+  test('站内相对路径的封面读出来是完整网址，已存的旧记录也一样', () async {
+    const relative = '/images/encode/cover-1.webp';
+    const absolute = 'https://masiro.me/images/encode/cover-1.webp';
+    final history = HistoryRepository();
+    // 自己没有封面，靠作品信息补上。
+    await history.saveNovelMeta(
+      1,
+      novelId: 5,
+      title: '书',
+      coverUrl: relative,
+    );
+    for (final (novelId, cover) in [
+      (5, ''),
+      (6, relative),
+      (7, absolute),
+      (8, ''),
+    ]) {
+      await history.recordReading(
+        userId: 1,
+        novelId: novelId,
+        chapterId: 1,
+        chapterTitle: '第一话',
+        horizontal: true,
+        novelTitle: '书',
+        coverUrl: cover,
+      );
+    }
+    final covers = {
+      for (final entry in await history.loadReadingHistory(1))
+        entry.novelId: entry.coverUrl,
+    };
+    expect(covers, {5: absolute, 6: absolute, 7: absolute, 8: ''});
+  });
 }

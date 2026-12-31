@@ -5,10 +5,17 @@ import 'package:logger/logger.dart';
 import 'package:masiro/data/repository/masiro_repository.dart';
 import 'package:masiro/data/sync/sync_events.dart';
 import 'package:masiro/di/get_it.dart';
+import 'package:masiro/misc/url.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// 打开记录的类型。小说、公告、帖子以及其它通过 WebView 打开的页面。
 enum OpenHistoryKind { novel, post, web, announcement, forum }
+
+/// 封面统一成完整网址；以前存过站内相对路径，会被当成本地文件而显示破图。
+String _coverUrl(Object? raw) {
+  final url = '${raw ?? ''}'.trim();
+  return url.isEmpty || url.startsWith('file://') ? url : url.toUrl();
+}
 
 /// 打开记录里的一条内容。
 class OpenHistoryEntry {
@@ -73,7 +80,7 @@ class OpenHistoryEntry {
       kind: kind,
       id: id.isEmpty ? title : id,
       title: title.isEmpty ? id : title,
-      coverUrl: '${json['coverUrl'] ?? ''}',
+      coverUrl: _coverUrl(json['coverUrl']),
       openedAt: openedAt,
       novelId: _asInt(json['novelId']),
       postId: _asInt(json['postId']),
@@ -111,7 +118,7 @@ class NovelMeta {
     return NovelMeta(
       novelId: novelId,
       title: '${json['title'] ?? ''}',
-      coverUrl: '${json['coverUrl'] ?? ''}',
+      coverUrl: _coverUrl(json['coverUrl']),
     );
   }
 }
@@ -171,7 +178,7 @@ class ReadingHistoryEntry {
     return ReadingHistoryEntry(
       novelId: novelId,
       novelTitle: '${json['novelTitle'] ?? ''}',
-      coverUrl: '${json['coverUrl'] ?? ''}',
+      coverUrl: _coverUrl(json['coverUrl']),
       chapterId: chapterId,
       chapterTitle: '${json['chapterTitle'] ?? ''}',
       page: _asInt(json['page']) ?? 0,
@@ -742,7 +749,7 @@ class HistoryRepository {
         NovelMeta(
           novelId: novelId,
           title: detail.header.title.trim(),
-          coverUrl: detail.header.coverImg.trim(),
+          coverUrl: _coverUrl(detail.header.coverImg),
         ),
       );
       final prefs = await _prefs;
@@ -766,7 +773,7 @@ class HistoryRepository {
             novelTitle:
                 entry.novelTitle.isEmpty ? detail.header.title.trim() : entry.novelTitle,
             coverUrl:
-                entry.coverUrl.isEmpty ? detail.header.coverImg.trim() : entry.coverUrl,
+                entry.coverUrl.isEmpty ? _coverUrl(detail.header.coverImg) : entry.coverUrl,
             chapterId: entry.chapterId,
             chapterTitle: entry.chapterTitle,
             page: entry.page,
