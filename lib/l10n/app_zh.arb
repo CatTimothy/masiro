@@ -824,6 +824,12 @@
   "systemLibraryShowInstall": "查看安装方法",
   "novelDetailCachedAt": "显示的是 {time} 保存的内容",
   "@novelDetailCachedAt": {"placeholders": {"time": {"type": "String"}}},
+  "readerExitTitle": "退出阅读",
+  "readerExitMessage": "要退出阅读模式吗？阅读进度会自动保存。",
+  "readerOpenNovelDetail": "小说详情",
+  "readerLiked": "已点赞",
+  "readerUnliked": "已取消点赞",
+  "readerReward": "打赏",
   "desktopAutostart": "开机自动启动",
   "desktopAutostartHint": "登录系统后自动打开真白萌。"
 }

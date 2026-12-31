@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
@@ -31,6 +32,9 @@ enum _GlyphKind {
 
   /// 跟着列转的字。
   sideways,
+
+  /// 并排放进一格的两位数。
+  sideBySide,
 
   /// [_uprightMarks]
   uprightMark,
@@ -224,6 +228,9 @@ class VerticalText extends StatelessWidget {
     final base = DefaultTextStyle.of(context).style;
     final glyphs = <_Glyph>[];
     var offset = 0;
+    final pairs = {
+      for (final range in sideBySideRanges(span.toPlainText())) range.start,
+    };
 
     // 正立的字在底层文字里设为透明，只保留占位和背景色。
     TextSpan visit(TextSpan source, TextStyle inherited) {
@@ -248,8 +255,15 @@ class VerticalText extends StatelessWidget {
         buffer.clear();
       }
 
-      for (final char in text.characters) {
-        final kind = _GlyphKind.of(char);
+      final chars = text.characters.toList();
+      for (var i = 0; i < chars.length; i++) {
+        var char = chars[i];
+        var kind = _GlyphKind.of(char);
+        // 被高亮等拆到两段里的两位数不合并。
+        if (pairs.contains(offset) && i + 1 < chars.length) {
+          char += chars[++i];
+          kind = _GlyphKind.sideBySide;
+        }
         final drawn = mirrored || kind != _GlyphKind.sideways;
         if (drawn != hidden) {
           flush();
@@ -294,7 +308,9 @@ class _Glyph {
   final _GlyphKind kind;
 
   bool get upright =>
-      kind == _GlyphKind.upright || kind == _GlyphKind.uprightMark;
+      kind == _GlyphKind.upright ||
+      kind == _GlyphKind.uprightMark ||
+      kind == _GlyphKind.sideBySide;
 
   int get end => offset + text.length;
 }
@@ -306,6 +322,7 @@ class _GlyphRun {
     this.center,
     this.em, {
     required this.upright,
+    this.scaleX = 1,
     Offset? shift,
   }) : origin = Offset(
           shift?.dx ?? -painter.width / 2,
@@ -319,6 +336,9 @@ class _GlyphRun {
   final Offset center;
   final double em;
   final bool upright;
+
+  /// 横向压缩，两位数太宽时用。
+  final double scaleX;
 
   /// 相对 [center] 的绘制位置；构造时的 `shift` 是文字左端、基线的位置。
   final Offset origin;
@@ -516,6 +536,35 @@ class _RenderVerticalGlyphs extends RenderProxyBox {
         return;
       }
       final kind = run.first.kind;
+      if (kind == _GlyphKind.sideBySide) {
+        final style = run.first.style;
+        final em = style.fontSize ?? 16;
+        final painter = TextPainter(
+          text: TextSpan(
+            text: run.first.text,
+            style: style.copyWith(
+              backgroundColor: Colors.transparent,
+              decoration: TextDecoration.none,
+              letterSpacing: 0,
+            ),
+          ),
+          textDirection: TextDirection.ltr,
+          locale: _locale,
+        )..layout();
+        items.add(
+          _GlyphRun(
+            painter,
+            Offset(
+              (first.left + first.right) / 2,
+              first.baseline - em * _emCenter,
+            ),
+            em,
+            upright: true,
+            scaleX: math.min(1, em * 1.2 / painter.width),
+          ),
+        );
+        return;
+      }
       final ink = kind == _GlyphKind.uprightMark ||
               kind == _GlyphKind.centeredMark
           ? _inkCenter(run.first)
@@ -612,6 +661,7 @@ class _RenderVerticalGlyphs extends RenderProxyBox {
               glyph.offset != run.last.end ||
               glyph.kind != run.last.kind ||
               glyph.kind == _GlyphKind.uprightMark ||
+              glyph.kind == _GlyphKind.sideBySide ||
               (glyph.kind == _GlyphKind.centeredMark &&
                   glyph.text != run.last.text) ||
               glyph.style != run.last.style)) {
@@ -706,6 +756,9 @@ class _RenderVerticalGlyphs extends RenderProxyBox {
       }
       if (item.upright) {
         canvas.rotate(-1.5707963267948966);
+      }
+      if (item.scaleX != 1) {
+        canvas.scale(item.scaleX, 1);
       }
       item.painter.paint(canvas, item.origin);
       canvas.restore();

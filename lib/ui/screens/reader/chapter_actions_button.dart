@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:masiro/misc/context.dart';
 import 'package:masiro/misc/motion.dart';
 
 /// 阅读页的悬浮操作按钮：呼出顶栏/底栏时出现，位置固定在底栏上方，不可拖动。
@@ -7,9 +8,10 @@ class ChapterActionsButton extends StatefulWidget {
   const ChapterActionsButton({
     super.key,
     required this.likeCount,
+    this.liked = false,
     required this.onLike,
     required this.onShare,
-    required this.onReward,
+    this.onReward,
     required this.visible,
     required this.barColor,
     required this.foregroundColor,
@@ -25,9 +27,14 @@ class ChapterActionsButton extends StatefulWidget {
   /// 点赞数（null 时不显示数字）。
   final int? likeCount;
 
+  /// 是否已点赞：实心图标表示已点赞，空心表示未点赞。
+  final bool liked;
+
   final VoidCallback onLike;
   final VoidCallback onShare;
-  final VoidCallback onReward;
+
+  /// 打赏，null 时不显示。
+  final VoidCallback? onReward;
 
   /// 只在呼出底栏（HUD）时显示。
   final bool visible;
@@ -70,14 +77,21 @@ class _ChapterActionsButtonState extends State<ChapterActionsButton> {
 
   @override
   Widget build(BuildContext context) {
+    final l = context.localizations();
     final rightInset = MediaQuery.paddingOf(context).right;
     const width = _buttonSize;
     final vertical = widget.expandAxis == Axis.vertical;
     final children = <Widget>[
       for (final item in [
-        (Icons.thumb_up_alt_rounded, widget.likeCount?.toString(), widget.onLike),
-        (Icons.share_rounded, '分享', widget.onShare),
-        (Icons.favorite_rounded, '打赏', widget.onReward),
+        (
+          widget.liked ? Icons.thumb_up_alt_rounded : Icons.thumb_up_alt_outlined,
+          widget.likeCount?.toString(),
+          widget.liked,
+          widget.onLike,
+        ),
+        (Icons.share_rounded, l.share, false, widget.onShare),
+        if (widget.onReward case final onReward?)
+          (Icons.favorite_rounded, l.readerReward, false, onReward),
       ])
         Padding(
           padding: vertical
@@ -87,10 +101,12 @@ class _ChapterActionsButtonState extends State<ChapterActionsButton> {
             icon: item.$1,
             label: item.$2,
             background: widget.itemColor,
-            foreground: widget.itemForegroundColor,
+            foreground: item.$3
+                ? Theme.of(context).colorScheme.primary
+                : widget.itemForegroundColor,
             onTap: () {
               setState(() => _expanded = false);
-              item.$3();
+              item.$4();
             },
           ),
         ),

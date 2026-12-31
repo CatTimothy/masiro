@@ -53,6 +53,7 @@ import 'package:masiro/ui/screens/reader/boundary_pull.dart';
 import 'package:masiro/ui/screens/reader/chapter_actions_button.dart';
 import 'package:masiro/ui/screens/reader/chapter_content_horizontal.dart';
 import 'package:masiro/ui/screens/reader/chapter_content_scroll.dart';
+import 'package:masiro/ui/screens/reader/chapter_list_sheet.dart';
 import 'package:masiro/ui/screens/reader/chapter_paywall_view.dart';
 import 'package:masiro/ui/screens/reader/page_edge_shadow.dart';
 import 'package:masiro/ui/screens/reader/payment_detail.dart';
@@ -167,6 +168,9 @@ class ReaderScreen extends StatefulWidget {
   final ReadPosition? initialTtsPosition;
   final bool resumeTts;
 
+  /// 从小说详情页打开：下面一层就是详情页。
+  final bool openedFromNovel;
+
   const ReaderScreen({
     super.key,
     required this.novelId,
@@ -176,6 +180,7 @@ class ReaderScreen extends StatefulWidget {
     this.initialTtsPageIndex,
     this.initialTtsPosition,
     this.resumeTts = false,
+    this.openedFromNovel = false,
   });
 
   @override
@@ -318,18 +323,51 @@ class _ReaderScreenState extends State<ReaderScreen>
     }
   }
 
+  bool _systemBarsHidden = false;
+
+  /// 阅读时隐藏 Android 的状态栏和导航栏（任务栏），从屏幕边缘滑动可暂时呼出。
+  void _hideSystemBars() {
+    if (!isAndroid) {
+      return;
+    }
+    _systemBarsHidden = true;
+    unawaited(
+      SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky),
+    );
+  }
+
+  void _showSystemBars() {
+    if (!_systemBarsHidden) {
+      return;
+    }
+    _systemBarsHidden = false;
+    unawaited(SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge));
+  }
+
   @override
   void didPush() {
+    _hideSystemBars();
     TtsOverlayController.setMode(TtsOverlayMode.reader);
   }
 
   @override
   void didPushNext() {
+    // 弹窗和底部面板不会推动本页的 secondaryAnimation；只有真正换到
+    // 别的页面时才恢复系统栏。
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final covering = _ttsRoute?.secondaryAnimation?.status;
+      if (mounted &&
+          covering != null &&
+          covering != AnimationStatus.dismissed) {
+        _showSystemBars();
+      }
+    });
     TtsOverlayController.setMode(TtsOverlayMode.hidden);
   }
 
   @override
   void didPopNext() {
+    _hideSystemBars();
     TtsOverlayController.setMode(TtsOverlayMode.reader);
   }
 
@@ -435,9 +473,10 @@ class _ReaderScreenState extends State<ReaderScreen>
       return _contentCache!;
     }
     var prepared = applyFirstLineIndent(content, indent);
-    if (isFirstChapterOfVolume(detail.volumes, detail.chapterId)) {
-      prepared = applyVolumeTitlePage(prepared);
-    }
+    // 卷名只在每卷第一章前单独占一页，其余章节不显示。
+    prepared = isFirstChapterOfVolume(detail.volumes, detail.chapterId)
+        ? applyVolumeTitlePage(prepared)
+        : hideVolumeTitle(prepared);
     if (vertical) {
       prepared = applyVerticalPunctuation(prepared);
     }
@@ -660,12 +699,19 @@ class _ReaderScreenState extends State<ReaderScreen>
       }
       return true;
     }
+    // 电子阅读器的翻页键送来的是 PageUp/PageDown 或「上一项/下一项」。
     if (key == LogicalKeyboardKey.pageDown ||
-        key == LogicalKeyboardKey.pageUp) {
+        key == LogicalKeyboardKey.pageUp ||
+        key == LogicalKeyboardKey.navigateNext ||
+        key == LogicalKeyboardKey.navigatePrevious) {
       if (!hasPages) {
         return false;
       }
-      _onVolumeKey(key == LogicalKeyboardKey.pageDown);
+      _turnByKey(
+        key == LogicalKeyboardKey.pageDown ||
+            key == LogicalKeyboardKey.navigateNext,
+        fraction: 0.9,
+      );
       return true;
     }
     if (onControl) {
@@ -1063,6 +1109,7 @@ class _ReaderScreenState extends State<ReaderScreen>
 
   @override
   void dispose() {
+    _showSystemBars();
     appRouteObserver.unsubscribe(this);
     _ttsPageTimer?.cancel();
     unawaited(_handleReaderExit());
@@ -1085,7 +1132,10 @@ class _ReaderScreenState extends State<ReaderScreen>
   }
 
   /// 音量键：上=上一页，下=下一页（左右与上下模式都支持）。
-  void _onVolumeKey(bool next) {
+  void _onVolumeKey(bool next) => _turnByKey(next);
+
+  /// 左右模式翻一页；上下模式滚动 [fraction] 屏。
+  void _turnByKey(bool next, {double fraction = 1 / 3}) {
     final state = _blocRef?.state;
     if (state is! ReaderScreenLoadedState) {
       return;
@@ -1094,7 +1144,10 @@ class _ReaderScreenState extends State<ReaderScreen>
     if (state.readerSettings.direction.isHorizontal) {
       _keyForChapter(chapterId).currentState?.turnPage(next, edge: true);
     } else {
-      _scrollKeyFor(chapterId).currentState?.scrollByPage(next);
+      _scrollKeyFor(chapterId).currentState?.scrollByPage(
+            next,
+            fraction: fraction,
+          );
     }
   }
 
@@ -1239,7 +1292,7 @@ class _ReaderScreenState extends State<ReaderScreen>
                 _selectionKey.currentState?.clearSelection();
                 return;
               }
-              unawaited(_backToPrevScreen(context));
+              unawaited(_confirmExit(context));
             },
             child: BlocBuilder<ReaderScreenBloc, ReaderScreenState>(
               builder: (context, state) {
@@ -1598,7 +1651,7 @@ class _ReaderScreenState extends State<ReaderScreen>
               foregroundColor: _paper.hasBackground
                   ? _paper.barForeground(context)
                   : null,
-              onNavigateBack: () => unawaited(_backToPrevScreen(context)),
+              onNavigateBack: () => unawaited(_confirmExit(context)),
               onTts: tts.isSupported
                   ? () => unawaited(_toggleTts(context, state))
                   : null,
@@ -1608,6 +1661,7 @@ class _ReaderScreenState extends State<ReaderScreen>
               ttsActive: tts.isActive,
               onCollapse: () => _toggleHud(context),
               onSearch: () => _openChapterSearch(context, state),
+              onNovelDetail: () => unawaited(_openNovelDetail(context)),
             );
           },
         ),
@@ -1690,7 +1744,9 @@ class _ReaderScreenState extends State<ReaderScreen>
             _onTtsManualBrowse();
             _keyForChapter(chapterId).currentState?.seekToPage(page);
           },
-          onChapterListClicked: () => _showChapterList(context, state),
+          onChapterListClicked: () =>
+              unawaited(_showChapterList(context, state)),
+          rightToLeft: state.readerSettings.direction.isRightToLeft,
         ),
       ],
       ),
@@ -1939,6 +1995,7 @@ Color _actionsItemForegroundColorFor(BuildContext context, ReaderPaper paper) {
       prevChapterId,
       nextChapterId,
       state.isHudVisible,
+      _likeStates[state.chapterDetail.chapterId],
       _restoreToken,
       _searchHighlight,
       _searchHighlight == null ? null : _searchHighlightColor(context),
@@ -2206,7 +2263,7 @@ Color _actionsItemForegroundColorFor(BuildContext context, ReaderPaper paper) {
       onStepBoundary: (next) => _vPull.startTap(
         next,
         canSwitch: _canSwitchVertical(next),
-        animate: false,
+        animate: !reduceMotionOf(context),
       ),
       onPositionChange: (value) {
         _lastPosition = value;
@@ -2509,9 +2566,13 @@ Color _actionsItemForegroundColorFor(BuildContext context, ReaderPaper paper) {
                 visible: isHudVisible,
                 likeCount: _likeStates[chapterDetail.chapterId]?.count ??
                     chapterDetail.likeCount,
+                liked: _isLiked(chapterDetail),
                 onLike: () => _toggleLike(context, chapterDetail),
                 onShare: () => _shareChapter(context, chapterDetail),
-                onReward: () => _rewardChapter(context, chapterDetail),
+                // 解析不到收款人，说明这一章没有打赏入口。
+                onReward: chapterDetail.rewardUserId == null
+                    ? null
+                    : () => _rewardChapter(context, chapterDetail),
                 barColor: livePaper.hasBackground
                     ? livePaper.barColor(context)
                     : Theme.of(context).colorScheme.surface,
@@ -2796,29 +2857,10 @@ Color _actionsItemForegroundColorFor(BuildContext context, ReaderPaper paper) {
     return parts.join('   ');
   }
 
-  /// 点赞 / 打赏都走站内页面：在 WebView 里点一下对应按钮，
-  /// 复用站点自己的登录态和接口。
-  void _openChapterAction(
-    BuildContext context,
-    ChapterDetail detail,
-    String action,
-  ) {
-    final url = 'https://masiro.me/admin/novelReading?cid=${detail.chapterId}';
-    final selector =
-        action == 'like' ? '.do-thumbs-up2' : '.btn-heart';
-    final script = _chapterActionScript(selector, action);
-    context.push(
-      RoutePath.webView,
-      extra: {
-        'url': url,
-        'title': action == 'like' ? '点赞' : '打赏',
-        'script': script,
-        'channel': 'MasiroDiag',
-        'popAfterScript': action == 'like',
-        'recordHistory': false,
-      },
-    );
-  }
+  bool _isLiked(ChapterDetail detail) =>
+      _likeStates[detail.chapterId]?.liked ??
+      (detail.liked ||
+          PreferencesRepository().isChapterLiked(detail.chapterId));
 
   /// 点赞 / 取消点赞。
   ///
@@ -2828,8 +2870,9 @@ Color _actionsItemForegroundColorFor(BuildContext context, ReaderPaper paper) {
     final chapterId = detail.chapterId;
     final repository = getIt<MasiroRepository>();
     final prefs = PreferencesRepository();
+    final l = context.localizations();
     final known = _likeStates[chapterId];
-    final wasLiked = known?.liked ?? prefs.isChapterLiked(chapterId);
+    final wasLiked = _isLiked(detail);
     final baseCount = known?.count ?? detail.likeCount;
 
     final result = await repository.setChapterThumbUp(
@@ -2859,7 +2902,7 @@ Color _actionsItemForegroundColorFor(BuildContext context, ReaderPaper paper) {
           liked: !wasLiked,
         );
       });
-      (wasLiked ? '已取消点赞' : '已点赞').toast();
+      (wasLiked ? l.readerUnliked : l.readerLiked).toast();
       return;
     }
 
@@ -2873,80 +2916,16 @@ Color _actionsItemForegroundColorFor(BuildContext context, ReaderPaper paper) {
         liked: !wasLiked,
       );
     });
-    (wasLiked ? '已取消点赞' : '已点赞').toast();
-  }
-
-  /// 站内操作的注入脚本：记录网络请求、等元素出现后点击、回报结果。
-  String _chapterActionScript(String selector, String action) {
-    return '''
-(function () {
-  try {
-    if (!window.__masiroHooked) {
-      window.__masiroHooked = true;
-      function log(s) { try { MasiroDiag.postMessage(s); } catch (e) {} }
-      var of = window.fetch;
-      if (of) {
-        window.fetch = function (input, init) {
-          try {
-            log('fetch ' + (init && init.method || 'GET') + ' ' +
-                (typeof input === 'string' ? input : (input && input.url)));
-            if (init && init.body) log('fetch-body ' + init.body);
-          } catch (e) {}
-          return of.apply(this, arguments);
-        };
-      }
-      var oo = XMLHttpRequest.prototype.open;
-      XMLHttpRequest.prototype.open = function (method, url) {
-        try { log('xhr ' + method + ' ' + url); } catch (e) {}
-        return oo.apply(this, arguments);
-      };
-      var oh = XMLHttpRequest.prototype.setRequestHeader;
-      XMLHttpRequest.prototype.setRequestHeader = function (name, value) {
-        try { log('xhr-header ' + name + ': ' + value); } catch (e) {}
-        return oh.apply(this, arguments);
-      };
-      var os = XMLHttpRequest.prototype.send;
-      XMLHttpRequest.prototype.send = function (body) {
-        try { if (body) log('xhr-body ' + body); } catch (e) {}
-        return os.apply(this, arguments);
-      };
-      log('hook-installed');
-    }
-    var tries = 0;
-    var timer = setInterval(function () {
-      tries++;
-      var el = document.querySelector('$selector');
-      if (el) {
-        clearInterval(timer);
-        try { MasiroDiag.postMessage('click $action'); } catch (e) {}
-        el.click();
-        setTimeout(function () {
-          try {
-            var n = document.querySelector('#likeShare .thumbs-up span');
-            MasiroDiag.postMessage('after $action count=' +
-                (n ? n.textContent.trim() : '?'));
-          } catch (e) {}
-        }, 3000);
-      } else if (tries > 40) {
-        clearInterval(timer);
-        try { MasiroDiag.postMessage('missing $selector'); } catch (e) {}
-      }
-    }, 500);
-  } catch (e) { try { MasiroDiag.postMessage('error ' + e); } catch (err) {} }
-})();
-''';
+    (wasLiked ? l.readerUnliked : l.readerLiked).toast();
   }
 
   /// 打赏：弹出与网页一致的税率表 + 金额输入，成功后提示站点返回的消息。
-
   Future<void> _rewardChapter(
     BuildContext context,
     ChapterDetail detail,
   ) async {
     final payUser = detail.rewardUserId;
     if (payUser == null) {
-      // 解析不到收款人（站点结构变化）时回退到网页打赏
-      _openChapterAction(context, detail, 'reward');
       return;
     }
     // 用根 navigator 的 context：避免弹窗继承阅读页的纸张主题
@@ -3010,65 +2989,101 @@ Color _actionsItemForegroundColorFor(BuildContext context, ReaderPaper paper) {
   }
 
   /// 底栏章节名点击后，列出本书全部章节供跳转。
-  void _showChapterList(
+  Future<void> _showChapterList(
     BuildContext context,
     ReaderScreenLoadedState state,
-  ) {
+  ) async {
     // 先取 bloc：Sheet 的 builder context 在 Provider 之上，取不到 ReaderScreenBloc。
     final bloc = context.read<ReaderScreenBloc>();
-    final chapters = state.chapterDetail.volumes
-        .expand((volume) => volume.chapters)
-        .toList();
     final currentId = state.chapterDetail.chapterId;
-    final currentIndex =
-        chapters.indexWhere((chapter) => chapter.id == currentId).clamp(0, 1 << 30);
-    final scrollController = ScrollController(
-      initialScrollOffset: currentIndex > 0 ? currentIndex * 48.0 : 0,
-    );
-    showModalBottomSheet<void>(
+    final chapterId = await showModalBottomSheet<int>(
       context: context,
       showDragHandle: true,
       isScrollControlled: true,
       builder: (sheetContext) => SafeArea(
         child: SizedBox(
           height: MediaQuery.sizeOf(sheetContext).height * 0.6,
-          child: ListView.builder(
-            controller: scrollController,
-            itemCount: chapters.length,
-            itemBuilder: (itemContext, index) {
-              final chapter = chapters[index];
-              final isCurrent = chapter.id == currentId;
-              return ListTile(
-                dense: true,
-                selected: isCurrent,
-                title: Text(
-                  chapter.title,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-                onTap: () {
-                  Navigator.of(sheetContext).pop();
-                  if (isCurrent) {
-                    return;
-                  }
-                  _lastReadChapterIdForPopResult = chapter.id;
-                  bloc.add(
-                    ReaderScreenChapterNavigated(
-                      chapterId: chapter.id,
-                      startAtBeginning: true,
-                    ),
-                  );
-                },
-              );
-            },
+          child: ChapterListSheet(
+            volumes: state.chapterDetail.volumes,
+            currentChapterId: currentId,
           ),
         ),
+      ),
+    );
+    if (chapterId == null || chapterId == currentId || bloc.isClosed) {
+      return;
+    }
+    _lastReadChapterIdForPopResult = chapterId;
+    bloc.add(
+      ReaderScreenChapterNavigated(
+        chapterId: chapterId,
+        startAtBeginning: true,
       ),
     );
   }
 
   void _toggleHud(BuildContext context) {
     context.read<ReaderScreenBloc>().add(ReaderScreenHudToggled());
+  }
+
+  bool _confirmingExit = false;
+
+  /// 正在阅读时先确认再退出；加载中和错误页直接退出。
+  Future<void> _confirmExit(BuildContext context) async {
+    if (_confirmingExit) {
+      return;
+    }
+    if (_blocRef?.state is ReaderScreenLoadedState) {
+      _confirmingExit = true;
+      final l = context.localizations();
+      // 用根导航的 context，弹窗不带阅读页的纸张主题。
+      final confirmed = await showDialog<bool>(
+        context: Navigator.of(context, rootNavigator: true).overlay?.context ??
+            context,
+        builder: (dialogContext) => AlertDialog(
+          title: Text(l.readerExitTitle),
+          content: Text(l.readerExitMessage),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(false),
+              child: Text(l.cancel),
+            ),
+            FilledButton(
+              autofocus: true,
+              onPressed: () => Navigator.of(dialogContext).pop(true),
+              child: Text(l.exit),
+            ),
+          ],
+        ),
+      );
+      _confirmingExit = false;
+      if (confirmed != true || !context.mounted) {
+        return;
+      }
+    }
+    await _backToPrevScreen(context);
+  }
+
+  /// 打开小说详情。从详情页进来的就退回去，否则用详情页替换阅读页，
+  /// 避免两个页面反复叠加。
+  Future<void> _openNovelDetail(BuildContext context) async {
+    if (widget.openedFromNovel) {
+      await _backToPrevScreen(context);
+      return;
+    }
+    if (_historyExiting) {
+      return;
+    }
+    _historyExiting = true;
+    _historyTimer?.cancel();
+    await _writeReadingHistory();
+    _historySignature = '';
+    if (context.mounted) {
+      context.pushReplacement(
+        RoutePath.novel,
+        extra: {'novelId': widget.novelId},
+      );
+    }
   }
 
   Future<void> _backToPrevScreen(BuildContext context) async {

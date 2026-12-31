@@ -53,6 +53,20 @@ ChapterContent applyVolumeTitlePage(ChapterContent content) {
   );
 }
 
+/// 不显示开头的卷名。只清空文字，元素还在，理由同 [applyVolumeTitlePage]。
+ChapterContent hideVolumeTitle(ChapterContent content) {
+  final first = content.elements.firstOrNull;
+  if (first is! HeadingContent || first.level != 1) {
+    return content;
+  }
+  return ChapterContent(
+    elements: [
+      HeadingContent(level: first.level, text: ''),
+      ...content.elements.skip(1),
+    ],
+  );
+}
+
 /// 弯引号没有直排写法，按国标换成直角引号。
 const _verticalQuotes = {'“': '『', '”': '』', '‘': '「', '’': '」'};
 
@@ -71,8 +85,26 @@ final _verticalUrl = RegExp(
   caseSensitive: false,
 );
 
+final _twoDigits = RegExp(
+  r'(?<![0-9０-９A-Za-zＡ-Ｚａ-ｚ])(?<![0-9０-９][.,．，])'
+  r'[0-9０-９]{2}'
+  r'(?![0-9０-９A-Za-zＡ-Ｚａ-ｚ]|[.,．，][0-9０-９])',
+);
+
+/// 直排时并排放进一格的两位数（如「22号」），返回起止下标。
+///
+/// 更长的数字、小数、夹在英文里的数字和网址不算。
+List<({int start, int end})> sideBySideRanges(String text) {
+  final urls = _verticalUrl.allMatches(text).toList();
+  return [
+    for (final match in _twoDigits.allMatches(text))
+      if (!urls.any((url) => match.start < url.end && match.end > url.start))
+        (start: match.start, end: match.end),
+  ];
+}
+
 /// 直排用：把半角字母、数字、标点换成全角，逐字正立、从上往下排；
-/// 半角的会整串横躺。
+/// 半角的会整串横躺。两位数保持半角，由 [sideBySideRanges] 并排显示。
 ///
 /// 逐字替换，长度不变，位置索引不受影响；要还原成原来的写法用
 /// [restoreHalfWidth]。网址保持原样。
@@ -80,7 +112,12 @@ String toVerticalPunctuation(String text) {
   final chars = text.split('');
   final hasWide = chars.any((char) => char.codeUnitAt(0) >= 0x2E80);
   final urls = _verticalUrl.allMatches(text).toList();
+  final pairs = sideBySideRanges(text);
   for (var i = 0; i < chars.length; i++) {
+    if (pairs.any((pair) => i >= pair.start && i < pair.end)) {
+      chars[i] = _toHalfWidth(chars[i]);
+      continue;
+    }
     if (urls.any((url) => i >= url.start && i < url.end)) {
       continue;
     }

@@ -216,6 +216,7 @@ GoRouter buildRouter({required String initialLocation}) => GoRouter(
                         initialTtsPageIndex: params['ttsPageIndex'] as int?,
                         initialTtsPosition: params['ttsPosition'] as ReadPosition?,
                         resumeTts: params['ttsResume'] == true,
+                        openedFromNovel: params['fromNovel'] == true,
                       ),
                     ],
                   ),

@@ -127,6 +127,11 @@ class ChapterContentScrollState extends State<ChapterContentScroll> {
   GlobalKey _elementKey(int index) =>
       _elementKeys.putIfAbsent(index, () => GlobalKey());
 
+  /// 不占高度的元素：隐藏的空行和不显示的卷名。
+  bool _isHidden(ChapterContentElement element) =>
+      (element is HeadingContent && element.text.isEmpty) ||
+      (isBlankTextElement(element) && !widget.showOriginalBlank);
+
   /// 构建单个内容元素。
   ///
   /// 纯空白文本（源码里的空行）是否渲染由阅读设置决定：隐藏时给零高度，
@@ -145,7 +150,7 @@ class ChapterContentScrollState extends State<ChapterContentScroll> {
       right: (widget.padding?.right ?? 0) + _columnInset,
     );
     final Widget child;
-    if (isBlankTextElement(element) && !widget.showOriginalBlank) {
+    if (_isHidden(element)) {
       child = const SizedBox.shrink();
     } else {
       child = switch (element) {
@@ -436,7 +441,7 @@ class ChapterContentScrollState extends State<ChapterContentScroll> {
     var acc = 0.0;
     for (var i = 0; i < elements.length; i++) {
       final element = elements[i];
-      if (isBlankTextElement(element) && !widget.showOriginalBlank) {
+      if (_isHidden(element)) {
         // 隐藏时不渲染，测高也要跳过，否则位置会越算越靠后。
         continue;
       }
@@ -481,7 +486,7 @@ class ChapterContentScrollState extends State<ChapterContentScroll> {
     var offset = 0.0;
     for (var i = 0; i < index; i++) {
       final element = elements[i];
-      if (isBlankTextElement(element) && !widget.showOriginalBlank) {
+      if (_isHidden(element)) {
         continue;
       }
       final text = _textOf(element);
@@ -1251,15 +1256,19 @@ class ChapterContentScrollState extends State<ChapterContentScroll> {
     }
   }
 
-  /// 音量键翻页：上下滚动模式每次滚动 1/3 屏高，手感与左右翻页一致。
-  void scrollByPage(bool next) {
+  /// 按键翻页：每次滚动 [fraction] 屏（音量键 1/3 屏，PageUp/PageDown 近一屏）。
+  /// 已经到头时交给 [ChapterContentScroll.onStepBoundary]。
+  void scrollByPage(bool next, {double fraction = 1 / 3}) {
     if (_stepMode) {
       _stepPage(next);
       return;
     }
     _reflowAnchor = null;
-    final viewport = MediaQuery.sizeOf(context).height;
-    final delta = viewport / 3;
+    final box = context.findRenderObject();
+    final viewport = box is RenderBox && box.hasSize
+        ? box.size.height
+        : MediaQuery.sizeOf(context).height;
+    final delta = viewport * fraction;
 
     // 鸿蒙走普通 ListView，直接按像素滚动。
     if (isOhos) {
@@ -1267,6 +1276,10 @@ class ChapterContentScrollState extends State<ChapterContentScroll> {
         return;
       }
       final position = listController.position;
+      if ((next ? position.extentAfter : position.extentBefore) <= 1) {
+        widget.onStepBoundary?.call(next);
+        return;
+      }
       final target = (position.pixels + (next ? delta : -delta))
           .clamp(position.minScrollExtent, position.maxScrollExtent);
       listController.animateOrJumpTo(
@@ -1285,11 +1298,17 @@ class ChapterContentScrollState extends State<ChapterContentScroll> {
     if (positions.isEmpty) {
       return;
     }
-    // 以当前可见的第一个元素为锚点，把它的 leadingEdge 上移/下移 1/3 屏。
+    final position = _scrollPosition();
+    if (position != null &&
+        (next ? position.extentAfter : position.extentBefore) <= 1) {
+      widget.onStepBoundary?.call(next);
+      return;
+    }
+    // 以当前可见的第一个元素为锚点，把它的 leadingEdge 上移/下移。
     final anchor = positions.reduce(
       (a, b) => a.itemLeadingEdge < b.itemLeadingEdge ? a : b,
     );
-    final alignment = anchor.itemLeadingEdge + (next ? -1 / 3 : 1 / 3);
+    final alignment = anchor.itemLeadingEdge + (next ? -fraction : fraction);
     if (reduceMotionOf(context)) {
       itemScrollController.jumpTo(index: anchor.index, alignment: alignment);
       return;

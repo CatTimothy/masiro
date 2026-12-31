@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:masiro/misc/context.dart';
 import 'package:masiro/misc/motion.dart';
 import 'package:masiro/ui/screens/reader/bar_swipe.dart';
 
@@ -20,6 +21,9 @@ class TopBar extends StatelessWidget {
   /// 文内搜索（放大镜），null 时不显示。
   final VoidCallback? onSearch;
 
+  /// 打开小说详情，null 时不显示。
+  final VoidCallback? onNovelDetail;
+
   /// 听书开关，null 时不显示；长按进入听书设置。
   final VoidCallback? onTts;
   final VoidCallback? onTtsLongPress;
@@ -36,6 +40,7 @@ class TopBar extends StatelessWidget {
     this.foregroundColor,
     required this.onNavigateBack,
     this.onSearch,
+    this.onNovelDetail,
     this.onTts,
     this.onTtsLongPress,
     this.ttsActive = false,
@@ -95,6 +100,12 @@ class TopBar extends StatelessWidget {
               tooltip: '文内搜索',
               onPressed: onSearch,
               icon: const Icon(Icons.search_rounded),
+            ),
+          if (onNovelDetail != null)
+            IconButton(
+              tooltip: context.localizations().readerOpenNovelDetail,
+              onPressed: onNovelDetail,
+              icon: const Icon(Icons.menu_book_rounded),
             ),
         ],
       ),

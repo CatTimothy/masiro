@@ -1,0 +1,272 @@
+import 'dart:async';
+import 'dart:io';
+
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
+import 'package:logger/logger.dart';
+import 'package:masiro/data/database/dao/user_dao.dart';
+import 'package:masiro/data/database/entity/user_entity.dart';
+import 'package:masiro/data/repository/app_configuration_repository.dart';
+import 'package:masiro/data/repository/masiro_repository.dart';
+import 'package:masiro/data/repository/model/app_configuration.dart';
+import 'package:masiro/data/repository/model/chapter_detail.dart';
+import 'package:masiro/data/repository/model/chapter_record.dart';
+import 'package:masiro/data/repository/model/reader_direction.dart';
+import 'package:masiro/data/repository/model/reading_mode.dart';
+import 'package:masiro/data/repository/model/user.dart';
+import 'package:masiro/data/repository/model/volume.dart';
+import 'package:masiro/data/repository/novel_record_repository.dart';
+import 'package:masiro/data/repository/preferences_repository.dart';
+import 'package:masiro/data/repository/user_repository.dart';
+import 'package:masiro/di/get_it.dart';
+import 'package:masiro/l10n/app_localizations.dart';
+import 'package:masiro/misc/router.dart';
+import 'package:masiro/ui/screens/reader/chapter_content_scroll.dart';
+import 'package:masiro/ui/screens/reader/reader_screen.dart';
+import 'package:masiro/ui/widgets/keyboard_navigation.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+class _FakeMasiro extends Fake implements MasiroRepository {
+  final likes = <bool>[];
+
+  @override
+  Future<ChapterDetail> getChapterDetail(int novelId, int chapterId) async =>
+      ChapterDetail(
+        chapterId: chapterId,
+        title: '第二话',
+        content: ChapterContent(
+          elements: [
+            HeadingContent(level: 1, text: '第一卷'),
+            HeadingContent(level: 2, text: '第二话'),
+            for (var i = 0; i < 80; i++)
+              TextContent(text: '第$i段。${'内容' * 60}'),
+          ],
+        ),
+        textContent: '',
+        csrfToken: '',
+        volumes: [
+          Volume(
+            id: 1,
+            title: '第一卷',
+            chapters: [
+              for (final id in [1, 2])
+                Chapter(
+                  id: id,
+                  novelId: 1,
+                  volumeId: 1,
+                  title: '第$id话',
+                  limitLv: 0,
+                  cost: 0,
+                  createdTime: DateTime(2026),
+                  updatedTime: DateTime(2026),
+                ),
+            ],
+          ),
+        ],
+        paymentInfo: null,
+        likeCount: 5,
+      );
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) {
+    if (invocation.memberName == #setChapterThumbUp) {
+      final up = invocation.namedArguments[#up] as bool;
+      likes.add(up);
+      return _result(up ? 6 : 5);
+    }
+    return super.noSuchMethod(invocation);
+  }
+
+  Future<({bool ok, bool alreadyDone, int? num, String? msg})> _result(
+    int count,
+  ) async =>
+      (ok: true, alreadyDone: false, num: count, msg: null);
+}
+
+class _FakeUser extends Fake implements User {
+  @override
+  int get userId => 1;
+}
+
+class _FakeUsers extends Fake implements UserRepository {
+  @override
+  Future<User?> getCurrentUser() async => _FakeUser();
+}
+
+class _FakeUserDao extends Fake implements UserDao {
+  @override
+  Future<UserEntity?> getCurrentUser() async => null;
+}
+
+class _FakeRecords extends Fake implements NovelRecordRepository {
+  @override
+  Future<ChapterRecord?> findChapterRecord(
+    int userId,
+    int chapterId,
+    ReadingMode readingMode,
+  ) async =>
+      null;
+
+  @override
+  Future<int> putChapterRecord(ChapterRecord record) async => 1;
+}
+
+class _FakeConfig extends Fake implements AppConfigurationRepository {
+  @override
+  Future<AppConfiguration> getAppConfiguration() async =>
+      const AppConfiguration(
+        id: 1,
+        dbVersion: 1,
+        themeMode: ThemeMode.light,
+        themeColor: 0xFF2196F3,
+        fontSize: 18,
+      );
+}
+
+void main() {
+  late Directory support;
+  late _FakeMasiro masiro;
+
+  setUpAll(() async {
+    TestWidgetsFlutterBinding.ensureInitialized();
+    SharedPreferences.setMockInitialValues({});
+    await PreferencesRepository.init();
+    support = await Directory.systemTemp.createTemp('masiro_reader_actions');
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(
+      const MethodChannel('plugins.flutter.io/path_provider'),
+      (_) async => support.path,
+    );
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(
+      const MethodChannel('com.qingnovel.masiro/volume'),
+      (_) async => null,
+    );
+  });
+
+  tearDownAll(() => support.delete(recursive: true));
+  tearDown(() => getIt.reset());
+
+  Future<void> settle(WidgetTester tester, bool Function() done) async {
+    for (var i = 0; i < 100 && !done(); i++) {
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 10)),
+      );
+      await tester.pump(const Duration(milliseconds: 50));
+    }
+    expect(done(), isTrue);
+    await tester.pump(const Duration(seconds: 1));
+  }
+
+  Future<void> open(WidgetTester tester) async {
+    await PreferencesRepository().saveReaderSettings(
+      const ReaderSettings(
+        direction: ReaderDirection.vertical,
+        autoDownloadRead: false,
+      ),
+      previous: PreferencesRepository().loadReaderSettings(),
+    );
+    masiro = _FakeMasiro();
+    getIt
+      ..registerSingleton<Logger>(Logger(level: Level.off))
+      ..registerSingleton<MasiroRepository>(masiro)
+      ..registerSingleton<UserRepository>(_FakeUsers())
+      ..registerSingleton<UserDao>(_FakeUserDao())
+      ..registerSingleton<NovelRecordRepository>(_FakeRecords())
+      ..registerSingleton<AppConfigurationRepository>(_FakeConfig());
+    final router = GoRouter(
+      routes: [
+        GoRoute(path: '/', builder: (_, __) => const Text('main page')),
+        GoRoute(
+          path: '/target',
+          builder: (_, __) => const ReaderScreen(novelId: 1, chapterId: 2),
+        ),
+        GoRoute(
+          path: RoutePath.novel,
+          builder: (_, state) =>
+              Text('detail ${(state.extra! as Map)['novelId']}'),
+        ),
+      ],
+    );
+    addTearDown(router.dispose);
+    await tester.pumpWidget(
+      MaterialApp.router(
+        locale: const Locale('zh'),
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        builder: FlutterSmartDialog.init(
+          builder: (_, child) =>
+              KeyboardNavigation(onBack: router.pop, child: child!),
+        ),
+        routerConfig: router,
+      ),
+    );
+    unawaited(router.push('/target'));
+    await settle(
+      tester,
+      () => find.byType(ChapterContentScroll).evaluate().isNotEmpty,
+    );
+    // 呼出顶栏、底栏。
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+  }
+
+  testWidgets('不是卷首的章节不显示卷名；返回先确认再退出', (tester) async {
+    await open(tester);
+    expect(find.text('第一卷'), findsNothing);
+
+    await tester.tap(find.byIcon(Icons.arrow_back_rounded));
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.text('退出阅读'), findsOneWidget);
+    await tester.tap(find.text('取消'));
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.byType(ReaderScreen), findsOneWidget);
+
+    await tester.tap(find.byIcon(Icons.arrow_back_rounded));
+    await tester.pump(const Duration(seconds: 1));
+    await tester.tap(find.text('退出'));
+    await settle(tester, () => find.text('main page').evaluate().isNotEmpty);
+    expect(find.byType(ReaderScreen), findsNothing);
+    await tester.pump(const Duration(seconds: 3));
+  });
+
+  testWidgets('右上角进小说详情，不用确认', (tester) async {
+    await open(tester);
+    await tester.tap(find.byIcon(Icons.menu_book_rounded));
+    await settle(tester, () => find.text('detail 1').evaluate().isNotEmpty);
+    expect(find.byType(ReaderScreen), findsNothing);
+    await tester.pump(const Duration(seconds: 3));
+  });
+
+  testWidgets('点赞后图标和数字立即更新；没有打赏入口时不显示打赏', (tester) async {
+    await open(tester);
+    Future<void> expand() async {
+      await tester.tap(find.byIcon(Icons.add_rounded));
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+    }
+
+    await expand();
+    expect(find.text('打赏'), findsNothing);
+    expect(find.text('5'), findsOneWidget);
+    await tester.tap(find.byIcon(Icons.thumb_up_alt_outlined));
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 3));
+    await expand();
+    expect(find.byIcon(Icons.thumb_up_alt_rounded), findsOneWidget);
+    expect(find.text('6'), findsOneWidget);
+
+    await tester.tap(find.byIcon(Icons.thumb_up_alt_rounded));
+    await tester.pump(const Duration(seconds: 3));
+    await expand();
+    expect(find.byIcon(Icons.thumb_up_alt_outlined), findsOneWidget);
+    expect(find.text('5'), findsOneWidget);
+    expect(masiro.likes, [true, false]);
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(seconds: 3));
+  });
+}

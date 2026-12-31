@@ -2496,6 +2496,24 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
+  String get readerExitTitle => '退出阅读';
+
+  @override
+  String get readerExitMessage => '要退出阅读模式吗？阅读进度会自动保存。';
+
+  @override
+  String get readerOpenNovelDetail => '小说详情';
+
+  @override
+  String get readerLiked => '已点赞';
+
+  @override
+  String get readerUnliked => '已取消点赞';
+
+  @override
+  String get readerReward => '打赏';
+
+  @override
   String get desktopAutostart => '开机自动启动';
 
   @override
@@ -4996,6 +5014,24 @@ class AppLocalizationsZhHantHk extends AppLocalizationsZh {
   }
 
   @override
+  String get readerExitTitle => '離開閱讀';
+
+  @override
+  String get readerExitMessage => '要離開閱讀模式嗎？閱讀進度會自動儲存。';
+
+  @override
+  String get readerOpenNovelDetail => '小說詳情';
+
+  @override
+  String get readerLiked => '已點讚';
+
+  @override
+  String get readerUnliked => '已取消點讚';
+
+  @override
+  String get readerReward => '打賞';
+
+  @override
   String get desktopAutostart => '開機自動啟動';
 
   @override
@@ -7494,6 +7530,24 @@ class AppLocalizationsZhHantTw extends AppLocalizationsZh {
   String novelDetailCachedAt(String time) {
     return '顯示的是 $time 儲存的內容';
   }
+
+  @override
+  String get readerExitTitle => '離開閱讀';
+
+  @override
+  String get readerExitMessage => '要離開閱讀模式嗎？閱讀進度會自動儲存。';
+
+  @override
+  String get readerOpenNovelDetail => '小說詳情';
+
+  @override
+  String get readerLiked => '已按讚';
+
+  @override
+  String get readerUnliked => '已取消按讚';
+
+  @override
+  String get readerReward => '打賞';
 
   @override
   String get desktopAutostart => '開機自動啟動';

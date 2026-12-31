@@ -843,6 +843,7 @@ class _NovelScreenState extends State<NovelScreen> {
         'chapterId': chapterId,
         'novelTitle': novelTitle,
         'coverUrl': coverUrl,
+        'fromNovel': true,
       },
     );
     bloc.add(NovelScreenChapterRead(chapterId: lastReadChapterId ?? chapterId));

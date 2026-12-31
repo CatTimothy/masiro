@@ -4938,6 +4938,42 @@ abstract class AppLocalizations {
   /// **'显示的是 {time} 保存的内容'**
   String novelDetailCachedAt(String time);
 
+  /// No description provided for @readerExitTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'退出阅读'**
+  String get readerExitTitle;
+
+  /// No description provided for @readerExitMessage.
+  ///
+  /// In zh, this message translates to:
+  /// **'要退出阅读模式吗？阅读进度会自动保存。'**
+  String get readerExitMessage;
+
+  /// No description provided for @readerOpenNovelDetail.
+  ///
+  /// In zh, this message translates to:
+  /// **'小说详情'**
+  String get readerOpenNovelDetail;
+
+  /// No description provided for @readerLiked.
+  ///
+  /// In zh, this message translates to:
+  /// **'已点赞'**
+  String get readerLiked;
+
+  /// No description provided for @readerUnliked.
+  ///
+  /// In zh, this message translates to:
+  /// **'已取消点赞'**
+  String get readerUnliked;
+
+  /// No description provided for @readerReward.
+  ///
+  /// In zh, this message translates to:
+  /// **'打赏'**
+  String get readerReward;
+
   /// No description provided for @desktopAutostart.
   ///
   /// In zh, this message translates to:

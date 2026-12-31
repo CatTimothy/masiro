@@ -145,6 +145,9 @@ List<_Block> _buildBlocks({
           ),
         );
       case HeadingContent():
+        if (element.text.isEmpty) {
+          continue;
+        }
         _addHeadingBlock(blocks, index, element, style, width, locale);
         if (element.ownPage) {
           blocks.add(

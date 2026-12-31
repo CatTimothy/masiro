@@ -812,6 +812,12 @@
   "systemLibraryInstallGeneric": "Install these with your system's package manager, then restart the app.",
   "systemLibraryShowInstall": "Show how to install",
   "novelDetailCachedAt": "Showing the copy saved {time}",
+  "readerExitTitle": "Leave reader",
+  "readerExitMessage": "Leave reading mode? Your progress is saved automatically.",
+  "readerOpenNovelDetail": "Novel details",
+  "readerLiked": "Liked",
+  "readerUnliked": "Like removed",
+  "readerReward": "Reward",
   "desktopAutostart": "Launch at startup",
   "desktopAutostartHint": "Open Masiro automatically when you sign in."
 }

@@ -213,8 +213,10 @@ class _KeyboardNavigationState extends State<KeyboardNavigation> {
     }
     switch (key) {
       case LogicalKeyboardKey.pageDown:
+      case LogicalKeyboardKey.navigateNext:
         _scroll(scrollable, forward: true, step: _pageStep);
       case LogicalKeyboardKey.pageUp:
+      case LogicalKeyboardKey.navigatePrevious:
         _scroll(scrollable, forward: false, step: _pageStep);
       case LogicalKeyboardKey.home:
         scrollable.position.jumpTo(scrollable.position.minScrollExtent);

@@ -171,11 +171,22 @@ void main() {
       ('看https://a.com/?q=1 吧', '看https://a.com/?q=1 吧'),
       ('他说“你好”‘嗯’', '他说『你好』「嗯」'),
       ('I don’t “know”', 'Ｉ ｄｏｎ＇ｔ “ｋｎｏｗ”'),
-      ('有12人，涨50%', '有１２人，涨５０％'),
+      ('有12人，涨50%', '有12人，涨50％'),
+      ('２２号，2026年12月，A12', '22号，２０２６年12月，Ａ１２'),
     ]) {
       expect(toVerticalPunctuation(source), expected);
       expect(expected.length, source.length);
     }
+  });
+
+  test('只有单独的两位数并排放进一格', () {
+    List<String> pairs(String text) => [
+          for (final range in sideBySideRanges(text))
+            text.substring(range.start, range.end),
+        ];
+    expect(pairs('22号的12:30，涨50%'), ['22', '12', '30', '50']);
+    expect(pairs('5号、100人、2026年、3.14、10,000、A12、12th'), isEmpty);
+    expect(pairs('https://a.com/22 吧'), isEmpty);
   });
 
   test('直排的英文和数字：搜索、朗读、复制仍按原写法', () {
@@ -189,6 +200,59 @@ void main() {
       allOf(contains('2026年，说OK'), contains('3.14')),
     );
     expect(restoreHalfWidth('涨５０％，好！'), '涨50%，好！');
+  });
+
+  testWidgets('两位数并排：整组正立画在列正中，占一格宽', (tester) async {
+    final key = GlobalKey();
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Material(
+          color: Colors.white,
+          child: Center(
+            child: RepaintBoundary(
+              key: key,
+              child: const SizedBox(
+                width: 60,
+                height: 120,
+                child: RotatedBox(
+                  quarterTurns: 1,
+                  child: VerticalText(
+                    span: TextSpan(
+                      text: '22',
+                      style: TextStyle(
+                        fontSize: 20,
+                        height: 1.5,
+                        color: Colors.black,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    final ink = await tester.runAsync(() async {
+      final boundary =
+          key.currentContext!.findRenderObject()! as RenderRepaintBoundary;
+      final image = await boundary.toImage();
+      final data = (await image.toByteData())!;
+      var rect = Rect.zero;
+      for (var y = 0; y < image.height; y++) {
+        for (var x = 0; x < image.width; x++) {
+          if (data.getUint8((y * image.width + x) * 4 + 3) > 128) {
+            final dot = Rect.fromLTWH(x.toDouble(), y.toDouble(), 1, 1);
+            rect = rect == Rect.zero ? dot : rect.expandToInclude(dot);
+          }
+        }
+      }
+      image.dispose();
+      return rect;
+    });
+    // 测试字体每字 20 像素宽：两个字压进 24 像素，高度仍是一个字。
+    expect(ink!.width, closeTo(24, 2));
+    expect(ink.height, closeTo(20, 2));
   });
 
   testWidgets('标点按笔迹摆放：都落在列正中', (tester) async {

@@ -812,6 +812,12 @@
   "systemLibraryInstallGeneric": "請用系統的套件管理工具安裝以上元件，然後重新啟動應用程式。",
   "systemLibraryShowInstall": "查看安裝方法",
   "novelDetailCachedAt": "顯示的是 {time} 儲存的內容",
+  "readerExitTitle": "離開閱讀",
+  "readerExitMessage": "要離開閱讀模式嗎？閱讀進度會自動儲存。",
+  "readerOpenNovelDetail": "小說詳情",
+  "readerLiked": "已點讚",
+  "readerUnliked": "已取消點讚",
+  "readerReward": "打賞",
   "desktopAutostart": "開機自動啟動",
   "desktopAutostartHint": "登入系統後自動開啟真白萌。"
 }

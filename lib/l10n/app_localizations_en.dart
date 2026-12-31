@@ -2576,6 +2576,25 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get readerExitTitle => 'Leave reader';
+
+  @override
+  String get readerExitMessage =>
+      'Leave reading mode? Your progress is saved automatically.';
+
+  @override
+  String get readerOpenNovelDetail => 'Novel details';
+
+  @override
+  String get readerLiked => 'Liked';
+
+  @override
+  String get readerUnliked => 'Like removed';
+
+  @override
+  String get readerReward => 'Reward';
+
+  @override
   String get desktopAutostart => 'Launch at startup';
 
   @override

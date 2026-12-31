@@ -32,6 +32,9 @@ class BottomBar extends StatelessWidget {
   final int pageIndex;
   final int pageCount;
   final bool showProgress;
+
+  /// 从右往左翻页时，进度条也从右往左走。
+  final bool rightToLeft;
   final ValueChanged<int> onSeek;
   final VoidCallback onChapterListClicked;
 
@@ -59,6 +62,7 @@ class BottomBar extends StatelessWidget {
     required this.pageIndex,
     required this.pageCount,
     required this.showProgress,
+    this.rightToLeft = false,
     required this.onSeek,
     required this.onChapterListClicked,
   });
@@ -159,6 +163,7 @@ class BottomBar extends StatelessWidget {
                 child: _ProgressRow(
                   pageIndex: pageIndex,
                   pageCount: pageCount,
+                  rightToLeft: rightToLeft,
                   onSeek: onSeek,
                 ),
               ),
@@ -205,9 +210,11 @@ class BottomBar extends StatelessWidget {
 class _ProgressRow extends StatelessWidget {
   final int pageIndex;
   final int pageCount;
+  final bool rightToLeft;
   final ValueChanged<int> onSeek;
 
   const _ProgressRow({
+    required this.rightToLeft,
     required this.pageIndex,
     required this.pageCount,
     required this.onSeek,
@@ -220,19 +227,26 @@ class _ProgressRow extends StatelessWidget {
     final ratio = total <= 1 ? 0.0 : pageIndex / (total - 1);
 
     return Row(
+      textDirection: rightToLeft ? TextDirection.rtl : TextDirection.ltr,
       children: [
         const SizedBox(width: 16),
         Expanded(
           child: KeyboardControl(
             onAdjust: (forward) {
-              onSeek((pageIndex + (forward ? 1 : -1)).clamp(0, total - 1));
+              // forward 表示按的是向右的方向键。
+              final step = forward != rightToLeft ? 1 : -1;
+              onSeek((pageIndex + step).clamp(0, total - 1));
               return true;
             },
-            child: ReaderProgressBar(
-              ratio: ratio,
-              dotCount: total.clamp(0, 48),
-              onChanged: (value) => onSeek((value * (total - 1)).round()),
-              onChangeEnd: (value) => onSeek((value * (total - 1)).round()),
+            // 点击坐标会跟着镜像换算，进度条内部不用区分方向。
+            child: Transform.flip(
+              flipX: rightToLeft,
+              child: ReaderProgressBar(
+                ratio: ratio,
+                dotCount: total.clamp(0, 48),
+                onChanged: (value) => onSeek((value * (total - 1)).round()),
+                onChangeEnd: (value) => onSeek((value * (total - 1)).round()),
+              ),
             ),
           ),
         ),
