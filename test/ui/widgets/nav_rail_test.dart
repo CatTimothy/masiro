@@ -47,6 +47,12 @@ void main() {
                   body: Row(children: [NavBar(), Spacer()]),
                 ),
               ),
+              GoRoute(
+                path: RoutePath.more,
+                builder: (_, __) => const Scaffold(
+                  body: Row(children: [NavBar(), Text('更多页')]),
+                ),
+              ),
             ],
           ),
         ),
@@ -74,5 +80,23 @@ void main() {
     await pump(tester, 640, textScale: 2);
     expect(find.text('扭蛋'), findsOneWidget);
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('「更多」排在最下面，点击进更多页并选中', (tester) async {
+    for (final height in [800.0, 500.0]) {
+      await pump(tester, height);
+      final more = tester.getTopLeft(find.text('更多')).dy;
+      for (final label in ['收藏', if (height == 800) '扭蛋']) {
+        expect(more, greaterThan(tester.getTopLeft(find.text(label)).dy));
+      }
+      await tester.tap(find.text('更多'));
+      for (var i = 0; i < 5; i++) {
+        await tester.pump(const Duration(milliseconds: 300));
+      }
+      expect(find.text('更多页'), findsOneWidget);
+      final rail = tester.widget<NavigationRail>(find.byType(NavigationRail));
+      expect(rail.selectedIndex, rail.destinations.length - 1);
+      await tester.pumpWidget(const SizedBox());
+    }
   });
 }

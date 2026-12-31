@@ -96,6 +96,11 @@ class _NavBarState extends State<NavBar> {
 
   Widget buildNavigationRail(BuildContext context) {
     final localizations = context.localizations();
+    // 站点功能排在「更多」前面，让「更多」总在最下面。它们只弹出菜单，
+    // 不是页面，所以导航项的下标要换算。
+    final features = railShowsSiteFeatures(context);
+    const moreIndex = 3;
+    final selected = _calculateSelectedIndex(context);
     // 所有大屏（桌面 / 平板横屏）统一：让第一个图标与右侧标题下沿对齐，
     // 不再对桌面单独做垂直居中，否则 Windows 上会顶到最上面。
     return SafeArea(
@@ -136,6 +141,16 @@ class _NavBarState extends State<NavBar> {
                 selectedIcon: const Icon(Icons.favorite),
                 label: Text(localizations.favorites),
               ),
+              if (features) ...[
+                NavigationRailDestination(
+                  icon: const Icon(Icons.emoji_events_outlined),
+                  label: Text(localizations.siteRanking),
+                ),
+                NavigationRailDestination(
+                  icon: const Icon(Icons.casino_outlined),
+                  label: Text(localizations.siteGacha),
+                ),
+              ],
               NavigationRailDestination(
                 icon: const Icon(Icons.more_horiz_rounded),
                 selectedIcon: const Icon(Icons.more_horiz_rounded),
@@ -143,24 +158,19 @@ class _NavBarState extends State<NavBar> {
               ),
             ],
             labelType: NavigationRailLabelType.all,
-              selectedIndex: _calculateSelectedIndex(context),
-              onDestinationSelected: _onDestinationSelected,
-              trailing: railShowsSiteFeatures(context)
-                  ? Column(
-                      children: [
-                        _RailAction(
-                          icon: Icons.emoji_events_outlined,
-                          label: localizations.siteRanking,
-                          onTap: () => showRankingMenu(context),
-                        ),
-                        _RailAction(
-                          icon: Icons.casino_outlined,
-                          label: localizations.siteGacha,
-                          onTap: () => showGachaMenu(context),
-                        ),
-                      ],
-                    )
-                  : null,
+              selectedIndex:
+                  features && selected == moreIndex ? moreIndex + 2 : selected,
+              onDestinationSelected: (index) {
+                if (!features || index < moreIndex) {
+                  _onDestinationSelected(index);
+                } else if (index == moreIndex) {
+                  showRankingMenu(context);
+                } else if (index == moreIndex + 1) {
+                  showGachaMenu(context);
+                } else {
+                  _onDestinationSelected(moreIndex);
+                }
+              },
             ),
           ),
         ],
@@ -195,46 +205,6 @@ class _NavBarState extends State<NavBar> {
           label: localizations.more,
         ),
       ],
-    );
-  }
-}
-
-/// 导航栏里的站点功能入口：外观与导航项一致，点击弹出菜单而不是切换页面。
-class _RailAction extends StatelessWidget {
-  const _RailAction({
-    required this.icon,
-    required this.label,
-    required this.onTap,
-  });
-
-  final IconData icon;
-  final String label;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(16),
-      child: SizedBox(
-        width: 72,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 8),
-          child: Column(
-            children: [
-              Icon(icon, color: theme.colorScheme.onSurfaceVariant),
-              const SizedBox(height: 8),
-              Text(
-                label,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: theme.textTheme.labelMedium,
-              ),
-            ],
-          ),
-        ),
-      ),
     );
   }
 }
