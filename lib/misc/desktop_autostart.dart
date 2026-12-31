@@ -1,6 +1,5 @@
 import 'dart:io';
 
-import 'package:masiro/misc/platform.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// 桌面端开机自启。只写本机启动项，不参与本地备份或 WebDAV。
@@ -163,7 +162,12 @@ X-GNOME-Autostart-enabled=true
   }
 
   static String _desktopExec(String path) {
-    return '"${path.replaceAll('\\', '\\\\').replaceAll('"', '\\"')}"';
+    final slash = String.fromCharCode(92);
+    final quote = '"';
+    final escaped = path
+        .replaceAll(slash, slash + slash)
+        .replaceAll(quote, slash + quote);
+    return '"$escaped"';
   }
 
   static String _xmlEscape(String value) {
