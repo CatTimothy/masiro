@@ -1,4 +1,5 @@
 import 'package:masiro/data/repository/model/chapter_detail.dart';
+import 'package:masiro/misc/render.dart';
 
 /// 文内搜索的一条命中，区间是渲染后正文里的绝对 UTF-16 下标。
 class ChapterSearchHit {
@@ -25,7 +26,7 @@ List<ChapterSearchHit> findChapterSearchHits(
   if (keyword.isEmpty) {
     return const <ChapterSearchHit>[];
   }
-  final lower = keyword.toLowerCase();
+  final lower = foldWidth(keyword).toLowerCase();
   final hits = <ChapterSearchHit>[];
   for (var i = 0; i < content.elements.length; i++) {
     final element = content.elements[i];
@@ -33,7 +34,7 @@ List<ChapterSearchHit> findChapterSearchHits(
       continue;
     }
     final text = element.text;
-    final haystack = text.toLowerCase();
+    final haystack = foldWidth(text).toLowerCase();
     var from = 0;
     while (hits.length < 200) {
       final index = haystack.indexOf(lower, from);

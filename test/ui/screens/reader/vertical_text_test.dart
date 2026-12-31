@@ -6,8 +6,10 @@ import 'package:masiro/data/repository/model/chapter_detail.dart';
 import 'package:masiro/data/repository/model/reader_direction.dart';
 import 'package:masiro/data/repository/preferences_repository.dart';
 import 'package:masiro/l10n/app_localizations.dart';
+import 'package:masiro/misc/chapter_search.dart';
 import 'package:masiro/misc/reader_paper.dart';
 import 'package:masiro/misc/render.dart';
+import 'package:masiro/tts/tts_content.dart';
 import 'package:masiro/ui/screens/reader/ruby_text.dart';
 import 'package:masiro/ui/screens/reader/vertical_text.dart';
 import 'package:masiro/ui/screens/settings/reader_settings_form.dart';
@@ -160,20 +162,33 @@ void main() {
     );
   });
 
-  test('直排时中文里的半角标点换成全角，英文和数字不变，长度不变', () {
+  test('直排时半角英文、数字、标点换成全角，网址不变，长度不变', () {
     for (final (source, expected) in [
       ('你好,真的?是!好.', '你好，真的？是！好。'),
       ('说:嗯;好', '说：嗯；好'),
       ('等...嗯', '等···嗯'),
-      ('Hello, ok? 3.14 1:2', 'Hello, ok？ 3.14 1:2'),
-      ('a.com/?q=1', 'a.com/?q=1'),
-      ('他说，好。', '他说，好。'),
+      ('Hello, ok? 3.14', 'Ｈｅｌｌｏ， ｏｋ？ ３．１４'),
+      ('看https://a.com/?q=1 吧', '看https://a.com/?q=1 吧'),
       ('他说“你好”‘嗯’', '他说『你好』「嗯」'),
-      ('I don’t “know”', 'I don’t “know”'),
+      ('I don’t “know”', 'Ｉ ｄｏｎ＇ｔ “ｋｎｏｗ”'),
+      ('有12人，涨50%', '有１２人，涨５０％'),
     ]) {
       expect(toVerticalPunctuation(source), expected);
       expect(expected.length, source.length);
     }
+  });
+
+  test('直排的英文和数字：搜索、朗读、复制仍按原写法', () {
+    final content = applyVerticalPunctuation(
+      ChapterContent(elements: [TextContent(text: '在2026年，说OK，圆周率3.14')]),
+    );
+    expect(findChapterSearchHits(content, '2026'), hasLength(1));
+    expect(findChapterSearchHits(content, '3.14'), hasLength(1));
+    expect(
+      ttsSegmentsForContent(content).map((segment) => segment.text).join(),
+      allOf(contains('2026年，说OK'), contains('3.14')),
+    );
+    expect(restoreHalfWidth('涨５０％，好！'), '涨50%，好！');
   });
 
   testWidgets('标点按笔迹摆放：都落在列正中', (tester) async {

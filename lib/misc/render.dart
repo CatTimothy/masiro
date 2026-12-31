@@ -53,15 +53,6 @@ ChapterContent applyVolumeTitlePage(ChapterContent content) {
   );
 }
 
-const _fullWidthPunctuation = {
-  ',': '，',
-  '.': '。',
-  '!': '！',
-  '?': '？',
-  ':': '：',
-  ';': '；',
-};
-
 /// 弯引号没有直排写法，按国标换成直角引号。
 const _verticalQuotes = {'“': '『', '”': '』', '‘': '「', '’': '」'};
 
@@ -71,51 +62,81 @@ bool _isWideChar(String char) {
   return (code >= 0x2014 && code <= 0x2026) || code >= 0x2E80;
 }
 
-bool _isAsciiAlnum(String char) => RegExp('[0-9A-Za-z]').hasMatch(char);
+final _asciiAlnum = RegExp('[0-9A-Za-z]');
+bool _isAsciiAlnum(String char) => _asciiAlnum.hasMatch(char);
 
-/// 直排用：把中文里的半角标点换成全角，否则会跟着西文横躺、偏到列的一侧。
+/// 网址保持原样，否则认不出链接。
+final _verticalUrl = RegExp(
+  r'(?:https?://|masiro://|www\.)[\x21-\x7E]+',
+  caseSensitive: false,
+);
+
+/// 直排用：把半角字母、数字、标点换成全角，逐字正立、从上往下排；
+/// 半角的会整串横躺。
 ///
-/// 逐字替换，长度不变，位置索引不受影响。英文句子和数字里的 `,` `.` `:`
-/// 保持原样；`!` `?` 除了网址这类紧跟字母数字的，一律换成正立的全角。
+/// 逐字替换，长度不变，位置索引不受影响；要还原成原来的写法用
+/// [restoreHalfWidth]。网址保持原样。
 String toVerticalPunctuation(String text) {
   final chars = text.split('');
   final hasWide = chars.any((char) => char.codeUnitAt(0) >= 0x2E80);
+  final urls = _verticalUrl.allMatches(text).toList();
   for (var i = 0; i < chars.length; i++) {
+    if (urls.any((url) => i >= url.start && i < url.end)) {
+      continue;
+    }
     final char = chars[i];
+    final previous = i > 0 ? text[i - 1] : '';
+    final next = i + 1 < chars.length ? text[i + 1] : '';
     final quote = _verticalQuotes[char];
     if (quote != null) {
-      // don’t 这类撇号和纯英文段落保持原样。
-      final apostrophe = char == '’' && i > 0 && _isAsciiAlnum(chars[i - 1]);
-      if (hasWide && !apostrophe) {
+      if (char == '’' && _isAsciiAlnum(previous)) {
+        // don’t 这类撇号。
+        chars[i] = '＇';
+      } else if (hasWide) {
         chars[i] = quote;
       }
       continue;
     }
-    final wide = _fullWidthPunctuation[char];
-    if (wide == null) {
+    final code = char.codeUnitAt(0);
+    if (code < 0x21 || code > 0x7E) {
       continue;
     }
-    final previous = i > 0 ? chars[i - 1] : '';
-    final next = i + 1 < chars.length ? chars[i + 1] : '';
-    if (char == '.' && (next == '.' || previous == '.' || previous == '·')) {
+    if (char == '.' && (next == '.' || previous == '.')) {
       // 「...」当省略号用：居中的点转过来仍在列中间。
       chars[i] = '·';
-      continue;
-    }
-    final beforeAlnum = next.isNotEmpty && _isAsciiAlnum(next);
-    final afterWide = previous.isNotEmpty && _isWideChar(previous);
-    final beforeWide = next.isNotEmpty && _isWideChar(next);
-    final convert = switch (char) {
-      '!' || '?' => afterWide || !beforeAlnum,
-      '.' => afterWide && !beforeAlnum,
-      _ => afterWide || beforeWide,
-    };
-    if (convert) {
-      chars[i] = wide;
+    } else if (char == '.' &&
+        previous.isNotEmpty &&
+        _isWideChar(previous) &&
+        !_isAsciiAlnum(next)) {
+      chars[i] = '。';
+    } else {
+      chars[i] = String.fromCharCode(code + _fullWidthOffset);
     }
   }
   return chars.join();
 }
+
+const _fullWidthOffset = 0xFEE0;
+
+String _toHalfWidth(String text) => text.replaceAllMapped(
+      RegExp('[\uFF01-\uFF5E]'),
+      (match) =>
+          String.fromCharCode(match[0]!.codeUnitAt(0) - _fullWidthOffset),
+    );
+
+final _fullWidthLatin = RegExp(
+  '[０-９Ａ-Ｚａ-ｚ]+(?:[\uFF01-\uFF5E ]*[０-９Ａ-Ｚａ-ｚ]+)*[％．]*',
+);
+
+/// 把 [toVerticalPunctuation] 换成全角的英文和数字还原成半角，用于朗读和
+/// 复制；中文标点不动，长度不变。
+String restoreHalfWidth(String text) => text.replaceAllMapped(
+      _fullWidthLatin,
+      (match) => _toHalfWidth(match[0]!),
+    );
+
+/// 搜索时不区分全角和半角，长度不变。
+String foldWidth(String text) => _toHalfWidth(text);
 
 /// 对整章（含标题）做 [toVerticalPunctuation]。
 ChapterContent applyVerticalPunctuation(ChapterContent content) =>

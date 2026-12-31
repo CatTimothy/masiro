@@ -1,5 +1,6 @@
 import 'package:masiro/data/repository/model/chapter_detail.dart';
 import 'package:masiro/data/repository/model/read_position.dart';
+import 'package:masiro/misc/render.dart';
 import 'package:masiro/tts/core/reader_tts_core.dart';
 
 /// 左右分页的页边界：pageIndex 页从 (elementIndex, characterIndex) 开始。
@@ -33,12 +34,12 @@ List<TtsReaderBlock> _ttsReaderBlocksForElements(
     final element = elements[index];
     if (element is TextContent) {
       blocks.add(TtsReaderBlock(
-        text: element.text,
+        text: restoreHalfWidth(element.text),
         blockIndex: index,
       ));
     } else if (element is HeadingContent) {
       blocks.add(TtsReaderBlock(
-        text: element.text,
+        text: restoreHalfWidth(element.text),
         blockIndex: index,
       ));
     }

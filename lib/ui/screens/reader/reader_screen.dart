@@ -2374,6 +2374,10 @@ Color _actionsItemForegroundColorFor(BuildContext context, ReaderPaper paper) {
       // 翻页点击会顺带把顶栏底栏呼出来。
       contentWidget = TapAwareSelection(
         key: _selectionKey,
+        // 直排把英文和数字换成了全角，复制时还原。
+        textFilter: state.readerSettings.isVerticalWriting
+            ? restoreHalfWidth
+            : null,
         onTap: state.readerSettings.direction.isHorizontal
             ? () {}
             : () {
@@ -3503,6 +3507,9 @@ class TapAwareSelection extends StatefulWidget {
   /// 选中状态变化（外层据此拦截返回键）。
   final ValueChanged<bool>? onSelectionChanged;
 
+  /// 复制、搜索、分享之前对选中文字的处理。
+  final String Function(String text)? textFilter;
+
   const TapAwareSelection({
     super.key,
     required this.child,
@@ -3511,6 +3518,7 @@ class TapAwareSelection extends StatefulWidget {
     this.onSelectionTap,
     this.onWebSearch,
     this.onSelectionChanged,
+    this.textFilter,
   });
 
   @override
@@ -3654,7 +3662,17 @@ class TapAwareSelectionState extends State<TapAwareSelection> {
           // 「取消选中」和「呼出顶栏/翻页」。
           AbsorbPointer(
             absorbing: _everSelected || _hasSelection,
-            child: SelectionArea(
+            child: Actions(
+              // Ctrl+C 也走 textFilter。
+              actions: widget.textFilter == null
+                  ? const {}
+                  : {
+                      CopySelectionTextIntent:
+                          CallbackAction<CopySelectionTextIntent>(
+                        onInvoke: (_) => _copySelectedText(),
+                      ),
+                    },
+              child: SelectionArea(
         key: _selectionKey,
         contextMenuBuilder: (context, state) =>
             _buildContextMenu(context, state),
@@ -3668,7 +3686,7 @@ class TapAwareSelectionState extends State<TapAwareSelection> {
           final has = text.isNotEmpty;
           if (has) {
             _everSelected = true;
-            _selectedText = text;
+            _selectedText = widget.textFilter?.call(text) ?? text;
             if (_downPosition != null) {
               _selectionDuringPointer = true;
             }
@@ -3681,6 +3699,7 @@ class TapAwareSelectionState extends State<TapAwareSelection> {
         child: RepaintBoundary(
           child: widget.child,
         ),
+              ),
             ),
           ),
           if (_everSelected || _hasSelection)
@@ -3696,6 +3715,12 @@ class TapAwareSelectionState extends State<TapAwareSelection> {
         ],
       ),
     );
+  }
+
+  Future<void> _copySelectedText() async {
+    if (_selectedText.isNotEmpty) {
+      await Clipboard.setData(ClipboardData(text: _selectedText));
+    }
   }
 
   /// 选中文字的菜单：复制 / 全选 / 文内搜索（鸿蒙再加系统分享）。
@@ -3739,8 +3764,15 @@ class TapAwareSelectionState extends State<TapAwareSelection> {
       buttonItems: [
         ContextMenuButtonItem(
           label: localizations.copyText,
-          // ignore: deprecated_member_use
-          onPressed: () => state.copySelection(SelectionChangedCause.toolbar),
+          onPressed: () {
+            if (widget.textFilter != null) {
+              state.hideToolbar();
+              _copySelectedText();
+              return;
+            }
+            // ignore: deprecated_member_use
+            state.copySelection(SelectionChangedCause.toolbar);
+          },
         ),
         ContextMenuButtonItem(
           label: localizations.selectAll,
