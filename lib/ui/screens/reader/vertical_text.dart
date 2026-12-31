@@ -8,7 +8,7 @@ import 'package:masiro/misc/render.dart';
 /// 汉字字面中心在基线上方的高度（字号的倍数）。
 const double _emCenter = 0.38;
 
-/// 句读的直排字形（靠右上），只在量出笔迹位置之前临时使用。
+/// 句读的直排字形，只在量出笔迹位置之前临时使用。
 ///
 /// 不用字体的 `vert` 特性：部分字体的对应关系是错的，会画成别的字。
 const Map<String, String> _verticalForms = {
@@ -18,19 +18,8 @@ const Map<String, String> _verticalForms = {
   '；': '\uFE14',
 };
 
-/// 正立、按笔迹位置单独摆放的标点：值是笔迹中心相对字格中心的偏移
-/// （字号的倍数）。逗号、句号、顿号靠右上，其余居中。
-const Map<String, Offset> _uprightMarks = {
-  '，': _corner,
-  '、': _corner,
-  '。': _corner,
-  '．': _corner,
-  '；': Offset.zero,
-  '：': Offset.zero,
-  '！': Offset.zero,
-  '？': Offset.zero,
-};
-const _corner = Offset(0.28, -0.28);
+/// 正立、按笔迹位置单独摆放的标点：笔迹落在字格正中。
+const _uprightMarks = {'，', '、', '。', '．', '；', '：', '！', '？'};
 
 /// 跟着列转、但笔迹要落在列正中的标点。西文字体把它们画在基线附近，
 /// 直接转 90° 会偏到列的左侧。
@@ -50,7 +39,7 @@ enum _GlyphKind {
   centeredMark;
 
   static _GlyphKind of(String char) {
-    if (_uprightMarks.containsKey(char)) {
+    if (_uprightMarks.contains(char)) {
       return uprightMark;
     }
     if (_centeredMarks.contains(char)) {
@@ -287,7 +276,11 @@ class VerticalText extends StatelessWidget {
       rubies: rubies,
       mirrored: mirrored,
       locale: Localizations.maybeLocaleOf(context),
-      child: Text.rich(hidden),
+      // 可以选字时，鼠标指针也跟着转成直排的 I。
+      child: DefaultSelectionStyle.merge(
+        mouseCursor: SystemMouseCursors.verticalText,
+        child: Text.rich(hidden),
+      ),
     );
   }
 }
@@ -548,7 +541,7 @@ class _RenderVerticalGlyphs extends RenderProxyBox {
             ),
             em,
             upright: true,
-            shift: (_uprightMarks[run.first.text]! - ink) * em,
+            shift: -ink * em,
           ),
         );
         return;

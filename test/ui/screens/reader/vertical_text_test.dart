@@ -1,3 +1,4 @@
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -175,7 +176,7 @@ void main() {
     }
   });
 
-  testWidgets('标点按笔迹摆放：句号靠右上，省略号在列正中', (tester) async {
+  testWidgets('标点按笔迹摆放：都落在列正中', (tester) async {
     final key = GlobalKey();
     // 测试字体每个字都是实心方块，量出来的中心就是方块中心。
     Future<Rect> ink(String mark) async {
@@ -232,9 +233,34 @@ void main() {
 
     final center = (await ink('！')).center;
     final period = (await ink('。')).center;
-    expect(period.dx - center.dx, moreOrLessEquals(40 * 0.28, epsilon: 1.5));
-    expect(period.dy - center.dy, moreOrLessEquals(-40 * 0.28, epsilon: 1.5));
+    expect((period - center).distance, lessThan(1.5));
     final ellipsis = (await ink('…')).center;
     expect(ellipsis.dx, moreOrLessEquals(center.dx, epsilon: 1.5));
+  });
+
+  testWidgets('可选字时鼠标指针是直排的 I', (tester) async {
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: SelectionArea(
+          child: Center(
+            child: RotatedBox(
+              quarterTurns: 1,
+              child: VerticalText(
+                span: TextSpan(text: '汉字', style: TextStyle(fontSize: 20)),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    final gesture = await tester.createGesture(kind: PointerDeviceKind.mouse);
+    await gesture.addPointer(
+      location: tester.getCenter(find.byType(VerticalText)),
+    );
+    await tester.pump();
+    expect(
+      RendererBinding.instance.mouseTracker.debugDeviceActiveCursor(1),
+      SystemMouseCursors.verticalText,
+    );
   });
 }

@@ -1,7 +1,9 @@
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:masiro/l10n/app_localizations.dart';
 import 'package:masiro/ui/screens/reader/reader_screen.dart';
+import 'package:masiro/ui/screens/reader/vertical_text.dart';
 
 void main() {
   testWidgets('长按选词后松手，不会立刻清掉选区', (tester) async {
@@ -53,4 +55,60 @@ void main() {
     }
     expect(l10n.searchWeb, '網路搜尋');
   });
+
+  for (final vertical in [false, true]) {
+    testWidgets('鼠标长按选字并弹出菜单，短按仍是点击（直排：$vertical）',
+        (tester) async {
+      var taps = 0;
+      final selectionChanges = <bool>[];
+      const text = '鼠标长按选择这段文字';
+      await tester.pumpWidget(
+        MaterialApp(
+          locale: const Locale('zh'),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: Scaffold(
+            body: TapAwareSelection(
+              onTap: () => taps++,
+              onSelectionChanged: selectionChanges.add,
+              child: Center(
+                child: vertical
+                    ? const RotatedBox(
+                        quarterTurns: 1,
+                        child: VerticalText(
+                          span: TextSpan(
+                            text: text,
+                            style: TextStyle(fontSize: 20),
+                          ),
+                        ),
+                      )
+                    : const Text(text),
+              ),
+            ),
+          ),
+        ),
+      );
+      final target = tester.getCenter(
+        vertical ? find.byType(VerticalText) : find.text(text),
+      );
+      await tester.tapAt(target, kind: PointerDeviceKind.mouse);
+      await tester.pump(const Duration(milliseconds: 500));
+      expect(taps, 1);
+      expect(selectionChanges, isEmpty);
+
+      final gesture = await tester.startGesture(
+        target,
+        kind: PointerDeviceKind.mouse,
+      );
+      await tester.pump(const Duration(milliseconds: 600));
+      expect(selectionChanges, [true]);
+      await gesture.up();
+      await tester.pumpAndSettle();
+      expect(selectionChanges, [true]);
+      expect(taps, 1);
+      final l10n = lookupAppLocalizations(const Locale('zh'));
+      expect(find.text(l10n.copyText), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+  }
 }

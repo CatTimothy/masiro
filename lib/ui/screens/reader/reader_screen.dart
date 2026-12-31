@@ -3519,7 +3519,8 @@ class TapAwareSelection extends StatefulWidget {
 
 class TapAwareSelectionState extends State<TapAwareSelection> {
   // 固定 key：不再通过重建 SelectionArea 清选区
-  final _selectionKey = UniqueKey();
+  final _selectionKey = GlobalKey<SelectionAreaState>();
+  LongPressGestureRecognizer? _mouseLongPress;
   var _hasSelection = false;
   var _everSelected = false;
   Offset? _downPosition;
@@ -3555,10 +3556,55 @@ class TapAwareSelectionState extends State<TapAwareSelection> {
   }
 
   @override
+  void dispose() {
+    _mouseLongPress?.dispose();
+    super.dispose();
+  }
+
+  /// 鼠标长按选字。SelectableRegion 的长按只认触摸和手写笔，这里给鼠标
+  /// 加一个识别器，直接沿用它自己的长按处理（选词、拖动延伸、弹出菜单）。
+  void _trackMouseLongPress(PointerDownEvent event) {
+    if (event.kind != PointerDeviceKind.mouse ||
+        event.buttons != kPrimaryButton ||
+        _everSelected ||
+        _hasSelection) {
+      return;
+    }
+    final region = _selectionKey.currentState?.selectableRegion;
+    if (region == null) {
+      return;
+    }
+    GestureRecognizerFactory? factory;
+    void visit(Element element) {
+      if (factory != null) {
+        return;
+      }
+      final widget = element.widget;
+      if (widget is RawGestureDetector) {
+        factory = widget.gestures[LongPressGestureRecognizer];
+      }
+      element.visitChildren(visit);
+    }
+
+    region.context.visitChildElements(visit);
+    final longPress = factory;
+    if (longPress == null) {
+      return;
+    }
+    final recognizer = _mouseLongPress ??= LongPressGestureRecognizer(
+      debugOwner: this,
+      supportedDevices: const {PointerDeviceKind.mouse},
+    );
+    longPress.initializer(recognizer);
+    recognizer.addPointer(event);
+  }
+
+  @override
   Widget build(BuildContext context) {
     return Listener(
       behavior: HitTestBehavior.translucent,
       onPointerDown: (event) {
+        _trackMouseLongPress(event);
         _downPosition = event.position;
         _downTimeStamp = event.timeStamp;
         _selectionDuringPointer = false;
