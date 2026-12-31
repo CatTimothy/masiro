@@ -60,9 +60,7 @@ Future<WebDavQrPayload?> scanWebDavQr(BuildContext context) async {
     return null;
   }
   try {
-    return await Future<WebDavQrPayload>(
-      () => decodeWebDavQr(raw, pin),
-    );
+    return await decodeWebDavQrInBackground(raw, pin);
   } on WebDavQrException catch (error) {
     if (!context.mounted) {
       return null;

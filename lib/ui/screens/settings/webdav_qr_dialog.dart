@@ -35,9 +35,7 @@ class _WebDavQrDialogState extends State<_WebDavQrDialog> {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       final pin = generateWebDavPin();
-      final uri = await Future<String>(
-        () => encodeWebDavQr(widget.payload, pin),
-      );
+      final uri = await encodeWebDavQrInBackground(widget.payload, pin);
       if (!mounted) {
         return;
       }

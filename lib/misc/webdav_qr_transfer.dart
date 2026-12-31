@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:isolate';
 import 'dart:math';
 import 'dart:typed_data';
 
@@ -85,6 +86,17 @@ bool isWebDavQrUri(String raw) {
       uri.host == _host &&
       (uri.queryParameters['d']?.isNotEmpty ?? false);
 }
+
+/// 密钥推导要算二十万轮，放到后台 isolate，界面不会卡住。
+Future<String> encodeWebDavQrInBackground(
+  WebDavQrPayload payload,
+  String pin,
+) =>
+    Isolate.run(() => encodeWebDavQr(payload, pin));
+
+/// 同 [encodeWebDavQrInBackground]；解密失败照常抛出 [WebDavQrException]。
+Future<WebDavQrPayload> decodeWebDavQrInBackground(String raw, String pin) =>
+    Isolate.run(() => decodeWebDavQr(raw, pin));
 
 String encodeWebDavQr(WebDavQrPayload payload, String pin) {
   final plaintext = utf8.encode(jsonEncode(payload.toJson()));

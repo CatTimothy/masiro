@@ -46,4 +46,20 @@ void main() {
       ),
     );
   });
+
+  test('后台生成和读取，密码错误照常报错', () async {
+    const payload = WebDavQrPayload(
+      url: 'https://dav.example.com/remote.php/dav/files/u/',
+      username: 'user',
+      password: 'webdav-pass',
+      syncPassword: 'sync-pass',
+    );
+    final uri = await encodeWebDavQrInBackground(payload, '123456');
+    final decoded = await decodeWebDavQrInBackground(uri, '123456');
+    expect(decoded.toJson(), payload.toJson());
+    await expectLater(
+      decodeWebDavQrInBackground(uri, '000000'),
+      throwsA(isA<WebDavQrException>()),
+    );
+  });
 }
