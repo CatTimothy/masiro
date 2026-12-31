@@ -8,12 +8,15 @@ import 'package:masiro/bloc/screen/novel/novel_screen_bloc.dart';
 import 'package:masiro/bloc/screen/novel/novel_screen_event.dart';
 import 'package:masiro/bloc/screen/novel/novel_screen_state.dart';
 import 'package:masiro/data/repository/favorites_repository.dart';
+import 'package:masiro/data/repository/history_repository.dart';
 import 'package:masiro/data/repository/masiro_repository.dart';
 import 'package:masiro/data/repository/model/novel_detail.dart';
+import 'package:masiro/data/repository/model/user.dart';
 import 'package:masiro/data/repository/model/volume.dart';
 import 'package:masiro/data/repository/novel_detail_cache.dart';
 import 'package:masiro/data/repository/preferences_repository.dart';
 import 'package:masiro/data/repository/user_repository.dart';
+import 'package:masiro/misc/constant.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 NovelDetail _detail({String title = '书名', bool favorite = true}) =>
@@ -86,6 +89,9 @@ class _FakeFavorites implements FavoritesRepository {
 }
 
 class _FakeUsers implements UserRepository {
+  @override
+  Future<User?> getCurrentUser() async => null;
+
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
@@ -218,6 +224,32 @@ void main() {
     test('断网且没有缓存才显示错误页', () async {
       final states = await run([NovelScreenRefreshed()]);
       expect(states.single, isA<NovelScreenErrorState>());
+    });
+
+    test('从阅读页回来以本机记录为准，并带上本章已读比例', () async {
+      masiro.online = _detail();
+      final bloc = NovelScreenBloc(novelId: 7)..add(NovelScreenRefreshed());
+      await Future<void>.delayed(const Duration(milliseconds: 100));
+      expect((bloc.state as NovelScreenLoadedState).chapterProgress, isNull);
+
+      // 听书自动换到了 12，阅读页带回来的还是 11。
+      await PreferencesRepository().setLastReadChapter(defaultUserId, 7, 12);
+      await HistoryRepository().recordReading(
+        userId: defaultUserId,
+        novelId: 7,
+        chapterId: 12,
+        chapterTitle: '第二话',
+        horizontal: false,
+        progress: 0.4,
+        novelTitle: '书名',
+        coverUrl: '/c.jpg',
+      );
+      bloc.add(NovelScreenChapterRead(chapterId: 11));
+      await Future<void>.delayed(const Duration(milliseconds: 100));
+      final state = bloc.state as NovelScreenLoadedState;
+      expect(state.novelDetail.lastReadChapterId, 12);
+      expect(state.chapterProgress, 0.4);
+      await bloc.close();
     });
 
     test('在缓存上点收藏会先取新的令牌', () async {

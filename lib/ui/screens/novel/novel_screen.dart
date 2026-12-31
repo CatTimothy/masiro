@@ -460,8 +460,8 @@ class _NovelScreenState extends State<NovelScreen> {
     }
   }
 
-  /// 上次读到的章节标题（找不到就返回 null）。
-  String? _lastReadChapterTitle(NovelDetail detail) {
+  /// 上次读到的章节标题与已读比例（找不到就返回 null）。
+  String? _lastReadChapterTitle(NovelDetail detail, double? progress) {
     final targetId = detail.lastReadChapterId;
     if (targetId <= 0) {
       return null;
@@ -469,7 +469,9 @@ class _NovelScreenState extends State<NovelScreen> {
     for (final volume in detail.volumes) {
       for (final chapter in volume.chapters) {
         if (chapter.id == targetId) {
-          return chapter.title;
+          return progress == null
+              ? chapter.title
+              : '${chapter.title} · ${(progress.clamp(0, 1) * 100).round()}%';
         }
       }
     }
@@ -668,6 +670,9 @@ class _NovelScreenState extends State<NovelScreen> {
     required double contentWidth,
     required double sharedWidth,
   }) {
+    final state = context.read<NovelScreenBloc>().state;
+    final chapterProgress =
+        state is NovelScreenLoadedState ? state.chapterProgress : null;
     final header = novelDetail.header;
     _measureHeader();
     final centeringLeft = coverBackground
@@ -692,7 +697,8 @@ class _NovelScreenState extends State<NovelScreen> {
               child: NovelHeader(
                 key: _novelHeaderKey,
                 header: header,
-                lastReadChapterTitle: _lastReadChapterTitle(novelDetail),
+                lastReadChapterTitle: 
+                    _lastReadChapterTitle(novelDetail, chapterProgress),
                 onCoverBackground: coverBackground,
               ),
             ),

@@ -27,10 +27,14 @@ class NovelScreenLoadedState extends NovelScreenState {
   /// 最近一次刷新失败的原因；内容仍是之前的。
   final Failure? refreshFailure;
 
+  /// 上次读到的那一章已读的比例（0~1）；本机没有记录时为 `null`。
+  final double? chapterProgress;
+
   NovelScreenLoadedState({
     required this.novelDetail,
     this.savedAt,
     this.refreshFailure,
+    this.chapterProgress,
   });
 
   NovelScreenLoadedState copyWith({
@@ -41,9 +45,15 @@ class NovelScreenLoadedState extends NovelScreenState {
       novelDetail: novelDetail ?? this.novelDetail,
       savedAt: savedAt,
       refreshFailure: refreshFailure ?? this.refreshFailure,
+      chapterProgress: chapterProgress,
     );
   }
 
   @override
-  List<Object?> get props => [novelDetail, savedAt, refreshFailure];
+  List<Object?> get props => [
+        novelDetail,
+        savedAt,
+        refreshFailure,
+        chapterProgress,
+      ];
 }
