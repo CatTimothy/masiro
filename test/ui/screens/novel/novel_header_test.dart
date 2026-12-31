@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:masiro/data/repository/model/novel_detail.dart';
 import 'package:masiro/data/repository/preferences_repository.dart';
 import 'package:masiro/l10n/app_localizations.dart';
+import 'package:masiro/misc/approximate_count.dart';
 import 'package:masiro/ui/screens/novel/novel_header.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -79,12 +80,38 @@ void main() {
       '716',
       '359',
       '1,114',
-      '2,810,337 字 · 共 117 话',
+      '281万 字 · 共 117 话',
       '2026-11-09 12:17',
       '崩坏学园2',
     ]) {
       expect(find.text(text), findsOneWidget, reason: text);
     }
+  });
+
+  testWidgets('点字数切换大概和详细数字', (tester) async {
+    await pump(tester, _header);
+    await tester.tap(find.text('281万 字 · 共 117 话'));
+    await tester.pump();
+    expect(find.text('2,810,337 字 · 共 117 话'), findsOneWidget);
+    await tester.tap(find.text('1,114'));
+    await tester.pump();
+    expect(find.text('281万 字 · 共 117 话'), findsOneWidget);
+  });
+
+  test('大概数字：万、亿、K、M', () {
+    const cn = Locale('zh');
+    const tw = Locale.fromSubtags(
+      languageCode: 'zh',
+      scriptCode: 'Hant',
+      countryCode: 'TW',
+    );
+    expect(approximateCount(9999, cn), '9,999');
+    expect(approximateCount(10000, cn), '1万');
+    expect(approximateCount(19999, cn), '1.9万');
+    expect(approximateCount(2810337, tw), '281萬');
+    expect(approximateCount(123456789, cn), '1.2亿');
+    expect(approximateCount(999, const Locale('en')), '999');
+    expect(approximateCount(2810337, const Locale('en')), '2.81M');
   });
 
   testWidgets('翻译作品显示译者；没有的数据不占位', (tester) async {

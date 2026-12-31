@@ -30,7 +30,14 @@ class MasiroUrl {
 }
 
 extension ImageUrl on String {
+  /// 站内相对路径补成完整网址；本来就是完整网址的原样返回。
   String toUrl() {
+    if (startsWith('http://') || startsWith('https://')) {
+      return this;
+    }
+    if (startsWith('//')) {
+      return 'https:$this';
+    }
     return '${MasiroUrl.baseUrlWithoutSlash}$this';
   }
 }

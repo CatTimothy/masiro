@@ -8,6 +8,7 @@ NovelDetail novelDetailResponseToNovelDetail(NovelDetailResponse d) {
     author: d.header.author,
     authorUrl: d.header.authorUrl,
     translators: d.header.translators,
+    translatorUrls: d.header.translatorUrls,
     type: d.header.type,
     status: d.header.status,
     originalBook: d.header.originalBook,

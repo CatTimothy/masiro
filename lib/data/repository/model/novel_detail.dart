@@ -57,6 +57,9 @@ class NovelDetailHeader extends Equatable {
   final String authorUrl;
   final List<String> translators;
 
+  /// 与 [translators] 一一对应的个人主页链接；没有链接的为空。
+  final List<String> translatorUrls;
+
   /// 站点标明的类型，如「原创」；翻译作品为空。
   final String type;
   final String status;
@@ -83,6 +86,7 @@ class NovelDetailHeader extends Equatable {
     required this.author,
     this.authorUrl = '',
     required this.translators,
+    this.translatorUrls = const [],
     this.type = '',
     required this.status,
     required this.originalBook,
@@ -108,6 +112,7 @@ class NovelDetailHeader extends Equatable {
         'author': author,
         'authorUrl': authorUrl,
         'translators': translators,
+        'translatorUrls': translatorUrls,
         'type': type,
         'status': status,
         'originalBook': originalBook,
@@ -139,6 +144,10 @@ class NovelDetailHeader extends Equatable {
       translators: [
         for (final value in json['translators'] as List? ?? const []) '$value',
       ],
+      translatorUrls: [
+        for (final value in json['translatorUrls'] as List? ?? const [])
+          '$value',
+      ],
       status: '${json['status'] ?? ''}',
       originalBook: '${json['originalBook'] ?? ''}',
       brief: '${json['brief'] ?? ''}',
@@ -164,6 +173,7 @@ class NovelDetailHeader extends Equatable {
     String? author,
     String? authorUrl,
     List<String>? translators,
+    List<String>? translatorUrls,
     String? type,
     String? status,
     String? originalBook,
@@ -187,6 +197,7 @@ class NovelDetailHeader extends Equatable {
       author: author ?? this.author,
       authorUrl: authorUrl ?? this.authorUrl,
       translators: translators ?? this.translators,
+      translatorUrls: translatorUrls ?? this.translatorUrls,
       type: type ?? this.type,
       status: status ?? this.status,
       originalBook: originalBook ?? this.originalBook,
@@ -213,6 +224,7 @@ class NovelDetailHeader extends Equatable {
         author,
         authorUrl,
         translators,
+        translatorUrls,
         type,
         status,
         originalBook,

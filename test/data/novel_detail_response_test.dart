@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:masiro/data/network/response/novel_detail_response.dart';
 import 'package:masiro/data/repository/adapter/novel_detail_response_adapter.dart';
 import 'package:masiro/data/repository/model/novel_detail.dart';
+import 'package:masiro/misc/url.dart';
 
 void main() {
   String page(String details) => '<div class="novel-title">书名</div>$details';
@@ -11,7 +12,7 @@ void main() {
       NovelDetailResponse.fromHtml(
         page(
           '<div class="author">作者：<a href="/admin/userCenterShow?user_id=7">甲</a></div>'
-          '<div class="n-translator"><a>译者</a></div>'
+          '<div class="n-translator"><a href="/admin/userCenterShow?user_id=9">译者</a></div>'
           '<div class="n-status">状态:连载中</div>'
           '<div class="n-hot">热度：12评论 1,234点赞 1.2万收藏 98765阅读</div>'
           '<div class="n-hot2"></div>'
@@ -31,6 +32,7 @@ void main() {
     expect(header.words, 123456);
     expect(header.chapterCount, 78);
     expect(header.translators, ['译者']);
+    expect(header.translatorUrls, ['/admin/userCenterShow?user_id=9']);
     expect(header.type, isEmpty);
   });
 
@@ -43,6 +45,39 @@ void main() {
     expect(header.status, '完结');
     expect(header.originalBook, '原创');
     expect(header.authorUrl, isEmpty);
+  });
+
+  test('早期作品的章节数据不完整时仍能打开', () {
+    final detail = novelDetailResponseToNovelDetail(
+      NovelDetailResponse.fromHtml(
+        page(
+          '<div id="last_read_cid"></div>'
+          '<div id="f-chapters-json">[{"id":"1","title":null}]</div>'
+          '<div id="chapters-json">[{"id":2,"novel_id":"34","parent_id":"1",'
+          '"title":"第一话","creator":null,"limit_lv":null,"cost":null,'
+          '"episode_create_time":null,'
+          '"episode_update_time":"0000-00-00 00:00:00"}]</div>',
+        ),
+      ),
+    );
+    expect(detail.lastReadChapterId, 0);
+    expect(detail.volumes.single.chapters.single.id, 2);
+    expect(detail.volumes.single.chapters.single.title, '第一话');
+    for (final empty in ['', 'null', '[]']) {
+      expect(
+        NovelDetailResponse.fromHtml(
+          page('<div id="f-chapters-json">$empty</div>'
+              '<div id="chapters-json">$empty</div>'),
+        ).volumes,
+        isEmpty,
+      );
+    }
+  });
+
+  test('封面已经是完整网址时不再加站点前缀', () {
+    expect('/a.jpg'.toUrl(), 'https://masiro.me/a.jpg');
+    expect('https://i.example.com/a.jpg'.toUrl(), 'https://i.example.com/a.jpg');
+    expect('//i.example.com/a.jpg'.toUrl(), 'https://i.example.com/a.jpg');
   });
 
   // 与站点真实页面的格式一致。

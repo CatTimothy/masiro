@@ -25,7 +25,8 @@ class NovelDetailResponse {
         chaptersJson != null ? chapterResponseFromJson(chaptersJson) : [];
     final header = NovelDetailHeaderResponse.fromDocument(document);
     final lastReadChapterId =
-        int.parse(document.getElementById('last_read_cid')?.text.trim() ?? '0');
+        int.tryParse(document.getElementById('last_read_cid')?.text.trim() ?? '') ??
+            0;
     return NovelDetailResponse(
       volumes: volumes,
       chapters: chapters,
@@ -42,6 +43,9 @@ class NovelDetailHeaderResponse {
   /// 作者名字上的站点链接；没有时为空。
   String authorUrl;
   List<String> translators;
+
+  /// 与 [translators] 一一对应的个人主页链接；没有链接的为空。
+  List<String> translatorUrls;
 
   /// 站点标明的类型，如「原创」；翻译作品没有这一项，为空。
   String type;
@@ -69,6 +73,7 @@ class NovelDetailHeaderResponse {
     required this.author,
     this.authorUrl = '',
     required this.translators,
+    this.translatorUrls = const [],
     this.type = '',
     required this.status,
     required this.originalBook,
@@ -95,8 +100,11 @@ class NovelDetailHeaderResponse {
     final authorNode = querySelector('.author a');
     final author = authorNode?.text.trim() ?? '';
     final authorUrl = authorNode?.attributes['href']?.trim() ?? '';
-    final translators =
-        querySelectorAll('.n-translator a').map((e) => e.text.trim()).toList();
+    final translatorNodes = querySelectorAll('.n-translator a');
+    final translators = [for (final e in translatorNodes) e.text.trim()];
+    final translatorUrls = [
+      for (final e in translatorNodes) e.attributes['href']?.trim() ?? '',
+    ];
     // 原创作品在译者的位置写「类型 : 原创」，没有译者链接。
     final typeText = querySelector('.n-translator')?.text.trim() ?? '';
     final type = RegExp('^(类型|類型)').hasMatch(typeText)
@@ -146,6 +154,7 @@ class NovelDetailHeaderResponse {
       author: author,
       authorUrl: authorUrl,
       translators: translators,
+      translatorUrls: translatorUrls,
       type: type,
       status: status,
       originalBook: originalBook,
