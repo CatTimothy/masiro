@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:logger/logger.dart';
+import 'package:masiro/data/network/cloudflare_challenge.dart';
 import 'package:masiro/data/repository/history_repository.dart';
 import 'package:masiro/data/repository/preferences_repository.dart';
 import 'package:masiro/data/repository/user_repository.dart';
@@ -14,8 +15,12 @@ import 'package:masiro/di/get_it.dart';
 import 'package:masiro/misc/announcement_link.dart';
 import 'package:masiro/misc/constant.dart';
 import 'package:masiro/misc/context.dart';
+import 'package:masiro/misc/cookie.dart';
+import 'package:masiro/misc/platform.dart';
 import 'package:masiro/misc/share.dart';
 import 'package:masiro/misc/toast.dart';
+import 'package:masiro/misc/url.dart';
+import 'package:masiro/misc/webview_cookies.dart';
 import 'package:masiro/ui/widgets/keyboard_control.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -106,8 +111,7 @@ class _WebViewScreenState extends State<WebViewScreen> {
         },
       );
     }
-    _controller
-      ..setNavigationDelegate(
+    _controller.setNavigationDelegate(
         NavigationDelegate(
           onNavigationRequest: (request) {
             if (widget.interceptNavigation?.call(request.url) ?? false) {
@@ -120,6 +124,7 @@ class _WebViewScreenState extends State<WebViewScreen> {
             return NavigationDecision.navigate;
           },
           onPageFinished: (url) async {
+            unawaited(_keepClearance(url));
             await _recordPageHistory(url);
             final script = widget.scriptAfterLoad;
             if (script == null || script.isEmpty) {
@@ -134,16 +139,75 @@ class _WebViewScreenState extends State<WebViewScreen> {
             }
           },
         ),
-      )
-      // 站内页面（打赏/点赞）会用缓存页面，先清一次缓存再加载，
-      // 否则页面上的点赞数/打赏数可能是旧的。
-      ..loadRequest(
-        Uri.parse(widget.url),
-        headers: const {
-          'Cache-Control': 'no-cache',
-          'Pragma': 'no-cache',
-        },
       );
+    unawaited(_open());
+  }
+
+  Future<void> _open() async {
+    await _shareSession();
+    if (!mounted) {
+      return;
+    }
+    // 站内页面（打赏/点赞）会用缓存页面，先清一次缓存再加载，
+    // 否则页面上的点赞数/打赏数可能是旧的。
+    await _controller.loadRequest(
+      Uri.parse(widget.url),
+      headers: const {
+        'Cache-Control': 'no-cache',
+        'Pragma': 'no-cache',
+      },
+    );
+  }
+
+  /// 站内页面沿用 App 的登录和 Cloudflare 凭证，不用在网页里再验证一次。
+  ///
+  /// 凭证与 UA 绑定：Android 的直连请求本来就用 WebView 的 UA；鸿蒙登录时
+  /// 用的是手机版 Chrome 的 UA，这里要一致。
+  Future<void> _shareSession() async {
+    if (isDesktop || !isMasiroInternalUrl(widget.url)) {
+      return;
+    }
+    try {
+      if (isOhos) {
+        await _controller.setUserAgent(mobileChromeUserAgent);
+      }
+      await setWebViewCookies(
+        await getCookies(),
+        origin: MasiroUrl.baseUrlWithoutSlash,
+      );
+    } catch (error) {
+      // 同步失败时网页仍可打开，只是可能要重新验证。
+      getIt<Logger>().w('webview share session failed: $error');
+    }
+  }
+
+  /// 在网页里重新通过了验证：把新凭证存回 App，下次不用再验证。
+  Future<void> _keepClearance(String url) async {
+    if (!isAndroid || !isMasiroInternalUrl(url)) {
+      return;
+    }
+    try {
+      String? clearanceOf(List<Cookie> cookies) => cookies
+          .where((cookie) => cookie.name == cloudflareClearanceName)
+          .map((cookie) => cookie.value)
+          .where((value) => value.isNotEmpty)
+          .lastOrNull;
+      final current = clearanceOf(await getCookies());
+      final fresh = clearanceOf(
+        [
+          for (final cookie in await readWebViewCookies(
+            url: MasiroUrl.baseUrl,
+            runJavaScript: _controller.runJavaScriptReturningResult,
+          ))
+            if (cookie.value != current) cookie,
+        ],
+      );
+      if (fresh != null) {
+        await storeCloudflareClearance(fresh);
+      }
+    } catch (error) {
+      getIt<Logger>().w('webview keep clearance failed: $error');
+    }
   }
 
   /// 站内页里点到外部网站时交给系统浏览器；开了「链接用应用内打开」则留在本页。
