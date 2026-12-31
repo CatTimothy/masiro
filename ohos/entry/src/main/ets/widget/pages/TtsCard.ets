@@ -27,7 +27,7 @@ struct TtsCard {
       postCardAction(this, {
         action: 'router',
         abilityName: 'TtsStartAbility',
-        params: { method: 'ttsControl', command: command }
+        params: { method: 'ttsControl', command: command, fromCard: true }
       });
       return;
     }

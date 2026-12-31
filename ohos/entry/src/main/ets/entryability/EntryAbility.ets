@@ -878,24 +878,11 @@ export default class EntryAbility extends FlutterAbility {
     if ((command === 'toggle' || command === 'play' || command === 'resume') &&
       !this.ttsActive) {
       this.ttsStarting = true;
-      this.showTtsStartingToast();
       this.ttsStartingTimeoutTimer = setTimeout(() => {
         this.clearTtsStarting();
       }, 30000);
     }
     return true;
-  }
-
-  private showTtsStartingToast(): void {
-    try {
-      promptAction.showToast({
-        message: '正在启动听书，请稍候…',
-        duration: 2000,
-        bottom: 80,
-      });
-    } catch (_) {
-      // 后台没有窗口上下文时系统 Toast 可能不可用；不阻断 TTS 启动。
-    }
   }
 
   private clearTtsStarting(): void {

@@ -224,8 +224,14 @@ class _AppState extends State<App>
       return;
     }
     _closePromptOpen = true;
+    final dialogContext = appRootNavigatorKey.currentContext;
+    if (dialogContext == null) {
+      _closePromptOpen = false;
+      await _performCloseAction(DesktopCloseAction.minimize);
+      return;
+    }
     final choice = await showDialog<_CloseChoice>(
-      context: context,
+      context: dialogContext,
       builder: (dialogContext) => _CloseBehaviorDialog(),
     );
     _closePromptOpen = false;
