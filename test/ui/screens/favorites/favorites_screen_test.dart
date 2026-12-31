@@ -148,6 +148,17 @@ void main() {
     expect(find.text('网络连接失败，请检查网络后重试'), findsOneWidget);
     expect(find.text('书1'), findsOneWidget);
 
+    // 点标签直接切换，下一帧就到位。
+    PageController pages() =>
+        tester.widget<PageView>(find.byType(PageView)).controller!;
+    await tester.tap(find.text('论坛收藏'));
+    await tester.pump();
+    expect(pages().page, 1);
+    await tester.tap(find.text('小说收藏'));
+    await tester.pump();
+    expect(pages().page, 0);
+    await settle();
+
     // 只有第二行这一个筛选按钮。
     await tester.tap(find.byIcon(Icons.filter_list_rounded));
     await settle();

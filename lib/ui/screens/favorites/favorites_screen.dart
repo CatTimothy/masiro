@@ -73,8 +73,6 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
 
   /// 论坛 / 帖子收藏的数量，加载完才有值。
   final List<int?> _forumCounts = [null, null];
-  static const _topTabDuration = Duration(milliseconds: 300);
-  static const _topTabCurve = Curves.ease;
 
   @override
   void initState() {
@@ -591,29 +589,18 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
 
   void _selectTopTab(int index) {
     if (index == 0) {
-      _goToPage(
-        0,
-        duration: _topTabDuration,
-        curve: _topTabCurve,
-      );
+      _goToPage(0);
       return;
     }
-    _goToPage(
-      _forumSubTab == 0 ? 1 : 2,
-      duration: _topTabDuration,
-      curve: _topTabCurve,
-    );
+    _goToPage(_forumSubTab == 0 ? 1 : 2);
   }
 
   void _selectForumSubTab(int index) {
     _goToPage(index + 1);
   }
 
-  void _goToPage(
-    int index, {
-    Duration duration = const Duration(milliseconds: 220),
-    Curve curve = Curves.easeOutCubic,
-  }) {
+  /// 点标签直接切换，不播放动画；左右滑动仍然跟手。
+  void _goToPage(int index) {
     if (_pageIndex == index) {
       return;
     }
@@ -624,11 +611,7 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
       }
     });
     if (_pageController.hasClients) {
-      _pageController.animateToPage(
-        index,
-        duration: duration,
-        curve: curve,
-      );
+      _pageController.jumpToPage(index);
     }
   }
 
