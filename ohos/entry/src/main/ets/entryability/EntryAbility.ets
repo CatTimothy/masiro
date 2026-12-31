@@ -166,6 +166,8 @@ export default class EntryAbility extends FlutterAbility {
   }
 
   private shortcutChannel: MethodChannel | null = null;
+  private ttsActionsChannel: MethodChannel | null = null;
+  private ttsActionsReady: boolean = false;
   private shortcutService?: ShortcutService;
   private scanService?: ScanService;
 
@@ -764,14 +766,11 @@ export default class EntryAbility extends FlutterAbility {
 
   private deliverTtsWidgetCommand(): void {
     if (this.pendingTtsWidgetCommand.length === 0) return;
-    const channel = this.shortcutChannel ?? EntryAbility.sharedShortcutChannel;
-    if (channel === null) return;
-    const command = encodeURIComponent(this.pendingTtsWidgetCommand);
+    const actionChannel = this.ttsActionsChannel;
+    if (actionChannel === null || !this.ttsActionsReady) return;
+    const command = this.pendingTtsWidgetCommand;
     this.pendingTtsWidgetCommand = '';
-    channel.invokeMethod(
-      'onShortcut',
-      `masiro://tts/control?command=${command}`,
-    );
+    actionChannel.invokeMethod('command', command).catch(() => {});
   }
 
   onDestroy(): void {
@@ -940,6 +939,29 @@ export default class EntryAbility extends FlutterAbility {
         }
       },
     });
+
+    const ttsActions = new MethodChannel(
+      flutterEngine.dartExecutor,
+      'com.qingnovel.masiro/tts_actions',
+    );
+    this.ttsActionsChannel = ttsActions;
+    const ttsBackground = new MethodChannel(
+      flutterEngine.dartExecutor,
+      'com.qingnovel.masiro/tts_background',
+    );
+    ttsBackground.setMethodCallHandler({
+      onMethodCall: (call: MethodCall, result: MethodResult) => {
+        if (call.method !== 'ready') {
+          result.notImplemented();
+          return;
+        }
+        this.ttsActionsReady = true;
+        result.success(true);
+        this.deliverTtsWidgetCommand();
+      },
+    });
+    // Dart 可能已经启动完成；主动询问一次，避免漏掉 ready。
+    ttsBackground.invokeMethod('checkReady').catch(() => {});
 
     const shortcut = new MethodChannel(
       flutterEngine.dartExecutor,

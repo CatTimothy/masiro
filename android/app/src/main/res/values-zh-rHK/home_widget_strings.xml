@@ -24,5 +24,6 @@
     <string name="tts_widget_name">聽書</string>
     <string name="tts_widget_description">顯示正在朗讀的小說封面、章節和聽書控制。</string>
     <string name="tts_widget_continue">繼續播放</string>
+    <string name="tts_background_preparing">正在準備聽書</string>
     <string name="tts_widget_loading">載入中</string>
 </resources>

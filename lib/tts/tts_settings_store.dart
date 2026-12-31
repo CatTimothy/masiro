@@ -20,6 +20,7 @@ class TtsSettings {
     this.systemLocaleByLanguage = const <String, String>{},
     this.systemEngine = '',
     this.playAfterLeavingReader = false,
+    this.ttsWidgetStyle = '',
     this.custom = const TtsCustomConfig(),
   });
 
@@ -32,6 +33,8 @@ class TtsSettings {
   final Map<String, String> systemLocaleByLanguage;
   final String systemEngine;
   final bool playAfterLeavingReader;
+  /// 桌面听书卡片样式：'' 跟随平台默认，mask 黑色遮罩，gradient 渐变遮罩。
+  final String ttsWidgetStyle;
   final TtsCustomConfig custom;
 
   TtsSettings copyWith({
@@ -42,6 +45,7 @@ class TtsSettings {
     Map<String, String>? systemLocaleByLanguage,
     String? systemEngine,
     bool? playAfterLeavingReader,
+    String? ttsWidgetStyle,
     TtsCustomConfig? custom,
   }) {
     return TtsSettings(
@@ -56,6 +60,7 @@ class TtsSettings {
       systemEngine: systemEngine ?? this.systemEngine,
       playAfterLeavingReader:
           playAfterLeavingReader ?? this.playAfterLeavingReader,
+      ttsWidgetStyle: ttsWidgetStyle ?? this.ttsWidgetStyle,
       custom: custom ?? this.custom,
     );
   }
@@ -68,6 +73,7 @@ class TtsSettings {
         'systemLocaleByLanguage': systemLocaleByLanguage,
         'systemEngine': systemEngine,
         'playAfterLeavingReader': playAfterLeavingReader,
+        'ttsWidgetStyle': ttsWidgetStyle,
         'custom': custom.toJson(),
       };
 
@@ -95,6 +101,9 @@ class TtsSettings {
       systemEngine:
           raw['systemEngine'] is String ? raw['systemEngine'] as String : '',
       playAfterLeavingReader: raw['playAfterLeavingReader'] == true,
+      ttsWidgetStyle: raw['ttsWidgetStyle'] is String
+          ? raw['ttsWidgetStyle'] as String
+          : '',
       custom: TtsCustomConfig.fromJson(raw['custom']),
     );
   }

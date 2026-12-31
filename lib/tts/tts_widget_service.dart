@@ -12,6 +12,7 @@ import 'package:masiro/misc/platform.dart';
 import 'package:masiro/tts/reader_tts_service.dart';
 import 'package:masiro/tts/tts_bookmark.dart';
 import 'package:masiro/tts/tts_log.dart';
+import 'package:masiro/tts/tts_settings_store.dart';
 import 'package:path/path.dart' as p;
 
 /// 把 TTS 状态同步给 Android 桌面卡片，并接收卡片按钮发回的命令。
@@ -25,6 +26,8 @@ class TtsWidgetService {
       MethodChannel('com.qingnovel.masiro/tts_actions');
   static const MethodChannel _readingWidgetChannel =
       MethodChannel('com.qingnovel.masiro/widgets');
+  static const MethodChannel _backgroundChannel =
+      MethodChannel('com.qingnovel.masiro/tts_background');
 
   Timer? _timer;
   Timer? _coverRetryTimer;
@@ -42,20 +45,42 @@ class TtsWidgetService {
     _started = true;
     DesktopNotificationService.instance.onTtsCommand = handleCommand;
     ReaderTtsService.instance.addListener(_schedule);
-    if (Platform.isAndroid) {
+    if (Platform.isAndroid || isOhos) {
       _actionChannel.setMethodCallHandler((call) async {
         if (call.method == 'command') {
           await handleCommand(call.arguments as String? ?? '');
         }
         return null;
       });
+      _backgroundChannel.setMethodCallHandler((call) async {
+        if (call.method == 'checkReady') {
+          _notifyBackgroundReady();
+        }
+        return null;
+      });
     }
+    _notifyBackgroundReady();
+    Timer(const Duration(seconds: 1), _notifyBackgroundReady);
     _schedule();
+  }
+
+  void _notifyBackgroundReady() {
+    if (Platform.isWindows) return;
+    unawaited(
+      _backgroundChannel.invokeMethod<void>('ready').catchError((Object _) {}),
+    );
   }
 
   void _schedule() {
     _timer?.cancel();
     _timer = Timer(const Duration(milliseconds: 350), () => unawaited(_run()));
+  }
+
+  /// 设置页修改卡片样式后立即刷新桌面卡片。
+  void refresh() {
+    _lastSignature = null;
+    _timer?.cancel();
+    _timer = Timer(const Duration(milliseconds: 700), () => unawaited(_run()));
   }
 
   Future<void> _run() async {
@@ -83,6 +108,10 @@ class TtsWidgetService {
       return;
     }
     final bookmark = await TtsBookmarkStore.instance.load();
+    final ttsSettings = await const TtsSettingsStore().load();
+    final cardStyle = ttsSettings.ttsWidgetStyle.isNotEmpty
+        ? ttsSettings.ttsWidgetStyle
+        : (isOhos ? 'mask' : 'gradient');
     final title = (active ? service.activeBookTitle : null) ??
         bookmark?.novelTitle ??
         '';
@@ -101,6 +130,7 @@ class TtsWidgetService {
       'rate': service.rate,
       'title': title,
       'chapter': chapter,
+      'style': cardStyle,
       'coverUrl': coverUrl,
       'novelId': novelId,
       'chapterId': chapterId,
@@ -133,6 +163,7 @@ class TtsWidgetService {
         chapterId: chapterId,
         rate: service.rate,
         playing: service.isPlaying,
+        style: cardStyle,
       );
       if (!pushed) {
         _lastSignature = null;
@@ -164,6 +195,7 @@ class TtsWidgetService {
       'rate': service.rate,
       'title': title,
       'chapter': chapter,
+      'style': cardStyle,
       'coverPath': coverPath,
       'hasBookmark': bookmark != null,
       'route': route,
@@ -213,6 +245,7 @@ class TtsWidgetService {
     required int? chapterId,
     required double rate,
     required bool playing,
+    required String style,
   }) async {
     final coverPath = await _ohosCover(coverUrl, novelId);
     if (coverUrl.isNotEmpty && coverPath.isEmpty) {
@@ -239,6 +272,7 @@ class TtsWidgetService {
       'subtitle': chapter,
       'playing': playing,
       'active': active,
+      'style': style,
       'locked': false,
       'items': items,
     }));
@@ -269,11 +303,11 @@ class TtsWidgetService {
         }
       case 'speedUp':
         await service.setRate(
-          (service.rate + 0.2).clamp(0.5, 3.0).toDouble(),
+          (service.rate + 0.1).clamp(0.5, 3.0).toDouble(),
         );
       case 'speedDown':
         await service.setRate(
-          (service.rate - 0.2).clamp(0.5, 3.0).toDouble(),
+          (service.rate - 0.1).clamp(0.5, 3.0).toDouble(),
         );
     }
     _schedule();

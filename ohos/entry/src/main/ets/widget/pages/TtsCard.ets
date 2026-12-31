@@ -9,6 +9,7 @@ struct TtsCard {
   @LocalStorageProp('subtitle') private subtitle: string = '';
   @LocalStorageProp('playing') private playing: boolean = false;
   @LocalStorageProp('active') private active: boolean = false;
+  @LocalStorageProp('style') private cardStyle: string = 'mask';
   @LocalStorageProp('items') private items: ReadingWidgetItem[] = [];
 
   private open(uri: string): void {
@@ -20,16 +21,6 @@ struct TtsCard {
   }
 
   private action(command: string): void {
-    if (!this.active) {
-      // 未激活时播放键和封面一样进入阅读页并开始 TTS；其他控制
-      // 按钮只启动 App 执行控制，不进入阅读页。
-      if (command === 'toggle' || command === 'play' || command === 'resume') {
-        this.open('masiro://tts/resume');
-      } else {
-        this.open(`masiro://tts/control?command=${command}`);
-      }
-      return;
-    }
     postCardAction(this, {
       action: 'call',
       abilityName: 'EntryAbility',
@@ -58,6 +49,15 @@ struct TtsCard {
         .height('100%')
         .objectFit(ImageFit.Cover)
         .onClick(() => this.open('masiro://tts/resume'))
+      if (this.cardStyle === 'gradient') {
+        Column()
+          .width('100%')
+          .height('100%')
+          .linearGradient({
+            angle: 180,
+            colors: [['#00000000', 0.0], ['#00000000', 0.35], ['#B3000000', 1.0]]
+          })
+      }
       Column({ space: 2 }) {
         Text(this.title.length > 0 ? this.title : $r('app.string.tts_widget_name'))
           .fontSize(16)
@@ -131,7 +131,7 @@ struct TtsCard {
       }
       .width('100%')
       .padding({ left: 14, right: 14, bottom: 6, top: 4 })
-      .backgroundColor('#B3000000')
+      .backgroundColor(this.cardStyle === 'gradient' ? '#00000000' : '#B3000000')
     }
     .width('100%')
     .height('100%')

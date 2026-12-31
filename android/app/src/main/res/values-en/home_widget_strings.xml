@@ -24,5 +24,6 @@
     <string name="tts_widget_name">Listen</string>
     <string name="tts_widget_description">Shows the novel cover, chapter and TTS controls for the current reading.</string>
     <string name="tts_widget_continue">Resume</string>
+    <string name="tts_background_preparing">Preparing TTS</string>
     <string name="tts_widget_loading">Loading</string>
 </resources>

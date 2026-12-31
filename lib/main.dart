@@ -52,7 +52,12 @@ Future<void> main() async {
     });
   }
 
-  await SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
+  try {
+    await SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
+  } catch (_) {
+    // 后台 FlutterEngine 没有 Activity/Window，可能没有平台处理器；
+    // 这里不能因此中断后台 TTS 启动。
+  }
   // 鸿蒙/Android 15 强制 edge-to-edge：手动把系统栏设为全透明，
   // 否则手势条区域会盖一层灰色遮罩。
   SystemChrome.setSystemUIOverlayStyle(
@@ -138,6 +143,10 @@ Future<void> main() async {
       ),
     );
   });
+
+  // 后台 FlutterEngine 也走同一个 main：必须在 runApp 之前注册 TTS
+  // 控制和卡片更新通道，否则卡片按钮在无窗口时会没有执行入口。
+  TtsWidgetService.instance.start();
 
   final router = buildRouter(initialLocation: initialLocation);
   appRouter = router;

@@ -7,14 +7,8 @@ import android.content.BroadcastReceiver
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
-import android.graphics.Bitmap
 import android.graphics.BitmapFactory
-import android.graphics.Canvas
 import android.graphics.Color
-import android.graphics.Paint
-import android.graphics.PorterDuff
-import android.graphics.PorterDuffXfermode
-import android.graphics.RectF
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
@@ -126,6 +120,7 @@ object TtsWidgets {
         val rate = data?.optDouble("rate", 1.0) ?: 1.0
         val playing = data?.optBoolean("playing", false) == true
         val active = data?.optBoolean("active", false) == true
+        val style = data?.optString("style", "gradient") ?: "gradient"
         val hasBookmark = data?.optBoolean("hasBookmark", false) == true
         val route = if (hasBookmark) {
             "masiro://tts/resume"
@@ -149,6 +144,14 @@ object TtsWidgets {
             if (playing) R.drawable.tts_control_pause else R.drawable.tts_control_play,
         )
 
+        if (style == "mask") {
+            views.setViewVisibility(R.id.tts_widget_scrim_full, android.view.View.GONE)
+            views.setViewVisibility(R.id.tts_widget_mask, android.view.View.VISIBLE)
+        } else {
+            views.setViewVisibility(R.id.tts_widget_scrim_full, android.view.View.VISIBLE)
+            views.setViewVisibility(R.id.tts_widget_mask, android.view.View.GONE)
+        }
+
         // 桌面卡片始终显示完整控制，未激活时速度按钮也可以修改默认倍速。
         views.setViewVisibility(R.id.tts_widget_speed_down, android.view.View.VISIBLE)
         views.setViewVisibility(R.id.tts_widget_speed_up, android.view.View.VISIBLE)
@@ -169,36 +172,16 @@ object TtsWidgets {
             )
         }
         if (cover != null) {
-            val radius = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                context.resources.getDimension(
-                    android.R.dimen.system_app_widget_background_radius,
-                )
-            } else {
-                18f * context.resources.displayMetrics.density
-            }
-            views.setImageViewBitmap(
-                R.id.tts_widget_cover,
-                roundedBitmap(cover, radius),
-            )
+            views.setImageViewBitmap(R.id.tts_widget_cover, cover)
         }
 
         fun controlFor(command: String, requestCode: Int): PendingIntent {
-            if (active) return controlIntent(context, command, requestCode)
-            // 冷启动时走和封面相同的 Activity 深链，命令不会因为
-            // 广播接收器未送达或 Flutter 引擎未启动而消失。
-            val target = if (command == "toggle") {
-                if (hasBookmark) "masiro://tts/resume" else
-                    "masiro://tts/control?command=$command"
-            } else {
-                "masiro://tts/control?command=$command"
-            }
-            return openIntent(
-                context,
-                target,
-                7001 + requestCode,
-            )
+            // 按钮永远走广播/后台服务，不打开 Activity。App 未运行时由
+            // TtsBackgroundService 创建后台 FlutterEngine。
+            return controlIntent(context, command, requestCode)
         }
-        views.setOnClickPendingIntent(R.id.tts_widget_root, openIntent(context, route))
+        views.setBoolean(android.R.id.background, "setClipToOutline", true)
+        views.setOnClickPendingIntent(android.R.id.background, openIntent(context, route))
         views.setOnClickPendingIntent(
             R.id.tts_widget_play,
             controlFor("toggle", 1),
@@ -216,26 +199,6 @@ object TtsWidgets {
             controlFor("stop", 4),
         )
         manager.updateAppWidget(widgetId, views)
-    }
-
-    private fun roundedBitmap(source: Bitmap, radius: Float): Bitmap {
-        val output = Bitmap.createBitmap(
-            source.width,
-            source.height,
-            Bitmap.Config.ARGB_8888,
-        )
-        val canvas = Canvas(output)
-        val paint = Paint(Paint.ANTI_ALIAS_FLAG)
-        val bounds = RectF(
-            0f,
-            0f,
-            source.width.toFloat(),
-            source.height.toFloat(),
-        )
-        canvas.drawRoundRect(bounds, radius, radius, paint)
-        paint.xfermode = PorterDuffXfermode(PorterDuff.Mode.SRC_IN)
-        canvas.drawBitmap(source, 0f, 0f, paint)
-        return output
     }
 
     fun controlIntentForTest(): String = ACTION_CONTROL
@@ -288,18 +251,21 @@ class TtsWidgetActionReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context?, intent: Intent?) {
         if (context == null || intent == null) return
         val command = intent.getStringExtra("command") ?: "resume"
-        if (TtsWidgetActions.dispatch(command)) return
-        // 卡片按钮只控制正在运行的 TTS；没有引擎时不要偷偷打开阅读页。
-        // 卡片主体区域才负责打开阅读页。
-        if (command == "resume" || command == "toggle") {
-            val launch = Intent(
-                Intent.ACTION_VIEW,
-                Uri.parse("masiro://tts/resume"),
-                context,
-                MainActivity::class.java,
-            )
-            launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
-            context.startActivity(launch)
+        if (TtsBackgroundBridge.ready && TtsWidgetActions.dispatch(command)) {
+            return
+        }
+        // 没有主引擎时启动后台引擎。按钮不能先打开首页或阅读页。
+        val service = Intent(context, TtsBackgroundService::class.java)
+            .putExtra(TtsBackgroundService.EXTRA_COMMAND, command)
+        try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                context.startForegroundService(service)
+            } else {
+                context.startService(service)
+            }
+        } catch (_: Exception) {
+            // 部分系统禁止从后台启动服务时，保留已经发出的卡片更新；
+            // 不在这里偷偷打开阅读页。
         }
     }
 }
