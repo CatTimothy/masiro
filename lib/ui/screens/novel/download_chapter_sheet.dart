@@ -33,7 +33,8 @@ class DownloadChapterSheet extends StatefulWidget {
 }
 
 class _DownloadChapterSheetState extends State<DownloadChapterSheet> {
-  late final List<_DownloadNode> _nodes;
+  /// 收起的卷（在 `widget.novel.volumes` 里的下标）。
+  final _collapsed = <int>{};
   final _manager = OfflineDownloadManager.instance;
   final Set<int> _selected = <int>{};
   bool _includeImages = true;
@@ -41,14 +42,6 @@ class _DownloadChapterSheetState extends State<DownloadChapterSheet> {
   @override
   void initState() {
     super.initState();
-    final nodes = <_DownloadNode>[];
-    for (final volume in widget.novel.volumes) {
-      nodes.add(_DownloadNode.volume(volume));
-      for (final chapter in volume.chapters) {
-        nodes.add(_DownloadNode.chapter(chapter));
-      }
-    }
-    _nodes = nodes;
     // 下载进行中时，刚下完的章节也会即时标出来。
     _manager.addListener(_onDownloadsChanged);
     unawaited(_loadDownloads());
@@ -71,15 +64,90 @@ class _DownloadChapterSheetState extends State<DownloadChapterSheet> {
     }
   }
 
+  List<Volume> get _volumes => widget.novel.volumes;
+
   Iterable<Chapter> get _allChapters =>
-      _nodes.where((node) => node.chapter != null).map((node) => node.chapter!);
+      _volumes.expand((volume) => volume.chapters);
+
+  /// 展开后的所有行；`chapter` 为 null 的是卷名。
+  List<({int volume, Chapter? chapter})> _rows() => [
+        for (final (index, volume) in _volumes.indexed) ...[
+          (volume: index, chapter: null),
+          if (!_collapsed.contains(index))
+            for (final chapter in volume.chapters)
+              (volume: index, chapter: chapter),
+        ],
+      ];
 
   bool get _allSelected {
     final all = _allChapters;
     return all.isNotEmpty && all.every((chapter) => _selected.contains(chapter.id));
   }
 
-  int get _chapterCount => _nodes.where((node) => node.chapter != null).length;
+  int get _chapterCount => _allChapters.length;
+
+  void _toggleVolume(Volume volume, {required bool select}) {
+    final ids = volume.chapters.map((chapter) => chapter.id);
+    setState(() {
+      if (select) {
+        _selected.addAll(ids);
+      } else {
+        _selected.removeAll(ids);
+      }
+    });
+  }
+
+  /// 卷名：勾选框选整卷，点其它位置收起或展开。
+  Widget _volumeRow(BuildContext context, int index) {
+    final theme = Theme.of(context);
+    final volume = _volumes[index];
+    final total = volume.chapters.length;
+    final selected = volume.chapters
+        .where((chapter) => _selected.contains(chapter.id))
+        .length;
+    final expanded = !_collapsed.contains(index);
+    return Semantics(
+      expanded: expanded,
+      child: ListTile(
+        dense: true,
+        tileColor: theme.colorScheme.surfaceContainerLowest,
+        leading: Checkbox(
+          tristate: true,
+          value: selected == 0
+              ? false
+              : selected == total
+                  ? true
+                  : null,
+          onChanged: total == 0
+              ? null
+              : (_) => _toggleVolume(volume, select: selected < total),
+        ),
+        title: Text(
+          volume.title,
+          maxLines: 2,
+          overflow: TextOverflow.ellipsis,
+          style: theme.textTheme.titleSmall?.copyWith(
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+        trailing: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text('$selected/$total', style: theme.textTheme.bodySmall),
+            const SizedBox(width: 8),
+            Icon(
+              expanded ? Icons.expand_less_rounded : Icons.expand_more_rounded,
+            ),
+          ],
+        ),
+        onTap: () => setState(() {
+          if (!_collapsed.remove(index)) {
+            _collapsed.add(index);
+          }
+        }),
+      ),
+    );
+  }
 
   void _toggleAll() {
     setState(() {
@@ -108,6 +176,7 @@ class _DownloadChapterSheetState extends State<DownloadChapterSheet> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final rows = _rows();
     final downloaded =
         _manager.taskForNovel(widget.novelId)?.completedChapterIds ??
             const <int>{};
@@ -168,27 +237,19 @@ class _DownloadChapterSheetState extends State<DownloadChapterSheet> {
             const SizedBox(height: 6),
             const Divider(height: 1),
             Expanded(
-              child: _nodes.isEmpty
+              child: rows.isEmpty
                   ? const Center(child: Text('没有可下载的章节'))
                   : ListView.builder(
-                      itemCount: _nodes.length,
+                      itemCount: rows.length,
                       itemBuilder: (context, index) {
-                        final node = _nodes[index];
-                        final chapter = node.chapter;
+                        final row = rows[index];
+                        final chapter = row.chapter;
                         if (chapter == null) {
-                          return Container(
-                            width: double.infinity,
-                            padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
-                            color: theme.colorScheme.surfaceContainerLowest,
-                            child: Text(
-                              node.volume?.title ?? '',
-                              style: theme.textTheme.titleSmall?.copyWith(
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
-                          );
+                          return _volumeRow(context, row.volume);
                         }
                         return CheckboxListTile(
+                          contentPadding:
+                              const EdgeInsets.only(left: 32, right: 16),
                           value: _selected.contains(chapter.id),
                           onChanged: (value) {
                             setState(() {
@@ -244,12 +305,4 @@ class _DownloadChapterSheetState extends State<DownloadChapterSheet> {
       ),
     );
   }
-}
-
-class _DownloadNode {
-  final Volume? volume;
-  final Chapter? chapter;
-
-  const _DownloadNode.volume(this.volume) : chapter = null;
-  const _DownloadNode.chapter(this.chapter) : volume = null;
 }

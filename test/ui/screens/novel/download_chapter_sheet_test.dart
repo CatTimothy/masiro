@@ -59,8 +59,7 @@ void main() {
         loadMeta: () async => (title: '书名', coverUrl: ''),
       );
 
-  testWidgets('已下载的章节在右侧标出，打开期间下完的也会更新', (tester) async {
-    await tester.runAsync(() => save(2));
+  Future<void> pumpSheet(WidgetTester tester) async {
     await tester.pumpWidget(
       MaterialApp(
         locale: const Locale('zh'),
@@ -88,6 +87,11 @@ void main() {
         ),
       ),
     );
+  }
+
+  testWidgets('已下载的章节在右侧标出，打开期间下完的也会更新', (tester) async {
+    await tester.runAsync(() => save(2));
+    await pumpSheet(tester);
     await tester.pump();
 
     Finder labelOf(String title) => find.descendant(
@@ -105,5 +109,36 @@ void main() {
     await tester.pump();
     expect(labelOf('第3话'), findsOneWidget);
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('卷名可以勾选整卷、收起和展开', (tester) async {
+    await pumpSheet(tester);
+    await tester.pump();
+    final volumeRow = find.widgetWithText(ListTile, '卷一');
+    final volumeBox =
+        find.descendant(of: volumeRow, matching: find.byType(Checkbox));
+    bool? volumeValue() => tester.widget<Checkbox>(volumeBox).value;
+
+    expect(volumeValue(), isFalse);
+    await tester.tap(find.text('第2话'));
+    await tester.pump();
+    expect(volumeValue(), isNull);
+    // 只选了一部分时，点卷名的勾选框补齐整卷。
+    await tester.tap(volumeBox);
+    await tester.pump();
+    expect(volumeValue(), isTrue);
+    expect(find.text('3/3'), findsOneWidget);
+
+    await tester.tap(find.text('卷一'));
+    await tester.pump();
+    expect(find.text('第1话'), findsNothing);
+    // 收起不影响已经勾选的章节，收起时也能整卷取消。
+    expect(volumeValue(), isTrue);
+    await tester.tap(volumeBox);
+    await tester.pump();
+    expect(find.text('0/3'), findsOneWidget);
+    await tester.tap(find.text('卷一'));
+    await tester.pump();
+    expect(find.text('第1话'), findsOneWidget);
   });
 }
