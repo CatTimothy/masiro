@@ -119,7 +119,7 @@ class ReaderSettings extends Equatable {
     this.direction = ReaderDirection.vertical,
     this.perNovel = false,
     this.autoNextChapter = true,
-    this.autoDownloadRead = false,
+    this.autoDownloadRead = true,
     this.longPressImage = true,
     this.lineHeight = readerDefaultLineHeight,
     this.horizontalMargin = 20,

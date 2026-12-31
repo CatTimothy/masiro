@@ -122,6 +122,8 @@ class ReaderScreenBloc extends Bloc<ReaderScreenEvent, ReaderScreenState> {
   /// 作者的最新修订），加载失败才用本地。返回值第二项表示是否来自网络。
   Future<(ChapterDetail, bool)> _loadChapter(int chapterId) async {
     final manager = OfflineDownloadManager.instance;
+    // 任务清单没载入时分不清手动下载和自动存下的，会一直读旧内容。
+    await manager.ensureLoaded();
     final offline = await manager.readChapter(novelId, chapterId);
     if (offline != null && !manager.isAutoSaved(novelId, chapterId)) {
       return (offline, false);
@@ -245,6 +247,13 @@ class ReaderScreenBloc extends Bloc<ReaderScreenEvent, ReaderScreenState> {
       );
     } catch (error) {
       getIt<Logger>().e('保存阅读设置失败', error: error);
+    }
+    // 在阅读页打开「自动下载」时，正在读的这一章也要存，不用重新进来一次。
+    if (next.autoDownloadRead && !previous.autoDownloadRead) {
+      final user = await userRepository.getCurrentUser();
+      unawaited(
+        _saveForOffline(user?.userId ?? defaultUserId, current.chapterDetail),
+      );
     }
   }
 

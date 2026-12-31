@@ -216,8 +216,8 @@ class PreferencesRepository {
 
   static const _autoDownloadReadKey = 'reader_auto_download_read';
 
-  /// 打开章节时自动存成离线章节：默认关闭。
-  bool get autoDownloadRead => _prefs.getBool(_autoDownloadReadKey) ?? false;
+  /// 打开章节时自动存成离线章节：默认开启。
+  bool get autoDownloadRead => _prefs.getBool(_autoDownloadReadKey) ?? true;
 
   Future<void> setAutoDownloadRead(bool value) async {
     await _setBool(_autoDownloadReadKey, value);
