@@ -58,7 +58,7 @@ bool _isMasiroHost(String host) {
 /// 从站内链接里取小说详情 ID。
 ///
 /// 支持 `/admin/novelView?novel_id=N` 以及 masi.ro 的
-/// `/nN` 短链。
+/// `/nN` 短链（及其跳转后的 `/shareLinks/nN`）。
 int? novelIdFromUrl(String raw) {
   final uri = Uri.tryParse(raw.trim());
   if (uri == null) {
@@ -72,7 +72,7 @@ int? novelIdFromUrl(String raw) {
     final id = int.tryParse(uri.queryParameters['novel_id'] ?? '');
     return id != null && id > 0 ? id : null;
   }
-  final match = RegExp(r'^/n(\d+)/?$').firstMatch(uri.path);
+  final match = RegExp(r'^(?:/shareLinks)?/n(\d+)/?$').firstMatch(uri.path);
   if (match != null) {
     final id = int.tryParse(match.group(1)!);
     return id != null && id > 0 ? id : null;
@@ -99,7 +99,7 @@ int? chapterIdFromUrl(String raw) {
   if (!_isMasiroHost(host)) {
     return null;
   }
-  final match = RegExp(r'^/c(\d+)/?$').firstMatch(uri.path);
+  final match = RegExp(r'^(?:/shareLinks)?/c(\d+)/?$').firstMatch(uri.path);
   if (match != null) {
     final id = int.tryParse(match.group(1)!);
     return id != null && id > 0 ? id : null;

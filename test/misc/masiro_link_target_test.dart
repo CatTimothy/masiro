@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:masiro/misc/announcement_link.dart';
 import 'package:masiro/misc/masiro_link_target.dart';
 import 'package:masiro/misc/router.dart';
 
@@ -13,6 +14,19 @@ void main() {
       masiroLinkTargetFromUrl('https://masiro.moe/')?.location,
       RoutePath.home,
     );
+  });
+
+  test('短链和它跳转后的地址都进原生页面', () {
+    for (final prefix in ['https://masi.ro', 'https://masiro.me/shareLinks']) {
+      final novel = masiroLinkTargetFromUrl('$prefix/n34');
+      expect(novel?.location, RoutePath.novel);
+      expect(novel?.extra?['novelId'], 34);
+      expect(
+        masiroLinkTargetFromUrl('$prefix/p9')?.location,
+        RoutePath.forumPost,
+      );
+      expect(chapterIdFromUrl('$prefix/c2529'), 2529);
+    }
   });
 
   test('个人主页、论坛和消息中心进原生页面', () {

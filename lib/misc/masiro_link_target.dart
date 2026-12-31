@@ -34,7 +34,7 @@ MasiroLinkTarget? masiroLinkTargetFromUrl(String raw) {
     return const MasiroLinkTarget(RoutePath.home);
   }
   // 短链：/fN 论坛、/pN 帖子（/cN 章节由调用方反查作品后打开）。
-  final short = RegExp(r'^/([fp])(\d+)$').firstMatch(path);
+  final short = RegExp(r'^(?:/shareLinks)?/([fp])(\d+)$').firstMatch(path);
   if (short != null) {
     final id = int.tryParse(short.group(2)!);
     if (id == null || id <= 0) {
