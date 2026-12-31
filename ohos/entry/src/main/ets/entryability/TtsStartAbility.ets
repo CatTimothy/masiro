@@ -1,5 +1,4 @@
 import { AbilityConstant, Caller, UIAbility, Want } from '@kit.AbilityKit';
-import { BusinessError } from '@kit.BasicServicesKit';
 import { window } from '@kit.ArkUI';
 
 /// 桌面卡片播放键和快捷菜单「继续播放」的最小 UI 入口。
@@ -22,7 +21,6 @@ export default class TtsStartAbility extends UIAbility {
     windowStage.loadContent('pages/TtsStartPage');
     try {
       const mainWindow = windowStage.getMainWindowSync();
-      mainWindow.setWindowBackgroundColor('#00000000');
       mainWindow.getUIContext().getPromptAction().showToast({
         message: '正在启动听书，请稍候…',
         duration: 2000,
@@ -54,7 +52,7 @@ export default class TtsStartAbility extends UIAbility {
       } catch (_) {
         // 释放失败不影响已发送的命令。
       }
-    } catch (_error: BusinessError) {
+    } catch (_error) {
       // 某些 ROM 会拦截后台 Call，退回普通 startAbility 启动 headless 入口。
       try {
         await this.context.startAbility(backgroundWant);
