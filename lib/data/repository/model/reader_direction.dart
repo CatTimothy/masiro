@@ -106,6 +106,9 @@ class ReaderSettings extends Equatable {
   /// 阅读页悬浮按钮（点赞/分享/打赏），默认显示。
   final bool showChapterActions;
 
+  /// 每章最后显示评论区。
+  final bool showEndComments;
+
   /// 长按文字可复制，默认关闭。
   final bool allowTextSelection;
 
@@ -128,6 +131,7 @@ class ReaderSettings extends Equatable {
     this.showOriginalBlank = false,
     this.firstLineIndent = true,
     this.showChapterActions = true,
+    this.showEndComments = true,
     this.allowTextSelection = false,
     this.pageTurn = ReaderPageTurn.none,
     this.verticalWriting = false,
@@ -149,6 +153,7 @@ class ReaderSettings extends Equatable {
     bool? showOriginalBlank,
     bool? firstLineIndent,
     bool? showChapterActions,
+    bool? showEndComments,
     bool? allowTextSelection,
     ReaderPageTurn? pageTurn,
     bool? verticalWriting,
@@ -166,6 +171,7 @@ class ReaderSettings extends Equatable {
       showOriginalBlank: showOriginalBlank ?? this.showOriginalBlank,
       firstLineIndent: firstLineIndent ?? this.firstLineIndent,
       showChapterActions: showChapterActions ?? this.showChapterActions,
+      showEndComments: showEndComments ?? this.showEndComments,
       allowTextSelection: allowTextSelection ?? this.allowTextSelection,
       pageTurn: pageTurn ?? this.pageTurn,
       verticalWriting: verticalWriting ?? this.verticalWriting,
@@ -186,6 +192,7 @@ class ReaderSettings extends Equatable {
         showOriginalBlank,
         firstLineIndent,
         showChapterActions,
+        showEndComments,
         allowTextSelection,
         pageTurn,
         verticalWriting,

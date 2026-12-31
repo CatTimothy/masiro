@@ -60,6 +60,9 @@ class ChapterContentScroll extends StatefulWidget {
   /// 无动画模式下翻到章节开头/末尾后继续翻（true = 下一章）。
   final ValueChanged<bool>? onStepBoundary;
 
+  /// 接在正文后面的内容（章末评论区），不计入阅读位置。
+  final Widget? tail;
+
   /// 长按图片全屏查看；关闭后单击图片直接全屏查看。
 
   const ChapterContentScroll({
@@ -81,6 +84,7 @@ class ChapterContentScroll extends StatefulWidget {
     this.onUserScroll,
     this.physics,
     this.onStepBoundary,
+    this.tail,
   });
 
   @override
@@ -132,6 +136,23 @@ class ChapterContentScrollState extends State<ChapterContentScroll> {
       (element is HeadingContent && element.text.isEmpty) ||
       (isBlankTextElement(element) && !widget.showOriginalBlank);
 
+  int get _itemCount =>
+      widget.content.elements.length + (widget.tail == null ? 0 : 1);
+
+  Widget _buildTail() => Padding(
+        padding: EdgeInsets.only(
+          left: widget.padding?.left ?? 0,
+          right: widget.padding?.right ?? 0,
+          top: 32,
+        ),
+        child: widget.tail,
+      );
+
+  /// 正文里可见的元素（不含章末评论区）。
+  Iterable<ItemPosition> get _visibleElements =>
+      itemPositionsListener.itemPositions.value
+          .where((item) => item.index < widget.content.elements.length);
+
   /// 构建单个内容元素。
   ///
   /// 纯空白文本（源码里的空行）是否渲染由阅读设置决定：隐藏时给零高度，
@@ -142,6 +163,9 @@ class ChapterContentScrollState extends State<ChapterContentScroll> {
     Size windowSize, {
     bool withKey = false,
   }) {
+    if (index >= widget.content.elements.length) {
+      return _buildTail();
+    }
     final element = widget.content.elements[index];
     // 与测量（size.width - padding.left - padding.right）用同一对左右值，
     // 否则左右不等时会出现「量出来的宽度 ≠ 实际可用宽度」。
@@ -393,7 +417,7 @@ class ChapterContentScrollState extends State<ChapterContentScroll> {
     if (!mounted) {
       return null;
     }
-    final visible = itemPositionsListener.itemPositions.value;
+    final visible = _visibleElements;
     if (visible.isEmpty || widget.content.elements.isEmpty) {
       return null;
     }
@@ -1102,9 +1126,7 @@ class ChapterContentScrollState extends State<ChapterContentScroll> {
   Widget _buildList(BuildContext context) {
     final physics =
         _stepMode ? const NeverScrollableScrollPhysics() : widget.physics;
-    final content = widget.content;
     final padding = widget.padding;
-    final elements = content.elements;
     final windowSize = MediaQuery.of(context).size;
     // 列宽取整：可用宽度裁到整数个汉字，零头左右平分 → 满行左右边界对齐。
     final availableWidth =
@@ -1192,7 +1214,7 @@ class ChapterContentScrollState extends State<ChapterContentScroll> {
         cacheExtent: _stepMode ? windowSize.height * 1.5 : null,
         physics: physics,
         padding: _listPadding,
-        itemCount: elements.length,
+        itemCount: _itemCount,
         itemBuilder: (BuildContext context, int index) =>
             _buildElement(context, index, windowSize, withKey: true),
         ),
@@ -1224,7 +1246,7 @@ class ChapterContentScrollState extends State<ChapterContentScroll> {
         itemPositionsListener: itemPositionsListener,
         physics: physics,
         padding: _listPadding,
-        itemCount: elements.length,
+        itemCount: _itemCount,
         itemBuilder: (BuildContext context, int index) =>
             _buildElement(context, index, windowSize),
       ),
@@ -1345,7 +1367,7 @@ class ChapterContentScrollState extends State<ChapterContentScroll> {
 
     // 以「视口中间那一行」为准：切到左右模式时能落在同一页上
     // （用视口顶部那一行的话，切过去时它往往已经掉到页底了）。
-    final visible = itemPositionsListener.itemPositions.value;
+    final visible = _visibleElements;
     if (visible.isEmpty) {
       return;
     }

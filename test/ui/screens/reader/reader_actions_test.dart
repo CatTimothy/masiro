@@ -14,6 +14,8 @@ import 'package:masiro/data/repository/masiro_repository.dart';
 import 'package:masiro/data/repository/model/app_configuration.dart';
 import 'package:masiro/data/repository/model/chapter_detail.dart';
 import 'package:masiro/data/repository/model/chapter_record.dart';
+import 'package:masiro/data/repository/model/comment.dart';
+import 'package:masiro/data/repository/model/paged_data.dart';
 import 'package:masiro/data/repository/model/reader_direction.dart';
 import 'package:masiro/data/repository/model/reading_mode.dart';
 import 'package:masiro/data/repository/model/user.dart';
@@ -24,13 +26,56 @@ import 'package:masiro/data/repository/user_repository.dart';
 import 'package:masiro/di/get_it.dart';
 import 'package:masiro/l10n/app_localizations.dart';
 import 'package:masiro/misc/router.dart';
+import 'package:masiro/ui/screens/reader/chapter_content_horizontal.dart';
 import 'package:masiro/ui/screens/reader/chapter_content_scroll.dart';
+import 'package:masiro/ui/screens/reader/chapter_end_comments.dart';
 import 'package:masiro/ui/screens/reader/reader_screen.dart';
 import 'package:masiro/ui/widgets/keyboard_navigation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 class _FakeMasiro extends Fake implements MasiroRepository {
   final likes = <bool>[];
+  final commentPages = <int>[];
+
+  @override
+  int? get myUserId => 1;
+
+  @override
+  Future<int?> ensureMyUserId({int? chapterId, int? novelId}) async => 1;
+
+  @override
+  Future<PagedData<Comment>> getChapterComments({
+    required int chapterId,
+    required int page,
+    required int pageSize,
+  }) async {
+    commentPages.add(page);
+    return PagedData(
+      data: [
+        for (var i = 1; i <= 3; i++)
+          Comment(
+            id: page * 100 + i,
+            novelId: 1,
+            chapterId: chapterId,
+            userId: 2,
+            parentId: 0,
+            topId: 0,
+            replyUser: 0,
+            content: '<p>第$page页评论$i</p>',
+            createdAt: DateTime(2026),
+            floor: i,
+            thumbUp: 0,
+            name: '用户',
+            avatar: '',
+            badges: '',
+            replies: const [],
+          ),
+      ],
+      page: page,
+      totalCount: 6,
+      totalPages: 2,
+    );
+  }
 
   @override
   Future<ChapterDetail> getChapterDetail(int novelId, int chapterId) async =>
@@ -161,11 +206,23 @@ void main() {
     await tester.pump(const Duration(seconds: 1));
   }
 
-  Future<void> open(WidgetTester tester) async {
+  Future<void> showHud(WidgetTester tester) async {
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    await tester.pump();
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+  }
+
+  Future<void> open(
+    WidgetTester tester, {
+    ReaderDirection direction = ReaderDirection.vertical,
+    bool showEndComments = false,
+  }) async {
     await PreferencesRepository().saveReaderSettings(
-      const ReaderSettings(
-        direction: ReaderDirection.vertical,
+      ReaderSettings(
+        direction: direction,
         autoDownloadRead: false,
+        showEndComments: showEndComments,
       ),
       previous: PreferencesRepository().loadReaderSettings(),
     );
@@ -207,12 +264,17 @@ void main() {
     unawaited(router.push('/target'));
     await settle(
       tester,
-      () => find.byType(ChapterContentScroll).evaluate().isNotEmpty,
+      () => find
+          .byType(
+            direction.isHorizontal
+                ? ChapterContentHorizontal
+                : ChapterContentScroll,
+          )
+          .evaluate()
+          .isNotEmpty,
     );
     // 呼出顶栏、底栏。
-    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
-    await tester.pump();
-    await tester.pump(const Duration(seconds: 1));
+    await showHud(tester);
   }
 
   testWidgets('不是卷首的章节不显示卷名；返回先确认再退出', (tester) async {
@@ -267,6 +329,99 @@ void main() {
     expect(find.text('5'), findsOneWidget);
     expect(masiro.likes, [true, false]);
     await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(seconds: 3));
+  });
+
+  testWidgets('上下模式：章末显示评论，可加载更多，右上角可关闭', (tester) async {
+    await open(tester, showEndComments: true);
+    expect(masiro.commentPages, isEmpty);
+    tester
+        .state<ChapterContentScrollState>(find.byType(ChapterContentScroll))
+        .seekToRatio(1);
+    for (var i = 0; i < 10; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    final more = find.text('加载更多评论').hitTestable();
+    for (var i = 0; i < 6 && more.evaluate().isEmpty; i++) {
+      await tester.drag(
+        find.byType(ChapterContentScroll),
+        const Offset(0, -400),
+      );
+      await tester.pump(const Duration(milliseconds: 300));
+    }
+    expect(masiro.commentPages, [1]);
+    expect(find.textContaining('评论3', findRichText: true), findsOneWidget);
+
+    await tester.tap(find.text('加载更多评论'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(masiro.commentPages, [1, 2]);
+
+    final close = find.descendant(
+      of: find.byType(ChapterEndComments),
+      matching: find.byIcon(Icons.close_rounded),
+    );
+    await Scrollable.ensureVisible(tester.element(close), alignment: 0.5);
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.tap(close);
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.byType(ChapterEndComments), findsNothing);
+    expect(PreferencesRepository().showEndComments, isFalse);
+    expect(tester.takeException(), isNull);
+    await tester.pump(const Duration(seconds: 3));
+  });
+
+  testWidgets('左右模式：评论在正文后单独一页，不计入页码，关闭后回到最后一页',
+      (tester) async {
+    await open(
+      tester,
+      direction: ReaderDirection.horizontalLtr,
+      showEndComments: true,
+    );
+    final reader = tester.state<ChapterContentHorizontalState>(
+      find.byType(ChapterContentHorizontal),
+    );
+    final pages = reader.ttsPageBoundaries().length;
+    reader.seekToPage(pages + 5);
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    final last = reader.currentPagePosition();
+
+    reader.turnPage(true);
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.byType(ChapterEndComments).hitTestable(), findsOneWidget);
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.textContaining('评论1', findRichText: true), findsWidgets);
+    // 停在评论页时，阅读位置仍是正文最后一页。
+    expect(reader.currentPagePosition(), last);
+
+    // 点评论区的空白处不翻页，只收起顶栏、底栏。
+    final area = tester.getRect(find.byType(ChapterEndComments));
+    await tester.tapAt(area.centerLeft + const Offset(4, 0));
+    await tester.pump();
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.byType(ChapterEndComments), findsOneWidget);
+    expect(reader.currentPagePosition(), last);
+    expect(
+      tester.getTopLeft(find.byIcon(Icons.arrow_back_rounded)).dy,
+      lessThan(0),
+    );
+
+    await tester.tap(
+      find.descendant(
+        of: find.byType(ChapterEndComments),
+        matching: find.byIcon(Icons.close_rounded),
+      ),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.byType(ChapterEndComments), findsNothing);
+    expect(reader.currentPagePosition(), last);
+    expect(tester.takeException(), isNull);
     await tester.pump(const Duration(seconds: 3));
   });
 }

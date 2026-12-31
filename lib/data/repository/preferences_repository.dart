@@ -150,6 +150,7 @@ class PreferencesRepository {
       showOriginalBlank: showOriginalBlank,
       firstLineIndent: firstLineIndent,
       showChapterActions: showChapterActions,
+      showEndComments: showEndComments,
       allowTextSelection: allowTextSelection,
       pageTurn: ReaderPageTurn.fromName(readerPageTurn),
       verticalWriting: readerVerticalWriting,
@@ -208,6 +209,9 @@ class PreferencesRepository {
     }
     if (next.showChapterActions != previous.showChapterActions) {
       await setShowChapterActions(next.showChapterActions);
+    }
+    if (next.showEndComments != previous.showEndComments) {
+      await setShowEndComments(next.showEndComments);
     }
     if (next.allowTextSelection != previous.allowTextSelection) {
       await setAllowTextSelection(next.allowTextSelection);
@@ -669,6 +673,15 @@ class PreferencesRepository {
 
   Future<void> setShowChapterActions(bool value) async {
     await _setBool(_showChapterActionsKey, value);
+  }
+
+  static const _showEndCommentsKey = 'reader_end_comments';
+
+  /// 每章最后显示评论区，默认开启。
+  bool get showEndComments => _prefs.getBool(_showEndCommentsKey) ?? true;
+
+  Future<void> setShowEndComments(bool value) async {
+    await _setBool(_showEndCommentsKey, value);
   }
 
   /// 长按文字复制，默认关闭。

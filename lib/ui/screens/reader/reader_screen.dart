@@ -10,6 +10,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:logger/logger.dart';
 import 'package:masiro/bloc/global/app_theme_cubit.dart';
+import 'package:masiro/bloc/screen/comments/comments_screen_bloc.dart';
 import 'package:masiro/bloc/screen/reader/reader_screen_bloc.dart';
 import 'package:masiro/bloc/screen/reader/reader_screen_event.dart';
 import 'package:masiro/bloc/screen/reader/reader_screen_state.dart';
@@ -53,6 +54,7 @@ import 'package:masiro/ui/screens/reader/boundary_pull.dart';
 import 'package:masiro/ui/screens/reader/chapter_actions_button.dart';
 import 'package:masiro/ui/screens/reader/chapter_content_horizontal.dart';
 import 'package:masiro/ui/screens/reader/chapter_content_scroll.dart';
+import 'package:masiro/ui/screens/reader/chapter_end_comments.dart';
 import 'package:masiro/ui/screens/reader/chapter_list_sheet.dart';
 import 'package:masiro/ui/screens/reader/chapter_paywall_view.dart';
 import 'package:masiro/ui/screens/reader/page_edge_shadow.dart';
@@ -61,6 +63,7 @@ import 'package:masiro/ui/screens/reader/reader_progress.dart';
 import 'package:masiro/ui/screens/reader/reward_dialog.dart';
 import 'package:masiro/ui/screens/reader/settings_sheet.dart';
 import 'package:masiro/ui/screens/reader/top_bar.dart';
+import 'package:masiro/ui/screens/reader/vertical_selection_delegate.dart';
 import 'package:masiro/ui/widgets/keyboard_control.dart';
 import 'package:masiro/ui/widgets/keyboard_navigation.dart';
 import 'package:masiro/ui/widgets/loading_indicator.dart';
@@ -156,6 +159,7 @@ int readerBodyStateKey(ReaderScreenLoadedState state) {
     settings.verticalMargin,
     settings.firstLineIndent,
     settings.showOriginalBlank,
+    settings.showEndComments,
   );
 }
 
@@ -1107,9 +1111,31 @@ class _ReaderScreenState extends State<ReaderScreen>
     });
   }
 
+  /// 每章一份章末评论，翻走再翻回来不用重新载入。
+  final _endCommentsBlocs = <int, CommentsScreenBloc>{};
+
+  CommentsScreenBloc _endCommentsBloc(int chapterId) => _endCommentsBlocs
+      .putIfAbsent(chapterId, () => CommentsScreenBloc(chapterId: chapterId));
+
+  void _closeEndComments(ReaderScreenBloc bloc) {
+    final state = bloc.state;
+    if (state is! ReaderScreenLoadedState) {
+      return;
+    }
+    bloc.add(
+      ReaderScreenSettingsChanged(
+        settings: state.readerSettings.copyWith(showEndComments: false),
+      ),
+    );
+    context.localizations().readerEndCommentsClosed.toast();
+  }
+
   @override
   void dispose() {
     _showSystemBars();
+    for (final bloc in _endCommentsBlocs.values) {
+      unawaited(bloc.close());
+    }
     appRouteObserver.unsubscribe(this);
     _ttsPageTimer?.cancel();
     unawaited(_handleReaderExit());
@@ -2226,7 +2252,20 @@ Color _actionsItemForegroundColorFor(BuildContext context, ReaderPaper paper) {
     final paymentDetail =
         paymentInfo != null ? PaymentDetail(paymentInfo: paymentInfo) : null;
 
+    final Widget? endComments =
+        state.readerSettings.showEndComments && paymentDetail == null
+            ? ChapterEndComments(
+                key: ValueKey('end-comments-$chapterId'),
+                bloc: _endCommentsBloc(chapterId),
+                chapterId: chapterId,
+                scrollable: state.readerSettings.direction.isHorizontal,
+                onTap: () => _toggleHud(context),
+                onClose: () => _closeEndComments(bloc),
+              )
+            : null;
+
     final scrollReader = ChapterContentScroll(
+      tail: endComments,
       key: _scrollKeyFor(chapterId),
       onProgressChanged: (progress) {
         final suppress = _suppressVerticalProgress;
@@ -2292,6 +2331,7 @@ Color _actionsItemForegroundColorFor(BuildContext context, ReaderPaper paper) {
       content = paymentDetail;
     } else if (direction.isHorizontal) {
       content = ChapterContentHorizontal(
+        tailPage: endComments,
         key: _keyForChapter(chapterId),
         openAtEnd: state.openAtEnd,
         restoreToken: _restoreToken,
@@ -2430,6 +2470,9 @@ Color _actionsItemForegroundColorFor(BuildContext context, ReaderPaper paper) {
       // 左右是翻页，中间才是呼出顶栏底栏。这里如果再调用 _toggleHud，
       // 翻页点击会顺带把顶栏底栏呼出来。
       contentWidget = TapAwareSelection(
+        verticalWriting: state.readerSettings.direction.isHorizontal &&
+            state.readerSettings.isVerticalWriting,
+        mirroredColumns: !direction.isRightToLeft,
         key: _selectionKey,
         // 直排把英文和数字换成了全角，复制时还原。
         textFilter: state.readerSettings.isVerticalWriting
@@ -2501,6 +2544,9 @@ Color _actionsItemForegroundColorFor(BuildContext context, ReaderPaper paper) {
             ? Listener(
                 behavior: HitTestBehavior.opaque,
                 onPointerDown: (event) {
+                  if (ChapterEndComments.ownsPointer(event.pointer)) {
+                    return;
+                  }
                   if (_searchHighlight != null) {
                     _clearSearchHighlight();
                     return;
@@ -3525,6 +3571,12 @@ class TapAwareSelection extends StatefulWidget {
   /// 复制、搜索、分享之前对选中文字的处理。
   final String Function(String text)? textFilter;
 
+  /// 正文是直排：手柄的拖动方向要转回来。
+  final bool verticalWriting;
+
+  /// 直排的列从左往右排。
+  final bool mirroredColumns;
+
   const TapAwareSelection({
     super.key,
     required this.child,
@@ -3534,6 +3586,8 @@ class TapAwareSelection extends StatefulWidget {
     this.onWebSearch,
     this.onSelectionChanged,
     this.textFilter,
+    this.verticalWriting = false,
+    this.mirroredColumns = false,
   });
 
   @override
@@ -3556,6 +3610,30 @@ class TapAwareSelectionState extends State<TapAwareSelection> {
   /// 当前选中的文字（不依赖剪贴板：鸿蒙上读剪贴板会拿到空值，
   /// 导致文内搜索/网络搜索/分享都变成「没有文字」而直接返回）。
   String _selectedText = '';
+
+  late final _verticalDelegate =
+      VerticalSelectionDelegate(mirrored: widget.mirroredColumns);
+
+  /// 本次按下落在正文上（而不是选取手柄上）。
+  var _contentPointer = -1;
+
+  @override
+  void initState() {
+    super.initState();
+    GestureBinding.instance.pointerRouter.addGlobalRoute(_onGlobalPointer);
+  }
+
+  /// 全局路由在正文的 Listener 之后执行，因此能分清按在正文还是手柄上。
+  void _onGlobalPointer(PointerEvent event) {
+    if (event is! PointerDownEvent || !widget.verticalWriting) {
+      return;
+    }
+    if (event.pointer == _contentPointer || !_hasSelection) {
+      _verticalDelegate.endHandleDrag();
+    } else {
+      _verticalDelegate.beginHandleDrag();
+    }
+  }
 
   /// 供外层（系统返回）调用：清掉当前选中。
   void clearSelection() {
@@ -3580,6 +3658,8 @@ class TapAwareSelectionState extends State<TapAwareSelection> {
 
   @override
   void dispose() {
+    GestureBinding.instance.pointerRouter.removeGlobalRoute(_onGlobalPointer);
+    _verticalDelegate.dispose();
     _mouseLongPress?.dispose();
     super.dispose();
   }
@@ -3627,6 +3707,7 @@ class TapAwareSelectionState extends State<TapAwareSelection> {
     return Listener(
       behavior: HitTestBehavior.translucent,
       onPointerDown: (event) {
+        _contentPointer = event.pointer;
         _trackMouseLongPress(event);
         _downPosition = event.position;
         _downTimeStamp = event.timeStamp;
@@ -3666,6 +3747,9 @@ class TapAwareSelectionState extends State<TapAwareSelection> {
         }
         if (_everSelected || _hasSelection) {
           clearSelection();
+          return;
+        }
+        if (ChapterEndComments.ownsPointer(event.pointer)) {
           return;
         }
         widget.onTap();
@@ -3711,8 +3795,10 @@ class TapAwareSelectionState extends State<TapAwareSelection> {
             widget.onSelectionChanged?.call(has);
           }
         },
-        child: RepaintBoundary(
-          child: widget.child,
+        child: SelectionContainer(
+          // 始终包一层，切换横排、直排时不会重建正文。
+          delegate: _verticalDelegate..mirrored = widget.mirroredColumns,
+          child: RepaintBoundary(child: widget.child),
         ),
               ),
             ),

@@ -347,6 +347,12 @@ class _ReaderSettingsFormState extends State<ReaderSettingsForm> {
         update: (value) => _settings.copyWith(showChapterActions: value),
       ),
       _switch(
+        title: l.readerShowEndComments,
+        hint: l.readerShowEndCommentsHint,
+        value: _settings.showEndComments,
+        update: (value) => _settings.copyWith(showEndComments: value),
+      ),
+      _switch(
         title: l.readerAllowTextSelection,
         hint: l.readerAllowTextSelectionHint,
         value: _settings.allowTextSelection,
