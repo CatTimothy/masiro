@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:masiro/data/repository/model/chapter_detail.dart';
@@ -217,6 +218,7 @@ class _RubyPainter extends CustomPainter {
     )..layout(maxWidth: maxWidth);
     final metrics = layout.computeLineMetrics();
     if (metrics.isEmpty) {
+      layout.dispose();
       return;
     }
     // 用「行首字符」定位注音属于哪一行：鸿蒙上 getBoxesForSelection 的
@@ -260,7 +262,9 @@ class _RubyPainter extends CustomPainter {
       // 标注底边放在基线往上 0.98em：与文字顶留出一点空隙。
       final dy = baseline - baseFontSize * 0.98 - note.height;
       note.paint(canvas, Offset(dx, dy));
+      note.dispose();
     }
+    layout.dispose();
   }
 
   TextPainter _layoutNote(String text, TextStyle style) {
@@ -284,5 +288,11 @@ class _RubyPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(covariant _RubyPainter oldDelegate) => true;
+  bool shouldRepaint(covariant _RubyPainter oldDelegate) =>
+      oldDelegate.span != span ||
+      !listEquals(oldDelegate.rubies, rubies) ||
+      oldDelegate.noteStyle != noteStyle ||
+      oldDelegate.width != width ||
+      oldDelegate.baseFontSize != baseFontSize ||
+      oldDelegate.textScaler != textScaler;
 }

@@ -7,6 +7,7 @@ import 'package:masiro/data/repository/model/chapter_detail.dart';
 import 'package:masiro/data/repository/model/read_position.dart';
 import 'package:masiro/data/repository/model/reader_direction.dart';
 import 'package:masiro/di/get_it.dart';
+import 'package:masiro/misc/debug_tools.dart';
 import 'package:masiro/misc/helper.dart';
 import 'package:masiro/misc/line_step.dart';
 import 'package:masiro/misc/motion.dart';
@@ -218,6 +219,34 @@ class ChapterContentScrollState extends State<ChapterContentScroll> {
   ReadPosition? _rotationAnchor;
   double _lastEmittedProgress = -1;
   int _lastLoggedElement = -1;
+
+  /// 视口中间那一段的排版结果。滚动时每帧都要反算字符位置，
+  /// 同一段没变就复用，避免每帧重新排版整段文字。
+  TextPainter? _middlePainter;
+  (ChapterContentElement, TextStyle, double)? _middlePainterKey;
+
+  void _clearMiddlePainter() {
+    _middlePainter?.dispose();
+    _middlePainter = null;
+    _middlePainterKey = null;
+  }
+
+  int _middleCharacterIndex(
+    ChapterContentElement element,
+    double width,
+    double dy,
+  ) {
+    final key = _middlePainterKey;
+    if (key == null ||
+        !identical(key.$1, element) ||
+        key.$2 != style ||
+        key.$3 != width) {
+      _clearMiddlePainter();
+      _middlePainter = layoutTextPainter(chapterTextSpan(element, style), width);
+      _middlePainterKey = (element, style, width);
+    }
+    return _middlePainter!.getPositionForOffset(Offset(0, dy)).offset;
+  }
   int _lastReportedIndex = -1;
   int? _lastReportedChar;
   late final ItemPositionsListener itemPositionsListener;
@@ -775,6 +804,7 @@ class ChapterContentScrollState extends State<ChapterContentScroll> {
   @override
   void didUpdateWidget(covariant ChapterContentScroll oldWidget) {
     super.didUpdateWidget(oldWidget);
+    _clearMiddlePainter();
 
     if (oldWidget.fontSize != widget.fontSize ||
         oldWidget.lineHeight != widget.lineHeight ||
@@ -852,6 +882,7 @@ class ChapterContentScrollState extends State<ChapterContentScroll> {
 
   @override
   void dispose() {
+    _clearMiddlePainter();
     _clipBottom.dispose();
     listController.dispose();
     itemPositionsListener.itemPositions.removeListener(_onItemPositionsChange);
@@ -1305,7 +1336,7 @@ class ChapterContentScrollState extends State<ChapterContentScroll> {
     final middleContent = elements[elementIndex];
     final elementOffset = middleItem.itemLeadingEdge * height;
 
-    if (elementIndex != _lastLoggedElement) {
+    if (showDebugTools && elementIndex != _lastLoggedElement) {
       _lastLoggedElement = elementIndex;
       getIt<Logger>().i(
         'reader-diag: middle element=$elementIndex/${elements.length - 1} '
@@ -1327,9 +1358,8 @@ class ChapterContentScrollState extends State<ChapterContentScroll> {
     if (middleText != null) {
       // 视口正中间在元素内的偏移（元素顶部可能已在视口上方）。
       final dyInElement = (0.5 - middleItem.itemLeadingEdge) * height;
-      final elementCharacterIndex = getFirstVisibleCharacterIndex(
-        chapterTextSpan(middleContent, style),
-        style,
+      final elementCharacterIndex = _middleCharacterIndex(
+        middleContent,
         width,
         dyInElement < 0 ? 0 : dyInElement,
       );

@@ -471,7 +471,10 @@ class _ReaderScreenState extends State<ReaderScreen>
   final Map<int, GlobalKey<ChapterContentScrollState>> _scrollKeys = {};
 
   /// 上下滚动模式的章节进度（0~1）。
-  double _verticalProgress = 0;
+  ///
+  /// 滚动时变化很频繁，只通知进度条自己；不能用 setState，否则每滚一点
+  /// 都会重建整个阅读页。
+  final _verticalProgress = ValueNotifier<double>(0);
 
   /// 拖动竖向进度条后短暂忽略滚动回传的进度，避免滑块被拉回原处。
   DateTime? _suppressVerticalProgress;
@@ -1072,6 +1075,7 @@ class _ReaderScreenState extends State<ReaderScreen>
     readerPaperRevision.removeListener(_onPaperChanged);
     readerFontFamilyNotifier.removeListener(_onReaderFontChanged);
     _vPull.dispose();
+    _verticalProgress.dispose();
     super.dispose();
   }
 
@@ -1188,7 +1192,8 @@ class _ReaderScreenState extends State<ReaderScreen>
     _syncTtsOverlayStyle(context);
     final theme = _paperTheme(context);
     _buildTick++;
-    if (getIt.isRegistered<Logger>()) {
+    // 日志是同步写文件，正式版不能在每次重建时写。
+    if (showDebugTools && getIt.isRegistered<Logger>()) {
       getIt<Logger>().i('reader-frame: outer=$_buildTick bloc=$_blocTick');
     }
     if (showDebugTools) {
@@ -1620,23 +1625,26 @@ class _ReaderScreenState extends State<ReaderScreen>
                       8
                   : 0,
             ),
-            child: _VerticalScrubber(
-              visible: isHudVisible,
-              backgroundColor: barColor,
-              foregroundColor: _paper.barForeground(context),
-              progress: _verticalProgress,
-              onSeek: (value) {
-                setState(() => _verticalProgress = value);
-              },
-              onSeekEnd: (value) {
-                _suppressVerticalProgress = DateTime.now().add(
-                  const Duration(milliseconds: 600),
-                );
-                setState(() => _verticalProgress = value);
-                _scrollKeyFor(chapterId)
-                    .currentState
-                    ?.seekToRatio(value);
-              },
+            child: RepaintBoundary(
+              child: ValueListenableBuilder<double>(
+                valueListenable: _verticalProgress,
+                builder: (context, progress, _) => _VerticalScrubber(
+                  visible: isHudVisible,
+                  backgroundColor: barColor,
+                  foregroundColor: _paper.barForeground(context),
+                  progress: progress,
+                  onSeek: (value) => _verticalProgress.value = value,
+                  onSeekEnd: (value) {
+                    _suppressVerticalProgress = DateTime.now().add(
+                      const Duration(milliseconds: 600),
+                    );
+                    _verticalProgress.value = value;
+                    _scrollKeyFor(chapterId)
+                        .currentState
+                        ?.seekToRatio(value);
+                  },
+                ),
+              ),
             ),
           ),
         BottomBar(
@@ -2132,16 +2140,18 @@ Color _actionsItemForegroundColorFor(BuildContext context, ReaderPaper paper) {
       );
     }
     _lastDirectionName = directionName;
-    getIt<Logger>().i(
-      'reader-diag: build content chapter=$chapterId '
-      'dir=${state.readerSettings.direction.name} '
-      'statePos=(e${state.position.elementIndex},c${state.position.elementCharacterIndex},'
-      't${state.position.elementTopOffset.toStringAsFixed(1)}) '
-      'lastPos=(e${_lastPosition?.elementIndex},c${_lastPosition?.elementCharacterIndex},'
-      't${_lastPosition?.elementTopOffset.toStringAsFixed(1)}) '
-      'use=(e${position.elementIndex},c${position.elementCharacterIndex},'
-      't${position.elementTopOffset.toStringAsFixed(1)})',
-    );
+    if (showDebugTools) {
+      getIt<Logger>().i(
+        'reader-diag: build content chapter=$chapterId '
+        'dir=${state.readerSettings.direction.name} '
+        'statePos=(e${state.position.elementIndex},c${state.position.elementCharacterIndex},'
+        't${state.position.elementTopOffset.toStringAsFixed(1)}) '
+        'lastPos=(e${_lastPosition?.elementIndex},c${_lastPosition?.elementCharacterIndex},'
+        't${_lastPosition?.elementTopOffset.toStringAsFixed(1)}) '
+        'use=(e${position.elementIndex},c${position.elementCharacterIndex},'
+        't${position.elementTopOffset.toStringAsFixed(1)})',
+      );
+    }
 
     // 鸿蒙上出现过「请求成功但整页空白」的情况：内容元素为空时给出明确提示，
     // 而不是留一块白屏让人无法判断。
@@ -2167,8 +2177,8 @@ Color _actionsItemForegroundColorFor(BuildContext context, ReaderPaper paper) {
             DateTime.now().isBefore(suppress)) {
           return;
         }
-        if ((_verticalProgress - progress).abs() > 0.001 && mounted) {
-          setState(() => _verticalProgress = progress);
+        if (mounted && (_verticalProgress.value - progress).abs() > 0.001) {
+          _verticalProgress.value = progress;
         }
         if (_historyChapterId == chapterId) {
           _historyProgress = progress;

@@ -532,19 +532,12 @@ int _alignToCodePointEnd(String text, int index) {
   return i;
 }
 
-int getFirstVisibleCharacterIndex(
-  InlineSpan span,
-  TextStyle? style,
-  double width,
-  double topOffset,
-) {
-  final textPainter = TextPainter(
+/// 按正文宽度排版 [span]，用于反算字符位置；调用方负责 dispose。
+TextPainter layoutTextPainter(InlineSpan span, double width) {
+  return TextPainter(
     text: span,
     textDirection: TextDirection.ltr,
-  );
-  textPainter.layout(minWidth: 20, maxWidth: width);
-  final textPosition = textPainter.getPositionForOffset(Offset(0, topOffset));
-  return textPosition.offset;
+  )..layout(minWidth: 20, maxWidth: width);
 }
 
 int getArticleCharacterIndex(
