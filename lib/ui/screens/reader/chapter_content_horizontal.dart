@@ -107,8 +107,8 @@ class ChapterContentHorizontal extends StatefulWidget {
   /// 文字直排：列的顺序跟随 [direction]，分页时宽高互换。
   final bool verticalWriting;
 
-  /// 接在最后一页正文后面的内容（章末评论区），只占剩下的空白。
-  final Widget? tail;
+  /// 正文之后多出的一页（章末评论区），不计入页码和阅读位置。
+  final Widget? tailPage;
 
   const ChapterContentHorizontal({
     super.key,
@@ -130,7 +130,7 @@ class ChapterContentHorizontal extends StatefulWidget {
     this.pageBottomBarBuilder,
     this.pageSafeInsets = EdgeInsets.zero,
     this.verticalWriting = false,
-    this.tail,
+    this.tailPage,
     this.openAtEnd = false,
     this.restoreToken = 0,
     this.showOriginalBlank = false,
@@ -160,7 +160,6 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal>
   String? _lastFontFamily;
   EdgeInsets? _lastPadding;
   bool _lastVertical = false;
-  double _lastTailReserve = 0;
   int _currentPage = 0;
   bool _switching = false;
 
@@ -317,8 +316,8 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal>
     // 换字号后原地重排会在「非首页」时把第 1 页排坏（字超出/半页空白）。
     // 这里直接丢弃分页状态，等同「退出重进」的重新排版。
     // 以「调节前当前页的第一句话」为锚点，重排后让它仍落在新页上
-    final keep = _pages.isNotEmpty && _currentPage < _pages.length
-        ? _firstOfPage(_pages[_currentPage])
+    final keep = _pages.isNotEmpty
+        ? _firstOfPage(_pages[_contentPage])
         : _pendingAnchor;
     _pull.reset();
     setState(() {
@@ -381,6 +380,18 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal>
         oldWidget.ttsHighlightColor != widget.ttsHighlightColor) {
       _pageBodyCache.clear();
     }
+    // 在评论页上关闭评论区：回到正文最后一页。
+    if (widget.tailPage == null &&
+        _pages.isNotEmpty &&
+        _currentPage >= _pages.length) {
+      _currentPage = _pages.length - 1;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        final controller = _controller;
+        if (mounted && controller != null && controller.hasClients) {
+          controller.jumpToPage(_currentPage);
+        }
+      });
+    }
     // GlobalKey 会让 State 在章节切换时被复用：内容变了必须丢弃旧分页，
     // 否则会拿上一章的页片段去截取新章节的文本（RangeError / 灰块）。
     if (!identical(oldWidget.content, widget.content) ||
@@ -418,7 +429,10 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal>
     super.dispose();
   }
 
-  int get _itemCount => _pages.length;
+  int get _itemCount => _pages.length + (widget.tailPage == null ? 0 : 1);
+
+  /// 正文的最后一页；停在评论页时，阅读位置仍算在这里。
+  int get _contentPage => _currentPage.clamp(0, _pages.length - 1);
 
   /// 拖动进度条时跳到指定页（传入的是内容页下标，从 0 开始）。
   void seekToPage(int index) {
@@ -538,7 +552,7 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal>
   /// 取一页的第一行（页面锚点）：重排后用它保证页首那句话不变。
   /// 当前页的页首位置（方向切换时用这个当锚点，避免用到别处遗留的旧位置）。
   ReadPosition? currentPagePosition() {
-    if (_pages.isEmpty || _currentPage >= _pages.length) {
+    if (_pages.isEmpty) {
       return null;
     }
     // 没翻页且在「居中排版」页上：返回排版时用的锚点，
@@ -547,7 +561,7 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal>
     if (center != null && _pageCenterAnchorIndex == _currentPage) {
       return center;
     }
-    return _firstOfPage(_pages[_currentPage]);
+    return _firstOfPage(_pages[_contentPage]);
   }
 
   ReadPosition _firstOfPage(ReaderPage page) {
@@ -675,6 +689,11 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal>
   }
 
   void _onPageChanged(int index) {
+    if (index == _pages.length && widget.tailPage != null) {
+      _currentPage = index;
+      widget.onPageSettled?.call(index, _pages.length);
+      return;
+    }
     if (index < 0 || index >= _pages.length) {
       return;
     }
@@ -787,7 +806,7 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal>
     _edgePageTurn.value = edge;
     final base = (controller.page ?? 0).round();
     final target = base + (next ? 1 : -1);
-    if (target < 0 || target >= _pages.length) {
+    if (target < 0 || target >= _itemCount) {
       _keyTurnInFlight = false;
       _keyTurnToken++;
       _pull.startTap(
@@ -973,14 +992,7 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal>
             ? size.width - padding.horizontal - rubyInset
             : size.height - padding.vertical - rubyInset - 28;
 
-        // 直排时评论区在正文旁边，需要的是宽度；窄屏上也给正文留几列。
-        final tailReserve = widget.tail == null
-            ? 0.0
-            : vertical
-                ? math.min(280.0, contentHeight * 0.75)
-                : math.min(200.0, contentHeight * 0.5);
         if (_pages.isEmpty ||
-            _lastTailReserve != tailReserve ||
             _lastSize != size ||
             _lastFontSize != effectiveFontSize ||
             _lastLineHeight != widget.lineHeight ||
@@ -991,8 +1003,8 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal>
           // 旋转 / 换字号 / 切换空白开关：以「当前页第一行」为锚点重排，
           // 保证新页的第一句话跟旧页相同（羊皮纸阅读器的做法）。
           final layoutAnchor =
-              _pages.isNotEmpty && _currentPage < _pages.length
-                  ? _firstOfPage(_pages[_currentPage])
+              _pages.isNotEmpty
+                  ? _firstOfPage(_pages[_contentPage])
                   : null;
           // 用户没翻页时，旋转来回都用同一个锚点：
           // 否则竖→横把锚点换成「横屏那一页的首句」，再转回竖屏就漂到别的页。
@@ -1014,7 +1026,6 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal>
           _lastFontFamily = activeReaderFontFamily;
           _lastPadding = padding;
           _lastVertical = vertical;
-          _lastTailReserve = tailReserve;
           _pages = paginateChapter(
             elements: widget.content.elements,
             style: style,
@@ -1024,7 +1035,6 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal>
             includeBlankText: widget.showOriginalBlank,
             alignToStart: false,
             centerOn: null,
-            tailReserve: tailReserve,
           );
           _pendingAnchor = jumpAnchor;
           if (_pages.isEmpty) {
@@ -1183,7 +1193,7 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal>
                         }
                         return CornerPeelOverlay(
                           controller: controller,
-                          pageCount: _pages.length,
+                          pageCount: _itemCount,
                           rtl: rtl,
                           size: size,
                           paperColor: ReaderPaper.load().surfaceColor(context),
@@ -1270,6 +1280,24 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal>
     EdgeInsets paperPadding,
     double rubyInset,
   ) {
+    if (index >= _pages.length) {
+      // 四周至少留出这么多空白，点空白处仍可翻页；宽屏上不拉满。
+      const margin = 32.0;
+      return Padding(
+        padding: EdgeInsets.fromLTRB(
+          math.max(margin, paperPadding.left),
+          math.max(margin, paperPadding.top),
+          math.max(margin, paperPadding.right),
+          math.max(margin, paperPadding.bottom),
+        ),
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 720),
+            child: widget.tailPage,
+          ),
+        ),
+      );
+    }
     if (!identical(_pageBodyCachePages, _pages) ||
         _pageBodyCacheStyle != style ||
         _pageBodyCachePadding != paperPadding ||
@@ -1299,83 +1327,6 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal>
     return body;
   }
 
-  /// 把章末评论区放进最后一页正文剩下的空白里。
-  Widget _withTail(
-    Widget body,
-    Widget tail,
-    ReaderPage page,
-    EdgeInsets padding,
-    double rubyInset,
-  ) {
-    const gap = 12.0;
-    if (page.fragments.last.isImage) {
-      // 图片独占整页：缩小图片，评论区放在下面。
-      return LayoutBuilder(
-        builder: (context, constraints) {
-          final height = math.min(
-            240.0,
-            (constraints.maxHeight - padding.vertical) / 2,
-          );
-          return Stack(
-            fit: StackFit.expand,
-            children: [
-              Padding(
-                padding: EdgeInsets.only(bottom: height + gap),
-                child: body,
-              ),
-              Positioned(
-                left: padding.left,
-                right: padding.right,
-                bottom: padding.bottom,
-                height: height,
-                child: tail,
-              ),
-            ],
-          );
-        },
-      );
-    }
-    final start = page.used + rubyInset + gap;
-    if (!widget.verticalWriting) {
-      return Stack(
-        fit: StackFit.expand,
-        children: [
-          body,
-          Positioned(
-            left: padding.left,
-            right: padding.right,
-            top: padding.top + start,
-            bottom: padding.bottom,
-            child: tail,
-          ),
-        ],
-      );
-    }
-    // 直排：接在最后一列旁边，宽屏上不拉得太宽。
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final width = math.min(
-          480.0,
-          math.max(0.0, constraints.maxWidth - padding.horizontal - start),
-        );
-        return Stack(
-          fit: StackFit.expand,
-          children: [
-            body,
-            Positioned(
-              left: _mirroredColumns ? padding.left + start : null,
-              right: _mirroredColumns ? null : padding.right + start,
-              top: padding.top,
-              bottom: padding.bottom,
-              width: width,
-              child: tail,
-            ),
-          ],
-        );
-      },
-    );
-  }
-
   /// 构建一页正文 + 顶/底栏（不含纸张背景）。
   Widget _buildPageContent(
     int index,
@@ -1385,11 +1336,10 @@ class ChapterContentHorizontalState extends State<ChapterContentHorizontal>
     EdgeInsets safe, {
     bool includeFooter = true,
   }) {
-    var body = _cachedPageBody(index, style, paperPadding, rubyInset);
-    if (widget.tail case final tail? when index == _pages.length - 1) {
-      body = _withTail(body, tail, _pages[index], paperPadding, rubyInset);
-    }
-    final showFooter = includeFooter && widget.pageBottomBarBuilder != null;
+    final body = _cachedPageBody(index, style, paperPadding, rubyInset);
+    final showFooter = includeFooter &&
+        widget.pageBottomBarBuilder != null &&
+        index < _pages.length;
     return widget.pageTopBar == null && !showFooter
         ? body
         : Stack(

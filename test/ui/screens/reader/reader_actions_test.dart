@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -32,6 +33,9 @@ import 'package:masiro/ui/screens/reader/chapter_end_comments.dart';
 import 'package:masiro/ui/screens/reader/reader_screen.dart';
 import 'package:masiro/ui/widgets/keyboard_navigation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
+/// 章节开头带一个站内链接。
+var _withLink = false;
 
 class _FakeMasiro extends Fake implements MasiroRepository {
   final likes = <bool>[];
@@ -86,6 +90,13 @@ class _FakeMasiro extends Fake implements MasiroRepository {
           elements: [
             HeadingContent(level: 1, text: '第一卷'),
             HeadingContent(level: 2, text: '第二话'),
+            if (_withLink)
+              TextContent(
+                text: '点这里看前作',
+                links: const [
+                  TextLink(start: 0, end: 6, url: '/admin/novelView?novel_id=5'),
+                ],
+              ),
             for (var i = 0; i < 80; i++)
               TextContent(text: '第$i段。${'内容' * 60}'),
           ],
@@ -193,7 +204,10 @@ void main() {
   });
 
   tearDownAll(() => support.delete(recursive: true));
-  tearDown(() => getIt.reset());
+  tearDown(() {
+    _withLink = false;
+    return getIt.reset();
+  });
 
   Future<void> settle(WidgetTester tester, bool Function() done) async {
     for (var i = 0; i < 100 && !done(); i++) {
@@ -216,15 +230,17 @@ void main() {
   Future<void> open(
     WidgetTester tester, {
     ReaderDirection direction = ReaderDirection.vertical,
-    bool verticalWriting = false,
     bool showEndComments = false,
+    bool verticalWriting = false,
+    bool allowTextSelection = true,
   }) async {
     await PreferencesRepository().saveReaderSettings(
       ReaderSettings(
         direction: direction,
-        verticalWriting: verticalWriting,
         autoDownloadRead: false,
         showEndComments: showEndComments,
+        verticalWriting: verticalWriting,
+        allowTextSelection: allowTextSelection,
       ),
       previous: PreferencesRepository().loadReaderSettings(),
     );
@@ -245,8 +261,14 @@ void main() {
         ),
         GoRoute(
           path: RoutePath.novel,
+          builder: (_, state) => Text(
+            'detail ${(state.extra as Map?)?['novelId'] ?? state.uri}',
+          ),
+        ),
+        GoRoute(
+          path: RoutePath.comments,
           builder: (_, state) =>
-              Text('detail ${(state.extra! as Map)['novelId']}'),
+              Text('comments ${(state.extra! as Map)['chapterId']}'),
         ),
       ],
     );
@@ -383,73 +405,136 @@ void main() {
     await tester.pump(const Duration(seconds: 3));
   });
 
-  for (final (name, writing, size) in [
-    ('横排', false, const Size(800, 600)),
-    ('直排', true, const Size(800, 600)),
-    ('直排手机', true, const Size(360, 720)),
+  testWidgets('左右模式：评论在正文后单独一页，不计入页码，关闭后回到最后一页',
+      (tester) async {
+    await open(
+      tester,
+      direction: ReaderDirection.horizontalLtr,
+      showEndComments: true,
+    );
+    final reader = tester.state<ChapterContentHorizontalState>(
+      find.byType(ChapterContentHorizontal),
+    );
+    final pages = reader.ttsPageBoundaries().length;
+    reader.seekToPage(pages + 5);
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    final last = reader.currentPagePosition();
+
+    reader.turnPage(true);
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.byType(ChapterEndComments).hitTestable(), findsOneWidget);
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.textContaining('评论1', findRichText: true), findsWidgets);
+    // 停在评论页时，阅读位置仍是正文最后一页。
+    expect(reader.currentPagePosition(), last);
+
+    // 四周留白。
+    final area = tester.getRect(find.byType(ChapterEndComments));
+    final screen = tester.getRect(find.byType(ChapterContentHorizontal));
+    expect(area.left - screen.left, greaterThanOrEqualTo(32));
+    expect(screen.right - area.right, greaterThanOrEqualTo(32));
+    expect(area.top - screen.top, greaterThanOrEqualTo(32));
+    expect(screen.bottom - area.bottom, greaterThanOrEqualTo(32));
+
+    // 点评论区的空白处不翻页，只收起顶栏、底栏。
+    await tester.tapAt(area.centerLeft + const Offset(4, 0));
+    await tester.pump();
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.byType(ChapterEndComments), findsOneWidget);
+    expect(reader.currentPagePosition(), last);
+    expect(
+      tester.getTopLeft(find.byIcon(Icons.arrow_back_rounded)).dy,
+      lessThan(0),
+    );
+
+    await tester.tap(
+      find.descendant(
+        of: find.byType(ChapterEndComments),
+        matching: find.byIcon(Icons.close_rounded),
+      ),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.byType(ChapterEndComments), findsNothing);
+    expect(reader.currentPagePosition(), last);
+    expect(tester.takeException(), isNull);
+    await tester.pump(const Duration(seconds: 3));
+  });
+
+  testWidgets('点章末评论的标题进完整评论页', (tester) async {
+    await open(
+      tester,
+      direction: ReaderDirection.horizontalLtr,
+      showEndComments: true,
+    );
+    final reader = tester.state<ChapterContentHorizontalState>(
+      find.byType(ChapterContentHorizontal),
+    );
+    reader.seekToPage(reader.ttsPageBoundaries().length + 5);
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    reader.turnPage(true);
+    for (var i = 0; i < 4; i++) {
+      await tester.pump(const Duration(milliseconds: 500));
+    }
+    await tester.tap(find.textContaining('章节评论'));
+    for (var i = 0; i < 4; i++) {
+      await tester.pump(const Duration(milliseconds: 500));
+    }
+    expect(find.text('comments 2'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  for (final (name, direction, writing) in [
+    ('上下', ReaderDirection.vertical, false),
+    ('横排', ReaderDirection.horizontalLtr, false),
+    ('直排', ReaderDirection.horizontalRtl, true),
   ]) {
-    testWidgets('左右模式（$name）：评论接在最后一页正文后面，不另占一页',
-        (tester) async {
-      tester.view
-        ..physicalSize = size
-        ..devicePixelRatio = 1;
-      addTearDown(tester.view.reset);
-      await open(
-        tester,
-        direction: ReaderDirection.horizontalRtl,
-        verticalWriting: writing,
-        showEndComments: true,
-      );
-      final reader = tester.state<ChapterContentHorizontalState>(
-        find.byType(ChapterContentHorizontal),
-      );
-      final pages = reader.ttsPageBoundaries().length;
-      reader.seekToPage(pages - 1);
-      for (var i = 0; i < 5; i++) {
-        await tester.pump(const Duration(milliseconds: 300));
-      }
-      final comments = find.byType(ChapterEndComments);
-      expect(comments.hitTestable(), findsOneWidget);
-      expect(
-        find.descendant(
-          of: comments,
-          matching: find.textContaining('评论1', findRichText: true),
-        ),
-        findsWidgets,
-      );
-      final last = reader.currentPagePosition();
-      expect(last, isNotNull);
-      // 同一页上还有正文，评论区只占一部分且留在屏幕内。
-      final area = tester.getRect(comments);
-      expect((Offset.zero & size).contains(area.topLeft), isTrue);
-      expect(area.right, lessThanOrEqualTo(size.width));
-      expect(area.bottom, lessThanOrEqualTo(size.height));
-      expect(
-        area.width * area.height,
-        lessThan(size.width * size.height * 0.9),
-      );
-      expect(tester.takeException(), isNull);
-
-      // 点评论区的空白处不翻页，只收起顶栏、底栏。
-      await tester.tapAt(area.centerLeft + const Offset(2, 0));
-      for (var i = 0; i < 5; i++) {
-        await tester.pump(const Duration(milliseconds: 300));
-      }
-      expect(reader.currentPagePosition(), last);
-
-      await tester.tap(
-        find.descendant(
-          of: comments,
-          matching: find.byIcon(Icons.close_rounded),
-        ),
-      );
-      for (var i = 0; i < 5; i++) {
-        await tester.pump(const Duration(milliseconds: 300));
-      }
-      expect(comments, findsNothing);
-      expect(reader.ttsPageBoundaries().length, lessThanOrEqualTo(pages));
-      expect(tester.takeException(), isNull);
-      await tester.pump(const Duration(seconds: 3));
-    });
+    for (final selection in [true, false]) {
+      testWidgets('点正文链接直接打开，不翻页也不动顶栏（$name，可选字=$selection）',
+          (tester) async {
+        _withLink = true;
+        await open(
+          tester,
+          direction: direction,
+          verticalWriting: writing,
+          allowTextSelection: selection,
+        );
+        double barTop() =>
+            tester.getTopLeft(find.byIcon(Icons.arrow_back_rounded)).dy;
+        // 先收起顶栏，它可能盖住第一行。
+        await showHud(tester);
+        final before = barTop();
+        final paragraph = tester.renderObject<RenderParagraph>(
+          find.byWidgetPredicate(
+            (widget) =>
+                widget is RichText &&
+                widget.text.toPlainText().contains('点这里看前作'),
+          ),
+        );
+        final at = paragraph.text.toPlainText().indexOf('这');
+        final box = paragraph
+            .getBoxesForSelection(
+              TextSelection(baseOffset: at, extentOffset: at + 1),
+            )
+            .single;
+        await tester.tapAt(paragraph.localToGlobal(box.toRect().center));
+        for (var i = 0; i < 4; i++) {
+          await tester.pump(const Duration(milliseconds: 500));
+        }
+        expect(find.textContaining('detail'), findsOneWidget);
+        expect(find.textContaining('5'), findsOneWidget);
+        await tester.binding.handlePopRoute();
+        for (var i = 0; i < 4; i++) {
+          await tester.pump(const Duration(milliseconds: 500));
+        }
+        expect(barTop(), before);
+        expect(tester.takeException(), isNull);
+      });
+    }
   }
 }

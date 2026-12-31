@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:go_router/go_router.dart';
 import 'package:logger/logger.dart';
 import 'package:masiro/bloc/screen/comments/comments_screen_bloc.dart';
 import 'package:masiro/bloc/screen/comments/comments_screen_state.dart';
@@ -11,14 +12,15 @@ import 'package:masiro/data/repository/model/comment.dart';
 import 'package:masiro/di/get_it.dart';
 import 'package:masiro/misc/context.dart';
 import 'package:masiro/misc/failure_message.dart';
+import 'package:masiro/misc/router.dart';
 import 'package:masiro/ui/screens/comments/comment_card.dart';
 import 'package:masiro/ui/screens/comments/comment_composer.dart';
 import 'package:masiro/ui/widgets/loading_indicator.dart';
 
 /// 章末评论区。
 ///
-/// 上下模式接在正文后面（[scrollable] 为 false）；左右模式放在最后一页正文
-/// 剩下的空白里，在里面滚动。右上角可以关闭，之后在阅读设置里重新打开。
+/// 上下模式接在正文后面（[scrollable] 为 false），左右模式单独占一页、
+/// 在页内滚动。右上角可以关闭，之后在阅读设置里重新打开。
 class ChapterEndComments extends StatefulWidget {
   const ChapterEndComments({
     super.key,
@@ -176,14 +178,39 @@ class _ChapterEndCommentsState extends State<ChapterEndComments> {
     final localizations = context.localizations();
     return Row(
       children: [
+        // 点标题进完整的评论页。
         Expanded(
-          child: Text(
-            state.pagedComments.isEmpty
-                ? localizations.chapterComments
-                : '${localizations.chapterComments} (${state.totalCount})',
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: Theme.of(context).textTheme.titleMedium,
+          child: Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: InkWell(
+              borderRadius: BorderRadius.circular(8),
+              onTap: () => unawaited(
+                context.push(
+                  RoutePath.comments,
+                  extra: {'chapterId': widget.chapterId},
+                ),
+              ),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 12),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Flexible(
+                      child: Text(
+                        state.pagedComments.isEmpty
+                            ? localizations.chapterComments
+                            : '${localizations.chapterComments} '
+                                '(${state.totalCount})',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: Theme.of(context).textTheme.titleMedium,
+                      ),
+                    ),
+                    const Icon(Icons.chevron_right_rounded),
+                  ],
+                ),
+              ),
+            ),
           ),
         ),
         IconButton(

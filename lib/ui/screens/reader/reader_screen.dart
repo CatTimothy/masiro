@@ -2332,7 +2332,7 @@ Color _actionsItemForegroundColorFor(BuildContext context, ReaderPaper paper) {
       content = paymentDetail;
     } else if (direction.isHorizontal) {
       content = ChapterContentHorizontal(
-        tail: endComments,
+        tailPage: endComments,
         key: _keyForChapter(chapterId),
         openAtEnd: state.openAtEnd,
         restoreToken: _restoreToken,
